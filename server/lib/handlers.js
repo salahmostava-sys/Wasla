@@ -259,7 +259,11 @@ function classifyAdminError(message) {
   return { status: 500, safeMessage: 'Internal server error' };
 }
 
-async function checkUserManagementAccess(callerClient, callerUserId) {
+// Returns the caller's user-management access level:
+//   { allowed, isAdmin }
+// A true `admin` can manage everyone; a non-admin with delegated
+// `settings.can_edit` can manage regular users only (see assertDelegateAllowed).
+async function resolveUserManagementAccess(callerClient, callerUserId) {
   const { data: roleRows, error: roleError } = await callerClient
     .from('user_roles')
     .select('role')
@@ -267,10 +271,10 @@ async function checkUserManagementAccess(callerClient, callerUserId) {
   if (roleError) throw new Error(roleError.message);
 
   const callerRoles = new Set((roleRows ?? []).map(r => r.role));
-  if (callerRoles.has('admin')) return true;
+  if (callerRoles.has('admin')) return { allowed: true, isAdmin: true };
 
   // Delegated access: a non-admin can be granted "settings" edit permission via the
-  // permissions matrix (user_permissions), which unlocks user/permission management too.
+  // permissions matrix (user_permissions), which unlocks regular-user management.
   const { data: settingsPerm, error: settingsPermError } = await callerClient
     .from('user_permissions')
     .select('can_edit')
@@ -278,7 +282,29 @@ async function checkUserManagementAccess(callerClient, callerUserId) {
     .eq('permission_key', 'settings')
     .maybeSingle();
   if (settingsPermError) throw new Error(settingsPermError.message);
-  return Boolean(settingsPerm?.can_edit);
+  return { allowed: Boolean(settingsPerm?.can_edit), isAdmin: false };
+}
+
+// Guardrail: a delegated (non-admin) user manager must NOT be able to grant the
+// admin role or touch an existing admin account — otherwise "settings" delegation
+// silently becomes full admin (privilege escalation / account takeover).
+async function assertDelegateAllowed(supabaseAdmin, action, { user_id, role }) {
+  // Cannot create or assign the admin role.
+  if ((action === 'create_user' || action === 'update_user') && role === 'admin') {
+    throw new Error('Only admins can assign the admin role');
+  }
+  // Cannot modify/delete/reset an account that is itself an admin.
+  const targetsExistingUser = ['update_user', 'update_password', 'delete_user', 'revoke_session'].includes(action);
+  if (targetsExistingUser && user_id) {
+    const { data: targetRoles, error } = await supabaseAdmin
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user_id);
+    if (error) throw new Error(error.message);
+    if ((targetRoles ?? []).some(r => r.role === 'admin')) {
+      throw new Error('Only admins can modify an admin account');
+    }
+  }
 }
 
 export async function adminUpdateUserHandler(req, res) {
@@ -288,13 +314,13 @@ export async function adminUpdateUserHandler(req, res) {
     if (!auth) return;
     const { user: callerUser, callerClient } = auth;
 
-    const hasUserManagementAccess = await checkUserManagementAccess(callerClient, callerUser.id);
-    if (!hasUserManagementAccess) {
+    const access = await resolveUserManagementAccess(callerClient, callerUser.id);
+    if (!access.allowed) {
       return res.status(403).json({ error: 'Only admins or users with settings management access can update users' });
     }
 
     const supabaseAdmin = getAdminClient();
-    
+
     const rl = await checkRateLimit(supabaseAdmin, callerUser.id, 'admin_update_user', 30, 60);
     if (!rl.allowed) {
       return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
@@ -303,6 +329,12 @@ export async function adminUpdateUserHandler(req, res) {
     const validation = validateAdminRequest(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const { user_id, password, email, name, role, is_active, action: normalizedAction } = validation.value;
+
+    // Delegated (non-admin) managers may only manage regular users — never grant
+    // the admin role or modify an admin account (prevents privilege escalation).
+    if (!access.isAdmin) {
+      await assertDelegateAllowed(supabaseAdmin, normalizedAction, { user_id, role });
+    }
 
     logInfo('Admin update user request', { request_id: requestId, admin_user_id: callerUser.id, action: normalizedAction });
 
