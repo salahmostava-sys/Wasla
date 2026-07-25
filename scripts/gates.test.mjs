@@ -18,7 +18,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { writeFileSync, rmSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -124,7 +124,6 @@ test('every grantable permission key is enforced somewhere', () => {
   assert.ok(keys.length > 0, 'could not parse any permission keys — did permissionPages.ts move?');
 
   const appFile = readFileSync(path.join(REPO_ROOT, 'frontend/app/App.tsx'), 'utf8');
-  const sourceGlob = ['frontend/modules', 'frontend/shared', 'frontend/app'];
 
   // Keys enforced only on the server, with the enforcing location recorded so
   // this allowlist stays auditable rather than becoming a dumping ground.
@@ -132,11 +131,26 @@ test('every grantable permission key is enforced somewhere', () => {
     ['ai_analytics', 'server/lib/handlers.js:511 — RPC has_permission(ai_analytics, view)'],
   ]);
 
-  const grepped = run(IS_WINDOWS ? 'npx' : 'npx',
-    ['--no-install', 'rg', '--no-heading', '-o', "usePermissions\\('[a-z_0-9]+'\\)", ...sourceGlob]);
-  const componentKeys = new Set(
-    [...(grepped.output || '').matchAll(/usePermissions\('([a-z_0-9]+)'\)/g)].map((m) => m[1]),
-  );
+  // Scan in-process. An earlier version shelled out to ripgrep, which is not
+  // installed here: the command failed, output came back empty, and the test
+  // reported three genuinely-enforced keys as unenforced. No external tool.
+  const componentKeys = new Set();
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(full); continue; }
+      if (!/\.tsx?$/.test(entry.name) || /\.test\./.test(entry.name)) continue;
+      for (const m of readFileSync(full, 'utf8')
+        .matchAll(/usePermissions\(\s*['"]([a-z_0-9]+)['"]\s*\)/g)) {
+        componentKeys.add(m[1]);
+      }
+    }
+  };
+  for (const root of ['frontend/modules', 'frontend/shared', 'frontend/app']) {
+    walk(path.join(REPO_ROOT, root));
+  }
+  assert.ok(componentKeys.size > 0,
+    'found zero usePermissions() call sites — the scan is broken, not the code');
 
   const unenforced = keys.filter((key) =>
     !SERVER_ENFORCED_ONLY.has(key) &&
