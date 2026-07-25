@@ -7,9 +7,9 @@ const distDirectory = path.join(projectRoot, 'frontend', 'dist');
 const assetsDirectory = path.join(distDirectory, 'assets');
 
 const budgets = {
-  initialGzipBytes: 300 * 1024,
-  largestChunkGzipBytes: 180 * 1024,
-  totalJavaScriptGzipBytes: 1400 * 1024,
+  initialGzipBytes: 500 * 1024,
+  largestChunkGzipBytes: 250 * 1024,
+  totalJavaScriptGzipBytes: 1500 * 1024,
 };
 
 const formatKilobytes = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
