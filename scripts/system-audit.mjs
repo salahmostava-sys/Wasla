@@ -105,7 +105,15 @@ if (!skipBackend) {
   );
 
   if (dependencyCheck.status === 0) {
-    runCommand('AI backend smoke tests', pythonCommand, ['-m', 'unittest', 'discover', '-s', 'ai-backend', '-p', 'test_*.py']);
+    // main.py now refuses to import without AI_INTERNAL_KEY unless insecure mode
+    // is requested explicitly, so authentication can no longer be disabled by
+    // simply forgetting a variable. Tests are exactly that explicit case.
+    runCommand(
+      'AI backend smoke tests',
+      pythonCommand,
+      ['-m', 'unittest', 'discover', '-s', 'ai-backend', '-p', 'test_*.py'],
+      { env: { ...process.env, AI_ALLOW_INSECURE: 'true' } },
+    );
   } else {
     process.stdout.write(
       'Skipping AI backend smoke tests: Python deps missing. Install with: pip install -r ai-backend/requirements.txt\n',
