@@ -40,10 +40,22 @@ export function formatCurrency(amount: number | null | undefined, currencySymbol
 
 /**
  * Format a date to the standard DD/MM/YYYY hh:mm A format.
- * @param dateStr - The ISO date string or Date object.
- * @returns Formatted standard date string.
+ *
+ * Defaults to the current moment when called with no argument. Eleven call
+ * sites — print headers, PDF footers, and payslip templates — call it that way
+ * meaning "now". Because the parameter used to be required and the body
+ * returned '' for a falsy input, every one of those was rendering a BLANK date
+ * on printed output. The disabled typecheck gate hid the mismatch.
+ *
+ * An explicit `null`/`''` still yields '' (a record with no date), so callers
+ * that pass a possibly-missing value keep their existing behaviour.
+ *
+ * @param dateInput ISO date string or Date. Omit for the current date/time.
+ * @returns Formatted standard date string, or '' when explicitly given no date.
  */
-export function formatStandardDateTime(dateInput: string | Date | null | undefined): string {
+export function formatStandardDateTime(
+    dateInput: string | Date | null | undefined = new Date(),
+): string {
     if (!dateInput) return '';
     const d = new Date(dateInput);
     if (Number.isNaN(d.getTime())) return '';

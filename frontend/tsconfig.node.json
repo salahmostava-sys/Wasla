@@ -21,7 +21,6 @@
   "include": [
     "vite.config.ts",
     "vitest.config.ts",
-    "vitest.setup.ts",
     "playwright.config.ts",
     "__tests__/**/*",
     "e2e/**/*"

@@ -40,6 +40,8 @@ export const employeeFormSchema = z
     sponsorship_status: z.enum(['sponsored', 'not_sponsored', 'absconded', 'terminated']),
     status: z.enum(['active', 'inactive', 'ended']).default('active'),
     preferred_language: z.enum(['ar', 'en']).default('ar'),
+    telegram_chat_id: z.string().trim().optional().or(z.literal('')),
+    telegram_username: z.string().trim().optional().or(z.literal('')),
   });
 
 export type EmployeeFormValues = z.infer<typeof employeeFormSchema>;

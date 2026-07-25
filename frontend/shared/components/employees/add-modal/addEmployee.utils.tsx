@@ -46,6 +46,8 @@ export const buildEmployeePayload = (v: EmployeeFormValues, editEmployee?: Emplo
   salary_type: editEmployee?.salary_type || 'orders',
   base_salary: editEmployee?.base_salary || 0,
   preferred_language: v.preferred_language,
+  telegram_chat_id: v.telegram_chat_id ? Number(v.telegram_chat_id) : null,
+  telegram_username: v.telegram_username || null,
 });
 
 export const upsertEmployeeAndAudit = async (payload: ReturnType<typeof buildEmployeePayload>, isEdit: boolean, editEmployeeId?: string) => {
@@ -186,6 +188,8 @@ export function buildEmployeeDefaultValues(editEmployee?: EmployeeData | null): 
     preferred_language: (['ar', 'en'].includes(editEmployee?.preferred_language ?? '')
       ? editEmployee?.preferred_language
       : 'ar') as EmployeeFormValues['preferred_language'],
+    telegram_chat_id: editEmployee?.telegram_chat_id ? String(editEmployee.telegram_chat_id) : '',
+    telegram_username: editEmployee?.telegram_username ?? '',
   };
 }
 

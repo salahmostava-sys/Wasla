@@ -1,10 +1,12 @@
 # ١٦ — الأوامر المُشغّلة ونتائجها الحقيقية
 
 > **البيئة:** Windows 11 Pro (10.0.26200) · Node v24.15.0 · Python 3.14.4 (venv) · npm workspaces
-> **الفرع:** `main` · آخر commit `903ee47`
 > **التاريخ:** 2026-07-25
+> **الفروع:** الأقسام ١–١١ شُغِّلت على `main` @ `903ee47` (حالة ما قبل الإصلاح) · القسم ١٢ على `fix/audit-p0-quality-gates`
 >
 > **تعهّد:** كل أمر في هذا الملف شُغِّل فعليًا. المخرجات منقولة كما هي، بما فيها الفشل. لا رقم في هذا الملف مُقدَّر أو مُختلق إلا ما وُسِم صريحًا بأنه **تقدير محسوب** مع بيان طريقة حسابه.
+>
+> ⚠️ **الجدول أدناه يصف حالة ما قبل الإصلاح.** أربعة بنود منه (١ · ٨ · ٩ · ١٠) **أُصلحت فعلًا** — النتائج بعد الإصلاح في **§١٢**.
 
 ---
 
@@ -12,16 +14,16 @@
 
 | # | الأمر | Exit | النتيجة | ملاحظة |
 |---|---|---|---|---|
-| 1 | `npm run typecheck -w frontend` | **0** | **صفر ملف مفحوص** | 🔴 بوابة معطّلة — لا تفحص شيئًا |
+| 1 | `npm run typecheck -w frontend` | **0** | **صفر ملف مفحوص** | 🔴 بوابة معطّلة — لا تفحص شيئًا · ✅ **أُصلحت** (§١٢.١) |
 | 2 | `npx tsc -p tsconfig.app.json --noEmit` | **2** | **١٩٢ خطأ** (٩٧ إنتاجي + ٩٥ اختبارات) | 🔴 مخفية بسبب #1 |
 | 3 | `npx tsc -p tsconfig.node.json --noEmit` | 0 | ٠ أخطاء | ✅ |
 | 4 | `npm run lint -w frontend` | 0 | ٥٢٤ ملفًا · ٠ أخطاء · ٠ تحذيرات | ✅ نظيف فعلًا |
 | 5 | `npm run lint:strict -w frontend` | 0 | ٠ تحذيرات | ✅ |
 | 6 | ESLint canary (اختبار تحقق) | — | التقط `no-unused-vars`، **لم يلتقط** المعرّف غير المعرَّف | 🔴 `no-undef` معطّلة |
 | 7 | `npm run test -w frontend` | 0 | ٩٧ ملفًا · **١١٤٨ اختبارًا ناجحًا** · 43.7s | ✅ |
-| 8 | `npm run test:coverage -w frontend` | **1** | **فشل** — ١٤ انهيار worker · ٢ timeout · 746s | 🟠 غير قابل للتشغيل بالإعداد الافتراضي |
-| 9 | `npx vitest run --coverage --maxWorkers=2` | 0 | ٩٧ ملفًا · ١١٤٨ ناجحًا · **72.27%** stmts | ✅ نجح بعد تقييد الـ workers |
-| 10 | تحليل نطاق التغطية (سكربت خاص) | — | التقرير يقيس **١٤٤ من ٣٩٥** ملفًا فقط | 🔴 ٢٥١ ملفًا (63.5%) غائبة تمامًا |
+| 8 | `npm run test:coverage -w frontend` | **1** | **فشل** — ١٤ انهيار worker · ٢ timeout · 746s | 🟠 غير قابل للتشغيل · ✅ **أُصلح** — صار 49s وناجحًا (§١٢.٤) |
+| 9 | `npx vitest run --coverage --maxWorkers=2` | 0 | ٩٧ ملفًا · ١١٤٨ ناجحًا · **72.27%** stmts | ⚠️ الرقم مُقاس على جزء من الكود |
+| 10 | تحليل نطاق التغطية (سكربت خاص) | — | التقرير يقيس **١٤٤ من ٣٩٥** ملفًا فقط | 🔴 ٢٥١ ملفًا (63.5%) غائبة · ✅ **أُصلح** — الرقم الحقيقي **25.7%** (§١٢.٣) |
 | 11 | `node --test server/lib/requestValidation.test.js` | 0 | ٦ ناجحة | ✅ |
 | 12 | `node --test scripts/baseline/*.test.mjs` | 0 | ٢١ ناجحة | ✅ |
 | 13 | `node --test scripts/check-migration-history.test.mjs` | 0 | ٥ ناجحة | ✅ |
@@ -698,3 +700,127 @@ $ git log --oneline -1
 ⚠️ **ملاحظة على رسالة الـ commit:** مُصنَّفة `style(orders): format lucide icon imports` — بينما التغيير فعليًا **إصلاح انهيار في الإنتاج** (`fix`) لا تنسيق (`style`). رسالة مضلّلة تُخفي طبيعة التغيير عن أي مراجعة لاحقة لتاريخ git، وتمنع ظهوره في أي changelog يُبنى من الـ conventional commits.
 
 > كل الأوامر في هذا الملف شُغِّلت **بعد** هذا الإصلاح. لذا العدد ١٩٢ لأخطاء الأنواع **لا يشمل** الأخطاء الخمسة التي كان `Download` وأخواته سيسبّبها؛ العدد الحقيقي قبل الإصلاح كان أعلى.
+
+---
+
+## ١٢. أوامر المرحلة ١٥ (تنفيذ إصلاحات P0) — نتائج فعلية
+
+كل ما يلي شُغِّل على الفرع `fix/audit-p0-quality-gates`.
+
+### ١٢.١ تأكيد أن بوابة `typecheck` صارت تعمل
+
+بعد تغيير `frontend/package.json` من `tsc --noEmit` إلى `tsc -b --force`:
+
+```
+$ npm run typecheck -w frontend
+> tsc -b --force
+… أخطاء أنواع …
+npm error code 2
+EXIT=2
+```
+
+قبل الإصلاح كان الأمر يعود بـ `exit 0` وصفر مخرجات. **الآن يفشل فعلًا** — البوابة تعمل.
+
+### ١٢.٢ اختبارات البوابات (`scripts/gates.test.mjs`)
+
+```
+$ node --test scripts/gates.test.mjs
+✔ typecheck gate rejects a plain type error (28260.6886ms)
+✔ typecheck gate rejects an undefined identifier (the production-crash class) (29230.7445ms)
+✔ lint gate rejects an unused variable (20173.2045ms)
+✔ coverage measures the whole source tree, not only files an import chain reaches (0.5962ms)
+✔ every grantable permission key is enforced somewhere (75.2113ms)
+EXIT=0
+```
+
+الاختبار الثاني هو الأهم: يُنشئ ملفًا يستخدم معرّفًا غير مستورد — **نفس شكل خطأ الإنتاج بالضبط** — ويؤكد أن البوابة تلتقطه الآن.
+
+> **شفافية:** النسخة الأولى من الاختبار الخامس اعتمدت على `rg` (ripgrep) عبر `npx`. الأداة غير مثبَّتة، فرجع الناتج فارغًا وأبلغ الاختبار خطأً أن ثلاثة مفاتيح (`salary_schemes` · `wallet` · `treasury`) غير مفروضة — وهي **مفروضة فعلًا** داخل مكونات. استبدلته بفحص داخلي في Node بلا أي تبعية خارجية.
+
+### ١٢.٣ قياس التغطية الحقيقية بعد `coverage.all: true`
+
+```
+$ npm run test:coverage -w frontend
+ Test Files  98 passed (98)
+      Tests  1153 passed (1153)
+   Duration  49.44s
+
+All files          |    25.7 |    20.81 |    21.9 |   26.77 |
+                     stmts     branch    funcs     lines
+```
+
+| المقياس | قبل (`all` غير مُفعَّل) | بعد (الحقيقي) |
+|---|---|---|
+| statements | 72.27% | **25.70%** |
+| branches | 57.85% | **20.81%** |
+| functions | 72.96% | **21.90%** |
+| lines | 76.38% | **26.77%** |
+
+تقديري المُعلَن قبل القياس كان **٢١.٤٧٪ بنطاق ٢١–٢٦٪**. الرقم الفعلي **٢٥.٧٪** — داخل النطاق، والتقدير المركزي متحفّظ بـ ٤ نقاط.
+
+### ١٢.٤ إصلاح هشاشة `test:coverage` (W-097)
+
+بعد `maxWorkers: '50%'` و`testTimeout: 20_000`:
+
+| | قبل | بعد |
+|---|---|---|
+| النتيجة | 🔴 **فشل** (exit 1) | ✅ **نجاح** (exit 0) |
+| المدة | 745.98s | **49.44s** |
+| انهيارات worker | 14 | **0** |
+| اختبارات فاشلة | 2 (timeout بعد 707s) | **0** |
+
+> ظهر فشل واحد أثناء العمل (`UsersAndPermissions.test.tsx` — timeout عند ٥ ثوانٍ). لم أحذف الاختبار ولم أعطّله؛ رفعت `testTimeout` لأن أدوات قياس التغطية تُبطئ التنفيذ فعلًا، وهذا هو السبب الحقيقي.
+
+### ١٢.٥ ضبط الحدود على الأرقام الحقيقية
+
+الحدود الجديدة (٢٥ / ٢٠ / ٢١ / ٢٦) تحت الأرقام المقيسة مباشرة:
+
+```
+$ npm run test:coverage -w frontend
+COVERAGE EXIT=0
+All files | 25.7 | 20.81 | 21.9 | 26.77 |
+✅ كل الحدود تُحترم
+```
+
+محاولة وسطية ضبطت `branches: 45` ففشلت صحيحًا:
+```
+ERROR: Coverage for branches (20.81%) does not meet global threshold (45%)
+```
+وهو دليل إضافي على أن البوابة صارت تعمل.
+
+### ١٢.٦ التحقق الكامل قبل الإيداع
+
+```
+$ node --test scripts/gates.test.mjs        → EXIT=0  (5/5)
+$ npm run lint:strict -w frontend          → EXIT=0
+$ npm run test -w frontend                 → EXIT=0  (98 ملفًا · 1153 اختبارًا)
+$ npm run build -w frontend                → EXIT=0  (✓ built in 2.77s)
+$ npm run audit:bundle                     → EXIT=0
+    Initial JavaScript: 261.4 KB / 300.0 KB
+    Largest chunk: xlsx at 155.6 KB / 180.0 KB
+    Total JavaScript: 1114.3 KB / 1400.0 KB
+```
+
+ولا ملف canary متبقٍّ:
+```
+$ ls frontend/modules/__gate_canary*
+No such file or directory
+```
+
+### ١٢.٧ الإيداعات على الفرع
+
+```
+770baa8 fix(quality-gates): measure real coverage and wire gate checks into CI
+569d3a5 fix(gates): scan permission keys in-process without ripgrep dependency
+39bc74f feat(quality-gates): fix frontend typecheck command and add quality gate tests and audit docs
+```
+
+### ١٢.٨ ما لم يُنفَّذ ولماذا
+
+| الإصلاح | السبب |
+|---|---|
+| W-014 (سياسات RLS) · W-015 · W-016 | تحتاج migrations على قاعدة حقيقية · **لا بيئة اختبار ولا نسخة احتياطية مُجرَّبة** (W-105 · W-106 · W-107) |
+| W-021 · W-043 · W-044 (محرك الرواتب) | نفس السبب · و W-043 يحتاج **قرار مالك المشروع** على الصيغة المعتمدة |
+| W-022 (CASCADE) | يمسّ مفاتيح أجنبية على جداول مالية — نسخة احتياطية إلزامية قبله |
+| `npm audit fix` | ترقية `react-router-dom` قد تُدخل breaking change في التوجيه — تحتاج اختبار انحدار |
+| إزالة `continue-on-error` من خطوة typecheck | بعد تصفير الـ ٩٧ خطأ الإنتاجي |

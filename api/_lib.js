@@ -105,18 +105,35 @@ const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || '') // NOSONAR
   .map(s => s.trim())
   .filter(Boolean));
 
+const IS_PRODUCTION =
+  process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+
 function setCors(req, res) {
+  // Express refuses to boot in production without ALLOWED_ORIGINS
+  // (server/index.js). Vercel functions never run that check — they import this
+  // module directly — so the guard has to live here, or the protection exists
+  // only in the environment that needs it least.
+  if (IS_PRODUCTION && ALLOWED_ORIGINS.size === 0) {
+    logError('ALLOWED_ORIGINS is not configured in production — refusing the request', {
+      path: req.url,
+    });
+    res.status(503).json({ error: 'Service misconfigured' });
+    return false;
+  }
+
   const origin = req.headers?.origin;
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin); // NOSONAR
-    res.setHeader('Vary', 'Origin');
-  } else if (origin && ALLOWED_ORIGINS.size > 0) {
-    // FIX #9: Explicitly reject requests from unlisted origins with 403.
-    // Without this, the request would still be processed (only the browser enforces CORS).
-    // Non-browser clients (curl, scripts) bypass CORS headers entirely.
-    // NOTE: We only block when ALLOWED_ORIGINS is non-empty to avoid breaking dev setups.
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    // Reject unlisted origins outright rather than merely omitting the header:
+    // only browsers enforce CORS, so a curl/script caller would otherwise be
+    // served normally. Previously this branch was skipped whenever
+    // ALLOWED_ORIGINS was empty, which turned a missing env var into an
+    // open-to-everything default.
     res.status(403).json({ error: 'CORS: origin not permitted' });
     return false; // signal to ensurePostRequest to stop processing
+  }
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin); // NOSONAR
+    res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
