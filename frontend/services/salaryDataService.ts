@@ -99,7 +99,7 @@ export const salaryDataService = {
   },
 
   async unapproveByEmployeeMonth(employeeId: string, monthYear: string) {
-    await salaryService.unapproveByEmployeeMonth(employeeId, monthYear);
+    return salaryService.unapproveByEmployeeMonth(employeeId, monthYear);
   },
 
   updateWithVersionCheck(dbId: string, expectedVersion: number | null, payload: Record<string, unknown>) {

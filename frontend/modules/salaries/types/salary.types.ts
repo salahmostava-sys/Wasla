@@ -12,6 +12,10 @@ export interface SalaryRow {
   dbVersion: number | null;
   /** True when the approved sheet_snapshot's platform orders no longer match live data. */
   snapshotStale?: boolean;
+  /** Platforms with activity that were absent from the authoritative preview response. */
+  missingCalculationPlatforms?: string[];
+  /** True when advance-installment data could not be loaded completely. */
+  advanceDataUnavailable?: boolean;
   employeeId: string;
   employeeName: string;
   jobTitle: string;

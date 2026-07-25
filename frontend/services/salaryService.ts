@@ -598,7 +598,7 @@ export const salaryService = {
   // the (employee_id, month_year) unique constraint, which the frontend
   // always has available even though it never fetches the row's real id.
   unapproveByEmployeeMonth: async (employeeId: string, monthYear: string) => {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('salary_records')
       .update({
         is_approved: false,
@@ -607,8 +607,12 @@ export const salaryService = {
         sheet_snapshot: null,
       })
       .eq('employee_id', employeeId)
-      .eq('month_year', monthYear);
+      .eq('month_year', monthYear)
+      .select('id, version')
+      .single();
     if (error) handleSupabaseError(error, 'salaryService.unapproveByEmployeeMonth');
+    if (!data) throw new Error('Unapproval succeeded without returning the salary record');
+    return { id: data.id, version: data.version };
   },
 
   // Optimistic-concurrency update: only succeeds if `version` still matches

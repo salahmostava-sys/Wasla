@@ -69,6 +69,16 @@ const getFallbackSavedCustomDeductions = (manualDeduction: number): Record<strin
   return { 'saved___خصم يدوي محفوظ': manualDeduction };
 };
 
+export const getSalaryApprovalBlockReason = (row: SalaryRow): string | null => {
+  if (row.advanceDataUnavailable) {
+    return 'تعذّر تحميل بيانات أقساط السلف كاملة. أعد تحميل الصفحة قبل الاعتماد أو الصرف.';
+  }
+  if (row.missingCalculationPlatforms?.length) {
+    return `لم يُرجع محرك الرواتب نتيجة للمنصات التالية رغم وجود نشاط: ${row.missingCalculationPlatforms.join('، ')}`;
+  }
+  return null;
+};
+
 export const buildSalaryDraftPatch = (row: SalaryRow): SalaryDraftPatch => ({
   platformOrders: row.platformOrders,
   incentives: row.incentives,
@@ -414,14 +424,12 @@ const buildAdvanceInstallmentMaps = async (
   const advIdToEmpMap: Record<string, string> = {};
   for (const advance of allAdvances) advIdToEmpMap[advance.id] = advance.employee_id;
 
-  // FIX C5: run both queries in parallel — independent, no ordering requirement
-  // Use Promise.allSettled to prevent single-query failure from breaking everything
-  const [advInstDataResult, allPendingInstsResult] = await Promise.allSettled([
+  // These datasets form one financial input. A partial result must reject so
+  // callers can block approval instead of silently treating missing debt as zero.
+  const [advInstData, allPendingInsts] = await Promise.all([
     salaryDataService.getMonthInstallmentsForAdvances(selectedMonth, advanceIds),
     salaryDataService.getPendingInstallmentsForAdvances(advanceIds),
   ]);
-  const advInstData = advInstDataResult.status === 'fulfilled' ? advInstDataResult.value : null;
-  const allPendingInsts = allPendingInstsResult.status === 'fulfilled' ? allPendingInstsResult.value : null;
 
   allPendingInsts?.forEach((inst) => {
     const empId = advIdToEmpMap[inst.advance_id];
@@ -468,6 +476,7 @@ function buildEmployeeSalaryRow(params: {
   advRemaining: number;
   fuelCost: number;
   kilometers: number;
+  advanceDataUnavailable: boolean;
 }): SalaryRow {
   const {
     emp, selectedMonth, platformNames, appWorkTypeMap, empOrders,
@@ -475,6 +484,7 @@ function buildEmployeeSalaryRow(params: {
     deductedInstallmentIds, advRemaining, fuelCost, kilometers
   } = params;
   const employeeId = String(emp.id);
+  const missingCalculationPlatforms: string[] = [];
 
   const platformOrders: Record<string, number> = {};
   const platformSalaries: Record<string, number> = {};
@@ -495,6 +505,9 @@ function buildEmployeeSalaryRow(params: {
     }
 
     const orders = empOrders[platformName] || 0;
+    if (orders > 0) {
+      missingCalculationPlatforms.push(platformName);
+    }
     const fallbackMetric: PlatformSalaryMetric = {
       appName: platformName,
       workType: appWorkTypeMap[platformName] || 'orders',
@@ -535,6 +548,8 @@ function buildEmployeeSalaryRow(params: {
     dbId: saved?.id ?? null,
     dbVersion: saved?.version ?? null,
     snapshotStale,
+    missingCalculationPlatforms,
+    advanceDataUnavailable: params.advanceDataUnavailable,
     employeeId,
     // FIX #1: Use safeStr() instead of String() to guard against Supabase JOIN
     // returning an object (e.g. { id, name }) instead of a plain string.
@@ -614,6 +629,7 @@ export const buildSalaryRows = ({
   advRemainingMap,
   fuelCostMap,
   kilometersMap = {},
+  advanceDataUnavailable = false,
 }: {
   employees: Array<Record<string, unknown>>;
   selectedMonth: string;
@@ -631,6 +647,7 @@ export const buildSalaryRows = ({
   advRemainingMap: Record<string, number>;
   fuelCostMap: Record<string, number>;
   kilometersMap?: Record<string, number>;
+  advanceDataUnavailable?: boolean;
 }) => {
   const newRows: SalaryRow[] = [];
   for (const emp of employees) {
@@ -660,6 +677,7 @@ export const buildSalaryRows = ({
         advRemaining: advRemainingMap[employeeId] || 0,
         fuelCost: fuelCostMap[employeeId] || 0,
         kilometers: kilometersMap[employeeId] || 0,
+        advanceDataUnavailable,
       })
     );
   }
@@ -806,6 +824,7 @@ export async function prepareSalaryState({
   let advInstIds: Record<string, string[]> = {};
   let deductedInstIds: Record<string, string[]> = {};
   let advRemainingMap: Record<string, number> = {};
+  let advanceDataUnavailable = false;
   try {
     const advResult = await buildAdvanceInstallmentMaps(
       selectedMonth,
@@ -815,7 +834,8 @@ export async function prepareSalaryState({
     deductedInstIds = advResult.deductedInstIds;
     advRemainingMap = advResult.advRemainingMap;
   } catch (e) {
-    logError('[Salaries] Failed to load advance installments — continuing without advance data', e, { level: 'warn' });
+    advanceDataUnavailable = true;
+    logError('[Salaries] Failed to load advance installments — salary approval is blocked', e);
   }
 
   const monthStartIso = `${selectedMonth}-01`;
@@ -869,6 +889,7 @@ export async function prepareSalaryState({
     advRemainingMap,
     fuelCostMap,
     kilometersMap,
+    advanceDataUnavailable,
   });
   const hydratedRows = await hydrateRowsWithDraft(newRows, selectedMonth, _salariesDraftKey);
   const { appsWithoutPricingRules, appsWithoutScheme } = buildPlatformSetupWarnings({

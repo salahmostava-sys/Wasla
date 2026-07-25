@@ -347,11 +347,12 @@ describe('salaryService', () => {
 
   describe('unapproveByEmployeeMonth', () => {
     it('keeps the salary record and clears approval metadata', async () => {
-      tableMocks.salary_records = { error: null };
+      tableMocks.salary_records = { data: { id: 'salary-1', version: 4 }, error: null };
 
-      await salaryService.unapproveByEmployeeMonth('e1', '2026-03');
+      const result = await salaryService.unapproveByEmployeeMonth('e1', '2026-03');
 
       const salaryQuery = fromMock.mock.results[0]?.value;
+      expect(result).toEqual({ id: 'salary-1', version: 4 });
       expect(salaryQuery.update).toHaveBeenCalledWith({
         is_approved: false,
         approved_by: null,
@@ -361,6 +362,8 @@ describe('salaryService', () => {
       expect(salaryQuery.delete).not.toHaveBeenCalled();
       expect(salaryQuery.eq).toHaveBeenNthCalledWith(1, 'employee_id', 'e1');
       expect(salaryQuery.eq).toHaveBeenNthCalledWith(2, 'month_year', '2026-03');
+      expect(salaryQuery.select).toHaveBeenCalledWith('id, version');
+      expect(salaryQuery.single).toHaveBeenCalledOnce();
     });
   });
 

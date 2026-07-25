@@ -285,21 +285,23 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       if (!row) return;
 
       setApprovingRowId(id);
-      const success = await run(
-        async () => {
-          await salaryDataService.unapproveByEmployeeMonth(row.employeeId, selectedMonth);
-          return true;
-        },
+      const unapprovedRecord = await run(
+        () => salaryDataService.unapproveByEmployeeMonth(row.employeeId, selectedMonth),
         { errorTitle: 'تعذّر إلغاء الاعتماد' },
       );
-      if (!success) {
+      if (!unapprovedRecord) {
         setApprovingRowId(null);
         return;
       }
 
       refreshMonthSnapshot();
 
-      updateRow(id, { status: 'pending', isDirty: true });
+      updateRow(id, {
+        status: 'pending',
+        isDirty: true,
+        dbId: unapprovedRecord.id,
+        dbVersion: unapprovedRecord.version,
+      });
       setApprovingRowId(null);
       toast.success('تم إلغاء الاعتماد');
     },

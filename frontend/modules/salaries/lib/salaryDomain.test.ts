@@ -3,8 +3,10 @@ import {
   allocateSalaryByPlatformOrders,
   buildPlatformSetupWarnings,
   buildSalaryRows,
+  getSalaryApprovalBlockReason,
   shouldIncludeEmployeeInSalaryMonth,
 } from './salaryDomain';
+import { salaryDataService } from '@services/salaryDataService';
 import type { AppWithSchemeRow, SalaryRow } from '@modules/salaries/types/salary.types';
 import type { PricingRule } from '@services/salaryService';
 
@@ -275,6 +277,37 @@ describe('buildSalaryRows', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].platformSalaries.Keeta).toBe(2910);
     expect(rows[0].platformMetrics.Keeta.salary).toBe(2910);
+  });
+
+  it('marks active platforms missing from the authoritative preview as blocked', () => {
+    const rows = buildSalaryRows({
+      employees: [{ id: 'emp-1', name: 'Employee One' }],
+      selectedMonth: '2026-04',
+      platformNames: ['Keeta'],
+      appNameToId: { Keeta: 'keeta-id' },
+      appWorkTypeMap: { Keeta: 'orders' },
+      rulesMap: {},
+      appSchemeMap: {},
+      ordMap: { 'emp-1': { Keeta: 42 } },
+      attendanceDaysMap: {},
+      savedMap: {},
+      previewMap: {
+        'emp-1': {
+          base_salary: 0,
+          advance_deduction: 0,
+          external_deduction: 0,
+          total_shift_days: 0,
+          platform_breakdown: {},
+        },
+      },
+      advInstIds: {},
+      deductedInstIds: {},
+      advRemainingMap: {},
+      fuelCostMap: {},
+    });
+
+    expect(rows[0].missingCalculationPlatforms).toEqual(['Keeta']);
+    expect(getSalaryApprovalBlockReason(rows[0])).toContain('Keeta');
   });
 
   it('distributes one shared scheme result without calculating each platform separately', () => {
@@ -783,14 +816,14 @@ import { prepareSalaryState } from './salaryDomain';
 
 vi.mock('@services/salaryDraftService', () => ({
   salaryDraftService: {
-    getDraft: vi.fn().mockResolvedValue(null),
+    getDraftsForMonth: vi.fn().mockResolvedValue({}),
   }
 }));
 
 vi.mock('@services/salaryDataService', () => ({
   salaryDataService: {
-    getEmployeeAdvanceInstallments: vi.fn().mockResolvedValue([]),
-    getAdvanceInstallmentsForMonth: vi.fn().mockResolvedValue([]),
+    getMonthInstallmentsForAdvances: vi.fn().mockResolvedValue([]),
+    getPendingInstallmentsForAdvances: vi.fn().mockResolvedValue([]),
   }
 }));
 
@@ -818,6 +851,45 @@ describe('salaryDomain prepareSalaryState', () => {
     expect(state.hydratedRows).toEqual([]);
     expect(state.appsWithoutPricingRules).toEqual([]);
     expect(state.appsWithoutScheme).toEqual([]);
+  });
+
+  it('blocks every salary row when advance data is only partially available', async () => {
+    vi.mocked(salaryService.getPricingRulesForApps).mockResolvedValue({});
+    vi.mocked(salaryDataService.getMonthInstallmentsForAdvances)
+      .mockRejectedValueOnce(new Error('installments unavailable'));
+
+    const state = await prepareSalaryState({
+      salaryBaseContext: {
+        monthlyContext: {
+          employees: [{ id: 'emp-1', name: 'Employee One', status: 'active' }],
+          orders: [],
+          appsWithSchemeRes: [],
+          attendanceRows: [],
+          fuelRes: [],
+          savedRecords: [{
+            employee_id: 'emp-1',
+            is_approved: false,
+            net_salary: 0,
+          }],
+          allAdvances: [{ id: 'advance-1', employee_id: 'emp-1' }],
+          extRes: [],
+        },
+        previewData: [{
+          employee_id: 'emp-1',
+          base_salary: 0,
+          advance_deduction: 0,
+          external_deduction: 0,
+          total_shift_days: 0,
+          platform_breakdown: {},
+        }],
+      },
+      selectedMonth: '2026-03',
+      activeEmployeeIdsInMonth: new Set(['emp-1']),
+    });
+
+    expect(state.hydratedRows).toHaveLength(1);
+    expect(state.hydratedRows[0].advanceDataUnavailable).toBe(true);
+    expect(getSalaryApprovalBlockReason(state.hydratedRows[0])).toContain('أقساط السلف');
   });
 });
 
