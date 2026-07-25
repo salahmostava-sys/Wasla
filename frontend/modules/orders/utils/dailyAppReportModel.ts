@@ -105,11 +105,9 @@ const getElapsedDaysInRange = ({ year, month, startDay, endDay, today }: ReportP
 
 const getProjectedTotal = (
   total: number,
-  employeeTarget: number,
   elapsedDays: number,
   rangeDays: number,
 ) => {
-  if (total >= employeeTarget) return total;
   if (elapsedDays === 0) return null;
   return Math.round((total / elapsedDays) * rangeDays);
 };
@@ -126,7 +124,7 @@ const getTargetProgress = (
 
   const remaining = Math.max(employeeTarget - total, 0);
   const achievementPercentage = (total / employeeTarget) * 100;
-  const projectedTotal = getProjectedTotal(total, employeeTarget, elapsedDays, rangeDays);
+  const projectedTotal = getProjectedTotal(total, elapsedDays, rangeDays);
   const expectedToReachTarget = projectedTotal === null ? null : projectedTotal >= employeeTarget;
   return { remaining, achievementPercentage, projectedTotal, expectedToReachTarget };
 };

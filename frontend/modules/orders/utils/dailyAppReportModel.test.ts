@@ -58,4 +58,35 @@ describe('buildDailyAppReportRows', () => {
       expectedToReachTarget: false,
     });
   });
+
+  it('projects full month performance based on active working days even when target is reached', () => {
+    const rows = buildDailyAppReportRows({
+      employees: [
+        { id: 'emp-1', name: 'مزمل', salary_type: 'monthly', status: 'active', sponsorship_status: null },
+      ],
+      apps: [{ id: 'keeta', name: 'كيتا', name_en: 'Keeta' }],
+      selectedAppId: 'keeta',
+      data: {
+        'emp-1::keeta::1': 24,
+        'emp-1::keeta::2': 24,
+      },
+      targets: [{ app_id: 'keeta', target_orders: 500, employee_target_orders: 30 }],
+      employeeAppIdsByApp: { keeta: new Set(['emp-1']) },
+      year: 2026,
+      month: 7,
+      startDay: 1,
+      endDay: 30,
+      today: new Date(2026, 6, 2),
+    });
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      empId: 'emp-1',
+      total: 48,
+      employeeTarget: 30,
+      remaining: 0,
+      projectedTotal: 720,
+      expectedToReachTarget: true,
+    });
+  });
 });
