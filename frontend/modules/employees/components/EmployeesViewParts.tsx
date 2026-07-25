@@ -76,7 +76,17 @@ export const EmployeeAvatar = ({ path, name }: { path?: string | null; name: str
       </div>
     );
   }
-  return <img src={signedUrl} className="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="" />;
+  return (
+    <img
+      src={signedUrl}
+      className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+      alt=""
+      width={32}
+      height={32}
+      loading="lazy"
+      decoding="async"
+    />
+  );
 };
 
 export const SortIcon = ({

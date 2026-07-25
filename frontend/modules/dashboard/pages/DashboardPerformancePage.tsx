@@ -19,7 +19,8 @@ const REALTIME_TABLES_PERFORMANCE_PAGE = [
   ...REALTIME_TABLES_DASHBOARD,
 ] as const;
 
-const MONTH_SCOPED_REALTIME_TABLES = new Set(['attendance', 'daily_orders', 'app_targets']);
+const DASHBOARD_REFRESH_INTERVAL_MS = 5 * 60_000;
+const MONTH_SCOPED_REALTIME_TABLES = new Set(['app_targets']);
 
 export default function DashboardPerformancePage() {
   const { user } = useAuth();
@@ -52,7 +53,9 @@ export default function DashboardPerformancePage() {
   const dashboardQuery = useQuery({
     queryKey: ['performance-dashboard', uid, currentMonth] as const,
     enabled,
-    staleTime: 60_000,
+    staleTime: DASHBOARD_REFRESH_INTERVAL_MS,
+    refetchInterval: DASHBOARD_REFRESH_INTERVAL_MS,
+    refetchOnWindowFocus: false,
     queryFn: () => performanceService.getDashboard(currentMonth),
   });
 

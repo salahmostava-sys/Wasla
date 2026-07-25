@@ -136,6 +136,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
   const daysArray = useMemo(() => Array.from({ length: daysInMonth }, (_, i) => i + 1), [daysInMonth]);
 
   const queryKey = ['attendance', 'monthly', uid, selectedYear, selectedMonth] as const;
+  const dashboardQueryKey = ['performance-dashboard', uid, `${selectedYear}-${monthStr}`] as const;
 
   const { data, isLoading } = useQuery({
     queryKey,
@@ -183,6 +184,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
     onSuccess: () => {
       toast.success(t('attendanceSaved') || 'تم حفظ الحضور', { style: { background: "var(--ds-surface-container)", color: "var(--ds-on-surface)" } });
       queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: dashboardQueryKey });
       setIsBulkDialogOpen(false);
     },
     onError: () => {
@@ -215,6 +217,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
     onSuccess: () => {
       toast.success(t('attendanceSaved'), { style: { background: "var(--ds-surface-container)", color: "var(--ds-on-surface)" } });
       queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: dashboardQueryKey });
       setEditingCell(null);
     },
     onError: () => {

@@ -13,7 +13,7 @@ import type { DailyData } from '@modules/orders/types';
 import type { OrdersPopoverState } from '@shared/components/orders/OrdersCellPopover';
 import type { UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import { useSpreadsheetQueries } from '@modules/orders/hooks/useSpreadsheetQueries';
-import { buildDailyDataMap, calculatePlatformTotals, collectEmployeeIdsWithOrdersOnApp } from '@modules/orders/utils/gridHelpers';
+import { calculatePlatformTotals, collectEmployeeIdsWithOrdersOnApp } from '@modules/orders/utils/gridHelpers';
 import { getErrorMessage } from '@services/serviceError';
 import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTemplate, printSpreadsheetTable, saveSpreadsheetMonth } from '@modules/orders/utils/spreadsheetFileOps';
 import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/orders/utils/dateMonth';
@@ -70,12 +70,18 @@ export function useSpreadsheetGrid() {
 
   const invalidateMonthDependencies = useCallback(async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['orders', uid] }),
+      queryClient.invalidateQueries({
+        queryKey: ['orders', uid, 'spreadsheet', 'month-raw', year, month],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ['orders', uid, 'summary', 'month-raw', year, month],
+      }),
       queryClient.invalidateQueries({ queryKey: ['employees', uid, 'active-ids', monthKey] }),
       queryClient.invalidateQueries({ queryKey: ['salaries', uid, 'base-context', monthKey] }),
+      queryClient.invalidateQueries({ queryKey: ['performance-dashboard', uid, monthKey] }),
       queryClient.invalidateQueries({ queryKey: importHistoryQueryKey }),
     ]);
-  }, [importHistoryQueryKey, monthKey, queryClient, uid]);
+  }, [importHistoryQueryKey, month, monthKey, queryClient, uid, year]);
 
   useEffect(() => {
     setData(sq.spreadsheetMonthData);
@@ -301,10 +307,6 @@ export function useSpreadsheetGrid() {
         fileName: pendingImportFile.name,
         targetAppId: targetAppId ?? null,
       });
-      // Force reload data from DB to ensure grid matches actual saved state
-      const freshRows = await orderService.getMonthRaw(year, month);
-      const freshData = buildDailyDataMap(freshRows);
-      setData(freshData);
     }
     setPendingImportFile(null);
   };

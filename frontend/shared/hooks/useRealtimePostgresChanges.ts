@@ -6,11 +6,9 @@ type RealtimeSubscriptionOptions = {
   shouldHandle?: (change: RealtimeTableChange) => boolean;
 };
 
-/** Tables backing Dashboard KPIs + analytics (invalidate on change; read-heavy). */
+/** Low-volume tables that can safely invalidate the dashboard in realtime. */
 export const REALTIME_TABLES_DASHBOARD = [
   'employees',
-  'attendance',
-  'daily_orders',
   'vehicles',
   'alerts',
   'apps',
