@@ -597,13 +597,18 @@ export const salaryService = {
   // Unlike delete(id), this does not require the real DB uuid — it relies on
   // the (employee_id, month_year) unique constraint, which the frontend
   // always has available even though it never fetches the row's real id.
-  deleteByEmployeeMonth: async (employeeId: string, monthYear: string) => {
+  unapproveByEmployeeMonth: async (employeeId: string, monthYear: string) => {
     const { error } = await supabase
       .from('salary_records')
-      .delete()
+      .update({
+        is_approved: false,
+        approved_by: null,
+        approved_at: null,
+        sheet_snapshot: null,
+      })
       .eq('employee_id', employeeId)
       .eq('month_year', monthYear);
-    if (error) handleSupabaseError(error, 'salaryService.deleteByEmployeeMonth');
+    if (error) handleSupabaseError(error, 'salaryService.unapproveByEmployeeMonth');
   },
 
   // Optimistic-concurrency update: only succeeds if `version` still matches

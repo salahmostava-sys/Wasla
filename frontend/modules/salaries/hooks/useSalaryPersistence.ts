@@ -287,7 +287,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       setApprovingRowId(id);
       const success = await run(
         async () => {
-          await salaryDataService.deleteByEmployeeMonth(row.employeeId, selectedMonth);
+          await salaryDataService.unapproveByEmployeeMonth(row.employeeId, selectedMonth);
           return true;
         },
         { errorTitle: 'تعذّر إلغاء الاعتماد' },

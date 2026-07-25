@@ -345,12 +345,22 @@ describe('salaryService', () => {
     });
   });
 
-  describe('deleteByEmployeeMonth', () => {
-    it('completes without error on success', async () => {
+  describe('unapproveByEmployeeMonth', () => {
+    it('keeps the salary record and clears approval metadata', async () => {
       tableMocks.salary_records = { error: null };
-      await expect(
-        salaryService.deleteByEmployeeMonth('e1', '2026-03'),
-      ).resolves.toBeUndefined();
+
+      await salaryService.unapproveByEmployeeMonth('e1', '2026-03');
+
+      const salaryQuery = fromMock.mock.results[0]?.value;
+      expect(salaryQuery.update).toHaveBeenCalledWith({
+        is_approved: false,
+        approved_by: null,
+        approved_at: null,
+        sheet_snapshot: null,
+      });
+      expect(salaryQuery.delete).not.toHaveBeenCalled();
+      expect(salaryQuery.eq).toHaveBeenNthCalledWith(1, 'employee_id', 'e1');
+      expect(salaryQuery.eq).toHaveBeenNthCalledWith(2, 'month_year', '2026-03');
     });
   });
 
