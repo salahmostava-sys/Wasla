@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, User, FileText, Wallet, CreditCard, Clock, Package, DollarSign, Loader2, ChevronDown, ChevronUp, TrendingUp } from 'lucide-react';
+import { ArrowRight, User, FileText, Wallet, CreditCard, Clock, Package, DollarSign, Loader2, ChevronDown, ChevronUp, TrendingUp, Send } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -17,6 +17,7 @@ import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/types/employee.types'
 import { employeeProfileService } from '@services/employeeProfileService';
 import { EmployeePerformanceTab } from '@shared/components/employees/EmployeePerformanceTab';
 import { getErrorMessage } from '@services/serviceError';
+import { getTelegramSettings, sendTelegramMessage } from '@services/telegramService';
 
 import {
   Advance,
@@ -63,9 +64,29 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
   const personalPhotoPath = extractStoragePath(employee.personal_photo_url);
   const personalPhotoSigned = useSignedUrl('employee-documents', personalPhotoPath);
 
-  const residencyDays = employee.residency_expiry
-    ? differenceInDays(parseISO(employee.residency_expiry), new Date())
-    : null;
+  const [testingTelegram, setTestingTelegram] = useState(false);
+
+  const handleTestTelegram = async () => {
+    if (!employee.telegram_chat_id) return;
+    setTestingTelegram(true);
+    try {
+      const settings = await getTelegramSettings();
+      const res = await sendTelegramMessage(
+        settings.bot_token,
+        employee.telegram_chat_id,
+        `🔔 *اختبار الربط مع منصة وصلة*\nمرحباً *${employee.name}*، تم ربط حسابك في التليجرام بنجاح وسوف تصلك الإشعارات والتقارير اليومية عبر هذا الحساب.`
+      );
+      if (res.success) {
+        toast({ title: 'تم الإرسال بنجاح', description: 'تم إرسال إشعار تجريبي إلى حساب التليجرام الخاص بالموظف.' });
+      } else {
+        toast({ title: 'فشل إرسال الإشعار', description: res.error || 'تعذر الإرسال عبر البوت', variant: 'destructive' });
+      }
+    } catch (err) {
+      toast({ title: 'خطأ في الاتصال', description: getErrorMessage(err), variant: 'destructive' });
+    } finally {
+      setTestingTelegram(false);
+    }
+  };
 
   const handleDeleteDocument = async (docType: 'personal_photo_url' | 'id_photo_url' | 'iqama_photo_url' | 'license_photo_url') => {
     if (!confirm('هل أنت متأكد من رغبتك في حذف هذا المستند نهائياً؟')) return;
@@ -102,14 +123,29 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
           <ArrowRight size={16} />
           العودة للقائمة
         </Button>
-        {onEdit && (
-          <Button variant="outline" onClick={() => onEdit(employee)} className="gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-            </svg>
-            تعديل البيانات
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {employee.telegram_chat_id && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleTestTelegram}
+              disabled={testingTelegram}
+              className="gap-2 border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
+              title="إرسال إشعار تجريبي عبر التليجرام"
+            >
+              {testingTelegram ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+              <span>اختبار التليجرام</span>
+            </Button>
+          )}
+          {onEdit && (
+            <Button variant="outline" onClick={() => onEdit(employee)} className="gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+              تعديل البيانات
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Profile Card */}
@@ -138,9 +174,26 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
                 {salaryTypeLabel(employee.salary_type)}
               </span>
             </div>
-            <div className="flex gap-4 mt-2 flex-wrap text-sm text-muted-foreground">
+            <div className="flex gap-4 mt-2 flex-wrap text-sm text-muted-foreground items-center">
               {employee.phone && <span>📱 {employee.phone}</span>}
               {employee.national_id && <span>🪪 {employee.national_id}</span>}
+              {employee.telegram_chat_id ? (
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                  <Send size={11} className="shrink-0" />
+                  <span>تليجرام: <span dir="ltr">{employee.telegram_chat_id}</span></span>
+                  {employee.telegram_username && <span className="opacity-75">(@{employee.telegram_username})</span>}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onEdit?.(employee)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground hover:bg-sky-500/10 hover:text-sky-600 transition-colors border border-border/50"
+                  title="انقر لربط معرّف التليجرام"
+                >
+                  <Send size={11} className="shrink-0 opacity-60" />
+                  <span>ربط التليجرام</span>
+                </button>
+              )}
             </div>
             <div className="flex gap-2 mt-3 flex-wrap">
               {employeeApps.map(ea => (

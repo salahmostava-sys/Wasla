@@ -78,17 +78,44 @@ async function callGroqChat(groqApiKey, groqBaseUrl, msgs, tools, model) {
 
 // ─── Individual tool handlers ─────────────────────────────────────────────────
 
+/**
+ * The business operates on Riyadh time (UTC+3) and the UI is ar-SA, but this code
+ * runs on a UTC server. Deriving dates from getFullYear()/toISOString() therefore
+ * produced the WRONG day between 00:00 and 03:00 Riyadh time — "how many orders
+ * today?" answered with yesterday's data — and the wrong month boundary on the
+ * first and last day of a month, which skews monthly summaries.
+ * All parts are formatted in an explicit time zone instead.
+ */
+const APP_TIME_ZONE = 'Asia/Riyadh';
+
+/** YYYY-MM-DD for the given instant, as observed in the app's time zone. */
+function ymdInAppZone(instant) {
+  // en-CA gives ISO-style YYYY-MM-DD ordering.
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(instant);
+}
+
 function _buildDateCtx() {
   const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const today = ymdInAppZone(now);
+  const [y, m] = today.split('-');
+
+  // Last day of this month: day 0 of the next month. Built from the zone-local
+  // year/month so it cannot land in the wrong month at a boundary.
+  const monthIndex = Number(m) - 1;
+  const lastDay = new Date(Date.UTC(Number(y), monthIndex + 1, 0)).getUTCDate();
+
   return {
     now,
-    y,
+    y: Number(y),
     m,
     monthFrom: `${y}-${m}-01`,
-    monthTo: new Date(y, now.getMonth() + 1, 0).toISOString().split('T')[0],
-    today: now.toISOString().split('T')[0],
+    monthTo: `${y}-${m}-${String(lastDay).padStart(2, '0')}`,
+    today,
   };
 }
 
@@ -207,19 +234,35 @@ async function _toolAlertsSummary(sb, ctx) {
   return { expiring_residencies: expiring.length, details: expiring.slice(0, 10) };
 }
 
+/**
+ * Tool results are JSON-serialised into the conversation and sent to Groq — a
+ * third-party LLM provider outside the Kingdom. So this result set is an export
+ * of personal data, not an internal read, and it must carry only what the model
+ * needs to answer an administrative question.
+ *
+ * `national_id` and `phone` are deliberately NOT selected: no administrative
+ * question needs them, and transmitting a national identity number to an
+ * external processor is a materially different act from showing it in the UI.
+ * Add nothing here without deciding it is acceptable to send off-platform.
+ */
 async function _toolEmployeeDetails(sb, args, userRole) {
   const pattern = buildNamePattern(args.name ?? '');
   if (!pattern) return { found: false, message: 'يرجى تحديد اسم الموظف.' };
   const canViewSalary = userRole === 'admin' || userRole === 'finance';
   const fields = [
-    'id', 'name', 'national_id', 'phone', 'city', 'status',
+    'id', 'name', 'city', 'status',
     'sponsorship_status', 'job_title', 'join_date', 'residency_expiry',
     ...(canViewSalary ? ['base_salary'] : []),
   ].join(', ');
   const { data, error } = await sb.from('employees').select(fields).ilike('name', pattern).limit(5);
   if (error) throw error;
   if (!data || data.length === 0) return { found: false, message: `لم يُعثر على موظف باسم "${args.name}"` };
-  return { found: true, employees: data };
+  return {
+    found: true,
+    employees: data,
+    // Told to the model so it says so rather than claiming the data is absent.
+    note: 'رقم الهوية ورقم الجوال غير متاحين للمساعد الذكي — راجعهما من ملف الموظف.',
+  };
 }
 
 async function _toolPlatformAccounts(sb) {
