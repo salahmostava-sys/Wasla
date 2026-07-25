@@ -207,16 +207,24 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={onExport}>📊 تصدير Excel</DropdownMenuItem>
-            <DropdownMenuItem onClick={onTemplate}>📋 تحميل قالب الاستيراد</DropdownMenuItem>
-            <DropdownMenuItem onClick={onPickImport}>⬆️ استيراد Excel</DropdownMenuItem>
+            <DropdownMenuItem onClick={onExport} className="gap-2">
+              <Download size={14} /> تصدير Excel
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onTemplate} className="gap-2">
+              <FileSpreadsheet size={14} /> تحميل قالب الاستيراد
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onPickImport} className="gap-2">
+              <Upload size={14} /> استيراد Excel
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onPrint}>🖨️ طباعة الجدول</DropdownMenuItem>
+            <DropdownMenuItem onClick={onPrint} className="gap-2">
+              <Printer size={14} /> طباعة الجدول
+            </DropdownMenuItem>
             {canEdit && !isMonthLocked && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onBulkDelete} className="text-destructive focus:text-destructive">
-                  🗑️ حذف جماعي
+                <DropdownMenuItem onClick={onBulkDelete} className="text-destructive focus:text-destructive gap-2">
+                  <Trash2 size={14} /> حذف جماعي
                 </DropdownMenuItem>
               </>
             )}

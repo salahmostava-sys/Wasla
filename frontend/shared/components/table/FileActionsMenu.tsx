@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useRef } from 'react';
-import { Loader2, FolderOpen } from 'lucide-react';
+import { Loader2, FolderOpen, Download, FileSpreadsheet, Upload, Printer } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import {
   DropdownMenu,
@@ -30,12 +30,15 @@ type FileActionsMenuProps = Readonly<{
   disabled?: boolean;
   hideImport?: boolean;
   className?: string;
-  ariaLabel: string;
-  labels: FileActionLabels;
-  invalidSizeMessage: string;
-  invalidFormatMessage: string;
-  logPrefix: string;
+  labels?: Partial<FileActionLabels>;
 }>;
+
+const DEFAULT_LABELS: FileActionLabels = {
+  export: 'تصدير Excel',
+  template: 'تحميل قالب الاستيراد',
+  import: 'استيراد Excel',
+  print: 'طباعة الجدول',
+};
 
 export function FileActionsMenu({
   onExport,
@@ -47,65 +50,67 @@ export function FileActionsMenu({
   disabled = false,
   hideImport = false,
   className,
-  ariaLabel,
-  labels,
-  invalidSizeMessage,
-  invalidFormatMessage,
-  logPrefix,
-}: Readonly<FileActionsMenuProps>) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  labels: customLabels,
+}: FileActionsMenuProps) {
+  const fileRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const busy = loading || disabled;
 
-  const run = async (fn: () => void | Promise<void>) => {
-    try {
-      await fn();
-    } catch (e: unknown) {
-      logError(logPrefix, e);
-    }
+  const labels = {
+    ...DEFAULT_LABELS,
+    ...customLabels,
   };
 
   const handleImportPick = () => {
-    if (busy || hideImport) return;
-    inputRef.current?.click();
+    if (busy) return;
+    fileRef.current?.click();
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+
     if (file.size > importMaxBytes) {
+      const maxMb = Math.round(importMaxBytes / (1024 * 1024));
       toast({
-        title: 'خطأ',
-        description: invalidSizeMessage,
+        title: 'حجم الملف كبير جداً',
+        description: `الحد الأقصى المسموح به هو ${maxMb} ميجابايت.`,
         variant: 'destructive',
       });
       return;
     }
-    const lower = file.name.toLowerCase();
-    const isValidFormat = lower.endsWith('.xlsx') || lower.endsWith('.xls');
-    if (!isValidFormat) {
+
+    try {
+      await onImportFile(file);
+    } catch (err) {
+      logError('[FileActionsMenu] onImportFile failed', err);
       toast({
-        title: 'خطأ',
-        description: invalidFormatMessage,
+        title: 'خطأ في استيراد الملف',
+        description: 'حدث خطأ أثناء معالجة الملف، يرجى المحاولة مرة أخرى.',
         variant: 'destructive',
       });
-      return;
     }
-    run(() => onImportFile(file)).catch(() => {});
+  };
+
+  const run = async (fn: () => void | Promise<void>) => {
+    if (busy) return;
+    try {
+      await fn();
+    } catch (err) {
+      logError('[FileActionsMenu] action failed', err);
+      toast({
+        title: 'خطأ في تنفيذ الإجراء',
+        description: 'تعذر إكمال العملية، يرجى إعادة المحاولة.',
+        variant: 'destructive',
+      });
+    }
   };
 
   return (
-    <div
-      className={cn(
-        'flex flex-wrap items-center justify-start gap-2 w-auto max-w-full',
-        className
-      )}
-      role="toolbar"
-      aria-label={ariaLabel}
-    >
+    <div className={cn('relative inline-flex items-center gap-2', className)}>
       <input
-        ref={inputRef}
+        ref={fileRef}
         type="file"
         accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
         className="hidden"
@@ -131,20 +136,24 @@ export function FileActionsMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => { run(onExport); }}>
-            📊 {labels.export}
+          <DropdownMenuItem onClick={() => { run(onExport); }} className="flex items-center gap-2">
+            <Download size={14} className="text-muted-foreground" />
+            <span>{labels.export}</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => { run(onDownloadTemplate); }}>
-            📋 {labels.template}
+          <DropdownMenuItem onClick={() => { run(onDownloadTemplate); }} className="flex items-center gap-2">
+            <FileSpreadsheet size={14} className="text-muted-foreground" />
+            <span>{labels.template}</span>
           </DropdownMenuItem>
           {!hideImport && (
-            <DropdownMenuItem onClick={handleImportPick}>
-              ⬆️ {labels.import}
+            <DropdownMenuItem onClick={handleImportPick} className="flex items-center gap-2">
+              <Upload size={14} className="text-muted-foreground" />
+              <span>{labels.import}</span>
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => { run(onPrint); }}>
-            🖨️ {labels.print}
+          <DropdownMenuItem onClick={() => { run(onPrint); }} className="flex items-center gap-2">
+            <Printer size={14} className="text-muted-foreground" />
+            <span>{labels.print}</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

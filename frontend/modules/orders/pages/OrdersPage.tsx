@@ -119,11 +119,11 @@ const OrdersPage = () => {
             selectAriaLabel={t('ordersSection')}
             tabsListClassName="bg-muted/50 p-0.5 h-9 items-stretch"
             options={[
-              { value: 'grid', label: `📦 ${t('orders')}`, selectLabel: t('orders') },
-              { value: 'shifts', label: `⏰ ${t('shifts')}`, selectLabel: t('shifts') },
-              { value: 'app-report', label: `📑 ${t('platformReport')}`, selectLabel: t('platformReport') },
-              { value: 'summary', label: `📊 ${t('monthSummary')}`, selectLabel: t('monthSummary') },
-              ...(walletPerms.can_view ? [{ value: 'wallet', label: `💼 ${t('wallet')}`, selectLabel: t('wallet') }] : []),
+              { value: 'grid', label: t('orders'), selectLabel: t('orders') },
+              { value: 'shifts', label: t('shifts'), selectLabel: t('shifts') },
+              { value: 'app-report', label: t('platformReport'), selectLabel: t('platformReport') },
+              { value: 'summary', label: t('monthSummary'), selectLabel: t('monthSummary') },
+              ...(walletPerms.can_view ? [{ value: 'wallet', label: t('wallet'), selectLabel: t('wallet') }] : []),
             ]}
           />
           <TabsContent value="grid" className="mt-2 outline-none">

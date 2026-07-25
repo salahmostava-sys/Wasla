@@ -1,7 +1,7 @@
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Plus, RotateCcw, ClipboardList, CheckCircle, Clock, FolderOpen, AlertCircle, Trash2 } from 'lucide-react';
+import { Search, Plus, RotateCcw, ClipboardList, CheckCircle, Clock, FolderOpen, AlertCircle, Trash2, Download, FileSpreadsheet, Printer } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
@@ -460,10 +460,19 @@ const VehicleAssignment = () => {
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'سجل تسليم المركبات');
                 XLSX.writeFile(wb, `سجل_تسليم_المركبات_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
-              }}>📊 تصدير Excel</DropdownMenuItem>
-              <DropdownMenuItem onClick={handleTemplate}>📋 تحميل قالب الاستيراد</DropdownMenuItem>
+              }} className="flex items-center gap-2">
+                <Download size={14} className="text-muted-foreground" />
+                <span>تصدير Excel</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleTemplate} className="flex items-center gap-2">
+                <FileSpreadsheet size={14} className="text-muted-foreground" />
+                <span>تحميل قالب الاستيراد</span>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handlePrint}>🖨️ طباعة الجدول</DropdownMenuItem>
+              <DropdownMenuItem onClick={handlePrint} className="flex items-center gap-2">
+                <Printer size={14} className="text-muted-foreground" />
+                <span>طباعة الجدول</span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

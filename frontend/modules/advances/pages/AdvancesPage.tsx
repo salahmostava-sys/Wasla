@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CreditCard, FolderOpen, UserPlus, AlertTriangle } from 'lucide-react';
+import { CreditCard, FolderOpen, UserPlus, AlertTriangle, Download, FileSpreadsheet, Upload, Printer } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { Button } from '@shared/components/ui/button';
 import { advanceService } from '@services/advanceService';
@@ -170,11 +170,23 @@ const Advances = () => {
               <Button variant="outline" size="sm" className="gap-1.5 h-9"><FolderOpen size={14} /> ملفات</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleExport}>📊 تصدير Excel</DropdownMenuItem>
-              <DropdownMenuItem onClick={handleTemplate}>📋 تحميل قالب الاستيراد</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => importRef.current?.click()}>⬆️ استيراد Excel</DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExport} className="flex items-center gap-2">
+                <Download size={14} className="text-muted-foreground" />
+                <span>تصدير Excel</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleTemplate} className="flex items-center gap-2">
+                <FileSpreadsheet size={14} className="text-muted-foreground" />
+                <span>تحميل قالب الاستيراد</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => importRef.current?.click()} className="flex items-center gap-2">
+                <Upload size={14} className="text-muted-foreground" />
+                <span>استيراد Excel</span>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handlePrintTable}>🖨️ طباعة الجدول</DropdownMenuItem>
+              <DropdownMenuItem onClick={handlePrintTable} className="flex items-center gap-2">
+                <Printer size={14} className="text-muted-foreground" />
+                <span>طباعة الجدول</span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           {permissions.can_edit && !showWrittenOff && (

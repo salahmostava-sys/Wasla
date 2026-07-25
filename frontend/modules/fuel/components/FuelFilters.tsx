@@ -1,4 +1,4 @@
-import { Search, FolderOpen } from 'lucide-react';
+import { Search, FolderOpen, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { loadXlsx } from '@modules/orders/utils/xlsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { Button } from '@shared/components/ui/button';
@@ -46,7 +46,10 @@ export function FuelFiltersToolbar(props: Readonly<{
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={handleExportMonthly}>📊 تصدير Excel (ملخص شهري)</DropdownMenuItem>
+            <DropdownMenuItem onClick={handleExportMonthly} className="flex items-center gap-2">
+              <Download size={14} className="text-muted-foreground" />
+              <span>تصدير Excel (ملخص شهري)</span>
+            </DropdownMenuItem>
             <DropdownMenuItem
               onClick={async () => {
                 const XLSX = await loadXlsx();
@@ -62,10 +65,15 @@ export function FuelFiltersToolbar(props: Readonly<{
                 XLSX.utils.book_append_sheet(wb, ws, 'قالب');
                 XLSX.writeFile(wb, 'template_fuel.xlsx');
               }}
+              className="flex items-center gap-2"
             >
-              📋 تحميل قالب الاستيراد
+              <FileSpreadsheet size={14} className="text-muted-foreground" />
+              <span>تحميل قالب الاستيراد</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={onOpenImport}>⬆️ استيراد GPS شهري</DropdownMenuItem>
+            <DropdownMenuItem onClick={onOpenImport} className="flex items-center gap-2">
+              <Upload size={14} className="text-muted-foreground" />
+              <span>استيراد GPS شهري</span>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
@@ -77,7 +85,10 @@ export function FuelFiltersToolbar(props: Readonly<{
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={handleExportDaily}>📊 تصدير Excel</DropdownMenuItem>
+            <DropdownMenuItem onClick={handleExportDaily} className="flex items-center gap-2">
+              <Download size={14} className="text-muted-foreground" />
+              <span>تصدير Excel</span>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}

@@ -4,7 +4,7 @@ import type React from 'react';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
-import { Plus, Trash2, RefreshCw, Calendar, Lock, TrendingUp, TrendingDown, Wallet, Copy } from 'lucide-react';
+import { Plus, Trash2, RefreshCw, Calendar, Lock, TrendingUp, TrendingDown, Wallet, Copy, Lightbulb, BarChart3 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { useTemporalContext } from '@app/providers/TemporalContext';
@@ -68,12 +68,16 @@ function SmartRecommendations({
   return (
     <div className="rounded-lg border border-primary/20 bg-card p-5 shadow-card">
       <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
-        💡 توصيات ذكية
+        <Lightbulb size={18} className="text-amber-500" />
+        <span>توصيات ذكية</span>
       </h3>
       <div className="space-y-2.5">
         {platformStats && platformStats.platforms.length > 0 && (
           <div className="bg-primary/5 rounded-lg px-4 py-3">
-            <p className="mb-3 text-base font-bold text-foreground">📊 تحليل كل منصة: إيرادات مقابل رواتب</p>
+            <p className="mb-3 text-base font-bold text-foreground flex items-center gap-2">
+              <BarChart3 size={16} className="text-primary" />
+              <span>تحليل كل منصة: إيرادات مقابل رواتب</span>
+            </p>
             <div className="space-y-3">
               {platformStats.platforms.map(p => (
                 <PlatformProfitCard key={p.name} p={p} />

@@ -208,12 +208,12 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                 />
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {[
-                    { label: '🛵 مندوب توصيل', value: 'مندوب توصيل' },
-                    { label: '🚗 سائق', value: 'سائق' },
-                    { label: '📊 محاسب', value: 'محاسب' },
-                    { label: '🏢 مشرف', value: 'مشرف' },
-                    { label: '📋 موظف إداري', value: 'موظف إداري' },
-                    { label: '👔 مدير', value: 'مدير' },
+                    { label: 'مندوب توصيل', value: 'مندوب توصيل' },
+                    { label: 'سائق', value: 'سائق' },
+                    { label: 'محاسب', value: 'محاسب' },
+                    { label: 'مشرف', value: 'مشرف' },
+                    { label: 'موظف إداري', value: 'موظف إداري' },
+                    { label: 'مدير', value: 'مدير' },
                   ].map(({ label, value }) => (
                     <button
                       key={value}

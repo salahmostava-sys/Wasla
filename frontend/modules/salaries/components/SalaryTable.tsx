@@ -459,15 +459,15 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
             <tr className="border-b border-border/50" style={{ backgroundColor: 'hsl(var(--card))' }}>
               <th className={`${thFrozenBase} text-center`} style={{ ...fixedWidth(FROZEN_WIDTH.index), ...stickyLeft(FROZEN_LEFT.index) }}>#</th>
               <th colSpan={3} className={`${thFrozenBase} border-l border-border/50`} style={stickyLeft(FROZEN_LEFT.name)}>بيانات المندوب</th>
-              <th colSpan={4} className="ta-th border-b border-border/40 border-l">📊 بيانات المندوب الشهرية</th>
+              <th colSpan={4} className="ta-th border-b border-border/40 border-l">بيانات المندوب الشهرية</th>
               {platforms.length > 0 && (
                 <th colSpan={platforms.length} className="ta-th border-b border-border/50 border-l" title="النشاط والراتب لكل منصة">
                   المنصات: النشاط والراتب
                 </th>
               )}
               <th colSpan={2} className="ta-th border-b border-border/40 border-l">إجمالي الطلبات + الراتب الأساسي</th>
-              <th colSpan={3} className="ta-th border-b border-border/40 border-l">✅ الإضافات</th>
-              <th colSpan={dedColCount} className="ta-th border-b border-border/40 border-l">🔻 المستقطعات</th>
+              <th colSpan={3} className="ta-th border-b border-border/40 border-l">الإضافات</th>
+              <th colSpan={dedColCount} className="ta-th border-b border-border/40 border-l">المستقطعات</th>
               <th colSpan={1} className="ta-th border-b border-border/40 border-l">المستحق</th>
               <th colSpan={2} className="ta-th border-b border-border/40 border-l">معلومات الصرف</th>
               <th colSpan={1} className="ta-th border-b border-border/40 border-l">طريقة الصرف</th>

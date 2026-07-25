@@ -2,7 +2,7 @@ import type React from 'react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
-import { Search, FolderOpen, LayoutGrid, Table2, FileText, Archive, CheckCircle } from 'lucide-react';
+import { Search, FolderOpen, LayoutGrid, Table2, FileText, Archive, CheckCircle, Download, FileSpreadsheet, Upload, Printer, Building2 } from 'lucide-react';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 
 interface SalaryActionsBarProps {
@@ -28,74 +28,77 @@ interface SalaryActionsBarProps {
   batchQueue: SalaryRow[];
   batchIndex: number;
   openWpsDialog: () => void;
+  loadXlsx: () => void;
+  loadJsPdf: () => void;
 }
 
-import { loadXlsx, loadJsPdf } from '@modules/salaries/lib/salaryPdfLoaders';
-
-export function SalaryActionsBar(props: Readonly<SalaryActionsBarProps>) {
-  const {
-    search,
-    setSearch,
-    statusFilter,
-    setStatusFilter,
-    viewMode,
-    setViewMode,
-    pendingCount,
-    canEdit,
-    approveAll,
-    salaryActionLoading,
-    salaryToolbarImportRef,
-    onSalaryToolbarImportChange,
-    runExportExcel,
-    downloadSalaryTemplate,
-    openSalaryToolbarImport,
-    runPrintTable,
-    startBatchZipExport,
-    exportMergedPDF,
-    batchQueue,
-    batchIndex,
-    openWpsDialog,
-  } = props;
-
+export function SalaryActionsBar({
+  search,
+  setSearch,
+  statusFilter,
+  setStatusFilter,
+  viewMode,
+  setViewMode,
+  pendingCount,
+  canEdit,
+  approveAll,
+  salaryActionLoading,
+  salaryToolbarImportRef,
+  onSalaryToolbarImportChange,
+  runExportExcel,
+  downloadSalaryTemplate,
+  openSalaryToolbarImport,
+  runPrintTable,
+  startBatchZipExport,
+  batchQueue,
+  batchIndex,
+  exportMergedPDF,
+  openWpsDialog,
+  loadXlsx,
+  loadJsPdf,
+}: Readonly<SalaryActionsBarProps>) {
   return (
-    <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex flex-wrap items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card">
       <input
         ref={salaryToolbarImportRef}
         type="file"
-        accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+        accept=".xlsx,.xls"
         className="hidden"
         onChange={onSalaryToolbarImportChange}
       />
-      <div className="relative">
-        <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <Input placeholder="بحث بالاسم..." className="pr-9 h-9 w-48" value={search} onChange={e => setSearch(e.target.value)} />
-      </div>
-      <div className="flex gap-1">
-        {[{ v: 'all', l: 'الكل' }, { v: 'pending', l: 'معلّق' }, { v: 'approved', l: 'معتمد' }, { v: 'paid', l: 'مصروف' }].map(s => (
-          <button type="button" key={s.v} onClick={() => setStatusFilter(s.v)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${statusFilter === s.v ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'}`}>
-            {s.l}
-          </button>
-        ))}
-      </div>
-      <div className="flex gap-2 ms-auto items-center">
-        <div className="flex rounded-lg border border-border overflow-hidden">
-          <button type="button"
-            onClick={() => setViewMode('table')}
-            className={`px-2.5 py-1.5 flex items-center gap-1 text-xs transition-colors ${viewMode === 'table' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
-          >
-            <Table2 size={13} /> جدول
-          </button>
-          <button type="button"
-            onClick={() => setViewMode('cards')}
-            className={`px-2.5 py-1.5 flex items-center gap-1 text-xs border-r border-l border-border transition-colors ${viewMode === 'cards' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
-          >
-            <LayoutGrid size={13} /> بطاقات
-          </button>
+      <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+        <div className="relative flex-1 max-w-xs">
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+          <Input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="بحث باسم المندوب أو الوظيفة..."
+            className="ps-9 h-9 text-xs bg-muted/30 focus-visible:bg-background border-border/60"
+          />
         </div>
+
+        <select
+          value={statusFilter}
+          onChange={e => setStatusFilter(e.target.value)}
+          className="h-9 px-3 text-xs bg-muted/30 border border-border/60 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 text-foreground"
+        >
+          <option value="all">كل الحالات</option>
+          <option value="draft">مسودة</option>
+          <option value="approved">معتمد</option>
+          <option value="paid">مدفوع</option>
+        </select>
+      </div>
+
+      <div className="flex items-center gap-2">
         {pendingCount > 0 && canEdit && (
-          <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={approveAll}>
-            <CheckCircle size={13} /> اعتماد الكل ({pendingCount})
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={approveAll}
+            disabled={salaryActionLoading}
+            className="gap-1.5 h-9 text-xs border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+          >
+            <CheckCircle size={14} /> اعتماد الكل ({pendingCount})
           </Button>
         )}
         <DropdownMenu>
@@ -113,33 +116,53 @@ export function SalaryActionsBar(props: Readonly<SalaryActionsBarProps>) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={runExportExcel} disabled={salaryActionLoading}>
-              📊 تصدير Excel
+            <DropdownMenuItem onClick={runExportExcel} disabled={salaryActionLoading} className="gap-2">
+              <Download size={14} /> تصدير Excel
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={downloadSalaryTemplate} disabled={salaryActionLoading}>
-              📋 تحميل قالب الاستيراد
+            <DropdownMenuItem onClick={downloadSalaryTemplate} disabled={salaryActionLoading} className="gap-2">
+              <FileSpreadsheet size={14} /> تحميل قالب الاستيراد
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={openSalaryToolbarImport} disabled={salaryActionLoading || !canEdit}>
-              ⬆️ استيراد Excel
+            <DropdownMenuItem onClick={openSalaryToolbarImport} disabled={salaryActionLoading || !canEdit} className="gap-2">
+              <Upload size={14} /> استيراد Excel
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={runPrintTable} disabled={salaryActionLoading}>
-              🖨️ طباعة الجدول
+            <DropdownMenuItem onClick={runPrintTable} disabled={salaryActionLoading} className="gap-2">
+              <Printer size={14} /> طباعة الجدول
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={startBatchZipExport}
               disabled={batchQueue.length > 0}
+              className="gap-2"
             >
-              <Archive size={13} className="me-2" />
-              {batchQueue.length > 0 ? `جارٍ التصدير ${batchIndex}/${batchQueue.length}...` : 'تحميل ZIP كل الكشوف'}
+              <Archive size={14} />
+              <span>{batchQueue.length > 0 ? `جارٍ التصدير ${batchIndex}/${batchQueue.length}...` : 'تحميل ZIP كل الكشوف'}</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={exportMergedPDF}>
-              <FileText size={13} className="me-2" /> PDF مدمج للكل
+            <DropdownMenuItem onClick={exportMergedPDF} className="gap-2">
+              <FileText size={14} /> PDF مدمج للكل
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={openWpsDialog}>
-              🏦 حماية الأجور (WPS / مُدد)
+            <DropdownMenuItem onClick={openWpsDialog} className="gap-2">
+              <Building2 size={14} /> حماية الأجور (WPS / مُدد)
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        <div className="flex items-center bg-muted/40 p-0.5 rounded-xl border border-border/50">
+          <Button
+            size="sm"
+            variant={viewMode === 'table' ? 'secondary' : 'ghost'}
+            className="h-8 px-2.5 rounded-lg text-xs"
+            onClick={() => setViewMode('table')}
+          >
+            <Table2 size={14} />
+          </Button>
+          <Button
+            size="sm"
+            variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
+            className="h-8 px-2.5 rounded-lg text-xs"
+            onClick={() => setViewMode('cards')}
+          >
+            <LayoutGrid size={14} />
+          </Button>
+        </div>
       </div>
     </div>
   );

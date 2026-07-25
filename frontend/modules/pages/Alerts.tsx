@@ -14,6 +14,9 @@ import {
   UserRoundCog,
   UserRoundX,
   X,
+  FileSpreadsheet,
+  Printer,
+  RefreshCw,
 } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
@@ -462,15 +465,28 @@ const Alerts = () => {
                 <Button variant="outline" size="sm" className="gap-1.5 h-9"><Download size={14} /> البيانات ▾</Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleExport}>📊 تصدير Excel (مرتب حسب الأولوية)</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => void copyWorkflowSummary()}><ClipboardCopy size={14} className="ml-2" /> نسخ ملخص المتابعة</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExport} className="flex items-center gap-2">
+                  <Download size={14} className="text-muted-foreground" />
+                  <span>تصدير Excel (مرتب حسب الأولوية)</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void copyWorkflowSummary()} className="flex items-center gap-2">
+                  <ClipboardCopy size={14} className="text-muted-foreground" />
+                  <span>نسخ ملخص المتابعة</span>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleDownloadTemplate}>📥 تحميل القالب</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleDownloadTemplate} className="flex items-center gap-2">
+                  <FileSpreadsheet size={14} className="text-muted-foreground" />
+                  <span>تحميل القالب</span>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handlePrint}>🖨️ طباعة التقرير</DropdownMenuItem>
+                <DropdownMenuItem onClick={handlePrint} className="flex items-center gap-2">
+                  <Printer size={14} className="text-muted-foreground" />
+                  <span>طباعة التقرير</span>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => alertsQuery.refetch().catch(() => {})}>
-                  🔄 تحديث الآن
+                <DropdownMenuItem onClick={() => alertsQuery.refetch().catch(() => {})} className="flex items-center gap-2">
+                  <RefreshCw size={14} className="text-muted-foreground" />
+                  <span>تحديث الآن</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -2,7 +2,7 @@ import { useState, useEffect, Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '@app/providers/LanguageContext';
 import {
-  Search, RefreshCw, X, Activity, FolderOpen,
+  Search, RefreshCw, X, Activity, FolderOpen, Download,
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   User,
 } from 'lucide-react';
@@ -457,7 +457,10 @@ export default function ActivityLogContent() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleExport}>📊 تصدير Excel</DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExport} className="flex items-center gap-2">
+                <Download size={14} className="text-muted-foreground" />
+                <span>تصدير Excel</span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

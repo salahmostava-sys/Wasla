@@ -2,7 +2,7 @@ import { formatStandardDateTime, formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, useCallback, type Dispatch, type SetStateAction } from 'react';
-import { Search, Plus, FolderOpen, Edit, Trash2, Bike, FileText, Car, Loader2, X } from 'lucide-react';
+import { Search, Plus, FolderOpen, Edit, Trash2, Bike, FileText, Car, Loader2, X, Download, FileSpreadsheet, Upload, Printer } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
@@ -685,15 +685,21 @@ const Motorcycles = () => {
               ><FolderOpen size={14} /> ملفات</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => { handleExport(); }}>📊 تصدير Excel</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { handleTemplate(); }}>📋 تحميل قالب الاستيراد</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => { handleExport(); }} className="gap-2">
+                <Download size={14} /> تصدير Excel
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => { handleTemplate(); }} className="gap-2">
+                <FileSpreadsheet size={14} /> تحميل قالب الاستيراد
+              </DropdownMenuItem>
               {permissions.can_edit && (
-                <DropdownMenuItem onClick={() => { prefetchXlsx(); importRef.current?.click(); }}>
-                  ⬆️ استيراد Excel
+                <DropdownMenuItem onClick={() => { prefetchXlsx(); importRef.current?.click(); }} className="gap-2">
+                  <Upload size={14} /> استيراد Excel
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handlePrint}>🖨️ طباعة الجدول</DropdownMenuItem>
+              <DropdownMenuItem onClick={handlePrint} className="gap-2">
+                <Printer size={14} /> طباعة الجدول
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           {permissions.can_edit && (
