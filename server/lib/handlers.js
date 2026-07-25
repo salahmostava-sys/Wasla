@@ -469,9 +469,15 @@ export async function aiChatHandler(req, res) {
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const { messages: clientMessages } = validation.value;
 
+    // Second layer behind the schema: pin the role explicitly so the server's
+    // system prompt can never be displaced, and a fabricated tool result can
+    // never enter the conversation, even if the schema is later loosened.
     const conversation = [
       { role: 'system', content: AI_CHAT_SYSTEM_PROMPT },
-      ...clientMessages.map(m => ({ role: m.role, content: m.content })),
+      ...clientMessages.map(m => ({
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: m.content,
+      })),
     ];
 
     const responseMessage = await callGroqChat(GROQ_API_KEY, GROQ_BASE_URL, conversation, AI_CHAT_TOOLS, DEFAULT_GROQ_MODEL);

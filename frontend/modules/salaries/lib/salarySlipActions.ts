@@ -11,7 +11,14 @@ import DOMPurify from 'dompurify';
 
 /**
  * Render salary slip HTML inside an existing container element using an iframe.
- * The iframe is sandboxed and uses `srcdoc` for security.
+ *
+ * Security: the payslip is pure HTML/CSS — it needs no JavaScript — so the frame
+ * is NOT granted `allow-scripts`. That matters because `allow-scripts` together
+ * with `allow-same-origin` voids the sandbox entirely: a `srcdoc` frame inherits
+ * the parent origin, so scripted content could reach `parent.document` and strip
+ * the sandbox attribute off its own frame. Withholding `allow-scripts` keeps the
+ * frame inert even if something slips past DOMPurify in buildSalarySlipHTML —
+ * which matters more while the installed dompurify has a known bypass advisory.
  */
 export function previewSlipInIframe(container: HTMLElement, html: string): void {
   // Clear previous content safely
@@ -24,8 +31,14 @@ export function previewSlipInIframe(container: HTMLElement, html: string): void 
   iframe.style.border = 'none';
   iframe.style.borderRadius = '8px';
   iframe.style.background = '#ffffff';
-  iframe.sandbox.add('allow-same-origin');
-  iframe.sandbox.add('allow-scripts');
+  // Same-origin only: needed so the frame can use same-origin fonts and styles.
+  // Do NOT add 'allow-scripts' here — see the note above.
+  //
+  // setAttribute rather than `iframe.sandbox.add(...)`: the DOMTokenList
+  // reflection is not implemented everywhere (jsdom returns undefined), so the
+  // property form threw and made this function untestable. A single explicit
+  // attribute is also harder to widen by accident than an accumulating list.
+  iframe.setAttribute('sandbox', 'allow-same-origin');
   iframe.srcdoc = html;
 
   container.appendChild(iframe);

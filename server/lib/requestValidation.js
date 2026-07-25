@@ -70,10 +70,25 @@ const adminRequestSchemas = {
   }).strict(),
 };
 
+/**
+ * Client-supplied chat messages.
+ *
+ * `role` deliberately excludes 'system' and 'tool':
+ *  - a client-supplied 'system' message is appended AFTER the server's own system
+ *    prompt in aiChatHandler, and a later system message generally carries more
+ *    weight — letting the caller override "never invent numbers or data", which
+ *    is exactly the instruction that keeps a finance assistant honest (LLM01).
+ *  - a client-supplied 'tool' message lets the caller fabricate tool RESULTS, so
+ *    the model builds an answer on invented figures and presents them as real.
+ *
+ * `.strict()` (not `.passthrough()`) because groqChatHandler forwards `messages`
+ * verbatim to the Groq API; passthrough let arbitrary keys — tool_calls,
+ * function_call, name — ride along into an outbound third-party request.
+ */
 const chatMessageSchema = z.object({
-  role: z.enum(['system', 'user', 'assistant', 'tool']),
+  role: z.enum(['user', 'assistant']),
   content: z.string().max(32_000),
-}).passthrough();
+}).strict();
 
 const messagesSchema = z.array(chatMessageSchema).min(1).max(100);
 
