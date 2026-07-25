@@ -10,6 +10,7 @@ import {
   groqChatHandler,
   aiChatHandler,
   aiAnalyticsHandler,
+  telegramHandler,
 } from './lib/handlers.js';
 
 const app = express();
@@ -43,6 +44,7 @@ app.use(cors({
   },
   credentials: true,
   allowedHeaders: ['Authorization', 'Content-Type', 'x-client-info', 'apikey'],
+  exposedHeaders: ['X-Request-ID'],
 }));
 // FIX #11: helmet sets secure HTTP headers: X-Frame-Options, X-Content-Type-Options,
 // Referrer-Policy, Strict-Transport-Security, and basic CSP.
@@ -93,6 +95,8 @@ app.post('/api/functions/groq-chat', groqChatHandler);
 app.post('/api/functions/ai-chat', aiChatHandler);
 
 app.post('/api/functions/ai-analytics', aiAnalyticsHandler);
+
+app.post('/api/functions/telegram', telegramHandler);
 
 // ── Error Handling ────────────────────────────────────────────────────────────
 

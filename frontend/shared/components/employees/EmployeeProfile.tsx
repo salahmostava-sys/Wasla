@@ -17,7 +17,7 @@ import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/types/employee.types'
 import { employeeProfileService } from '@services/employeeProfileService';
 import { EmployeePerformanceTab } from '@shared/components/employees/EmployeePerformanceTab';
 import { getErrorMessage } from '@services/serviceError';
-import { getTelegramSettings, sendTelegramMessage } from '@services/telegramService';
+import { sendEmployeeTelegramTest } from '@services/telegramService';
 
 import {
   Advance,
@@ -73,12 +73,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
     if (!employee.telegram_chat_id) return;
     setTestingTelegram(true);
     try {
-      const settings = await getTelegramSettings();
-      const res = await sendTelegramMessage(
-        settings.bot_token,
-        employee.telegram_chat_id,
-        `🔔 *اختبار الربط مع منصة وصلة*\nمرحباً *${employee.name}*، تم ربط حسابك في التليجرام بنجاح وسوف تصلك الإشعارات والتقارير اليومية عبر هذا الحساب.`
-      );
+      const res = await sendEmployeeTelegramTest(employee.id);
       if (res.success) {
         toast({ title: 'تم الإرسال بنجاح', description: 'تم إرسال إشعار تجريبي إلى حساب التليجرام الخاص بالموظف.' });
       } else {

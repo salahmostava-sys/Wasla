@@ -17,6 +17,7 @@ import {
   validateAiChatRequest,
   validateGroqRequest,
   validateSalaryRequest,
+  validateTelegramRequest,
 } from './requestValidation.js';
 
 const require = createRequire(import.meta.url);
@@ -27,6 +28,56 @@ const {
   GROQ_API_KEY, GROQ_BASE_URL, DEFAULT_GROQ_MODEL,
   AI_CHAT_SYSTEM_PROMPT, AI_CHAT_TOOLS, executeAiTool, callGroqChat,
 } = require('../../api/_lib.js');
+
+function beginRequest(res) {
+  const requestId = randomUUID();
+  res.setHeader?.('X-Request-ID', requestId);
+  return requestId;
+}
+
+function requireRecordArray(data, source) {
+  if (!Array.isArray(data) || data.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) {
+    const error = new Error(`${source} returned an invalid response`);
+    error.code = 'INVALID_UPSTREAM_RESPONSE';
+    throw error;
+  }
+  return data;
+}
+
+function requireJsonObject(data, source) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    const error = new Error(`${source} returned an invalid response`);
+    error.code = 'INVALID_UPSTREAM_RESPONSE';
+    throw error;
+  }
+  return data;
+}
+
+function requireString(value, source) {
+  if (typeof value !== 'string') {
+    const error = new Error(`${source} returned an invalid response`);
+    error.code = 'INVALID_UPSTREAM_RESPONSE';
+    throw error;
+  }
+  return value;
+}
+
+function classifyAiUpstreamError(error) {
+  if (error?.name === 'AbortError' || error?.code === 'GROQ_TIMEOUT') {
+    return { status: 504, safeMessage: 'AI service request timed out' };
+  }
+  if (error?.code === 'GROQ_CIRCUIT_OPEN') {
+    return { status: 503, safeMessage: 'AI service temporarily unavailable' };
+  }
+  if (
+    error?.code === 'GROQ_UPSTREAM_ERROR'
+    || error?.code === 'GROQ_INVALID_RESPONSE'
+    || error?.code === 'INVALID_UPSTREAM_RESPONSE'
+  ) {
+    return { status: 502, safeMessage: 'AI service temporarily unavailable' };
+  }
+  return { status: 500, safeMessage: 'Internal server error' };
+}
 
 // ─── Rate Limiting Helper ───────────────────────────────────────────────────
 // Uses Supabase RPC only — no in-memory fallback (unreliable on serverless).
@@ -68,7 +119,7 @@ async function executeEmployeeMode(adminClient, payload) {
     p_manual_deduction_note: manual_deduction_note ?? null,
   });
   if (error) throw new Error(error.message);
-  return { status: 200, data };
+  return { status: 200, data: requireRecordArray(data, 'Salary employee RPC') };
 }
 
 async function executeMonthMode(adminClient, payload) {
@@ -78,7 +129,7 @@ async function executeMonthMode(adminClient, payload) {
     p_payment_method: payment_method || 'cash',
   });
   if (error) throw new Error(error.message);
-  return { status: 200, data };
+  return { status: 200, data: requireRecordArray(data, 'Salary month RPC') };
 }
 
 async function executeMonthPreviewMode(adminClient, payload) {
@@ -86,7 +137,7 @@ async function executeMonthPreviewMode(adminClient, payload) {
     p_month_year: payload.month_year,
   });
   if (error) throw new Error(error.message);
-  return { status: 200, data };
+  return { status: 200, data: requireRecordArray(data, 'Salary preview RPC') };
 }
 
 async function executeSalaryEngineMode(adminClient, payload) {
@@ -98,7 +149,7 @@ async function executeSalaryEngineMode(adminClient, payload) {
 }
 
 export async function salaryEngineHandler(req, res) {
-  const requestId = randomUUID();
+  const requestId = beginRequest(res);
   try {
     const auth = await requireAuth(req, res);
     if (!auth) return;
@@ -115,16 +166,16 @@ export async function salaryEngineHandler(req, res) {
       return res.status(403).json({ error: 'Only admin/finance can run salary engine' });
     }
 
-    const validation = validateSalaryRequest(req.body);
-    if (!validation.ok) return res.status(400).json({ error: validation.error });
-    const payload = validation.value;
-
     const adminClient = getAdminClient();
     
     const rl = await checkRateLimit(adminClient, user.id, 'salary_engine', 30, 60);
     if (!rl.allowed) {
       return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
     }
+
+    const validation = validateSalaryRequest(req.body);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    const payload = validation.value;
 
     logInfo('Salary engine request accepted', { request_id: requestId, user_id: user.id, mode: payload.mode, month_year: payload.month_year });
 
@@ -137,6 +188,217 @@ export async function salaryEngineHandler(req, res) {
     const status = classifySalaryError(message);
     const safeMessage = status === 500 ? 'Internal server error' : message;
     return res.status(status).json({ error: safeMessage });
+  }
+}
+
+// ─── Telegram ────────────────────────────────────────────────────────────────
+
+const TELEGRAM_PERMISSION_BY_ACTION = {
+  get_settings: ['settings', 'can_view'],
+  update_settings: ['settings', 'can_edit'],
+  settings_test: ['settings', 'can_edit'],
+  employee_test: ['employees', 'can_edit'],
+  rider_daily: ['orders', 'can_edit'],
+};
+
+const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات ({DATE})*:
+تم تسجيل *{DAILY_ORDERS} طلب* في حسابك اليوم.
+📈 إجمالي طلبات الشهر: *{MONTH_TOTAL} طلب*
+🎯 التارجت: *{TARGET} طلب*
+⏳ المتبقي للوصول للتارجت: *{REMAINING} طلب*`;
+
+class TelegramRequestError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'TelegramRequestError';
+    this.status = status;
+  }
+}
+
+async function assertTelegramPermission(callerClient, userId, action) {
+  const [permissionKey, permissionField] = TELEGRAM_PERMISSION_BY_ACTION[action];
+  const { data: permission, error } = await callerClient
+    .from('user_permissions')
+    .select('can_view, can_edit')
+    .eq('user_id', userId)
+    .eq('permission_key', permissionKey)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!permission?.[permissionField]) {
+    throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
+  }
+}
+
+async function readTelegramSettings(adminClient) {
+  const { data: settings, error } = await adminClient
+    .from('telegram_settings')
+    .select('id, bot_token, admin_group_id, rider_message_template, enabled')
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return settings;
+}
+
+function publicTelegramSettings(settings) {
+  return {
+    admin_group_id: settings?.admin_group_id ?? null,
+    rider_message_template: settings?.rider_message_template ?? DEFAULT_RIDER_TEMPLATE,
+    enabled: settings?.enabled ?? true,
+    bot_token_configured: Boolean(settings?.bot_token),
+  };
+}
+
+async function updateTelegramSettings(adminClient, currentSettings, request) {
+  const updates = {
+    admin_group_id: request.admin_group_id,
+    rider_message_template: request.rider_message_template,
+    enabled: request.enabled,
+    updated_at: new Date().toISOString(),
+  };
+  if (request.bot_token !== undefined) updates.bot_token = request.bot_token;
+
+  const query = currentSettings?.id
+    ? adminClient.from('telegram_settings').update(updates).eq('id', currentSettings.id)
+    : adminClient.from('telegram_settings').insert(updates);
+  const { data: savedSettings, error } = await query.select().single();
+  if (error) throw new Error(error.message);
+  return publicTelegramSettings(savedSettings);
+}
+
+async function readEmployeeTelegramTarget(adminClient, employeeId) {
+  const { data: employee, error } = await adminClient
+    .from('employees')
+    .select('id, name, telegram_chat_id, telegram_notifications_enabled')
+    .eq('id', employeeId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!employee?.telegram_chat_id) {
+    throw new TelegramRequestError('Employee is not linked to a Telegram chat', 400);
+  }
+  return employee;
+}
+
+function formatRiderTelegramMessage(template, employee, request) {
+  const remaining = Math.max(request.target - request.month_total, 0);
+  return template
+    .replaceAll('{EMPLOYEE_NAME}', employee.name)
+    .replaceAll('{DATE}', request.date_str)
+    .replaceAll('{DAILY_ORDERS}', request.daily_orders.toLocaleString('en-US'))
+    .replaceAll('{MONTH_TOTAL}', request.month_total.toLocaleString('en-US'))
+    .replaceAll('{TARGET}', request.target.toLocaleString('en-US'))
+    .replaceAll('{REMAINING}', remaining.toLocaleString('en-US'));
+}
+
+async function buildTelegramDelivery(adminClient, settings, request) {
+  if (request.action === 'settings_test') {
+    return { chatId: request.chat_id, text: request.text, employeeId: null, messageType: 'settings_test' };
+  }
+
+  const employee = await readEmployeeTelegramTarget(adminClient, request.employee_id);
+  if (request.action === 'employee_test') {
+    const text = `🔔 *اختبار الربط مع منصة وصلة*\nمرحباً *${employee.name}*، تم ربط حسابك في التليجرام بنجاح وسوف تصلك الإشعارات والتقارير اليومية عبر هذا الحساب.`;
+    return { chatId: employee.telegram_chat_id, text, employeeId: employee.id, messageType: 'employee_test' };
+  }
+  if (employee.telegram_notifications_enabled === false) {
+    throw new TelegramRequestError('Telegram notifications are disabled for this employee', 409);
+  }
+  const template = settings.rider_message_template ?? DEFAULT_RIDER_TEMPLATE;
+  const text = formatRiderTelegramMessage(template, employee, request);
+  return { chatId: employee.telegram_chat_id, text, employeeId: employee.id, messageType: 'daily_orders' };
+}
+
+async function postTelegramMessage(botToken, delivery) {
+  let response;
+  try {
+    response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: delivery.chatId,
+        text: delivery.text,
+        parse_mode: 'Markdown',
+      }),
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new TelegramRequestError('Telegram service is unavailable', 502);
+    }
+    throw error;
+  }
+
+  return readTelegramMessageId(response);
+}
+
+async function readTelegramMessageId(response) {
+  const payload = await response.json();
+  if (!response.ok || !payload.ok) {
+    throw new TelegramRequestError(payload.description || 'Telegram rejected the message', 502);
+  }
+  return payload.result?.message_id;
+}
+
+async function logTelegramDelivery(adminClient, delivery, status, errorMessage = null) {
+  const { error } = await adminClient.from('telegram_notification_logs').insert({
+    employee_id: delivery.employeeId,
+    chat_id: String(delivery.chatId),
+    message_type: delivery.messageType,
+    message_text: delivery.text,
+    status,
+    error_message: errorMessage,
+  });
+  if (error) throw new Error(error.message);
+}
+
+async function sendTelegramDelivery(adminClient, settings, request) {
+  if (!settings?.bot_token) {
+    throw new TelegramRequestError('Telegram bot token is not configured', 503);
+  }
+  if (request.action === 'rider_daily' && !settings.enabled) {
+    throw new TelegramRequestError('Telegram notifications are disabled', 409);
+  }
+
+  const delivery = await buildTelegramDelivery(adminClient, settings, request);
+  try {
+    const messageId = await postTelegramMessage(settings.bot_token, delivery);
+    await logTelegramDelivery(adminClient, delivery, 'sent');
+    return { success: true, messageId };
+  } catch (error) {
+    if (!(error instanceof TelegramRequestError)) throw error;
+    await logTelegramDelivery(adminClient, delivery, 'failed', error.message);
+    throw error;
+  }
+}
+
+async function executeTelegramAction(adminClient, settings, request) {
+  if (request.action === 'get_settings') return publicTelegramSettings(settings);
+  if (request.action === 'update_settings') {
+    return updateTelegramSettings(adminClient, settings, request);
+  }
+  return sendTelegramDelivery(adminClient, settings, request);
+}
+
+export async function telegramHandler(req, res) {
+  const requestId = beginRequest(res);
+  try {
+    const auth = await requireAuth(req, res);
+    if (!auth) return;
+
+    const validation = validateTelegramRequest(req.body);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    const request = validation.value;
+    await assertTelegramPermission(auth.callerClient, auth.user.id, request.action);
+
+    const adminClient = getAdminClient();
+    const rateLimit = await checkRateLimit(adminClient, auth.user.id, 'telegram', 300, 60);
+    if (!rateLimit.allowed) return res.status(429).json({ error: 'Too many Telegram requests' });
+
+    const settings = await readTelegramSettings(adminClient);
+    return res.json(await executeTelegramAction(adminClient, settings, request));
+  } catch (error) {
+    const message = getErrorMessage(error);
+    const status = error instanceof TelegramRequestError ? error.status : 500;
+    logError('Telegram request failed', { request_id: requestId, status, error: message });
+    return res.status(status).json({ error: status === 500 ? 'Internal server error' : message });
   }
 }
 
@@ -308,7 +570,7 @@ async function assertDelegateAllowed(supabaseAdmin, action, { user_id, role }) {
 }
 
 export async function adminUpdateUserHandler(req, res) {
-  const requestId = randomUUID();
+  const requestId = beginRequest(res);
   try {
     const auth = await requireAuth(req, res);
     if (!auth) return;
@@ -351,7 +613,7 @@ export async function adminUpdateUserHandler(req, res) {
 // ─── Groq Chat ────────────────────────────────────────────────────────────────
 
 export async function groqChatHandler(req, res) {
-  const requestId = randomUUID();
+  const requestId = beginRequest(res);
   try {
     if (!GROQ_API_KEY) {
       logError('GROQ_API_KEY not configured', { request_id: requestId });
@@ -384,39 +646,40 @@ export async function groqChatHandler(req, res) {
 
     logInfo('groq-chat request accepted', { request_id: requestId, user_id: callerUser.id, message_count: messages.length });
 
-    const groqResponse = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${GROQ_API_KEY}` },
-      body: JSON.stringify({
-        model: typeof model === 'string' ? model : DEFAULT_GROQ_MODEL,
-        messages,
+    const responseMessage = await callGroqChat(
+      GROQ_API_KEY,
+      GROQ_BASE_URL,
+      messages,
+      null,
+      typeof model === 'string' ? model : DEFAULT_GROQ_MODEL,
+      {
         temperature: typeof temperature === 'number' ? temperature : 0.7,
-        max_tokens: typeof max_tokens === 'number' ? max_tokens : 1024,
-        stream: false,
-      }),
+        maxTokens: typeof max_tokens === 'number' ? max_tokens : 1024,
+        requestId,
+      },
+    );
+    return res.json({
+      message: requireString(responseMessage.content, 'Groq chat completion'),
     });
-
-    if (!groqResponse.ok) {
-      const errText = await groqResponse.text();
-      logError('Groq API error', { request_id: requestId, status: groqResponse.status, body: errText });
-      return res.status(502).json({ error: 'AI service temporarily unavailable' });
-    }
-
-    const data = await groqResponse.json();
-    const message = data.choices?.[0]?.message?.content ?? '';
-    return res.json({ message });
   } catch (err) {
     const message = getErrorMessage(err);
     logError('groq-chat unhandled error', { request_id: requestId, error: message });
-    return res.status(500).json({ error: 'Internal server error' });
+    const { status, safeMessage } = classifyAiUpstreamError(err);
+    return res.status(status).json({ error: safeMessage });
   }
 }
 
 // ─── AI Chat ──────────────────────────────────────────────────────────────────
 
-async function handleAiToolCalls(responseMessage, conversation, callerClient, userRole) {
+async function handleAiToolCalls(
+  responseMessage,
+  conversation,
+  callerClient,
+  userRole,
+  requestId,
+) {
   if (!responseMessage.tool_calls?.length) {
-    return responseMessage.content ?? '';
+    return requireString(responseMessage.content, 'Groq chat completion');
   }
 
   conversation.push(responseMessage);
@@ -435,12 +698,19 @@ async function handleAiToolCalls(responseMessage, conversation, callerClient, us
     conversation.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
   }
 
-  const finalResponse = await callGroqChat(GROQ_API_KEY, GROQ_BASE_URL, conversation, null, DEFAULT_GROQ_MODEL);
-  return finalResponse.content ?? '';
+  const finalResponse = await callGroqChat(
+    GROQ_API_KEY,
+    GROQ_BASE_URL,
+    conversation,
+    null,
+    DEFAULT_GROQ_MODEL,
+    { requestId },
+  );
+  return requireString(finalResponse.content, 'Groq final tool completion');
 }
 
 export async function aiChatHandler(req, res) {
-  const requestId = randomUUID();
+  const requestId = beginRequest(res);
   try {
     if (!GROQ_API_KEY) {
       return res.status(500).json({ error: 'GROQ_API_KEY not configured' });
@@ -480,18 +750,32 @@ export async function aiChatHandler(req, res) {
       })),
     ];
 
-    const responseMessage = await callGroqChat(GROQ_API_KEY, GROQ_BASE_URL, conversation, AI_CHAT_TOOLS, DEFAULT_GROQ_MODEL);
-    const finalContent = await handleAiToolCalls(responseMessage, conversation, callerClient, userRole);
+    const responseMessage = await callGroqChat(
+      GROQ_API_KEY,
+      GROQ_BASE_URL,
+      conversation,
+      AI_CHAT_TOOLS,
+      DEFAULT_GROQ_MODEL,
+      { requestId },
+    );
+    const finalContent = await handleAiToolCalls(
+      responseMessage,
+      conversation,
+      callerClient,
+      userRole,
+      requestId,
+    );
     
     return res.json({ message: finalContent });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     logError('[ai-chat] error', { request_id: requestId, error: message });
-    return res.status(500).json({ error: 'Internal server error' });
+    const { status, safeMessage } = classifyAiUpstreamError(e);
+    return res.status(status).json({ error: safeMessage });
   }
 }
 
-async function callAiAnalyticsBackend(path, payload) {
+async function callAiAnalyticsBackend(path, payload, requestId) {
   const backendUrl = process.env.AI_BACKEND_URL;
   const internalKey = process.env.AI_INTERNAL_KEY;
   if (!backendUrl || !internalKey) throw new Error('AI analytics backend is not configured');
@@ -504,6 +788,7 @@ async function callAiAnalyticsBackend(path, payload) {
       headers: {
         'Content-Type': 'application/json',
         'X-Internal-Key': internalKey,
+        'X-Request-ID': requestId,
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
@@ -523,8 +808,11 @@ async function canUseAiAnalytics(callerClient) {
 }
 
 async function sendAiAnalyticsResponse(res, requestId, path, payload) {
-  const upstreamResponse = await callAiAnalyticsBackend(path, payload);
-  if (upstreamResponse.ok) return res.json(await upstreamResponse.json());
+  const upstreamResponse = await callAiAnalyticsBackend(path, payload, requestId);
+  if (upstreamResponse.ok) {
+    const data = requireJsonObject(await upstreamResponse.json(), 'AI analytics service');
+    return res.json(data);
+  }
 
   logError('AI analytics upstream failed', { request_id: requestId, status: upstreamResponse.status });
   const status = upstreamResponse.status < 500 ? upstreamResponse.status : 502;
@@ -532,7 +820,7 @@ async function sendAiAnalyticsResponse(res, requestId, path, payload) {
 }
 
 export async function aiAnalyticsHandler(req, res) {
-  const requestId = randomUUID();
+  const requestId = beginRequest(res);
   try {
     const auth = await requireAuth(req, res);
     if (!auth) return;
@@ -541,15 +829,15 @@ export async function aiAnalyticsHandler(req, res) {
       return res.status(403).json({ error: 'AI analytics permission required' });
     }
 
-    const validation = validateAiAnalyticsRequest(req.body);
-    if (!validation.ok) return res.status(400).json({ error: validation.error });
-    const analyticsRequest = validation.value;
-
     const adminClient = getAdminClient();
     const rateLimitResult = await checkRateLimit(adminClient, user.id, 'ai_analytics', 30, 60);
     if (!rateLimitResult.allowed) {
       return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
     }
+
+    const validation = validateAiAnalyticsRequest(req.body);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    const analyticsRequest = validation.value;
 
     return sendAiAnalyticsResponse(
       res,

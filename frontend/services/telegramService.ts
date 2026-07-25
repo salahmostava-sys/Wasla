@@ -1,9 +1,8 @@
-import { supabase } from '@services/supabase/client';
-import { logError } from '@shared/lib/logger';
+import { callServerFunction } from '@services/serverFunction';
 
 export interface TelegramSettings {
-  id?: string;
   bot_token: string;
+  bot_token_configured: boolean;
   admin_group_id: string | number | null;
   rider_message_template: string;
   enabled: boolean;
@@ -11,8 +10,6 @@ export interface TelegramSettings {
 
 export interface RiderNotificationParams {
   employeeId: string;
-  employeeName: string;
-  telegramChatId: number | string;
   dateStr: string;
   dailyOrders: number;
   monthTotal: number;
@@ -25,113 +22,47 @@ export interface SendResult {
   error?: string;
 }
 
+type PublicTelegramSettings = Omit<TelegramSettings, 'bot_token'>;
+
 export const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات ({DATE})*:
 تم تسجيل *{DAILY_ORDERS} طلب* في حسابك اليوم.
 📈 إجمالي طلبات الشهر: *{MONTH_TOTAL} طلب*
 🎯 التارجت: *{TARGET} طلب*
 ⏳ المتبقي للوصول للتارجت: *{REMAINING} طلب*`;
 
-const normalizeDatabaseChatId = (value: number | string | null): number | null => {
-  if (value === null || value === '') return null;
-  const numericValue = Number(value);
-  return Number.isSafeInteger(numericValue) ? numericValue : null;
-};
-
-const normalizeTelegramSettings = (row: {
-  id: string;
-  bot_token: string | null;
-  admin_group_id: number | null;
-  rider_message_template: string | null;
-  enabled: boolean | null;
-}): TelegramSettings => ({
-  id: row.id,
-  bot_token: row.bot_token ?? '',
-  admin_group_id: row.admin_group_id,
-  rider_message_template: row.rider_message_template ?? DEFAULT_RIDER_TEMPLATE,
-  enabled: row.enabled ?? true,
-});
-
-/**
- * Fetch system Telegram Settings from Supabase
- */
-export async function getTelegramSettings(): Promise<TelegramSettings> {
-  try {
-    const { data, error } = await supabase
-      .from('telegram_settings')
-      .select('*')
-      .limit(1)
-      .maybeSingle();
-
-    if (error && error.code !== 'PGRST116') {
-      logError('[telegramService] Error fetching settings:', error);
-    }
-
-    if (data) {
-      return normalizeTelegramSettings(data);
-    }
-  } catch (err) {
-    logError('[telegramService] Exception fetching settings:', err);
-  }
-
+function editableTelegramSettings(settings: PublicTelegramSettings): TelegramSettings {
   return {
-    bot_token: import.meta.env.VITE_TELEGRAM_BOT_TOKEN || '',
-    admin_group_id: import.meta.env.VITE_TELEGRAM_ADMIN_GROUP_ID || null,
-    rider_message_template: DEFAULT_RIDER_TEMPLATE,
-    enabled: true,
+    bot_token: '',
+    bot_token_configured: settings.bot_token_configured,
+    admin_group_id: settings.admin_group_id,
+    rider_message_template: settings.rider_message_template,
+    enabled: settings.enabled,
   };
 }
 
-/**
- * Save/Update Telegram Settings
- */
+export async function getTelegramSettings(): Promise<TelegramSettings> {
+  const settings = await callServerFunction<PublicTelegramSettings>('telegram', {
+    action: 'get_settings',
+  });
+  return editableTelegramSettings(settings);
+}
+
 export async function updateTelegramSettings(
-  settings: Partial<TelegramSettings>
+  settings: TelegramSettings,
 ): Promise<TelegramSettings> {
-  const current = await getTelegramSettings();
-  const requestedAdminGroupId = settings.admin_group_id ?? current.admin_group_id;
-  const adminGroupId = normalizeDatabaseChatId(requestedAdminGroupId);
-  if (requestedAdminGroupId !== null && adminGroupId === null) {
-    throw new Error('Telegram admin group id must be a safe integer');
-  }
-  const payload = {
-    bot_token: settings.bot_token ?? current.bot_token,
-    admin_group_id: adminGroupId,
-    rider_message_template: settings.rider_message_template ?? current.rider_message_template,
-    enabled: settings.enabled ?? current.enabled,
-    updated_at: new Date().toISOString(),
+  const request: Record<string, unknown> = {
+    action: 'update_settings',
+    admin_group_id: settings.admin_group_id === '' ? null : settings.admin_group_id,
+    rider_message_template: settings.rider_message_template,
+    enabled: settings.enabled,
   };
+  const newBotToken = settings.bot_token.trim();
+  if (newBotToken) request.bot_token = newBotToken;
 
-  if (current.id) {
-    const { data, error } = await supabase
-      .from('telegram_settings')
-      .update(payload)
-      .eq('id', current.id)
-      .select()
-      .single();
-
-    if (error) {
-      logError('[telegramService] Error updating settings:', error);
-      throw error;
-    }
-    return normalizeTelegramSettings(data);
-  }
-
-  const { data, error } = await supabase
-    .from('telegram_settings')
-    .insert([payload])
-    .select()
-    .single();
-
-  if (error) {
-    logError('[telegramService] Error inserting settings:', error);
-    throw error;
-  }
-  return normalizeTelegramSettings(data);
+  const savedSettings = await callServerFunction<PublicTelegramSettings>('telegram', request);
+  return editableTelegramSettings(savedSettings);
 }
 
-/**
- * Formats template placeholders with actual values
- */
 export function formatRiderMessage(
   template: string,
   params: {
@@ -141,7 +72,7 @@ export function formatRiderMessage(
     monthTotal: number;
     target: number;
     remaining: number;
-  }
+  },
 ): string {
   return template
     .replace(/\{EMPLOYEE_NAME\}/g, params.employeeName)
@@ -152,92 +83,33 @@ export function formatRiderMessage(
     .replace(/\{REMAINING\}/g, params.remaining.toLocaleString('en-US'));
 }
 
-/**
- * Direct Telegram API Call to send message
- */
-export async function sendTelegramMessage(
-  botToken: string,
+export function sendTelegramSettingsTest(
   chatId: number | string,
-  text: string
+  text: string,
 ): Promise<SendResult> {
-  if (!botToken) {
-    return { success: false, error: 'لم يتم إعداد توكن البوت (TELEGRAM_BOT_TOKEN)' };
-  }
-
-  try {
-    const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: 'Markdown',
-      }),
-    });
-
-    const data = await response.json();
-    if (!response.ok || !data.ok) {
-      logError('[telegramService] Telegram API error:', data);
-      return { success: false, error: data.description || 'فشل إرسال الرسالة عبر تليجرام' };
-    }
-
-    return { success: true, messageId: data.result?.message_id };
-  } catch (err: unknown) {
-    logError('[telegramService] Network exception sending message:', err);
-    const message = err instanceof Error ? err.message : 'خطأ في الاتصال بخدمة تليجرام';
-    return { success: false, error: message };
-  }
+  return callServerFunction<SendResult>('telegram', {
+    action: 'settings_test',
+    chat_id: chatId,
+    text,
+  });
 }
 
-/**
- * Sends a daily order notification to a specific rider using configured template
- */
-export async function sendRiderDailyNotification(
-  params: RiderNotificationParams,
-  settingsOverride?: TelegramSettings
-): Promise<SendResult> {
-  const settings = settingsOverride || (await getTelegramSettings());
-
-  if (!settings.enabled) {
-    return { success: false, error: 'إشعارات التليجرام معطلة حالياً في الإعدادات' };
-  }
-
-  if (!params.telegramChatId) {
-    return { success: false, error: `المندوب ${params.employeeName} غير مرتبط بحساب تليجرام` };
-  }
-
-  const remaining = Math.max(params.target - params.monthTotal, 0);
-  const text = formatRiderMessage(settings.rider_message_template, {
-    employeeName: params.employeeName,
-    dateStr: params.dateStr,
-    dailyOrders: params.dailyOrders,
-    monthTotal: params.monthTotal,
-    target: params.target,
-    remaining,
+export function sendEmployeeTelegramTest(employeeId: string): Promise<SendResult> {
+  return callServerFunction<SendResult>('telegram', {
+    action: 'employee_test',
+    employee_id: employeeId,
   });
+}
 
-  const res = await sendTelegramMessage(settings.bot_token, params.telegramChatId, text);
-
-  // Log in notification logs table silently
-  try {
-    const databaseChatId = normalizeDatabaseChatId(params.telegramChatId);
-    if (databaseChatId === null) {
-      throw new Error('Telegram chat id cannot be represented safely in the notification log');
-    }
-    await supabase.from('telegram_notification_logs').insert([
-      {
-        employee_id: params.employeeId,
-        chat_id: databaseChatId,
-        message_type: 'daily_orders',
-        message_text: text,
-        status: res.success ? 'sent' : 'failed',
-        error_message: res.error || null,
-      },
-    ]);
-  } catch (logErr) {
-    logError('[telegramService] Error writing notification log:', logErr);
-  }
-
-  return res;
+export function sendRiderDailyNotification(
+  params: RiderNotificationParams,
+): Promise<SendResult> {
+  return callServerFunction<SendResult>('telegram', {
+    action: 'rider_daily',
+    employee_id: params.employeeId,
+    date_str: params.dateStr,
+    daily_orders: params.dailyOrders,
+    month_total: params.monthTotal,
+    target: params.target,
+  });
 }

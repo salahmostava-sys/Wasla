@@ -117,6 +117,7 @@ test('a request with no Origin header (server-to-server) is allowed', () => {
   assert.equal(ok, true);
   assert.equal(res.headers['Access-Control-Allow-Origin'], undefined);
   assert.equal(res.headers['Access-Control-Allow-Methods'], 'POST, OPTIONS');
+  assert.equal(res.headers['Access-Control-Expose-Headers'], 'X-Request-ID');
 });
 
 test('VERCEL_ENV=production also triggers the fail-closed guard', () => {

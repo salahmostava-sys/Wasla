@@ -59,21 +59,100 @@ async function queryRidersRanking(sb, monthFrom, _monthTo, ascending) {
   }));
 }
 
-async function callGroqChat(groqApiKey, groqBaseUrl, msgs, tools, model) {
-  const selectedModel = model || process.env.GROQ_MODEL || 'llama3-8b-8192';
-  const body = { model: selectedModel, messages: msgs, temperature: 0.3, max_tokens: 1024 };
-  if (tools) { body.tools = tools; body.tool_choice = 'auto'; }
-  const groqRes = await fetch(`${groqBaseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${groqApiKey}` },
-    body: JSON.stringify(body),
-  });
-  if (!groqRes.ok) {
-    const errText = await groqRes.text();
-    console.error(JSON.stringify({ level: 'error', scope: 'groq', status: groqRes.status, body: errText, ts: new Date().toISOString() }));
-    throw new Error(`Groq API error ${groqRes.status}`);
+const GROQ_FAILURE_THRESHOLD = 3;
+const GROQ_CIRCUIT_COOLDOWN_MS = 30_000;
+const GROQ_DEFAULT_TIMEOUT_MS = 20_000;
+const groqCircuit = { consecutiveFailures: 0, openedAt: null };
+
+function recordGroqSuccess() {
+  groqCircuit.consecutiveFailures = 0;
+  groqCircuit.openedAt = null;
+}
+
+function recordGroqFailure(now = Date.now()) {
+  groqCircuit.consecutiveFailures += 1;
+  if (groqCircuit.consecutiveFailures >= GROQ_FAILURE_THRESHOLD) {
+    groqCircuit.openedAt = now;
   }
-  return (await groqRes.json()).choices[0].message;
+}
+
+function assertGroqCircuitAvailable(now = Date.now()) {
+  if (groqCircuit.openedAt === null) return;
+  if (now - groqCircuit.openedAt >= GROQ_CIRCUIT_COOLDOWN_MS) {
+    groqCircuit.consecutiveFailures = 0;
+    groqCircuit.openedAt = null;
+    return;
+  }
+  const error = new Error('Groq circuit breaker is open');
+  error.code = 'GROQ_CIRCUIT_OPEN';
+  throw error;
+}
+
+function parsePositiveTimeout(value) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) return GROQ_DEFAULT_TIMEOUT_MS;
+  return Math.min(parsed, 60_000);
+}
+
+function readGroqMessage(payload) {
+  const message = payload?.choices?.[0]?.message;
+  const hasContent = typeof message?.content === 'string';
+  const hasToolCalls = Array.isArray(message?.tool_calls);
+  if (!message || (!hasContent && !hasToolCalls)) {
+    const error = new Error('Groq returned an invalid response');
+    error.code = 'GROQ_INVALID_RESPONSE';
+    throw error;
+  }
+  return message;
+}
+
+async function callGroqChat(groqApiKey, groqBaseUrl, msgs, tools, model, options = {}) {
+  assertGroqCircuitAvailable();
+  const selectedModel = model || process.env.GROQ_MODEL || 'llama3-8b-8192';
+  const body = {
+    model: selectedModel,
+    messages: msgs,
+    temperature: options.temperature ?? 0.3,
+    max_tokens: options.maxTokens ?? 1024,
+  };
+  if (tools) { body.tools = tools; body.tool_choice = 'auto'; }
+
+  const controller = new AbortController();
+  const timeoutMs = parsePositiveTimeout(options.timeoutMs ?? process.env.GROQ_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const headers = {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${groqApiKey}`,
+    };
+    if (options.requestId) headers['X-Request-ID'] = options.requestId;
+
+    const groqRes = await fetch(`${groqBaseUrl}/chat/completions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!groqRes.ok) {
+      const errText = (await groqRes.text()).slice(0, 1000);
+      console.error(JSON.stringify({ level: 'error', scope: 'groq', status: groqRes.status, body: errText, ts: new Date().toISOString() }));
+      const error = new Error(`Groq API error ${groqRes.status}`);
+      error.code = 'GROQ_UPSTREAM_ERROR';
+      throw error;
+    }
+
+    const message = readGroqMessage(await groqRes.json());
+    recordGroqSuccess();
+    return message;
+  } catch (error) {
+    recordGroqFailure();
+    if (controller.signal.aborted && error?.name === 'AbortError') {
+      error.code = 'GROQ_TIMEOUT';
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 // ─── Individual tool handlers ─────────────────────────────────────────────────

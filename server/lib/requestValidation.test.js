@@ -7,6 +7,7 @@ import {
   validateAiChatRequest,
   validateGroqRequest,
   validateSalaryRequest,
+  validateTelegramRequest,
 } from './requestValidation.js';
 
 const userId = '8d3f7444-7e9c-4f11-87aa-d92726b2dede';
@@ -103,6 +104,27 @@ test('analytics validation allows known paths and rejects invalid payloads', () 
     path: '/predict-salary',
     payload: [],
   }).ok, false);
+});
+
+test('telegram validation preserves a valid rider notification request', () => {
+  const valid = validateTelegramRequest({
+    action: 'rider_daily',
+    employee_id: userId,
+    date_str: '2026-07',
+    daily_orders: 25,
+    month_total: 480,
+    target: 500,
+  });
+  assert.equal(valid.ok, true);
+});
+
+test('telegram validation rejects an unsafe chat identifier', () => {
+  const invalid = validateTelegramRequest({
+    action: 'settings_test',
+    chat_id: 'chat-id<script>',
+    text: 'test',
+  });
+  assert.equal(invalid.ok, false);
 });
 
 test('ai-chat rejects a client-supplied system message (prompt injection)', () => {

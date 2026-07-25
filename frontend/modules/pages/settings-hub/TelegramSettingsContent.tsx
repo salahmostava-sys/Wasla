@@ -11,10 +11,11 @@ import {
   updateTelegramSettings,
   formatRiderMessage,
   DEFAULT_RIDER_TEMPLATE,
-  sendTelegramMessage,
+  sendTelegramSettingsTest,
   type TelegramSettings,
 } from '@services/telegramService';
 import { usePermissions } from '@shared/hooks/usePermissions';
+import { getErrorMessage } from '@services/serviceError';
 
 export default function TelegramSettingsContent() {
   const { toast } = useToast();
@@ -27,6 +28,7 @@ export default function TelegramSettingsContent() {
 
   const [settings, setSettings] = useState<TelegramSettings>({
     bot_token: '',
+    bot_token_configured: false,
     admin_group_id: '',
     rider_message_template: DEFAULT_RIDER_TEMPLATE,
     enabled: true,
@@ -35,11 +37,27 @@ export default function TelegramSettingsContent() {
   const [testChatId, setTestChatId] = useState('');
 
   useEffect(() => {
+    let active = true;
     getTelegramSettings()
-      .then((data) => setSettings(data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+      .then((loadedSettings) => {
+        if (active) setSettings(loadedSettings);
+      })
+      .catch((error) => {
+        if (active) {
+          toast({
+            title: 'تعذر تحميل إعدادات تليجرام',
+            description: getErrorMessage(error),
+            variant: 'destructive',
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [toast]);
 
   const handleSave = async () => {
     if (!canEdit) return;
@@ -64,10 +82,18 @@ export default function TelegramSettingsContent() {
   };
 
   const handleSendTest = async () => {
-    if (!settings.bot_token) {
+    if (settings.bot_token.trim()) {
       toast({
         title: 'تنبيه',
-        description: 'يرجى إدخال توكن البوت أولاً لتجربة الإرسال.',
+        description: 'احفظ التوكن الجديد أولاً قبل تجربة الإرسال.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!settings.bot_token_configured) {
+      toast({
+        title: 'تنبيه',
+        description: 'يرجى إعداد وحفظ توكن البوت أولاً.',
         variant: 'destructive',
       });
       return;
@@ -92,20 +118,20 @@ export default function TelegramSettingsContent() {
       remaining: 20,
     });
 
-    const res = await sendTelegramMessage(settings.bot_token, targetChatId, samplePreviewText);
-    setTesting(false);
-
-    if (res.success) {
+    try {
+      const res = await sendTelegramSettingsTest(targetChatId, samplePreviewText);
       toast({
         title: 'تم إرسال التجربة بنجاح 🎉',
         description: `وصلت الرسالة لتليجرام بنجاح (رقم الرسالة: #${res.messageId})`,
       });
-    } else {
+    } catch (error) {
       toast({
         title: 'فشل الإرسال',
-        description: res.error || 'تأكد من توكن البوت ومعرّف المحادثة.',
+        description: getErrorMessage(error, 'تأكد من إعدادات البوت ومعرّف المحادثة.'),
         variant: 'destructive',
       });
+    } finally {
+      setTesting(false);
     }
   };
 
@@ -179,10 +205,13 @@ export default function TelegramSettingsContent() {
               type="password"
               value={settings.bot_token}
               onChange={(e) => setSettings((prev) => ({ ...prev, bot_token: e.target.value }))}
-              placeholder="مثال: 123456789:ABCdefGHIjklMNOpqrsTUVwxyZ"
+              placeholder={settings.bot_token_configured ? 'التوكن محفوظ بأمان — أدخل قيمة فقط لاستبداله' : 'مثال: 123456789:ABCdefGHIjklMNOpqrsTUVwxyZ'}
               className="text-xs font-mono bg-muted/20"
               disabled={!canEdit}
             />
+            {settings.bot_token_configured && (
+              <p className="text-[11px] text-success">تم إعداد التوكن ولن يُعرض مرة أخرى في المتصفح.</p>
+            )}
             <p className="text-[11px] text-muted-foreground">
               يمكنك الحصول عليه مجاناً عبر البحث عن @BotFather في تليجرام وإنشاء بوت جديد.
             </p>
@@ -302,7 +331,7 @@ export default function TelegramSettingsContent() {
                 />
                 <Button
                   onClick={handleSendTest}
-                  disabled={testing}
+                  disabled={testing || !canEdit}
                   variant="secondary"
                   size="sm"
                   className="gap-1.5 h-9 text-xs font-bold shrink-0"

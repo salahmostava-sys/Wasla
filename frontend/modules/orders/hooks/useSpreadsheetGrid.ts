@@ -19,7 +19,7 @@ import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTempla
 import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/orders/utils/dateMonth';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
-import { sendRiderDailyNotification, getTelegramSettings } from '@services/telegramService';
+import { sendRiderDailyNotification } from '@services/telegramService';
 import { logError } from '@shared/lib/logger';
 
 export function useSpreadsheetGrid() {
@@ -431,12 +431,6 @@ export function useSpreadsheetGrid() {
     let failedCount = 0;
 
     try {
-      const telegramSettings = await getTelegramSettings();
-      if (!telegramSettings.enabled) {
-        toast.error('إشعارات التليجرام معطلة حالياً في الإعدادات');
-        return;
-      }
-
       const employeesWithChatId = filteredEmployees.filter((e) => e.telegram_chat_id);
 
       if (employeesWithChatId.length === 0) {
@@ -456,14 +450,11 @@ export function useSpreadsheetGrid() {
         const res = await sendRiderDailyNotification(
           {
             employeeId: emp.id,
-            employeeName: emp.name,
-            telegramChatId: emp.telegram_chat_id!,
             dateStr,
             dailyOrders: dOrders,
             monthTotal: mTotal,
             target,
-          },
-          telegramSettings
+          }
         );
 
         if (res.success) {

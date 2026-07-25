@@ -120,6 +120,45 @@ const analyticsRequestSchema = z.object({
   ),
 }).strict();
 
+const telegramChatIdSchema = z.union([
+  z.number().int().safe(),
+  z.string().trim().regex(/^-?\d{1,19}$/),
+])
+  .transform(String)
+  .refine((chatId) => {
+    const numericChatId = BigInt(chatId);
+    return numericChatId >= -9_223_372_036_854_775_808n
+      && numericChatId <= 9_223_372_036_854_775_807n;
+  }, 'Telegram chat id is outside the supported range');
+
+const telegramRequestSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('get_settings') }).strict(),
+  z.object({
+    action: z.literal('update_settings'),
+    bot_token: z.string().trim().min(20).max(200).optional(),
+    admin_group_id: telegramChatIdSchema.nullable(),
+    rider_message_template: z.string().min(1).max(4096),
+    enabled: z.boolean(),
+  }).strict(),
+  z.object({
+    action: z.literal('settings_test'),
+    chat_id: telegramChatIdSchema,
+    text: z.string().trim().min(1).max(4096),
+  }).strict(),
+  z.object({
+    action: z.literal('employee_test'),
+    employee_id: uuidSchema,
+  }).strict(),
+  z.object({
+    action: z.literal('rider_daily'),
+    employee_id: uuidSchema,
+    date_str: z.string().trim().min(1).max(50),
+    daily_orders: z.number().int().min(0).max(1_000_000),
+    month_total: z.number().int().min(0).max(1_000_000),
+    target: z.number().int().min(0).max(1_000_000),
+  }).strict(),
+]);
+
 function formatValidationError(error) {
   const issue = error.issues[0];
   const field = issue?.path?.length ? issue.path.join('.') : 'request';
@@ -147,3 +186,4 @@ export function validateAdminRequest(input) {
 export const validateGroqRequest = (input) => validate(groqRequestSchema, input);
 export const validateAiChatRequest = (input) => validate(aiChatRequestSchema, input);
 export const validateAiAnalyticsRequest = (input) => validate(analyticsRequestSchema, input);
+export const validateTelegramRequest = (input) => validate(telegramRequestSchema, input);

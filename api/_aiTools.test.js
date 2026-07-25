@@ -11,7 +11,12 @@ import test from 'node:test';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { executeAiTool, canAccessTool, buildNamePattern } = require('./_aiTools.js');
+const {
+  executeAiTool,
+  canAccessTool,
+  buildNamePattern,
+  callGroqChat,
+} = require('./_aiTools.js');
 
 /**
  * Minimal Supabase query-builder double. Records the column list handed to
@@ -182,4 +187,121 @@ test('the month label matches the month actually queried', async () => {
     const result = await executeAiTool(makeSb([]), 'admin', 'get_salary_summary', {});
     assert.equal(result.month, '2026-08');
   });
+});
+
+// ─── Groq transport reliability ──────────────────────────────────────────────
+
+test('Groq calls propagate the request id and validate the response shape', async () => {
+  const realFetch = globalThis.fetch;
+  let capturedInit;
+  globalThis.fetch = async (_url, init) => {
+    capturedInit = init;
+    return {
+      ok: true,
+      json: async () => ({ choices: [{ message: { role: 'assistant', content: 'ok' } }] }),
+    };
+  };
+
+  try {
+    const message = await callGroqChat(
+      'test-key',
+      'https://groq.example',
+      [{ role: 'user', content: 'hello' }],
+      null,
+      'test-model',
+      { requestId: 'request-123', timeoutMs: 100 },
+    );
+
+    assert.equal(message.content, 'ok');
+    assert.equal(capturedInit.headers['X-Request-ID'], 'request-123');
+    assert.ok(capturedInit.signal instanceof AbortSignal);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('Groq calls reject an empty choices array as an upstream contract error', async () => {
+  const realFetch = globalThis.fetch;
+  let returnInvalid = false;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => returnInvalid
+      ? ({ choices: [] })
+      : ({ choices: [{ message: { content: 'reset' } }] }),
+  });
+
+  try {
+    await callGroqChat('test-key', 'https://groq.example', [], null, 'test-model');
+    returnInvalid = true;
+    await assert.rejects(
+      callGroqChat('test-key', 'https://groq.example', [], null, 'test-model'),
+      (error) => error?.code === 'GROQ_INVALID_RESPONSE',
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('Groq calls abort at the deadline and open the circuit after repeated failures', async () => {
+  const realFetch = globalThis.fetch;
+  const realNow = Date.now;
+  let fetchCalls = 0;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({ choices: [{ message: { content: 'reset' } }] }),
+  });
+
+  try {
+    await callGroqChat('test-key', 'https://groq.example', [], null, 'test-model');
+    globalThis.fetch = async (_url, init) => {
+      fetchCalls += 1;
+      if (fetchCalls === 1) {
+        return new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () => {
+            const error = new Error('aborted');
+            error.name = 'AbortError';
+            reject(error);
+          }, { once: true });
+        });
+      }
+      return { ok: false, status: 503, text: async () => 'unavailable' };
+    };
+
+    await assert.rejects(
+      callGroqChat('test-key', 'https://groq.example', [], null, 'test-model', {
+        timeoutMs: 5,
+      }),
+      (error) => error?.code === 'GROQ_TIMEOUT',
+    );
+    await assert.rejects(
+      callGroqChat('test-key', 'https://groq.example', [], null, 'test-model'),
+      (error) => error?.code === 'GROQ_UPSTREAM_ERROR',
+    );
+    await assert.rejects(
+      callGroqChat('test-key', 'https://groq.example', [], null, 'test-model'),
+      (error) => error?.code === 'GROQ_UPSTREAM_ERROR',
+    );
+    await assert.rejects(
+      callGroqChat('test-key', 'https://groq.example', [], null, 'test-model'),
+      (error) => error?.code === 'GROQ_CIRCUIT_OPEN',
+    );
+    assert.equal(fetchCalls, 3, 'an open circuit must reject before another network call');
+
+    Date.now = () => realNow() + 31_000;
+    globalThis.fetch = async () => ({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: 'recovered' } }] }),
+    });
+    const recovered = await callGroqChat(
+      'test-key',
+      'https://groq.example',
+      [],
+      null,
+      'test-model',
+    );
+    assert.equal(recovered.content, 'recovered');
+  } finally {
+    Date.now = realNow;
+    globalThis.fetch = realFetch;
+  }
 });
