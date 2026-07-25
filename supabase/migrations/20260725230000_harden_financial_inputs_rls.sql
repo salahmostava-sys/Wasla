@@ -1,5 +1,20 @@
 -- Close the highest-impact RLS gaps found in the system audit.
 
+CREATE OR REPLACE FUNCTION public.employee_in_my_company(_employee_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.employees WHERE id = _employee_id
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.employee_in_my_company(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.employee_in_my_company(uuid) TO authenticated, service_role;
+
 DROP POLICY IF EXISTS "unified_select_policy" ON public.trade_registers;
 CREATE POLICY "unified_select_policy"
   ON public.trade_registers FOR SELECT
