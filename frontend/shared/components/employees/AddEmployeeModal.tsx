@@ -259,6 +259,9 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                   inputMode="numeric"
                   placeholder="مثال: 6325368626"
                 />
+                <span className="text-[11px] text-muted-foreground mt-1 block">
+                  💡 يُستخدم لإرسال الإشعارات والتقارير اليومية للمندوب عبر التليجرام. يمكن الحصول عليه بالرسالة إلى @userinfobot
+                </span>
               </F>
               <F label="الجنسية">
                 <Select value={form.nationality} onValueChange={v => setField('nationality', v)}>

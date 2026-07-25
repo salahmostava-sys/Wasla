@@ -1,5 +1,5 @@
 /**
- * setCors regression tests.
+ * _lib.js regression tests — CORS gating and admin-client reuse.
  *
  * The original implementation only rejected an unlisted origin when
  * ALLOWED_ORIGINS was non-empty, which turned a missing environment variable in
@@ -127,4 +127,38 @@ test('VERCEL_ENV=production also triggers the fail-closed guard', () => {
 
   assert.equal(ok, false);
   assert.equal(res.statusCode, 503);
+});
+
+test('getAdminClient reuses one client across calls (connection-limit guard)', () => {
+  // Every one of the five handlers calls this per request. A fresh client per
+  // request opened its own path to Supabase; under load across warm instances
+  // that approaches the project connection limit and requests start failing on
+  // connection errors rather than on logic.
+  const prev = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test-key';
+  process.env.SUPABASE_URL ??= 'https://example.supabase.co';
+  process.env.SUPABASE_ANON_KEY ??= 'anon';
+
+  delete require.cache[LIB_PATH];
+  const { getAdminClient } = require(LIB_PATH);
+
+  const first = getAdminClient();
+  const second = getAdminClient();
+  assert.equal(first, second, 'must return the same instance, not a new client per call');
+
+  if (prev === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  else process.env.SUPABASE_SERVICE_ROLE_KEY = prev;
+});
+
+test('getAdminClient still refuses to build a client without the service-role key', () => {
+  const prev = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  delete require.cache[LIB_PATH];
+  const { getAdminClient } = require(LIB_PATH);
+
+  assert.throws(() => getAdminClient(), /SUPABASE_SERVICE_ROLE_KEY is not set/);
+
+  if (prev === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  else process.env.SUPABASE_SERVICE_ROLE_KEY = prev;
 });

@@ -99,8 +99,21 @@ export const authService = {
     return { session: data.session, user: data.user };
   },
 
+  /**
+   * Signs the user out everywhere, not just in this tab.
+   *
+   * `scope: "local"` only cleared the local storage entry and left the refresh
+   * token valid on Supabase until it expired naturally, so "log out" did not mean
+   * what the user is told it means — and a user who suspects their token leaked
+   * had no way to invalidate it themselves. `scope: "global"` revokes it
+   * server-side, matching what forceSignOut already does for deactivated
+   * accounts via the admin revoke_session endpoint.
+   *
+   * Trade-off accepted: signing out in one tab now ends the session in every tab
+   * and on every device. That is the expected behaviour for a logout control.
+   */
   signOut: async (): Promise<void> => {
-    const { error } = await supabase.auth.signOut({ scope: "local" });
+    const { error } = await supabase.auth.signOut({ scope: "global" });
     if (!error) return;
     if (isMissingSessionError(error)) return;
     throwIfError(error, "authService.signOut");
@@ -135,6 +148,19 @@ export const authService = {
       return (data?.role as AppRole) ?? null;
     }),
 
+  /**
+   * Whether the account is active. Fails CLOSED.
+   *
+   * The fallback used to end with `return data?.is_active !== false`, which
+   * evaluates to `true` when `maybeSingle()` yields null — i.e. when the profile
+   * row is missing OR when RLS hides it without raising an error. A deactivated
+   * user whose row had gone could therefore be treated as active and be handed a
+   * populated UI. The server side already fails closed (api/_lib.js returns 503
+   * on error and 403 on inactive), so this only ever granted UI access, but it
+   * broke the expectation that deactivation takes effect immediately.
+   *
+   * Absence of proof of activity is not proof of activity.
+   */
   fetchIsActive: (userId: string): Promise<boolean> =>
     dedupe(`active:${userId}`, async () => {
       const { data: rpcActive, error: rpcError } = await supabase.rpc("is_active_user", {
@@ -150,7 +176,8 @@ export const authService = {
         .eq("id", userId)
         .maybeSingle<ProfileActiveRow>();
       throwIfError(error, "authService.fetchIsActive");
-      return data?.is_active !== false;
+      if (!data) return false;
+      return data.is_active === true;
     }),
 
   fetchProfile: async (userId: string): Promise<UserProfile | null> => {
