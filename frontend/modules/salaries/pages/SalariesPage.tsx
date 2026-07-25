@@ -225,7 +225,7 @@ const Salaries = () => {
   // ── Actions ───────────────────────────────────────────────────────────────
   const actions = useSalaryActions({
     rows, setRows, filtered, computeRow, selectedMonth, platforms, platformColors,
-    toast: sonnerToast, user, uid, queryClient, projectName,
+    toast: sonnerToast, uid, queryClient, projectName,
     payslipRow, setPayslipRow,
     sortField, setSortField, sortDir, setSortDir,
     salaryActionLoading, setSalaryActionLoading,
@@ -365,6 +365,7 @@ const Salaries = () => {
         setViewMode={setViewMode}
         pendingCount={pendingCount}
         canEdit={permissions.can_edit}
+        canApprove={permissions.can_approve === true}
         approveAll={actions.approveAll}
         salaryActionLoading={salaryActionLoading}
         salaryToolbarImportRef={salaryToolbarImportRef}
@@ -409,6 +410,7 @@ const Salaries = () => {
             markingPaid={markingPaid}
             setPayslipRow={setPayslipRow}
             canEdit={permissions.can_edit}
+            canApprove={permissions.can_approve === true}
           />
         </Suspense>
       )}
@@ -440,6 +442,7 @@ const Salaries = () => {
           employeeFieldSaving={employeeFieldSaving}
           openEmployeeDetail={actions.openEmployeeDetail}
           canEdit={permissions.can_edit}
+          canApprove={permissions.can_approve === true}
         />
       )}
 
@@ -449,6 +452,7 @@ const Salaries = () => {
             row={payslipRow}
             selectedMonth={selectedMonth}
             companyName={projectName}
+            canApprove={permissions.can_approve === true}
             onClose={() => setPayslipRow(null)}
             onApprove={() => { actions.approveRow(payslipRow.id); setPayslipRow(null); }}
           />

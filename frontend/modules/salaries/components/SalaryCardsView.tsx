@@ -19,10 +19,22 @@ interface SalaryCardsViewProps {
   setPayslipRow: React.Dispatch<React.SetStateAction<SalaryRow | null>>;
   /** FIX #6: gate approve/pay actions behind permission */
   canEdit: boolean;
+  canApprove: boolean;
 }
 
 export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
-  const { loadingData, filtered, computeRow, approveRow, approvingRowId, markAsPaid, markingPaid, setPayslipRow, canEdit } = props;
+  const {
+    loadingData,
+    filtered,
+    computeRow,
+    approveRow,
+    approvingRowId,
+    markAsPaid,
+    markingPaid,
+    setPayslipRow,
+    canEdit,
+    canApprove,
+  } = props;
 
   return (
     <div>
@@ -102,7 +114,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                   <span className="text-base font-black text-success">{formatCurrency(c.netSalary)}</span>
                 </div>
                 <div className="flex gap-2">
-                  {needsApproval && canEdit && (
+                  {needsApproval && canApprove && (
                     <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-success border-success/30 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={approvingRowId === r.id || !!approvalBlockReason}>
                       {approvingRowId === r.id ? '...' : <><CheckCircle size={11} /> اعتماد</>}
                     </Button>

@@ -21,9 +21,17 @@ export type PayslipModalProps = Readonly<{
   onApprove: () => void;
   selectedMonth: string;
   companyName?: string;
+  canApprove: boolean;
 }>;
 
-export function PayslipModal({ row, onClose, onApprove, selectedMonth, companyName }: Readonly<PayslipModalProps>) {
+export function PayslipModal({
+  row,
+  onClose,
+  onApprove,
+  selectedMonth,
+  companyName,
+  canApprove,
+}: Readonly<PayslipModalProps>) {
   const t = getSlipTranslations(row.preferredLanguage);
   const meta = LANGUAGE_META[row.preferredLanguage];
   const dir = meta.dir;
@@ -173,7 +181,7 @@ export function PayslipModal({ row, onClose, onApprove, selectedMonth, companyNa
         <div className="flex gap-2 justify-between pt-2">
           <Button variant="outline" onClick={onClose}>{t.close}</Button>
           <div className="flex gap-2">
-            {(row.status === 'pending' || row.isDirty) && (
+            {canApprove && (row.status === 'pending' || row.isDirty) && (
               <Button variant="default" className="gap-2" onClick={onApprove}>
                 <CheckCircle size={14} /> {t.approve}
               </Button>

@@ -16,6 +16,7 @@ import { sanitizeLikeQuery } from '@shared/lib/security';
 import { createPagedResult } from '@shared/types/pagination';
 import { logError } from '@shared/lib/logger';
 import type { WorkType } from '@shared/types/shifts';
+import type { Json } from '@services/supabase/types';
 
 export interface SalaryRecordPayload {
   employee_id: string;
@@ -35,6 +36,27 @@ export interface SalaryRecordPayload {
 export interface SalaryRpcParams {
   monthYear: string;
   paymentMethod?: string;
+}
+
+export interface SalaryApprovalRecord {
+  employee_id: string;
+  month_year: string;
+  base_salary: number;
+  allowances: number;
+  attendance_deduction: number;
+  advance_deduction: number;
+  external_deduction: number;
+  manual_deduction: number;
+  net_salary: number;
+  payment_method: 'bank' | 'cash';
+  sheet_snapshot: unknown;
+  expected_version: number | null;
+}
+
+export interface SalaryApprovalResult {
+  employee_id: string;
+  id: string;
+  version: number;
 }
 
 export type SalaryPreviewCalculationMethod =
@@ -581,85 +603,35 @@ export const salaryService = {
     return data;
   },
 
-  approve: async (id: string) => {
-    const { error } = await supabase
-      .from('salary_records')
-      .update({ is_approved: true })
-      .eq('id', id);
-    if (error) handleSupabaseError(error, 'salaryService.approve');
-  },
-
   delete: async (id: string) => {
     const { error } = await supabase.from('salary_records').delete().eq('id', id);
     if (error) handleSupabaseError(error, 'salaryService.delete');
   },
 
-  // Unlike delete(id), this does not require the real DB uuid — it relies on
-  // the (employee_id, month_year) unique constraint, which the frontend
-  // always has available even though it never fetches the row's real id.
-  unapproveByEmployeeMonth: async (employeeId: string, monthYear: string) => {
-    const { data, error } = await supabase
-      .from('salary_records')
-      .update({
-        is_approved: false,
-        approved_by: null,
-        approved_at: null,
-        sheet_snapshot: null,
-      })
-      .eq('employee_id', employeeId)
-      .eq('month_year', monthYear)
-      .select('id, version')
-      .single();
-    if (error) handleSupabaseError(error, 'salaryService.unapproveByEmployeeMonth');
-    if (!data) throw new Error('Unapproval succeeded without returning the salary record');
-    return { id: data.id, version: data.version };
-  },
-
-  // Optimistic-concurrency update: only succeeds if `version` still matches
-  // what the caller last read. Returns { conflict: true } if another write
-  // already bumped the version (0 rows affected), so callers can refuse to
-  // silently clobber a concurrent edit.
-  updateWithVersionCheck: async (
-    dbId: string,
-    expectedVersion: number | null,
-    payload: Record<string, unknown>,
-  ): Promise<{ conflict: boolean }> => {
-    const { data, error } = await supabase
-      .from('salary_records')
-      .update(payload as never)
-      .eq('id', dbId)
-      .eq('version', expectedVersion ?? 1)
-      .select('id');
-    if (error) handleSupabaseError(error, 'salaryService.updateWithVersionCheck');
-    return { conflict: (data?.length ?? 0) === 0 };
-  },
-
-  // First-time approval for a row with no existing salary_records entry yet.
-  // A unique_violation (23505) means someone else approved this employee's
-  // month between our read and this write — treat that as the same conflict.
-  insertNew: async (payload: Record<string, unknown>): Promise<{ conflict: boolean }> => {
-    const { error } = await supabase.from('salary_records').insert(payload as never);
-    if (error) {
-      if ((error as { code?: string }).code === '23505') return { conflict: true };
-      handleSupabaseError(error, 'salaryService.insertNew');
-    }
-    return { conflict: false };
-  },
-
-  // Lightweight pre-write check used by bulk approve (approveAll) to catch
-  // rows another user modified since they were loaded into the page, without
-  // re-fetching every column for every employee.
-  getCurrentVersionsForMonth: async (
-    monthYear: string,
-    employeeIds: string[],
-  ): Promise<{ employee_id: string; version: number | null }[]> => {
-    const { data, error } = await supabase
-      .from('salary_records')
-      .select('employee_id, version')
-      .eq('month_year', monthYear)
-      .in('employee_id', employeeIds);
-    if (error) handleSupabaseError(error, 'salaryService.getCurrentVersionsForMonth');
+  approveSalaryRecords: async (
+    records: SalaryApprovalRecord[],
+  ): Promise<SalaryApprovalResult[]> => {
+    const { data, error } = await supabase.rpc('approve_salary_records', {
+      p_records: records as unknown as Json,
+    });
+    if (error) handleSupabaseError(error, 'salaryService.approveSalaryRecords');
     return data ?? [];
+  },
+
+  unapproveSalaryRecord: async (
+    employeeId: string,
+    monthYear: string,
+    expectedVersion: number,
+  ): Promise<SalaryApprovalResult> => {
+    const { data, error } = await supabase.rpc('unapprove_salary_record', {
+      p_employee_id: employeeId,
+      p_month_year: monthYear,
+      p_expected_version: expectedVersion,
+    });
+    if (error) handleSupabaseError(error, 'salaryService.unapproveSalaryRecord');
+    const result = data?.[0];
+    if (!result) throw new Error('Unapproval succeeded without returning the salary record');
+    return result;
   },
 
   getMonthTotal: async (monthYear: string) => {

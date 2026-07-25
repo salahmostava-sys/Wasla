@@ -110,6 +110,7 @@ interface SalaryTableProps {
   openEmployeeDetail: (row: SalaryRow) => void;
   /** FIX #6: gate approve/pay actions behind permission */
   canEdit: boolean;
+  canApprove: boolean;
 }
 
 // ── Row renderer — memoized to prevent re-renders on scroll ──────────────────
@@ -138,6 +139,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
   employeeFieldSaving,
   openEmployeeDetail,
   canEdit,
+  canApprove,
 }: {
   r: SalaryRow;
   rowIdx: number;
@@ -161,6 +163,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
   employeeFieldSaving: SalaryTableProps['employeeFieldSaving'];
   openEmployeeDetail: SalaryTableProps['openEmployeeDetail'];
   canEdit: boolean;
+  canApprove: boolean;
 }) {
   const canEditManualBaseSalary = !Object.values(r.platformMetrics || {}).some((metric) => hasPlatformActivity(metric));
   const needsApproval = r.status === 'pending' || !!r.isDirty;
@@ -297,20 +300,20 @@ const SalaryRowCells = memo(function SalaryRowCells({
       </td>
       <td className={`${tdClass} border-l border-border`}>
         <div className="flex items-center justify-center gap-1.5">
-          {needsApproval && canEdit && (
+          {needsApproval && canApprove && (
             <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-success border-success/40 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={approvingRowId === r.id || !!approvalBlockReason}>
               {approvingRowId === r.id ? <Loader2 size={11} className="animate-spin" /> : <><CheckCircle size={11} /> اعتماد</>}
             </Button>
           )}
           {r.status === 'approved' && !r.isDirty && canEdit && (
-            <>
-              <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-primary border-primary/40 hover:bg-primary/10" onClick={() => { markAsPaid(r); }} disabled={markingPaid === r.id || approvingRowId === r.id || !!approvalBlockReason}>
-                {markingPaid === r.id ? <Loader2 size={11} className="animate-spin" /> : <>✅ تم الصرف</>}
-              </Button>
-              <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-warning border-warning/40 hover:bg-warning/10 px-2" onClick={() => unapproveRow(r.id)} disabled={approvingRowId === r.id || markingPaid === r.id} title="إلغاء الاعتماد">
-                {approvingRowId === r.id ? <Loader2 size={11} className="animate-spin" /> : <><Undo size={11} /> إلغاء الاعتماد</>}
-              </Button>
-            </>
+            <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-primary border-primary/40 hover:bg-primary/10" onClick={() => { markAsPaid(r); }} disabled={markingPaid === r.id || approvingRowId === r.id || !!approvalBlockReason}>
+              {markingPaid === r.id ? <Loader2 size={11} className="animate-spin" /> : <>✅ تم الصرف</>}
+            </Button>
+          )}
+          {r.status === 'approved' && !r.isDirty && canApprove && (
+            <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-warning border-warning/40 hover:bg-warning/10 px-2" onClick={() => unapproveRow(r.id)} disabled={approvingRowId === r.id || markingPaid === r.id} title="إلغاء الاعتماد">
+              {approvingRowId === r.id ? <Loader2 size={11} className="animate-spin" /> : <><Undo size={11} /> إلغاء الاعتماد</>}
+            </Button>
           )}
           <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1" onClick={() => setPayslipRow(r)}>
             <Printer size={11} /> كشف
@@ -644,6 +647,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
                     employeeFieldSaving={employeeFieldSaving}
                     openEmployeeDetail={stableOpenEmployeeDetail}
                     canEdit={props.canEdit}
+                    canApprove={props.canApprove}
                   />
                 </tr>
               );

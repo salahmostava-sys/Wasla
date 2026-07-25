@@ -2780,6 +2780,7 @@ export type Database = {
       }
       user_permissions: {
         Row: {
+          can_approve: boolean
           can_delete: boolean
           can_edit: boolean
           can_view: boolean
@@ -2788,6 +2789,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          can_approve?: boolean
           can_delete?: boolean
           can_edit?: boolean
           can_view?: boolean
@@ -2796,6 +2798,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          can_approve?: boolean
           can_delete?: boolean
           can_edit?: boolean
           can_view?: boolean
@@ -3340,6 +3343,14 @@ export type Database = {
       alerts_summary_rpc: {
         Args: { p_expiry_horizon: string; p_urgent_horizon: string }
         Returns: Json
+      }
+      approve_salary_records: {
+        Args: { p_records: Json }
+        Returns: {
+          employee_id: string
+          id: string
+          version: number
+        }[]
       }
       assign_platform_account: {
         Args: {
@@ -3966,6 +3977,18 @@ export type Database = {
       rider_profile_performance_rpc: {
         Args: { p_employee_id: string; p_month_year: string; p_today?: string }
         Returns: Json
+      }
+      unapprove_salary_record: {
+        Args: {
+          p_employee_id: string
+          p_expected_version: number
+          p_month_year: string
+        }
+        Returns: {
+          employee_id: string
+          id: string
+          version: number
+        }[]
       }
       text_to_employee_status: {
         Args: { "": string }

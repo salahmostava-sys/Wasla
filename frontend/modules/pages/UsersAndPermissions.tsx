@@ -93,7 +93,12 @@ const PERMISSION_COLUMNS: { field: PermissionField; labelKey: string }[] = [
   { field: 'can_view', labelKey: 'view' },
   { field: 'can_edit', labelKey: 'edit' },
   { field: 'can_delete', labelKey: 'delete' },
+  { field: 'can_approve', labelKey: 'approve' },
 ];
+
+function isPermissionFieldApplicable(pageKey: string, field: PermissionField): boolean {
+  return field !== 'can_approve' || pageKey === 'salaries';
+}
 
 function getSearchClasses(isRTL: boolean) {
   return {
@@ -149,17 +154,33 @@ function UserStatusBadge({ isActive, t }: Readonly<{ isActive: boolean; t: TFunc
 
 function mergeMatrix(
   role: AppRole,
-  dbRows: { permission_key: string; can_view: boolean; can_edit: boolean; can_delete: boolean }[]
+  dbRows: {
+    permission_key: string;
+    can_view: boolean;
+    can_edit: boolean;
+    can_delete: boolean;
+    can_approve: boolean;
+  }[]
 ): Record<string, PagePermission> {
   const defaults = DEFAULT_PERMISSIONS[role] || DEFAULT_PERMISSIONS.viewer;
   const dbMap = Object.fromEntries(dbRows.map((r) => [r.permission_key, r]));
   const out: Record<string, PagePermission> = {};
   for (const { key } of PERMISSION_PAGE_ENTRIES) {
     const row = dbMap[key];
-    const def = defaults[key] ?? { can_view: false, can_edit: false, can_delete: false };
+    const def = defaults[key] ?? {
+      can_view: false,
+      can_edit: false,
+      can_delete: false,
+      can_approve: false,
+    };
     out[key] = row
-      ? { can_view: row.can_view, can_edit: row.can_edit, can_delete: row.can_delete }
-      : { ...def };
+      ? {
+          can_view: row.can_view,
+          can_edit: row.can_edit,
+          can_delete: row.can_delete,
+          can_approve: key === 'salaries' && row.can_approve,
+        }
+      : { ...def, can_approve: key === 'salaries' && Boolean(def.can_approve) };
   }
   return out;
 }
@@ -178,7 +199,12 @@ function getDefaultPermissionUpserts(userId: string, role: AppRole) {
     userPermissionService.upsertPermission(
       userId,
       key,
-      defaults[key] ?? { can_view: false, can_edit: false, can_delete: false },
+      defaults[key] ?? {
+        can_view: false,
+        can_edit: false,
+        can_delete: false,
+        can_approve: false,
+      },
     )
   );
 }
@@ -545,7 +571,9 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
     setMatrix((prev) => {
       const next: Record<string, PagePermission> = { ...prev };
       for (const { key } of PERMISSION_PAGE_ENTRIES) {
-        if (next[key]) next[key] = { ...next[key], [field]: value };
+        if (next[key] && isPermissionFieldApplicable(key, field)) {
+          next[key] = { ...next[key], [field]: value };
+        }
       }
       return next;
     });
@@ -553,7 +581,9 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
 
   const isColumnAllChecked = (field: keyof PagePermission) =>
     PERMISSION_PAGE_ENTRIES.length > 0 &&
-    PERMISSION_PAGE_ENTRIES.every(({ key }) => matrix[key]?.[field]);
+    PERMISSION_PAGE_ENTRIES
+      .filter(({ key }) => isPermissionFieldApplicable(key, field))
+      .every(({ key }) => matrix[key]?.[field]);
 
   const saveMatrix = async () => {
     if (!canEdit || !selectedUser) return;
@@ -945,12 +975,16 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
                               <td className="ta-td font-medium py-1">{getPermissionPageLabel(entry, lang)}</td>
                               {PERMISSION_COLUMNS.map(({ field }) => (
                                 <td key={field} className="ta-td py-1 text-center">
-                                  <Checkbox
-                                    checked={m[field]}
-                                    onCheckedChange={(checked) => setCell(key, field, checked === true)}
-                                    disabled={!canEdit}
-                                    className="mx-auto"
-                                  />
+                                  {isPermissionFieldApplicable(key, field) ? (
+                                    <Checkbox
+                                      checked={m[field]}
+                                      onCheckedChange={(checked) => setCell(key, field, checked === true)}
+                                      disabled={!canEdit}
+                                      className="mx-auto"
+                                    />
+                                  ) : (
+                                    <span className="text-muted-foreground">—</span>
+                                  )}
                                 </td>
                               ))}
                             </tr>

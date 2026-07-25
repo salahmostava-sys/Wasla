@@ -9,6 +9,7 @@ import { externalDeductionService } from '@services/externalDeductionService';
 import { performanceService } from '@services/performanceService';
 import { monthStartEnd } from '@services/employeeActivityService';
 import { logError } from '@shared/lib/logger';
+import type { SalaryApprovalRecord } from '@services/salaryService';
 
 async function optionalSalaryContext<T>(
   label: string,
@@ -98,21 +99,12 @@ export const salaryDataService = {
     await salaryService.delete(id);
   },
 
-  async unapproveByEmployeeMonth(employeeId: string, monthYear: string) {
-    return salaryService.unapproveByEmployeeMonth(employeeId, monthYear);
+  approveSalaryRecords(records: SalaryApprovalRecord[]) {
+    return salaryService.approveSalaryRecords(records);
   },
 
-  updateWithVersionCheck(dbId: string, expectedVersion: number | null, payload: Record<string, unknown>) {
-    return salaryService.updateWithVersionCheck(dbId, expectedVersion, payload);
-  },
-
-  insertNew(payload: Record<string, unknown>) {
-    return salaryService.insertNew(payload);
-  },
-
-  async getCurrentVersions(monthYear: string, employeeIds: string[]) {
-    if (employeeIds.length === 0) return [] as { employee_id: string; version: number | null }[];
-    return salaryService.getCurrentVersionsForMonth(monthYear, employeeIds);
+  unapproveSalaryRecord(employeeId: string, monthYear: string, expectedVersion: number) {
+    return salaryService.unapproveSalaryRecord(employeeId, monthYear, expectedVersion);
   },
 
   captureMonthSnapshot(monthYear: string) {

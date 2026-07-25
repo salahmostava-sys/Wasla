@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(20);
 
 -- Create all fixtures as the database owner. The test user starts active but
 -- without page permissions, so each permission transition is explicit below.
@@ -82,6 +82,17 @@ values (
   100
 );
 
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"10000000-0000-0000-0000-000000000001","role":"authenticated"}',
+  true
+);
+select set_config(
+  'wasla.salary_approval_actor',
+  '10000000-0000-0000-0000-000000000001',
+  true
+);
+
 insert into public.salary_records (
   id,
   employee_id,
@@ -105,6 +116,7 @@ values (
   '{"net_salary": 5000}'::jsonb
 );
 
+select set_config('wasla.salary_approval_actor', '', true);
 select set_config(
   'request.jwt.claims',
   '{"sub":"10000000-0000-0000-0000-000000000001","role":"authenticated"}',
@@ -269,16 +281,44 @@ select throws_ok(
   'approved salary records cannot be deleted'
 );
 
-select results_eq(
+select throws_ok(
   $$update public.salary_records
     set is_approved = false,
         approved_by = null,
         approved_at = null,
         sheet_snapshot = null
-    where id = '70000000-0000-0000-0000-000000000001'
-    returning id$$,
+    where id = '70000000-0000-0000-0000-000000000001'$$,
+  '42501',
+  'Salary unapproval transitions must use the approval endpoint',
+  'direct salary unapproval is rejected'
+);
+
+select throws_ok(
+  $$select * from public.unapprove_salary_record(
+      '30000000-0000-0000-0000-000000000001',
+      '2099-01',
+      1
+    )$$,
+  '42501',
+  'Salary approval permission is required',
+  'salary edit permission alone does not grant approval'
+);
+
+reset role;
+update public.user_permissions
+set can_approve = true
+where user_id = '10000000-0000-0000-0000-000000000001'
+  and permission_key = 'salaries';
+set local role authenticated;
+
+select results_eq(
+  $$select id from public.unapprove_salary_record(
+      '30000000-0000-0000-0000-000000000001',
+      '2099-01',
+      1
+    )$$,
   $$values ('70000000-0000-0000-0000-000000000001'::uuid)$$,
-  'explicit unapproval succeeds without replacing the salary row'
+  'approval endpoint explicitly unapproves the existing salary row'
 );
 
 select results_eq(
@@ -291,6 +331,56 @@ select results_eq(
     where id = '70000000-0000-0000-0000-000000000001'$$,
   array[true],
   'unapproval clears approval metadata and preserves an editable record'
+);
+
+select throws_ok(
+  $$update public.salary_records
+    set is_approved = true,
+        approved_by = '10000000-0000-0000-0000-000000000001',
+        approved_at = now(),
+        sheet_snapshot = '{"net_salary": 5000}'::jsonb
+    where id = '70000000-0000-0000-0000-000000000001'$$,
+  '42501',
+  'Salary approval transitions must use the approval endpoint',
+  'direct salary approval is rejected'
+);
+
+select results_eq(
+  $$with approved as materialized (
+      select *
+      from public.approve_salary_records(
+        jsonb_build_array(
+          jsonb_build_object(
+            'employee_id', '30000000-0000-0000-0000-000000000001',
+            'month_year', '2099-01',
+            'base_salary', 5000,
+            'allowances', 0,
+            'attendance_deduction', 0,
+            'advance_deduction', 0,
+            'external_deduction', 0,
+            'manual_deduction', 0,
+            'net_salary', 5000,
+            'payment_method', 'cash',
+            'sheet_snapshot', jsonb_build_object('net_salary', 5000),
+            'expected_version', (
+              select version
+              from public.salary_records
+              where id = '70000000-0000-0000-0000-000000000001'
+            )
+          )
+        )
+      )
+    )
+    select
+      salary.is_approved
+      and salary.approved_by = '10000000-0000-0000-0000-000000000001'
+      and salary.approved_at is not null
+      and salary.sheet_snapshot is not null
+    from public.salary_records as salary
+    cross join approved
+    where salary.id = '70000000-0000-0000-0000-000000000001'$$,
+  array[true],
+  'approval endpoint stamps the authenticated actor, time, and snapshot'
 );
 
 select * from finish();

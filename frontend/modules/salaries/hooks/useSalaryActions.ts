@@ -35,7 +35,6 @@ export interface UseSalaryActionsParams {
   platforms: string[];
   platformColors: Record<string, { header: string; headerText: string; cellBg: string; valueColor: string; focusBorder: string }>;
   toast: typeof sonnerToast;
-  user: { id: string } | null;
   uid: string;
   queryClient: ReturnType<typeof import('@tanstack/react-query').useQueryClient>;
   projectName: string;
@@ -153,7 +152,7 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
   const {
     rows, setRows, filtered, computeRow,
     selectedMonth, platforms, platformColors,
-    toast, user, uid, queryClient, projectName,
+    toast, uid, queryClient, projectName,
     payslipRow, setPayslipRow,
     sortField, setSortField, sortDir, setSortDir,
     salaryActionLoading, setSalaryActionLoading,
@@ -188,7 +187,7 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
 
   const persistence = useSalaryPersistence({
     rows, setRows, filtered, selectedMonth,
-    toast, user, uid, queryClient,
+    toast, uid, queryClient,
     payslipRow, setPayslipRow,
     setMarkingPaid, setEmployeeFieldSaving,
   });

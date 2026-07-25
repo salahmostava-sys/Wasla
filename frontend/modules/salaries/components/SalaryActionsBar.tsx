@@ -15,6 +15,7 @@ interface SalaryActionsBarProps {
   pendingCount: number;
   /** FIX I5: canEdit was passed but ignored — now gates approve-all and import */
   canEdit: boolean;
+  canApprove: boolean;
   approveAll: () => void;
   salaryActionLoading: boolean;
   salaryToolbarImportRef: React.RefObject<HTMLInputElement>;
@@ -41,6 +42,7 @@ export function SalaryActionsBar({
   setViewMode,
   pendingCount,
   canEdit,
+  canApprove,
   approveAll,
   salaryActionLoading,
   salaryToolbarImportRef,
@@ -90,7 +92,7 @@ export function SalaryActionsBar({
       </div>
 
       <div className="flex items-center gap-2">
-        {pendingCount > 0 && canEdit && (
+        {pendingCount > 0 && canApprove && (
           <Button
             size="sm"
             variant="outline"

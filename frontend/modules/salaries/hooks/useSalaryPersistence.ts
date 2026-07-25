@@ -23,7 +23,6 @@ export interface UseSalaryPersistenceParams {
   filtered: SalaryRow[];
   selectedMonth: string;
   toast: typeof sonnerToast;
-  user: { id: string } | null;
   uid: string;
   queryClient: ReturnType<typeof import('@tanstack/react-query').useQueryClient>;
   payslipRow: SalaryRow | null;
@@ -40,7 +39,6 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
     filtered,
     selectedMonth,
     toast,
-    user,
     uid,
     queryClient,
     payslipRow,
@@ -79,26 +77,6 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       logError('[Salaries] Failed to refresh salary month snapshot', error, { level: 'warn' });
     });
   }, [selectedMonth]);
-
-  // Optimistic-concurrency write: updates the existing row only if its version
-  // still matches what was loaded (row.dbVersion), or inserts a brand-new row
-  // if none exists yet. Returns { conflict: true } instead of writing when
-  // someone else changed this employee's salary since it was loaded — callers
-  // must NOT treat a conflict as success.
-  const writeSalaryRecordWithVersionCheck = useCallback(
-    (row: SalaryRow, payload: Record<string, unknown>) =>
-      row.dbId
-        ? salaryDataService.updateWithVersionCheck(row.dbId, row.dbVersion, payload)
-        : salaryDataService.insertNew(payload),
-    [],
-  );
-
-  const reportConflict = useCallback(() => {
-    toast.error('تم تعديل هذا الراتب من مستخدم آخر', {
-      description: 'الرجاء تحديث الصفحة والمحاولة مجددًا.',
-    });
-  }, [toast]);
-
 
   const updateRow = useCallback(
     (id: string, patch: Partial<SalaryRow>) => {
@@ -243,9 +221,9 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
         externalDeduction,
       });
 
-      const writeResult = await run(
+      const approvedRecords = await run(
         () =>
-          writeSalaryRecordWithVersionCheck(row, {
+          salaryDataService.approveSalaryRecords([{
             employee_id: row.employeeId,
             month_year: selectedMonth,
             base_salary: baseSalary,
@@ -255,21 +233,15 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
             external_deduction: externalDeduction,
             manual_deduction: manualDeduction,
             net_salary: netSalary,
-            is_approved: true,
-            approved_by: user?.id ?? null,
-            approved_at: new Date().toISOString(),
             payment_method: row.paymentMethod,
             sheet_snapshot: rowSnapshot,
-          }),
+            expected_version: row.dbId ? row.dbVersion : null,
+          }]),
         { errorTitle: 'تعذّر حفظ الاعتماد' },
       );
-      if (!writeResult) {
+      const approvedRecord = approvedRecords?.[0];
+      if (!approvedRecord) {
         setApprovingRowId(null);
-        return;
-      }
-      if (writeResult.conflict) {
-        setApprovingRowId(null);
-        reportConflict();
         return;
       }
 
@@ -279,13 +251,20 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
         logError('[Salaries] Failed to clear draft after approve', e, { level: 'warn' });
       });
 
-      updateRow(id, { status: 'approved', isDirty: false, advanceDeduction, externalDeduction });
+      updateRow(id, {
+        status: 'approved',
+        isDirty: false,
+        advanceDeduction,
+        externalDeduction,
+        dbId: approvedRecord.id,
+        dbVersion: approvedRecord.version,
+      });
       setApprovingRowId(null);
       toast.success('تم اعتماد الراتب');
 
 
     },
-    [selectedMonth, toast, user, run, computeServerSalaryForPayment, updateRow, refreshMonthSnapshot, approvingRowId, getLatestRow, writeSalaryRecordWithVersionCheck, reportConflict],
+    [selectedMonth, toast, run, computeServerSalaryForPayment, updateRow, refreshMonthSnapshot, approvingRowId, getLatestRow],
   );
 
   const unapproveRow = useCallback(
@@ -294,10 +273,21 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
 
       const row = await getLatestRow(id);
       if (!row) return;
+      const expectedVersion = row.dbVersion;
+      if (expectedVersion === null) {
+        toast.error('تعذّر إلغاء الاعتماد', {
+          description: 'نسخة سجل الراتب غير متاحة؛ حدّث الصفحة ثم حاول مجددًا.',
+        });
+        return;
+      }
 
       setApprovingRowId(id);
       const unapprovedRecord = await run(
-        () => salaryDataService.unapproveByEmployeeMonth(row.employeeId, selectedMonth),
+        () => salaryDataService.unapproveSalaryRecord(
+          row.employeeId,
+          selectedMonth,
+          expectedVersion,
+        ),
         { errorTitle: 'تعذّر إلغاء الاعتماد' },
       );
       if (!unapprovedRecord) {
@@ -399,7 +389,6 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       ]),
     );
 
-    const nowStr = new Date().toISOString();
     const skippedRows: string[] = [];
     const records = approvalRows
       .filter((row) => {
@@ -435,49 +424,24 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
           external_deduction: externalDeduction,
           manual_deduction: manualDeduction,
           net_salary: netSalary,
-          is_approved: true,
-          approved_by: user?.id ?? null,
-          approved_at: nowStr,
           payment_method: row.paymentMethod,
           sheet_snapshot: rowSnapshot,
+          expected_version: row.dbId ? row.dbVersion : null,
         };
       });
 
-    // Re-check versions right before writing: catches an employee whose salary
-    // was approved/edited by someone else since this page loaded. Rows with no
-    // dbId yet (never approved before) have nothing to conflict against.
-    const rowByEmployeeId = new Map(approvalRows.map((r) => [r.employeeId, r]));
-    const employeeIdsToRecheck = approvalRows.filter((r) => r.dbId).map((r) => r.employeeId);
-    const currentVersions = await run(
-      () => salaryDataService.getCurrentVersions(selectedMonth, employeeIdsToRecheck),
-      { errorTitle: 'تعذّر التحقق من أحدث نسخة للرواتب' },
-    );
-    if (currentVersions === undefined) return;
-    const currentVersionMap = new Map(currentVersions.map((v) => [v.employee_id, v.version]));
-
-    const conflictedNames: string[] = [];
-    const finalRecords = records.filter((record) => {
-      const row = rowByEmployeeId.get(record.employee_id);
-      if (!row?.dbId) return true;
-      if (currentVersionMap.get(record.employee_id) !== row.dbVersion) {
-        conflictedNames.push(row.employeeName);
-        return false;
-      }
-      return true;
-    });
-
-    const saved = finalRecords.length === 0 ? true : await run(
-      async () => {
-        await salaryDataService.upsertSalaryRecords(finalRecords);
-        return true;
-      },
+    const approvedRecords = records.length === 0 ? [] : await run(
+      () => salaryDataService.approveSalaryRecords(records),
       { errorTitle: 'خطأ أثناء الاعتماد' },
     );
-    if (!saved) return;
+    if (!approvedRecords) return;
 
     refreshMonthSnapshot();
 
-    const approvedIds = new Set(finalRecords.map((r) => r.employee_id));
+    const approvedByEmployeeId = new Map(
+      approvedRecords.map((record) => [record.employee_id, record]),
+    );
+    const approvedIds = new Set(approvedByEmployeeId.keys());
     const approvedRowIds = new Set(
       approvalRows
         .filter((r) => approvedIds.has(r.employeeId))
@@ -495,7 +459,13 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
     setRows((prev) =>
       prev.map((r) => (
         approvedRowIds.has(r.id)
-          ? { ...r, status: 'approved' as const, isDirty: false }
+          ? {
+              ...r,
+              status: 'approved' as const,
+              isDirty: false,
+              dbId: approvedByEmployeeId.get(r.employeeId)?.id ?? r.dbId,
+              dbVersion: approvedByEmployeeId.get(r.employeeId)?.version ?? r.dbVersion,
+            }
           : r
       )),
     );
@@ -504,15 +474,10 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
         description: skippedRows.join('، '),
       });
     }
-    if (conflictedNames.length > 0) {
-      toast.warning(`تم تخطي ${conflictedNames.length} موظف (تم تعديله من مستخدم آخر)`, {
-        description: conflictedNames.join('، '),
-      });
+    if (approvedRecords.length > 0) {
+      toast.success(`تم اعتماد ${approvedRecords.length} راتب وحفظها`);
     }
-    if (finalRecords.length > 0) {
-      toast.success(`تم اعتماد ${finalRecords.length} راتب وحفظها`);
-    }
-  }, [filtered, selectedMonth, toast, user, run, setRows, resolveBaseSalaryForPersistence, refreshMonthSnapshot, getLatestRows]);
+  }, [filtered, selectedMonth, toast, run, setRows, resolveBaseSalaryForPersistence, refreshMonthSnapshot, getLatestRows]);
 
 
   const persistEmployeeCity = useCallback(

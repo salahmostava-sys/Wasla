@@ -331,13 +331,6 @@ describe('salaryService', () => {
     });
   });
 
-  describe('approve', () => {
-    it('completes without error on success', async () => {
-      tableMocks.salary_records = { error: null };
-      await expect(salaryService.approve('1')).resolves.toBeUndefined();
-    });
-  });
-
   describe('delete', () => {
     it('completes without error on success', async () => {
       tableMocks.salary_records = { error: null };
@@ -345,74 +338,62 @@ describe('salaryService', () => {
     });
   });
 
-  describe('unapproveByEmployeeMonth', () => {
-    it('keeps the salary record and clears approval metadata', async () => {
-      tableMocks.salary_records = { data: { id: 'salary-1', version: 4 }, error: null };
+  describe('salary approval endpoint', () => {
+    const approvalRecord = {
+      employee_id: 'e1',
+      month_year: '2026-03',
+      base_salary: 5000,
+      allowances: 200,
+      attendance_deduction: 0,
+      advance_deduction: 100,
+      external_deduction: 0,
+      manual_deduction: 0,
+      net_salary: 5100,
+      payment_method: 'bank' as const,
+      sheet_snapshot: { netSalary: 5100 },
+      expected_version: 3,
+    };
 
-      const result = await salaryService.unapproveByEmployeeMonth('e1', '2026-03');
-
-      const salaryQuery = fromMock.mock.results[0]?.value;
-      expect(result).toEqual({ id: 'salary-1', version: 4 });
-      expect(salaryQuery.update).toHaveBeenCalledWith({
-        is_approved: false,
-        approved_by: null,
-        approved_at: null,
-        sheet_snapshot: null,
-      });
-      expect(salaryQuery.delete).not.toHaveBeenCalled();
-      expect(salaryQuery.eq).toHaveBeenNthCalledWith(1, 'employee_id', 'e1');
-      expect(salaryQuery.eq).toHaveBeenNthCalledWith(2, 'month_year', '2026-03');
-      expect(salaryQuery.select).toHaveBeenCalledWith('id, version');
-      expect(salaryQuery.single).toHaveBeenCalledOnce();
-    });
-  });
-
-  describe('updateWithVersionCheck', () => {
-    it('returns no conflict when a row was updated', async () => {
-      tableMocks.salary_records = { data: [{ id: '1' }], error: null };
-      const res = await salaryService.updateWithVersionCheck('1', 2, { is_approved: true });
-      expect(res).toEqual({ conflict: false });
-    });
-    it('returns a conflict when no row matched the expected version', async () => {
-      tableMocks.salary_records = { data: [], error: null };
-      const res = await salaryService.updateWithVersionCheck('1', 2, { is_approved: true });
-      expect(res).toEqual({ conflict: true });
-    });
-    it('throws on a non-conflict database error', async () => {
-      tableMocks.salary_records = { data: null, error: new Error('boom') };
-      await expect(
-        salaryService.updateWithVersionCheck('1', 2, { is_approved: true }),
-      ).rejects.toThrow('boom');
-    });
-  });
-
-  describe('insertNew', () => {
-    it('returns no conflict on success', async () => {
-      tableMocks.salary_records = { error: null };
-      const res = await salaryService.insertNew({ employee_id: 'e1', month_year: '2026-03' });
-      expect(res).toEqual({ conflict: false });
-    });
-    it('returns a conflict on a unique-violation error', async () => {
-      tableMocks.salary_records = { error: { code: '23505', message: 'duplicate key' } };
-      const res = await salaryService.insertNew({ employee_id: 'e1', month_year: '2026-03' });
-      expect(res).toEqual({ conflict: true });
-    });
-    it('throws on any other database error', async () => {
-      tableMocks.salary_records = { error: { code: '22P02', message: 'bad input' } };
-      await expect(
-        salaryService.insertNew({ employee_id: 'e1', month_year: '2026-03' }),
-      ).rejects.toThrow('bad input');
-    });
-  });
-
-  describe('getCurrentVersionsForMonth', () => {
-    it('returns employee/version pairs', async () => {
-      tableMocks.salary_records = {
-        data: [{ employee_id: 'e1', version: 3 }],
+    it('approves through the transactional RPC and returns database versions', async () => {
+      rpcMock.mockResolvedValue({
+        data: [{ employee_id: 'e1', id: 'salary-1', version: 4 }],
         error: null,
-      };
-      const res = await salaryService.getCurrentVersionsForMonth('2026-03', ['e1']);
-      expect(res).toEqual([{ employee_id: 'e1', version: 3 }]);
+      });
+
+      const result = await salaryService.approveSalaryRecords([approvalRecord]);
+
+      expect(rpcMock).toHaveBeenCalledWith('approve_salary_records', {
+        p_records: [approvalRecord],
+      });
+      expect(result).toEqual([{ employee_id: 'e1', id: 'salary-1', version: 4 }]);
+    });
+
+    it('unapproves through the RPC with optimistic concurrency', async () => {
+      rpcMock.mockResolvedValue({
+        data: [{ employee_id: 'e1', id: 'salary-1', version: 5 }],
+        error: null,
+      });
+
+      const result = await salaryService.unapproveSalaryRecord('e1', '2026-03', 4);
+
+      expect(rpcMock).toHaveBeenCalledWith('unapprove_salary_record', {
+        p_employee_id: 'e1',
+        p_month_year: '2026-03',
+        p_expected_version: 4,
+      });
+      expect(result).toEqual({ employee_id: 'e1', id: 'salary-1', version: 5 });
+    });
+
+    it('rejects an endpoint error without falling back to a direct table write', async () => {
+      rpcMock.mockResolvedValue({
+        data: null,
+        error: { code: '40001', message: 'salary changed' },
+      });
+
+      await expect(salaryService.approveSalaryRecords([approvalRecord])).rejects.toThrow(
+        'salary changed',
+      );
+      expect(fromMock).not.toHaveBeenCalled();
     });
   });
 
