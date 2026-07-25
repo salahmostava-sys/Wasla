@@ -104,6 +104,45 @@ describe('authService', () => {
       signOutMock.mockResolvedValue({ error: new Error('signOut err') });
       await expect(authService.signOut()).rejects.toThrow('authService.signOut: signOut err');
     });
+    it('revokes the session server-side, not just locally', async () => {
+      // scope: 'local' only dropped the local storage entry and left the refresh
+      // token valid on Supabase until natural expiry, so "log out" did not revoke
+      // anything a leaked token could still use.
+      signOutMock.mockResolvedValue({ error: null });
+      await authService.signOut();
+      expect(signOutMock).toHaveBeenCalledWith({ scope: 'global' });
+    });
+  });
+
+  describe('fetchIsActive', () => {
+    it('returns the RPC result when the RPC succeeds', async () => {
+      rpcMock.mockResolvedValue({ data: true, error: null });
+      await expect(authService.fetchIsActive('u-rpc-true')).resolves.toBe(true);
+
+      rpcMock.mockResolvedValue({ data: false, error: null });
+      await expect(authService.fetchIsActive('u-rpc-false')).resolves.toBe(false);
+    });
+
+    it('falls back to the profiles row when the RPC fails', async () => {
+      rpcMock.mockResolvedValue({ data: null, error: new Error('rpc down') });
+      tableResults.profiles = { data: { is_active: true }, error: null };
+      await expect(authService.fetchIsActive('u-fallback-active')).resolves.toBe(true);
+    });
+
+    it('fails CLOSED when the profile row is missing or hidden by RLS', async () => {
+      // maybeSingle() yields null both when no row exists and when RLS hides it
+      // without raising. `data?.is_active !== false` evaluated to true there, so a
+      // deactivated user whose row had gone was treated as active.
+      rpcMock.mockResolvedValue({ data: null, error: new Error('rpc down') });
+      tableResults.profiles = { data: null, error: null };
+      await expect(authService.fetchIsActive('u-no-row')).resolves.toBe(false);
+    });
+
+    it('treats an explicitly inactive profile as inactive', async () => {
+      rpcMock.mockResolvedValue({ data: null, error: new Error('rpc down') });
+      tableResults.profiles = { data: { is_active: false }, error: null };
+      await expect(authService.fetchIsActive('u-inactive')).resolves.toBe(false);
+    });
   });
 
   describe('getSession', () => {

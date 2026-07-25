@@ -35,13 +35,24 @@ function getCallerClient(authHeader) {
   });
 }
 
+let _adminClient = null;
+
 function getAdminClient() {
   // FIX #7: Explicit guard prevents creating a client with an undefined key,
   // which could silently fall back to anon permissions in some SDK versions.
   if (!SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error('Admin client unavailable: SUPABASE_SERVICE_ROLE_KEY is not set. Set it in your environment secrets.');
   }
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  // Reuse across warm invocations. Every one of the five handlers calls this per
+  // request, and a fresh client per request opened its own path to Supabase —
+  // under load with many warm instances that approaches the project's connection
+  // limit, and requests then fail on connection errors rather than on logic.
+  // persistSession/autoRefreshToken off: a service_role client has no user
+  // session to keep, and the refresh timer would leak in a serverless runtime.
+  _adminClient ??= createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return _adminClient;
 }
 
 async function requireAuth(req, res) {

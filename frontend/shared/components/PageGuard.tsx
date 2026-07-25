@@ -38,6 +38,21 @@ const PageGuard = ({ pageKey, children }: Readonly<PageGuardProps>) => {
             ? 'تواصل مع مدير النظام لطلب الصلاحية المناسبة.'
             : 'Contact your system administrator to request access.'}
         </p>
+        {/*
+          Name the key the page actually checks. Without it the user reports
+          "access denied" with no detail and the admin guesses which switch to
+          flip — and a route guarded by a key other than the one they expect
+          (e.g. /wallet checking "finance") makes that guess silently wrong.
+        */}
+        <p className="text-muted-foreground text-xs">
+          {isRtl ? 'الصلاحية المطلوبة:' : 'Required permission:'}{' '}
+          <code
+            data-testid="pageguard-required-permission"
+            className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground"
+          >
+            {pageKey}
+          </code>
+        </p>
       </div>
     );
   }
