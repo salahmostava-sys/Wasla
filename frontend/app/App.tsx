@@ -184,12 +184,7 @@ const App = () => {
       <TooltipProvider>
         <Toaster position="top-center" />
         <ErrorBoundary>
-          <RouterProvider
-            router={router}
-            future={{
-              v7_startTransition: true,
-            }}
-          />
+          <RouterProvider router={router} />
         </ErrorBoundary>
       </TooltipProvider>
     </ThemeProvider>

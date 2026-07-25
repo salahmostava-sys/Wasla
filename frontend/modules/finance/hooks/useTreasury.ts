@@ -3,7 +3,8 @@ import { formatCurrency } from '@shared/lib/formatters';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
 import { treasuryService } from '@services/treasuryService';
-import type { TreasuryTransaction, TreasuryAccount, TreasuryCategory } from '../types/treasury';
+import type { TreasuryTransaction } from '../types/treasury';
+import type { TablesInsert } from '@services/supabase/types';
 import { useUndo } from '@shared/context/UndoContext';
 
 function describeTreasuryTxType(type: TreasuryTransaction['type']): string {
@@ -49,7 +50,7 @@ export function useTreasury(from: string, to: string) {
   });
 
   const createTransaction = useMutation({
-    mutationFn: (input: Partial<TreasuryTransaction>) => treasuryService.createTransaction(input),
+    mutationFn: (input: TablesInsert<'treasury_transactions'>) => treasuryService.createTransaction(input),
     onSuccess: (newTx) => {
       queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
       queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
@@ -124,7 +125,7 @@ export function useTreasury(from: string, to: string) {
   });
 
   const createAccount = useMutation({
-    mutationFn: (input: Partial<TreasuryAccount>) => treasuryService.createAccount(input),
+    mutationFn: (input: TablesInsert<'treasury_accounts'>) => treasuryService.createAccount(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['treasury_accounts'] });
       queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
@@ -132,7 +133,7 @@ export function useTreasury(from: string, to: string) {
   });
 
   const createCategory = useMutation({
-    mutationFn: (input: Partial<TreasuryCategory>) => treasuryService.createCategory(input),
+    mutationFn: (input: TablesInsert<'treasury_categories'>) => treasuryService.createCategory(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['treasury_categories'] });
     },

@@ -27,30 +27,30 @@ export const employeeActivityService = {
 
     const PAGE_SIZE = 1000;
 
-    const fetchAllIds = async (table: string, dateCol: string, isEq = false) => {
+    type IdPage = { data: { employee_id: string }[] | null; error: unknown };
+    const fetchAllIds = async (
+      label: string,
+      fetchPage: (offset: number, limit: number) => Promise<IdPage>,
+    ) => {
       const allRows: { employee_id: string }[] = [];
       let offset = 0;
       let hasMore = true;
       while (hasMore) {
-        let q = supabase.from(table).select('employee_id');
-        if (isEq) q = q.eq(dateCol, monthKey);
-        else q = q.gte(dateCol, start).lte(dateCol, end);
-        
-        const { data, error } = await q.range(offset, offset + PAGE_SIZE - 1);
-        if (error) handleSupabaseError(error, `employeeActivityService.getMonthlyActiveEmployeeIds.${table}`);
+        const { data, error } = await fetchPage(offset, PAGE_SIZE);
+        if (error) handleSupabaseError(error, `employeeActivityService.getMonthlyActiveEmployeeIds.${label}`);
         const rows = data ?? [];
         allRows.push(...rows);
-        if (rows.length < PAGE_SIZE) hasMore = false;
-        else offset += PAGE_SIZE;
+        hasMore = rows.length === PAGE_SIZE;
+        offset += PAGE_SIZE;
       }
       return allRows;
     };
 
     const [ordersData, shiftsData, attendanceData, salariesData] = await Promise.all([
-      fetchAllIds('daily_orders', 'date'),
-      fetchAllIds('daily_shifts', 'date'),
-      fetchAllIds('attendance', 'date'),
-      fetchAllIds('salary_records', 'month_year', true),
+      fetchAllIds('daily_orders', async (offset, limit) => await supabase.from('daily_orders').select('employee_id').gte('date', start).lte('date', end).range(offset, offset + limit - 1)),
+      fetchAllIds('daily_shifts', async (offset, limit) => await supabase.from('daily_shifts').select('employee_id').gte('date', start).lte('date', end).range(offset, offset + limit - 1)),
+      fetchAllIds('attendance', async (offset, limit) => await supabase.from('attendance').select('employee_id').gte('date', start).lte('date', end).range(offset, offset + limit - 1)),
+      fetchAllIds('salary_records', async (offset, limit) => await supabase.from('salary_records').select('employee_id').eq('month_year', monthKey).range(offset, offset + limit - 1)),
     ]);
 
     const employeeIds = new Set<string>();

@@ -254,7 +254,7 @@ export function enrichWithDelta(
 ): EnrichedValue {
   const formatted = value.toLocaleString('en-US') + (unit ? ` ${unit}` : '');
 
-  if (previous === null || previous === 0) {
+  if (previous == null || previous === 0) {
     return { value, formatted, delta: null, enrichedText: formatted };
   }
 
@@ -328,7 +328,7 @@ function calculateTargetProjections(dashboard: PerformanceDashboardResponse): { 
 
   const parts = dashboard.monthYear.split('-');
   if (parts.length !== 2) {
-    return { projectedOrders, targetHitProjected };
+    return { projectedOrders, targetHitProjected, dailyRunRate, previousDailyRunRate };
   }
 
   const year = Number.parseInt(parts[0], 10);

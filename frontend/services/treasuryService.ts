@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import type { TreasuryAccount, TreasuryCategory, TreasuryTransaction, TreasuryAccountBalance } from '@modules/finance/types/treasury';
+import type { TablesInsert, TablesUpdate } from '@services/supabase/types';
 
 export const treasuryService = {
   // Accounts
@@ -24,7 +25,7 @@ export const treasuryService = {
     return data as { id: string; name: string }[];
   },
 
-  createAccount: async (input: Partial<TreasuryAccount>) => {
+  createAccount: async (input: TablesInsert<'treasury_accounts'>) => {
     const { data, error } = await supabase
       .from('treasury_accounts')
       .insert(input)
@@ -34,7 +35,7 @@ export const treasuryService = {
     return data as TreasuryAccount;
   },
 
-  updateAccount: async (id: string, input: Partial<TreasuryAccount>) => {
+  updateAccount: async (id: string, input: TablesUpdate<'treasury_accounts'>) => {
     const { error } = await supabase
       .from('treasury_accounts')
       .update(input)
@@ -61,7 +62,7 @@ export const treasuryService = {
     return data as TreasuryCategory[];
   },
 
-  createCategory: async (input: Partial<TreasuryCategory>) => {
+  createCategory: async (input: TablesInsert<'treasury_categories'>) => {
     const { data, error } = await supabase
       .from('treasury_categories')
       .insert(input)
@@ -112,7 +113,7 @@ export const treasuryService = {
     return allRows;
   },
 
-  createTransaction: async (input: Partial<TreasuryTransaction>) => {
+  createTransaction: async (input: TablesInsert<'treasury_transactions'>) => {
     const { data, error } = await supabase
       .from('treasury_transactions')
       .insert(input)
@@ -122,7 +123,7 @@ export const treasuryService = {
     return data as TreasuryTransaction;
   },
 
-  updateTransaction: async (id: string, input: Partial<TreasuryTransaction>) => {
+  updateTransaction: async (id: string, input: TablesUpdate<'treasury_transactions'>) => {
     const { data, error } = await supabase
       .from('treasury_transactions')
       .update(input)

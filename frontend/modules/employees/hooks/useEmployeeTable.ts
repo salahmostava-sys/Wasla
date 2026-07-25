@@ -73,7 +73,7 @@ export function useEmployeeActions(params: {
   statusDate: string;
   setStatusDateSaving: React.Dispatch<React.SetStateAction<boolean>>;
   setStatusDateDialog: React.Dispatch<React.SetStateAction<{ emp: Employee; newStatus: string; label: string } | null>>;
-  tableRef: React.RefObject<HTMLTableElement | null>;
+  tableRef: React.RefObject<HTMLTableElement>;
   colFilters: Record<string, string>;
   setColFilters: React.Dispatch<React.SetStateAction<Record<string, string>>>;
 }) {

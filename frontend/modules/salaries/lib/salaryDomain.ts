@@ -73,8 +73,17 @@ export const getSalaryApprovalBlockReason = (row: SalaryRow): string | null => {
   if (row.advanceDataUnavailable) {
     return 'تعذّر تحميل بيانات أقساط السلف كاملة. أعد تحميل الصفحة قبل الاعتماد أو الصرف.';
   }
-  if (row.missingCalculationPlatforms?.length) {
-    return `لم يُرجع محرك الرواتب نتيجة للمنصات التالية رغم وجود نشاط: ${row.missingCalculationPlatforms.join('، ')}`;
+  const missingPlatforms = new Set(row.missingCalculationPlatforms ?? []);
+  for (const [platformName, metric] of Object.entries(row.platformMetrics ?? {})) {
+    if (
+      getPrimaryPlatformActivityCount(metric) > 0
+      && !metric.calculationMethod
+    ) {
+      missingPlatforms.add(platformName);
+    }
+  }
+  if (missingPlatforms.size > 0) {
+    return `لم يُرجع محرك الرواتب نتيجة للمنصات التالية رغم وجود نشاط: ${[...missingPlatforms].join('، ')}`;
   }
   return null;
 };
@@ -696,7 +705,7 @@ const readLocalSalaryDraftMap = (storageKey?: string): Record<string, SalaryDraf
     const result: Record<string, SalaryDraftPatch> = {};
     for (const [key, value] of Object.entries(typedParsed)) {
       if (isRecordObject(value)) {
-        result[key] = value as unknown as SalaryDraftPatch;
+        result[key] = value;
       }
     }
     return result;

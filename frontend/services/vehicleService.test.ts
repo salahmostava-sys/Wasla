@@ -111,7 +111,7 @@ describe('vehicleService', () => {
   describe('getAssignments', () => {
     it('returns assignments for vehicle', async () => {
       tableMocks.vehicle_assignments = { data: [{ id: 'a1' }], error: null };
-      const res = await vehicleService.getAssignments('v1');
+      const res = await vehicleService.getAssignments();
       expect(res).toHaveLength(1);
     });
   });

@@ -88,7 +88,7 @@ const AssignmentFormModal = ({
         employee_id: form.employee_id,
         start_date: format(startAt, 'yyyy-MM-dd'),
         start_at: startAt.toISOString(),
-        notes: form.notes || null,
+        notes: form.notes || undefined,
         reason: form.reason || null,
       });
       toast({ title: '✅ تم تسجيل التسليم بنجاح' });

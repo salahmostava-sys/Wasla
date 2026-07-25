@@ -36,6 +36,7 @@ import { OrderDetailsModal } from '@modules/salaries/components/OrderDetailsModa
 import { shortEmployeeName } from '@modules/salaries/lib/salaryConstants';
 import type { SalaryRow, SchemeData, SortDir } from '@modules/salaries/types/salary.types';
 import { getSalaryRowActivityTotals, hasPlatformActivity } from '@modules/salaries/model/salaryUtils';
+import { getSalaryApprovalBlockReason } from '@modules/salaries/lib/salaryDomain';
 import { Skeleton } from '@shared/components/ui/skeleton';
 
 // ── Style constants ───────────────────────────────────────────────────────────
@@ -55,6 +56,31 @@ const fixedWidth = (width: number) => ({ width, minWidth: width, maxWidth: width
 
 /** Height of each row in pixels — must be fixed for virtual list to work correctly */
 const ROW_HEIGHT = 42;
+
+type SalaryTotals = {
+  platformOrders: Record<string, number>;
+  platformShiftDays: Record<string, number>;
+  platformSalariesTotals: Record<string, number>;
+  customColTotals: Record<string, number>;
+  totalOrders: number;
+  totalShiftDays: number;
+  platformSalaries: number;
+  platformIncome: number;
+  workDaysSum: number;
+  fuelCost: number;
+  kilometers: number;
+  incentives: number;
+  sickAllowance: number;
+  totalAdditions: number;
+  totalWithSalary: number;
+  advance: number;
+  externalDed: number;
+  violations: number;
+  totalDed: number;
+  net: number;
+  transfer: number;
+  remaining: number;
+};
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 interface SalaryTableProps {
@@ -138,6 +164,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
 }) {
   const canEditManualBaseSalary = !Object.values(r.platformMetrics || {}).some((metric) => hasPlatformActivity(metric));
   const needsApproval = r.status === 'pending' || !!r.isDirty;
+  const approvalBlockReason = getSalaryApprovalBlockReason(r);
 
   return (
     <>
@@ -147,6 +174,18 @@ const SalaryRowCells = memo(function SalaryRowCells({
           <button type="button" className="block min-w-0 flex-1 truncate text-primary hover:underline font-semibold text-start" title={r.employeeName} onClick={() => openEmployeeDetail(r)}>
             {shortEmployeeName(r.employeeName)}
           </button>
+          {approvalBlockReason && (
+            <TooltipProvider delayDuration={120}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-destructive/20 text-destructive border border-destructive/40 cursor-help">
+                    <AlertTriangle size={11} />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top">{approvalBlockReason}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
           {r.isDirty && (
             <TooltipProvider delayDuration={120}>
               <Tooltip>
@@ -259,13 +298,13 @@ const SalaryRowCells = memo(function SalaryRowCells({
       <td className={`${tdClass} border-l border-border`}>
         <div className="flex items-center justify-center gap-1.5">
           {needsApproval && canEdit && (
-            <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-success border-success/40 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={approvingRowId === r.id}>
+            <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-success border-success/40 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={approvingRowId === r.id || !!approvalBlockReason}>
               {approvingRowId === r.id ? <Loader2 size={11} className="animate-spin" /> : <><CheckCircle size={11} /> اعتماد</>}
             </Button>
           )}
           {r.status === 'approved' && !r.isDirty && canEdit && (
             <>
-              <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-primary border-primary/40 hover:bg-primary/10" onClick={() => { markAsPaid(r); }} disabled={markingPaid === r.id || approvingRowId === r.id}>
+              <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-primary border-primary/40 hover:bg-primary/10" onClick={() => { markAsPaid(r); }} disabled={markingPaid === r.id || approvingRowId === r.id || !!approvalBlockReason}>
                 {markingPaid === r.id ? <Loader2 size={11} className="animate-spin" /> : <>✅ تم الصرف</>}
               </Button>
               <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-warning border-warning/40 hover:bg-warning/10 px-2" onClick={() => unapproveRow(r.id)} disabled={approvingRowId === r.id || markingPaid === r.id} title="إلغاء الاعتماد">
@@ -350,7 +389,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
   );
 
   // ── Totals (computed from all filtered rows, not just visible ones) ────────
-  const totals = useMemo(() => filtered.reduce((acc, r) => {
+  const totals = useMemo(() => filtered.reduce<SalaryTotals>((acc, r) => {
     const c = computedRows.get(r.id);
     const activityTotals = getSalaryRowActivityTotals(r);
     platforms.forEach(p => {

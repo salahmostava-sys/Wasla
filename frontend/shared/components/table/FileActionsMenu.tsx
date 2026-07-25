@@ -31,6 +31,10 @@ type FileActionsMenuProps = Readonly<{
   hideImport?: boolean;
   className?: string;
   labels?: Partial<FileActionLabels>;
+  ariaLabel?: string;
+  invalidSizeMessage?: string;
+  invalidFormatMessage?: string;
+  logPrefix?: string;
 }>;
 
 const DEFAULT_LABELS: FileActionLabels = {
@@ -51,6 +55,10 @@ export function FileActionsMenu({
   hideImport = false,
   className,
   labels: customLabels,
+  ariaLabel = 'إجراءات الملفات',
+  invalidSizeMessage,
+  invalidFormatMessage = 'صيغة الملف غير مدعومة — استخدم xlsx أو xls',
+  logPrefix = '[FileActionsMenu]',
 }: FileActionsMenuProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -75,16 +83,21 @@ export function FileActionsMenu({
       const maxMb = Math.round(importMaxBytes / (1024 * 1024));
       toast({
         title: 'حجم الملف كبير جداً',
-        description: `الحد الأقصى المسموح به هو ${maxMb} ميجابايت.`,
+        description: invalidSizeMessage ?? `الحد الأقصى المسموح به هو ${maxMb} ميجابايت.`,
         variant: 'destructive',
       });
+      return;
+    }
+
+    if (!/\.(xlsx|xls)$/iu.test(file.name)) {
+      toast({ title: invalidFormatMessage, variant: 'destructive' });
       return;
     }
 
     try {
       await onImportFile(file);
     } catch (err) {
-      logError('[FileActionsMenu] onImportFile failed', err);
+      logError(`${logPrefix} onImportFile failed`, err);
       toast({
         title: 'خطأ في استيراد الملف',
         description: 'حدث خطأ أثناء معالجة الملف، يرجى المحاولة مرة أخرى.',
@@ -98,7 +111,7 @@ export function FileActionsMenu({
     try {
       await fn();
     } catch (err) {
-      logError('[FileActionsMenu] action failed', err);
+      logError(`${logPrefix} action failed`, err);
       toast({
         title: 'خطأ في تنفيذ الإجراء',
         description: 'تعذر إكمال العملية، يرجى إعادة المحاولة.',
@@ -131,6 +144,7 @@ export function FileActionsMenu({
             size="sm"
             disabled={busy}
             className="gap-1.5 h-9"
+            aria-label={ariaLabel}
           >
             <FolderOpen size={14} /> ملفات
           </Button>

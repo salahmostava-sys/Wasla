@@ -6,6 +6,7 @@ import { CheckCircle, Printer } from 'lucide-react';
 import { statusLabels, statusStyles, SALARY_CARD_SKELETON_KEYS } from '@modules/salaries/lib/salaryConstants';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { getSalaryApprovalBlockReason } from '@modules/salaries/lib/salaryDomain';
 
 interface SalaryCardsViewProps {
   loadingData: boolean;
@@ -46,6 +47,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
           {filtered.map(r => {
             const c = computeRow(r);
             const needsApproval = r.status === 'pending' || !!r.isDirty;
+            const approvalBlockReason = getSalaryApprovalBlockReason(r);
             return (
               <div key={r.id} className="bg-card border border-border/50 p-4 hover:shadow-card-hover transition-shadow flex flex-col gap-3 rounded-2xl">
                 <div className="flex items-center gap-3">
@@ -75,6 +77,11 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                     ))}
                   </div>
                 )}
+                {approvalBlockReason && (
+                  <div className="text-[10px] bg-destructive/10 rounded px-2 py-1 text-destructive border border-destructive/30">
+                    {approvalBlockReason}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="bg-muted/40 rounded-lg p-2">
                     <p className="text-muted-foreground">الراتب الأساسي</p>
@@ -96,13 +103,13 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                 </div>
                 <div className="flex gap-2">
                   {needsApproval && canEdit && (
-                    <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-success border-success/30 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={approvingRowId === r.id}>
+                    <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-success border-success/30 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={approvingRowId === r.id || !!approvalBlockReason}>
                       {approvingRowId === r.id ? '...' : <><CheckCircle size={11} /> اعتماد</>}
                     </Button>
                   )}
                   {r.status === 'approved' && !r.isDirty && canEdit && (
                     <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-primary border-primary/30 hover:bg-primary/10"
-                      onClick={() => markAsPaid(r)} disabled={markingPaid === r.id}>
+                      onClick={() => markAsPaid(r)} disabled={markingPaid === r.id || !!approvalBlockReason}>
                       {markingPaid === r.id ? '...' : '✅ تم الصرف'}
                     </Button>
                   )}

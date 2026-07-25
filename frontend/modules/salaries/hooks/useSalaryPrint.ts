@@ -22,7 +22,7 @@ export interface UseSalaryPrintParams {
   setBatchQueue: React.Dispatch<React.SetStateAction<SalaryRow[]>>;
   setBatchIndex: React.Dispatch<React.SetStateAction<number>>;
   setBatchZip: React.Dispatch<React.SetStateAction<JSZip | null>>;
-  setBatchMonth: React.Dispatch<React.SetStateAction<string>>;
+  setBatchMonth: (month: string) => void;
 }
 
 // ─── Hook ────────────────────────────────────────────────────────────────────

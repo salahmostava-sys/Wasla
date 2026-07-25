@@ -575,13 +575,13 @@ const Alerts = () => {
             <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input placeholder="بحث بالاسم أو السجل أو التاريخ..." className="pr-9" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <Select value={typeFilter} onValueChange={(value) => { if (isAlertTypeFilter(value)) setTypeFilter(value); }}>
             <SelectTrigger aria-label="نوع التنبيه"><SelectValue placeholder="نوع التنبيه" /></SelectTrigger>
             <SelectContent>
               {typeOptions.map((type) => <SelectItem key={type} value={type}>{getAlertTypeFilterLabel(type)}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Select value={severityFilter} onValueChange={setSeverityFilter}>
+          <Select value={severityFilter} onValueChange={(value) => { if (isAlertSeverityFilter(value)) setSeverityFilter(value); }}>
             <SelectTrigger aria-label="الأولوية"><SelectValue placeholder="الأولوية" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">كل الأولويات</SelectItem>
@@ -590,7 +590,7 @@ const Alerts = () => {
               <SelectItem value="info">معلومات</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={workflowFilter} onValueChange={setWorkflowFilter}>
+          <Select value={workflowFilter} onValueChange={(value) => { if (isAlertWorkflowFilter(value)) setWorkflowFilter(value); }}>
             <SelectTrigger aria-label="حالة المتابعة"><SelectValue placeholder="حالة المتابعة" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">كل حالات المتابعة</SelectItem>
@@ -599,7 +599,7 @@ const Alerts = () => {
               <SelectItem value="snoozed">مؤجل</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={attentionFilter} onValueChange={setAttentionFilter}>
+          <Select value={attentionFilter} onValueChange={(value) => { if (isAlertAttentionFilter(value)) setAttentionFilter(value); }}>
             <SelectTrigger aria-label="حالة الاستحقاق"><SelectValue placeholder="حالة الاستحقاق" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">كل الاستحقاقات</SelectItem>

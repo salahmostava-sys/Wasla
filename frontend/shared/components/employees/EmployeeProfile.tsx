@@ -59,6 +59,9 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
   const [editingNationality, setEditingNationality] = useState(false);
   const [nationalityValue, setNationalityValue] = useState(employee.nationality ?? '');
   const [savingNationality, setSavingNationality] = useState(false);
+  const residencyDays = employee.residency_expiry
+    ? differenceInDays(parseISO(employee.residency_expiry), new Date())
+    : null;
 
   // Signed URL for personal photo (used in profile header)
   const personalPhotoPath = extractStoragePath(employee.personal_photo_url);

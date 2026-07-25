@@ -3,6 +3,7 @@ import {
   Car, Bike, Wrench, Fuel, Route, TrendingUp, AlertTriangle, FileText,
   Search, Download, Printer, ChevronDown, ChevronUp, User,
   Shield, ClipboardList, Activity, Filter,
+  type LucideIcon,
 } from 'lucide-react';
 import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
 import { Button } from '@shared/components/ui/button';
@@ -14,7 +15,7 @@ import {
   useVehicleReport, useVehicleReportFilters, useSortedVehicles, useVehicleReportKPIs,
   type SortKey,
 } from '@modules/maintenance/hooks/useVehicleReport';
-import type { VehicleReportRow } from '@services/vehicleReportService';
+import type { VehicleReportFilters, VehicleReportRow } from '@services/vehicleReportService';
 import { loadXlsx } from '@modules/orders/utils/xlsx';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
@@ -77,7 +78,7 @@ function ExpiryBadge({ date, label }: Readonly<{ date: string | null; label: str
 
 /* ─────────────── KPI Card ─────────────── */
 function KpiCard({ icon: Icon, label, value, sub, color }: Readonly<{
-  icon: React.ComponentType<{ size?: number; className?: string }>;
+  icon: LucideIcon;
   label: string;
   value: string | number;
   sub?: string;
@@ -594,7 +595,7 @@ const VehicleReportPage = () => {
             </div>
             <div>
               <label htmlFor="filter-status" className="text-xs text-muted-foreground mb-1 block">الحالة</label>
-              <Select value={status} onValueChange={setStatus}>
+              <Select value={status} onValueChange={(value) => setStatus(value as NonNullable<VehicleReportFilters['status']>)}>
                 <SelectTrigger id="filter-status" className="h-9 text-xs rounded-xl"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">الكل</SelectItem>

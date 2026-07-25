@@ -310,6 +310,20 @@ describe('buildSalaryRows', () => {
     expect(getSalaryApprovalBlockReason(rows[0])).toContain('Keeta');
   });
 
+  it('blocks immediate approval after local activity is added before preview refresh', () => {
+    const row = buildRow([]);
+    row.platformMetrics.Keeta = {
+      appName: 'Keeta',
+      workType: 'orders',
+      calculationMethod: null,
+      ordersCount: 10,
+      shiftDays: 0,
+      salary: 0,
+    };
+
+    expect(getSalaryApprovalBlockReason(row)).toContain('Keeta');
+  });
+
   it('distributes one shared scheme result without calculating each platform separately', () => {
     const rows = buildSalaryRows({
       employees: [
@@ -833,6 +847,7 @@ describe('salaryDomain prepareSalaryState', () => {
     const context = {
       monthlyContext: {
         employees: [],
+        extRes: [],
         orders: [],
         appsWithSchemeRes: [],
         attendanceRows: [],

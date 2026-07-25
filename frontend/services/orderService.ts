@@ -40,6 +40,12 @@ export type ReplaceMonthDataMeta = {
   targetAppId?: string | null;
 };
 
+export type MonthTarget = {
+  app_id: string;
+  target_orders: number;
+  employee_target_orders?: number | null;
+};
+
 export interface OrderFilter {
   employeeId?: string;
   appId?: string;
@@ -364,8 +370,13 @@ export const orderService = {
     return data ?? [];
   },
 
-  getMonthTargets: async (monthYear: string) => {
-    return orderService.getAppTargets(monthYear);
+  getMonthTargets: async (monthYear: string): Promise<MonthTarget[]> => {
+    const targets = await orderService.getAppTargets(monthYear);
+    return targets.map((target) => ({
+      app_id: target.app_id,
+      target_orders: target.target_orders,
+      employee_target_orders: target.employee_target_orders,
+    }));
   },
 
   upsertAppTarget: async (appId: string, monthYear: string, targetOrders: number, employeeTargetOrders: number | null = null) => {
@@ -417,8 +428,8 @@ export const orderService = {
         p_month_year: monthYear,
         p_rows: rows,
         p_source_type: meta.sourceType ?? 'manual',
-        p_file_name: meta.fileName ?? null,
-        p_target_app_id: meta.targetAppId ?? null,
+        p_file_name: meta.fileName ?? undefined,
+        p_target_app_id: meta.targetAppId ?? undefined,
       });
 
       if (error) {

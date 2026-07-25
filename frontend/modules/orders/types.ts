@@ -3,19 +3,31 @@ import type { WorkType } from '@shared/types/shifts';
 export type Employee = {
   id: string;
   name: string;
-  salary_type: string;
-  status: string;
-  sponsorship_status: string | null;
+  salary_type?: string;
+  status?: string;
+  sponsorship_status?: string | null;
   probation_end_date?: string | null;
   city?: string | null;
+  platform_accounts?: unknown[];
+  telegram_chat_id?: number | null;
+  employee_target_orders?: number | null;
+  identity_id?: string | null;
+  is_active?: boolean;
+  avatar_url?: string | null;
+  created_at?: string;
+  updated_at?: string;
 };
 
 export type App = {
   id: string;
   name: string;
-  name_en: string | null;
+  name_en?: string | null;
+  brand_color?: string;
+  text_color?: string;
   logo_url?: string | null;
   work_type?: WorkType | null;
+  created_at?: string;
+  updated_at?: string;
 };
 
 export type DailyData = Record<string, number>;

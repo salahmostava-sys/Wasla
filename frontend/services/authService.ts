@@ -36,6 +36,12 @@ async function callAdminApi<T = void>(
 
 export type AppRole = "admin" | "hr" | "finance" | "operations" | "viewer";
 
+const APP_ROLES = new Set<AppRole>(["admin", "hr", "finance", "operations", "viewer"]);
+const toAppRole = (value: unknown): AppRole | null =>
+  typeof value === "string" && APP_ROLES.has(value as AppRole)
+    ? value as AppRole
+    : null;
+
 export interface UserProfile {
   id: string;
   name: string | null;
@@ -135,7 +141,7 @@ export const authService = {
     dedupe(`role:${userId}`, async () => {
       const { data: rpcRole, error: rpcError } = await supabase.rpc("get_my_role");
       if (!rpcError) {
-        return (rpcRole) ?? null;
+        return toAppRole(rpcRole);
       }
 
       const { data, error } = await supabase
@@ -145,7 +151,7 @@ export const authService = {
         .limit(1)
         .maybeSingle();
       throwIfError(error, "authService.fetchUserRole");
-      return (data?.role as AppRole) ?? null;
+      return toAppRole(data?.role);
     }),
 
   /**

@@ -129,7 +129,8 @@ describe('SessionManager', () => {
     vi.advanceTimersByTime(5000);
 
     // Simulate activity from another tab
-    if (listener) listener(new MessageEvent('message', { data: { type: 'SESSION_ACTIVITY' } }));
+    expect(listener).not.toBeNull();
+    (listener as unknown as (event: MessageEvent) => void)(new MessageEvent('message', { data: { type: 'SESSION_ACTIVITY' } }));
 
     expect(onActivityFromOtherTab).toHaveBeenCalledTimes(1);
 
@@ -138,7 +139,7 @@ describe('SessionManager', () => {
     expect(onTimeout).not.toHaveBeenCalled();
 
     // Simulate logout from another tab
-    if (listener) listener(new MessageEvent('message', { data: { type: 'SESSION_LOGOUT' } }));
+    (listener as unknown as (event: MessageEvent) => void)(new MessageEvent('message', { data: { type: 'SESSION_LOGOUT' } }));
     expect(onTimeout).toHaveBeenCalledTimes(1);
     expect(manager.isRunning).toBe(false);
 

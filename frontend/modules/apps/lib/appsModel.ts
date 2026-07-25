@@ -22,6 +22,7 @@ type AppOverviewSource = {
   is_active_this_month?: boolean;
   custom_columns?: Json | null;
   work_type?: WorkType | null;
+  logo_url?: string | null;
 };
 
 const TERMINATED_SPONSORSHIP_STATUSES = new Set(['absconded', 'terminated']);
@@ -140,14 +141,14 @@ const isVisibleEmployee = (row: AppEmployeeAssignmentRow['employees']) => {
 export const buildAppEmployees = ({
   assignments,
   orderRows,
-  _targetOrders,
+  targetOrders: _targetOrders,
   employeeTargetOrders,
   daysInMonth,
   daysPassed,
 }: {
   assignments: AppEmployeeAssignmentRow[];
   orderRows: AppEmployeeOrderRow[];
-  _targetOrders?: number | null;
+  targetOrders?: number | null;
   employeeTargetOrders?: number | null;
   daysInMonth: number;
   daysPassed: number;

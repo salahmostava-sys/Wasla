@@ -98,7 +98,7 @@ export type AppWithSchemeRow = {
   salary_schemes?: SchemeData | null;
 };
 
-export type SalaryDraftPatch = Pick<
+export type SalaryDraftPatch = Partial<Pick<
   SalaryRow,
   | 'platformOrders'
   | 'incentives'
@@ -111,7 +111,7 @@ export type SalaryDraftPatch = Pick<
   | 'platformIncome'
   | 'engineBaseSalary'
   | 'paymentMethod'
->;
+>>;
 
 export type SalaryRowSnapshot = Pick<
   SalaryRow,

@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.4"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -233,9 +233,9 @@ export type Database = {
           created_at: string
           details: Json | null
           due_date: string | null
-          estimated_cost: number | null
           entity_id: string | null
           entity_type: string | null
+          estimated_cost: number | null
           id: string
           is_resolved: boolean
           message: string | null
@@ -252,9 +252,9 @@ export type Database = {
           created_at?: string
           details?: Json | null
           due_date?: string | null
-          estimated_cost?: number | null
           entity_id?: string | null
           entity_type?: string | null
+          estimated_cost?: number | null
           id?: string
           is_resolved?: boolean
           message?: string | null
@@ -271,9 +271,9 @@ export type Database = {
           created_at?: string
           details?: Json | null
           due_date?: string | null
-          estimated_cost?: number | null
           entity_id?: string | null
           entity_type?: string | null
+          estimated_cost?: number | null
           id?: string
           is_resolved?: boolean
           message?: string | null
@@ -328,6 +328,35 @@ export type Database = {
             foreignKeyName: "app_hybrid_rules_app_id_fkey"
             columns: ["app_id"]
             isOneToOne: true
+            referencedRelation: "apps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_monthly_activations: {
+        Row: {
+          app_id: string
+          created_at: string | null
+          id: string
+          month_year: string
+        }
+        Insert: {
+          app_id: string
+          created_at?: string | null
+          id?: string
+          month_year: string
+        }
+        Update: {
+          app_id?: string
+          created_at?: string | null
+          id?: string
+          month_year?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_monthly_activations_app_id_fkey"
+            columns: ["app_id"]
+            isOneToOne: false
             referencedRelation: "apps"
             referencedColumns: ["id"]
           },
@@ -547,6 +576,7 @@ export type Database = {
           id: string
           name: string
           registration_number: string | null
+          residency_renewal_cost: number | null
           residency_renewal_cost_period: string
           residency_renewal_monthly_cost: number | null
           updated_at: string
@@ -556,6 +586,7 @@ export type Database = {
           id?: string
           name: string
           registration_number?: string | null
+          residency_renewal_cost?: number | null
           residency_renewal_cost_period?: string
           residency_renewal_monthly_cost?: number | null
           updated_at?: string
@@ -565,6 +596,7 @@ export type Database = {
           id?: string
           name?: string
           registration_number?: string | null
+          residency_renewal_cost?: number | null
           residency_renewal_cost_period?: string
           residency_renewal_monthly_cost?: number | null
           updated_at?: string
@@ -955,7 +987,7 @@ export type Database = {
           app_ids: Json
           created_at: string
           delivery_status: string
-          employee_id: string
+          employee_id: string | null
           id: string
           notes: string | null
           package_type: string
@@ -968,7 +1000,7 @@ export type Database = {
           app_ids?: Json
           created_at?: string
           delivery_status?: string
-          employee_id: string
+          employee_id?: string | null
           id?: string
           notes?: string | null
           package_type?: string
@@ -981,7 +1013,7 @@ export type Database = {
           app_ids?: Json
           created_at?: string
           delivery_status?: string
-          employee_id?: string
+          employee_id?: string | null
           id?: string
           notes?: string | null
           package_type?: string
@@ -1102,6 +1134,9 @@ export type Database = {
             | Database["public"]["Enums"]["sponsorship_status_enum"]
             | null
           status: Database["public"]["Enums"]["employee_status"]
+          telegram_chat_id: number | null
+          telegram_notifications_enabled: boolean | null
+          telegram_username: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -1148,6 +1183,9 @@ export type Database = {
             | Database["public"]["Enums"]["sponsorship_status_enum"]
             | null
           status?: Database["public"]["Enums"]["employee_status"]
+          telegram_chat_id?: number | null
+          telegram_notifications_enabled?: boolean | null
+          telegram_username?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1194,6 +1232,9 @@ export type Database = {
             | Database["public"]["Enums"]["sponsorship_status_enum"]
             | null
           status?: Database["public"]["Enums"]["employee_status"]
+          telegram_chat_id?: number | null
+          telegram_notifications_enabled?: boolean | null
+          telegram_username?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -2483,30 +2524,123 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_notification_logs: {
+        Row: {
+          chat_id: number
+          created_at: string | null
+          employee_id: string | null
+          error_message: string | null
+          id: string
+          message_text: string
+          message_type: string
+          status: string
+        }
+        Insert: {
+          chat_id: number
+          created_at?: string | null
+          employee_id?: string | null
+          error_message?: string | null
+          id?: string
+          message_text: string
+          message_type?: string
+          status?: string
+        }
+        Update: {
+          chat_id?: number
+          created_at?: string | null
+          employee_id?: string | null
+          error_message?: string | null
+          id?: string
+          message_text?: string
+          message_type?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_notification_logs_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employee_wallet_balances"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "telegram_notification_logs_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_settings: {
+        Row: {
+          admin_group_id: number | null
+          bot_token: string | null
+          created_at: string | null
+          enabled: boolean | null
+          id: string
+          rider_message_template: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          admin_group_id?: number | null
+          bot_token?: string | null
+          created_at?: string | null
+          enabled?: boolean | null
+          id?: string
+          rider_message_template?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          admin_group_id?: number | null
+          bot_token?: string | null
+          created_at?: string | null
+          enabled?: boolean | null
+          id?: string
+          rider_message_template?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       trade_registers: {
         Row: {
+          address: string | null
           cr_number: string | null
           created_at: string
+          employer_bank_code: string | null
+          employer_iban: string | null
           id: string
+          mol_establishment_number: string | null
           name: string
           name_en: string | null
           notes: string | null
+          tax_number: string | null
         }
         Insert: {
+          address?: string | null
           cr_number?: string | null
           created_at?: string
+          employer_bank_code?: string | null
+          employer_iban?: string | null
           id?: string
+          mol_establishment_number?: string | null
           name: string
           name_en?: string | null
           notes?: string | null
+          tax_number?: string | null
         }
         Update: {
+          address?: string | null
           cr_number?: string | null
           created_at?: string
+          employer_bank_code?: string | null
+          employer_iban?: string | null
           id?: string
+          mol_establishment_number?: string | null
           name?: string
           name_en?: string | null
           notes?: string | null
+          tax_number?: string | null
         }
         Relationships: []
       }
@@ -2702,6 +2836,44 @@ export type Database = {
             columns: ["role_id"]
             isOneToOne: false
             referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_telegram_integrations: {
+        Row: {
+          created_at: string
+          id: string
+          is_linked: boolean
+          otp_code: string
+          phone_number: string
+          telegram_chat_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_linked?: boolean
+          otp_code: string
+          phone_number: string
+          telegram_chat_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_linked?: boolean
+          otp_code?: string
+          phone_number?: string
+          telegram_chat_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_telegram_integrations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2931,6 +3103,8 @@ export type Database = {
           plate_number: string
           plate_number_en: string | null
           registration_expiry: string | null
+          rental_monthly_amount: number | null
+          rental_start_date: string | null
           serial_number: string | null
           status: Database["public"]["Enums"]["vehicle_status"]
           type: Database["public"]["Enums"]["vehicle_type"]
@@ -2950,6 +3124,8 @@ export type Database = {
           plate_number: string
           plate_number_en?: string | null
           registration_expiry?: string | null
+          rental_monthly_amount?: number | null
+          rental_start_date?: string | null
           serial_number?: string | null
           status?: Database["public"]["Enums"]["vehicle_status"]
           type?: Database["public"]["Enums"]["vehicle_type"]
@@ -2969,6 +3145,8 @@ export type Database = {
           plate_number?: string
           plate_number_en?: string | null
           registration_expiry?: string | null
+          rental_monthly_amount?: number | null
+          rental_start_date?: string | null
           serial_number?: string | null
           status?: Database["public"]["Enums"]["vehicle_status"]
           type?: Database["public"]["Enums"]["vehicle_type"]
@@ -2987,6 +3165,33 @@ export type Database = {
           employee_status: Database["public"]["Enums"]["employee_status"] | null
         }
         Relationships: []
+      }
+      mv_rider_daily_performance: {
+        Row: {
+          active_platforms: number | null
+          city: string | null
+          date: string | null
+          employee_id: string | null
+          employee_name: string | null
+          platform_breakdown: Json | null
+          total_orders: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_orders_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employee_wallet_balances"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "daily_orders_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       v_rider_daily_performance: {
         Row: {
@@ -3128,11 +3333,14 @@ export type Database = {
       _const_work_hybrid: { Args: never; Returns: string }
       _const_work_orders: { Args: never; Returns: string }
       _const_work_shift: { Args: never; Returns: string }
+      _permission_resource_key: {
+        Args: { p_resource: string }
+        Returns: string
+      }
       alerts_summary_rpc: {
-        Args: { p_expiry_horizon: string; p_urgent_horizon?: string }
+        Args: { p_expiry_horizon: string; p_urgent_horizon: string }
         Returns: Json
       }
-      advance_in_my_company: { Args: { _advance_id: string }; Returns: boolean }
       assign_platform_account: {
         Args: {
           p_account_id: string
@@ -3163,6 +3371,15 @@ export type Database = {
       calc_tier_salary: {
         Args: { p_orders: number; p_scheme_id?: string }
         Returns: number
+      }
+      calculate_employee_platform_pay: {
+        Args: { p_employee_id: string; p_month_year: string }
+        Returns: {
+          base_salary: number
+          platform_breakdown: Json
+          total_orders: number
+          total_shift_days: number
+        }[]
       }
       calculate_employee_salary: {
         Args: {
@@ -3514,6 +3731,17 @@ export type Database = {
         Args: { a: Database["public"]["Enums"]["vehicle_type"]; b: string }
         Returns: boolean
       }
+      get_company_branding: {
+        Args: never
+        Returns: {
+          address: string
+          cr_number: string
+          mol_establishment_number: string
+          name: string
+          name_en: string
+          tax_number: string
+        }[]
+      }
       get_my_role: { Args: never; Returns: string }
       has_permission: {
         Args: { p_action: string; p_resource: string }
@@ -3526,6 +3754,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_settings_management_access: { Args: never; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_admin_or_hr: { Args: { uid: string }; Returns: boolean }
       is_internal_user: { Args: never; Returns: boolean }
@@ -3716,6 +3945,10 @@ export type Database = {
           total_orders: number
         }[]
       }
+      prune_audit_logs: {
+        Args: { p_batch_size?: number; p_keep_days?: number }
+        Returns: Json
+      }
       replace_daily_orders_month_rpc: {
         Args: {
           p_file_name?: string
@@ -3874,7 +4107,7 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"] // NOSONAR
+    | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals

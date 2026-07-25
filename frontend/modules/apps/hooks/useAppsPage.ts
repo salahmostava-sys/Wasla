@@ -186,6 +186,11 @@ export const useAppsPage = () => {
     openingCreateModal: () => setModalApp(null),
     openingEditModal: (app: AppData) => setModalApp(app),
     closeModal: () => setModalApp(undefined),
+    closeDeleteDialog: () => {
+      setDeleteApp(null);
+      setDeleteMode('soft');
+      setAppDependencies(null);
+    },
     setDeleteApp: handleDeleteClick,
     setDeleteMode,
     toggleSelectApp,

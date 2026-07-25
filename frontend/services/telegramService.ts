@@ -31,6 +31,26 @@ export const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات ({DATE})*
 🎯 التارجت: *{TARGET} طلب*
 ⏳ المتبقي للوصول للتارجت: *{REMAINING} طلب*`;
 
+const normalizeDatabaseChatId = (value: number | string | null): number | null => {
+  if (value === null || value === '') return null;
+  const numericValue = Number(value);
+  return Number.isSafeInteger(numericValue) ? numericValue : null;
+};
+
+const normalizeTelegramSettings = (row: {
+  id: string;
+  bot_token: string | null;
+  admin_group_id: number | null;
+  rider_message_template: string | null;
+  enabled: boolean | null;
+}): TelegramSettings => ({
+  id: row.id,
+  bot_token: row.bot_token ?? '',
+  admin_group_id: row.admin_group_id,
+  rider_message_template: row.rider_message_template ?? DEFAULT_RIDER_TEMPLATE,
+  enabled: row.enabled ?? true,
+});
+
 /**
  * Fetch system Telegram Settings from Supabase
  */
@@ -47,13 +67,7 @@ export async function getTelegramSettings(): Promise<TelegramSettings> {
     }
 
     if (data) {
-      return {
-        id: data.id,
-        bot_token: data.bot_token || '',
-        admin_group_id: data.admin_group_id || null,
-        rider_message_template: data.rider_message_template || DEFAULT_RIDER_TEMPLATE,
-        enabled: data.enabled ?? true,
-      };
+      return normalizeTelegramSettings(data);
     }
   } catch (err) {
     logError('[telegramService] Exception fetching settings:', err);
@@ -74,9 +88,14 @@ export async function updateTelegramSettings(
   settings: Partial<TelegramSettings>
 ): Promise<TelegramSettings> {
   const current = await getTelegramSettings();
+  const requestedAdminGroupId = settings.admin_group_id ?? current.admin_group_id;
+  const adminGroupId = normalizeDatabaseChatId(requestedAdminGroupId);
+  if (requestedAdminGroupId !== null && adminGroupId === null) {
+    throw new Error('Telegram admin group id must be a safe integer');
+  }
   const payload = {
     bot_token: settings.bot_token ?? current.bot_token,
-    admin_group_id: settings.admin_group_id ?? current.admin_group_id,
+    admin_group_id: adminGroupId,
     rider_message_template: settings.rider_message_template ?? current.rider_message_template,
     enabled: settings.enabled ?? current.enabled,
     updated_at: new Date().toISOString(),
@@ -94,7 +113,7 @@ export async function updateTelegramSettings(
       logError('[telegramService] Error updating settings:', error);
       throw error;
     }
-    return data;
+    return normalizeTelegramSettings(data);
   }
 
   const { data, error } = await supabase
@@ -107,7 +126,7 @@ export async function updateTelegramSettings(
     logError('[telegramService] Error inserting settings:', error);
     throw error;
   }
-  return data;
+  return normalizeTelegramSettings(data);
 }
 
 /**
@@ -202,10 +221,14 @@ export async function sendRiderDailyNotification(
 
   // Log in notification logs table silently
   try {
+    const databaseChatId = normalizeDatabaseChatId(params.telegramChatId);
+    if (databaseChatId === null) {
+      throw new Error('Telegram chat id cannot be represented safely in the notification log');
+    }
     await supabase.from('telegram_notification_logs').insert([
       {
         employee_id: params.employeeId,
-        chat_id: params.telegramChatId,
+        chat_id: databaseChatId,
         message_type: 'daily_orders',
         message_text: text,
         status: res.success ? 'sent' : 'failed',

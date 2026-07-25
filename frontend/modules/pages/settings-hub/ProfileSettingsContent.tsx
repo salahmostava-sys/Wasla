@@ -80,7 +80,10 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
 
   const { data: profileData, isLoading: profileLoading, error: profileError, refetch: refetchProfile } = useQuery({
     queryKey: ['settings', 'profile', user?.id],
-    queryFn: () => settingsHubService.getProfileByUserId(user?.id),
+    queryFn: () => {
+      if (!user?.id) throw new Error('User is not authenticated');
+      return settingsHubService.getProfileByUserId(user.id);
+    },
     enabled: !!user,
     staleTime: 60_000,
   });

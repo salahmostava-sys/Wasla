@@ -178,7 +178,7 @@ export const DailyAppReportTab = React.memo(() => {
                           {row.achievementPercentage === null ? '-' : `${row.achievementPercentage.toFixed(1)}%`}
                         </td>
                         <td className="p-3 text-center">
-                          {row.employeeTarget != null ? (
+                          {row.employeeTarget != null && row.remaining != null ? (
                             <span className={row.remaining <= 0 ? 'text-emerald-500 font-bold' : 'text-amber-500 font-medium'}>
                               {row.remaining <= 0 ? '✔️ مكتمل' : row.remaining}
                             </span>

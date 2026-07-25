@@ -19,7 +19,7 @@ export interface AdvanceTableProps {
   sortField: AdvanceSortField | null;
   sortDir: 'asc' | 'desc';
   handleSort: (field: AdvanceSortField) => void;
-  tableRef: RefObject<HTMLTableElement | null>;
+  tableRef: RefObject<HTMLTableElement>;
   filters: FilterState;
   setFilter: (key: string, values: string[]) => void;
   resetFilters: () => void;

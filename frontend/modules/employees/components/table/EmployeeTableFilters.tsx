@@ -43,7 +43,7 @@ export type FilterContext = {
   col: ColumnDef;
   colFilters: Record<string, string>;
   cityOptions: { value: string; label: string }[];
-  availableApps: { id: string; name: string; brand_color?: string }[];
+  availableApps: { id: string; name: string; brand_color?: string | null }[];
   commercialRecordNames: string[];
   uniqueVals: {
     city: string[];

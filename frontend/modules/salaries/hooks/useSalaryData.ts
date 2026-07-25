@@ -149,7 +149,10 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
     retry: false,
     structuralSharing: false,
     queryFn: async () => {
-      const monthlyContext = phase1.data ?? {};
+      const monthlyContext = phase1.data;
+      if (!monthlyContext) {
+        throw new Error('تعذر تجهيز بيانات الرواتب الأساسية');
+      }
       // Use current phase2 data if available, otherwise empty (phase1-only pass)
       const previewData = phase2.data?.previewData ?? [];
 

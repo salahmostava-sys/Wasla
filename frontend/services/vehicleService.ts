@@ -1,4 +1,4 @@
-﻿import { supabase } from '@services/supabase/client';
+import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
 import type { TablesInsert } from '@services/supabase/types';
@@ -10,18 +10,18 @@ export interface VehiclePayload {
   plate_number: string;
   plate_number_en?: string | null;
   type?: 'motorcycle' | 'car';
-  brand?: string;
-  model?: string;
-  year?: number;
+  brand?: string | null;
+  model?: string | null;
+  year?: number | null;
   status?: 'active' | 'inactive' | 'ended' | 'breakdown' | 'maintenance' | 'rental';
-  has_fuel_chip?: boolean;
+  has_fuel_chip?: boolean | null;
   insurance_expiry?: string | null;
   registration_expiry?: string | null;
   authorization_expiry?: string | null;
   chassis_number?: string | null;
   serial_number?: string | null;
   assigned_employee_id?: string | null;
-  notes?: string;
+  notes?: string | null;
   rental_start_date?: string | null;
   rental_monthly_amount?: number | null;
 }
@@ -57,7 +57,7 @@ export interface VehicleAssignmentPayload {
   returned_at?: string | null;
   end_date?: string | null;
   reason?: string | null;
-  notes?: string;
+  notes?: string | null;
 }
 
 export const vehicleService = {

@@ -17,7 +17,7 @@ interface SalaryActionsBarProps {
   canEdit: boolean;
   approveAll: () => void;
   salaryActionLoading: boolean;
-  salaryToolbarImportRef: React.RefObject<HTMLInputElement | null>;
+  salaryToolbarImportRef: React.RefObject<HTMLInputElement>;
   onSalaryToolbarImportChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   runExportExcel: () => void;
   downloadSalaryTemplate: () => void;

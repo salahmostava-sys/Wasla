@@ -3,7 +3,11 @@ import { isEmployeeIdUuid, isValidSalaryMonthYear } from '@shared/lib/salaryVali
 import { salaryDataService } from '@services/salaryDataService';
 import { employeeService } from '@services/employeeService';
 import { salaryDraftService } from '@services/salaryDraftService';
-import { buildSalaryRowSnapshot, getManualDeductionTotal } from '@modules/salaries/lib/salaryDomain';
+import {
+  buildSalaryRowSnapshot,
+  getManualDeductionTotal,
+  getSalaryApprovalBlockReason,
+} from '@modules/salaries/lib/salaryDomain';
 
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { getDisplayedBaseSalary } from '@modules/salaries/model/salaryUtils';
@@ -208,6 +212,13 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       // FIX W6c: read rows from the state updater to avoid stale closure.
       const row = await getLatestRow(id);
       if (!row) return;
+      const approvalBlockReason = getSalaryApprovalBlockReason(row);
+      if (approvalBlockReason) {
+        toast.error('تعذّر اعتماد الراتب', {
+          description: approvalBlockReason,
+        });
+        return;
+      }
       if (!isEmployeeIdUuid(row.employeeId) || !isValidSalaryMonthYear(selectedMonth)) {
         toast.error('تعذّر الاعتماد', {
           description: 'معرف الموظف أو الشهر غير صالح',
@@ -311,6 +322,13 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
 
   const markAsPaid = useCallback(
     async (row: SalaryRow) => {
+      const approvalBlockReason = getSalaryApprovalBlockReason(row);
+      if (approvalBlockReason) {
+        toast.error('تعذّر صرف الراتب', {
+          description: approvalBlockReason,
+        });
+        return;
+      }
       if (!isEmployeeIdUuid(row.employeeId) || !isValidSalaryMonthYear(selectedMonth)) {
         toast.error('معرف الموظف أو الشهر غير صالح');
         return;
@@ -318,42 +336,10 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       setMarkingPaid(row.id);
       await run(
         async () => {
-          const {
-            manualDeduction,
-            baseSalary,
-            advanceDeduction,
-            externalDeduction,
-            totalAdditions,
-            netSalary,
-          } = await computeServerSalaryForPayment(row, selectedMonth);
           const nowStr = new Date().toISOString();
-          const rowSnapshot = buildSalaryRowSnapshot({
-            ...row,
-            advanceDeduction,
-            externalDeduction,
-          });
-
-          const writeResult = await writeSalaryRecordWithVersionCheck(row, {
-            employee_id: row.employeeId,
-            month_year: selectedMonth,
-            base_salary: baseSalary,
-            allowances: totalAdditions,
-            attendance_deduction: row.violations,
-            advance_deduction: advanceDeduction,
-            external_deduction: externalDeduction,
-            manual_deduction: manualDeduction,
-            net_salary: netSalary,
-            is_approved: true,
-            approved_by: user?.id ?? null,
-            approved_at: nowStr,
-            payment_method: row.paymentMethod,
-            sheet_snapshot: rowSnapshot,
-          });
-          if (writeResult.conflict) {
-            reportConflict();
-            return;
-          }
-
+          // Approved salary amounts are immutable. Paying an approved salary
+          // only settles its linked installments; it must not recalculate or
+          // rewrite the already-approved financial snapshot.
           await settleAdvanceInstallments(row, nowStr);
 
           salaryDraftService.deleteDraft(selectedMonth, row.employeeId).catch((e) => {
@@ -365,8 +351,6 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
           updateRow(row.id, {
             status: 'paid',
             isDirty: false,
-            advanceDeduction,
-            externalDeduction,
           });
           toast.success('تم الصرف وحفظ سجل الراتب');
         },
@@ -374,7 +358,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       );
       setMarkingPaid(null);
     },
-    [selectedMonth, toast, user, run, computeServerSalaryForPayment, settleAdvanceInstallments, updateRow, setMarkingPaid, refreshMonthSnapshot, writeSalaryRecordWithVersionCheck, reportConflict],
+    [selectedMonth, toast, run, settleAdvanceInstallments, updateRow, setMarkingPaid, refreshMonthSnapshot],
   );
 
 
@@ -383,9 +367,16 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
     // We read fresh rows, then re-filter using filtered ids.
     const filteredIds = new Set(filtered.map((r) => r.id));
     const freshRows = await getLatestRows();
-    const approvalRows = freshRows
+    const candidateRows = freshRows
       .filter((r) => filteredIds.has(r.id))
       .filter((r) => r.status === 'pending' || r.isDirty);
+    const blockedRows = candidateRows.filter((row) => getSalaryApprovalBlockReason(row));
+    const approvalRows = candidateRows.filter((row) => !getSalaryApprovalBlockReason(row));
+    if (blockedRows.length > 0) {
+      toast.error(`تم منع اعتماد ${blockedRows.length} راتب لعدم اكتمال بيانات الحساب`, {
+        description: blockedRows.map((row) => row.employeeName).join('، '),
+      });
+    }
     if (approvalRows.length === 0) return;
     if (!isValidSalaryMonthYear(selectedMonth)) {
       toast.error('خطأ', { description: 'الشهر المحدد غير صالح' });

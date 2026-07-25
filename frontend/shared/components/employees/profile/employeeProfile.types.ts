@@ -32,6 +32,9 @@ export interface Employee {
   iqama_photo_url?: string | null;
   license_photo_url?: string | null;
   personal_photo_url?: string | null;
+  telegram_chat_id?: number | string | null;
+  telegram_username?: string | null;
+  telegram_notifications_enabled?: boolean | null;
   status: string;
   salary_type: string;
   base_salary: number;

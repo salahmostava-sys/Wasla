@@ -10,7 +10,7 @@ export interface VehicleReportRow {
   model: string | null;
   year: number | null;
   status: 'active' | 'maintenance' | 'breakdown' | 'rental' | 'ended' | 'inactive';
-  has_fuel_chip: boolean | null;
+  has_fuel_chip: boolean;
   insurance_expiry: string | null;
   registration_expiry: string | null;
   authorization_expiry: string | null;
@@ -52,7 +52,7 @@ export interface VehicleReportFilters {
   fromDate?: string;
   toDate?: string;
   vehicleType?: 'motorcycle' | 'car' | 'all';
-  status?: string;
+  status?: VehicleReportRow['status'] | 'all';
 }
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
@@ -205,7 +205,7 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
       model: v.model ?? null,
       year: v.year ?? null,
       status: v.status ?? 'active',
-      has_fuel_chip: v.has_fuel_chip ?? null,
+      has_fuel_chip: v.has_fuel_chip ?? false,
       insurance_expiry: v.insurance_expiry ?? null,
       registration_expiry: v.registration_expiry ?? null,
       authorization_expiry: v.authorization_expiry ?? null,

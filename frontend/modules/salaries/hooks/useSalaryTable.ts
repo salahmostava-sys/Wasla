@@ -63,7 +63,7 @@ export function useSalaryFilteredRows(
         case 'advanceDeduction':
           return row.advanceDeduction;
         case 'violationDeduction':
-          return row.violationDeduction;
+          return row.violations;
         case 'totalDeductions':
           return computed.totalDeductions;
         case 'netSalary':
@@ -76,11 +76,8 @@ export function useSalaryFilteredRows(
           return row.status;
         default:
           if (platforms.includes(sortField)) return row.platformOrders[sortField] || 0;
-          if (sortField.includes('_')) {
-            const [appId, colId] = sortField.split('_');
-            const col = row.customColumns.find(c => c.appId === appId && c.colId === colId);
-            return col ? col.value : 0;
-          }
+          if (sortField.includes('___'))
+            return row.customDeductions[sortField] ?? 0;
           // Fallback: check known numeric fields on SalaryRow
           if (sortField in row) {
             const val = (row as unknown as Record<string, unknown>)[sortField];

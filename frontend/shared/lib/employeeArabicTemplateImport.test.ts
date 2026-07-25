@@ -74,7 +74,7 @@ describe('employeeArabicTemplateImport', () => {
 
     it('creates new employees', async () => {
       vi.mocked(employeeService.findByNationalId).mockResolvedValue(null);
-      vi.mocked(employeeService.createEmployee).mockResolvedValue();
+      vi.mocked(employeeService.createEmployee).mockResolvedValue({ id: 'employee-1' } as Awaited<ReturnType<typeof employeeService.createEmployee>>);
 
       const result = await upsertEmployeeArabicRows([
         { name: 'John Doe', phone: '0500000000', national_id: '123' },

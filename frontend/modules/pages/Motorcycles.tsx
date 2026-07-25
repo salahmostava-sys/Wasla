@@ -915,7 +915,7 @@ const Motorcycles = () => {
                             onValueChange={(status) => handleQuickVehicleUpdate(
                               v,
                               { status: status as VehicleStatus },
-                              `تم تغيير حالة الدباب إلى ${statusLabels[status]}`,
+                              `تم تغيير حالة الدباب إلى ${statusLabels[status as VehicleStatus]}`,
                             )}
                             disabled={!permissions.can_edit || updatingVehicleId === v.id}
                           >

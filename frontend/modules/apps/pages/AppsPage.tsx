@@ -46,6 +46,7 @@ const AppsPage = () => {
     openingCreateModal,
     openingEditModal,
     closeModal,
+    closeDeleteDialog,
     setDeleteApp,
     setDeleteMode,
     toggleSelectApp,
@@ -151,7 +152,7 @@ const AppsPage = () => {
         />
       )}
 
-      <AlertDialog open={!!deleteApp} onOpenChange={(open) => { if (!open) { setDeleteApp(null); setDeleteMode('soft'); } }}>
+      <AlertDialog open={!!deleteApp} onOpenChange={(open) => { if (!open) closeDeleteDialog(); }}>
         <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-w-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('removePlatformTitle', { name: deleteApp?.name ?? '' })}</AlertDialogTitle>

@@ -7,8 +7,8 @@ export interface DailyShift {
   date: string;
   hours_worked: number;
   notes?: string | null;
-  created_at: string;
-  updated_at: string;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 export interface AppHybridRule {
@@ -17,8 +17,8 @@ export interface AppHybridRule {
   min_hours_for_shift: number;
   shift_rate: number;
   fallback_to_orders: boolean;
-  created_at: string;
-  updated_at: string;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 export interface AppWithWorkType {

@@ -62,7 +62,7 @@ export type CellContext = {
   res: { days: number | null };
   daysColor: string;
   permissions: { can_edit: boolean; can_delete: boolean };
-  availableApps: { id: string; name: string; brand_color?: string }[];
+  availableApps: { id: string; name: string; brand_color?: string | null }[];
   cityOptions: { value: string; label: string }[];
   commercialRecordNames: string[];
   uniqueVals: { job_title: string[]; nationality: string[]; sponsorship_status: string[]; license_status: string[]; status: string[]; city: string[] };

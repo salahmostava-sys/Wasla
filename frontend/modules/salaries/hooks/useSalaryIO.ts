@@ -26,7 +26,7 @@ export interface UseSalaryIOParams {
   toast: typeof sonnerToast;
   uid: string;
   queryClient: ReturnType<typeof import('@tanstack/react-query').useQueryClient>;
-  salaryToolbarImportRef: React.RefObject<HTMLInputElement | null>;
+  salaryToolbarImportRef: React.RefObject<HTMLInputElement>;
   salaryActionLoading: boolean;
   setSalaryActionLoading: React.Dispatch<React.SetStateAction<boolean>>;
 }

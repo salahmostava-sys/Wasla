@@ -180,7 +180,7 @@ describe('getSalaryRowActivityTotals', () => {
   });
   
   it('returns 0 for no metrics', () => {
-    expect(getSalaryRowActivityTotals({})).toEqual({
+    expect(getSalaryRowActivityTotals({ platformMetrics: {} })).toEqual({
       orders: 0,
       shiftDays: 0,
     });

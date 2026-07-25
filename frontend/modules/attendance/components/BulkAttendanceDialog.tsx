@@ -178,12 +178,7 @@ export function BulkAttendanceDialog({
             <div className="p-2 border-b border-border bg-muted/10 flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer select-none text-sm font-medium">
                 <Checkbox
-                  checked={allSelected}
-                  ref={(ref) => {
-                    if (ref) {
-                      ref.indeterminate = !allSelected && someSelected;
-                    }
-                  }}
+                  checked={!allSelected && someSelected ? 'indeterminate' : allSelected}
                   onCheckedChange={toggleAll}
                 />
                 <span>{t('selectAll')} ({filteredEmployees.length})</span>

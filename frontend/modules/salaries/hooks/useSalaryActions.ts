@@ -51,8 +51,8 @@ export interface UseSalaryActionsParams {
   setBatchQueue: React.Dispatch<React.SetStateAction<SalaryRow[]>>;
   setBatchIndex: React.Dispatch<React.SetStateAction<number>>;
   setBatchZip: React.Dispatch<React.SetStateAction<JSZip | null>>;
-  setBatchMonth: React.Dispatch<React.SetStateAction<string>>;
-  salaryToolbarImportRef: React.RefObject<HTMLInputElement | null>;
+  setBatchMonth: (month: string) => void;
+  salaryToolbarImportRef: React.RefObject<HTMLInputElement>;
   employeeFieldSaving: string | null;
   setEmployeeFieldSaving: React.Dispatch<React.SetStateAction<string | null>>;
   appIdByName: Record<string, string>;
@@ -64,6 +64,9 @@ export interface UseSalaryActionsParams {
 type TieredScheme = SchemeData & {
   salary_scheme_tiers: NonNullable<SchemeData['salary_scheme_tiers']>;
 };
+
+const isTieredScheme = (scheme: SchemeData | null | undefined): scheme is TieredScheme =>
+  Boolean(scheme?.id && scheme.salary_scheme_tiers?.length);
 
 const getGroupedPlatforms = (
   row: SalaryRow,
@@ -225,7 +228,7 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
         const newOrders = { ...r.platformOrders, [platform]: value };
         const platformSchemes = empPlatformSchemeRef.current?.[r.employeeId] ?? {};
         const scheme = platformSchemes[platform];
-        if (scheme?.id && scheme.salary_scheme_tiers?.length) {
+        if (isTieredScheme(scheme)) {
           return applyGroupedSchemeUpdate(r, newOrders, platformSchemes, scheme);
         }
         // FIX #3: read from refs to avoid stale closure

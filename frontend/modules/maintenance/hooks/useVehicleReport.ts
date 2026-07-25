@@ -21,7 +21,7 @@ export function useVehicleReportFilters() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [vehicleType, setVehicleType] = useState<'all' | 'motorcycle' | 'car'>('all');
-  const [status, setStatus] = useState<string>('all');
+  const [status, setStatus] = useState<NonNullable<VehicleReportFilters['status']>>('all');
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('maintenance_cost');
   const [expandedId, setExpandedId] = useState<string | null>(null);

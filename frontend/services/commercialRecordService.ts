@@ -89,7 +89,15 @@ async function listManagedCommercialRecords(): Promise<CommercialRecordRow[]> {
     .order('name', { ascending: true });
 
   if (error) throw error;
-  return (data ?? []);
+  return (data ?? []).map((row) => ({
+    ...row,
+    residency_renewal_cost_period:
+      row.residency_renewal_cost_period === 'yearly'
+        ? 'yearly'
+        : row.residency_renewal_cost_period === 'monthly'
+          ? 'monthly'
+          : null,
+  }));
 }
 
 async function listEmployeeCommercialRecordUsage(): Promise<Map<string, { name: string; count: number }>> {

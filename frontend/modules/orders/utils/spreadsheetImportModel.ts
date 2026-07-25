@@ -1,6 +1,11 @@
 import type { App, DailyData } from '@modules/orders/types';
 import { ImportFactory } from './import/importFactory';
 import { MatrixImportStrategy } from './import/matrixStrategy';
+import type {
+  AppEmployeeIdsMap,
+  SpreadsheetMergeResult,
+} from './import/sharedTypes';
+
 export type {
   AppEmployeeIdsMap,
   SpreadsheetMergeResult,

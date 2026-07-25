@@ -18,6 +18,7 @@ import {
   downloadFuelMetricTemplate,
   parseFuelImportFile,
   runFuelImportUpload,
+  type FuelImportRowPayload,
   type FuelMetric,
 } from '@modules/fuel/utils/fuelSpreadsheetImport';
 
@@ -31,7 +32,7 @@ type Props = Readonly<{
   employees: Employee[];
   templateEmployees: Employee[];
   dailyRows: DailyRow[];
-  bulkUpsertDailyMileage: (rows: { employee_id: string; date: string; km_total: number; fuel_cost: number; notes: string | null }[], chunkSize?: number) => Promise<{ saved: number; failed: { row: unknown; error: string }[] }>;
+  bulkUpsertDailyMileage: (rows: FuelImportRowPayload[], chunkSize?: number) => Promise<{ saved: number; failed: { row: FuelImportRowPayload; error: string }[] }>;
   onImported: () => void;
 }>;
 

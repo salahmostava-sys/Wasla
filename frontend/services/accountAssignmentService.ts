@@ -80,6 +80,9 @@ export const accountAssignmentService = {
       p_created_by: payload.created_by,
     } as never);
     throwIfError(error, 'accountAssignmentService.assignPlatformAccount');
-    return data as AccountAssignment;
+    if (!data) {
+      throw new Error('assign_platform_account returned no assignment');
+    }
+    return data as unknown as AccountAssignment;
   },
 };

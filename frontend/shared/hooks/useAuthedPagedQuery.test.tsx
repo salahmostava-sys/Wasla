@@ -4,7 +4,7 @@ import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
 
 const mockAuthState = vi.hoisted(() => ({
   user: { id: 'u1' },
-  session: { access_token: 'tok' },
+  session: { access_token: 'tok' } as { access_token: string } | null,
 }));
 
 const mockGateState = vi.hoisted(() => ({

@@ -275,7 +275,8 @@ describe('authService', () => {
 
       expect(channelMock).toHaveBeenCalledWith('profile-active-u1');
       // Simulate a realtime event arriving
-      capturedHandler?.({ new: { is_active: false } });
+      expect(capturedHandler).not.toBeNull();
+      (capturedHandler as unknown as (payload: unknown) => void)({ new: { is_active: false } });
       expect(cb).toHaveBeenCalledWith(expect.objectContaining({ new: { is_active: false } }));
     });
   });

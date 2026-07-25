@@ -14,7 +14,7 @@ type ViolationSearchTabProps = Readonly<{
   suggestions: VehicleSuggestion[];
   showSuggestions: boolean;
   setShowSuggestions: (v: boolean) => void;
-  suggRef: React.RefObject<HTMLDivElement | null>;
+  suggRef: React.RefObject<HTMLDivElement>;
   selectVehicle: (v: VehicleSuggestion) => void;
   handleSearch: () => void | Promise<void>;
   handleReset: () => void;

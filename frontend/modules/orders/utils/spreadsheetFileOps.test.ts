@@ -316,7 +316,7 @@ describe('spreadsheetFileOps', () => {
       sheetToJsonMock.mockReturnValue([headers, ['John', 5, 10]]);
       
       vi.mocked(matchEmployeeNames).mockReturnValue({
-        matched: new Map([['John', { id: 'emp1', name: 'John', platform_accounts: [], identity_id: '', is_active: true, avatar_url: '', created_at: '', updated_at: '' }]]),
+        matched: new Map([['John', { id: 'emp1', name: 'John', similarity: 1 }]]),
         unmatched: []
       });
       

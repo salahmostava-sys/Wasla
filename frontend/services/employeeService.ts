@@ -121,7 +121,9 @@ export const employeeService = {
     // Transform employee_apps to platform_apps
     const transformed = allRows.map(emp => ({
       ...emp,
-      platform_apps: (emp.employee_apps || []).map((ea: { apps: { id: string; name: string; brand_color?: string } }) => ea.apps).filter(Boolean)
+      platform_apps: (emp.employee_apps || [])
+        .map((assignment) => assignment.apps)
+        .filter((app): app is NonNullable<typeof app> => app != null)
     }));
     
     return transformed;
@@ -249,7 +251,8 @@ export const employeeService = {
       .single();
     if (fetchError) throw toServiceError(fetchError, 'employeeService.deleteEmployeeDocument.fetch');
 
-    const filePath = employee[docType];
+    const employeeDocuments = employee as Partial<Record<typeof docType, string | null>>;
+    const filePath = employeeDocuments[docType];
     if (filePath) {
       const safePath = sanitizeStoragePath(filePath);
       if (safePath) {

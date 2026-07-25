@@ -19,13 +19,14 @@ export interface WalletTransaction {
 
 const walletService = {
   /**
-   * Fetch wallet balances for all active and absconded employees
+   * Fetch wallet balances for operationally active employees.
+   * Absconding is a sponsorship status, not an employee_status value.
    */
   async getWalletBalances(): Promise<WalletBalance[]> {
     const { data, error } = await supabase
       .from('employee_wallet_balances')
       .select('*')
-      .in('employee_status', ['active', 'absconded']);
+      .eq('employee_status', 'active');
 
     if (error) throw error;
     return data as WalletBalance[];

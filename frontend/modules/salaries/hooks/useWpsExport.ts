@@ -95,7 +95,7 @@ export function useWpsExport({ filtered, computeRow, selectedMonth, companyName,
         };
       });
 
-      setEstablishment(toEstablishment(establishmentRecord as TradeRegisterWps, companyName));
+      setEstablishment(toEstablishment(establishmentRecord, companyName));
       setPreview(buildWpsExport(inputs));
     } catch (err: unknown) {
       logError('[WPS] preview failed', err);

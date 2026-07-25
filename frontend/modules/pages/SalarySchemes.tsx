@@ -319,7 +319,7 @@ const SalarySchemes = () => {
           {[1,2,3,4].map(i => <Skeleton key={`scheme-card-skeleton-${i}`}  className="bg-card border border-border/50 p-5 h-48 rounded-2xl" />)}
         </div>
       )}
-      {!loading && schemeDataError && (
+      {!loading && Boolean(schemeDataError) && (
         <div className="bg-card border border-destructive/30 p-8 text-center rounded-2xl">
           <Settings size={40} className="mx-auto text-destructive mb-3" />
           <p className="text-destructive font-medium">تعذر تحميل البيانات</p>

@@ -51,7 +51,7 @@ export const fuelService = {
   },
 
   getActiveVehicleAssignments: async () => {
-    type Row = { employee_id: string; vehicles: { plate_number: string; type: string; brand: string; model: string } | null };
+    type Row = { employee_id: string; vehicles: { plate_number: string; type: string; brand: string | null; model: string | null } | null };
     return await fetchAllPages<Row>(async (offset, limit) => {
       const { data, error } = await supabase
         .from('vehicle_assignments')
@@ -208,7 +208,10 @@ export const fuelService = {
    * import). Falls back to row-by-row saving when a chunk fails so a single bad
    * row doesn't block the rest of the batch.
    */
-  bulkUpsertDailyMileage: async (rows: MileageDailyPayload[], chunkSize = 200) => {
+  bulkUpsertDailyMileage: async (
+    rows: MileageDailyPayload[],
+    chunkSize = 200,
+  ): Promise<{ saved: number; failed: { row: MileageDailyPayload; error: string }[] }> => {
     let saved = 0;
     const failed: { row: MileageDailyPayload; error: string }[] = [];
 

@@ -36,7 +36,10 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
     try {
       const rule = await hybridRuleService.getByAppId(appId);
       if (rule) {
-        setHybridRule(rule);
+        setHybridRule({
+          ...rule,
+          fallback_to_orders: rule.fallback_to_orders ?? true,
+        });
       }
     } catch (error) {
       logger.error('Failed to load hybrid rule', error);
