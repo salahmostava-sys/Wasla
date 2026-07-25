@@ -27,6 +27,8 @@ export interface EmployeeData {
   base_salary: number;
   preferred_language?: string | null;
   nationality?: string | null;
+  telegram_chat_id?: number | string | null;
+  telegram_username?: string | null;
 }
 
 export interface AddEmployeeModalProps {

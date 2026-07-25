@@ -251,6 +251,15 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                   maxLength={EMPLOYEE_NATIONAL_ID_DIGITS}
                 />
               </F>
+              <F label="معرّف التليجرام (Telegram Chat ID)">
+                <Input
+                  value={form.telegram_chat_id ?? ''}
+                  onChange={e => setField('telegram_chat_id', e.target.value.replace(/\D/g, ''))}
+                  dir="ltr"
+                  inputMode="numeric"
+                  placeholder="مثال: 6325368626"
+                />
+              </F>
               <F label="الجنسية">
                 <Select value={form.nationality} onValueChange={v => setField('nationality', v)}>
                   <SelectTrigger><SelectValue placeholder="اختر الجنسية" /></SelectTrigger>
