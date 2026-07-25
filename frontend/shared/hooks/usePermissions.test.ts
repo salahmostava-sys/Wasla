@@ -49,6 +49,11 @@ describe('DEFAULT_PERMISSIONS role templates', () => {
       can_edit: true,
       can_delete: true,
     });
+    expect(DEFAULT_PERMISSIONS.viewer.dashboard).toEqual({
+      can_view: false,
+      can_edit: false,
+      can_delete: false,
+    });
   });
 
   it('keeps viewer templates read-only', () => {

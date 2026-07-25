@@ -3,6 +3,7 @@
  */
 export const PERMISSION_PAGE_ENTRIES: { key: string; labelAr: string; labelEn: string }[] = [
   { key: 'employees', labelAr: 'الموظفون', labelEn: 'Employees' },
+  { key: 'dashboard', labelAr: 'لوحة التحكم', labelEn: 'Dashboard' },
   { key: 'attendance', labelAr: 'الحضور والانصراف', labelEn: 'Attendance' },
   { key: 'ai_analytics', labelAr: 'تحليلات ذكية', labelEn: 'AI analytics' },
   { key: 'orders', labelAr: 'الطلبات', labelEn: 'Orders' },

@@ -30,6 +30,7 @@ const DENY_ALL: PagePermission = {
 const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
   admin: {
     employees: { can_view: true, can_edit: true, can_delete: true },
+    dashboard: { can_view: true, can_edit: false, can_delete: false },
     attendance: { can_view: true, can_edit: true, can_delete: true },
     orders: { can_view: true, can_edit: true, can_delete: true },
     ai_analytics: { can_view: true, can_edit: true, can_delete: true },
@@ -57,6 +58,7 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
     salaries: { can_view: true, can_edit: false, can_delete: false },
     advances: { can_view: true, can_edit: false, can_delete: false },
     vehicles: { can_view: true, can_edit: false, can_delete: false },
+    dashboard: { can_view: true, can_edit: false, can_delete: false },
     alerts: { can_view: true, can_edit: true, can_delete: false },
     settings: { can_view: false, can_edit: false, can_delete: false },
     apps: { can_view: true, can_edit: false, can_delete: false },
@@ -84,6 +86,7 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
     violation_resolver: { can_view: true, can_edit: true, can_delete: true },
     vehicle_assignment: { can_view: true, can_edit: false, can_delete: false },
     fuel: { can_view: true, can_edit: true, can_delete: true },
+    dashboard: { can_view: true, can_edit: false, can_delete: false },
     maintenance: { can_view: true, can_edit: false, can_delete: false },
     employee_tiers: { can_view: true, can_edit: false, can_delete: false },
     salary_schemes: { can_view: true, can_edit: true, can_delete: false },
@@ -111,8 +114,10 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
     salary_schemes: { can_view: false, can_edit: false, can_delete: false },
     wallet: { can_view: true, can_edit: false, can_delete: false },
     treasury: { can_view: false, can_edit: false, can_delete: false },
+    dashboard: { can_view: true, can_edit: false, can_delete: false },
   },
   viewer: {
+    dashboard: { can_view: false, can_edit: false, can_delete: false },
     employees: { can_view: false, can_edit: false, can_delete: false },
     attendance: { can_view: false, can_edit: false, can_delete: false },
     orders: { can_view: false, can_edit: false, can_delete: false },

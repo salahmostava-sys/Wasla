@@ -44,9 +44,13 @@ describe('routesManifest', () => {
     }
   });
 
-  it('keeps dashboard root without permission (always reachable when authenticated)', () => {
+  it('guards dashboard and wallet with their own permission keys', () => {
     const dash = routesManifest.find((r) => r.id === 'dashboard');
+    const wallet = routesManifest.find((r) => r.id === 'wallet');
+
     expect(dash?.path).toBe('/');
-    expect(dash?.permission).toBeUndefined();
+    expect(dash?.permission).toBe(routePermission('dashboard'));
+    expect(wallet?.path).toBe('/wallet');
+    expect(wallet?.permission).toBe(routePermission('wallet'));
   });
 });

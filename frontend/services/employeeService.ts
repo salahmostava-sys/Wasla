@@ -260,10 +260,16 @@ export const employeeService = {
       }
     }
 
-    // Nullify in the database
+    const documentUpdate = {
+      personal_photo_url: { personal_photo_url: null },
+      id_photo_url: { id_photo_url: null },
+      iqama_photo_url: { iqama_photo_url: null },
+      license_photo_url: { license_photo_url: null },
+    } satisfies Record<typeof docType, TablesUpdate<'employees'>>;
+
     const { error: updateError } = await supabase
       .from('employees')
-      .update({ [docType]: null })
+      .update(documentUpdate[docType])
       .eq('id', employeeId);
     if (updateError) throw toServiceError(updateError, 'employeeService.deleteEmployeeDocument.update');
   },

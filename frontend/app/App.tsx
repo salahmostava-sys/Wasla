@@ -129,7 +129,7 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         ),
         children: [
-          { index: true, element: <Dashboard /> },
+          { index: true, element: <PageGuard pageKey="dashboard"><Dashboard /></PageGuard> },
           { path: "employees", element: <PageGuard pageKey="employees"><Employees /></PageGuard> },
           { path: "attendance", element: <PageGuard pageKey="attendance"><Attendance /></PageGuard> },
           { path: "orders", element: <PageGuard pageKey="orders"><Orders /></PageGuard> },
@@ -137,7 +137,7 @@ const router = createBrowserRouter([
           { path: "salary-schemes", element: <Navigate to="/settings?tab=schemes" replace /> },
           { path: "advances", element: <PageGuard pageKey="advances"><Advances /></PageGuard> },
           { path: "finance", element: <PageGuard pageKey="finance"><FinancePage /></PageGuard> },
-          { path: "wallet", element: <PageGuard pageKey="finance"><WalletPage /></PageGuard> },
+          { path: "wallet", element: <PageGuard pageKey="wallet"><WalletPage /></PageGuard> },
           { path: "motorcycles", element: <PageGuard pageKey="vehicles"><Motorcycles /></PageGuard> },
           {
             path: "vehicle-assignment",
