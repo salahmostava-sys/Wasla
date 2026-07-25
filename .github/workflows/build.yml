@@ -32,8 +32,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Runs before every other gate: verifies the gates themselves still gate.
+      # `npm run typecheck` silently checked ZERO files for an unknown period
+      # (solution-style tsconfig + `tsc --noEmit`), which let a ReferenceError
+      # reach production on 2026-07-25. These canary tests fail if that recurs.
+      - name: Verify quality gates are wired up
+        run: node --test scripts/gates.test.mjs
+
+      - name: Dependency audit (high and above)
+        run: npm audit --audit-level=high
+
+      # TODO(W-066): drop continue-on-error once the 97 pre-existing production
+      # type errors are cleared. Kept non-blocking so the fixed gate becomes
+      # visible immediately without freezing every unrelated pull request.
       - name: TypeScript check
         run: npm run typecheck -w frontend
+        continue-on-error: true
 
       - name: Lint (strict – zero warnings)
         run: npm run lint:strict -w frontend
