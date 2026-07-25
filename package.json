@@ -23,6 +23,8 @@
     "build": "cd frontend && npm run build && cd .. && npm run audit:bundle && shx rm -rf public && shx cp -r frontend/dist public"
   },
   "dependencies": {
+    "@rollup/rollup-linux-x64-gnu": "4.62.2",
+    "@rollup/rollup-linux-x64-musl": "4.62.2",
     "@supabase/supabase-js": "^2.97.0",
     "pg-dump-restore-nodejs": "^0.0.10"
   },
@@ -36,7 +38,12 @@
     "react-router-dom": "^7.18.1"
   },
   "supportedArchitectures": {
-    "os": ["win32", "linux"],
-    "cpu": ["x64"]
+    "os": [
+      "win32",
+      "linux"
+    ],
+    "cpu": [
+      "x64"
+    ]
   }
 }
