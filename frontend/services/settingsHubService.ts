@@ -212,6 +212,19 @@ export const settingsHubService = {
     if (error) throw toServiceError(error, 'settingsHubService.getTradeRegister');
     return data;
   },
+  getCompanyBranding: async () => {
+    const { data, error } = await supabase.rpc('get_company_branding' as never);
+    if (error) throw toServiceError(error, 'settingsHubService.getCompanyBranding');
+    const brandingRows = data as unknown as Array<{
+      name: string;
+      name_en: string | null;
+      mol_establishment_number: string | null;
+      cr_number: string | null;
+      tax_number: string | null;
+      address: string | null;
+    }> | null;
+    return brandingRows?.[0] ?? null;
+  },
   uploadCompanyLogo: async (path: string, file: File) => {
     const safePath = sanitizeStoragePath(path);
     if (!safePath) {

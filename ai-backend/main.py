@@ -1,5 +1,5 @@
 """
-Muhimmat AI Backend — Full analytics engine.
+Wasla AI Backend — Full analytics engine.
 
 Endpoints:
   POST /predict-orders    → Forecast daily/monthly orders using ML
@@ -12,10 +12,19 @@ Endpoints:
   GET  /health            → Liveness check (no auth required)
 
 Security:
-  - API key auth via X-Internal-Key header (when AI_INTERNAL_KEY env var is set)
-  - In-memory per-IP rate limiting: MAX_REQUESTS_PER_WINDOW per RATE_LIMIT_WINDOW_SECS
-  - Request size capped at 2 MB by Uvicorn (--limit-max-requests)
+  - API key auth via X-Internal-Key header. REQUIRED: the service refuses to
+    start without AI_INTERNAL_KEY unless AI_ALLOW_INSECURE=true is set
+    explicitly (local development only).
+  - Per-IP rate limiting via Redis when REDIS_URL is set, otherwise in-memory:
+    MAX_REQUESTS_PER_WINDOW per RATE_LIMIT_WINDOW_SECS. Note that requests
+    arriving through a single gateway share one apparent IP, so the effective
+    per-user limit is the one enforced upstream in the Node layer.
+  - Payload size: /predict-orders caps content-length and total input size. The
+    other endpoints rely on their Pydantic list/field limits.
+    (There is no 2 MB Uvicorn cap — --limit-max-requests bounds the number of
+    requests before a worker restart, not the request size.)
   - CORS restricted to configured origins
+  - /docs and /redoc are exposed only in the explicit insecure local mode
 """
 
 import hmac
@@ -26,7 +35,7 @@ import threading
 
 from typing import Annotated
 
-from fastapi import FastAPI, Depends, Request, Header, HTTPException, UploadFile, File
+from fastapi import FastAPI, Depends, Request, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -44,31 +53,46 @@ from model import (
 # ─── Configuration ────────────────────────────────────────────────────────────
 
 
-# If set, every protected endpoint MUST include this value in X-Internal-Key.
-# When unset (dev default), auth is SKIPPED and a warning is printed at startup.
+# Every protected endpoint MUST include this value in X-Internal-Key.
 AI_INTERNAL_KEY: str | None = os.getenv("AI_INTERNAL_KEY")
+
+# Running without a key is only possible by asking for it explicitly.
+# Previously the service silently disabled authentication whenever the key was
+# absent, and the only guard was a SEPARATE variable (ENV=production). Forgetting
+# ENV — a common deployment slip, and 'development' was the default — produced a
+# service with no authentication at all AND an interactive /docs page mapping
+# every endpoint. Insecure operation now requires a deliberate act, not an
+# omission.
+AI_ALLOW_INSECURE: bool = os.getenv("AI_ALLOW_INSECURE", "").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+)
 
 # Rate limiting: max N requests per IP per window (seconds)
 MAX_REQUESTS_PER_WINDOW: int = int(os.getenv("RATE_LIMIT_MAX", "60"))
 RATE_LIMIT_WINDOW_SECS: int = int(os.getenv("RATE_LIMIT_WINDOW", "60"))
 RATE_LIMIT_CLEANUP_EVERY_SECS: int = int(os.getenv("RATE_LIMIT_CLEANUP_EVERY", "300"))
 
+if not AI_INTERNAL_KEY and not AI_ALLOW_INSECURE:
+    raise SystemExit(
+        "[security] FATAL: AI_INTERNAL_KEY is required.\n"
+        "Generate one with:  openssl rand -hex 32\n"
+        "Then add it to your environment secrets.\n"
+        "\n"
+        "For LOCAL DEVELOPMENT ONLY you may run without authentication by setting\n"
+        "AI_ALLOW_INSECURE=true. Never set that in a deployed environment: it\n"
+        "leaves all endpoints open and exposes /docs."
+    )
+
 if AI_INTERNAL_KEY:
     _masked = AI_INTERNAL_KEY[:4] + "****"
     print(f"[security] API key auth ENABLED (key={_masked})")
 else:
     print(
-        "[security] WARNING: AI_INTERNAL_KEY is not set — "
-        "endpoint authentication is DISABLED. Set this variable in production."
-    )
-
-# ── Production guard ──────────────────────────────────────────────────────────
-_ENV = os.getenv("ENV", "development").lower()
-if _ENV == "production" and not AI_INTERNAL_KEY:
-    raise SystemExit(
-        "[security] FATAL: AI_INTERNAL_KEY must be set when ENV=production.\n"
-        "Generate one with:  openssl rand -hex 32\n"
-        "Then add it to your environment secrets."
+        "[security] WARNING: running with AI_ALLOW_INSECURE=true — "
+        "endpoint authentication is DISABLED and /docs is exposed. "
+        "Local development only."
     )
 
 # ─── Rate Limiter ─────────────────────────────────────────────────────────────
@@ -184,12 +208,16 @@ def _security(request: Request, x_internal_key: str | None = Header(default=None
 
 # ─── App ──────────────────────────────────────────────────────────────────────
 
+# Schema docs are exposed only in the deliberately-insecure local mode. Keying
+# this off `not AI_INTERNAL_KEY` alone meant a forgotten key published a full
+# interactive map of every endpoint.
+_EXPOSE_DOCS = AI_ALLOW_INSECURE and not AI_INTERNAL_KEY
+
 app = FastAPI(
-    title="Muhimmat AI Engine",
+    title="Wasla AI Engine",
     version="2.0.0",
-    # Hide schema docs in production to reduce attack surface
-    docs_url=None if AI_INTERNAL_KEY else "/docs",
-    redoc_url=None if AI_INTERNAL_KEY else "/redoc",
+    docs_url="/docs" if _EXPOSE_DOCS else None,
+    redoc_url="/redoc" if _EXPOSE_DOCS else None,
 )
 
 # Get allowed origins from environment or use safe defaults

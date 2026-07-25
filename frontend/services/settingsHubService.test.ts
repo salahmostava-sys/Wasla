@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { fromMock, getSessionMock, uploadMock, getPublicUrlMock, updatePasswordMock } = vi.hoisted(() => ({
+const { fromMock, rpcMock, getSessionMock, uploadMock, getPublicUrlMock, updatePasswordMock } = vi.hoisted(() => ({
   fromMock: vi.fn(),
+  rpcMock: vi.fn(),
   getSessionMock: vi.fn(),
   uploadMock: vi.fn(),
   getPublicUrlMock: vi.fn(),
@@ -11,6 +12,7 @@ const { fromMock, getSessionMock, uploadMock, getPublicUrlMock, updatePasswordMo
 vi.mock('@services/supabase/client', () => ({
   supabase: {
     from: fromMock,
+    rpc: rpcMock,
     auth: {
       getSession: getSessionMock,
     },
@@ -209,6 +211,33 @@ describe('settingsHubService', () => {
       tableMocks.trade_registers = { data: { id: 't1' }, error: null };
       const res = await settingsHubService.getTradeRegister();
       expect(res).toEqual({ id: 't1' });
+    });
+  });
+
+  describe('getCompanyBranding', () => {
+    it('returns public establishment fields from the protected RPC', async () => {
+      rpcMock.mockResolvedValueOnce({
+        data: [{
+          name: 'Wasla Company',
+          name_en: 'Wasla Co.',
+          mol_establishment_number: '7000000000',
+          cr_number: '1010000000',
+          tax_number: '300000000000003',
+          address: 'Riyadh',
+        }],
+        error: null,
+      });
+
+      const branding = await settingsHubService.getCompanyBranding();
+
+      expect(branding).toEqual({
+        name: 'Wasla Company',
+        name_en: 'Wasla Co.',
+        mol_establishment_number: '7000000000',
+        cr_number: '1010000000',
+        tax_number: '300000000000003',
+        address: 'Riyadh',
+      });
     });
   });
 
