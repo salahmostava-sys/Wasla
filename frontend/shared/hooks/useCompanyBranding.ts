@@ -12,8 +12,8 @@ import { tradeRegisterToBranding, type CompanyBranding } from '@shared/lib/docum
 export function useCompanyBranding(): { branding: CompanyBranding; loading: boolean } {
   const { enabled } = useAuthQueryGate();
   const { data, isLoading } = useQuery({
-    queryKey: ['settings', 'trade-register'],
-    queryFn: () => settingsHubService.getTradeRegister(),
+    queryKey: ['settings', 'company-branding'],
+    queryFn: () => settingsHubService.getCompanyBranding(),
     enabled,
     staleTime: 60_000,
   });
