@@ -1,0 +1,320 @@
+import { useState, useEffect } from 'react';
+import { Send, Save, Loader2, MessageSquare, Bot, Sparkles } from 'lucide-react';
+import { Button } from '@shared/components/ui/button';
+import { Input } from '@shared/components/ui/input';
+import { Textarea } from '@shared/components/ui/textarea';
+import { Switch } from '@shared/components/ui/switch';
+import { Label } from '@shared/components/ui/label';
+import { useToast } from '@shared/hooks/use-toast';
+import {
+  getTelegramSettings,
+  updateTelegramSettings,
+  formatRiderMessage,
+  DEFAULT_RIDER_TEMPLATE,
+  sendTelegramMessage,
+  type TelegramSettings,
+} from '@services/telegramService';
+import { usePermissions } from '@shared/hooks/usePermissions';
+
+export default function TelegramSettingsContent() {
+  const { toast } = useToast();
+  const permissions = usePermissions();
+  const canEdit = permissions.can_edit;
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+
+  const [settings, setSettings] = useState<TelegramSettings>({
+    bot_token: '',
+    admin_group_id: '',
+    rider_message_template: DEFAULT_RIDER_TEMPLATE,
+    enabled: true,
+  });
+
+  const [testChatId, setTestChatId] = useState('');
+
+  useEffect(() => {
+    getTelegramSettings()
+      .then((data) => setSettings(data))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSave = async () => {
+    if (!canEdit) return;
+    setSaving(true);
+    try {
+      const updated = await updateTelegramSettings(settings);
+      setSettings(updated);
+      toast({
+        title: 'تم حفظ الإعدادات',
+        description: 'تم تحديث إعدادات وقالب التليجرام بنجاح.',
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'تعذر حفظ الإعدادات، يرجى المحاولة مرة أخرى.';
+      toast({
+        title: 'خطأ في الحفظ',
+        description: message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSendTest = async () => {
+    if (!settings.bot_token) {
+      toast({
+        title: 'تنبيه',
+        description: 'يرجى إدخال توكن البوت أولاً لتجربة الإرسال.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const targetChatId = testChatId || settings.admin_group_id;
+    if (!targetChatId) {
+      toast({
+        title: 'تنبيه',
+        description: 'يرجى إدخال معرّف المحادثة أو الجروب لتجربة الإرسال.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setTesting(true);
+    const samplePreviewText = formatRiderMessage(settings.rider_message_template, {
+      employeeName: 'أحمد علي (تجربة)',
+      dateStr: new Date().toLocaleDateString('ar-SA'),
+      dailyOrders: 25,
+      monthTotal: 480,
+      target: 500,
+      remaining: 20,
+    });
+
+    const res = await sendTelegramMessage(settings.bot_token, targetChatId, samplePreviewText);
+    setTesting(false);
+
+    if (res.success) {
+      toast({
+        title: 'تم إرسال التجربة بنجاح 🎉',
+        description: `وصلت الرسالة لتليجرام بنجاح (رقم الرسالة: #${res.messageId})`,
+      });
+    } else {
+      toast({
+        title: 'فشل الإرسال',
+        description: res.error || 'تأكد من توكن البوت ومعرّف المحادثة.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const insertPlaceholder = (tag: string) => {
+    setSettings((prev) => ({
+      ...prev,
+      rider_message_template: prev.rider_message_template + ' ' + tag,
+    }));
+  };
+
+  const samplePreview = formatRiderMessage(settings.rider_message_template, {
+    employeeName: 'أحمد علي',
+    dateStr: new Date().toLocaleDateString('en-CA'),
+    dailyOrders: 24,
+    monthTotal: 480,
+    target: 500,
+    remaining: 20,
+  });
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12 text-sm text-muted-foreground gap-2">
+        <Loader2 className="animate-spin size-5 text-primary" />
+        <span>جارٍ تحميل إعدادات التليجرام...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-4xl" dir="rtl">
+      {/* Header Banner */}
+      <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 rounded-2xl border border-primary/20 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
+            <Bot size={24} />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
+              <span>تكامل إشعارات التليجرام (Telegram Integration)</span>
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              إرسال إشعارات الطلبات الفردية للمندوبين والتحكم في القالب وقرارات تليجرام.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 bg-card px-3 py-1.5 rounded-xl border border-border/60">
+          <Switch
+            id="telegram-enabled"
+            checked={settings.enabled}
+            onCheckedChange={(val) => setSettings((prev) => ({ ...prev, enabled: val }))}
+            disabled={!canEdit}
+          />
+          <Label htmlFor="telegram-enabled" className="text-xs font-semibold cursor-pointer">
+            {settings.enabled ? 'خدمة الإشعارات مفعّلة' : 'الخدمة معطلة'}
+          </Label>
+        </div>
+      </div>
+
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Settings Form */}
+        <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-4">
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
+            <Bot size={16} className="text-primary" />
+            <span>بيانات تليجرام وبوت النظام</span>
+          </h3>
+
+          <div className="space-y-2">
+            <Label className="text-xs font-bold">توكن البوت (Bot Token)</Label>
+            <Input
+              type="password"
+              value={settings.bot_token}
+              onChange={(e) => setSettings((prev) => ({ ...prev, bot_token: e.target.value }))}
+              placeholder="مثال: 123456789:ABCdefGHIjklMNOpqrsTUVwxyZ"
+              className="text-xs font-mono bg-muted/20"
+              disabled={!canEdit}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              يمكنك الحصول عليه مجاناً عبر البحث عن @BotFather في تليجرام وإنشاء بوت جديد.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-xs font-bold">معرّف جروب الإدارة (Admin Group Chat ID)</Label>
+            <Input
+              value={settings.admin_group_id || ''}
+              onChange={(e) => setSettings((prev) => ({ ...prev, admin_group_id: e.target.value }))}
+              placeholder="مثال: -100123456789"
+              className="text-xs font-mono bg-muted/20"
+              disabled={!canEdit}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              معرّف الجروب الخاص بالمشرفين والإدارة لتشغيل محرك الاستعلامات والتقارير المجمعة.
+            </p>
+          </div>
+
+          {/* Template Editor */}
+          <div className="space-y-2 pt-2 border-t border-border/40">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-bold flex items-center gap-1.5">
+                <MessageSquare size={14} className="text-primary" />
+                <span>قالب رسالة الطلبات الموجهة للمندوب</span>
+              </Label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-6 text-[10px] text-muted-foreground hover:text-foreground"
+                onClick={() => setSettings((prev) => ({ ...prev, rider_message_template: DEFAULT_RIDER_TEMPLATE }))}
+                disabled={!canEdit}
+              >
+                استعادة القالب الافتراضي
+              </Button>
+            </div>
+
+            <Textarea
+              value={settings.rider_message_template}
+              onChange={(e) => setSettings((prev) => ({ ...prev, rider_message_template: e.target.value }))}
+              rows={6}
+              className="text-xs font-sans leading-relaxed bg-muted/20 resize-y"
+              disabled={!canEdit}
+            />
+
+            {/* Placeholder Quick Insert Chips */}
+            <div className="space-y-1.5 pt-1">
+              <p className="text-[11px] font-semibold text-muted-foreground">إدراج المتغيرات التلقائية:</p>
+              <div className="flex flex-wrap gap-1">
+                {[
+                  { tag: '{EMPLOYEE_NAME}', label: 'اسم المندوب' },
+                  { tag: '{DATE}', label: 'التاريخ' },
+                  { tag: '{DAILY_ORDERS}', label: 'طلب اليوم' },
+                  { tag: '{MONTH_TOTAL}', label: 'توتال الشهر' },
+                  { tag: '{TARGET}', label: 'التارجت' },
+                  { tag: '{REMAINING}', label: 'المتبقي للتارجت' },
+                ].map(({ tag, label }) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => insertPlaceholder(tag)}
+                    disabled={!canEdit}
+                    className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                  >
+                    + {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <Button
+              onClick={handleSave}
+              disabled={saving || !canEdit}
+              className="w-full gap-2 font-bold h-9 text-xs"
+            >
+              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+              <span>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات والقالب'}</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Live Preview Card */}
+        <div className="space-y-4">
+          <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
+              <Sparkles size={16} className="text-amber-500" />
+              <span>معاينة حية للرسالة (Live Telegram Preview)</span>
+            </h3>
+
+            <div className="bg-[#17212b] text-white p-4 rounded-xl shadow-inner font-sans text-xs whitespace-pre-wrap leading-relaxed border border-sky-900/40 min-h-[160px]">
+              {samplePreview}
+            </div>
+
+            <p className="text-[11px] text-muted-foreground">
+              هكذا ستظهر الرسالة تماماً في حساب التليجرام الخاص بالمندوب عند الضغط على زر الإرسال.
+            </p>
+          </div>
+
+          {/* Test Sender */}
+          <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
+              <Send size={16} className="text-primary" />
+              <span>اختبار الإرسال المباشر</span>
+            </h3>
+
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold">معرّف المحادثة للاختبار (Chat ID)</Label>
+              <div className="flex gap-2">
+                <Input
+                  value={testChatId}
+                  onChange={(e) => setTestChatId(e.target.value)}
+                  placeholder="أدخل Chat ID أو اتركه فارغاً لجروب الإدارة"
+                  className="text-xs bg-muted/20 flex-1"
+                />
+                <Button
+                  onClick={handleSendTest}
+                  disabled={testing}
+                  variant="secondary"
+                  size="sm"
+                  className="gap-1.5 h-9 text-xs font-bold shrink-0"
+                >
+                  {testing ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
+                  <span>{testing ? 'جارٍ الإرسال...' : 'إرسال تجربة'}</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

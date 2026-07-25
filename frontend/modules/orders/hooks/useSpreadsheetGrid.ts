@@ -10,6 +10,18 @@ import { orderService } from '@services/orderService';
 import { performanceService } from '@services/performanceService';
 import { bulkDeleteService } from '@services/bulkDeleteService';
 import type { DailyData } from '@modules/orders/types';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
+import { usePermissions } from '@shared/hooks/usePermissions';
+import { toast } from '@shared/components/ui/sonner';
+import { TOAST_ERROR_GENERIC } from '@shared/lib/toastMessages';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { orderService } from '@services/orderService';
+import { performanceService } from '@services/performanceService';
+import { bulkDeleteService } from '@services/bulkDeleteService';
+import type { DailyData } from '@modules/orders/types';
 import type { OrdersPopoverState } from '@shared/components/orders/OrdersCellPopover';
 import type { UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import { useSpreadsheetQueries } from '@modules/orders/hooks/useSpreadsheetQueries';
@@ -19,6 +31,8 @@ import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTempla
 import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/orders/utils/dateMonth';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
+import { sendRiderDailyNotification, getTelegramSettings } from '@services/telegramService';
+import { logError } from '@shared/lib/logger';
 
 export function useSpreadsheetGrid() {
   const queryClient = useQueryClient();
@@ -420,6 +434,70 @@ export function useSpreadsheetGrid() {
   const seqColMin = 36;
   const repColMin = 132;
 
+  const [sendingTelegram, setSendingTelegram] = useState(false);
+
+  const handleSendTelegramNotifications = useCallback(async () => {
+    if (sendingTelegram) return;
+    setSendingTelegram(true);
+    let sentCount = 0;
+    let failedCount = 0;
+
+    try {
+      const telegramSettings = await getTelegramSettings();
+      if (!telegramSettings.enabled) {
+        toast.error('إشعارات التليجرام معطلة حالياً في الإعدادات');
+        return;
+      }
+
+      const employeesWithChatId = filteredEmployees.filter((e) => e.telegram_chat_id);
+
+      if (employeesWithChatId.length === 0) {
+        toast.error('لا يوجد مندوبين مرتبطين بحسابات تليجرام في الشاشة الحالية');
+        return;
+      }
+
+      const dateStr = `${year}-${String(month).padStart(2, '0')}`;
+
+      for (const emp of employeesWithChatId) {
+        const mTotal = empMonthTotal(emp.id);
+        if (mTotal === 0) continue;
+
+        const dOrders = empDayTotal(emp.id, today);
+        const target = emp.employee_target_orders || 500;
+
+        const res = await sendRiderDailyNotification(
+          {
+            employeeId: emp.id,
+            employeeName: emp.name,
+            telegramChatId: emp.telegram_chat_id!,
+            dateStr,
+            dailyOrders: dOrders,
+            monthTotal: mTotal,
+            target,
+          },
+          telegramSettings
+        );
+
+        if (res.success) {
+          sentCount++;
+        } else {
+          failedCount++;
+        }
+      }
+
+      if (sentCount > 0) {
+        toast.success(`تم إرسال إشعارات التليجرام لـ ${sentCount} مندوب بنجاح!`);
+      } else if (failedCount > 0) {
+        toast.error(`تعذر إرسال الإشعارات (${failedCount} فشل)`);
+      }
+    } catch (err) {
+      logError('[useSpreadsheetGrid] handleSendTelegramNotifications failed:', err);
+      toast.error('حدث خطأ أثناء إرسال إشعارات التليجرام');
+    } finally {
+      setSendingTelegram(false);
+    }
+  }, [sendingTelegram, filteredEmployees, empMonthTotal, empDayTotal, year, month, today]);
+
   return {
     uid,
     loading: sq.loading,
@@ -482,5 +560,7 @@ export function useSpreadsheetGrid() {
     handleDeleteImportBatch,
     seqColMin,
     repColMin,
+    sendingTelegram,
+    handleSendTelegramNotifications,
   };
 }

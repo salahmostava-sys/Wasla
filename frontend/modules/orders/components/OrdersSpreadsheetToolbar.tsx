@@ -9,6 +9,7 @@ import {
   Upload,
   Printer,
   Trash2,
+  Send,
 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -77,6 +78,8 @@ type Props = Readonly<{
   saving: boolean;
   lockingMonth: boolean;
   isMonthLocked: boolean;
+  onSendTelegramNotifications?: () => void;
+  sendingTelegram?: boolean;
 }>;
 
 export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
@@ -110,6 +113,8 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
     saving,
     lockingMonth,
     isMonthLocked,
+    onSendTelegramNotifications,
+    sendingTelegram = false,
   } = props;
 
   return (
@@ -240,6 +245,20 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {onSendTelegramNotifications && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onSendTelegramNotifications}
+            disabled={sendingTelegram}
+            className="gap-1.5 h-8 text-xs font-bold border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
+            title="إرسال إشعارات التليجرام للمندوبين المربوطين"
+          >
+            {sendingTelegram ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
+            <span>إشعارات التليجرام</span>
+          </Button>
+        )}
         {canShowSave && (
           <Button size="sm" className="gap-1 h-8 text-xs px-2.5" onClick={onSave} disabled={saving}>
             {saving ? (

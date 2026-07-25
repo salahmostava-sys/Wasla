@@ -47,6 +47,8 @@ export const SpreadsheetGridTab = React.memo(() => {
         saving={g.saving}
         lockingMonth={g.lockingMonth}
         isMonthLocked={g.isMonthLocked}
+        onSendTelegramNotifications={g.handleSendTelegramNotifications}
+        sendingTelegram={g.sendingTelegram}
       />
 
       <OrdersSpreadsheetHint isMonthLocked={g.isMonthLocked} />
