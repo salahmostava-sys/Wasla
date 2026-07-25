@@ -39,6 +39,13 @@
     "app",
     "modules",
     "shared",
-    "services"
+    "services",
+    // vitest.setup.ts is what registers the jest-dom matcher types via
+    // `import '@testing-library/jest-dom/vitest'`. The test files that USE those
+    // matchers live under modules/ and shared/, i.e. in THIS project — so the
+    // setup file has to be in this project too. It used to sit only in
+    // tsconfig.node.json, which left ~40 `Property 'toBeInTheDocument' does not
+    // exist on type 'Assertion<...>'` errors with no real defect behind them.
+    "vitest.setup.ts"
   ]
 }
