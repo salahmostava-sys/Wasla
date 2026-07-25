@@ -326,6 +326,8 @@ const buildFooter = (templateFooter?: string, branding?: CompanyBranding): strin
       </div>
       <div>التاريخ: ${formatStandardDateTime()}</div>
     </div>${addressFooter}`;
+
+  return `${customFooter}${standardSignatures}`;
 };
 
 // ─── Builder ─────────────────────────────────────────────────────────────────
