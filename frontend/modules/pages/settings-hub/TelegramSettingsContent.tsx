@@ -18,7 +18,7 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 
 export default function TelegramSettingsContent() {
   const { toast } = useToast();
-  const permissions = usePermissions();
+  const { permissions } = usePermissions('settings');
   const canEdit = permissions.can_edit;
 
   const [loading, setLoading] = useState(true);
