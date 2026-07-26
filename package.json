@@ -27,6 +27,7 @@
     "pg-dump-restore-nodejs": "^0.0.10"
   },
   "optionalDependencies": {
+    "@esbuild/linux-x64": "0.25.12",
     "@rollup/rollup-linux-x64-gnu": "4.62.2"
   },
   "overrides": {
