@@ -1,8 +1,14 @@
-import { defineConfig, mergeConfig } from 'vitest/config';
+import { defineConfig, mergeConfig, type ViteUserConfig } from 'vitest/config';
 import viteConfig from './vite.config';
 
+// vite's defineConfig returns a union that also admits the callback and promise
+// forms of a config export. vite.config.ts passes a plain object literal, so the
+// value is a plain config; mergeConfig only accepts that narrower form.
+// (Vitest 4 re-exports vite's UserConfig under the name ViteUserConfig.)
+const baseConfig = viteConfig as ViteUserConfig;
+
 export default mergeConfig(
-  viteConfig,
+  baseConfig,
   defineConfig({
     test: {
       globals: true,
@@ -30,13 +36,14 @@ export default mergeConfig(
       coverage: {
         provider: 'v8',
         reporter: ['text', 'json', 'json-summary', 'html', 'lcov'],
-        // `all: true` is essential. Without it the v8 provider DROPS every file
-        // no test imports out of the report entirely — they are not counted as
-        // 0%, they vanish from the denominator. That reported 72% while the real
-        // figure over the whole tree was ~21%, and let a 50% threshold pass on a
-        // 36% subset. It also hid that 32 files in modules/salaries (including
-        // salary persistence, approval, and the WPS bank export) have no tests.
-        all: true,
+        // `include` is what makes coverage honest. With no include list the v8
+        // provider reports only files some test imported — untested files vanish
+        // from the DENOMINATOR rather than counting as 0%. That read 72% while
+        // the real figure over the whole tree was 25.7%, and let a 50% threshold
+        // pass on a 36% subset. It also hid that 32 files in modules/salaries
+        // (salary persistence, approval, the WPS bank export) have no tests.
+        // (Vitest 3 spelled this `all: true`; that option no longer exists in
+        // Vitest 4 — `include` supersedes it. Do not re-add it.)
         include: [
           'app/**/*.{ts,tsx}',
           'modules/**/*.{ts,tsx}',

@@ -26,7 +26,8 @@ const DENY_ALL: PagePermission = {
  * إذا تعارضت هذه القيم مع RLS/Edge، فالـ backend هو الحَكَم النهائي.
  *
  * @see supabase/migrations/ — RLS policy definitions
- * @see supabase/functions/ — Edge Function role checks
+ * @see server/lib/handlers.js — role checks in the five backend endpoints
+ *      (there are no Supabase Edge Functions in this project)
  */
 const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
   admin: {

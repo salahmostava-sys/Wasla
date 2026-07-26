@@ -1264,3 +1264,21 @@
   font-size: var(--text-xs);
   line-height: 1.35rem;
 }
+
+/* ─── Reduced motion (WCAG 2.3.3) ────────────────────────────────────────────
+ * DESIGN.md §7 mandates spring physics and staggered cascade reveals for tables
+ * and stat cards. Users who set an OS-level reduced-motion preference — often
+ * because motion triggers vertigo or is otherwise disabling — had no way to opt
+ * out. Animations collapse to effectively instant rather than being removed, so
+ * anything that relies on an animation/transition end event still fires.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

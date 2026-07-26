@@ -538,11 +538,24 @@ function buildEmployeeSalaryRow(params: {
   // land afterward, the approved sheet would otherwise look "correct" forever.
   // Flag the mismatch instead of silently overwriting an already-approved number —
   // a paid salary is a closed historical record, so it's excluded from the check.
+  // Second staleness signal: the stored net no longer matches what the approved
+  // snapshot implies. That is the fingerprint of the salary engine having
+  // overwritten an approved row — its ON CONFLICT DO UPDATE has no
+  // `WHERE is_approved = false` guard, so re-running "calculate month" rewrites
+  // net_salary, wipes manual and attendance deductions, and recomputes without
+  // allowances, while leaving is_approved/approved_by/approved_at untouched.
+  // Comparing orders alone cannot see it: the amounts change while the order
+  // counts stay identical. Tolerance is one halala.
+  const snapshotNet = savedSnapshot ? netSalaryFromSnapshot(savedSnapshot) : null;
+  const savedNet = saved ? Number(saved.net_salary ?? 0) : null;
+  const snapshotAmountDiffers =
+    snapshotNet !== null && savedNet !== null && Math.abs(savedNet - snapshotNet) > 0.01;
+
   const snapshotStale =
     !!saved?.is_approved &&
     status !== 'paid' &&
     !!savedSnapshot &&
-    platformOrdersDiffer(platformOrders, savedSnapshot.platformOrders);
+    (platformOrdersDiffer(platformOrders, savedSnapshot.platformOrders) || snapshotAmountDiffers);
   const rawIban = safeStr((emp).iban || (emp).bank_account_number).trim();
   const hasIban = rawIban.length > 0;
   const rawCity = (emp.city as string | null | undefined) ?? null;
@@ -770,6 +783,35 @@ export const getManualDeductionTotal = (row: SalaryRow) =>
 
 export const getTotalDeductions = (row: SalaryRow) =>
   row.advanceDeduction + row.externalDeduction + row.violations + getManualDeductionTotal(row);
+
+/**
+ * Net salary implied by an approved sheet snapshot.
+ *
+ * `sheet_snapshot` records the components as they stood at the moment of
+ * approval, so recomputing from it reproduces the number that was actually
+ * approved — independently of whatever `salary_records.net_salary` holds now.
+ * Mirrors computeSalaryRow() in useSalaryTable so both read the same way.
+ */
+export const netSalaryFromSnapshot = (
+  snapshot: Partial<SalaryRowSnapshot>,
+): number | null => {
+  const platformSalaries = snapshot.platformSalaries;
+  if (!platformSalaries) return null;
+
+  const base = snapshot.engineBaseSalary && snapshot.engineBaseSalary > 0
+    ? snapshot.engineBaseSalary
+    : Object.values(platformSalaries).reduce((sum, value) => sum + (Number(value) || 0), 0);
+
+  const additions = (snapshot.incentives ?? 0) + (snapshot.sickAllowance ?? 0);
+  const manual = Object.values(snapshot.customDeductions ?? {})
+    .reduce((sum, value) => sum + (Number(value) || 0), 0);
+  const deductions = (snapshot.advanceDeduction ?? 0)
+    + (snapshot.externalDeduction ?? 0)
+    + (snapshot.violations ?? 0)
+    + manual;
+
+  return base + additions - deductions;
+};
 
 export const buildPlatformSetupWarnings = ({
   apps,

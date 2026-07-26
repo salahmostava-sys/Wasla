@@ -21,7 +21,21 @@ const config = {
       fontFamily: {
         sans: ['"IBM Plex Sans Arabic"', 'Tajawal', 'sans-serif'],
         arabic: ['"IBM Plex Sans Arabic"', 'Tajawal', 'sans-serif'],
-        mono: ['"IBM Plex Sans Arabic"', 'Tajawal', 'sans-serif'],
+        // `mono` pointed at IBM Plex Sans Arabic — a PROPORTIONAL face — so every
+        // `font-mono` element rendered without fixed-width digits, which is the
+        // one thing the class exists for (DESIGN.md §3 requires monospace for all
+        // numeric data so columns scan vertically). Table cells already get
+        // `font-variant-numeric: tabular-nums` globally in index.css; this fixes
+        // `font-mono` itself for IDs, codes and amounts outside tables.
+        // The Arabic face stays last so mixed Arabic text still renders.
+        mono: [
+          'ui-monospace',
+          'SFMono-Regular',
+          'Menlo',
+          'Consolas',
+          'monospace',
+          '"IBM Plex Sans Arabic"',
+        ],
       },
       fontSize: {
         xs: ['0.75rem', { lineHeight: '1.35rem' }],

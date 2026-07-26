@@ -1,4 +1,4 @@
-# Design System: Muhimmat Altawseel (Delivery Management System)
+# Design System: Wasla (Delivery Management System)
 
 ## 1. Visual Theme & Atmosphere
 A highly functional, "Cockpit Dense" (Density 8/10) interface with "Offset Asymmetric" layouts (Variance 5/10) and fluid but snappy spring-physics motion (Motion 5/10). The atmosphere is industrial yet refined—like a modern logistics command center. It prioritizes data density, scanning speed, and operational clarity without feeling cluttered.
@@ -12,10 +12,13 @@ A highly functional, "Cockpit Dense" (Density 8/10) interface with "Offset Asymm
 - **Cobalt Slate** (`#0284C7` - Light Blue 600) — Single accent for CTAs, active states, and focus rings. (Muted saturation, professional and reliable).
 
 ## 3. Typography Rules
-- **Display / Headers:** `Geist` — Track-tight, controlled scale, hierarchy established entirely through weight (Semibold/Bold) and color, not massive size.
-- **Body:** `Geist` — Relaxed leading, 65ch max-width, neutral secondary color.
-- **Mono (Crucial):** `Geist Mono` — Used strictly for all numerical data: salaries, order counts, dates, times, and IDs. Because this is a high-density dashboard, monospace numbers are mandatory for vertical scanning alignment.
+- **Display / Headers:** `IBM Plex Sans Arabic` (fallback `Tajawal`) — Track-tight, controlled scale, hierarchy established entirely through weight (Semibold/Bold) and color, not massive size.
+- **Body:** `IBM Plex Sans Arabic` — Relaxed leading, 65ch max-width, neutral secondary color.
+- **Mono (Crucial):** a real monospace stack (`ui-monospace`, `SFMono-Regular`, `Menlo`, `Consolas`) with `IBM Plex Sans Arabic` as the final fallback for mixed Arabic text. Used strictly for all numerical data: salaries, order counts, dates, times, and IDs. Because this is a high-density dashboard, fixed-width digits are mandatory for vertical scanning alignment.
+  - Table cells get this for free: `index.css` applies `font-variant-numeric: tabular-nums` to every `th`/`td` globally. Use `font-mono` for numeric data **outside** tables.
 - **Banned:** `Inter`, `Times New Roman`, `Georgia`, or any serif fonts. Serif fonts are strictly BANNED in this dashboard environment.
+
+> **Why not `Geist`?** This document originally specified `Geist` / `Geist Mono`. Geist has no Arabic coverage, and this is an Arabic-first product — specifying it would push every Arabic string to an arbitrary system fallback. The implementation correctly used `IBM Plex Sans Arabic` instead; this section was corrected to match reality rather than the code being changed to match a wrong spec. The `Inter` ban is respected.
 
 ## 4. Component Stylings
 - **Buttons:** Flat, no outer glow. Tactile -1px translate on active/press state. Cobalt Slate fill for primary actions; muted outline/ghost for secondary.

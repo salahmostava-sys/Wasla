@@ -533,9 +533,18 @@ describe('buildSalaryRows', () => {
     fuelCostMap: {},
   };
 
-  const savedSnapshotWith = (platformOrders: Record<string, number>) => ({
+  // net_salary is kept internally consistent with the snapshot components:
+  //   3100 (base) + 180 + 40 (additions) − 50 − 20 − 30 (deductions) = 3220.
+  // It read 3320 before, which is a 100 SAR mismatch — arbitrary fixture data
+  // that happened not to matter while staleness only compared order counts.
+  // netSalaryFromSnapshot now checks the amount too, so the fixture has to mean
+  // what it says; a deliberate mismatch is exercised in its own test below.
+  const savedSnapshotWith = (
+    platformOrders: Record<string, number>,
+    overrides: { net_salary?: number } = {},
+  ) => ({
     is_approved: true,
-    net_salary: 3320,
+    net_salary: 3220,
     base_salary: 3100,
     allowances: 220,
     attendance_deduction: 30,
@@ -569,6 +578,7 @@ describe('buildSalaryRows', () => {
       platformIncome: 7200,
       engineBaseSalary: 3100,
     },
+    ...overrides,
   });
 
   const previewWithOrders = (ordersCount: number) => ({
@@ -624,6 +634,56 @@ describe('buildSalaryRows', () => {
       savedMap: { 'emp-1': savedSnapshotWith({ Keeta: 410 }) },
       previewMap: previewWithOrders(300),
       // No pending installments left → resolveRowStatus returns 'paid'.
+      advInstIds: {},
+      deductedInstIds: {},
+    });
+
+    expect(rows[0].status).toBe('paid');
+    expect(rows[0].snapshotStale).toBe(false);
+  });
+
+  it('flags snapshotStale when the stored net no longer matches the approved snapshot', () => {
+    // The fingerprint of the salary engine overwriting an approved row: its
+    // ON CONFLICT DO UPDATE has no `WHERE is_approved = false` guard, so
+    // re-running "calculate month" rewrites net_salary, wipes the manual and
+    // attendance deductions, and recomputes without allowances — while leaving
+    // is_approved/approved_by/approved_at untouched. Order counts are identical,
+    // so comparing orders alone cannot see it.
+    const rows = buildSalaryRows({
+      ...staleSnapshotBaseParams,
+      savedMap: {
+        'emp-1': savedSnapshotWith({ Keeta: 300 }, { net_salary: 2700 }),
+      },
+      previewMap: previewWithOrders(300),
+      advInstIds: { 'emp-1': ['inst-1'] },
+      deductedInstIds: {},
+    });
+
+    expect(rows[0].status).toBe('approved');
+    expect(rows[0].snapshotStale).toBe(true);
+  });
+
+  it('tolerates a halala of rounding drift without flagging staleness', () => {
+    const rows = buildSalaryRows({
+      ...staleSnapshotBaseParams,
+      savedMap: {
+        'emp-1': savedSnapshotWith({ Keeta: 300 }, { net_salary: 3220.005 }),
+      },
+      previewMap: previewWithOrders(300),
+      advInstIds: { 'emp-1': ['inst-1'] },
+      deductedInstIds: {},
+    });
+
+    expect(rows[0].snapshotStale).toBe(false);
+  });
+
+  it('does not flag an amount mismatch on a paid row (closed historical record)', () => {
+    const rows = buildSalaryRows({
+      ...staleSnapshotBaseParams,
+      savedMap: {
+        'emp-1': savedSnapshotWith({ Keeta: 300 }, { net_salary: 2700 }),
+      },
+      previewMap: previewWithOrders(300),
       advInstIds: {},
       deductedInstIds: {},
     });

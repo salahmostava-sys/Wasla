@@ -1,11 +1,15 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { SessionManager } from './sessionManager';
 import { SESSION_ACTIVITY_EVENTS } from './sessionConstants';
 
 describe('SessionManager', () => {
-  let onWarning: ReturnType<typeof vi.fn>;
-  let onTimeout: ReturnType<typeof vi.fn>;
-  let onActivityFromOtherTab: ReturnType<typeof vi.fn>;
+  // Typed as the callback signature SessionManagerConfig expects. Bare
+  // `ReturnType<typeof vi.fn>` resolves to Mock<Procedure | Constructable> in
+  // Vitest 4, which is not assignable to `() => void` — 16 type errors, all from
+  // these three declarations.
+  let onWarning: Mock<() => void>;
+  let onTimeout: Mock<() => void>;
+  let onActivityFromOtherTab: Mock<() => void>;
 
   beforeEach(() => {
     vi.useFakeTimers();

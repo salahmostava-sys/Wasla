@@ -103,13 +103,36 @@ test('lint gate rejects an unused variable', () => {
 // ─── coverage scope ───────────────────────────────────────────────────────────
 
 test('coverage measures the whole source tree, not only files an import chain reaches', () => {
-  // Without `all: true`, the v8 provider DROPS unimported files from the report
-  // entirely (they are not counted as 0%). That inflated the reported number to
-  // 72% while true coverage was ~21%, and let the 50% threshold pass.
+  // With no coverage.include list, the v8 provider reports only files some test
+  // imported — untested files leave the DENOMINATOR instead of counting as 0%.
+  // That read 72% while the real figure was 25.7%, and let a 50% threshold pass
+  // on a 36% subset. (Vitest 3 spelled this `all: true`; in Vitest 4 that option
+  // is gone and `include` is the mechanism, so assert on `include`.)
   const config = readFileSync(path.join(REPO_ROOT, 'frontend/vitest.config.ts'), 'utf8');
-  assert.match(config, /\ball\s*:\s*true\b/,
-    'vitest coverage.all is not enabled. The reported coverage percentage excludes every ' +
-    'file no test imports, so the threshold measures a subset and reads far higher than reality.');
+  // Drop whole-line comments before asserting: the explanatory comments in that
+  // file quote the very option names under test, so prose would register as
+  // configuration. Done line-wise on purpose — a regex for /* */ cannot be used
+  // here because glob patterns like 'app/**/*.{ts,tsx}' contain both /* and */
+  // and a block-comment matcher swallows arbitrary spans of real config.
+  const configOnly = config
+    .split('\n')
+    .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+    .join('\n');
+  const coverageIndex = configOnly.indexOf('coverage:');
+  assert.notEqual(coverageIndex, -1, 'no coverage block found in vitest.config.ts');
+  const coverageBlock = configOnly.slice(coverageIndex);
+
+  assert.match(coverageBlock, /include:\s*\[/,
+    'vitest coverage.include is not set. Coverage then reports only files a test happens ' +
+    'to import, so the percentage and its threshold both measure a subset of the codebase.');
+
+  for (const root of ['app/', 'modules/', 'shared/', 'services/']) {
+    assert.ok(coverageBlock.includes(root),
+      `coverage.include does not cover ${root} — that whole tree would be invisible to the metric`);
+  }
+
+  assert.doesNotMatch(coverageBlock, /\ball\s*:\s*true\b/,
+    '`coverage.all` was removed in Vitest 4 and is rejected by typecheck; use `include`.');
 });
 
 // ─── permission-key enforcement ───────────────────────────────────────────────

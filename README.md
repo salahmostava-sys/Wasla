@@ -99,17 +99,15 @@ MuhimmatAltawseel/
 │   ├── system-audit.ps1       ← نفس الفحص (Windows PowerShell)
 │   └── validate-supabase-assets.mjs ← التحقق من وجود migrations و Edge Functions
 │
-└── supabase/                  ← Backend
-    ├── functions/             ← Edge Functions (Deno)
-    │   ├── admin-update-user/ ← إدارة المستخدمين (إنشاء/حذف) — يحتاج admin role
-    │   ├── salary-engine/     ← محرك حساب الرواتب
-    │   ├── groq-chat/         ← Groq LLM proxy
-    │   ├── ai-chat/           ← AI Chat مع أدوات النظام
-    │   └── _shared/cors.ts    ← إعدادات CORS المشتركة
-    └── migrations/            ← SQL migrations (مرتّبة بالتاريخ)
+└── supabase/                  ← Database only
+    └── migrations/            ← SQL migrations (مرتّبة بالتاريخ · 240 ملفًا)
 ```
 
-> **ملاحظة:** `server/` (Express) يُشغَّل كـ "API Server" workflow على port 3001 ويعمل كـ proxy للـ Groq API. `api/` يُستخدم في بيئة Vercel كـ serverless functions. الاثنان يخدمان نفس الغرض في بيئتَين مختلفتَين.
+> **ملاحظة:** لا توجد Supabase Edge Functions في هذا المشروع. المنطق الخلفي كله في `server/lib/handlers.js`، ويُشغَّل في بيئتين:
+> - **محليًا:** `server/index.js` (Express · port 3001) — يضيف helmet وexpress-rate-limit وCORS
+> - **الإنتاج:** `api/functions/*.js` (Vercel Serverless) — أغلفة رقيقة تستورد نفس ملف المنطق
+>
+> للتأكد في أي وقت: `node scripts/validate-supabase-assets.mjs` يطبع عدد الـ Edge Functions الفعلي.
 
 ---
 
@@ -154,18 +152,27 @@ Page → Hook → Service → Supabase
 | `profiles` | ملفات المستخدمين |
 | `system_settings` | إعدادات النظام |
 
-### Edge Functions
-| الوظيفة | الغرض |
-|---------|-------|
-| `salary-engine` | حساب الرواتب (per employee / per month / preview) |
-| `admin-update-user` | إنشاء/حذف مستخدمين (يحتاج admin role) |
-| `ai-chat` | محادثة AI |
+### نقاط الـ API الخلفية
+
+خمس نقاط، كلها `POST /api/functions/<name>` ومنطقها في `server/lib/handlers.js`:
+
+| النقطة | الغرض | التخويل |
+|---|---|---|
+| `salary-engine` | حساب الرواتب (employee / month / month_preview) | `admin` أو `finance` |
+| `admin-update-user` | إنشاء/تعديل/حذف مستخدم · إبطال جلسة | `admin` أو صلاحية `settings.can_edit` مُفوَّضة |
+| `groq-chat` | وسيط Groq LLM | `admin` أو `operations` |
+| `ai-chat` | مساعد ذكي مع ١٢ أداة قراءة فقط | مستخدم مصادَق |
+| `ai-analytics` | وسيط إلى FastAPI | `has_permission('ai_analytics','view')` |
+
+كلها تمرّ بـ `requireAuth` (تحقّق JWT + فحص أن الحساب نشط) ثم `enforce_rate_limit` في قاعدة البيانات.
 
 ### Security
-- **RLS** مُفعّل على كل الجداول
+- **RLS** مُفعّل على كل الجداول الـ ٦٠ — لكن **تفعيل RLS ليس دليلًا على صحة السياسات**؛ راجِع `docs/system-audit/04_SUPABASE_RLS_AUDIT_AR.md`
 - **Role-based access**: admin, hr, finance, operations, viewer
-- **Rate limiting** على Edge Functions
-- **Audit logging** لكل العمليات الحساسة
+- **Rate limiting**: `enforce_rate_limit` RPC لكل مستخدم (٣٠/٦٠ث للرواتب · ١٥/٦٠ث للذكاء الاصطناعي) — fail-closed
+- **Audit logging**: triggers على مستوى قاعدة البيانات · السجل غير قابل للتعديل أو الحذف من العميل
+- **الجلسة**: `sessionStorage` + PKCE
+- **رؤوس أمنية**: CSP كاملة + HSTS في `vercel.json`
 
 ---
 
@@ -191,20 +198,28 @@ Page → Hook → Service → Supabase
 - مربوط بـ GitHub — push = auto deploy
 - Environment variables مضبوطة في Vercel Dashboard
 
-### Edge Functions (Supabase)
-```bash
-npx supabase functions deploy salary-engine --no-verify-jwt
-npx supabase functions deploy admin-update-user --no-verify-jwt
-npx supabase functions deploy groq-chat --no-verify-jwt
-npx supabase functions deploy ai-chat --no-verify-jwt
-```
+### النقاط الخلفية
+تُنشر تلقائيًا مع الواجهة — `api/functions/*.js` هي Vercel Serverless Functions، لا تحتاج أمر نشر منفصلًا.
 
-> **ملاحظة أمنية:** `--no-verify-jwt` مطلوب لأن Supabase يحجب طلبات OPTIONS (CORS preflight) إذا كانت JWT verification مفعّلة على مستوى المنصة. كلتا الدالتين تُجري التحقق اليدوي داخليًا: تتحقق من وجود Authorization header، وتستدعي `getUser()`، وتتأكد من صلاحية المستخدم (admin role لـ admin-update-user) قبل أي عملية. لا تُبطل هذا الخيار دون التحقق من أن CORS preflight لا يزال يعمل.
+**متغيرات بيئة مطلوبة على Vercel:**
+
+| المتغيّر | ملاحظة |
+|---|---|
+| `SUPABASE_URL` · `SUPABASE_ANON_KEY` | قيم عامة (يمكن إعادة استخدام قيم `VITE_*`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **سرّ** — تحتاجه RPCs الرواتب. لا تضعه أبدًا ببادئة `VITE_` |
+| `ALLOWED_ORIGINS` | **إلزامي في الإنتاج** — بدونه ترفض النقاط الطلبات بـ 503 |
+| `GROQ_API_KEY` | **على Vercel** لا في Supabase — يُقرأ من `process.env` في `api/_lib.js` |
+| `AI_BACKEND_URL` · `AI_INTERNAL_KEY` | لتحليلات FastAPI (اختياري) |
+
+### AI backend (FastAPI)
+يحتاج `AI_INTERNAL_KEY` — **ترفض الخدمة الإقلاع بدونه**. للتطوير المحلي فقط يمكن `AI_ALLOW_INSECURE=true` (يعطّل المصادقة ويكشف `/docs` — لا تستخدمه في بيئة منشورة).
 
 ### Database Migrations
 ```bash
 npx supabase db push
 ```
+
+> ⚠️ **قبل أي migration تمسّ بيانات:** خُذ نسخة احتياطية. لا يوجد في المشروع مسار تراجع لأي من الـ ٢٤٠ migration، ولا سكربت استعادة مُجرَّب. راجِع `docs/system-audit/13_DEVOPS_AUDIT_AR.md`.
 
 ---
 
