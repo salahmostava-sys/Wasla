@@ -2,17 +2,17 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
 
   "functions": {
-    "api/functions/*.js": {
+    "api/*.js": {
       "includeFiles": "server/lib/**"
     },
-    "api/functions/rider-daily-cron.js": {
+    "api/rider-daily-cron.js": {
       "includeFiles": "server/lib/**",
       "maxDuration": 300
     }
   },
   "crons": [
     {
-      "path": "/api/functions/rider-daily-cron",
+      "path": "/api/rider-daily-cron",
       "schedule": "0 18 * * *"
     }
   ],
