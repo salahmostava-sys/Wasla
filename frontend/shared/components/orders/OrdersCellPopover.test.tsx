@@ -50,6 +50,28 @@ describe('OrdersCellPopover', () => {
     expect(screen.queryByRole('button', { name: /تطبيق/i })).not.toBeInTheDocument();
   });
 
+  it('pins itself with left/top only so RTL cannot override the position', () => {
+    render(
+      <OrdersCellPopover
+        state={baseState}
+        apps={[{ id: 'app-1', name: 'Talabat' }]}
+        data={{}}
+        appColorsList={[]}
+        canEdit
+        onApply={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    const popover = screen.getByRole('dialog');
+    expect(popover.style.left).toBe('100px');
+    expect(popover.style.top).toBe('126px');
+    // dialog's UA stylesheet sets inset-inline-start/end: 0 — left is ignored under dir="rtl"
+    // unless right stays auto, which pinned the popover to the screen edge.
+    expect(popover.style.right).toBe('auto');
+    expect(popover.style.bottom).toBe('auto');
+  });
+
   it('closes on escape key press', () => {
     const onClose = vi.fn();
     render(
