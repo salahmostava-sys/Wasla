@@ -19,6 +19,12 @@
       "skillPath": "skills/clean-code-guard/SKILL.md",
       "computedHash": "dbc49cbc3735474569b1a6789f9493b7b7de37a9ba136e26d033713d1c683119"
     },
+    "codex-delegate": {
+      "source": "amElnagdy/delegate-skills",
+      "sourceType": "github",
+      "skillPath": "skills/codex-delegate/SKILL.md",
+      "computedHash": "e0435b0ebf580db1a02015543b9d6dc7edce13fb8947e414faf4758f8b151efd"
+    },
     "deploy-to-vercel": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
