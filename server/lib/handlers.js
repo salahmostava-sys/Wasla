@@ -10,7 +10,7 @@
  */
 
 import { createRequire } from 'node:module';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   validateAdminRequest,
   validateAiAnalyticsRequest,
@@ -385,10 +385,43 @@ async function claimDailySend(adminClient, delivery) {
     .select('id')
     .single();
   if (error) {
-    if (error.code === UNIQUE_VIOLATION) return null;
+    if (error.code === UNIQUE_VIOLATION) return reclaimStaleDailySend(adminClient, delivery);
     throw new Error(error.message);
   }
   return data.id;
+}
+
+// A run killed mid-flight (serverless timeout, crash) leaves its claim 'pending'.
+// 'pending' sits inside the unique index, so without this the rider would be
+// blocked for the rest of the day and never receive the message at all.
+const STALE_CLAIM_MS = 10 * 60 * 1000;
+
+async function reclaimStaleDailySend(adminClient, delivery) {
+  const { data: existing, error } = await adminClient
+    .from('telegram_notification_logs')
+    .select('id, status, created_at')
+    .eq('employee_id', delivery.employeeId)
+    .eq('notification_date', delivery.notificationDate)
+    .eq('message_type', delivery.messageType)
+    .in('status', ['pending', 'sent'])
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!existing || existing.status !== 'pending') return null;
+
+  const age = Date.now() - new Date(existing.created_at).getTime();
+  if (age < STALE_CLAIM_MS) return null;
+
+  // Re-stamp so two recovering runs cannot both consider it stale.
+  const { data: retaken, error: retakeError } = await adminClient
+    .from('telegram_notification_logs')
+    .update({ created_at: new Date().toISOString() })
+    .eq('id', existing.id)
+    .eq('status', 'pending')
+    .lt('created_at', new Date(Date.now() - STALE_CLAIM_MS).toISOString())
+    .select('id')
+    .maybeSingle();
+  if (retakeError) throw new Error(retakeError.message);
+  return retaken?.id ?? null;
 }
 
 async function settleDailySend(adminClient, claimId, status, errorMessage = null) {
@@ -472,6 +505,137 @@ export async function telegramHandler(req, res) {
     const status = error instanceof TelegramRequestError ? error.status : 500;
     logError('Telegram request failed', { request_id: requestId, status, error: message });
     return res.status(status).json({ error: status === 500 ? 'Internal server error' : message });
+  }
+}
+
+// ─── Rider Daily Notification Cron ───────────────────────────────────────────
+
+// Riyadh, so the "business day" does not roll over at 03:00 local time the way a
+// UTC date would. Vercel Cron schedules are UTC; the date the riders are told
+// about must not depend on that.
+const RIYADH_TIME_ZONE = 'Asia/Riyadh';
+
+export function riyadhToday(now = new Date()) {
+  // en-CA gives ISO-shaped YYYY-MM-DD.
+  const date = new Intl.DateTimeFormat('en-CA', {
+    timeZone: RIYADH_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+  return { date, monthYear: date.slice(0, 7), day: Number(date.slice(8, 10)) };
+}
+
+/**
+ * Constant-time comparison of the Vercel Cron bearer token.
+ *
+ * Fails closed: with CRON_SECRET unset the endpoint is unusable rather than open.
+ * This path deliberately does not go through requireAuth — a scheduled run has no
+ * user, no JWT and no row in user_permissions.
+ */
+function isAuthorizedCronRequest(req) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return false;
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const provided = Buffer.from(String(req.headers?.authorization ?? ''));
+  if (provided.length !== expected.length) return false;
+  return timingSafeEqual(provided, expected);
+}
+
+// Telegram tolerates roughly 30 messages/second to distinct users. Staying well
+// under that matters more than finishing fast: a 429 from Telegram would mark
+// real sends as failed.
+const CRON_SEND_CONCURRENCY = 5;
+
+async function mapWithConcurrency(items, limit, worker) {
+  const results = [];
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      results[index] = await worker(items[index]);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+async function readRiderDailyRows(adminClient, monthYear, date) {
+  const { data, error } = await adminClient.rpc('rider_daily_notification_rows', {
+    p_month_year: monthYear,
+    p_date: date,
+  });
+  if (error) throw new Error(error.message);
+  return Array.isArray(data) ? data : [];
+}
+
+async function sendCronRow(adminClient, settings, row, period) {
+  try {
+    const result = await sendTelegramDelivery(adminClient, settings, {
+      action: 'rider_daily',
+      employee_id: row.employee_id,
+      date_str: period.monthYear,
+      notification_date: period.date,
+      daily_orders: row.daily_orders,
+      month_total: row.month_total,
+      target: row.target_orders,
+    });
+    return result.alreadySent ? 'already_sent' : 'sent';
+  } catch (error) {
+    logError('Rider daily cron send failed', {
+      employee_id: row.employee_id,
+      error: getErrorMessage(error),
+    });
+    return 'failed';
+  }
+}
+
+export async function riderDailyCronHandler(req, res) {
+  const requestId = beginRequest(res);
+  try {
+    if (!isAuthorizedCronRequest(req)) {
+      logError('Rider daily cron rejected an unauthorized request', { request_id: requestId });
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const adminClient = getAdminClient();
+    const settings = await readTelegramSettings(adminClient);
+    if (!settings?.bot_token) {
+      return res.status(503).json({ error: 'Telegram bot token is not configured' });
+    }
+    if (!settings.enabled) {
+      logInfo('Rider daily cron skipped: notifications disabled', { request_id: requestId });
+      return res.json({ skipped: 'disabled' });
+    }
+
+    const period = riyadhToday();
+    const rows = await readRiderDailyRows(adminClient, period.monthYear, period.date);
+
+    // The aggregation returns a NULL target when the platform has none configured
+    // for the month. Those riders are held back rather than told an invented one.
+    const sendable = rows.filter((row) => typeof row.target_orders === 'number' && row.target_orders > 0);
+    const skippedNoTarget = rows.length - sendable.length;
+
+    const outcomes = await mapWithConcurrency(
+      sendable,
+      CRON_SEND_CONCURRENCY,
+      (row) => sendCronRow(adminClient, settings, row, period),
+    );
+
+    const summary = {
+      date: period.date,
+      candidates: rows.length,
+      sent: outcomes.filter((outcome) => outcome === 'sent').length,
+      already_sent: outcomes.filter((outcome) => outcome === 'already_sent').length,
+      failed: outcomes.filter((outcome) => outcome === 'failed').length,
+      skipped_no_target: skippedNoTarget,
+    };
+    logInfo('Rider daily cron finished', { request_id: requestId, ...summary });
+    return res.json(summary);
+  } catch (error) {
+    const message = getErrorMessage(error);
+    logError('Rider daily cron failed', { request_id: requestId, error: message });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 }
 

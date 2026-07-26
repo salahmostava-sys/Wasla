@@ -111,11 +111,29 @@ test('telegram validation preserves a valid rider notification request', () => {
     action: 'rider_daily',
     employee_id: userId,
     date_str: '2026-07',
+    notification_date: '2026-07-19',
     daily_orders: 25,
     month_total: 480,
     target: 500,
   });
   assert.equal(valid.ok, true);
+});
+
+test('telegram validation requires a real notification date for a rider send', () => {
+  // notification_date keys one-message-per-rider-per-day. Without it the
+  // idempotency claim has no day to reserve, so it must never be optional.
+  const base = {
+    action: 'rider_daily',
+    employee_id: userId,
+    date_str: '2026-07',
+    daily_orders: 25,
+    month_total: 480,
+    target: 500,
+  };
+  assert.equal(validateTelegramRequest(base).ok, false);
+  assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-07' }).ok, false);
+  assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-13-01' }).ok, false);
+  assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-07-32' }).ok, false);
 });
 
 test('telegram validation rejects an unsafe chat identifier', () => {

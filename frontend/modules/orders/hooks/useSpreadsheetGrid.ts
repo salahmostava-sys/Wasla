@@ -16,11 +16,11 @@ import { useSpreadsheetQueries } from '@modules/orders/hooks/useSpreadsheetQueri
 import { calculatePlatformTotals, collectEmployeeIdsWithOrdersOnApp } from '@modules/orders/utils/gridHelpers';
 import { getErrorMessage } from '@services/serviceError';
 import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTemplate, printSpreadsheetTable, saveSpreadsheetMonth } from '@modules/orders/utils/spreadsheetFileOps';
-import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/orders/utils/dateMonth';
+import { getDaysInMonth, monthYear, shiftMonth, isPastMonth, dateStr as isoDateStr } from '@modules/orders/utils/dateMonth';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { sendRiderDailyNotification } from '@services/telegramService';
-import { resolveEmployeeTarget } from '@modules/orders/utils/dailyAppReportModel';
+import { buildRiderSendPlan, telegramRecipients } from '@modules/orders/utils/riderNotificationPlan';
 import { logError } from '@shared/lib/logger';
 
 export function useSpreadsheetGrid() {
@@ -439,7 +439,6 @@ export function useSpreadsheetGrid() {
     let sentCount = 0;
     let failedCount = 0;
 
-    let noTargetCount = 0;
     let alreadySentCount = 0;
 
     try {
@@ -450,10 +449,7 @@ export function useSpreadsheetGrid() {
         return;
       }
 
-      const recipients = filteredEmployees.filter(
-        (e) => e.telegram_chat_id && e.telegram_notifications_enabled !== false,
-      );
-
+      const recipients = telegramRecipients(filteredEmployees);
       if (recipients.length === 0) {
         toast.error('لا يوجد مندوبين مرتبطين بحسابات تليجرام في الشاشة الحالية');
         return;
@@ -461,54 +457,33 @@ export function useSpreadsheetGrid() {
 
       const dateStr = `${year}-${String(month).padStart(2, '0')}`;
       const notificationDate = isoDateStr(year, month, today);
-      const visibleAppIds = visibleApps.map((app) => app.id);
+      const { sends, skippedNoTarget } = buildRiderSendPlan({
+        recipients,
+        appIds: visibleApps.map((app) => app.id),
+        data,
+        dayNumbers: dayArr,
+        today,
+        targets: monthTargets,
+        employeeAppIdsByApp: sq.appEmployeeIds,
+      });
 
-      for (const emp of recipients) {
-        const mTotal = empMonthTotal(emp.id);
-        if (mTotal === 0) continue;
-
-        // Resolved from app_targets exactly as the Daily App Report does, so the
-        // message and the screen always agree. No target configured => skip rather
-        // than message a rider a target figure we invented.
-        const target = resolveEmployeeTarget({
-          employeeId: emp.id,
-          appIds: visibleAppIds,
-          data,
-          dayNumbers: dayArr,
-          targets: monthTargets,
-          employeeAppIdsByApp: sq.appEmployeeIds,
-        });
-        if (target === null || target <= 0) {
-          noTargetCount++;
-          continue;
-        }
-
-        const dOrders = empDayTotal(emp.id, today);
-
-        const res = await sendRiderDailyNotification(
-          {
-            employeeId: emp.id,
-            dateStr,
-            dailyOrders: dOrders,
-            monthTotal: mTotal,
-            target,
-          }
-        );
-
-        if (res.success) {
-          sentCount++;
-        } else {
-          failedCount++;
-        }
+      for (const send of sends) {
+        const res = await sendRiderDailyNotification({ ...send, dateStr, notificationDate });
+        if (res.alreadySent) alreadySentCount++;
+        else if (res.success) sentCount++;
+        else failedCount++;
       }
 
+      if (skippedNoTarget > 0) {
+        toast.error(`تم تخطي ${skippedNoTarget} مندوب: لا يوجد تارجت محدد للمنصة في هذا الشهر`);
+      }
       if (sentCount > 0) {
         toast.success(`تم إرسال إشعارات التليجرام لـ ${sentCount} مندوب بنجاح!`);
       } else if (failedCount > 0) {
         toast.error(`تعذر إرسال الإشعارات (${failedCount} فشل)`);
       }
-      if (noTargetCount > 0) {
-        toast.error(`تم تخطي ${noTargetCount} مندوب: لا يوجد تارجت محدد للمنصة في هذا الشهر`);
+      if (alreadySentCount > 0) {
+        toast.success(`${alreadySentCount} مندوب وصلته رسالة اليوم بالفعل — لم يتم الإرسال مرة تانية`);
       }
     } catch (err) {
       logError('[useSpreadsheetGrid] handleSendTelegramNotifications failed:', err);
@@ -517,7 +492,7 @@ export function useSpreadsheetGrid() {
       setSendingTelegram(false);
     }
   }, [
-    sendingTelegram, filteredEmployees, empMonthTotal, empDayTotal, year, month, today,
+    sendingTelegram, filteredEmployees, year, month, today,
     visibleApps, data, dayArr, monthTargets, sq.appEmployeeIds,
   ]);
 

@@ -11,6 +11,7 @@ import {
   aiChatHandler,
   aiAnalyticsHandler,
   telegramHandler,
+  riderDailyCronHandler,
 } from './lib/handlers.js';
 
 const app = express();
@@ -97,6 +98,10 @@ app.post('/api/functions/ai-chat', aiChatHandler);
 app.post('/api/functions/ai-analytics', aiAnalyticsHandler);
 
 app.post('/api/functions/telegram', telegramHandler);
+
+// ── Rider daily notification cron — CRON_SECRET bearer, not a user JWT ────────
+app.get('/api/functions/rider-daily-cron', riderDailyCronHandler);
+app.post('/api/functions/rider-daily-cron', riderDailyCronHandler);
 
 // ── Error Handling ────────────────────────────────────────────────────────────
 
