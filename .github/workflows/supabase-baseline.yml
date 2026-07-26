@@ -24,6 +24,12 @@ jobs:
         with:
           node-version: 20
 
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+          github-token: ${{ github.token }}
+
       - name: Prepare artifact directory
         run: mkdir -p baseline-artifacts
 
@@ -34,34 +40,34 @@ jobs:
         run: node scripts/baseline/prepare-history.mjs --report baseline-artifacts/replay-adjustments.json
 
       - name: Start database from full migration history
-        run: npx --yes supabase@${SUPABASE_CLI_VERSION} start --exclude analytics,edge-runtime,functions,imgproxy,inbucket,meta,realtime,storage,studio,vector
+        run: supabase start --exclude analytics,edge-runtime,functions,imgproxy,inbucket,meta,realtime,storage,studio,vector
 
       - name: Capture historical catalog
-        run: npx --yes supabase@${SUPABASE_CLI_VERSION} db query --local --output-format json --file scripts/baseline/catalog-snapshot.sql > baseline-artifacts/historical-catalog.json
+        run: supabase db query --local --output-format json --file scripts/baseline/catalog-snapshot.sql > baseline-artifacts/historical-catalog.json
 
       - name: Capture historical reference data
         run: |
           docker exec -i "${SUPABASE_DB_CONTAINER}" psql -X -qAt -U postgres -d postgres < scripts/baseline/data-snapshot.sql > baseline-artifacts/historical-data.json
-          npx --yes supabase@${SUPABASE_CLI_VERSION} db dump --local --data-only --schema public,private,app_archive --file baseline-artifacts/${BASELINE_VERSION}_full_reference_data.sql
+          supabase db dump --local --data-only --schema public,private,app_archive --file baseline-artifacts/${BASELINE_VERSION}_full_reference_data.sql
           printf '\n' >> baseline-artifacts/${BASELINE_VERSION}_full_reference_data.sql
           cat scripts/baseline/storage-buckets.sql >> baseline-artifacts/${BASELINE_VERSION}_full_reference_data.sql
 
       - name: Generate official schema-only squash
         run: |
-          npx --yes supabase@${SUPABASE_CLI_VERSION} migration squash --local --version 20260722153804 --yes
+          supabase migration squash --local --version 20260722153804 --yes
           cp supabase/migrations/20260722153804_archive_pre_fleet_maintenance_cleanup.sql baseline-artifacts/${BASELINE_VERSION}_full_schema_baseline.sql
 
       - name: Recreate database from baseline only
         run: |
-          npx --yes supabase@${SUPABASE_CLI_VERSION} stop --no-backup
+          supabase stop --no-backup
           mkdir -p /tmp/full-migration-history
           mv supabase/migrations/*.sql /tmp/full-migration-history/
           cp baseline-artifacts/${BASELINE_VERSION}_full_schema_baseline.sql supabase/migrations/${BASELINE_VERSION}_full_schema_baseline.sql
           cp baseline-artifacts/${BASELINE_VERSION}_full_reference_data.sql supabase/migrations/20260722160001_full_reference_data.sql
-          npx --yes supabase@${SUPABASE_CLI_VERSION} start --exclude analytics,edge-runtime,functions,imgproxy,inbucket,meta,realtime,storage,studio,vector
+          supabase start --exclude analytics,edge-runtime,functions,imgproxy,inbucket,meta,realtime,storage,studio,vector
 
       - name: Capture baseline catalog
-        run: npx --yes supabase@${SUPABASE_CLI_VERSION} db query --local --output-format json --file scripts/baseline/catalog-snapshot.sql > baseline-artifacts/baseline-catalog.json
+        run: supabase db query --local --output-format json --file scripts/baseline/catalog-snapshot.sql > baseline-artifacts/baseline-catalog.json
 
       - name: Capture baseline reference data
         run: docker exec -i "${SUPABASE_DB_CONTAINER}" psql -X -qAt -U postgres -d postgres < scripts/baseline/data-snapshot.sql > baseline-artifacts/baseline-data.json
@@ -83,4 +89,4 @@ jobs:
 
       - name: Stop local Supabase
         if: always()
-        run: npx --yes supabase@${SUPABASE_CLI_VERSION} stop --no-backup
+        run: supabase stop --no-backup

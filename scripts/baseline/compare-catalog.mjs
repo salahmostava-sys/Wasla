@@ -32,7 +32,9 @@ function collectDifferences(left, right, path = '$', differences = []) {
     return differences;
   }
   if (left && right && typeof left === 'object' && typeof right === 'object') {
-    const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort();
+    const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort((leftKey, rightKey) =>
+      leftKey.localeCompare(rightKey),
+    );
     for (const key of keys) {
       if (!(key in left)) differences.push(`${path}.${key}: missing from historical catalog`);
       else if (!(key in right)) differences.push(`${path}.${key}: missing from baseline catalog`);

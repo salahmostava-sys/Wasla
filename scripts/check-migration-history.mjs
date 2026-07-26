@@ -9,6 +9,10 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const POLICY_PATH = path.join(REPO_ROOT, 'supabase', 'migration-policy.json');
 const MIGRATION_NAME = /^(\d{14})_([a-z0-9][a-z0-9_-]*)\.sql$/u;
+const GIT_EXECUTABLE =
+  process.platform === 'win32'
+    ? 'C:\\Program Files\\Git\\cmd\\git.exe'
+    : '/usr/bin/git';
 
 function normalizeIdentifier(value) {
   return value
@@ -222,7 +226,7 @@ export function findDuplicateDefinitions(files) {
 }
 
 function git(args) {
-  return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
+  return execFileSync(GIT_EXECUTABLE, args, { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
 }
 
 function isValidGitRef(value) {
