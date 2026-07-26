@@ -65,6 +65,8 @@ type OrderBaseEmployee = {
   sponsorship_status: string | null;
   probation_end_date: string | null;
   city?: string | null;
+  telegram_chat_id: number | null;
+  telegram_notifications_enabled: boolean | null;
 };
 
 type ActiveApp = {
@@ -524,7 +526,9 @@ export const orderService = {
     while (hasMore) {
       const { data, error } = await supabase
         .from('employees')
-        .select('id, name, city, salary_type, status, sponsorship_status, probation_end_date')
+        // telegram_* are required by the daily-notification send path; without them
+        // the chat-id filter silently matched nothing and no message could ever go out.
+        .select('id, name, city, salary_type, status, sponsorship_status, probation_end_date, telegram_chat_id, telegram_notifications_enabled')
         .order('name')
         .range(offset, offset + PAGE_SIZE - 1);
         

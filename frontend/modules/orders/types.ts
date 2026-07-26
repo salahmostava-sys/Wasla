@@ -10,7 +10,10 @@ export type Employee = {
   city?: string | null;
   platform_accounts?: unknown[];
   telegram_chat_id?: number | null;
-  employee_target_orders?: number | null;
+  telegram_notifications_enabled?: boolean | null;
+  // NOTE: there is no employee_target_orders column on employees. The per-employee
+  // target lives on app_targets(app_id, month_year) — resolve it with
+  // resolveEmployeeTarget() from dailyAppReportModel, never off the employee row.
   identity_id?: string | null;
   is_active?: boolean;
   avatar_url?: string | null;

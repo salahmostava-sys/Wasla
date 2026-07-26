@@ -153,6 +153,10 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
     action: z.literal('rider_daily'),
     employee_id: uuidSchema,
     date_str: z.string().trim().min(1).max(50),
+    // The business day the figures describe. Distinct from date_str, which is a
+    // display label, and from created_at, which is the send instant. Required so
+    // one-message-per-rider-per-day cannot be defeated by a midnight rollover.
+    notification_date: z.string().trim().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/),
     daily_orders: z.number().int().min(0).max(1_000_000),
     month_total: z.number().int().min(0).max(1_000_000),
     target: z.number().int().min(0).max(1_000_000),

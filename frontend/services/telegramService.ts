@@ -11,6 +11,8 @@ export interface TelegramSettings {
 export interface RiderNotificationParams {
   employeeId: string;
   dateStr: string;
+  /** The business day the figures describe, as YYYY-MM-DD. Keys one-per-day. */
+  notificationDate: string;
   dailyOrders: number;
   monthTotal: number;
   target: number;
@@ -19,6 +21,8 @@ export interface RiderNotificationParams {
 export interface SendResult {
   success: boolean;
   messageId?: number;
+  /** Set when this rider already had a daily message for that date; nothing was re-sent. */
+  alreadySent?: boolean;
   error?: string;
 }
 
@@ -108,6 +112,7 @@ export function sendRiderDailyNotification(
     action: 'rider_daily',
     employee_id: params.employeeId,
     date_str: params.dateStr,
+    notification_date: params.notificationDate,
     daily_orders: params.dailyOrders,
     month_total: params.monthTotal,
     target: params.target,

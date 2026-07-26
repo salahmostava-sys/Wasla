@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ALL_APPS_REPORT_ID, buildDailyAppReportRows } from './dailyAppReportModel';
+import { ALL_APPS_REPORT_ID, buildDailyAppReportRows, resolveEmployeeTarget } from './dailyAppReportModel';
 
 describe('buildDailyAppReportRows', () => {
   it('aggregates all platforms but uses each employee assigned platform target', () => {
@@ -88,5 +88,72 @@ describe('buildDailyAppReportRows', () => {
       projectedTotal: 720,
       expectedToReachTarget: true,
     });
+  });
+});
+
+describe('resolveEmployeeTarget', () => {
+  // Both employees work both platforms; emp-1 is assigned to keeta, emp-2 to hunger.
+  const data = {
+    'emp-1::keeta::1': 10,
+    'emp-1::hunger::1': 5,
+    'emp-2::hunger::1': 10,
+    'emp-2::keeta::1': 1,
+  };
+  const appIds = ['keeta', 'hunger'];
+  const dayNumbers = [1];
+  const employeeAppIdsByApp = {
+    keeta: new Set(['emp-1']),
+    hunger: new Set(['emp-2']),
+  };
+  const targets = [
+    { app_id: 'keeta', target_orders: 1000, employee_target_orders: 70 },
+    { app_id: 'hunger', target_orders: 500, employee_target_orders: 50 },
+  ];
+
+  it('reads the target of the platform the employee is assigned to', () => {
+    expect(resolveEmployeeTarget({
+      employeeId: 'emp-1', appIds, data, dayNumbers, targets, employeeAppIdsByApp,
+    })).toBe(70);
+    expect(resolveEmployeeTarget({
+      employeeId: 'emp-2', appIds, data, dayNumbers, targets, employeeAppIdsByApp,
+    })).toBe(50);
+  });
+
+  it('agrees with the on-screen report for the same inputs', () => {
+    // The Telegram daily message and the Daily App Report must never disagree.
+    const rows = buildDailyAppReportRows({
+      employees: [
+        { id: 'emp-1', name: 'أحمد', salary_type: 'monthly', status: 'active', sponsorship_status: null },
+      ],
+      apps: [{ id: 'keeta', name: 'كيتا' }, { id: 'hunger', name: 'هنقر' }],
+      selectedAppId: ALL_APPS_REPORT_ID,
+      data,
+      targets,
+      employeeAppIdsByApp,
+      year: 2026,
+      month: 7,
+      startDay: 1,
+      endDay: 1,
+      today: new Date(2026, 6, 1),
+    });
+
+    expect(rows[0]?.employeeTarget).toBe(resolveEmployeeTarget({
+      employeeId: 'emp-1', appIds, data, dayNumbers, targets, employeeAppIdsByApp,
+    }));
+  });
+
+  it('returns null when the month has no configured target', () => {
+    // Callers must skip rather than substitute an invented target figure.
+    expect(resolveEmployeeTarget({
+      employeeId: 'emp-1', appIds, data, dayNumbers, targets: [], employeeAppIdsByApp,
+    })).toBeNull();
+    expect(resolveEmployeeTarget({
+      employeeId: 'emp-1',
+      appIds,
+      data,
+      dayNumbers,
+      targets: [{ app_id: 'keeta', target_orders: 1000, employee_target_orders: null }],
+      employeeAppIdsByApp,
+    })).toBeNull();
   });
 });

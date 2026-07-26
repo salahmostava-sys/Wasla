@@ -291,20 +291,29 @@ function formatRiderTelegramMessage(template, employee, request) {
 
 async function buildTelegramDelivery(adminClient, settings, request) {
   if (request.action === 'settings_test') {
-    return { chatId: request.chat_id, text: request.text, employeeId: null, messageType: 'settings_test' };
+    return {
+      chatId: request.chat_id, text: request.text, employeeId: null,
+      messageType: 'settings_test', notificationDate: null,
+    };
   }
 
   const employee = await readEmployeeTelegramTarget(adminClient, request.employee_id);
   if (request.action === 'employee_test') {
     const text = `🔔 *اختبار الربط مع منصة وصلة*\nمرحباً *${employee.name}*، تم ربط حسابك في التليجرام بنجاح وسوف تصلك الإشعارات والتقارير اليومية عبر هذا الحساب.`;
-    return { chatId: employee.telegram_chat_id, text, employeeId: employee.id, messageType: 'employee_test' };
+    return {
+      chatId: employee.telegram_chat_id, text, employeeId: employee.id,
+      messageType: 'employee_test', notificationDate: null,
+    };
   }
   if (employee.telegram_notifications_enabled === false) {
     throw new TelegramRequestError('Telegram notifications are disabled for this employee', 409);
   }
   const template = settings.rider_message_template ?? DEFAULT_RIDER_TEMPLATE;
   const text = formatRiderTelegramMessage(template, employee, request);
-  return { chatId: employee.telegram_chat_id, text, employeeId: employee.id, messageType: 'daily_orders' };
+  return {
+    chatId: employee.telegram_chat_id, text, employeeId: employee.id,
+    messageType: 'daily_orders', notificationDate: request.notification_date,
+  };
 }
 
 async function postTelegramMessage(botToken, delivery) {
@@ -337,16 +346,70 @@ async function readTelegramMessageId(response) {
   return payload.result?.message_id;
 }
 
-async function logTelegramDelivery(adminClient, delivery, status, errorMessage = null) {
-  const { error } = await adminClient.from('telegram_notification_logs').insert({
+const UNIQUE_VIOLATION = '23505';
+
+function telegramLogRow(delivery, status, errorMessage = null) {
+  return {
     employee_id: delivery.employeeId,
-    chat_id: String(delivery.chatId),
+    // chat_id is BIGINT. It used to be stringified here and coerced by PostgREST.
+    chat_id: Number(delivery.chatId),
     message_type: delivery.messageType,
     message_text: delivery.text,
+    notification_date: delivery.notificationDate,
+    channel: 'telegram',
     status,
     error_message: errorMessage,
-  });
+  };
+}
+
+async function logTelegramDelivery(adminClient, delivery, status, errorMessage = null) {
+  const { error } = await adminClient
+    .from('telegram_notification_logs')
+    .insert(telegramLogRow(delivery, status, errorMessage));
   if (error) throw new Error(error.message);
+}
+
+/**
+ * Reserves today's daily slot for this rider before anything is sent.
+ *
+ * Claiming first is what makes a double-fired job safe: two concurrent runs both
+ * race to insert the same 'pending' row and the partial unique index lets exactly
+ * one through. Logging after sending would let both deliver before either wrote.
+ *
+ * Returns the claimed row id, or null when the day is already taken.
+ */
+async function claimDailySend(adminClient, delivery) {
+  const { data, error } = await adminClient
+    .from('telegram_notification_logs')
+    .insert(telegramLogRow(delivery, 'pending'))
+    .select('id')
+    .single();
+  if (error) {
+    if (error.code === UNIQUE_VIOLATION) return null;
+    throw new Error(error.message);
+  }
+  return data.id;
+}
+
+async function settleDailySend(adminClient, claimId, status, errorMessage = null) {
+  const { error } = await adminClient
+    .from('telegram_notification_logs')
+    .update({ status, error_message: errorMessage })
+    .eq('id', claimId);
+  if (error) throw new Error(error.message);
+}
+
+async function sendClaimedDelivery(adminClient, botToken, delivery, claimId) {
+  try {
+    const messageId = await postTelegramMessage(botToken, delivery);
+    await settleDailySend(adminClient, claimId, 'sent');
+    return { success: true, messageId };
+  } catch (error) {
+    if (!(error instanceof TelegramRequestError)) throw error;
+    // 'failed' drops the row out of the unique index, so a retry can claim again.
+    await settleDailySend(adminClient, claimId, 'failed', error.message);
+    throw error;
+  }
 }
 
 async function sendTelegramDelivery(adminClient, settings, request) {
@@ -358,6 +421,16 @@ async function sendTelegramDelivery(adminClient, settings, request) {
   }
 
   const delivery = await buildTelegramDelivery(adminClient, settings, request);
+
+  if (delivery.messageType === 'daily_orders') {
+    const claimId = await claimDailySend(adminClient, delivery);
+    if (claimId === null) {
+      return { success: true, alreadySent: true };
+    }
+    return sendClaimedDelivery(adminClient, settings.bot_token, delivery, claimId);
+  }
+
+  // Test sends are intentionally not deduplicated.
   try {
     const messageId = await postTelegramMessage(settings.bot_token, delivery);
     await logTelegramDelivery(adminClient, delivery, 'sent');

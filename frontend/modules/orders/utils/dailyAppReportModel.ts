@@ -95,6 +95,26 @@ const getEmployeeTarget = (targets: DailyAppReportTarget[], appId: string | null
     ? null
     : targets.find((target) => target.app_id === appId)?.employee_target_orders ?? null;
 
+/**
+ * Resolves an employee's order target the same way the Daily App Report does:
+ * pick the app the employee actually works most on, then read that app's
+ * employee_target_orders for the month. Returns null when no target is configured.
+ *
+ * Shared so the Telegram daily message and the on-screen report can never disagree.
+ */
+export const resolveEmployeeTarget = ({
+  employeeId,
+  appIds,
+  data,
+  dayNumbers,
+  targets,
+  employeeAppIdsByApp,
+}: ResolveEmployeeTargetAppParams & { targets: DailyAppReportTarget[] }): number | null =>
+  getEmployeeTarget(
+    targets,
+    resolveEmployeeTargetApp({ employeeId, appIds, data, dayNumbers, employeeAppIdsByApp }),
+  );
+
 const getElapsedDaysInRange = ({ year, month, startDay, endDay, today }: ReportPeriod) => {
   const reportMonth = year * 12 + month;
   const currentMonth = today.getFullYear() * 12 + today.getMonth() + 1;

@@ -20,6 +20,7 @@ import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/ord
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { sendRiderDailyNotification } from '@services/telegramService';
+import { resolveEmployeeTarget } from '@modules/orders/utils/dailyAppReportModel';
 import { logError } from '@shared/lib/logger';
 
 export function useSpreadsheetGrid() {
@@ -66,6 +67,12 @@ export function useSpreadsheetGrid() {
     enabled,
     staleTime: 60_000,
     queryFn: () => performanceService.getImportHistory(monthKey),
+  });
+  // Same key/query the Daily App Report uses, so both read one cached copy.
+  const { data: monthTargets = [] } = useQuery({
+    queryKey: ['monthTargets', monthKey],
+    enabled: enabled && !!monthKey,
+    queryFn: () => orderService.getMonthTargets(monthKey),
   });
 
   const invalidateMonthDependencies = useCallback(async () => {
@@ -432,22 +439,51 @@ export function useSpreadsheetGrid() {
     let sentCount = 0;
     let failedCount = 0;
 
-    try {
-      const employeesWithChatId = filteredEmployees.filter((e) => e.telegram_chat_id);
+    let noTargetCount = 0;
+    let alreadySentCount = 0;
 
-      if (employeesWithChatId.length === 0) {
+    try {
+      // today is -1 when the grid is showing a month other than the current one.
+      // Sending then would report "0 orders today" for every rider.
+      if (today === -1) {
+        toast.error('الإشعارات اليومية تُرسل للشهر الحالي فقط');
+        return;
+      }
+
+      const recipients = filteredEmployees.filter(
+        (e) => e.telegram_chat_id && e.telegram_notifications_enabled !== false,
+      );
+
+      if (recipients.length === 0) {
         toast.error('لا يوجد مندوبين مرتبطين بحسابات تليجرام في الشاشة الحالية');
         return;
       }
 
       const dateStr = `${year}-${String(month).padStart(2, '0')}`;
+      const notificationDate = isoDateStr(year, month, today);
+      const visibleAppIds = visibleApps.map((app) => app.id);
 
-      for (const emp of employeesWithChatId) {
+      for (const emp of recipients) {
         const mTotal = empMonthTotal(emp.id);
         if (mTotal === 0) continue;
 
+        // Resolved from app_targets exactly as the Daily App Report does, so the
+        // message and the screen always agree. No target configured => skip rather
+        // than message a rider a target figure we invented.
+        const target = resolveEmployeeTarget({
+          employeeId: emp.id,
+          appIds: visibleAppIds,
+          data,
+          dayNumbers: dayArr,
+          targets: monthTargets,
+          employeeAppIdsByApp: sq.appEmployeeIds,
+        });
+        if (target === null || target <= 0) {
+          noTargetCount++;
+          continue;
+        }
+
         const dOrders = empDayTotal(emp.id, today);
-        const target = emp.employee_target_orders || 500;
 
         const res = await sendRiderDailyNotification(
           {
@@ -471,13 +507,19 @@ export function useSpreadsheetGrid() {
       } else if (failedCount > 0) {
         toast.error(`تعذر إرسال الإشعارات (${failedCount} فشل)`);
       }
+      if (noTargetCount > 0) {
+        toast.error(`تم تخطي ${noTargetCount} مندوب: لا يوجد تارجت محدد للمنصة في هذا الشهر`);
+      }
     } catch (err) {
       logError('[useSpreadsheetGrid] handleSendTelegramNotifications failed:', err);
       toast.error('حدث خطأ أثناء إرسال إشعارات التليجرام');
     } finally {
       setSendingTelegram(false);
     }
-  }, [sendingTelegram, filteredEmployees, empMonthTotal, empDayTotal, year, month, today]);
+  }, [
+    sendingTelegram, filteredEmployees, empMonthTotal, empDayTotal, year, month, today,
+    visibleApps, data, dayArr, monthTargets, sq.appEmployeeIds,
+  ]);
 
   return {
     uid,
