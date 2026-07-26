@@ -31,11 +31,21 @@ function makeRes() {
   return res;
 }
 
-function loadSetCors({ allowedOrigins, nodeEnv, vercelEnv }) {
+function loadSetCors({
+  allowedOrigins,
+  nodeEnv,
+  vercelEnv,
+  vercelUrl,
+  vercelBranchUrl,
+  vercelProductionUrl,
+}) {
   const prev = {
     ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS,
     NODE_ENV: process.env.NODE_ENV,
     VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_URL: process.env.VERCEL_URL,
+    VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,
+    VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
     SUPABASE_URL: process.env.SUPABASE_URL,
     SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
   };
@@ -45,6 +55,12 @@ function loadSetCors({ allowedOrigins, nodeEnv, vercelEnv }) {
   else process.env.NODE_ENV = nodeEnv;
   if (vercelEnv === undefined) delete process.env.VERCEL_ENV;
   else process.env.VERCEL_ENV = vercelEnv;
+  if (vercelUrl === undefined) delete process.env.VERCEL_URL;
+  else process.env.VERCEL_URL = vercelUrl;
+  if (vercelBranchUrl === undefined) delete process.env.VERCEL_BRANCH_URL;
+  else process.env.VERCEL_BRANCH_URL = vercelBranchUrl;
+  if (vercelProductionUrl === undefined) delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  else process.env.VERCEL_PROJECT_PRODUCTION_URL = vercelProductionUrl;
   // Keep module-load validation quiet; these tests only exercise CORS.
   process.env.SUPABASE_URL ??= 'https://example.supabase.co';
   process.env.SUPABASE_ANON_KEY ??= 'anon';
@@ -81,6 +97,39 @@ test('an unlisted origin is rejected with 403 even when a list is configured', (
   assert.equal(ok, false);
   assert.equal(res.statusCode, 403);
   assert.equal(res.headers['Access-Control-Allow-Origin'], undefined);
+});
+
+// Regression: the 2026-07-26 Vercel deployment returned 503 before Telegram auth.
+test('Vercel production URL is allowed without duplicating it in ALLOWED_ORIGINS', () => {
+  const setCors = loadSetCors({
+    allowedOrigins: undefined,
+    vercelEnv: 'production',
+    vercelProductionUrl: 'muhimat.vercel.app',
+  });
+  const res = makeRes();
+  const ok = setCors({
+    headers: { origin: 'https://muhimat.vercel.app' },
+    url: '/api/functions/telegram',
+  }, res);
+
+  assert.equal(ok, true);
+  assert.equal(res.headers['Access-Control-Allow-Origin'], 'https://muhimat.vercel.app');
+});
+
+test('a same-origin production request is allowed when no allowlist is configured', () => {
+  const setCors = loadSetCors({ allowedOrigins: undefined, vercelEnv: 'production' });
+  const res = makeRes();
+  const ok = setCors({
+    headers: {
+      origin: 'https://muhimat.vercel.app',
+      host: 'muhimat.vercel.app',
+      'x-forwarded-proto': 'https',
+    },
+    url: '/api/functions/telegram',
+  }, res);
+
+  assert.equal(ok, true);
+  assert.equal(res.headers['Access-Control-Allow-Origin'], 'https://muhimat.vercel.app');
 });
 
 test('an unlisted origin is rejected in development too, not silently allowed', () => {

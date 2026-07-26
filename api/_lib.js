@@ -111,20 +111,54 @@ async function requireRole(req, res, allowedRoles) {
   return auth;
 }
 
-const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || '') // NOSONAR
-  .split(',')
-  .map(s => s.trim())
-  .filter(Boolean));
+const toOrigin = (value, defaultProtocol = 'https:') => {
+  const cleaned = cleanEnv(value);
+  if (!cleaned) return undefined;
+  try {
+    const candidate = cleaned.includes('://') ? cleaned : `${defaultProtocol}//${cleaned}`;
+    return new URL(candidate).origin;
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    return undefined;
+  }
+};
+
+const ALLOWED_ORIGINS = new Set([
+  ...(process.env.ALLOWED_ORIGINS || '') // NOSONAR
+    .split(',')
+    .map((value) => toOrigin(value))
+    .filter(Boolean),
+  // Vercel exposes these hostnames without a protocol. Including them keeps
+  // same-project production and preview deployments working without duplicating
+  // generated domains in ALLOWED_ORIGINS.
+  toOrigin(process.env.VERCEL_URL),
+  toOrigin(process.env.VERCEL_BRANCH_URL),
+  toOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL),
+].filter(Boolean));
 
 const IS_PRODUCTION =
   process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
 
+function getRequestOrigin(req) {
+  const forwardedProtocol = String(req.headers?.['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim();
+  const protocol = forwardedProtocol || (IS_PRODUCTION ? 'https:' : 'http:');
+  const normalizedProtocol = protocol.endsWith(':') ? protocol : `${protocol}:`;
+  return toOrigin(req.headers?.host, normalizedProtocol);
+}
+
 function setCors(req, res) {
+  const rawOrigin = req.headers?.origin;
+  const origin = toOrigin(rawOrigin);
+  const requestOrigin = getRequestOrigin(req);
+  const isSameOrigin = Boolean(origin && requestOrigin === origin);
+
   // Express refuses to boot in production without ALLOWED_ORIGINS
   // (server/index.js). Vercel functions never run that check — they import this
-  // module directly — so the guard has to live here, or the protection exists
-  // only in the environment that needs it least.
-  if (IS_PRODUCTION && ALLOWED_ORIGINS.size === 0) {
+  // module directly. A verifiable same-origin request remains safe even when
+  // the optional cross-origin allowlist is empty.
+  if (IS_PRODUCTION && ALLOWED_ORIGINS.size === 0 && !isSameOrigin) {
     logError('ALLOWED_ORIGINS is not configured in production — refusing the request', {
       path: req.url,
     });
@@ -132,13 +166,9 @@ function setCors(req, res) {
     return false;
   }
 
-  const origin = req.headers?.origin;
-  if (origin && !ALLOWED_ORIGINS.has(origin)) {
-    // Reject unlisted origins outright rather than merely omitting the header:
-    // only browsers enforce CORS, so a curl/script caller would otherwise be
-    // served normally. Previously this branch was skipped whenever
-    // ALLOWED_ORIGINS was empty, which turned a missing env var into an
-    // open-to-everything default.
+  if (rawOrigin && (!origin || (!isSameOrigin && !ALLOWED_ORIGINS.has(origin)))) {
+    // Reject browser requests from unlisted origins. Authorization remains the
+    // security boundary for non-browser clients, which can spoof Origin.
     res.status(403).json({ error: 'CORS: origin not permitted' });
     return false; // signal to ensurePostRequest to stop processing
   }
