@@ -10,7 +10,11 @@ export interface TelegramSettings {
 
 export interface RiderBatchParams {
   employeeIds: string[];
-  /** The business day the figures describe, as YYYY-MM-DD. Keys one-per-day and fills {DATE}. */
+  /**
+   * The day the message is about, as YYYY-MM-DD. Keys one-per-day and fills {DATE}.
+   * A day with nothing recorded reports zero — the month total, target and
+   * remaining lines still carry real figures.
+   */
   notificationDate: string;
   /** Supersedes an existing send for that day. Admin-triggered corrections only. */
   force?: boolean;
@@ -24,7 +28,6 @@ export interface RiderBatchResult {
   sent: number;
   already_sent: number;
   failed: number;
-  skipped_no_orders: number;
   skipped_no_target: number;
 }
 

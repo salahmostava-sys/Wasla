@@ -572,17 +572,17 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
   const requested = new Set(request.employee_ids);
   const scoped = rows.filter((row) => requested.has(row.employee_id));
 
-  // A zero day cannot be told apart from "the orders are not entered yet", and
-  // order entry is manual. Skipping beats telling a rider they did nothing.
-  const withOrders = scoped.filter((row) => row.daily_orders > 0);
-  const skippedNoOrders = scoped.length - withOrders.length;
-
-  // A NULL target means the platform has none configured for the month. Held back
-  // rather than sent an invented figure.
-  const sendable = withOrders.filter(
+  // A zero day is sent as a zero on purpose. The rest of the message still carries
+  // real figures — month total, target and remaining all come from the month, not
+  // from the single day — so it stays useful even when the day itself is empty.
+  //
+  // A NULL target is different: it means the platform has none configured for the
+  // month, and three of the message's four lines are target progress. Those riders
+  // are held back rather than sent an invented target.
+  const sendable = scoped.filter(
     (row) => typeof row.target_orders === 'number' && row.target_orders > 0,
   );
-  const skippedNoTarget = withOrders.length - sendable.length;
+  const skippedNoTarget = scoped.length - sendable.length;
 
   const outcomes = await mapWithConcurrency(
     sendable,
@@ -597,7 +597,6 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
     sent: outcomes.filter((outcome) => outcome === 'sent').length,
     already_sent: outcomes.filter((outcome) => outcome === 'already_sent').length,
     failed: outcomes.filter((outcome) => outcome === 'failed').length,
-    skipped_no_orders: skippedNoOrders,
     skipped_no_target: skippedNoTarget,
   };
 }

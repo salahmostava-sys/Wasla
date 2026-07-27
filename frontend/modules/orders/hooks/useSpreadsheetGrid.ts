@@ -456,25 +456,26 @@ export function useSpreadsheetGrid() {
         force,
       });
 
-      if (result.skipped_no_orders > 0) {
-        toast.error(`تم تخطي ${result.skipped_no_orders} مندوب: لا توجد أوردرات مسجلة ليوم ${result.date}`);
+      if (result.sent > 0) {
+        toast.success(`تم إرسال إشعارات التليجرام لـ ${result.sent} مندوب — أرقام يوم ${result.date}`);
+      } else if (result.failed > 0) {
+        toast.error(`تعذر إرسال الإشعارات (${result.failed} فشل)`);
       }
       if (result.skipped_no_target > 0) {
         toast.error(`تم تخطي ${result.skipped_no_target} مندوب: لا يوجد تارجت محدد للمنصة في هذا الشهر`);
       }
-      if (result.sent > 0) {
-        toast.success(`تم إرسال إشعارات التليجرام لـ ${result.sent} مندوب بنجاح!`);
-      } else if (result.failed > 0) {
-        toast.error(`تعذر إرسال الإشعارات (${result.failed} فشل)`);
-      }
       if (result.already_sent > 0) {
         toast.success(
-          `${result.already_sent} مندوب وصلته رسالة اليوم بالفعل — استخدم "إعادة الإرسال" لو الأرقام اتصححت`,
+          `${result.already_sent} مندوب وصلته رسالة يوم ${result.date} بالفعل — استخدم "إعادة الإرسال" لو الأرقام اتصححت`,
         );
       }
     } catch (err) {
       logError('[useSpreadsheetGrid] handleSendTelegramNotifications failed:', err);
-      toast.error('حدث خطأ أثناء إرسال إشعارات التليجرام');
+      // Surface the reason, matching how the rest of this hook reports failures.
+      // A bare generic message forced an admin into DevTools to discover a 405.
+      toast.error(TOAST_ERROR_GENERIC, {
+        description: getErrorMessage(err, 'فشل إرسال إشعارات التليجرام'),
+      });
     } finally {
       setSendingTelegram(false);
     }
