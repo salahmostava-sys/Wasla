@@ -281,10 +281,15 @@ async function readEmployeeTelegramTarget(adminClient, employeeId) {
   return employee;
 }
 
+// Legacy Markdown treats these as formatting. A rider whose name contains one
+// would otherwise break the whole message, and Telegram rejects it outright
+// rather than sending it unformatted.
+const escapeTelegramMarkdown = (value) => String(value).replace(/([_*`[])/gu, '\\$1');
+
 function formatRiderTelegramMessage(template, employee, request) {
   const remaining = Math.max(request.target - request.month_total, 0);
   return template
-    .replaceAll('{EMPLOYEE_NAME}', employee.name)
+    .replaceAll('{EMPLOYEE_NAME}', escapeTelegramMarkdown(employee.name))
     .replaceAll('{DATE}', request.notification_date)
     .replaceAll('{DAILY_ORDERS}', request.daily_orders.toLocaleString('en-US'))
     .replaceAll('{MONTH_TOTAL}', request.month_total.toLocaleString('en-US'))
@@ -320,7 +325,7 @@ async function buildTelegramDelivery(adminClient, settings, request) {
   };
 }
 
-async function postTelegramMessage(botToken, delivery) {
+async function callSendMessage(botToken, delivery, parseMode) {
   let response;
   try {
     response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
@@ -329,7 +334,7 @@ async function postTelegramMessage(botToken, delivery) {
       body: JSON.stringify({
         chat_id: delivery.chatId,
         text: delivery.text,
-        parse_mode: 'Markdown',
+        ...(parseMode ? { parse_mode: parseMode } : {}),
       }),
     });
   } catch (error) {
@@ -339,15 +344,45 @@ async function postTelegramMessage(botToken, delivery) {
     throw error;
   }
 
-  return readTelegramMessageId(response);
+  const payload = await response.json();
+  return {
+    ok: response.ok && payload.ok === true,
+    description: payload.description,
+    messageId: payload.result?.message_id,
+  };
 }
 
-async function readTelegramMessageId(response) {
-  const payload = await response.json();
-  if (!response.ok || !payload.ok) {
-    throw new TelegramRequestError(payload.description || 'Telegram rejected the message', 502);
+// Telegram's wording for a message whose formatting markers do not pair up.
+const MARKDOWN_PARSE_FAILURE = /can't parse entities/iu;
+
+/**
+ * Sends the message, falling back to unformatted text if Telegram rejects the
+ * formatting.
+ *
+ * The message template is editable from the settings page, so a single unbalanced
+ * `*` makes Telegram refuse every send with "can't parse entities" — the rider
+ * gets nothing at all. Delivering the figures without bold text is far better than
+ * delivering nothing, so the send is retried plain and reported as unformatted so
+ * the template still gets fixed.
+ */
+async function postTelegramMessage(botToken, delivery) {
+  const formatted = await callSendMessage(botToken, delivery, 'Markdown');
+  if (formatted.ok) return { messageId: formatted.messageId, unformatted: false };
+
+  if (!MARKDOWN_PARSE_FAILURE.test(formatted.description ?? '')) {
+    throw new TelegramRequestError(formatted.description || 'Telegram rejected the message', 502);
   }
-  return payload.result?.message_id;
+
+  logError('Telegram rejected the message formatting — retrying unformatted', {
+    chat_id: String(delivery.chatId),
+    error: formatted.description,
+  });
+
+  const plain = await callSendMessage(botToken, delivery, null);
+  if (!plain.ok) {
+    throw new TelegramRequestError(plain.description || 'Telegram rejected the message', 502);
+  }
+  return { messageId: plain.messageId, unformatted: true };
 }
 
 const UNIQUE_VIOLATION = '23505';
@@ -458,9 +493,9 @@ async function settleDailySend(adminClient, claimId, status, errorMessage = null
 
 async function sendClaimedDelivery(adminClient, botToken, delivery, claimId) {
   try {
-    const messageId = await postTelegramMessage(botToken, delivery);
+    const { messageId, unformatted } = await postTelegramMessage(botToken, delivery);
     await settleDailySend(adminClient, claimId, 'sent');
-    return { success: true, messageId };
+    return { success: true, messageId, unformatted };
   } catch (error) {
     if (!(error instanceof TelegramRequestError)) throw error;
     // 'failed' drops the row out of the unique index, so a retry can claim again.
@@ -489,9 +524,9 @@ async function sendTelegramDelivery(adminClient, settings, request) {
 
   // Test sends are intentionally not deduplicated.
   try {
-    const messageId = await postTelegramMessage(settings.bot_token, delivery);
+    const { messageId, unformatted } = await postTelegramMessage(settings.bot_token, delivery);
     await logTelegramDelivery(adminClient, delivery, 'sent');
-    return { success: true, messageId };
+    return { success: true, messageId, unformatted };
   } catch (error) {
     if (!(error instanceof TelegramRequestError)) throw error;
     await logTelegramDelivery(adminClient, delivery, 'failed', error.message);
@@ -537,7 +572,8 @@ async function sendBatchRow(adminClient, settings, row, request) {
       target: row.target_orders,
       force: request.force === true,
     });
-    return { outcome: result.alreadySent ? 'already_sent' : 'sent' };
+    if (result.alreadySent) return { outcome: 'already_sent' };
+    return { outcome: 'sent', unformatted: result.unformatted === true };
   } catch (error) {
     const message = getErrorMessage(error);
     logError('Rider daily batch send failed', { employee_id: row.employee_id, error: message });
@@ -602,6 +638,9 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
     // One representative reason. Repeated failures almost always share a cause
     // (missing column, bad token, blocked chat), so the first is the useful one.
     failure_reason: failures[0]?.error ?? null,
+    // Delivered, but Telegram refused the template's formatting so it went as
+    // plain text. Surfaced rather than swallowed so the template gets repaired.
+    unformatted: outcomes.filter((result) => result?.unformatted === true).length,
     skipped_no_target: skippedNoTarget,
   };
 }

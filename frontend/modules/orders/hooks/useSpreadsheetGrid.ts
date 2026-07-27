@@ -464,6 +464,11 @@ export function useSpreadsheetGrid() {
           description: result.failure_reason ?? undefined,
         });
       }
+      if (result.unformatted > 0) {
+        toast.warning('تم الإرسال بدون تنسيق', {
+          description: 'قالب الرسالة فيه علامات * أو _ غير متوازنة. صححه من الإعدادات ← تليجرام.',
+        });
+      }
       if (result.skipped_no_target > 0) {
         toast.error(`تم تخطي ${result.skipped_no_target} مندوب: لا يوجد تارجت محدد للمنصة في هذا الشهر`);
       }

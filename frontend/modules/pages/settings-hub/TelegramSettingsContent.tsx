@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Send, Save, Loader2, MessageSquare, Bot, Sparkles } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Textarea } from '@shared/components/ui/textarea';
@@ -16,6 +16,14 @@ import {
 } from '@services/telegramService';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { getErrorMessage } from '@services/serviceError';
+import { cn } from '@shared/lib/utils';
+import {
+  RIDER_TEMPLATE_PLACEHOLDERS,
+  describeTemplateIssue,
+  findRiderTemplateIssues,
+} from './riderTemplateIssues';
+
+const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 
 export default function TelegramSettingsContent() {
   const { toast } = useToast();
@@ -134,6 +142,12 @@ export default function TelegramSettingsContent() {
       setTesting(false);
     }
   };
+
+  // Live, as the admin types — the alternative is finding out from a rider.
+  const templateIssues = useMemo(
+    () => findRiderTemplateIssues(settings.rider_message_template),
+    [settings.rider_message_template],
+  );
 
   const insertPlaceholder = (tag: string) => {
     setSettings((prev) => ({
@@ -254,22 +268,40 @@ export default function TelegramSettingsContent() {
               value={settings.rider_message_template}
               onChange={(e) => setSettings((prev) => ({ ...prev, rider_message_template: e.target.value }))}
               rows={6}
-              className="text-xs font-sans leading-relaxed bg-muted/20 resize-y"
+              className={cn(
+                'text-xs font-sans leading-relaxed bg-muted/20 resize-y',
+                templateIssues.length > 0 && 'border-destructive focus-visible:ring-destructive',
+              )}
               disabled={!canEdit}
+              aria-invalid={templateIssues.length > 0}
+              aria-describedby={templateIssues.length > 0 ? TEMPLATE_ISSUES_ID : undefined}
             />
+
+            {templateIssues.length > 0 && (
+              <div
+                id={TEMPLATE_ISSUES_ID}
+                role="alert"
+                className="rounded-lg border border-destructive/40 bg-destructive/5 p-2.5 space-y-1"
+              >
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-destructive">
+                  <AlertTriangle size={12} />
+                  في القالب {templateIssues.length === 1 ? 'مشكلة' : `${templateIssues.length} مشاكل`} لازم تتصلح قبل الحفظ:
+                </p>
+                <ul className="space-y-0.5 ps-4 list-disc">
+                  {templateIssues.map((issue) => (
+                    <li key={describeTemplateIssue(issue)} className="text-[11px] leading-relaxed text-destructive">
+                      {describeTemplateIssue(issue)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Placeholder Quick Insert Chips */}
             <div className="space-y-1.5 pt-1">
               <p className="text-[11px] font-semibold text-muted-foreground">إدراج المتغيرات التلقائية:</p>
               <div className="flex flex-wrap gap-1">
-                {[
-                  { tag: '{EMPLOYEE_NAME}', label: 'اسم المندوب' },
-                  { tag: '{DATE}', label: 'التاريخ' },
-                  { tag: '{DAILY_ORDERS}', label: 'طلب اليوم' },
-                  { tag: '{MONTH_TOTAL}', label: 'توتال الشهر' },
-                  { tag: '{TARGET}', label: 'التارجت' },
-                  { tag: '{REMAINING}', label: 'المتبقي للتارجت' },
-                ].map(({ tag, label }) => (
+                {RIDER_TEMPLATE_PLACEHOLDERS.map(({ tag, label }) => (
                   <button
                     key={tag}
                     type="button"
@@ -287,7 +319,10 @@ export default function TelegramSettingsContent() {
           <div className="pt-2">
             <Button
               onClick={handleSave}
-              disabled={saving || !canEdit}
+              // A template with unbalanced markers or a misspelled placeholder
+              // reaches riders looking broken. Blocking the save is cheaper than
+              // discovering it from a rider's screenshot.
+              disabled={saving || !canEdit || templateIssues.length > 0}
               className="w-full gap-2 font-bold h-9 text-xs"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}

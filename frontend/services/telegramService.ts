@@ -30,6 +30,8 @@ export interface RiderBatchResult {
   failed: number;
   /** One representative reason when failed > 0, so the UI need not send anyone to the logs. */
   failure_reason: string | null;
+  /** Delivered as plain text because Telegram refused the template's formatting. */
+  unformatted: number;
   skipped_no_target: number;
 }
 
