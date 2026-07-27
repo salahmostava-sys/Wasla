@@ -110,13 +110,23 @@ test('telegram validation preserves a valid rider notification request', () => {
   const valid = validateTelegramRequest({
     action: 'rider_daily',
     employee_id: userId,
-    date_str: '2026-07',
     notification_date: '2026-07-19',
     daily_orders: 25,
     month_total: 480,
     target: 500,
   });
   assert.equal(valid.ok, true);
+
+  const forced = validateTelegramRequest({
+    action: 'rider_daily',
+    employee_id: userId,
+    notification_date: '2026-07-19',
+    daily_orders: 25,
+    month_total: 480,
+    target: 500,
+    force: true,
+  });
+  assert.equal(forced.ok, true);
 });
 
 test('telegram validation requires a real notification date for a rider send', () => {
@@ -125,7 +135,6 @@ test('telegram validation requires a real notification date for a rider send', (
   const base = {
     action: 'rider_daily',
     employee_id: userId,
-    date_str: '2026-07',
     daily_orders: 25,
     month_total: 480,
     target: 500,

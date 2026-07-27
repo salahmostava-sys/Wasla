@@ -1,4 +1,4 @@
-const { ensurePostRequest } = require('../_lib');
+const { ensurePostRequest } = require('./_lib');
 
 module.exports = async function handler(req, res) {
   if (!ensurePostRequest(req, res)) return;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ALL_APPS_REPORT_ID, buildDailyAppReportRows, resolveEmployeeTarget } from './dailyAppReportModel';
+import { ALL_APPS_REPORT_ID, buildDailyAppReportRows } from './dailyAppReportModel';
 
 describe('buildDailyAppReportRows', () => {
   it('aggregates all platforms but uses each employee assigned platform target', () => {
@@ -91,7 +91,12 @@ describe('buildDailyAppReportRows', () => {
   });
 });
 
-describe('resolveEmployeeTarget', () => {
+/**
+ * The same target rule is reimplemented in SQL by
+ * public.rider_daily_notification_rows, which the Telegram daily message reads.
+ * These cases pin the rule the SQL has to mirror.
+ */
+describe('employee target rule', () => {
   // Both employees work both platforms; emp-1 is assigned to keeta, emp-2 to hunger.
   const data = {
     'emp-1::keeta::1': 10,
@@ -99,8 +104,11 @@ describe('resolveEmployeeTarget', () => {
     'emp-2::hunger::1': 10,
     'emp-2::keeta::1': 1,
   };
-  const appIds = ['keeta', 'hunger'];
-  const dayNumbers = [1];
+  const employees = [
+    { id: 'emp-1', name: 'أحمد', salary_type: 'monthly', status: 'active', sponsorship_status: null },
+    { id: 'emp-2', name: 'محمد', salary_type: 'monthly', status: 'active', sponsorship_status: null },
+  ];
+  const apps = [{ id: 'keeta', name: 'كيتا' }, { id: 'hunger', name: 'هنقر' }];
   const employeeAppIdsByApp = {
     keeta: new Set(['emp-1']),
     hunger: new Set(['emp-2']),
@@ -110,50 +118,33 @@ describe('resolveEmployeeTarget', () => {
     { app_id: 'hunger', target_orders: 500, employee_target_orders: 50 },
   ];
 
+  const build = (overrides = {}) => buildDailyAppReportRows({
+    employees,
+    apps,
+    selectedAppId: ALL_APPS_REPORT_ID,
+    data,
+    targets,
+    employeeAppIdsByApp,
+    year: 2026,
+    month: 7,
+    startDay: 1,
+    endDay: 1,
+    today: new Date(2026, 6, 1),
+    ...overrides,
+  });
+
   it('reads the target of the platform the employee is assigned to', () => {
-    expect(resolveEmployeeTarget({
-      employeeId: 'emp-1', appIds, data, dayNumbers, targets, employeeAppIdsByApp,
-    })).toBe(70);
-    expect(resolveEmployeeTarget({
-      employeeId: 'emp-2', appIds, data, dayNumbers, targets, employeeAppIdsByApp,
-    })).toBe(50);
+    const byId = new Map(build().map((row) => [row.empId, row.employeeTarget]));
+    expect(byId.get('emp-1')).toBe(70);
+    expect(byId.get('emp-2')).toBe(50);
   });
 
-  it('agrees with the on-screen report for the same inputs', () => {
-    // The Telegram daily message and the Daily App Report must never disagree.
-    const rows = buildDailyAppReportRows({
-      employees: [
-        { id: 'emp-1', name: 'أحمد', salary_type: 'monthly', status: 'active', sponsorship_status: null },
-      ],
-      apps: [{ id: 'keeta', name: 'كيتا' }, { id: 'hunger', name: 'هنقر' }],
-      selectedAppId: ALL_APPS_REPORT_ID,
-      data,
-      targets,
-      employeeAppIdsByApp,
-      year: 2026,
-      month: 7,
-      startDay: 1,
-      endDay: 1,
-      today: new Date(2026, 6, 1),
-    });
-
-    expect(rows[0]?.employeeTarget).toBe(resolveEmployeeTarget({
-      employeeId: 'emp-1', appIds, data, dayNumbers, targets, employeeAppIdsByApp,
-    }));
-  });
-
-  it('returns null when the month has no configured target', () => {
+  it('leaves the target null when the month has none configured', () => {
     // Callers must skip rather than substitute an invented target figure.
-    expect(resolveEmployeeTarget({
-      employeeId: 'emp-1', appIds, data, dayNumbers, targets: [], employeeAppIdsByApp,
-    })).toBeNull();
-    expect(resolveEmployeeTarget({
-      employeeId: 'emp-1',
-      appIds,
-      data,
-      dayNumbers,
-      targets: [{ app_id: 'keeta', target_orders: 1000, employee_target_orders: null }],
-      employeeAppIdsByApp,
-    })).toBeNull();
+    expect(build({ targets: [] })[0]?.employeeTarget).toBeNull();
+    expect(
+      build({ targets: [{ app_id: 'keeta', target_orders: 1000, employee_target_orders: null }] })
+        .find((row) => row.empId === 'emp-1')?.employeeTarget,
+    ).toBeNull();
   });
 });

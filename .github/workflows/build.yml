@@ -68,6 +68,12 @@ jobs:
       - name: Tests
         run: npm run test:coverage -w frontend
 
+      # api/ and server/ had test files that no script and no CI job ever ran.
+      # They cover the CORS gate, request validation and the cron authorization
+      # gate — security controls whose tests are worthless if never executed.
+      - name: Server and API tests
+        run: npm run test:server
+
       - name: Fix coverage paths for SonarCloud
         run: sed -i 's/SF:/SF:frontend\//g' frontend/coverage/lcov.info
 

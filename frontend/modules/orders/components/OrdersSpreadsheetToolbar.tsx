@@ -10,6 +10,7 @@ import {
   Printer,
   Trash2,
   Send,
+  SendHorizonal,
 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -78,7 +79,7 @@ type Props = Readonly<{
   saving: boolean;
   lockingMonth: boolean;
   isMonthLocked: boolean;
-  onSendTelegramNotifications?: () => void;
+  onSendTelegramNotifications?: (force?: boolean) => void;
   sendingTelegram?: boolean;
 }>;
 
@@ -247,17 +248,32 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
         </DropdownMenu>
 
         {onSendTelegramNotifications && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onSendTelegramNotifications}
-            disabled={sendingTelegram}
-            className="gap-1.5 h-8 text-xs font-bold border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
-            title="إرسال إشعارات التليجرام للمندوبين المربوطين"
-          >
-            {sendingTelegram ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
-            <span>إشعارات التليجرام</span>
-          </Button>
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              // Wrapped, not passed directly: onClick hands the callback a MouseEvent,
+              // which would arrive as a truthy `force` and resend on every click.
+              onClick={() => onSendTelegramNotifications()}
+              disabled={sendingTelegram}
+              className="gap-1.5 h-8 text-xs font-bold border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
+              title="إرسال إشعارات التليجرام للمندوبين المربوطين"
+            >
+              {sendingTelegram ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
+              <span>إشعارات التليجرام</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onSendTelegramNotifications(true)}
+              disabled={sendingTelegram}
+              className="h-8 w-8 p-0 text-muted-foreground hover:text-sky-600 dark:hover:text-sky-400"
+              title="إعادة إرسال إشعارات اليوم — للمندوبين اللي وصلتهم رسالة بأرقام قديمة"
+              aria-label="إعادة إرسال إشعارات اليوم"
+            >
+              <SendHorizonal size={13} />
+            </Button>
+          </>
         )}
         {canShowSave && (
           <Button size="sm" className="gap-1 h-8 text-xs px-2.5" onClick={onSave} disabled={saving}>

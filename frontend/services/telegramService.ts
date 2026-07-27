@@ -8,14 +8,24 @@ export interface TelegramSettings {
   enabled: boolean;
 }
 
-export interface RiderNotificationParams {
-  employeeId: string;
-  dateStr: string;
-  /** The business day the figures describe, as YYYY-MM-DD. Keys one-per-day. */
+export interface RiderBatchParams {
+  employeeIds: string[];
+  /** The business day the figures describe, as YYYY-MM-DD. Keys one-per-day and fills {DATE}. */
   notificationDate: string;
-  dailyOrders: number;
-  monthTotal: number;
-  target: number;
+  /** Supersedes an existing send for that day. Admin-triggered corrections only. */
+  force?: boolean;
+}
+
+/** Outcome counts for one batch run. The server derives every order figure itself. */
+export interface RiderBatchResult {
+  date: string;
+  requested: number;
+  eligible: number;
+  sent: number;
+  already_sent: number;
+  failed: number;
+  skipped_no_orders: number;
+  skipped_no_target: number;
 }
 
 export interface SendResult {
@@ -28,8 +38,11 @@ export interface SendResult {
 
 type PublicTelegramSettings = Omit<TelegramSettings, 'bot_token'>;
 
-export const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات ({DATE})*:
-تم تسجيل *{DAILY_ORDERS} طلب* في حسابك اليوم.
+// Must stay identical to DEFAULT_RIDER_TEMPLATE in server/lib/handlers.js.
+// States the day explicitly rather than "today": the scheduled run reports the
+// previous day, the manual button reports the day on screen.
+export const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات — يوم {DATE}*
+تم تسجيل *{DAILY_ORDERS} طلب* في حسابك.
 📈 إجمالي طلبات الشهر: *{MONTH_TOTAL} طلب*
 🎯 التارجت: *{TARGET} طلب*
 ⏳ المتبقي للوصول للتارجت: *{REMAINING} طلب*`;
@@ -105,16 +118,18 @@ export function sendEmployeeTelegramTest(employeeId: string): Promise<SendResult
   });
 }
 
-export function sendRiderDailyNotification(
-  params: RiderNotificationParams,
-): Promise<SendResult> {
-  return callServerFunction<SendResult>('telegram', {
-    action: 'rider_daily',
-    employee_id: params.employeeId,
-    date_str: params.dateStr,
+/**
+ * Sends the daily message to the given riders in one request.
+ *
+ * Only the recipients and the day are sent. The server reads the order figures
+ * from the database itself, so the message can never disagree with the data or be
+ * forged by a caller.
+ */
+export function sendRiderDailyBatch(params: RiderBatchParams): Promise<RiderBatchResult> {
+  return callServerFunction<RiderBatchResult>('telegram', {
+    action: 'rider_daily_batch',
+    employee_ids: params.employeeIds,
     notification_date: params.notificationDate,
-    daily_orders: params.dailyOrders,
-    month_total: params.monthTotal,
-    target: params.target,
+    ...(params.force ? { force: true } : {}),
   });
 }

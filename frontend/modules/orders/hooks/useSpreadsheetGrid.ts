@@ -19,8 +19,8 @@ import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTempla
 import { getDaysInMonth, monthYear, shiftMonth, isPastMonth, dateStr as isoDateStr } from '@modules/orders/utils/dateMonth';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
-import { sendRiderDailyNotification } from '@services/telegramService';
-import { buildRiderSendPlan, telegramRecipients } from '@modules/orders/utils/riderNotificationPlan';
+import { sendRiderDailyBatch } from '@services/telegramService';
+import { telegramRecipients } from '@modules/orders/utils/riderNotificationPlan';
 import { logError } from '@shared/lib/logger';
 
 export function useSpreadsheetGrid() {
@@ -67,12 +67,6 @@ export function useSpreadsheetGrid() {
     enabled,
     staleTime: 60_000,
     queryFn: () => performanceService.getImportHistory(monthKey),
-  });
-  // Same key/query the Daily App Report uses, so both read one cached copy.
-  const { data: monthTargets = [] } = useQuery({
-    queryKey: ['monthTargets', monthKey],
-    enabled: enabled && !!monthKey,
-    queryFn: () => orderService.getMonthTargets(monthKey),
   });
 
   const invalidateMonthDependencies = useCallback(async () => {
@@ -433,17 +427,16 @@ export function useSpreadsheetGrid() {
 
   const [sendingTelegram, setSendingTelegram] = useState(false);
 
-  const handleSendTelegramNotifications = useCallback(async () => {
+  /**
+   * @param force Resend even to riders who already got today's message. Used to
+   *   correct a batch sent before the orders were fully entered.
+   */
+  const handleSendTelegramNotifications = useCallback(async (force = false) => {
     if (sendingTelegram) return;
     setSendingTelegram(true);
-    let sentCount = 0;
-    let failedCount = 0;
-
-    let alreadySentCount = 0;
 
     try {
       // today is -1 when the grid is showing a month other than the current one.
-      // Sending then would report "0 orders today" for every rider.
       if (today === -1) {
         toast.error('الإشعارات اليومية تُرسل للشهر الحالي فقط');
         return;
@@ -455,35 +448,29 @@ export function useSpreadsheetGrid() {
         return;
       }
 
-      const dateStr = `${year}-${String(month).padStart(2, '0')}`;
-      const notificationDate = isoDateStr(year, month, today);
-      const { sends, skippedNoTarget } = buildRiderSendPlan({
-        recipients,
-        appIds: visibleApps.map((app) => app.id),
-        data,
-        dayNumbers: dayArr,
-        today,
-        targets: monthTargets,
-        employeeAppIdsByApp: sq.appEmployeeIds,
+      // One request. The server reads the order figures from the database and
+      // fans the sends out itself — the browser only says who and which day.
+      const result = await sendRiderDailyBatch({
+        employeeIds: recipients.map((employee) => employee.id),
+        notificationDate: isoDateStr(year, month, today),
+        force,
       });
 
-      for (const send of sends) {
-        const res = await sendRiderDailyNotification({ ...send, dateStr, notificationDate });
-        if (res.alreadySent) alreadySentCount++;
-        else if (res.success) sentCount++;
-        else failedCount++;
+      if (result.skipped_no_orders > 0) {
+        toast.error(`تم تخطي ${result.skipped_no_orders} مندوب: لا توجد أوردرات مسجلة ليوم ${result.date}`);
       }
-
-      if (skippedNoTarget > 0) {
-        toast.error(`تم تخطي ${skippedNoTarget} مندوب: لا يوجد تارجت محدد للمنصة في هذا الشهر`);
+      if (result.skipped_no_target > 0) {
+        toast.error(`تم تخطي ${result.skipped_no_target} مندوب: لا يوجد تارجت محدد للمنصة في هذا الشهر`);
       }
-      if (sentCount > 0) {
-        toast.success(`تم إرسال إشعارات التليجرام لـ ${sentCount} مندوب بنجاح!`);
-      } else if (failedCount > 0) {
-        toast.error(`تعذر إرسال الإشعارات (${failedCount} فشل)`);
+      if (result.sent > 0) {
+        toast.success(`تم إرسال إشعارات التليجرام لـ ${result.sent} مندوب بنجاح!`);
+      } else if (result.failed > 0) {
+        toast.error(`تعذر إرسال الإشعارات (${result.failed} فشل)`);
       }
-      if (alreadySentCount > 0) {
-        toast.success(`${alreadySentCount} مندوب وصلته رسالة اليوم بالفعل — لم يتم الإرسال مرة تانية`);
+      if (result.already_sent > 0) {
+        toast.success(
+          `${result.already_sent} مندوب وصلته رسالة اليوم بالفعل — استخدم "إعادة الإرسال" لو الأرقام اتصححت`,
+        );
       }
     } catch (err) {
       logError('[useSpreadsheetGrid] handleSendTelegramNotifications failed:', err);
@@ -491,10 +478,7 @@ export function useSpreadsheetGrid() {
     } finally {
       setSendingTelegram(false);
     }
-  }, [
-    sendingTelegram, filteredEmployees, year, month, today,
-    visibleApps, data, dayArr, monthTargets, sq.appEmployeeIds,
-  ]);
+  }, [sendingTelegram, filteredEmployees, year, month, today]);
 
   return {
     uid,

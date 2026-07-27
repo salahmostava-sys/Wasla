@@ -10,7 +10,7 @@
  */
 
 import { createRequire } from 'node:module';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   validateAdminRequest,
   validateAiAnalyticsRequest,
@@ -198,11 +198,15 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   update_settings: ['settings', 'can_edit'],
   settings_test: ['settings', 'can_edit'],
   employee_test: ['employees', 'can_edit'],
-  rider_daily: ['orders', 'can_edit'],
+  rider_daily_batch: ['orders', 'can_edit'],
 };
 
-const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات ({DATE})*:
-تم تسجيل *{DAILY_ORDERS} طلب* في حسابك اليوم.
+// States the day explicitly instead of saying "today". The scheduled run reports
+// the previous day (order entry is manual and finishes at no fixed hour), while
+// the manual button reports the day the admin is looking at — "today" would be
+// wrong for one of them, a dated line is right for both.
+const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات — يوم {DATE}*
+تم تسجيل *{DAILY_ORDERS} طلب* في حسابك.
 📈 إجمالي طلبات الشهر: *{MONTH_TOTAL} طلب*
 🎯 التارجت: *{TARGET} طلب*
 ⏳ المتبقي للوصول للتارجت: *{REMAINING} طلب*`;
@@ -282,7 +286,7 @@ function formatRiderTelegramMessage(template, employee, request) {
   const remaining = Math.max(request.target - request.month_total, 0);
   return template
     .replaceAll('{EMPLOYEE_NAME}', employee.name)
-    .replaceAll('{DATE}', request.date_str)
+    .replaceAll('{DATE}', request.notification_date)
     .replaceAll('{DAILY_ORDERS}', request.daily_orders.toLocaleString('en-US'))
     .replaceAll('{MONTH_TOTAL}', request.month_total.toLocaleString('en-US'))
     .replaceAll('{TARGET}', request.target.toLocaleString('en-US'))
@@ -313,6 +317,7 @@ async function buildTelegramDelivery(adminClient, settings, request) {
   return {
     chatId: employee.telegram_chat_id, text, employeeId: employee.id,
     messageType: 'daily_orders', notificationDate: request.notification_date,
+    force: request.force === true,
   };
 }
 
@@ -378,7 +383,27 @@ async function logTelegramDelivery(adminClient, delivery, status, errorMessage =
  *
  * Returns the claimed row id, or null when the day is already taken.
  */
+/**
+ * Retires the day's existing send so a corrected one can take its place.
+ *
+ * 'superseded' sits outside the unique index, so the row stays in the delivery
+ * history while the slot frees up. Only ever reached from an explicit admin
+ * resend — the scheduled run never sets force.
+ */
+async function supersedeDailySend(adminClient, delivery) {
+  const { error } = await adminClient
+    .from('telegram_notification_logs')
+    .update({ status: 'superseded' })
+    .eq('employee_id', delivery.employeeId)
+    .eq('notification_date', delivery.notificationDate)
+    .eq('message_type', delivery.messageType)
+    .in('status', ['pending', 'sent']);
+  if (error) throw new Error(error.message);
+}
+
 async function claimDailySend(adminClient, delivery) {
+  if (delivery.force) await supersedeDailySend(adminClient, delivery);
+
   const { data, error } = await adminClient
     .from('telegram_notification_logs')
     .insert(telegramLogRow(delivery, 'pending'))
@@ -475,10 +500,116 @@ async function sendTelegramDelivery(adminClient, settings, request) {
   }
 }
 
+// Telegram tolerates roughly 30 messages/second to distinct users. Staying well
+// under that matters more than finishing fast: a 429 from Telegram would record
+// real sends as failed.
+const BATCH_SEND_CONCURRENCY = 5;
+
+async function mapWithConcurrency(items, limit, worker) {
+  const results = [];
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      results[index] = await worker(items[index]);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+async function readRiderDailyRows(adminClient, monthYear, date) {
+  const { data, error } = await adminClient.rpc('rider_daily_notification_rows', {
+    p_month_year: monthYear,
+    p_date: date,
+  });
+  if (error) throw new Error(error.message);
+  return Array.isArray(data) ? data : [];
+}
+
+async function sendBatchRow(adminClient, settings, row, request) {
+  try {
+    const result = await sendTelegramDelivery(adminClient, settings, {
+      action: 'rider_daily',
+      employee_id: row.employee_id,
+      notification_date: request.notification_date,
+      daily_orders: row.daily_orders,
+      month_total: row.month_total,
+      target: row.target_orders,
+      force: request.force === true,
+    });
+    return result.alreadySent ? 'already_sent' : 'sent';
+  } catch (error) {
+    logError('Rider daily batch send failed', {
+      employee_id: row.employee_id,
+      error: getErrorMessage(error),
+    });
+    return 'failed';
+  }
+}
+
+/**
+ * Sends the daily message to the requested riders, on demand.
+ *
+ * The figures come from the database, not the request: the client says who and
+ * for which day, the server works out what. That keeps the message identical to
+ * the aggregation the screen renders and leaves nothing forgeable.
+ *
+ * The totals always span every order-capable platform, even when the grid has a
+ * platform filter applied — a rider's month total is their whole month, not the
+ * slice an admin happens to be looking at.
+ */
+async function executeRiderDailyBatch(adminClient, settings, request) {
+  if (!settings?.bot_token) {
+    throw new TelegramRequestError('Telegram bot token is not configured', 503);
+  }
+  if (!settings.enabled) {
+    throw new TelegramRequestError('Telegram notifications are disabled', 409);
+  }
+
+  const monthYear = request.notification_date.slice(0, 7);
+  const rows = await readRiderDailyRows(adminClient, monthYear, request.notification_date);
+
+  const requested = new Set(request.employee_ids);
+  const scoped = rows.filter((row) => requested.has(row.employee_id));
+
+  // A zero day cannot be told apart from "the orders are not entered yet", and
+  // order entry is manual. Skipping beats telling a rider they did nothing.
+  const withOrders = scoped.filter((row) => row.daily_orders > 0);
+  const skippedNoOrders = scoped.length - withOrders.length;
+
+  // A NULL target means the platform has none configured for the month. Held back
+  // rather than sent an invented figure.
+  const sendable = withOrders.filter(
+    (row) => typeof row.target_orders === 'number' && row.target_orders > 0,
+  );
+  const skippedNoTarget = withOrders.length - sendable.length;
+
+  const outcomes = await mapWithConcurrency(
+    sendable,
+    BATCH_SEND_CONCURRENCY,
+    (row) => sendBatchRow(adminClient, settings, row, request),
+  );
+
+  return {
+    date: request.notification_date,
+    requested: request.employee_ids.length,
+    eligible: scoped.length,
+    sent: outcomes.filter((outcome) => outcome === 'sent').length,
+    already_sent: outcomes.filter((outcome) => outcome === 'already_sent').length,
+    failed: outcomes.filter((outcome) => outcome === 'failed').length,
+    skipped_no_orders: skippedNoOrders,
+    skipped_no_target: skippedNoTarget,
+  };
+}
+
 async function executeTelegramAction(adminClient, settings, request) {
   if (request.action === 'get_settings') return publicTelegramSettings(settings);
   if (request.action === 'update_settings') {
     return updateTelegramSettings(adminClient, settings, request);
+  }
+  if (request.action === 'rider_daily_batch') {
+    return executeRiderDailyBatch(adminClient, settings, request);
   }
   return sendTelegramDelivery(adminClient, settings, request);
 }
@@ -505,137 +636,6 @@ export async function telegramHandler(req, res) {
     const status = error instanceof TelegramRequestError ? error.status : 500;
     logError('Telegram request failed', { request_id: requestId, status, error: message });
     return res.status(status).json({ error: status === 500 ? 'Internal server error' : message });
-  }
-}
-
-// ─── Rider Daily Notification Cron ───────────────────────────────────────────
-
-// Riyadh, so the "business day" does not roll over at 03:00 local time the way a
-// UTC date would. Vercel Cron schedules are UTC; the date the riders are told
-// about must not depend on that.
-const RIYADH_TIME_ZONE = 'Asia/Riyadh';
-
-export function riyadhToday(now = new Date()) {
-  // en-CA gives ISO-shaped YYYY-MM-DD.
-  const date = new Intl.DateTimeFormat('en-CA', {
-    timeZone: RIYADH_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
-  return { date, monthYear: date.slice(0, 7), day: Number(date.slice(8, 10)) };
-}
-
-/**
- * Constant-time comparison of the Vercel Cron bearer token.
- *
- * Fails closed: with CRON_SECRET unset the endpoint is unusable rather than open.
- * This path deliberately does not go through requireAuth — a scheduled run has no
- * user, no JWT and no row in user_permissions.
- */
-function isAuthorizedCronRequest(req) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const provided = Buffer.from(String(req.headers?.authorization ?? ''));
-  if (provided.length !== expected.length) return false;
-  return timingSafeEqual(provided, expected);
-}
-
-// Telegram tolerates roughly 30 messages/second to distinct users. Staying well
-// under that matters more than finishing fast: a 429 from Telegram would mark
-// real sends as failed.
-const CRON_SEND_CONCURRENCY = 5;
-
-async function mapWithConcurrency(items, limit, worker) {
-  const results = [];
-  let cursor = 0;
-  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (cursor < items.length) {
-      const index = cursor++;
-      results[index] = await worker(items[index]);
-    }
-  });
-  await Promise.all(runners);
-  return results;
-}
-
-async function readRiderDailyRows(adminClient, monthYear, date) {
-  const { data, error } = await adminClient.rpc('rider_daily_notification_rows', {
-    p_month_year: monthYear,
-    p_date: date,
-  });
-  if (error) throw new Error(error.message);
-  return Array.isArray(data) ? data : [];
-}
-
-async function sendCronRow(adminClient, settings, row, period) {
-  try {
-    const result = await sendTelegramDelivery(adminClient, settings, {
-      action: 'rider_daily',
-      employee_id: row.employee_id,
-      date_str: period.monthYear,
-      notification_date: period.date,
-      daily_orders: row.daily_orders,
-      month_total: row.month_total,
-      target: row.target_orders,
-    });
-    return result.alreadySent ? 'already_sent' : 'sent';
-  } catch (error) {
-    logError('Rider daily cron send failed', {
-      employee_id: row.employee_id,
-      error: getErrorMessage(error),
-    });
-    return 'failed';
-  }
-}
-
-export async function riderDailyCronHandler(req, res) {
-  const requestId = beginRequest(res);
-  try {
-    if (!isAuthorizedCronRequest(req)) {
-      logError('Rider daily cron rejected an unauthorized request', { request_id: requestId });
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    const adminClient = getAdminClient();
-    const settings = await readTelegramSettings(adminClient);
-    if (!settings?.bot_token) {
-      return res.status(503).json({ error: 'Telegram bot token is not configured' });
-    }
-    if (!settings.enabled) {
-      logInfo('Rider daily cron skipped: notifications disabled', { request_id: requestId });
-      return res.json({ skipped: 'disabled' });
-    }
-
-    const period = riyadhToday();
-    const rows = await readRiderDailyRows(adminClient, period.monthYear, period.date);
-
-    // The aggregation returns a NULL target when the platform has none configured
-    // for the month. Those riders are held back rather than told an invented one.
-    const sendable = rows.filter((row) => typeof row.target_orders === 'number' && row.target_orders > 0);
-    const skippedNoTarget = rows.length - sendable.length;
-
-    const outcomes = await mapWithConcurrency(
-      sendable,
-      CRON_SEND_CONCURRENCY,
-      (row) => sendCronRow(adminClient, settings, row, period),
-    );
-
-    const summary = {
-      date: period.date,
-      candidates: rows.length,
-      sent: outcomes.filter((outcome) => outcome === 'sent').length,
-      already_sent: outcomes.filter((outcome) => outcome === 'already_sent').length,
-      failed: outcomes.filter((outcome) => outcome === 'failed').length,
-      skipped_no_target: skippedNoTarget,
-    };
-    logInfo('Rider daily cron finished', { request_id: requestId, ...summary });
-    return res.json(summary);
-  } catch (error) {
-    const message = getErrorMessage(error);
-    logError('Rider daily cron failed', { request_id: requestId, error: message });
-    return res.status(500).json({ error: 'Internal server error' });
   }
 }
 
