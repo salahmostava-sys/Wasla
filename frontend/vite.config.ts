@@ -17,7 +17,9 @@ export default defineConfig({
       overlay: false,
     },
     proxy: {
-      "/api/functions": {
+      // Must match how Vercel serves the shims: api/<name>.js -> /api/<name>.
+      // Kept in sync with server/index.js by api/functionShims.test.js.
+      "/api": {
         target: "http://localhost:3001",
         changeOrigin: true,
       },

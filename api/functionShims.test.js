@@ -20,8 +20,63 @@ const shimFiles = readdirSync(API_DIR).filter(
   (file) => file.endsWith('.js') && !file.endsWith('.test.js') && !file.startsWith('_'),
 );
 
+const REPO_ROOT = path.resolve(API_DIR, '..');
+const readRepoFile = (relative) => readFileSync(path.join(REPO_ROOT, relative), 'utf8');
+
+/** Function names as Vercel derives them: api/<name>.js is served at /api/<name>. */
+const functionNames = shimFiles.map((file) => file.replace(/\.js$/u, '')).sort();
+
 test('api shims exist to be checked', () => {
   assert.ok(shimFiles.length > 0, 'expected at least one api function shim');
+});
+
+/**
+ * The browser, the Vercel routes and the local Express server each hold their own
+ * copy of the API path, and nothing used to check they agreed.
+ *
+ * They diverged: the shims moved from api/functions/ to api/, so Vercel began
+ * serving /api/<name> while the frontend kept POSTing /api/functions/<name>. Local
+ * dev stayed green because Express and the Vite proxy also kept the old prefix, so
+ * every server function 405'd in production only.
+ */
+test('the frontend calls the path Vercel actually serves', () => {
+  const source = readRepoFile('frontend/services/serverFunction.ts');
+  const match = /fetch\(\s*`([^`]+)`/u.exec(source);
+  assert.ok(match, 'expected a fetch(`...`) call in serverFunction.ts');
+
+  assert.equal(
+    match[1],
+    '/api/${functionName}',
+    'serverFunction.ts must target /api/<name>, matching api/<name>.js on Vercel',
+  );
+});
+
+test('the Vite dev proxy covers the path the frontend calls', () => {
+  const source = readRepoFile('frontend/vite.config.ts');
+  assert.match(
+    source,
+    /["']\/api["']\s*:\s*\{/u,
+    'vite proxy must forward /api, otherwise local dev and production disagree',
+  );
+});
+
+test('local Express serves exactly the same routes as the deployed shims', () => {
+  const source = readRepoFile('server/index.js');
+  const routed = [...source.matchAll(/app\.(?:post|get)\(\s*'\/api\/([^']+)'/gu)]
+    .map((m) => m[1]);
+
+  for (const name of functionNames) {
+    assert.ok(
+      routed.includes(name),
+      `server/index.js has no route for /api/${name} — local dev would diverge from production`,
+    );
+  }
+  for (const route of routed) {
+    assert.ok(
+      functionNames.includes(route),
+      `server/index.js routes /api/${route}, but no api/${route}.js exists to serve it in production`,
+    );
+  }
 });
 
 test('every api shim imports a handler path that exists on disk', async () => {

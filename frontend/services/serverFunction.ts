@@ -1,9 +1,13 @@
 /**
- * callServerFunction — استدعاء نقاط الـ API الداخلية (/api/functions/*)
+ * callServerFunction — استدعاء نقاط الـ API الداخلية (/api/*)
  *
  * يُستبدل هذا `supabase.functions.invoke()` الذي يستدعي Supabase Edge Functions
  * السحابية (غير موجودة). بدلاً من ذلك، يُرسل الطلب لخادم Express المحلي
- * عبر Vite proxy على `/api/functions/*`.
+ * عبر Vite proxy على `/api/*`.
+ *
+ * المسار يقابل `api/<name>.js` حرفيًا — هكذا تشتق Vercel مساراتها. أي تغيير هنا
+ * يجب أن يوافق `server/index.js` و`vite.config.ts`، ويحرس ذلك
+ * `api/functionShims.test.js`.
  *
  * @param functionName  اسم الدالة مثل 'salary-engine'
  * @param body          payload الطلب
@@ -23,7 +27,7 @@ export async function callServerFunction<T = unknown>(
     throw new Error('Not authenticated: no access token available');
   }
 
-  const response = await fetch(`/api/functions/${functionName}`, {
+  const response = await fetch(`/api/${functionName}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

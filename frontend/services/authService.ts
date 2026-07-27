@@ -4,7 +4,7 @@ import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 import { throwIfError } from "./serviceError";
 
 /**
- * Wrapper around callServerFunction() for internal /api/functions/admin-update-user calls.
+ * Wrapper around callServerFunction() for internal /api/admin-update-user calls.
  * Detects unreachable server and throws a clear Arabic message.
  */
 async function callAdminApi(

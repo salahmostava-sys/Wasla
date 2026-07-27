@@ -82,21 +82,26 @@ app.use('/api/functions/*', (req, res, next) => {
   next();
 });
 
+// Paths mirror the deployed shims exactly: api/<name>.js is served at /api/<name>
+// by Vercel. They previously carried an extra /functions segment, which kept local
+// dev green while every call 405'd in production. api/functionShims.test.js now
+// fails if these drift apart again.
+
 // ── Salary Engine (replaces salary-engine edge function) ─────────────────────
-app.post('/api/functions/salary-engine', salaryEngineHandler);
+app.post('/api/salary-engine', salaryEngineHandler);
 
 // ── Admin Update User (replaces admin-update-user edge function) ──────────────
-app.post('/api/functions/admin-update-user', adminUpdateUserHandler);
+app.post('/api/admin-update-user', adminUpdateUserHandler);
 
 // ── Groq Chat (replaces groq-chat edge function) — larger body for AI payloads ──
-app.post('/api/functions/groq-chat', groqChatHandler);
+app.post('/api/groq-chat', groqChatHandler);
 
 // ── AI Chat (replaces ai-chat edge function) — larger body for AI payloads ──────
-app.post('/api/functions/ai-chat', aiChatHandler);
+app.post('/api/ai-chat', aiChatHandler);
 
-app.post('/api/functions/ai-analytics', aiAnalyticsHandler);
+app.post('/api/ai-analytics', aiAnalyticsHandler);
 
-app.post('/api/functions/telegram', telegramHandler);
+app.post('/api/telegram', telegramHandler);
 
 // ── Error Handling ────────────────────────────────────────────────────────────
 

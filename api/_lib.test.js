@@ -109,7 +109,7 @@ test('Vercel production URL is allowed without duplicating it in ALLOWED_ORIGINS
   const res = makeRes();
   const ok = setCors({
     headers: { origin: 'https://muhimat.vercel.app' },
-    url: '/api/functions/telegram',
+    url: '/api/telegram',
   }, res);
 
   assert.equal(ok, true);
@@ -125,7 +125,7 @@ test('a same-origin production request is allowed when no allowlist is configure
       host: 'muhimat.vercel.app',
       'x-forwarded-proto': 'https',
     },
-    url: '/api/functions/telegram',
+    url: '/api/telegram',
   }, res);
 
   assert.equal(ok, true);

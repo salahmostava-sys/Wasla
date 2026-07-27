@@ -2,7 +2,7 @@
  * Salary Service — Salary calculations, records, and scheme management.
  *
  * Calculation flow:
- *   Frontend → Express Server (/api/functions/salary-engine) → PostgreSQL RPC → salary_records upsert
+ *   Frontend → Express Server (/api/salary-engine) → PostgreSQL RPC → salary_records upsert
  *
  * Also handles: salary record CRUD, salary schemes, pricing rules, app targets.
  */
