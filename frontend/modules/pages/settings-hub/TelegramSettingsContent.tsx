@@ -22,6 +22,7 @@ import {
   describeTemplateIssue,
   findRiderTemplateIssues,
 } from './riderTemplateIssues';
+import { findBotTokenIssue } from './botTokenIssues';
 
 const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 
@@ -148,6 +149,7 @@ export default function TelegramSettingsContent() {
     () => findRiderTemplateIssues(settings.rider_message_template),
     [settings.rider_message_template],
   );
+  const botTokenIssue = useMemo(() => findBotTokenIssue(settings.bot_token), [settings.bot_token]);
 
   const insertPlaceholder = (tag: string) => {
     setSettings((prev) => ({
@@ -217,13 +219,30 @@ export default function TelegramSettingsContent() {
             <Label className="text-xs font-bold">توكن البوت (Bot Token)</Label>
             <Input
               type="password"
+              // A bare type=password field made Chrome treat this settings form as a
+              // login form: it autofilled the admin's saved credential here and their
+              // email into the page's search box. An autofilled password long enough
+              // to pass validation would have been stored as the bot token.
+              // autoComplete="new-password" is the signal Chrome actually honours.
+              autoComplete="new-password"
+              name="telegram-bot-token"
               value={settings.bot_token}
               onChange={(e) => setSettings((prev) => ({ ...prev, bot_token: e.target.value }))}
               placeholder={settings.bot_token_configured ? 'التوكن محفوظ بأمان — أدخل قيمة فقط لاستبداله' : 'مثال: 123456789:ABCdefGHIjklMNOpqrsTUVwxyZ'}
-              className="text-xs font-mono bg-muted/20"
+              className={cn(
+                'text-xs font-mono bg-muted/20',
+                botTokenIssue && 'border-destructive focus-visible:ring-destructive',
+              )}
               disabled={!canEdit}
+              aria-invalid={Boolean(botTokenIssue)}
             />
-            {settings.bot_token_configured && (
+            {botTokenIssue && (
+              <p role="alert" className="flex items-start gap-1.5 text-[11px] text-destructive">
+                <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                <span>{botTokenIssue}</span>
+              </p>
+            )}
+            {settings.bot_token_configured && !botTokenIssue && (
               <p className="text-[11px] text-success">تم إعداد التوكن ولن يُعرض مرة أخرى في المتصفح.</p>
             )}
             <p className="text-[11px] text-muted-foreground">
@@ -322,7 +341,7 @@ export default function TelegramSettingsContent() {
               // A template with unbalanced markers or a misspelled placeholder
               // reaches riders looking broken. Blocking the save is cheaper than
               // discovering it from a rider's screenshot.
-              disabled={saving || !canEdit || templateIssues.length > 0}
+              disabled={saving || !canEdit || templateIssues.length > 0 || Boolean(botTokenIssue)}
               className="w-full gap-2 font-bold h-9 text-xs"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}

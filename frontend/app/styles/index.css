@@ -8,8 +8,8 @@
 @layer base {
   :root {
     /* Typography tokens (shared across app) */
-    --font-sans: 'Tajawal', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
-    --font-ar: 'Tajawal', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+    --font-sans: 'IBM Plex Sans Arabic', 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+    --font-ar: 'IBM Plex Sans Arabic', 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-md: 0.9375rem;
@@ -1282,3 +1282,48 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ─── High-End Modern UI Utilities ────────────────────────────────────────── */
+
+.glass-panel {
+  background: var(--ds-glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+}
+
+.kpi-card-glow {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kpi-card-glow:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-md);
+}
+
+.kpi-card-glow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary)), transparent);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.kpi-card-glow:hover::after {
+  opacity: 1;
+}
+
+.table-row-interactive {
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.table-row-interactive:hover {
+  background-color: var(--ds-hover-surface);
+}
+
