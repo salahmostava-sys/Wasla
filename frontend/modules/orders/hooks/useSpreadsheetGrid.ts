@@ -428,10 +428,11 @@ export function useSpreadsheetGrid() {
   const [sendingTelegram, setSendingTelegram] = useState(false);
 
   /**
-   * @param force Resend even to riders who already got today's message. Used to
-   *   correct a batch sent before the orders were fully entered.
+   * @param force Resend even to riders who already got today's message. Only ever
+   *   passed by the "إعادة الإرسال" action on the "already sent" toast, so a
+   *   correction is always a deliberate second step.
    */
-  const handleSendTelegramNotifications = useCallback(async (force = false) => {
+  const sendTelegramNotifications = useCallback(async (force = false) => {
     if (sendingTelegram) return;
     setSendingTelegram(true);
 
@@ -465,12 +466,18 @@ export function useSpreadsheetGrid() {
         toast.error(`تم تخطي ${result.skipped_no_target} مندوب: لا يوجد تارجت محدد للمنصة في هذا الشهر`);
       }
       if (result.already_sent > 0) {
-        toast.success(
-          `${result.already_sent} مندوب وصلته رسالة يوم ${result.date} بالفعل — استخدم "إعادة الإرسال" لو الأرقام اتصححت`,
-        );
+        // The resend offer lives here rather than as a permanent toolbar button:
+        // it is only ever relevant right after a send found the day already taken.
+        toast.warning(`${result.already_sent} مندوب وصلته رسالة يوم ${result.date} بالفعل`, {
+          description: 'لم يتم الإرسال مرة تانية. لو الأرقام اتصححت، أعد الإرسال.',
+          action: {
+            label: 'إعادة الإرسال',
+            onClick: () => { void sendTelegramNotifications(true); },
+          },
+        });
       }
     } catch (err) {
-      logError('[useSpreadsheetGrid] handleSendTelegramNotifications failed:', err);
+      logError('[useSpreadsheetGrid] sendTelegramNotifications failed:', err);
       // Surface the reason, matching how the rest of this hook reports failures.
       // A bare generic message forced an admin into DevTools to discover a 405.
       toast.error(TOAST_ERROR_GENERIC, {
@@ -544,6 +551,6 @@ export function useSpreadsheetGrid() {
     seqColMin,
     repColMin,
     sendingTelegram,
-    handleSendTelegramNotifications,
+    sendTelegramNotifications,
   };
 }
