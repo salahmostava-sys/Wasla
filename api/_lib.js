@@ -1,3 +1,9 @@
+// Polyfill WebSocket for Node.js < 22 runtimes (e.g. Node 20 on CI) where
+// native WebSocket is absent, preventing @supabase/supabase-js from throwing on init.
+if (typeof globalThis.WebSocket === 'undefined') {
+  globalThis.WebSocket = class WebSocket {};
+}
+
 const { createClient } = require('@supabase/supabase-js');
 const aiTools = require('./_aiTools');
 
