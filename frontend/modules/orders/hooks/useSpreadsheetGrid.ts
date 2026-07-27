@@ -21,6 +21,7 @@ import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { sendRiderDailyBatch } from '@services/telegramService';
 import { telegramRecipients } from '@modules/orders/utils/riderNotificationPlan';
+import { describeRiderBatch } from '@modules/orders/utils/riderBatchReport';
 import { logError } from '@shared/lib/logger';
 
 export function useSpreadsheetGrid() {
@@ -426,6 +427,7 @@ export function useSpreadsheetGrid() {
   const repColMin = 132;
 
   const [sendingTelegram, setSendingTelegram] = useState(false);
+  const sendRef = useRef<((force?: boolean) => Promise<void>) | null>(null);
 
   /**
    * @param force Resend even to riders who already got today's message. Only ever
@@ -457,31 +459,18 @@ export function useSpreadsheetGrid() {
         force,
       });
 
-      if (result.sent > 0) {
-        toast.success(`تم إرسال إشعارات التليجرام لـ ${result.sent} مندوب — أرقام يوم ${result.date}`);
-      } else if (result.failed > 0) {
-        toast.error(`تعذر إرسال الإشعارات (${result.failed} فشل)`, {
-          description: result.failure_reason ?? undefined,
-        });
-      }
-      if (result.unformatted > 0) {
-        toast.warning('تم الإرسال بدون تنسيق', {
-          description: 'قالب الرسالة فيه علامات * أو _ غير متوازنة. صححه من الإعدادات ← تليجرام.',
-        });
-      }
-      if (result.skipped_no_target > 0) {
-        toast.error(`تم تخطي ${result.skipped_no_target} مندوب: لا يوجد تارجت محدد للمنصة في هذا الشهر`);
-      }
-      if (result.already_sent > 0) {
-        // The resend offer lives here rather than as a permanent toolbar button:
-        // it is only ever relevant right after a send found the day already taken.
-        toast.warning(`${result.already_sent} مندوب وصلته رسالة يوم ${result.date} بالفعل`, {
-          description: 'لم يتم الإرسال مرة تانية. لو الأرقام اتصححت، أعد الإرسال.',
-          action: {
-            label: 'إعادة الإرسال',
-            onClick: () => { void sendTelegramNotifications(true); },
-          },
-        });
+      for (const notice of describeRiderBatch(result)) {
+        // The resend offer rides on the notice that prompted it rather than living
+        // as a permanent toolbar button. It goes through a ref so a click ten
+        // seconds later uses the current filters, not the ones captured here.
+        const options = notice.kind === 'already_sent'
+          ? {
+            description: notice.description,
+            action: { label: 'إعادة الإرسال', onClick: () => { void sendRef.current?.(true); } },
+          }
+          : { description: notice.description };
+
+        toast[notice.tone](notice.message, options);
       }
     } catch (err) {
       logError('[useSpreadsheetGrid] sendTelegramNotifications failed:', err);
@@ -494,6 +483,14 @@ export function useSpreadsheetGrid() {
       setSendingTelegram(false);
     }
   }, [sendingTelegram, filteredEmployees, year, month, today]);
+
+  // A toast lives ten seconds. Its resend action must call the newest version of
+  // the callback, not the closure from the render that created the toast, or it
+  // would resend against a stale recipient list and date. exhaustive-deps cannot
+  // flag a self-reference, so nothing would have warned about it.
+  useEffect(() => {
+    sendRef.current = sendTelegramNotifications;
+  }, [sendTelegramNotifications]);
 
   return {
     uid,

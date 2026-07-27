@@ -21,10 +21,20 @@ export interface RiderBatchParams {
 }
 
 /** Outcome counts for one batch run. The server derives every order figure itself. */
+/** Why a rider was held back. The server decides these; the UI only names them. */
+export type RiderSkipReason =
+  | 'not_linked'
+  | 'notifications_disabled'
+  | 'inactive'
+  | 'sponsorship_excluded'
+  | 'warehouse_role'
+  | 'no_target';
+
 export interface RiderBatchResult {
   date: string;
   requested: number;
-  eligible: number;
+  /** Ids that matched no employee row at all. */
+  unknown: number;
   sent: number;
   already_sent: number;
   failed: number;
@@ -32,7 +42,8 @@ export interface RiderBatchResult {
   failure_reason: string | null;
   /** Delivered as plain text because Telegram refused the template's formatting. */
   unformatted: number;
-  skipped_no_target: number;
+  /** { reason: count } for every rider held back. Empty when none were. */
+  skipped: Partial<Record<RiderSkipReason, number>>;
 }
 
 export interface SendResult {

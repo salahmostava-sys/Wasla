@@ -281,15 +281,20 @@ async function readEmployeeTelegramTarget(adminClient, employeeId) {
   return employee;
 }
 
-// Legacy Markdown treats these as formatting. A rider whose name contains one
-// would otherwise break the whole message, and Telegram rejects it outright
-// rather than sending it unformatted.
-const escapeTelegramMarkdown = (value) => String(value).replace(/([_*`[])/gu, '\\$1');
+// Legacy Markdown treats these as formatting, so a rider whose name contains one
+// would break the whole message — Telegram rejects it outright rather than
+// dropping the formatting.
+//
+// Removed, not backslash-escaped: `\` escaping is documented for MarkdownV2, not
+// for the legacy Markdown mode this code sends. If legacy mode ignores it, the
+// rider reads "عبد\_الله". Dropping the character is correct under both modes, and
+// these characters do not belong in a name anyway.
+const stripTelegramMarkdown = (value) => String(value).replace(/[_*`[\]]/gu, '');
 
 function formatRiderTelegramMessage(template, employee, request) {
   const remaining = Math.max(request.target - request.month_total, 0);
   return template
-    .replaceAll('{EMPLOYEE_NAME}', escapeTelegramMarkdown(employee.name))
+    .replaceAll('{EMPLOYEE_NAME}', stripTelegramMarkdown(employee.name))
     .replaceAll('{DATE}', request.notification_date)
     .replaceAll('{DAILY_ORDERS}', request.daily_orders.toLocaleString('en-US'))
     .replaceAll('{MONTH_TOTAL}', request.month_total.toLocaleString('en-US'))
@@ -552,10 +557,11 @@ async function mapWithConcurrency(items, limit, worker) {
   return results;
 }
 
-async function readRiderDailyRows(adminClient, monthYear, date) {
+async function readRiderDailyRows(adminClient, monthYear, date, employeeIds) {
   const { data, error } = await adminClient.rpc('rider_daily_notification_rows', {
     p_month_year: monthYear,
     p_date: date,
+    p_employee_ids: employeeIds,
   });
   if (error) throw new Error(error.message);
   return Array.isArray(data) ? data : [];
@@ -583,6 +589,16 @@ async function sendBatchRow(adminClient, settings, row, request) {
   }
 }
 
+/** Tallies skip_reason across the returned rows: { reason: count }, sendable ignored. */
+function countByReason(rows) {
+  const counts = {};
+  for (const row of rows) {
+    if (row.skip_reason === null || row.skip_reason === undefined) continue;
+    counts[row.skip_reason] = (counts[row.skip_reason] ?? 0) + 1;
+  }
+  return counts;
+}
+
 /**
  * Sends the daily message to the requested riders, on demand.
  *
@@ -603,22 +619,15 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
   }
 
   const monthYear = request.notification_date.slice(0, 7);
-  const rows = await readRiderDailyRows(adminClient, monthYear, request.notification_date);
-
-  const requested = new Set(request.employee_ids);
-  const scoped = rows.filter((row) => requested.has(row.employee_id));
-
-  // A zero day is sent as a zero on purpose. The rest of the message still carries
-  // real figures — month total, target and remaining all come from the month, not
-  // from the single day — so it stays useful even when the day itself is empty.
-  //
-  // A NULL target is different: it means the platform has none configured for the
-  // month, and three of the message's four lines are target progress. Those riders
-  // are held back rather than sent an invented target.
-  const sendable = scoped.filter(
-    (row) => typeof row.target_orders === 'number' && row.target_orders > 0,
+  // The query decides eligibility and returns one row per requested rider, each
+  // carrying a skip_reason. Nothing is filtered out here, so no rider can vanish
+  // between the request and the report.
+  const rows = await readRiderDailyRows(
+    adminClient, monthYear, request.notification_date, request.employee_ids,
   );
-  const skippedNoTarget = scoped.length - sendable.length;
+
+  const sendable = rows.filter((row) => row.skip_reason === null);
+  const skipped = countByReason(rows);
 
   const outcomes = await mapWithConcurrency(
     sendable,
@@ -631,7 +640,9 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
   return {
     date: request.notification_date,
     requested: request.employee_ids.length,
-    eligible: scoped.length,
+    // Riders the query never returned at all — an id that matches no employee row.
+    // Counted so the totals always add up to `requested`.
+    unknown: request.employee_ids.length - rows.length,
     sent: outcomes.filter((result) => result?.outcome === 'sent').length,
     already_sent: outcomes.filter((result) => result?.outcome === 'already_sent').length,
     failed: failures.length,
@@ -641,7 +652,8 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
     // Delivered, but Telegram refused the template's formatting so it went as
     // plain text. Surfaced rather than swallowed so the template gets repaired.
     unformatted: outcomes.filter((result) => result?.unformatted === true).length,
-    skipped_no_target: skippedNoTarget,
+    // { reason: count } for every rider held back, so the UI can explain each one.
+    skipped,
   };
 }
 
