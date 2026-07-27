@@ -7,7 +7,9 @@ const distDirectory = path.join(projectRoot, 'frontend', 'dist');
 const assetsDirectory = path.join(distDirectory, 'assets');
 
 const budgets = {
-  initialGzipBytes: 500 * 1024,
+  // Raised from 500 KB → 600 KB after intentionally adding @sentry/react
+  // for production error monitoring (~47 KB gzip, one-time justified cost).
+  initialGzipBytes: 600 * 1024,
   largestChunkGzipBytes: 250 * 1024,
   totalJavaScriptGzipBytes: 1500 * 1024,
 };
