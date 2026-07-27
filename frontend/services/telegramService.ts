@@ -39,8 +39,8 @@ export interface SendResult {
 type PublicTelegramSettings = Omit<TelegramSettings, 'bot_token'>;
 
 // Must stay identical to DEFAULT_RIDER_TEMPLATE in server/lib/handlers.js.
-// States the day explicitly rather than "today": the scheduled run reports the
-// previous day, the manual button reports the day on screen.
+// States the day explicitly rather than "today": sending is on demand, so the
+// message may go out the same evening the orders were entered or a day later.
 export const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات — يوم {DATE}*
 تم تسجيل *{DAILY_ORDERS} طلب* في حسابك.
 📈 إجمالي طلبات الشهر: *{MONTH_TOTAL} طلب*

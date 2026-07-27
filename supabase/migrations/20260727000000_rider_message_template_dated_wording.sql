@@ -1,10 +1,9 @@
 BEGIN;
 
--- The scheduled run reports the PREVIOUS day: order entry is manual and finishes
--- at no fixed hour, so reading the current day would regularly tell riders they
--- did zero. A template saying "في حسابك اليوم" is therefore wrong for every
--- scheduled message. The new wording states the date instead, which is correct
--- for the scheduled run and for the manual button alike.
+-- Sending is on demand: an admin presses the button once the orders are entered,
+-- which can be the same evening or the next day. "في حسابك اليوم" is therefore
+-- only sometimes true. The new wording states the date the figures belong to, so
+-- the message is unambiguous whenever it goes out.
 --
 -- Second fix: the original DEFAULT wrote \n inside a standard-conforming string
 -- literal, which stores a literal backslash-n rather than a line break. Any row

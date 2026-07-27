@@ -106,43 +106,52 @@ test('analytics validation allows known paths and rejects invalid payloads', () 
   }).ok, false);
 });
 
-test('telegram validation preserves a valid rider notification request', () => {
+test('telegram validation preserves a valid rider batch request', () => {
   const valid = validateTelegramRequest({
-    action: 'rider_daily',
-    employee_id: userId,
+    action: 'rider_daily_batch',
+    employee_ids: [userId],
     notification_date: '2026-07-19',
-    daily_orders: 25,
-    month_total: 480,
-    target: 500,
   });
   assert.equal(valid.ok, true);
 
   const forced = validateTelegramRequest({
-    action: 'rider_daily',
-    employee_id: userId,
+    action: 'rider_daily_batch',
+    employee_ids: [userId],
     notification_date: '2026-07-19',
-    daily_orders: 25,
-    month_total: 480,
-    target: 500,
     force: true,
   });
   assert.equal(forced.ok, true);
 });
 
-test('telegram validation requires a real notification date for a rider send', () => {
+test('telegram validation refuses client-supplied order figures', () => {
+  // The server derives daily_orders / month_total / target from the database. A
+  // caller must not be able to put its own numbers in a rider's message.
+  const forged = validateTelegramRequest({
+    action: 'rider_daily_batch',
+    employee_ids: [userId],
+    notification_date: '2026-07-19',
+    daily_orders: 9_999,
+    month_total: 9_999,
+    target: 1,
+  });
+  assert.equal(forged.ok, false);
+});
+
+test('telegram validation requires a real notification date for a rider batch', () => {
   // notification_date keys one-message-per-rider-per-day. Without it the
   // idempotency claim has no day to reserve, so it must never be optional.
-  const base = {
-    action: 'rider_daily',
-    employee_id: userId,
-    daily_orders: 25,
-    month_total: 480,
-    target: 500,
-  };
+  const base = { action: 'rider_daily_batch', employee_ids: [userId] };
   assert.equal(validateTelegramRequest(base).ok, false);
   assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-07' }).ok, false);
   assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-13-01' }).ok, false);
   assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-07-32' }).ok, false);
+});
+
+test('telegram validation requires at least one valid recipient id', () => {
+  const base = { action: 'rider_daily_batch', notification_date: '2026-07-19' };
+  assert.equal(validateTelegramRequest({ ...base, employee_ids: [] }).ok, false);
+  assert.equal(validateTelegramRequest({ ...base, employee_ids: ['not-a-uuid'] }).ok, false);
+  assert.equal(validateTelegramRequest(base).ok, false);
 });
 
 test('telegram validation rejects an unsafe chat identifier', () => {

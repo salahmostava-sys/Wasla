@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
+import { sentryVitePlugin } from "@sentry/vite-plugin";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,6 +35,17 @@ export default defineConfig({
           }),
         ]
       : []),
+    // Upload source maps to Sentry during production builds.
+    // Requires SENTRY_AUTH_TOKEN env var (set in Vercel, never committed).
+    ...(process.env.SENTRY_AUTH_TOKEN
+      ? [
+          sentryVitePlugin({
+            org: '6d5207f52c66',
+            project: 'javascript-react',
+            release: { inject: true },
+          }),
+        ]
+      : []),
   ],
   resolve: {
     dedupe: ["react", "react-dom"],
@@ -45,6 +57,7 @@ export default defineConfig({
     },
   },
   build: {
+    sourcemap: true, // Required for Sentry source maps
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {

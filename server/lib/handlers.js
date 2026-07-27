@@ -201,10 +201,9 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   rider_daily_batch: ['orders', 'can_edit'],
 };
 
-// States the day explicitly instead of saying "today". The scheduled run reports
-// the previous day (order entry is manual and finishes at no fixed hour), while
-// the manual button reports the day the admin is looking at — "today" would be
-// wrong for one of them, a dated line is right for both.
+// States the day explicitly instead of saying "today". Sending is on demand and
+// order entry is manual, so the message may go out the same evening or a day
+// later — "اليوم" would only sometimes be true, a dated line always is.
 const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات — يوم {DATE}*
 تم تسجيل *{DAILY_ORDERS} طلب* في حسابك.
 📈 إجمالي طلبات الشهر: *{MONTH_TOTAL} طلب*
