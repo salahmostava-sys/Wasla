@@ -460,7 +460,9 @@ export function useSpreadsheetGrid() {
       if (result.sent > 0) {
         toast.success(`تم إرسال إشعارات التليجرام لـ ${result.sent} مندوب — أرقام يوم ${result.date}`);
       } else if (result.failed > 0) {
-        toast.error(`تعذر إرسال الإشعارات (${result.failed} فشل)`);
+        toast.error(`تعذر إرسال الإشعارات (${result.failed} فشل)`, {
+          description: result.failure_reason ?? undefined,
+        });
       }
       if (result.skipped_no_target > 0) {
         toast.error(`تم تخطي ${result.skipped_no_target} مندوب: لا يوجد تارجت محدد للمنصة في هذا الشهر`);

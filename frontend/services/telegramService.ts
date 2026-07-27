@@ -28,6 +28,8 @@ export interface RiderBatchResult {
   sent: number;
   already_sent: number;
   failed: number;
+  /** One representative reason when failed > 0, so the UI need not send anyone to the logs. */
+  failure_reason: string | null;
   skipped_no_target: number;
 }
 

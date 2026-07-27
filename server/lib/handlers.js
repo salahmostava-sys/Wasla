@@ -537,13 +537,13 @@ async function sendBatchRow(adminClient, settings, row, request) {
       target: row.target_orders,
       force: request.force === true,
     });
-    return result.alreadySent ? 'already_sent' : 'sent';
+    return { outcome: result.alreadySent ? 'already_sent' : 'sent' };
   } catch (error) {
-    logError('Rider daily batch send failed', {
-      employee_id: row.employee_id,
-      error: getErrorMessage(error),
-    });
-    return 'failed';
+    const message = getErrorMessage(error);
+    logError('Rider daily batch send failed', { employee_id: row.employee_id, error: message });
+    // Returned, not just logged: a bare "1 failed" count sends the admin hunting
+    // through Vercel logs for a reason the server already had in hand.
+    return { outcome: 'failed', error: message };
   }
 }
 
@@ -590,13 +590,18 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
     (row) => sendBatchRow(adminClient, settings, row, request),
   );
 
+  const failures = outcomes.filter((result) => result?.outcome === 'failed');
+
   return {
     date: request.notification_date,
     requested: request.employee_ids.length,
     eligible: scoped.length,
-    sent: outcomes.filter((outcome) => outcome === 'sent').length,
-    already_sent: outcomes.filter((outcome) => outcome === 'already_sent').length,
-    failed: outcomes.filter((outcome) => outcome === 'failed').length,
+    sent: outcomes.filter((result) => result?.outcome === 'sent').length,
+    already_sent: outcomes.filter((result) => result?.outcome === 'already_sent').length,
+    failed: failures.length,
+    // One representative reason. Repeated failures almost always share a cause
+    // (missing column, bad token, blocked chat), so the first is the useful one.
+    failure_reason: failures[0]?.error ?? null,
     skipped_no_target: skippedNoTarget,
   };
 }
