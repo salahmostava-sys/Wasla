@@ -3,11 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { useSafeAction, type SafeActionOptions } from './useSafeAction';
 
 describe('useSafeAction hook', () => {
-  // Only `error` is exercised here; the cast keeps the fixture minimal while
-  // still typing `mockToast.error` as a spy rather than collapsing it to `never`.
+  const mockToastError = vi.fn();
   const mockToast = {
-    error: vi.fn(),
-  } as unknown as SafeActionOptions['toast'] & { error: ReturnType<typeof vi.fn> };
+    error: mockToastError,
+  } as unknown as SafeActionOptions['toast'];
 
   it('runs async function and tracks loading state', async () => {
     const { result } = renderHook(() =>
@@ -46,7 +45,7 @@ describe('useSafeAction hook', () => {
       expect(res).toBeUndefined();
     });
 
-    expect(mockToast.error).toHaveBeenCalledWith('فشل العملية', {
+    expect(mockToastError).toHaveBeenCalledWith('فشل العملية', {
       description: 'شبكة غير متصلة',
     });
   });

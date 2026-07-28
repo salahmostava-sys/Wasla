@@ -21,10 +21,7 @@ describe('printHtmlTable utility', () => {
     const mockFocus = vi.fn();
 
     const mockDoc = document.implementation.createHTMLDocument('printDoc');
-    // `Document.open` is overloaded — the 3-arg form returns `Window | null`, so
-    // TS resolves the bare arrow against that overload. Cast to the full member
-    // type to pin it to the no-arg `Document`-returning form.
-    vi.spyOn(mockDoc, 'open').mockImplementation((() => mockDoc) as Document['open']);
+    vi.spyOn(mockDoc, 'open').mockImplementation(() => null);
     vi.spyOn(mockDoc, 'close').mockImplementation(() => {});
 
     // Mock HTMLIFrameElement contentWindow behavior
