@@ -12,6 +12,7 @@ import {
 
 describe('employeeTierExcel utility', () => {
   it('exports headers matching column labels', () => {
+    expect(EMPLOYEE_TIER_IO_COLUMNS).toBeDefined();
     expect(EMPLOYEE_TIER_TEMPLATE_HEADERS).toHaveLength(6);
     expect(EMPLOYEE_TIER_TEMPLATE_HEADERS).toContain('رقم الشريحة');
     expect(EMPLOYEE_TIER_TEMPLATE_HEADERS).toContain('اسم المندوب');

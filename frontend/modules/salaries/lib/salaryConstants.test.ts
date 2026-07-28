@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import {
+  getOrdersCellBackground,
+  getStatusStyleForPrint,
+  shortEmployeeName,
+  statusLabels,
+  statusStyles,
+  toComparableSortValue,
+} from './salaryConstants';
+
+describe('salaryConstants utility', () => {
+  it('exports statusLabels and statusStyles maps', () => {
+    expect(statusLabels.pending).toBe('معلّق');
+    expect(statusLabels.approved).toBe('معتمد');
+    expect(statusLabels.paid).toBe('مصروف');
+
+    expect(statusStyles.paid).toBe('badge-success');
+  });
+
+  describe('getStatusStyleForPrint', () => {
+    it('returns green style for paid status', () => {
+      expect(getStatusStyleForPrint('paid')).toContain('#15803d');
+    });
+
+    it('returns blue style for approved status', () => {
+      expect(getStatusStyleForPrint('approved')).toContain('#1d4ed8');
+    });
+
+    it('returns yellow style for pending status', () => {
+      expect(getStatusStyleForPrint('pending')).toContain('#92400e');
+    });
+  });
+
+  describe('getOrdersCellBackground', () => {
+    it('returns undefined if orders count is zero', () => {
+      expect(getOrdersCellBackground(0, true, '#fff')).toBeUndefined();
+    });
+
+    it('returns green tint when target is hit', () => {
+      expect(getOrdersCellBackground(10, true, '#fff')).toBe('rgba(34,197,94,0.08)');
+    });
+
+    it('returns default background when target is not hit', () => {
+      expect(getOrdersCellBackground(10, false, '#fff')).toBe('#fff');
+    });
+  });
+
+  describe('toComparableSortValue', () => {
+    it('handles numbers and numeric strings', () => {
+      expect(toComparableSortValue(123)).toBe(123);
+      expect(toComparableSortValue('456')).toBe('456');
+      expect(toComparableSortValue(null)).toBe(0);
+    });
+  });
+
+  describe('shortEmployeeName', () => {
+    it('truncates long employee names to first two words', () => {
+      expect(shortEmployeeName('أحمد محمد علي السلامي')).toBe('أحمد محمد');
+      expect(shortEmployeeName('خالد عمر')).toBe('خالد عمر');
+    });
+  });
+});
