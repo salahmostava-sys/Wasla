@@ -1,5 +1,23 @@
 @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
+/* Material Symbols — used ONLY by modules/auth/pages/LoginPage.tsx.
+ *
+ * `icon_names=` is load-bearing, not an optimisation. Without it Google serves the
+ * entire variable icon font (~989 KB, ~3,300 glyphs) to draw the ten icons below,
+ * and because this stylesheet reaches the font through @import the browser cannot
+ * discover it early: index.css must download and parse, then the Google CSS, then
+ * the font — three sequential round trips before the first glyph exists. Subset to
+ * these ten it is 5.3 KB.
+ *
+ * `display=block` is also deliberate. Under `swap` the browser paints the fallback
+ * immediately, and the fallback for a ligature font is THE LIGATURE TEXT — the login
+ * screen showed the literal words `mail`, `lock`, `login`, `local_shipping` until the
+ * font arrived, on the very first page a user sees and with the coldest cache. `block`
+ * renders nothing until the font is ready instead of leaking icon names.
+ *
+ * Adding an icon to LoginPage means adding it here, alphabetically.
+ * app/styles/materialSymbols.test.ts fails if the two lists ever disagree.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=analytics,dashboard_customize,error,local_shipping,lock,login,mail,security,verified_user,warning&display=block');
 
 @tailwind base;
 @tailwind components;

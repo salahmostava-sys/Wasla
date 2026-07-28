@@ -1,8 +1,7 @@
 import { BaseInput } from '@shared/components/ui/base-input';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { DatePicker } from '@heroui/react';
-import { parseDate, type CalendarDate } from '@internationalized/date';
+import { DateField } from '@shared/components/ui/date-field';
 import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
@@ -22,15 +21,14 @@ interface Props {
   onSuccess: () => void;
 }
 
-const getTodayCalendarDate = () => parseDate(format(new Date(), 'yyyy-MM-dd'));
+const getToday = () => format(new Date(), 'yyyy-MM-dd');
 
 const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess }: Props) => {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState<CalendarDate | null>(getTodayCalendarDate);
+  const [date, setDate] = useState(getToday);
   const [notes, setNotes] = useState('');
-  const [overlayContainer, setOverlayContainer] = useState<HTMLDivElement | null>(null);
 
   const isCollection = type === 'collection';
   const title = isCollection
@@ -48,7 +46,7 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
         employee_id: employee.id,
         transaction_type: type,
         amount: numAmount,
-        transaction_date: date.toString(),
+        transaction_date: date,
         notes: notes || null,
       });
     },
@@ -56,7 +54,7 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
       toast.success(t('walletTransactionSaved'));
       setAmount('');
       setNotes('');
-      setDate(getTodayCalendarDate());
+      setDate(getToday());
       onSuccess();
     },
     onError: (err: unknown) => {
@@ -66,11 +64,8 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        ref={setOverlayContainer}
-        className="sm:max-w-[400px]"
-        dir={isRTL ? 'rtl' : 'ltr'}
-      >
+      {/* No portal ref needed: DateField finds the dialog itself. */}
+      <DialogContent className="sm:max-w-[400px]" dir={isRTL ? 'rtl' : 'ltr'}>
         <DialogHeader>
           <DialogTitle className="text-start">{title}</DialogTitle>
         </DialogHeader>
@@ -85,30 +80,12 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
               placeholder={t('walletAmountPlaceholder')}
               autoFocus />
 
-          <DatePicker
+          <DateField
             label={t('walletDateLabel')}
             value={date}
             onChange={setDate}
-            granularity="day"
-            labelPlacement="outside"
-            shouldForceLeadingZeros
             isRequired
             isDisabled={mutation.isPending}
-            variant="bordered"
-            radius="sm"
-            size="sm"
-            popoverProps={{
-              portalContainer: overlayContainer ?? undefined,
-              shouldBlockScroll: false,
-            }}
-            classNames={{
-              base: 'w-full',
-              label: 'text-sm font-medium text-foreground',
-              inputWrapper:
-                'h-[38px] min-h-[38px] border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] shadow-none ring-offset-background hover:border-[var(--ds-field-border)] focus-within:border-ring focus-within:hover:border-ring focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2',
-              input: 'font-mono tabular-nums',
-              segment: 'font-mono tabular-nums text-sm',
-            }}
           />
 
           <div className="space-y-2">
