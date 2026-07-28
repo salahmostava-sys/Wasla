@@ -118,7 +118,6 @@ jobs:
     # sonar-project.properties and import the generated LCOV coverage report.
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-    continue-on-error: true
     steps:
       - name: Checkout repository
         if: env.SONAR_TOKEN != ''
@@ -136,5 +135,9 @@ jobs:
       - name: SonarCloud Scan
         if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@c9d327c0246c0bbfe955144aa8a5e033bf766f52 # v6
+        with:
+          args: >
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

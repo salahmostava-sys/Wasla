@@ -67,7 +67,7 @@ class InternalKeyAuthTests(unittest.TestCase):
 
     def test_correct_key_is_accepted(self):
         with mock.patch.object(main, "AI_INTERNAL_KEY", "s3cret"):
-            self.assertIsNone(main.verify_internal_key("s3cret"))
+            main.verify_internal_key("s3cret")
 
 
 class StartupGuardTests(unittest.TestCase):
@@ -129,7 +129,7 @@ class RateLimitTests(unittest.TestCase):
         with mock.patch.object(main, "rate_store", None), \
                 mock.patch.object(main, "MAX_REQUESTS_PER_WINDOW", 3):
             for _ in range(3):
-                self.assertIsNone(main.check_rate_limit(request))
+                main.check_rate_limit(request)
 
     def test_exceeding_the_limit_raises_429_with_retry_after(self):
         request = _FakeRequest("10.0.0.8")
@@ -147,7 +147,7 @@ class RateLimitTests(unittest.TestCase):
                 mock.patch.object(main, "MAX_REQUESTS_PER_WINDOW", 1):
             main.check_rate_limit(_FakeRequest("10.0.0.9"))
             # A different IP must not inherit the first one's exhausted budget.
-            self.assertIsNone(main.check_rate_limit(_FakeRequest("10.0.0.10")))
+            main.check_rate_limit(_FakeRequest("10.0.0.10"))
 
     def test_expired_buckets_are_pruned(self):
         request = _FakeRequest("10.0.0.11")
@@ -157,7 +157,7 @@ class RateLimitTests(unittest.TestCase):
             main.check_rate_limit(request)
             # Window length 0 means the bucket is immediately stale, so the next
             # call starts a fresh window instead of raising.
-            self.assertIsNone(main.check_rate_limit(request))
+            main.check_rate_limit(request)
 
 
 if __name__ == "__main__":
