@@ -2,6 +2,7 @@
  * EnrichedStatCard — Stat card that displays a value WITH its comparison delta.
  */
 
+import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   type ComparisonResult,
@@ -14,7 +15,10 @@ interface EnrichedStatCardProps {
   label: string;
   value: string;
   delta?: ComparisonResult | null;
-  sub?: string;
+  // `sub` accepts a node, not just a string, so callers can inline a Lucide
+  // status marker next to the text instead of splicing an emoji into it
+  // (DESIGN.md §8 bans emoji). Keep it inline-level — it renders inside a <p>.
+  sub?: ReactNode;
   icon: LucideIcon;
   tier?: PerformanceTier | null;
 }

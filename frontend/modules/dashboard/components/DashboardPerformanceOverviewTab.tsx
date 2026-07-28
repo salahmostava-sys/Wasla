@@ -5,6 +5,8 @@
 import { useMemo } from 'react';
 import {
   Activity,
+  AlertTriangle,
+  CheckCircle2,
   Target,
   Trophy,
   Zap,
@@ -68,6 +70,36 @@ function AppCard(props: Readonly<{
   );
 }
 
+/**
+ * Month-end projection appended to the target KPI subtitle, with an on-target /
+ * at-risk marker. Uses a Lucide glyph in the semantic success/warning shades
+ * (DESIGN.md §2) — emoji are banned by §8. `targetHit === null` means no target
+ * is configured, so the projection carries no verdict and gets no marker.
+ */
+function ProjectedTargetNote(props: Readonly<{
+  projectedOrders: number;
+  targetHit: boolean | null;
+}>) {
+  const { projectedOrders, targetHit } = props;
+  const text = ` • متوقع: ${projectedOrders.toLocaleString('en-US')}`;
+
+  if (targetHit === null) return <span>{text}</span>;
+
+  const Icon = targetHit ? CheckCircle2 : AlertTriangle;
+  return (
+    <span className="inline-flex items-center gap-1 align-middle">
+      <span>{text}</span>
+      <Icon
+        size={12}
+        role="img"
+        aria-label={targetHit ? 'متوقع تحقيق الهدف' : 'متوقع عدم تحقيق الهدف'}
+        className="shrink-0"
+        style={{ color: targetHit ? 'var(--ds-success)' : 'var(--ds-warning)' }}
+      />
+    </span>
+  );
+}
+
 export function DashboardPerformanceOverviewTab(props: Readonly<{
   loading: boolean;
   dashboard: PerformanceDashboardResponse | null;
@@ -115,12 +147,6 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
 
   const { summary, distribution, ordersByApp, ordersByCity, targets, dailyTrend } = dashboard;
 
-  let projectedText = '';
-  if (fleetSummary.projectedOrders !== null) {
-    const icon = fleetSummary.targetHitProjected ? '✅' : '⚠️';
-    projectedText = ` • متوقع: ${fleetSummary.projectedOrders.toLocaleString('en-US')} ${icon}`;
-  }
-
   return (
     <div className="space-y-6">
       {/* ── 1. Executive KPIs Row ───────────────────────────────────────── */}
@@ -135,7 +161,17 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
         <EnrichedStatCard
           label="تحقيق الهدف"
           value={`${targets.targetAchievementPct.toFixed(0)}%`}
-          sub={`الهدف: ${targets.totalTargetOrders.toLocaleString('en-US')} طلب${projectedText}`}
+          sub={
+            <>
+              {`الهدف: ${targets.totalTargetOrders.toLocaleString('en-US')} طلب`}
+              {fleetSummary.projectedOrders !== null && (
+                <ProjectedTargetNote
+                  projectedOrders={fleetSummary.projectedOrders}
+                  targetHit={fleetSummary.targetHitProjected}
+                />
+              )}
+            </>
+          }
           icon={Trophy}
           tier={targetTier(targets.targetAchievementPct)}
         />
