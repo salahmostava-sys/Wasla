@@ -70,30 +70,29 @@
     --radius: 0.75rem;                /* 12px base */
 
     /* ── Sidebar tokens ───────────────────────────────────────────
-     * The sidebar was pure white, which put ~18% of every screen — the
-     * single largest uninterrupted surface after the content area — at the
-     * same value as the cards next to it. With the canvas at Slate 50 and
-     * cards at #fff, the whole app read as one flat white sheet and the
-     * navigation had no edge of its own.
+     * The sidebar stays white and takes its colour from the active item
+     * (solid #1f54ad with white text, 7.2:1) rather than from the surface.
+     * Separation from the content area comes from the canvas tint on
+     * `--ds-canvas` instead — the sidebar and the cards are both #fff, and
+     * the tinted canvas is what sits between them.
      *
-     * Deep navy is drawn from the existing primary (#1f54ad) rather than a
-     * new hue, so the sidebar reads as the dark end of the brand ramp, not a
-     * second accent. Contrast against #0C2C5A, measured:
-     *   foreground #C3D5EE → 9.2:1 (AAA)
-     *   muted      #7B9AC4 → 4.8:1 (AA, used for group labels only)
-     *   white on active pill #1f54ad → 7.2:1 (AAA)
-     * AppSidebar.tsx consumes these tokens exclusively, so no component
-     * change is needed. See DESIGN.md §2.
+     * `--sidebar-muted` was previously the same near-black as
+     * `--sidebar-foreground`, so the brand subtitle rendered at full
+     * strength next to the project name it was meant to sit under. Now a
+     * genuine secondary tone: #57687F, 5.7:1 on white.
+     *
+     * AppSidebar.tsx consumes these tokens exclusively — changing the
+     * surface here is enough to reskin the whole sidebar. See DESIGN.md §2.
      */
-    --sidebar-background: 216 76% 20%;   /* #0C2C5A */
-    --sidebar-foreground: 213 47% 85%;   /* #C3D5EE */
-    --sidebar-primary: 218 70% 40%;      /* #1f54ad — active item */
+    --sidebar-background: 0 0% 100%;     /* #FFFFFF */
+    --sidebar-foreground: 222 75% 12%;   /* #061735 */
+    --sidebar-primary: 218 70% 40%;      /* #1f54ad — active item, icon buttons */
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 216 55% 28%;       /* #204070 — hover */
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 216 69% 29%;       /* #16407C */
-    --sidebar-ring: 213 90% 70%;         /* lifted for visibility on navy */
-    --sidebar-muted: 213 34% 63%;        /* #7B9AC4 — group labels */
+    --sidebar-accent: 218 54% 95%;       /* #EAF0FA — hover */
+    --sidebar-accent-foreground: 218 70% 40%;
+    --sidebar-border: 218 36% 92%;
+    --sidebar-ring: 218 70% 40%;
+    --sidebar-muted: 215 19% 42%;        /* #57687F — brand subtitle */
 
     /* ── MD3 surface raw hex tokens ──────────────────────────── */
     /* `--ds-canvas` is the page background; `--ds-surface` is card/container

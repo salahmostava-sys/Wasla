@@ -12,9 +12,9 @@ applied for visual interest alone is still banned (§8).
 ### Structure
 - **Canvas Tint** (`#EFF4FA`) — Application background. A faint brand tint, not neutral grey,
   so the space between cards reads as part of the product.
-- **Pure Surface** (`#FFFFFF`) — Card, table, and container fill. Stays white: it is what the
-  canvas tint and the navy sidebar are measured against.
-- **Deep Navy** (`#0C2C5A`) — Sidebar. The dark end of the brand ramp, not a second accent.
+- **Pure Surface** (`#FFFFFF`) — Card, table, container, and **sidebar** fill. Structure is
+  carried by the canvas tint sitting between these surfaces, not by shading them differently.
+  The sidebar takes its colour from the active item, not from its background.
 - **Charcoal Ink** (`#061735`) — Primary text.
 - **Muted Steel** (`#64748B` - Slate 500) — Secondary text, descriptions, metadata.
 - **Whisper Border** (`#DCE2EB`) — Card borders, 1px structural division lines.
