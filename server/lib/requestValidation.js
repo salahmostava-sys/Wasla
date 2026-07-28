@@ -154,6 +154,7 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
     // Which riders to message. The order figures are NOT accepted from the client
     // — the server derives them from daily_orders so the message cannot be forged
     // or drift from the database.
+    // Keep in sync with RIDER_BATCH_MAX in frontend/services/telegramService.ts.
     employee_ids: z.array(uuidSchema).min(1).max(2_000),
     // The business day the figures describe, and the {DATE} shown in the message.
     // Distinct from created_at, which is the send instant. Required so

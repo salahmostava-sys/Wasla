@@ -19,8 +19,7 @@ import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTempla
 import { getDaysInMonth, monthYear, shiftMonth, isPastMonth, dateStr as isoDateStr } from '@modules/orders/utils/dateMonth';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
-import { sendRiderDailyBatch } from '@services/telegramService';
-import { telegramRecipients } from '@modules/orders/utils/riderNotificationPlan';
+import { sendRiderDailyBatch, RIDER_BATCH_MAX } from '@services/telegramService';
 import { describeRiderBatch } from '@modules/orders/utils/riderBatchReport';
 import { logError } from '@shared/lib/logger';
 
@@ -445,16 +444,25 @@ export function useSpreadsheetGrid() {
         return;
       }
 
-      const recipients = telegramRecipients(filteredEmployees);
-      if (recipients.length === 0) {
-        toast.error('لا يوجد مندوبين مرتبطين بحسابات تليجرام في الشاشة الحالية');
+      // Every rider on screen is sent, including ones with no Telegram link. The
+      // query decides who is eligible and returns a reason for each one it holds
+      // back; filtering here would drop those riders before the server ever saw
+      // them, and they would vanish from the report with no explanation.
+      if (filteredEmployees.length === 0) {
+        toast.error('لا يوجد مندوبين في الشاشة الحالية');
+        return;
+      }
+      if (filteredEmployees.length > RIDER_BATCH_MAX) {
+        toast.error(`عدد المناديب أكبر من ${RIDER_BATCH_MAX}`, {
+          description: 'ضيّق النطاق بفلتر المنصة أو البحث قبل الإرسال.',
+        });
         return;
       }
 
       // One request. The server reads the order figures from the database and
       // fans the sends out itself — the browser only says who and which day.
       const result = await sendRiderDailyBatch({
-        employeeIds: recipients.map((employee) => employee.id),
+        employeeIds: filteredEmployees.map((employee) => employee.id),
         notificationDate: isoDateStr(year, month, today),
         force,
       });

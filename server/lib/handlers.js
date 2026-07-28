@@ -589,12 +589,22 @@ async function sendBatchRow(adminClient, settings, row, request) {
   }
 }
 
-/** Tallies skip_reason across the returned rows: { reason: count }, sendable ignored. */
+/** Only an explicit NULL skip_reason means "send it". */
+const isSendable = (row) => row.skip_reason === null;
+
+/**
+ * Tallies skip_reason across the returned rows: { reason: count }.
+ *
+ * Anything that is not an explicit NULL counts, including undefined. Treating
+ * undefined as neither sendable nor skipped left riders out of both tallies, so
+ * the counts silently stopped adding up to the number requested.
+ */
 function countByReason(rows) {
   const counts = {};
   for (const row of rows) {
-    if (row.skip_reason === null || row.skip_reason === undefined) continue;
-    counts[row.skip_reason] = (counts[row.skip_reason] ?? 0) + 1;
+    if (isSendable(row)) continue;
+    const reason = row.skip_reason ?? 'unknown_reason';
+    counts[reason] = (counts[reason] ?? 0) + 1;
   }
   return counts;
 }
@@ -619,14 +629,19 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
   }
 
   const monthYear = request.notification_date.slice(0, 7);
+  // Deduplicated so the row count can be compared against it: the query returns one
+  // row per employee, so a repeated id would otherwise show up as a rider that does
+  // not exist.
+  const employeeIds = [...new Set(request.employee_ids)];
+
   // The query decides eligibility and returns one row per requested rider, each
   // carrying a skip_reason. Nothing is filtered out here, so no rider can vanish
   // between the request and the report.
   const rows = await readRiderDailyRows(
-    adminClient, monthYear, request.notification_date, request.employee_ids,
+    adminClient, monthYear, request.notification_date, employeeIds,
   );
 
-  const sendable = rows.filter((row) => row.skip_reason === null);
+  const sendable = rows.filter(isSendable);
   const skipped = countByReason(rows);
 
   const outcomes = await mapWithConcurrency(
@@ -639,10 +654,10 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
 
   return {
     date: request.notification_date,
-    requested: request.employee_ids.length,
+    requested: employeeIds.length,
     // Riders the query never returned at all — an id that matches no employee row.
     // Counted so the totals always add up to `requested`.
-    unknown: request.employee_ids.length - rows.length,
+    unknown: employeeIds.length - rows.length,
     sent: outcomes.filter((result) => result?.outcome === 'sent').length,
     already_sent: outcomes.filter((result) => result?.outcome === 'already_sent').length,
     failed: failures.length,

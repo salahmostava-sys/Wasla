@@ -151,6 +151,11 @@ export default function TelegramSettingsContent() {
   );
   const botTokenIssue = useMemo(() => findBotTokenIssue(settings.bot_token), [settings.bot_token]);
 
+  // A broken template only matters while notifications are going out. Blocking the
+  // save unconditionally also blocked switching them OFF — so the fault held its
+  // own kill switch hostage, exactly when an operator most needs to reach it.
+  const templateBlocksSave = templateIssues.length > 0 && settings.enabled;
+
   const insertPlaceholder = (tag: string) => {
     setSettings((prev) => ({
       ...prev,
@@ -304,7 +309,10 @@ export default function TelegramSettingsContent() {
               >
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold text-destructive">
                   <AlertTriangle size={12} />
-                  في القالب {templateIssues.length === 1 ? 'مشكلة' : `${templateIssues.length} مشاكل`} لازم تتصلح قبل الحفظ:
+                  في القالب {templateIssues.length === 1 ? 'مشكلة' : `${templateIssues.length} مشاكل`}
+                  {templateBlocksSave
+                    ? ' لازم تتصلح قبل الحفظ:'
+                    : ' — الإشعارات موقوفة فينفع تحفظ، بس صلّحها قبل ما تشغّلها:'}
                 </p>
                 <ul className="space-y-0.5 ps-4 list-disc">
                   {templateIssues.map((issue) => (
@@ -341,7 +349,7 @@ export default function TelegramSettingsContent() {
               // A template with unbalanced markers or a misspelled placeholder
               // reaches riders looking broken. Blocking the save is cheaper than
               // discovering it from a rider's screenshot.
-              disabled={saving || !canEdit || templateIssues.length > 0 || Boolean(botTokenIssue)}
+              disabled={saving || !canEdit || templateBlocksSave || Boolean(botTokenIssue)}
               className="w-full gap-2 font-bold h-9 text-xs"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}

@@ -8,6 +8,13 @@ export interface TelegramSettings {
   enabled: boolean;
 }
 
+/**
+ * Most riders one batch request may carry. Must match the `.max()` on
+ * employee_ids in server/lib/requestValidation.js — exceeding it is a 400, so the
+ * caller checks first and asks the operator to narrow the grid instead.
+ */
+export const RIDER_BATCH_MAX = 2000;
+
 export interface RiderBatchParams {
   employeeIds: string[];
   /**
@@ -28,7 +35,9 @@ export type RiderSkipReason =
   | 'inactive'
   | 'sponsorship_excluded'
   | 'warehouse_role'
-  | 'no_target';
+  | 'no_target'
+  /** The row carried no recognisable reason — surfaced rather than dropped. */
+  | 'unknown_reason';
 
 export interface RiderBatchResult {
   date: string;

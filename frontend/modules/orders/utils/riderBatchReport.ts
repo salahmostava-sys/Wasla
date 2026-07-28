@@ -8,6 +8,7 @@ export const RIDER_SKIP_LABELS: Record<RiderSkipReason, string> = {
   sponsorship_excluded: 'هارب أو منتهية خدمته',
   warehouse_role: 'موظف مخزن',
   no_target: 'لا يوجد تارجت محدد لمنصته هذا الشهر',
+  unknown_reason: 'سبب غير معروف — راجع سجل السيرفر',
 };
 
 export type BatchNoticeKind =

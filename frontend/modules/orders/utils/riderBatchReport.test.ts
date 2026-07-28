@@ -61,6 +61,17 @@ describe('describeRiderBatch', () => {
     expect(notices.some((n) => n.kind === 'nothing')).toBe(false);
   });
 
+  it('names an unrecognised reason rather than dropping the rider from the tally', () => {
+    // The server maps a row with no usable skip_reason to 'unknown_reason' instead
+    // of counting it as neither sent nor skipped, which used to make the numbers
+    // stop adding up to `requested`.
+    const notices = describeRiderBatch(result({ requested: 2, sent: 1, skipped: { unknown_reason: 1 } }));
+
+    const skipped = notices.find((n) => n.kind === 'skipped');
+    expect(skipped?.message).toContain('تم تخطي 1 من 2');
+    expect(skipped?.description).toContain('سبب غير معروف');
+  });
+
   it('carries the server failure reason so nobody opens DevTools', () => {
     const notices = describeRiderBatch(result({
       failed: 1,

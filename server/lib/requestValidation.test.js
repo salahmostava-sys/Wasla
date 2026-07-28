@@ -154,6 +154,20 @@ test('telegram validation requires at least one valid recipient id', () => {
   assert.equal(validateTelegramRequest(base).ok, false);
 });
 
+test('telegram batch validation bounds the recipient list', () => {
+  const base = { action: 'rider_daily_batch', notification_date: '2026-07-19' };
+
+  assert.equal(validateTelegramRequest({ ...base, employee_ids: [userId] }).ok, true);
+  // Empty is rejected: a batch addressed to nobody is a caller mistake, not a no-op.
+  assert.equal(validateTelegramRequest({ ...base, employee_ids: [] }).ok, false);
+  // The cap must stay equal to RIDER_BATCH_MAX in frontend/services/telegramService.ts,
+  // which the UI checks against so the operator gets a message instead of a 400.
+  assert.equal(
+    validateTelegramRequest({ ...base, employee_ids: Array(2001).fill(userId) }).ok,
+    false,
+  );
+});
+
 test('telegram validation rejects an unsafe chat identifier', () => {
   const invalid = validateTelegramRequest({
     action: 'settings_test',
