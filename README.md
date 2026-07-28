@@ -105,7 +105,7 @@ MuhimmatAltawseel/
 
 > **ملاحظة:** لا توجد Supabase Edge Functions في هذا المشروع. المنطق الخلفي كله في `server/lib/handlers.js`، ويُشغَّل في بيئتين:
 > - **محليًا:** `server/index.js` (Express · port 3001) — يضيف helmet وexpress-rate-limit وCORS
-> - **الإنتاج:** `api/functions/*.js` (Vercel Serverless) — أغلفة رقيقة تستورد نفس ملف المنطق
+> - **الإنتاج:** `api/*.js` (Vercel Serverless) — أغلفة رقيقة تستورد نفس ملف المنطق
 >
 > للتأكد في أي وقت: `node scripts/validate-supabase-assets.mjs` يطبع عدد الـ Edge Functions الفعلي.
 
@@ -154,7 +154,7 @@ Page → Hook → Service → Supabase
 
 ### نقاط الـ API الخلفية
 
-خمس نقاط، كلها `POST /api/functions/<name>` ومنطقها في `server/lib/handlers.js`:
+خمس نقاط، كلها `POST /api/<name>` ومنطقها في `server/lib/handlers.js`:
 
 | النقطة | الغرض | التخويل |
 |---|---|---|
@@ -199,7 +199,7 @@ Page → Hook → Service → Supabase
 - Environment variables مضبوطة في Vercel Dashboard
 
 ### النقاط الخلفية
-تُنشر تلقائيًا مع الواجهة — `api/functions/*.js` هي Vercel Serverless Functions، لا تحتاج أمر نشر منفصلًا.
+تُنشر تلقائيًا مع الواجهة — `api/*.js` هي Vercel Serverless Functions، لا تحتاج أمر نشر منفصلًا.
 
 **متغيرات بيئة مطلوبة على Vercel:**
 

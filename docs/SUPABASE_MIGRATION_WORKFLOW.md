@@ -46,5 +46,10 @@ load to Supabase. Reduce them only as a full baseline operation:
 9. Archive old files and repair remote history only after the schemas are identical and a
    separate production approval has been given.
 
-Until these gates pass, consolidated output belongs in
-`supabase/migrations_consolidated_draft`, never in `supabase/migrations`.
+Until these gates pass, consolidated output stays out of `supabase/migrations`
+entirely — keep it on a branch or as a CI artifact. The old
+`supabase/migrations_consolidated_draft/` holding directory was deleted on
+2026-07-27: it had held an abandoned attempt whose two entries never left "needs
+manual review", and a stale draft next to the real migrations is a liability, not
+a safety net. See `SUPABASE_MIGRATION_BASELINE_ASSESSMENT.md` for why the squash
+is not being pursued.

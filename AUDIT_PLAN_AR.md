@@ -17,7 +17,7 @@ Wasla نظام إدارة شركات توصيل، مبني كـ **SPA أحادي
 | العنصر | ما تقوله الوثائق | ما وجدته في الكود | الحالة |
 |---|---|---|---|
 | Supabase Edge Functions | `README.md:103-108` و`157-163` و`194-202` تصف 4 Edge Functions في `supabase/functions/` بلغة Deno + أوامر نشر بـ `--no-verify-jwt` | **لا يوجد مجلد `supabase/functions` إطلاقًا.** لا يوجد أي ملف يستخدم `Deno.` في الكود المصدري | ⚠️ **انحراف توثيقي مؤكد** — تمت هجرة الـ Edge Functions إلى Vercel Functions ولم تُحدَّث الوثائق |
-| عدد الـ Backends | 3 (Express + Vercel + Edge) | فعليًا **2 فقط**: `server/index.js` (Express) و`api/functions/*.js` (Vercel) — والاثنان **يتشاركان نفس منطق العمل** من `server/lib/handlers.js` | ✅ أفضل مما توثّقه README |
+| عدد الـ Backends | 3 (Express + Vercel + Edge) | فعليًا **2 فقط**: `server/index.js` (Express) و`api/*.js` (Vercel) — والاثنان **يتشاركان نفس منطق العمل** من `server/lib/handlers.js` | ✅ أفضل مما توثّقه README |
 | عدد الـ migrations | «180+» | **240 ملف** في `supabase/migrations/` | انحراف بسيط |
 | RLS | «مُفعّل على كل الجداول» (`README.md:165`) | 98 عبارة `ENABLE ROW LEVEL SECURITY` + 970 `CREATE POLICY` — يحتاج تحقق فعلي: 28 سياسة تستخدم `USING (true)` | 🔍 يحتاج مراجعة تفصيلية |
 | هيكل المشروع | يصف `modules/platform-accounts`, `modules/leaves`, `modules/performance` | هذه المجلدات **غير موجودة** — الموجود: advances, alerts, apps, attendance, dashboard, employees, finance, fuel, maintenance, orders, pages, salaries, settings, violations, wallet | ⚠️ انحراف توثيقي |
@@ -36,7 +36,7 @@ Wasla نظام إدارة شركات توصيل، مبني كـ **SPA أحادي
                 ▼                                    ▼
 ┌───────────────────────────────────┐  ┌────────────────────────────────┐
 │  Supabase JS Client (anon key)    │  │  Vercel Functions (Node CJS)   │
-│  frontend/services/*.ts (70 ملف) │  │  api/functions/*.js (5 ملفات)  │
+│  frontend/services/*.ts (70 ملف) │  │  api/*.js (5 ملفات)  │
 │  ├─ .from(table) مباشرة          │  │  wrapper رقيق (7 أسطر لكل ملف)  │
 │  └─ .rpc(function)               │  │        │                        │
 │         │                         │  │        ▼                        │
@@ -59,7 +59,7 @@ Wasla نظام إدارة شركات توصيل، مبني كـ **SPA أحادي
 
 بيئة التطوير المحلية: server/index.js (Express, port 3001) يستورد
 نفس handlers.js — يضيف helmet + express-rate-limit + CORS + compression.
-بيئة الإنتاج (Vercel): api/functions/* تستورد نفس handlers.js — لكن
+بيئة الإنتاج (Vercel): api/* تستورد نفس handlers.js — لكن
 بدون helmet وبدون express-rate-limit (تعتمد على vercel.json headers فقط).
 ```
 
@@ -93,7 +93,7 @@ Wasla نظام إدارة شركات توصيل، مبني كـ **SPA أحادي
 ```
 SalariesPage (الواجهة)
   → useSalaryPersistence.ts (574س) / useSalaryTable.ts
-  → serverFunction.ts → POST /api/functions/salary-engine
+  → serverFunction.ts → POST /api/salary-engine
       → salaryEngineHandler (handlers.js:100)
           1. requireAuth → getUser() + RPC is_active_user
           2. SELECT user_roles → يشترط admin أو finance
@@ -151,14 +151,13 @@ SalariesPage (الواجهة)
 |---|---|---|---|
 | Express | `server/index.js` (128س) | تطوير محلي — port 3001 | dev |
 | منطق مشترك | `server/lib/handlers.js` (560س) + `requestValidation.js` | 5 معالجات: salary-engine, admin-update-user, groq-chat, ai-chat, ai-analytics | dev+prod |
-| Vercel Functions | `api/functions/*.js` (5×7س) + `api/_lib.js` (159س) + `api/_aiTools.js` | الإنتاج | prod |
+| Vercel Functions | `api/*.js` (5×7س) + `api/_lib.js` (159س) + `api/_aiTools.js` | الإنتاج | prod |
 | FastAPI | `ai-backend/main.py` (469س) + `model.py` | 8 endpoints تحليلات ML | منفصلة |
 
 ### 2.3 قاعدة البيانات (`supabase/`)
-- 240 migration، أقدمها `20260106000000`، أحدثها `20260723020000_add_company_address`
-- `config.toml`, `manual_sync.sql`, `migration-policy.json`
+- 253 migration، أقدمها `20260106000000`، وكلها مطبَّقة على الريموت (`supabase migration list` — محلي = ريموت)
+- `config.toml`, `migration-policy.json`
 - `oneoff/` — 10 ملفات SQL تُشغَّل يدويًا (خارج نظام الـ migrations) ⚠️
-- `migrations_consolidated_draft/` — محاولة دمج غير مكتملة
 
 ### 2.4 CI/CD والأدوات
 - 4 workflows: `build.yml`, `sonarqube.yml`, `supabase-baseline.yml`, `system-audit.yml`
@@ -319,7 +318,7 @@ $ npx tsc -p tsconfig.app.json --noEmit   (المشروع الحقيقي)
 | و | نفس النمط في `handlers.js:107-116` (salary engine) و`:266-286` (user management) و`:365-373` (groq) | 4 مواضع |
 | ز | **تفويض `settings.can_edit` يمنح إدارة المستخدمين** لغير الـ admin (`handlers.js:278-285`) — يوجد حاجز `assertDelegateAllowed` لكن يجب اختبار كل مسار | `handlers.js:291-308` |
 | ح | `setCors` في `api/_lib.js:108-124`: عندما `ALLOWED_ORIGINS` فارغة **لا يُرفض أي origin** — إعداد إنتاجي ناقص = CORS مفتوح فعليًا | `api/_lib.js:113` شرط `size > 0` |
-| ط | Vercel functions **لا تمر بـ helmet ولا express-rate-limit** — الحماية الوحيدة هي `enforce_rate_limit` RPC + رؤوس `vercel.json` | مقارنة `server/index.js` مع `api/functions/*` |
+| ط | Vercel functions **لا تمر بـ helmet ولا express-rate-limit** — الحماية الوحيدة هي `enforce_rate_limit` RPC + رؤوس `vercel.json` | مقارنة `server/index.js` مع `api/*` |
 | ي | **`ai-backend`: المصادقة تُلغى تلقائيًا إن لم يُضبط `AI_INTERNAL_KEY`** (`main.py:170-171`) و`/docs` يُكشف في نفس الحالة (`main.py:191-192`) | حماية `ENV=production` فقط (`main.py:66-72`) |
 | ك | **`import redis` في منتصف `main.py:121`** بعد كود التنفيذ — و`redis` في requirements لكن المنطق fallback يبتلع الأخطاء (`main.py:146-147`) | `main.py:121-147` |
 | ل | Prompt injection عبر `api/_aiTools.js` — أدوات LLM تُنفَّذ بـ `callerClient` ودور المستخدم (`handlers.js:430`) | يحتاج قراءة `_aiTools.js` كاملة |
@@ -628,7 +627,7 @@ pip list --outdated               # ai-backend (إن أمكن)
 - [ ] مواضع «مصدرين للحقيقة»
 - [ ] Dead code وملفات غير مستوردة
 - [ ] البراند القديم/الجديد
-- [ ] `supabase/oneoff/` و`migrations_consolidated_draft/` — الحالة والخطر
+- [ ] `supabase/oneoff/` — الحالة والخطر
 
 ### المرحلة 3 — جودة الكود
 - [ ] تصنيف 89 موضع `any` (خطر/آمن)

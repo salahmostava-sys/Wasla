@@ -218,7 +218,7 @@ Status: Complete; migration 20260714010000 applied remotely
 
 ```text
 Date: 2026-07-14
-Target: Supabase objects and 224 applied migrations
+Target: Supabase objects and the applied migration history
 Decision: Complete classification; keep applied migration history unchanged
 Reason: Local and remote histories match, while no isolated clean-room baseline test is available
 Risk: None to runtime; reports and audit tooling only

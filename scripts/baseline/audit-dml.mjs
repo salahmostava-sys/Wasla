@@ -89,9 +89,12 @@ function writeReports(outputDirectory, inventory) {
 
 function main() {
   const outputIndex = process.argv.indexOf('--output-dir');
+  // Defaults into the gitignored .local/. It used to write into
+  // supabase/migrations_consolidated_draft, which mkdirSync would recreate on every
+  // run — a deleted draft directory kept coming back next to the real migrations.
   const outputDirectory = outputIndex >= 0
     ? path.resolve(process.argv[outputIndex + 1])
-    : path.join(REPO_ROOT, 'supabase', 'migrations_consolidated_draft');
+    : path.join(REPO_ROOT, '.local', 'baseline-dml');
   const inventory = buildInventory();
   writeReports(outputDirectory, inventory);
   process.stdout.write(

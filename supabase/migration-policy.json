@@ -1,6 +1,4 @@
 {
   "immutableThrough": "20260722153804",
-  "migrationsDirectory": "supabase/migrations",
-  "draftDirectory": "supabase/migrations_consolidated_draft",
-  "archiveDirectory": "supabase/migrations_archive"
+  "migrationsDirectory": "supabase/migrations"
 }

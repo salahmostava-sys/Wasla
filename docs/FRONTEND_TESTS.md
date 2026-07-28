@@ -56,7 +56,7 @@ npm run test:coverage
 - useEmployeeTable.ts
 
 ### المرحلة 4: Backend APIs
-- api/functions/*
+- api/*
 - server/lib/*
 
 ### المرحلة 5: Components
