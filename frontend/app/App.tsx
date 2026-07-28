@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { ChunkRecoveryBootstrap } from "@app/components/ChunkRecoveryBootstrap";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "@app/providers/AuthContext";
+import { HeroUiRootProvider } from "@app/providers/HeroUiProvider";
 import { LanguageProvider } from "@app/providers/LanguageContext";
 import { SystemSettingsProvider } from "@app/providers/SystemSettingsContext";
 import { TemporalProvider } from "@app/providers/TemporalContext";
@@ -97,12 +98,16 @@ const AppProvidersShell = () => (
       <KeyboardShortcuts />
       <OfflineIndicator />
       <LanguageProvider>
-        <TemporalProvider>
-          <SystemSettingsProvider>
-            <AlertsFaviconBadge />
-            <Outlet />
-          </SystemSettingsProvider>
-        </TemporalProvider>
+        {/* Inside LanguageProvider so HeroUI's locale follows the language
+            switcher, and inside the router so it can use client-side navigation. */}
+        <HeroUiRootProvider>
+          <TemporalProvider>
+            <SystemSettingsProvider>
+              <AlertsFaviconBadge />
+              <Outlet />
+            </SystemSettingsProvider>
+          </TemporalProvider>
+        </HeroUiRootProvider>
       </LanguageProvider>
     </UndoProvider>
   </AuthProvider>

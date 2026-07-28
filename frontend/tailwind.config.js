@@ -1,4 +1,5 @@
 import tailwindcssAnimate from "tailwindcss-animate";
+import { heroUIContentGlob, heroUIPlugin } from "./tailwind.heroui.js";
 
 const config = {
   darkMode: ["class"],
@@ -7,6 +8,10 @@ const config = {
     "./modules/**/*.{ts,tsx}",
     "./shared/**/*.{ts,tsx}",
     "./services/**/*.{ts,tsx}",
+    // HeroUI renders class names that live inside its own package, so they are
+    // invisible to the globs above. See tailwind.heroui.js for why this path is
+    // resolved rather than written out.
+    heroUIContentGlob,
   ],
   prefix: "",
   theme: {
@@ -186,9 +191,29 @@ const config = {
         spring: "cubic-bezier(0.16, 1, 0.3, 1)",
         smooth: "cubic-bezier(0.4, 0, 0.2, 1)",
       },
+      // HeroUI's plugin extends `transitionDuration.DEFAULT` to its own 250ms.
+      // The app runs on Tailwind's 150ms and declared nothing in this group, so
+      // the plugin's value would have won — the theme.extend precedence that
+      // protects `primary`/`background`/etc. only applies where the app also
+      // declares a value. Every `transition-*` and `animate-*` utility written
+      // WITHOUT an explicit duration — hover states, the sidebar, card lifts —
+      // would have slowed by 100ms app-wide. tailwindcss-animate derives
+      // animationDuration from this group, so both revert together. HeroUI
+      // components set their own durations explicitly and are unaffected.
+      // tailwind.heroui.test.ts is what caught this, and locks it.
+      transitionDuration: {
+        DEFAULT: "150ms",
+        0: "0s",
+      },
     },
   },
-  plugins: [tailwindcssAnimate],
+  // heroUIPlugin only ADDS tokens (danger, default-*, content1..4, divider,
+  // focus, primary-50..900, rounded-small/medium/large, text-tiny/small/…).
+  // Every name the two systems share stays bound to the `hsl(var(--…))` tokens
+  // in `theme.extend` above, because Tailwind resolves the project's own theme
+  // ahead of a plugin's. tailwind.heroui.test.ts guards that across all ~129
+  // theme groups, not just colours.
+  plugins: [tailwindcssAnimate, heroUIPlugin],
 };
 
 export default config;

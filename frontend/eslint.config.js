@@ -5,6 +5,80 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 import sonarjs from "eslint-plugin-sonarjs";
 
+/**
+ * ────────────────────────────────────────────────────────────────────────────
+ * HeroUI duplication guard
+ * ────────────────────────────────────────────────────────────────────────────
+ * HeroUI is installed for the primitives this app does NOT have — date pickers,
+ * calendars, time inputs, number inputs, OTP inputs, sliders, progress rings,
+ * breadcrumbs, snippet/code/kbd, image, avatar. It is not a second component
+ * library. Every name below already exists in @shared/components/ui as a
+ * shadcn/Radix component that is themed, RTL-tested and covered by tests, so
+ * importing the HeroUI twin would fork the design system in place.
+ *
+ * The pattern is matched against the ORIGINAL exported name, so aliasing
+ * (`Button as Btn`) does not slip through. Prefix matching is deliberate:
+ * banning `Modal` also bans ModalContent/Header/Body/Footer, and `Toast` covers
+ * ToastProvider. `Input(?!Otp)` bans Input and its siblings while leaving
+ * InputOtp — which has no local equivalent — available.
+ *
+ * `Table` and `Toast` are listed in their own right rather than left to be
+ * caught incidentally: `Tab` happens to prefix-match `Table`, but relying on
+ * that coincidence means reordering or narrowing `Tab` later would silently
+ * unban the whole Table family.
+ *
+ * Blocking imports alone is not enough: `export { Button } from "@heroui/react"`
+ * would launder a banned component through a local module and every downstream
+ * file would then import it from a path the guard never inspects. So named
+ * re-exports are matched too, and `export *` is refused outright because its
+ * contents cannot be audited.
+ *
+ * eslint.heroui-guard.test.ts asserts each of those holes stays closed.
+ */
+const HEROUI_SOURCE = String.raw`/^@heroui\//`;
+
+const HEROUI_DUPLICATED = [
+  "Accordion", "Alert", "Autocomplete", "Badge", "Button", "Card", "Checkbox",
+  "Chip", "Drawer", "Dropdown", "Form", "Input(?!Otp)", "Link", "Menu", "Modal",
+  "Navbar", "Pagination", "Popover", "Radio", "ScrollShadow", "Select",
+  "Skeleton", "Switch", "Tab", "Table", "Textarea", "Toast", "Tooltip",
+  "Spinner", "addToast",
+].join("|");
+
+const HEROUI_DUPLICATE_MESSAGE =
+  "This HeroUI component duplicates a primitive that already exists in @shared/components/ui — use the local one. " +
+  "Modal/Alert→dialog + alert-dialog, Drawer→sheet, Dropdown|Menu→dropdown-menu, Chip|Badge→badge, " +
+  "Accordion→collapsible, ScrollShadow→scroll-area, Autocomplete→popover + command, Spinner→Loading, " +
+  "Toast/addToast→react-hot-toast, Pagination→EmployeeTablePagination, Table→base-table, Tabs→tabs. HeroUI is only " +
+  "for what the app lacks (DatePicker, Calendar, TimeInput, NumberInput, InputOtp, Slider, Progress, Breadcrumbs, " +
+  "Snippet, Code, Kbd, Image, Avatar, User). See docs/UI_STANDARDS.md §3.";
+
+export const heroUiGuardRule = [
+  "error",
+  {
+    // import { Button } from "@heroui/react"
+    selector: `ImportDeclaration[source.value=${HEROUI_SOURCE}] > ImportSpecifier[imported.name=/^(${HEROUI_DUPLICATED})/]`,
+    message: HEROUI_DUPLICATE_MESSAGE,
+  },
+  {
+    // export { Button } from "@heroui/react"  — re-export laundering
+    selector: `ExportNamedDeclaration[source.value=${HEROUI_SOURCE}] > ExportSpecifier[local.name=/^(${HEROUI_DUPLICATED})/]`,
+    message: `Re-exporting a banned HeroUI component hides it behind a local module path. ${HEROUI_DUPLICATE_MESSAGE}`,
+  },
+  {
+    // export * from "@heroui/react"
+    selector: `ExportAllDeclaration[source.value=${HEROUI_SOURCE}]`,
+    message:
+      "Do not `export *` from HeroUI — it re-exports every banned component through a local path and cannot be audited. Re-export only the specific additive components you need. See docs/UI_STANDARDS.md §3.",
+  },
+  {
+    // import * as HeroUI from "@heroui/react"
+    selector: `ImportDeclaration[source.value=${HEROUI_SOURCE}] > ImportNamespaceSpecifier`,
+    message:
+      "Import the specific HeroUI components you need — a namespace import bypasses the duplication guard and defeats tree-shaking. See docs/UI_STANDARDS.md §3.",
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -14,7 +88,7 @@ export default tseslint.config(
     ],
   },
   {
-    files: ["playwright.config.ts", "vite.config.ts", "vitest.config.ts", "tailwind.config.js", "e2e/**/*.ts"],
+    files: ["playwright.config.ts", "vite.config.ts", "vitest.config.ts", "tailwind.config.js", "tailwind.heroui.js", "e2e/**/*.ts"],
     languageOptions: {
       globals: globals.node,
     },
@@ -58,9 +132,11 @@ export default tseslint.config(
        * - No ad-hoc inline styles / random CSS imports
        */
 
-      // UI styling guard is disabled for now because the codebase
-      // legitimately uses theme variables via inline style objects.
-      "no-restricted-syntax": "off",
+      // HeroUI duplication guard — defined at the top of this file, where the
+      // banned list and the reasoning live. (The inline-style guard that used to
+      // occupy this rule stays disabled: the codebase legitimately passes theme
+      // variables via style objects.)
+      "no-restricted-syntax": heroUiGuardRule,
 
       // Icons: lucide-react only.
       "no-restricted-imports": [
