@@ -1,11 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useSafeAction } from './useSafeAction';
+import { useSafeAction, type SafeActionOptions } from './useSafeAction';
 
 describe('useSafeAction hook', () => {
+  // Only `error` is exercised here; the cast keeps the fixture minimal while
+  // still typing `mockToast.error` as a spy rather than collapsing it to `never`.
   const mockToast = {
     error: vi.fn(),
-  } as never;
+  } as unknown as SafeActionOptions['toast'] & { error: ReturnType<typeof vi.fn> };
 
   it('runs async function and tracks loading state', async () => {
     const { result } = renderHook(() =>

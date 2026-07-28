@@ -1,6 +1,6 @@
  
-import { getEmployeeCities } from '@modules/employees/model/employeeUtils';
-import { cityLabel } from '@modules/employees/model/employeeCity';
+import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
+import { cityLabel } from '@modules/employees/lib/employeeCity';
 import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/types/employee.types';
 import { Employee, MonthlyOrders, DailyOrder } from './employeeProfile.types';
 

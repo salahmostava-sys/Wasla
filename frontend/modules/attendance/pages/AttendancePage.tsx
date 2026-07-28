@@ -6,7 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import MonthlyRecord from '@modules/attendance/components/MonthlyRecord';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 import { printHtmlTable } from '@shared/lib/printTable';
 import attendanceService from '@services/attendanceService';
 import { useToast } from '@shared/hooks/use-toast';

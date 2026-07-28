@@ -20,7 +20,7 @@ import { settingsHubService, BACKUP_TABLES } from '@services/settingsHubService'
 import { brandLogoSrc } from '@shared/lib/brandLogo';
 import { getErrorMessage } from '@shared/lib/query';
 import { logError } from '@shared/lib/logger';
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 
 async function uploadNewLogo(logoFile: File, userId: string | undefined, isRTL: boolean): Promise<string> {
   const sessionUserId = await settingsHubService.getCurrentUserId();

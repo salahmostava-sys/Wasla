@@ -177,3 +177,131 @@ describe('employeeUtils', () => {
     });
   });
 });
+
+// Second fixture set: Arabic names and single-city employees. Kept separate from
+// the fixture above because the sort/filter expectations depend on the fixture's
+// shape (one city vs two, active vs mixed status).
+describe('employeeUtils — Arabic single-city fixture', () => {
+  const arabicEmployee: Employee = {
+    id: '1',
+    name: 'محمد أحمد',
+    name_en: 'Mohammed Ahmed',
+    job_title: 'سائق',
+    phone: '0501234567',
+    email: 'test@example.com',
+    national_id: '1234567890',
+    city: 'makkah',
+    cities: ['makkah'],
+    join_date: '2024-01-15',
+    birth_date: '1990-05-20',
+    residency_expiry: '2025-12-31',
+    status: 'active',
+    salary_type: 'shift',
+    base_salary: 5000,
+    license_status: 'has_license',
+    sponsorship_status: 'sponsored',
+  };
+
+  describe('getEmployeeCities', () => {
+    it('should return cities array', () => {
+      expect(getEmployeeCities(arabicEmployee)).toEqual(['makkah']);
+    });
+
+    it('should fall back to the city field when cities is null', () => {
+      expect(getEmployeeCities({ ...arabicEmployee, cities: null, city: 'makkah' })).toContain('makkah');
+    });
+
+    it('should return an empty list when neither cities nor city is set', () => {
+      expect(getEmployeeCities({ ...arabicEmployee, cities: [], city: null })).toEqual([]);
+    });
+  });
+
+  describe('getEmployeePrimaryCity', () => {
+    it('should return null when the employee has no city at all', () => {
+      expect(getEmployeePrimaryCity({ ...arabicEmployee, cities: null, city: null })).toBeNull();
+    });
+  });
+
+  describe('applyEmployeeFilters', () => {
+    const employees: Employee[] = [
+      arabicEmployee,
+      {
+        ...arabicEmployee,
+        id: '2',
+        name: 'علي حسن',
+        status: 'inactive',
+        city: 'jeddah',
+        cities: ['jeddah'],
+        phone: '0559876543',
+        national_id: '9876543210',
+        birth_date: '1980-01-01',
+        residency_expiry: '2023-01-01',
+        email: 'other@test.com',
+      },
+    ];
+
+    it('should filter by Arabic name fragment', () => {
+      const result = applyEmployeeFilters(employees, { name: 'محمد' });
+      expect(result).toHaveLength(1);
+      expect(result[0].name).toBe('محمد أحمد');
+    });
+
+    it('should filter by status', () => {
+      const result = applyEmployeeFilters(employees, { status: 'active' });
+      expect(result).toHaveLength(1);
+      expect(result[0].status).toBe('active');
+    });
+
+    it('should filter by city', () => {
+      const result = applyEmployeeFilters(employees, { city: 'jeddah' });
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('2');
+    });
+
+    it('should return everything when no filters are supplied', () => {
+      expect(applyEmployeeFilters(employees, {})).toHaveLength(2);
+    });
+
+    it('should filter by phone and national_id', () => {
+      expect(applyEmployeeFilters(employees, { phone: '0501234567' })).toHaveLength(1);
+      expect(applyEmployeeFilters(employees, { national_id: '1234567890' })).toHaveLength(1);
+    });
+
+    it('should filter by date fields and return nothing for unmatched ones', () => {
+      expect(applyEmployeeFilters(employees, { birth_date: '1990-05-20' })).toHaveLength(1);
+      expect(applyEmployeeFilters(employees, { probation_end_date: '2024-04-15' })).toHaveLength(0);
+      expect(applyEmployeeFilters(employees, { residency_combined: '2025-12-31' })).toHaveLength(1);
+      expect(applyEmployeeFilters(employees, { health_insurance_expiry: '2026-01-01' })).toHaveLength(0);
+      expect(applyEmployeeFilters(employees, { license_expiry: '2026-01-01' })).toHaveLength(0);
+    });
+
+    it('should filter by email and bank_account_number', () => {
+      expect(applyEmployeeFilters(employees, { email: 'test@example.com' })).toHaveLength(1);
+      expect(applyEmployeeFilters(employees, { bank_account_number: 'SA1234' })).toHaveLength(0);
+    });
+  });
+
+  describe('sortEmployees', () => {
+    const employees: Employee[] = [
+      { ...arabicEmployee, id: '1', name: 'محمد', base_salary: 5000 },
+      { ...arabicEmployee, id: '2', name: 'أحمد', base_salary: 6000 },
+      { ...arabicEmployee, id: '3', name: 'علي', base_salary: 4000 },
+    ];
+
+    it('should sort Arabic names ascending and descending', () => {
+      expect(sortEmployees(employees, 'name', 'asc')[0].name).toBe('أحمد');
+      expect(sortEmployees(employees, 'name', 'desc')[0].name).toBe('محمد');
+    });
+
+    it('should sort by salary ascending and descending', () => {
+      expect(sortEmployees(employees, 'base_salary', 'asc')[0].base_salary).toBe(4000);
+      expect(sortEmployees(employees, 'base_salary', 'desc')[0].base_salary).toBe(6000);
+    });
+
+    it('should not mutate the input array', () => {
+      const original = [...employees];
+      sortEmployees(employees, 'name', 'asc');
+      expect(employees).toEqual(original);
+    });
+  });
+});

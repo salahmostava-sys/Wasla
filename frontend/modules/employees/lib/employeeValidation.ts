@@ -1,8 +1,8 @@
-﻿import type { EmployeeArabicRow } from '@shared/lib/employeeArabicTemplateImport';
+﻿import type { EmployeeArabicRow } from '@modules/employees/lib/employeeArabicTemplateImport';
 import {
   isValidEmployeeNationalId,
   isValidEmployeePhone,
-} from '@modules/employees/model/employeeFieldValidation';
+} from '@modules/employees/lib/employeeFieldValidation';
 
 const isValidImportPhone = (value: string) => isValidEmployeePhone(value);
 

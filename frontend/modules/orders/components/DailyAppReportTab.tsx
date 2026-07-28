@@ -1,14 +1,14 @@
 import React from 'react';
 import { Printer, FileSpreadsheet, FileText } from 'lucide-react';
 import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
-import { monthLabel } from '@modules/orders/utils/dateMonth';
+import { monthLabel } from '@modules/orders/lib/dateMonth';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Label } from '@shared/components/ui/label';
 import { useDailyAppReportTab } from '@modules/orders/hooks/useDailyAppReportTab';
 import { cn } from '@shared/lib/utils';
 import { ScrollArea, ScrollBar } from '@shared/components/ui/scroll-area';
-import { ALL_APPS_REPORT_ID } from '@modules/orders/utils/dailyAppReportModel';
+import { ALL_APPS_REPORT_ID } from '@modules/orders/lib/dailyAppReportModel';
 
 export const DailyAppReportTab = React.memo(() => {
   const r = useDailyAppReportTab();

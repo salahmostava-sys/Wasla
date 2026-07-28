@@ -5,7 +5,7 @@ import { auditService } from '@services/auditService';
 import { validateUploadFile } from '@shared/lib/validation';
 import { logError } from '@shared/lib/logger';
 import { useToast } from '@shared/hooks/use-toast';
-import { normalizeEmployeeCities } from '@modules/employees/model/employeeCity';
+import { normalizeEmployeeCities } from '@modules/employees/lib/employeeCity';
 import { EmployeeData, ResidencyStatus, STEPS, EMPLOYEE_DOCUMENT_ALLOWED_TYPES, EmployeeDocUploadState } from './addEmployee.types';
 import { EmployeeFormValues } from './addEmployee.schema';
 import React, { Dispatch, SetStateAction } from 'react';

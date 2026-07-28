@@ -1,5 +1,5 @@
 import type { App, DailyData } from '@modules/orders/types';
-import { toCellText } from '@modules/orders/utils/text';
+import { toCellText } from '@modules/orders/lib/text';
 
 export type AppEmployeeIdsMap = Record<string, ReadonlySet<string>>;
 

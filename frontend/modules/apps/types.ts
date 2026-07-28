@@ -1,9 +1,7 @@
 import type { WorkType } from '@shared/types/shifts';
+import type { CustomColumn } from '@shared/lib/customColumns';
 
-export interface CustomColumn {
-  key: string;
-  label: string;
-}
+export type { CustomColumn };
 
 export interface AppData {
   id: string;

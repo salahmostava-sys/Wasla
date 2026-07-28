@@ -8,15 +8,17 @@ import {
   formatViolationFormDateDisplay,
   getViolationSortValue,
   savedViolationsCountLabel,
-  searchResultAssignButtonLabel,
   violationApprovalBadgeClasses,
   violationApprovalStatusLabel,
 } from './violationUtils';
+import type { VehicleAssignmentForViolation } from '@modules/violations/types/violation.types';
 
 describe('violationUtils utility', () => {
   describe('assignmentStartMs & assignmentEndMs', () => {
     it('calculates start and end timestamps from vehicle assignments', () => {
-      const assignment = {
+      const assignment: VehicleAssignmentForViolation = {
+        id: 'assignment-1',
+        employee_id: 'employee-1',
         start_at: '2026-07-01T08:00:00Z',
         start_date: '2026-07-01',
         returned_at: '2026-07-10T18:00:00Z',

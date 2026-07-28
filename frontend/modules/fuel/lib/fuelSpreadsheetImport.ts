@@ -1,7 +1,7 @@
 import { toast } from '@shared/components/ui/sonner';
 import { getErrorMessage } from '@services/serviceError';
 import { logError } from '@shared/lib/logger';
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 import { matchEmployeeNames, type UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import type { Employee, DailyRow } from '@modules/fuel/types/fuel.types';
 

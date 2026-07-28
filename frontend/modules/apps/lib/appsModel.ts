@@ -8,7 +8,6 @@ import type {
   AppEmployeeOrderRow,
   AppFormValues,
   AppMonthlyOrderRow,
-  CustomColumn,
 } from '@modules/apps/types';
 import type { Json } from '@services/supabase/types';
 
@@ -29,27 +28,10 @@ const TERMINATED_SPONSORSHIP_STATUSES = new Set(['absconded', 'terminated']);
 
 import { getContrastText } from '@shared/hooks/useAppColors';
 
-export const normalizeCustomColumns = (value: unknown): CustomColumn[] => {
-  if (!Array.isArray(value)) return [];
-
-  return value.flatMap((item) => {
-    if (
-      item &&
-      typeof item === 'object' &&
-      typeof (item as { key?: unknown }).key === 'string' &&
-      typeof (item as { label?: unknown }).label === 'string'
-    ) {
-      return [
-        {
-          key: (item as { key: string }).key,
-          label: (item as { label: string }).label,
-        },
-      ];
-    }
-
-    return [];
-  });
-};
+// Implementation lives in shared/ to keep this module and useAppColors acyclic;
+// re-exported here so existing `@modules/apps/lib/appsModel` consumers keep working.
+import { normalizeCustomColumns } from '@shared/lib/customColumns';
+export { normalizeCustomColumns };
 
 export const toAppFormValues = (app?: Partial<AppData> | null): AppFormValues => {
   const brand_color = app?.brand_color ?? '#1f54ad';

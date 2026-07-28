@@ -11,7 +11,7 @@ import { useToast } from '@shared/hooks/use-toast';
 import { salarySchemeService } from '@services/salarySchemeService';
 import { appService } from '@services/appService';
 import { getErrorMessage } from '@services/serviceError';
-import { Scheme, Tier, SchemeType, AppItem } from '../../types/scheme.ui.types';
+import { Scheme, Tier, SchemeType, AppItem } from '@modules/salaries/types/scheme.ui.types';
 import { EXAMPLE_BAND_TIERS } from './SchemeSnapshotPinPanel';
 
 interface SchemeFormModalProps {

@@ -6,10 +6,10 @@ import { employeeService, EMPLOYEE_DELETE_BLOCKED_MESSAGE } from '@services/empl
 import { getErrorMessage } from '@services/serviceError';
 import { auditService } from '@services/auditService';
 import { EMPLOYEE_IMPORT_COLUMNS } from '@shared/constants/excelSchemas';
-import { EMPLOYEE_TEMPLATE_AR_HEADERS } from '@shared/lib/employeeArabicTemplateImport';
+import { EMPLOYEE_TEMPLATE_AR_HEADERS } from '@modules/employees/lib/employeeArabicTemplateImport';
 import { printHtmlTable } from '@shared/lib/printTable';
-import { getEmployeeCities } from '@modules/employees/model/employeeUtils';
-import { cityLabel } from '@modules/employees/model/employeeCity';
+import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
+import { cityLabel } from '@modules/employees/lib/employeeCity';
 import {
   employeeCitySummary,
   processBulkImportRows,
@@ -19,7 +19,7 @@ import {
   type UploadLiveStats,
 } from '@modules/employees/types/employee.types';
 
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 import { useUndo } from '@shared/context/UndoContext';
 import { useTranslation } from 'react-i18next';
 

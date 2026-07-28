@@ -1,4 +1,4 @@
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 import type { PerformanceDashboardResponse } from '@services/performanceService';
 
 type ReportRow = Record<string, string | number>;

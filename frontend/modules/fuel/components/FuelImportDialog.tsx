@@ -20,7 +20,7 @@ import {
   runFuelImportUpload,
   type FuelImportRowPayload,
   type FuelMetric,
-} from '@modules/fuel/utils/fuelSpreadsheetImport';
+} from '@modules/fuel/lib/fuelSpreadsheetImport';
 
 type Props = Readonly<{
   open: boolean;

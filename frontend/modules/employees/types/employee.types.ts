@@ -1,13 +1,13 @@
 import { differenceInDays, parseISO } from 'date-fns';
-import type { Employee } from '@modules/employees/model/employeeUtils';
-import { getEmployeeCities } from '@modules/employees/model/employeeUtils';
-import { cityLabel } from '@modules/employees/model/employeeCity';
+import type { Employee } from '@modules/employees/lib/employeeUtils';
+import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
+import { cityLabel } from '@modules/employees/lib/employeeCity';
 
 // Re-export from lib for backward compatibility
 export { processBulkImportRows } from '@modules/employees/lib/employeeImport';
 
-export type { Employee } from '@modules/employees/model/employeeUtils';
-export type { SortDir } from '@modules/employees/model/employeeUtils';
+export type { Employee } from '@modules/employees/lib/employeeUtils';
+export type { SortDir } from '@modules/employees/lib/employeeUtils';
 
 export type SortField = keyof Employee | 'days_residency' | 'residency_status';
 export type EmployeeStatusFilter = 'all' | 'active' | 'inactive' | 'ended';

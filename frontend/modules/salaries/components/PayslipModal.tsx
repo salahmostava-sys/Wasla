@@ -8,7 +8,7 @@ import { months } from '@modules/salaries/lib/salaryMonths';
 import { buildSalarySlipHTML } from '@modules/salaries/lib/buildSalarySlipHTML';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import { buildSlipFieldsFromRow, buildSlipPlatformRows, buildSlipEmployeeInfo } from '@modules/salaries/lib/buildSalarySlipFields';
-import { getDisplayedBaseSalary } from '@modules/salaries/model/salaryUtils';
+import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 import { previewSlipInIframe, printSlipHTML, exportSlipPDF } from '@modules/salaries/lib/salarySlipActions';
 import { aiService, type SalaryAnalysisResponse } from '@services/aiService';
 import { salarySlipTemplateService, type SalarySlipTemplate } from '@services/salarySlipTemplateService';

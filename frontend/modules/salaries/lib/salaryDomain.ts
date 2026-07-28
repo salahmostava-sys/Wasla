@@ -14,7 +14,7 @@ import {
   hasPlatformActivity,
   isAdministrativeJobTitle,
   toCityArabicLabel,
-} from '@modules/salaries/model/salaryUtils';
+} from '@modules/salaries/lib/salaryUtils';
 import { logError } from '@shared/lib/logger';
 import { safeStr } from '@shared/lib/utils';
 import type { SlipLanguage } from '@shared/lib/salarySlipTranslations';

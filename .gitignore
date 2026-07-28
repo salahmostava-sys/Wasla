@@ -92,3 +92,7 @@ public/assets/
 
 # Root-level public/ is generated build output.
 /public/
+
+# Local test artifacts and stale deploy markers
+frontend/bad_orders.xlsx
+frontend/deployment.json

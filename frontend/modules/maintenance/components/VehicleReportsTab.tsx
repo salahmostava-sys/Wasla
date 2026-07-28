@@ -11,7 +11,7 @@ import { useMaintenanceLogs } from '@modules/maintenance/hooks/useMaintenanceDat
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import { buildCompanyHeaderHtml, buildCompanyFooterHtml } from '@shared/lib/documentBranding';
 import type { MaintenanceLogWithDetails } from '@services/maintenanceService';
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 
 

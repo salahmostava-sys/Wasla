@@ -29,7 +29,7 @@ import { useToast } from '@shared/hooks/use-toast';
 import { escapeHtml } from '@shared/lib/security';
 import { addDays, format } from 'date-fns';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 import { useAlerts } from '@shared/hooks/useAlerts';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import { alertsService } from '@services/alertsService';

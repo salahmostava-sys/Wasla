@@ -16,18 +16,18 @@ const MAX_ORDERS_PER_CELL = 10_000;
 /** Chunk size for batch-saving month data to the server.
  * Smaller chunks = more reliable (less chance of timeout/payload limits). */
 const SAVE_CHUNK_SIZE = 100;
-import { dateStr, monthLabel, monthYear } from '@modules/orders/utils/dateMonth';
+import { dateStr, monthLabel, monthYear } from '@modules/orders/lib/dateMonth';
 import {
   mergeImportedOrdersFromMatrixWithMapping,
   type AppEmployeeIdsMap,
-} from '@modules/orders/utils/spreadsheetImportModel';
-import { ImportFactory } from '@modules/orders/utils/import/importFactory';
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+} from '@modules/orders/lib/spreadsheetImportModel';
+import { ImportFactory } from '@modules/orders/lib/import/importFactory';
+import { loadXlsx } from '@shared/lib/xlsx';
 import { matchEmployeeNames, type UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import {
   buildDailyAppReportRows,
   getDailyAppReportName,
-} from '@modules/orders/utils/dailyAppReportModel';
+} from '@modules/orders/lib/dailyAppReportModel';
 
 function formatTargetExpectation(expected: boolean | null, projectedTotal: number | null): string {
   if (expected === null) return '—';

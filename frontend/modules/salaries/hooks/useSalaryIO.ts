@@ -7,7 +7,7 @@ import {
   SALARY_IO_COLUMNS,
   type SalaryIoRecord,
   parseSalaryImportWorkbook,
-} from '@shared/lib/salaryExcelImport';
+} from '@modules/salaries/lib/salaryExcelImport';
 import { auditService } from '@services/auditService';
 import { salaryDataService } from '@services/salaryDataService';
 import { getManualDeductionTotal } from '@modules/salaries/lib/salaryDomain';

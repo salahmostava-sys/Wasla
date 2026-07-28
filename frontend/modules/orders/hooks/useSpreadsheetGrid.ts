@@ -13,14 +13,14 @@ import type { DailyData } from '@modules/orders/types';
 import type { OrdersPopoverState } from '@modules/orders/components/OrdersCellPopover';
 import type { UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import { useSpreadsheetQueries } from '@modules/orders/hooks/useSpreadsheetQueries';
-import { calculatePlatformTotals, collectEmployeeIdsWithOrdersOnApp } from '@modules/orders/utils/gridHelpers';
+import { calculatePlatformTotals, collectEmployeeIdsWithOrdersOnApp } from '@modules/orders/lib/gridHelpers';
 import { getErrorMessage } from '@services/serviceError';
-import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTemplate, printSpreadsheetTable, saveSpreadsheetMonth } from '@modules/orders/utils/spreadsheetFileOps';
-import { getDaysInMonth, monthYear, shiftMonth, isPastMonth, dateStr as isoDateStr } from '@modules/orders/utils/dateMonth';
+import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTemplate, printSpreadsheetTable, saveSpreadsheetMonth } from '@modules/orders/lib/spreadsheetFileOps';
+import { getDaysInMonth, monthYear, shiftMonth, isPastMonth, dateStr as isoDateStr } from '@modules/orders/lib/dateMonth';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { sendRiderDailyBatch, RIDER_BATCH_MAX } from '@services/telegramService';
-import { describeRiderBatch } from '@modules/orders/utils/riderBatchReport';
+import { describeRiderBatch } from '@modules/orders/lib/riderBatchReport';
 import { logError } from '@shared/lib/logger';
 
 export function useSpreadsheetGrid() {

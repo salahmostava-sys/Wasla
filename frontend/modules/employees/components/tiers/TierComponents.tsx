@@ -3,7 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@shared/components/ui/p
 import { Input } from '@shared/components/ui/input';
 import { Check, ChevronsUpDown, ChevronUp, ChevronDown } from 'lucide-react';
 import { differenceInDays, parseISO } from 'date-fns';
-import { AppRow, Employee, SortDir } from '../../types/tier.types';
+import { AppRow, Employee, SortDir } from '@modules/employees/types/tier.types';
 
 export const RenewalBadge = ({ date }: { date: string }) => {
   const days = differenceInDays(parseISO(date), new Date());

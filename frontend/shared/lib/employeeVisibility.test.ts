@@ -7,7 +7,7 @@ import {
   isOperationallyVisibleEmployee,
   isAttendanceRosterVisibleOnDate,
   isAttendanceRosterVisibleInMonth,
-} from '../employeeVisibility';
+} from './employeeVisibility';
 
 describe('employeeVisibility', () => {
   it('isExcludedSponsorshipStatus works correctly', () => {

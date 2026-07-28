@@ -1,7 +1,7 @@
 import { getSlipTranslations } from '@shared/lib/salarySlipTranslations';
 import { buildSalarySlipHTML } from '@modules/salaries/lib/buildSalarySlipHTML';
 import { buildSlipFieldsFromRow, buildSlipEmployeeInfo } from '@modules/salaries/lib/buildSalarySlipFields';
-import { getDisplayedBaseSalary } from '@modules/salaries/model/salaryUtils';
+import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { CompanyBranding } from '@shared/lib/documentBranding';
 

@@ -16,7 +16,7 @@ import {
   type SortKey,
 } from '@modules/maintenance/hooks/useVehicleReport';
 import type { VehicleReportFilters, VehicleReportRow } from '@services/vehicleReportService';
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';

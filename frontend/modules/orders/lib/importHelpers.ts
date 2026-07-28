@@ -1,5 +1,5 @@
 import type { App, DailyData, Employee } from '@modules/orders/types';
-import { toCellText } from '@modules/orders/utils/text';
+import { toCellText } from '@modules/orders/lib/text';
 
 export function ordersImportHeadersMatch(actual: string[], expected: string[]): boolean {
   return actual.length === expected.length && actual.every((h, i) => h === expected[i]);

@@ -1,8 +1,8 @@
-import type { EmployeeArabicRow } from '@shared/lib/employeeArabicTemplateImport';
-import { validateImportRow } from '@modules/employees/model/employeeValidation';
+import type { EmployeeArabicRow } from '@modules/employees/lib/employeeArabicTemplateImport';
+import { validateImportRow } from '@modules/employees/lib/employeeValidation';
 import type { UploadReport, UploadLiveStats } from '@modules/employees/types/employee.types';
 
-const loadImportModule = () => import('@shared/lib/employeeArabicTemplateImport');
+const loadImportModule = () => import('@modules/employees/lib/employeeArabicTemplateImport');
 
 export const processBulkImportRows = async (
   buffer: ArrayBuffer,

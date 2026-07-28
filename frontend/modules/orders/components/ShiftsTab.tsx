@@ -4,10 +4,10 @@ import { Loader2, Save, Clock, Download, Upload, Printer, X } from 'lucide-react
 import { toast } from '@shared/components/ui/sonner';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { isShiftCapableApp } from '@shared/lib/workType';
-import { monthLabel } from '@modules/orders/utils/dateMonth';
+import { monthLabel } from '@modules/orders/lib/dateMonth';
 import type { App, Employee } from '@modules/orders/types';
 import { getErrorMessage } from '@services/serviceError';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';

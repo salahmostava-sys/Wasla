@@ -24,7 +24,7 @@ import { useRealtimePostgresChanges, REALTIME_TABLES_EMPLOYEES } from '@shared/h
 import { isStringRecord, usePersistentState } from '@shared/hooks/usePersistentState';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
-import { getEmployeeCities, applyEmployeeFilters, sortEmployees } from '@modules/employees/model/employeeUtils';
+import { getEmployeeCities, applyEmployeeFilters, sortEmployees } from '@modules/employees/lib/employeeUtils';
 import { runSafe } from '@shared/lib/logger';
 import { EmployeeActionsBar } from '@modules/employees/components/EmployeeActionsBar';
 import { EmployeeDetailedTable } from '@modules/employees/components/EmployeeTable';

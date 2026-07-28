@@ -15,7 +15,7 @@ const { readMock, sheetToJsonMock } = vi.hoisted(() => ({
   sheetToJsonMock: vi.fn(),
 }));
 
-vi.mock('@modules/orders/utils/xlsx', () => ({
+vi.mock('@shared/lib/xlsx', () => ({
   loadXlsx: vi.fn().mockResolvedValue({
     read: readMock,
     utils: {
@@ -27,6 +27,13 @@ vi.mock('@modules/orders/utils/xlsx', () => ({
 describe('employeeArabicTemplateImport', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('EMPLOYEE_TEMPLATE_AR_HEADERS', () => {
+    it('exports a non-empty Arabic header list covering every template column', () => {
+      expect(Array.isArray(EMPLOYEE_TEMPLATE_AR_HEADERS)).toBe(true);
+      expect(EMPLOYEE_TEMPLATE_AR_HEADERS.length).toBeGreaterThan(10);
+    });
   });
 
   describe('parseEmployeeArabicWorkbook', () => {

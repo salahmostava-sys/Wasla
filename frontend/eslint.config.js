@@ -90,6 +90,43 @@ export default tseslint.config(
               message:
                 "Do not introduce alternative data/state libraries. Use React Query for server state and local state hooks for UI.",
             },
+            {
+              // Keeps the layout honest: every cross-directory import goes through an
+              // alias, so moving a file never leaves a trail of ../../.. to repair.
+              group: ["../../*"],
+              message:
+                "Use a path alias (@app, @modules, @shared, @services) instead of reaching up two or more directories.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Layering: shared/ and services/ are feature-agnostic. If either needs
+    // something from a feature module, the dependency points the wrong way and the
+    // code belongs in that module instead.
+    //
+    // `@app/*` is deliberately allowed: the app-level providers (Auth, Language,
+    // Theme, Temporal) are the composition root that shared components consume,
+    // which is the intended direction.
+    files: ["shared/**/*.{ts,tsx}", "services/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.ts", "**/*.test.tsx"],
+    rules: {
+      "no-restricted-imports": "off",
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              // `allowTypeImports` keeps the runtime graph acyclic while still letting a
+              // service name the domain shape it persists (e.g. treasuryService and the
+              // finance treasury types). Type imports are erased at build time.
+              group: ["@modules/*"],
+              allowTypeImports: true,
+              message:
+                "shared/ and services/ must not depend on a feature module at runtime. Move the code into the module that needs it, or import the type only.",
+            },
           ],
         },
       ],

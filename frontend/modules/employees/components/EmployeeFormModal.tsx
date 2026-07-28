@@ -1,5 +1,5 @@
 import AddEmployeeModal from '@modules/employees/components/AddEmployeeModal';
-import type { Employee } from '@modules/employees/model/employeeUtils';
+import type { Employee } from '@modules/employees/lib/employeeUtils';
 
 export function EmployeeFormModal(props: Readonly<{
   open: boolean;

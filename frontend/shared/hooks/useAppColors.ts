@@ -22,8 +22,8 @@ const FALLBACK_COLORS = ['#1f54ad', '#16805d', '#d98b00', '#1f6fd1', '#163b7a', 
 
 const appColorsQueryKey = (userId: string) => ['apps', userId, 'colors'] as const;
 
-// Re-use the canonical parser from appsModel to avoid duplication
-import { normalizeCustomColumns } from '@modules/apps/lib/appsModel';
+// Canonical parser lives in shared/ so this hook stays independent of the apps module.
+import { normalizeCustomColumns } from '@shared/lib/customColumns';
 
 /** Auto-detect readable text color (black or white) based on background brightness */
 export function getContrastText(hexColor: string): string {

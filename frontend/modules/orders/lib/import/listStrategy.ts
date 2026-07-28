@@ -1,5 +1,5 @@
 import type { SpreadsheetImportStrategy } from './strategy';
-import { toCellText } from '@modules/orders/utils/text';
+import { toCellText } from '@modules/orders/lib/text';
 import {
   type SpreadsheetMergeResult,
   resolveImportTargetAppsForEmployee,

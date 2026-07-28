@@ -10,13 +10,13 @@ import { getErrorMessage } from '@services/serviceError';
 import { orderService } from '@services/orderService';
 import { useFuel } from '@modules/fuel/hooks/useFuel';
 import { isEmployeeExcluded, isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
-import { isAdministrativeJobTitle } from '@modules/salaries/model/salaryUtils';
+import { isAdministrativeJobTitle } from '@modules/salaries/lib/salaryUtils';
 import {
   calcDailyStats,
   calcMonthlyStats,
   filterDailyRows,
   filterMonthlyRows,
-} from '@modules/fuel/model/fuelCalculations';
+} from '@modules/fuel/lib/fuelCalculations';
 import type {
   DailyRow,
   DailyMileageResponseRow,

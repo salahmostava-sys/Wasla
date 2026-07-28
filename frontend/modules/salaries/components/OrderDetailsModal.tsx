@@ -15,7 +15,7 @@ import {
   getSalaryRowActivitySummary,
   getSalaryRowActivityTotals,
   hasPlatformActivity,
-} from '@modules/salaries/model/salaryUtils';
+} from '@modules/salaries/lib/salaryUtils';
 import type { SalaryRow, SchemeData } from '@modules/salaries/types/salary.types';
 
 interface OrderDetailsModalProps {

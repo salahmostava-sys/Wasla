@@ -6,12 +6,12 @@ import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGat
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useSpreadsheetQueries } from '@modules/orders/hooks/useSpreadsheetQueries';
 import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
-import { getDaysInMonth, monthYear } from '@modules/orders/utils/dateMonth';
-import { exportDailyAppReportExcel, printDailyAppReportTable } from '@modules/orders/utils/spreadsheetFileOps';
+import { getDaysInMonth, monthYear } from '@modules/orders/lib/dateMonth';
+import { exportDailyAppReportExcel, printDailyAppReportTable } from '@modules/orders/lib/spreadsheetFileOps';
 import { toast } from '@shared/components/ui/sonner';
 import { getErrorMessage } from '@services/serviceError';
 import { useAppColors, getAppColor as getAppColorFunction } from '@shared/hooks/useAppColors';
-import { buildDailyAppReportRows } from '@modules/orders/utils/dailyAppReportModel';
+import { buildDailyAppReportRows } from '@modules/orders/lib/dailyAppReportModel';
 
 export function useDailyAppReportTab() {
   const { enabled, userId } = useAuthQueryGate();

@@ -142,7 +142,7 @@ modules/[feature]/
 └── types.ts        ← Type definitions
 ```
 
-> **ملاحظة:** ليست كل الموديولات مكتملة البنية — الصغيرة منها (`alerts`, `wallet`) تحتوي `pages/` و`components/` فقط. كما تستخدم بعض الموديولات القديمة `model/` أو `utils/` بدل `lib/` (`fuel`, `orders`, `salaries`, `employees`) — التوحيد على `lib/` قيد التنفيذ.
+`lib/` هو الاسم الموحّد للمنطق الخالص في كل الموديولات — لا `model/` ولا `utils/`. الموديولات الصغيرة (`alerts`, `wallet`, `auth`) تحتوي ما تحتاجه فقط، لكن ما تحتويه يتبع نفس الأسماء.
 
 **تدفق البيانات:**
 ```
@@ -150,6 +150,19 @@ Page → Hook → Service → Supabase
                 ↓
             TanStack Query (cache)
 ```
+
+### 🚧 حدود الطبقات (مفروضة بـ ESLint)
+
+قواعد في [eslint.config.js](frontend/eslint.config.js) تمنع انعكاس الاعتماديات — كسرها يفشل `npm run lint`:
+
+| القاعدة | السبب |
+|---|---|
+| `shared/` و`services/` لا تستوردان من `@modules/*` وقت التشغيل | الاتجاه الصحيح هو module → shared/services. الاستيراد النوعي (`import type`) مسموح لأنه يُمحى عند البناء |
+| ممنوع `../../` فأكثر | كل استيراد عابر للمجلدات يمر عبر alias، فنقل ملف لا يترك خلفه مسارات مكسورة |
+| الأيقونات من `lucide-react` فقط | منع خلط مكتبات أيقونات |
+| ممنوع `axios` / `swr` / `redux` | React Query هي طبقة حالة الخادم الوحيدة |
+
+`@app/*` مسموح لـ `shared/` عمدًا: الـ providers (Auth, Language, Theme, Temporal) هي جذر التركيب الذي تستهلكه المكوّنات المشتركة — وهذا هو الاتجاه المقصود.
 
 ---
 

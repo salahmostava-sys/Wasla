@@ -2,8 +2,8 @@ import type React from 'react';
 import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
-import { getEmployeeCities } from '@modules/employees/model/employeeUtils';
-import { cityLabel } from '@modules/employees/model/employeeCity';
+import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
+import { cityLabel } from '@modules/employees/lib/employeeCity';
 import { useTranslation } from 'react-i18next';
 
 export const CityBadge = ({ city }: { city?: string | null }) => {

@@ -7,7 +7,7 @@ import type { CustomColumn } from '@shared/hooks/useAppColors';
 import { statusLabels, statusStyles } from '@modules/salaries/lib/salaryConstants';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type React from 'react';
-import { getPlatformActivitySummary, hasPlatformActivity } from '@modules/salaries/model/salaryUtils';
+import { getPlatformActivitySummary, hasPlatformActivity } from '@modules/salaries/lib/salaryUtils';
 
 interface SalaryDetailDialogProps {
   detailRow: SalaryRow;

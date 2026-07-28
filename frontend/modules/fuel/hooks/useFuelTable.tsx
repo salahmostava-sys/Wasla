@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 import { createDefaultGlobalFilters } from '@shared/components/table/GlobalTableFilters';
 import type { DailyRow, MonthlyRow } from '@modules/fuel/types/fuel.types';
 import { DAY_NAMES } from '@modules/fuel/types/fuel.types';

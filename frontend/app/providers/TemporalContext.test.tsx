@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TemporalProvider, useTemporalContext } from '../TemporalContext';
+import { TemporalProvider, useTemporalContext } from './TemporalContext';
 import { format } from 'date-fns';
 
 const missingProviderError = 'useTemporalContext must be used within a TemporalProvider';

@@ -9,7 +9,7 @@ import { ColumnFilterPopover } from "@shared/components/table/ColumnFilterPopove
 import {
   cityLabel,
   DEFAULT_EMPLOYEE_CITY_OPTIONS,
-} from "@modules/employees/model/employeeCity";
+} from "@modules/employees/lib/employeeCity";
 import {
   InlineInputEditor,
 } from "@modules/employees/components/EmployeeInlineEditors";

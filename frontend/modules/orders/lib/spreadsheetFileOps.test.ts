@@ -54,7 +54,7 @@ vi.mock('@shared/lib/nameMatching', async (importOriginal) => {
   };
 });
 
-vi.mock('@modules/orders/utils/xlsx', () => ({
+vi.mock('@shared/lib/xlsx', () => ({
   loadXlsx: vi.fn().mockResolvedValue({
     utils: {
       aoa_to_sheet: aoaToSheetMock,

@@ -17,13 +17,13 @@ import {
   cityLabel,
   normalizeEmployeeCities,
   normalizeEmployeeCityValue,
-} from '@modules/employees/model/employeeCity';
+} from '@modules/employees/lib/employeeCity';
 import {
   clampEmployeeNationalIdInput,
   clampEmployeePhoneInput,
   EMPLOYEE_INTL_PHONE_DIGITS,
   EMPLOYEE_NATIONAL_ID_DIGITS,
-} from '@modules/employees/model/employeeFieldValidation';
+} from '@modules/employees/lib/employeeFieldValidation';
 import { getSaudiBankName, getSaudiBankColor, isValidIBAN } from "@shared/lib/banks";
 import {
   AddEmployeeModalProps as Props,

@@ -35,7 +35,7 @@ import {
 import { OrderDetailsModal } from '@modules/salaries/components/OrderDetailsModal';
 import { shortEmployeeName } from '@modules/salaries/lib/salaryConstants';
 import type { SalaryRow, SchemeData, SortDir } from '@modules/salaries/types/salary.types';
-import { getSalaryRowActivityTotals, hasPlatformActivity } from '@modules/salaries/model/salaryUtils';
+import { getSalaryRowActivityTotals, hasPlatformActivity } from '@modules/salaries/lib/salaryUtils';
 import { getSalaryApprovalBlockReason } from '@modules/salaries/lib/salaryDomain';
 import { Skeleton } from '@shared/components/ui/skeleton';
 

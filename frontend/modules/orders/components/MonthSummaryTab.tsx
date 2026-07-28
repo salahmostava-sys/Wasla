@@ -5,8 +5,8 @@ import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavi
 import { OrdersSummaryTable } from '@modules/orders/components/OrdersSummaryTable';
 import { useAppColors } from '@shared/hooks/useAppColors';
 import { useMonthSummaryTab } from '@modules/orders/hooks/useMonthSummaryTab';
-import { monthLabel } from '@modules/orders/utils/dateMonth';
-import { shortName } from '@modules/orders/utils/text';
+import { monthLabel } from '@modules/orders/lib/dateMonth';
+import { shortName } from '@modules/orders/lib/text';
 import { MonthSummaryStats } from '@modules/orders/components/MonthSummaryStats';
 import { Button } from '@shared/components/ui/button';
 import { useTranslation } from 'react-i18next';

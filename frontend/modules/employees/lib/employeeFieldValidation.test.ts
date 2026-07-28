@@ -4,7 +4,7 @@ import {
   isValidEmployeePhone,
   clampEmployeeNationalIdInput,
   isValidEmployeeNationalId,
-} from '@modules/employees/model/employeeFieldValidation';
+} from '@modules/employees/lib/employeeFieldValidation';
 
 describe('employeeFieldValidation', () => {
   describe('clampEmployeePhoneInput', () => {

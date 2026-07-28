@@ -2,7 +2,7 @@ import type React from 'react';
 import { Plus, Columns, Filter, Building2, X, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
-import { cityLabel } from '@modules/employees/model/employeeCity';
+import { cityLabel } from '@modules/employees/lib/employeeCity';
 import {
   DropdownMenu, DropdownMenuContent,
   DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuLabel,

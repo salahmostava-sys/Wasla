@@ -8,7 +8,7 @@ import { shiftService } from '@services/shiftService';
 import { orderService } from '@services/orderService';
 import { isShiftCapableApp } from '@shared/lib/workType';
 import { ShiftsTab, type ShiftRow } from '@modules/orders/components/ShiftsTab';
-import { shiftMonth } from '@modules/orders/utils/dateMonth';
+import { shiftMonth } from '@modules/orders/lib/dateMonth';
 import { getErrorMessage } from '@services/serviceError';
 
 function toShiftDate(value: unknown): string {

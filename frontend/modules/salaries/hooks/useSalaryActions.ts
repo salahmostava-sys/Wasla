@@ -18,7 +18,7 @@ import { salaryService } from '@services/salaryService';
 import type { PricingRule } from '@services/salaryService';
 import type { SalaryRow, SchemeData, SortDir } from '@modules/salaries/types/salary.types';
 import { computeSalaryRow } from '@modules/salaries/hooks/useSalaryTable';
-import { getPrimaryPlatformActivityCount } from '@modules/salaries/model/salaryUtils';
+import { getPrimaryPlatformActivityCount } from '@modules/salaries/lib/salaryUtils';
 import { useSalaryIO } from '@modules/salaries/hooks/useSalaryIO';
 import { useSalaryPrint } from '@modules/salaries/hooks/useSalaryPrint';
 import { useSalaryPersistence } from '@modules/salaries/hooks/useSalaryPersistence';

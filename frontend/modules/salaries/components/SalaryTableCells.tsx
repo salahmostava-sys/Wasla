@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import { useState, useRef, useEffect, type KeyboardEvent, type ReactNode } from 'react';
 import { getOrdersCellBackground } from '@modules/salaries/lib/salaryConstants';
-import { getPlatformActivitySummary, getPrimaryPlatformActivityCount } from '@modules/salaries/model/salaryUtils';
+import { getPlatformActivitySummary, getPrimaryPlatformActivityCount } from '@modules/salaries/lib/salaryUtils';
 import type { PlatformSalaryMetric, SalaryRow, SchemeData } from '@modules/salaries/types/salary.types';
 import { getTierSalaryExplanationLines } from '@services/salaryService';
 

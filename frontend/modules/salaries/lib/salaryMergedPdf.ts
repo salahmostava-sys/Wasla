@@ -2,7 +2,7 @@
 import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
 
 import { getManualDeductionTotal } from '@modules/salaries/lib/salaryDomain';
-import { getPlatformActivitySummary } from '@modules/salaries/model/salaryUtils';
+import { getPlatformActivitySummary } from '@modules/salaries/lib/salaryUtils';
 import type { MergedPdfComputed, SalaryRow } from '@modules/salaries/types/salary.types';
 
 export const MERGED_PDF_STYLES = `

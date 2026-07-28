@@ -10,7 +10,7 @@ const xlsxMocks = vi.hoisted(() => ({
   writeFile: vi.fn(),
 }));
 
-vi.mock('@modules/orders/utils/xlsx', () => ({
+vi.mock('@shared/lib/xlsx', () => ({
   loadXlsx: vi.fn(async () => ({
     utils: {
       book_new: xlsxMocks.bookNew,

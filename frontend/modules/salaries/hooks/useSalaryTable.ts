@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { SalaryRow, SortDir } from '@modules/salaries/types/salary.types';
 import { getTotalDeductions } from '@modules/salaries/lib/salaryDomain';
 import { toComparableSortValue } from '@modules/salaries/lib/salaryConstants';
-import { getDisplayedBaseSalary } from '@modules/salaries/model/salaryUtils';
+import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 
 export function computeSalaryRow(r: SalaryRow) {
   const totalPlatformSalary = getDisplayedBaseSalary(r);

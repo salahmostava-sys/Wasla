@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@shared/components/ui/button';
 import { SalaryEngineStatusBadge } from '@modules/salaries/components/SalaryEngineStatusBadge';
-import { isAdministrativeJobTitle } from '@modules/salaries/model/salaryUtils';
+import { isAdministrativeJobTitle } from '@modules/salaries/lib/salaryUtils';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 
 interface SalaryMonthSelectorProps {

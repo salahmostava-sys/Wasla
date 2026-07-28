@@ -17,7 +17,7 @@ import {
   StatusBadge,
   EmployeeAvatar,
 } from "@modules/employees/components/EmployeesViewParts";
-import { getEmployeeCities } from "@modules/employees/model/employeeUtils";
+import { getEmployeeCities } from "@modules/employees/lib/employeeUtils";
 import {
   InlineMultiSelectEditor,
   InlineSelectEditor,

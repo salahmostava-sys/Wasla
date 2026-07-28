@@ -3,7 +3,7 @@ import type { BranchKey } from '@shared/components/table/GlobalTableFilters';
 import {
   normalizeEmployeeCities,
   normalizeEmployeeCityValue,
-} from '@modules/employees/model/employeeCity';
+} from '@modules/employees/lib/employeeCity';
 
 export type Employee = {
   id: string;

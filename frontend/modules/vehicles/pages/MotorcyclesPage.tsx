@@ -45,7 +45,7 @@ import {
 } from '@modules/vehicles/lib/vehicleFilters';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 
 const loadVehicleFormModal = () => import('@modules/vehicles/components/VehicleFormModal');
 

@@ -12,7 +12,7 @@ import { advanceService } from '@services/advanceService';
 import type { Advance, AdvanceSortField, EmployeeSummary } from '@modules/advances/types/advance.types';
 import { calcPaid, calcPending } from '@modules/advances/types/advance.types';
 
-import { loadXlsx } from '@modules/orders/utils/xlsx';
+import { loadXlsx } from '@shared/lib/xlsx';
 import { getErrorMessage } from '@services/serviceError';
 
 function mapRowToRecord(line: unknown, columns: typeof ADVANCE_IO_COLUMNS): Record<string, unknown> {

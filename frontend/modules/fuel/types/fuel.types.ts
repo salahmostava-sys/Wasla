@@ -1,6 +1,6 @@
 import type React from 'react';
 import { getErrorMessage } from '@services/serviceError';
-import { isAdministrativeJobTitle } from '@modules/salaries/model/salaryUtils';
+import { isAdministrativeJobTitle } from '@modules/salaries/lib/salaryUtils';
 import { isEmployeeExcluded } from '@shared/lib/employeeVisibility';
 
 /* ─── Row Types ──────────────────────────────────────────────── */

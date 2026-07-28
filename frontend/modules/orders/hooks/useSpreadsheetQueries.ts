@@ -5,8 +5,8 @@ import { filterRetainedEmployeesForMonth, isEmployeeVisibleInMonth } from '@shar
 import { isOrderCapableApp } from '@shared/lib/workType';
 import { defaultQueryRetry } from '@shared/lib/query';
 import type { App, Employee } from '@modules/orders/types';
-import { buildAppEmployeeIdsMap, buildDailyDataMap, filterDailyDataByAppIds } from '@modules/orders/utils/gridHelpers';
-import { monthYear } from '@modules/orders/utils/dateMonth';
+import { buildAppEmployeeIdsMap, buildDailyDataMap, filterDailyDataByAppIds } from '@modules/orders/lib/gridHelpers';
+import { monthYear } from '@modules/orders/lib/dateMonth';
 import { ordersQueryKeys } from '@modules/orders/hooks/ordersQueryKeys';
 
 export function useSpreadsheetQueries(

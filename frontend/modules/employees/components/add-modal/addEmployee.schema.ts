@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import {
   isValidEmployeeNationalId,
   isValidEmployeePhone,
-} from '@modules/employees/model/employeeFieldValidation';
+} from '@modules/employees/lib/employeeFieldValidation';
 
 const phoneSchema = z
   .string()
