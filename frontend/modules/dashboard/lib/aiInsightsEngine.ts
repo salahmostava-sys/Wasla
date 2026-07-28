@@ -22,11 +22,30 @@ export type AlertCategory = 'sudden_drop' | 'absence' | 'weak_performance' | 'ex
 export type RecommendationType = 'reward' | 'follow_up' | 'warning' | 'improve';
 export type PerformanceTrend = 'improving' | 'declining' | 'stable';
 
+/**
+ * Presentation-agnostic icon keys. This engine names *what the icon means*; the
+ * view layer maps each key to a Lucide component. These fields used to carry
+ * emoji literals, which DESIGN.md §8 bans and which also hard-wired a rendering
+ * choice into business logic.
+ */
+export type InsightIconKey =
+  | 'trend_up'
+  | 'trend_down'
+  | 'trend_flat'
+  | 'top_performer'
+  | 'at_risk'
+  | 'critical'
+  | 'team_strength'
+  | 'breakout'
+  | 'inactive';
+
+export type RecommendationIconKey = 'reward' | 'follow_up' | 'critical' | 'improve';
+
 export interface AIInsight {
   id: string;
   text: string;
   severity: InsightSeverity;
-  icon: string;
+  icon: InsightIconKey;
 }
 
 export interface AIAlert {
@@ -47,7 +66,7 @@ export interface AIRecommendation {
   description: string;
   riders: Array<{ employeeId: string; employeeName: string; reason: string }>;
   severity: InsightSeverity;
-  icon: string;
+  icon: RecommendationIconKey;
 }
 
 
@@ -99,21 +118,21 @@ function buildInsights(
       id: 'fleet-growth',
       text: `إجمالي الطلبات ارتفع بنسبة ${growthPct.toFixed(1)}% مقارنة بالشهر الماضي — أداء ممتاز للفريق`,
       severity: 'success',
-      icon: '📈',
+      icon: 'trend_up',
     });
   } else if (growthDir === '↓') {
     insights.push({
       id: 'fleet-decline',
       text: `إجمالي الطلبات انخفض بنسبة ${growthPct.toFixed(1)}% — يحتاج متابعة عاجلة`,
       severity: 'warning',
-      icon: '📉',
+      icon: 'trend_down',
     });
   } else {
     insights.push({
       id: 'fleet-stable',
       text: 'أداء الفريق مستقر مقارنة بالشهر الماضي',
       severity: 'info',
-      icon: '➡️',
+      icon: 'trend_flat',
     });
   }
 
@@ -123,7 +142,7 @@ function buildInsights(
       id: 'top-performer',
       text: `أفضل مندوب: ${getFirstTwoNames(summary.topPerformer.employeeName)} — ${summary.topPerformer.totalOrders.toLocaleString('en-US')} طلب (${tierLabel(summary.topPerformer.tier)})`,
       severity: 'success',
-      icon: '🏆',
+      icon: 'top_performer',
     });
   }
 
@@ -133,7 +152,7 @@ function buildInsights(
       id: 'weakest-performer',
       text: `أضعف أداء: ${getFirstTwoNames(summary.weakestPerformer.employeeName)} — يحتاج متابعة وتحفيز`,
       severity: 'warning',
-      icon: '⚠️',
+      icon: 'at_risk',
     });
   }
 
@@ -149,14 +168,14 @@ function buildInsights(
         id: 'high-weak-ratio',
         text: `${weakPct}% من المناديب في الفئة الضعيفة — نسبة مقلقة تحتاج خطة تطوير`,
         severity: 'critical',
-        icon: '🚨',
+        icon: 'critical',
       });
     } else if (excellentPct > 40) {
       insights.push({
         id: 'strong-team',
         text: `${excellentPct}% من المناديب في الفئة الممتازة — فريق قوي`,
         severity: 'success',
-        icon: '💪',
+        icon: 'team_strength',
       });
     }
   }
@@ -167,7 +186,7 @@ function buildInsights(
       id: 'most-improved',
       text: `أكبر تحسّن: ${getFirstTwoNames(summary.mostImproved.employeeName)} — ارتفع أداؤه ${summary.mostImproved.growthPct.toFixed(0)}%`,
       severity: 'success',
-      icon: '🚀',
+      icon: 'breakout',
     });
   }
 
@@ -177,7 +196,7 @@ function buildInsights(
       id: 'most-declined',
       text: `أكبر انخفاض: ${getFirstTwoNames(summary.mostDeclined.employeeName)} — انخفض أداؤه ${Math.abs(summary.mostDeclined.growthPct).toFixed(0)}%`,
       severity: 'warning',
-      icon: '📉',
+      icon: 'trend_down',
     });
   }
 
@@ -188,7 +207,7 @@ function buildInsights(
       id: 'inactive-riders',
       text: `${inactive.length} مندوب غير نشط (أقل من 3 أيام عمل) — تحقق من حالتهم`,
       severity: 'warning',
-      icon: '😴',
+      icon: 'inactive',
     });
   }
 
@@ -317,7 +336,7 @@ export function generateRecommendations(
         reason: `تقييم ${r.performanceScore}/100 — طلبات ${r.totalOrders}`,
       })),
       severity: 'success',
-      icon: '🏆',
+      icon: 'reward',
     });
   }
 
@@ -339,7 +358,7 @@ export function generateRecommendations(
           : `انخفض ${Math.abs(r.growthPct).toFixed(0)}%`,
       })),
       severity: 'warning',
-      icon: '👀',
+      icon: 'follow_up',
     });
   }
 
@@ -357,7 +376,7 @@ export function generateRecommendations(
         reason: `${r.activeDays} أيام عمل — ${r.totalOrders} طلب`,
       })),
       severity: 'critical',
-      icon: '🚨',
+      icon: 'critical',
     });
   }
 
@@ -377,7 +396,7 @@ export function generateRecommendations(
         reason: `انتظام ${Math.round(r.consistencyRatio * 100)}% — تقييم ${r.performanceScore}/100`,
       })),
       severity: 'info',
-      icon: '📈',
+      icon: 'improve',
     });
   }
 
