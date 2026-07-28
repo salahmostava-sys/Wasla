@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeRider,
   generateFleetInsights,
-  type RiderPerformanceProfile,
 } from './aiInsightsEngine';
-import type { FleetPerformanceSummary } from './performanceEngine';
+import type {
+  FleetPerformanceSummary,
+  RiderPerformanceProfile,
+} from './performanceEngine';
 
 describe('aiInsightsEngine utility', () => {
   const mockRiders: RiderPerformanceProfile[] = [
@@ -12,37 +14,39 @@ describe('aiInsightsEngine utility', () => {
       employeeId: 'emp-1',
       employeeName: 'أحمد علي',
       city: 'الرياض',
-      thisMonthOrders: 500,
-      lastMonthOrders: 400,
+      totalOrders: 500,
       growthPct: 25,
+      growthDirection: '↑',
       activeDays: 25,
-      dailyAverage: 20,
       avgOrdersPerDay: 20,
       targetAchievementPct: 100,
       consistencyRatio: 0.9,
       performanceScore: 90,
+      tier: 'excellent',
+      rank: 1,
+      trendCode: 'up',
     },
     {
       employeeId: 'emp-2',
       employeeName: 'خالد عمر',
       city: 'جدة',
-      thisMonthOrders: 50,
-      lastMonthOrders: 200,
+      totalOrders: 50,
       growthPct: -75,
+      growthDirection: '↓',
       activeDays: 2,
-      dailyAverage: 25,
       avgOrdersPerDay: 25,
       targetAchievementPct: 25,
       consistencyRatio: 0.2,
       performanceScore: 20,
+      tier: 'weak',
+      rank: 2,
+      trendCode: 'down',
     },
   ];
 
   const fleetSummary: FleetPerformanceSummary = {
-    totalRiders: 2,
     activeRiders: 2,
     totalOrders: 550,
-    lastMonthOrders: 600,
     totalOrdersDelta: {
       currentValue: 550,
       previousValue: 600,
@@ -52,6 +56,26 @@ describe('aiInsightsEngine utility', () => {
       formattedDelta: '-50 طلب (-8.3%)',
     },
     avgOrdersPerRider: 275,
+    avgOrdersPerActiveDay: 22,
+    projectedOrders: 650,
+    targetHitProjected: false,
+    dailyRunRate: 22,
+    dailyRunRateDelta: {
+      currentValue: 22,
+      previousValue: 24,
+      delta: -2,
+      deltaPct: -8.3,
+      direction: '↓',
+      formattedDelta: '-2 طلب/يوم (-8.3%)',
+    },
+    avgOrdersDelta: {
+      currentValue: 275,
+      previousValue: 300,
+      delta: -25,
+      deltaPct: -8.3,
+      direction: '↓',
+      formattedDelta: '-25 طلب (-8.3%)',
+    },
     avgPerformanceScore: 55,
     distribution: {
       excellent: 1,
@@ -59,8 +83,10 @@ describe('aiInsightsEngine utility', () => {
       average: 0,
       weak: 1,
     },
-    topRider: mockRiders[0],
-    needsAttentionCount: 1,
+    topPerformer: mockRiders[0],
+    weakestPerformer: mockRiders[1],
+    mostImproved: mockRiders[0],
+    mostDeclined: mockRiders[1],
   };
 
   describe('generateFleetInsights', () => {
