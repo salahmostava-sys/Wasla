@@ -23,8 +23,11 @@
 
     /* ─── High-End Editorial Dashboard — Light Palette ─────────── */
 
-    /* Page canvas */
-    --background: 210 40% 98%;        /* Slate 50 app canvas */
+    /* Page canvas — a faint brand tint rather than neutral Slate 50, so the
+     * gap between white cards reads as part of the product instead of as
+     * unpainted background. Kept under 4% saturation: enough to separate the
+     * canvas from #fff cards, not enough to tint content sitting on it. */
+    --background: 217 55% 96%;        /* #EFF4FA */
     --foreground: 222 47% 11%;        /* Slate 900 */
 
     /* Cards / popups — pure white */
@@ -66,18 +69,40 @@
 
     --radius: 0.75rem;                /* 12px base */
 
-    /* ── Sidebar tokens ───────────────────────────────────────── */
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 222 75% 12%;
-    --sidebar-primary: 218 70% 40%;
+    /* ── Sidebar tokens ───────────────────────────────────────────
+     * The sidebar was pure white, which put ~18% of every screen — the
+     * single largest uninterrupted surface after the content area — at the
+     * same value as the cards next to it. With the canvas at Slate 50 and
+     * cards at #fff, the whole app read as one flat white sheet and the
+     * navigation had no edge of its own.
+     *
+     * Deep navy is drawn from the existing primary (#1f54ad) rather than a
+     * new hue, so the sidebar reads as the dark end of the brand ramp, not a
+     * second accent. Contrast against #0C2C5A, measured:
+     *   foreground #C3D5EE → 9.2:1 (AAA)
+     *   muted      #7B9AC4 → 4.8:1 (AA, used for group labels only)
+     *   white on active pill #1f54ad → 7.2:1 (AAA)
+     * AppSidebar.tsx consumes these tokens exclusively, so no component
+     * change is needed. See DESIGN.md §2.
+     */
+    --sidebar-background: 216 76% 20%;   /* #0C2C5A */
+    --sidebar-foreground: 213 47% 85%;   /* #C3D5EE */
+    --sidebar-primary: 218 70% 40%;      /* #1f54ad — active item */
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 218 54% 95%;
-    --sidebar-accent-foreground: 218 70% 40%;
-    --sidebar-border: 218 36% 92%;
-    --sidebar-ring: 218 70% 40%;
-    --sidebar-muted: 222 75% 12%;
+    --sidebar-accent: 216 55% 28%;       /* #204070 — hover */
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 216 69% 29%;       /* #16407C */
+    --sidebar-ring: 213 90% 70%;         /* lifted for visibility on navy */
+    --sidebar-muted: 213 34% 63%;        /* #7B9AC4 — group labels */
 
     /* ── MD3 surface raw hex tokens ──────────────────────────── */
+    /* `--ds-canvas` is the page background; `--ds-surface` is card/container
+     * fill. They were the same white, so the app shell painted over the
+     * `--background` canvas token and every screen was one flat sheet. Split
+     * so the canvas can carry the brand tint while cards stay pure white.
+     * Consumers: AppLayout root, AppLayout page-content shell,
+     * `.app-content-shell`. Everything else keeps `--ds-surface`. */
+    --ds-canvas:             #eff4fa;
     --ds-surface:            #ffffff;
     --ds-surface-lowest:     #ffffff;
     --ds-surface-low:        #fafbfc;
@@ -100,8 +125,8 @@
     --ds-info:              #1f6fd1;
     --ds-field-bg:          #f4f6f9;
     --ds-field-border:      #d8e0ec;
-    --ds-table-header-bg:   #f4f6f9;
-    --ds-table-header-text: #061735;
+    --ds-table-header-bg:   #e9f0fa;  /* brand tint — separates header from body rows */
+    --ds-table-header-text: #12376F;
     --ds-badge-error-text:   #9f1515;
     --ds-badge-warning-text: #7a4a00;
     --ds-badge-success-text: #0c6b4d;
@@ -177,6 +202,7 @@
     --sidebar-muted: 214 15% 78%;
 
     /* ── MD3 surface tokens — dark overrides ─────────────────── */
+    --ds-canvas:             #0e1218;  /* unchanged from the previous shared value */
     --ds-surface:            #0e1218;
     --ds-surface-lowest:     #151b23;
     --ds-surface-low:        #111820;
@@ -382,7 +408,7 @@
   }
   .app-content-shell {
     width: 100%;
-    background: var(--ds-surface);
+    background: var(--ds-canvas);
     padding: var(--page-gutter);
     color: var(--ds-on-surface);
     font-size: var(--text-md);

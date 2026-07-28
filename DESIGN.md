@@ -4,12 +4,53 @@
 A highly functional, "Cockpit Dense" (Density 8/10) interface with "Offset Asymmetric" layouts (Variance 5/10) and fluid but snappy spring-physics motion (Motion 5/10). The atmosphere is industrial yet refined—like a modern logistics command center. It prioritizes data density, scanning speed, and operational clarity without feeling cluttered.
 
 ## 2. Color Palette & Roles
-- **Canvas White** (`#F8FAFC` - Slate 50) — Primary background surface for the application.
-- **Pure Surface** (`#FFFFFF`) — Card, table, and container fill.
-- **Charcoal Ink** (`#0F172A` - Slate 900) — Primary text, deep depth elements.
-- **Muted Steel** (`#64748B` - Slate 500) — Secondary text, descriptions, table headers, metadata.
-- **Whisper Border** (`rgba(226, 232, 240, 0.6)`) — Card borders, 1px structural division lines.
-- **Cobalt Slate** (`#0284C7` - Light Blue 600) — Single accent for CTAs, active states, and focus rings. (Muted saturation, professional and reliable).
+
+Color is **semantic, not decorative**. Every colored surface must answer "what does this
+color mean?" — a status, a category, a performance tier, or a platform identity. Color
+applied for visual interest alone is still banned (§8).
+
+### Structure
+- **Canvas Tint** (`#EFF4FA`) — Application background. A faint brand tint, not neutral grey,
+  so the space between cards reads as part of the product.
+- **Pure Surface** (`#FFFFFF`) — Card, table, and container fill. Stays white: it is what the
+  canvas tint and the navy sidebar are measured against.
+- **Deep Navy** (`#0C2C5A`) — Sidebar. The dark end of the brand ramp, not a second accent.
+- **Charcoal Ink** (`#061735`) — Primary text.
+- **Muted Steel** (`#64748B` - Slate 500) — Secondary text, descriptions, metadata.
+- **Whisper Border** (`#DCE2EB`) — Card borders, 1px structural division lines.
+
+### Semantic roles
+Each has a fill, a border, and a text shade. Never use one role's hue for another's meaning.
+
+| Role | Base | Meaning |
+|---|---|---|
+| **Primary** | `#1f54ad` | CTAs, active nav, focus rings, untiered metrics |
+| **Success** | `#16805d` | Approved, paid, on-target, positive delta |
+| **Warning** | `#d98b00` | Pending review, approaching limit, expiring |
+| **Error** | `#ba1a1a` | Violation, rejected, overdue, negative delta |
+| **Info** | `#1f6fd1` | Neutral notice, informational badge |
+
+### Categorical color
+- **Platform identity** — read from `apps.brand_color` / `apps.text_color` in the database
+  and rendered via `ColorBadge`. **Never hardcode a platform's color in the frontend.**
+- **Performance tiers** — emerald / blue / amber / rose, driven by `PerformanceTier`. These
+  encode a grade; do not reuse them for non-graded metrics.
+- **Charts** — `--chart-1` … `--chart-5` only. Do not invent series colors.
+
+### Contrast
+Every text-on-color pair must clear **WCAG AA (4.5:1)**; navigation and status text should
+clear **AAA (7:1)** where achievable. Measured values for the sidebar ramp are recorded
+inline in `frontend/app/styles/index.css`.
+
+> **Why this replaced "single accent".** This section originally specified one accent
+> (`#0284C7` Cobalt Slate) for all CTAs, active states, and focus rings. Two problems. First,
+> it was never true in the code — the implemented primary has been `#1f54ad` throughout, and
+> success/warning/error/info tokens plus a five-color chart ramp already existed in
+> `index.css`. Second, restricting color to CTAs meant a dense operational dashboard — where
+> a salary row's status, a platform, and a delta all need to be distinguishable at a glance —
+> had to carry that load with text alone. Semantic color does the work faster than reading
+> does. The saturation discipline that motivated the original rule is preserved in §8: tints
+> for fills, high-contrast shades for text, no neon.
 
 ## 3. Typography Rules
 - **Display / Headers:** `IBM Plex Sans Arabic` (fallback `Tajawal`) — Track-tight, controlled scale, hierarchy established entirely through weight (Semibold/Bold) and color, not massive size.
@@ -52,7 +93,11 @@ A highly functional, "Cockpit Dense" (Density 8/10) interface with "Offset Asymm
 - **NO `Inter` font.**
 - **NO pure black (`#000000`).**
 - **NO neon/outer glow shadows.**
-- **NO oversaturated accents.**
+- **NO oversaturated accents.** Fills are tints; text is the darkest shade of the same
+  family. Never a saturated base color as a large background fill.
+- **NO decorative color.** Every colored surface must map to a semantic role, a category, or
+  a tier per §2. Color to "make it look nicer" is a review failure.
+- **NO hardcoded platform colors** in the frontend — they come from `apps.brand_color`.
 - **NO custom mouse cursors.**
 - **NO generic names** in mockups (avoid "John Doe", "Acme"). Use realistic delivery names (e.g., "Ahmad Al-Sayed", "HungerStation").
 - **NO fake round numbers.** Use realistic data (`SAR 4,250.50`, `142 Orders`).

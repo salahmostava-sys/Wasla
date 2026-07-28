@@ -317,10 +317,7 @@ const AppSidebar = () => {
                   {projectName}
                 </span>
                 {projectSubtitle && (
-                  <span
-                    className="text-[11px] block truncate leading-tight mt-0.5"
-                    style={{ color: 'var(--ds-on-surface)' }}
-                  >
+                  <span className="text-[11px] block truncate leading-tight mt-0.5 text-sidebar-muted">
                     {projectSubtitle}
                   </span>
                 )}
@@ -333,10 +330,7 @@ const AppSidebar = () => {
             <button type="button"
               onClick={close}
               aria-label={t('close')}
-              className="lg:hidden w-7 h-7 rounded-lg flex items-center justify-center transition-colors flex-shrink-0"
-              style={{ color: 'var(--ds-primary)' }}
-              onMouseEnter={e => (e.currentTarget.style.background = 'rgba(31,84,173,0.08)')}
-              onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+              className="lg:hidden w-7 h-7 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             >
               <X size={15} />
             </button>
@@ -452,10 +446,7 @@ const AppSidebar = () => {
             onClick={toggleCollapse}
             title={collapsed ? t('expandSidebar') : t('collapseSidebar')}
             aria-label={collapsed ? t('expandSidebar') : t('collapseSidebar')}
-            className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
-            style={{ color: 'var(--ds-primary)' }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(31,84,173,0.08)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+            className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <CollapseChevronIcon size={16} />
           </button>

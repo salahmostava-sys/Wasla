@@ -109,7 +109,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
     <div
       className="min-h-screen relative"
       dir={isRTL ? 'rtl' : 'ltr'}
-      style={{ background: 'var(--ds-surface)', '--app-sidebar-width': sidebarWidth } as CSSProperties}
+      style={{ background: 'var(--ds-canvas)', '--app-sidebar-width': sidebarWidth } as CSSProperties}
     >
       <div className="bg-noise" />
       <ErrorBoundary>
@@ -301,7 +301,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
         <div
           key={pageKey}
           className="app-content-shell flex-1 overflow-auto min-h-0 flex flex-col page-enter"
-          style={{ background: 'var(--ds-surface)' }}
+          style={{ background: 'var(--ds-canvas)' }}
         >
           {children}
         </div>

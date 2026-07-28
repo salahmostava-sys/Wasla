@@ -34,8 +34,13 @@ export function EnrichedStatCard({
   icon: Icon,
   tier,
 }: Readonly<EnrichedStatCardProps>) {
-  const iconBg = tier ? tierBgClass(tier) : 'bg-muted/40';
-  const iconColor = tier ? tierColorClass(tier) : 'text-foreground';
+  // Untiered cards previously fell back to a grey chip, so any metric without a
+  // performance tier (e.g. daily run rate) rendered colourless next to tiered
+  // ones. The brand tint keeps the row visually consistent without implying a
+  // performance judgement the metric does not carry — grading stays the job of
+  // `tier`, which still drives the emerald/blue/amber/rose ramp.
+  const iconBg = tier ? tierBgClass(tier) : 'bg-primary/10';
+  const iconColor = tier ? tierColorClass(tier) : 'text-primary';
 
   let deltaClass = 'text-muted-foreground';
   if (delta?.direction === '↑') deltaClass = 'text-emerald-600';
