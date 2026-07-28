@@ -1,4 +1,4 @@
-import ProjectSettings from '@shared/components/settings/ProjectSettings';
+import ProjectSettings from '@modules/settings/components/ProjectSettings';
 
 export default function GeneralSettingsContent() {
   return (

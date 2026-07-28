@@ -1,8 +1,8 @@
 import React from 'react';
 import { TrendingUp, Wallet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { OrdersMonthNavigator } from '@shared/components/orders/OrdersMonthNavigator';
-import { OrdersSummaryTable } from '@shared/components/orders/OrdersSummaryTable';
+import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
+import { OrdersSummaryTable } from '@modules/orders/components/OrdersSummaryTable';
 import { useAppColors } from '@shared/hooks/useAppColors';
 import { useMonthSummaryTab } from '@modules/orders/hooks/useMonthSummaryTab';
 import { monthLabel } from '@modules/orders/utils/dateMonth';

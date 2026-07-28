@@ -24,7 +24,7 @@ import { Navigate, RouterProvider, createBrowserRouter, Outlet, useLocation } fr
 import { emitAuthFailure, isStrictUnauthenticatedError } from "@shared/lib/auth/authFailureBus";
 import { UndoProvider } from "@shared/context/UndoContext";
 
-const Login = lazy(() => import("@modules/pages/Login"));
+const Login = lazy(() => import("@modules/auth/pages/LoginPage"));
 
 const Dashboard = lazy(() => import("@modules/dashboard/pages/DashboardPage"));
 const Employees = lazy(() => import("@modules/employees/pages/EmployeesPage"));
@@ -37,16 +37,16 @@ const MaintenancePage = lazy(() => import("@modules/maintenance/pages/Maintenanc
 const VehicleReportPage = lazy(() => import("@modules/maintenance/pages/VehicleReportPage"));
 const Apps = lazy(() => import("@modules/apps/pages/AppsPage"));
 const AppSettingsPage = lazy(() => import("@modules/apps/pages/AppSettingsPage").then(m => ({ default: m.AppSettingsPage })));
-const Alerts = lazy(() => import("@modules/pages/Alerts"));
-const SettingsHub = lazy(() => import("@modules/pages/SettingsHub"));
+const Alerts = lazy(() => import("@modules/alerts/pages/AlertsPage"));
+const SettingsHub = lazy(() => import("@modules/settings/pages/SettingsHubPage"));
 const ViolationResolverPage = lazy(() => import("@modules/violations/pages/ViolationResolverPage"));
 const FinancePage = lazy(() => import("@modules/finance/pages/FinancePage"));
 const WalletPage = lazy(() => import("@modules/wallet/pages/WalletPage"));
-const Motorcycles = lazy(() => import("@modules/pages/Motorcycles"));
-const VehicleAssignment = lazy(() => import("@modules/pages/VehicleAssignment"));
-const EmployeeTiers = lazy(() => import("@modules/pages/EmployeeTiers"));
-const ProfilePage = lazy(() => import("@modules/pages/ProfilePage"));
-const NotFound = lazy(() => import("@modules/pages/NotFound"));
+const Motorcycles = lazy(() => import("@modules/vehicles/pages/MotorcyclesPage"));
+const VehicleAssignment = lazy(() => import("@modules/vehicles/pages/VehicleAssignmentPage"));
+const EmployeeTiers = lazy(() => import("@modules/employees/pages/EmployeeTiersPage"));
+const ProfilePage = lazy(() => import("@modules/auth/pages/ProfilePage"));
+const NotFound = lazy(() => import("@app/pages/NotFound"));
 
 const PageLoader = () => {
   const location = useLocation();

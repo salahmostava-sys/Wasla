@@ -25,7 +25,7 @@ import {
   typeLabels,
   type Vehicle,
   type VehicleStatus,
-} from '@modules/pages/motorcycles.shared';
+} from '@modules/vehicles/types';
 import type { VehicleReportRow } from '@services/vehicleReportService';
 import { getErrorMessage } from '@services/serviceError';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
@@ -42,12 +42,12 @@ import {
   isVehicleTypeFilter,
   matchesVehicleColumnFilters,
   type VehicleColumnFilters,
-} from '@modules/pages/motorcycles.filters';
+} from '@modules/vehicles/lib/vehicleFilters';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 import { loadXlsx } from '@modules/orders/utils/xlsx';
 
-const loadVehicleFormModal = () => import('@modules/pages/MotorcyclesVehicleFormModal');
+const loadVehicleFormModal = () => import('@modules/vehicles/components/VehicleFormModal');
 
 const LazyVehicleFormModal = lazy(() =>
   loadVehicleFormModal().then((module) => ({ default: module.VehicleFormModal })),
@@ -57,7 +57,7 @@ const prefetchVehicleFormModal = () => {
   loadVehicleFormModal();
 };
 
-const loadVehicleDetailsModal = () => import('@modules/pages/VehicleDetailsModal');
+const loadVehicleDetailsModal = () => import('@modules/vehicles/components/VehicleDetailsModal');
 
 const LazyVehicleDetailsModal = lazy(() =>
   loadVehicleDetailsModal().then((module) => ({ default: module.VehicleDetailsModal })),

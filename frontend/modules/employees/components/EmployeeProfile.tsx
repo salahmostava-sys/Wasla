@@ -15,7 +15,7 @@ import { logError } from '@shared/lib/logger';
 import { employeeService } from '@services/employeeService';
 import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/types/employee.types';
 import { employeeProfileService } from '@services/employeeProfileService';
-import { EmployeePerformanceTab } from '@shared/components/employees/EmployeePerformanceTab';
+import { EmployeePerformanceTab } from '@modules/employees/components/EmployeePerformanceTab';
 import { getErrorMessage } from '@services/serviceError';
 import { sendEmployeeTelegramTest } from '@services/telegramService';
 

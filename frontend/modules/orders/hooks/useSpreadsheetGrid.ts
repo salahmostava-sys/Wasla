@@ -10,7 +10,7 @@ import { orderService } from '@services/orderService';
 import { performanceService } from '@services/performanceService';
 import { bulkDeleteService } from '@services/bulkDeleteService';
 import type { DailyData } from '@modules/orders/types';
-import type { OrdersPopoverState } from '@shared/components/orders/OrdersCellPopover';
+import type { OrdersPopoverState } from '@modules/orders/components/OrdersCellPopover';
 import type { UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import { useSpreadsheetQueries } from '@modules/orders/hooks/useSpreadsheetQueries';
 import { calculatePlatformTotals, collectEmployeeIdsWithOrdersOnApp } from '@modules/orders/utils/gridHelpers';

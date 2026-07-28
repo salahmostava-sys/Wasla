@@ -1,5 +1,5 @@
 import { User } from 'lucide-react';
-import ProfileSettingsContent from '@modules/pages/settings-hub/ProfileSettingsContent';
+import ProfileSettingsContent from '@modules/settings/components/ProfileSettingsContent';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
 

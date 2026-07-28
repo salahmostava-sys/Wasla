@@ -5,7 +5,7 @@ import {
   isVehicleColumnFilters,
   matchesVehicleColumnFilters,
   type VehicleColumnFilters,
-} from '@modules/pages/motorcycles.filters';
+} from '@modules/vehicles/lib/vehicleFilters';
 
 const vehicle: VehicleReportRow = {
   id: 'vehicle-1',

@@ -32,8 +32,10 @@ export function printHtmlTable(
 
   doc.open();
   doc.close();
-  doc.documentElement.lang = 'ar';
-  doc.documentElement.dir = 'rtl';
+  if (doc.documentElement) {
+    doc.documentElement.lang = 'ar';
+    doc.documentElement.dir = 'rtl';
+  }
 
   const head = doc.head;
   const body = doc.body;

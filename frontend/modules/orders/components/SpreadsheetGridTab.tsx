@@ -1,6 +1,6 @@
 import React from 'react';
-import { OrdersGridTable } from '@shared/components/orders/OrdersGridTable';
-import { OrdersCellPopover } from '@shared/components/orders/OrdersCellPopover';
+import { OrdersGridTable } from '@modules/orders/components/OrdersGridTable';
+import { OrdersCellPopover } from '@modules/orders/components/OrdersCellPopover';
 import { useAppColors } from '@shared/hooks/useAppColors';
 import { useSpreadsheetGrid } from '@modules/orders/hooks/useSpreadsheetGrid';
 import { monthLabel, isPastMonth } from '@modules/orders/utils/dateMonth';

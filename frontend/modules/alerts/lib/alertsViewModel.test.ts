@@ -11,7 +11,7 @@ import {
   isAlertTypeFilter,
   isAlertWorkflowFilter,
   type AlertFilters,
-} from '@modules/alerts/alertsViewModel';
+} from '@modules/alerts/lib/alertsViewModel';
 
 const defaultFilters: AlertFilters = {
   type: 'all',

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Printer, FileSpreadsheet, FileText } from 'lucide-react';
-import { OrdersMonthNavigator } from '@shared/components/orders/OrdersMonthNavigator';
+import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { monthLabel } from '@modules/orders/utils/dateMonth';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';

@@ -1,4 +1,4 @@
-import AddEmployeeModal from '@shared/components/employees/AddEmployeeModal';
+import AddEmployeeModal from '@modules/employees/components/AddEmployeeModal';
 import type { Employee } from '@modules/employees/model/employeeUtils';
 
 export function EmployeeFormModal(props: Readonly<{

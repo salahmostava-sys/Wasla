@@ -1,6 +1,6 @@
 import { isStringRecord } from '@shared/hooks/usePersistentState';
 import type { VehicleReportRow } from '@services/vehicleReportService';
-import { ALL_STATUSES, type VehicleStatus } from '@modules/pages/motorcycles.shared';
+import { ALL_STATUSES, type VehicleStatus } from '@modules/vehicles/types';
 
 export type VehicleColumnFilters = {
   plate: string;

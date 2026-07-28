@@ -20,7 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@shared/components/ui/dropdown-menu';
-import { OrdersMonthNavigator } from '@shared/components/orders/OrdersMonthNavigator';
+import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { cn } from '@shared/lib/utils';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import type { App } from '@modules/orders/types';

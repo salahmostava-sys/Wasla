@@ -7,7 +7,7 @@ import { Switch } from '@shared/components/ui/switch';
 import { useToast } from '@shared/hooks/use-toast';
 import { vehicleService } from '@services/vehicleService';
 import { logError } from '@shared/lib/logger';
-import { ALL_STATUSES, statusLabels, type Vehicle, type VehicleStatus } from '@modules/pages/motorcycles.shared';
+import { ALL_STATUSES, statusLabels, type Vehicle, type VehicleStatus } from '@modules/vehicles/types';
 import { getErrorMessage } from '@services/serviceError';
 import { format } from 'date-fns';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';

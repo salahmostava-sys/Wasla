@@ -7,7 +7,7 @@ import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
 
-const EmployeeProfile = lazy(() => import('@shared/components/employees/EmployeeProfile'));
+const EmployeeProfile = lazy(() => import('@modules/employees/components/EmployeeProfile'));
 
 export function DashboardRiderProfileModal({
   riderId,

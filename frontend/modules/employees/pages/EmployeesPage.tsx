@@ -31,7 +31,7 @@ import { EmployeeDetailedTable } from '@modules/employees/components/EmployeeTab
 import { useEmployeeActions } from '@modules/employees/hooks/useEmployeeTable';
 import { useEmployeesData } from '@modules/employees/hooks/useEmployees';
 import Loading from '@shared/components/Loading';
-import { CommercialRecordsManager } from '@shared/components/employees/CommercialRecordsManager';
+import { CommercialRecordsManager } from '@modules/employees/components/CommercialRecordsManager';
 import { EmployeeKPIs } from '@modules/employees/components/EmployeeKPIs';
 import {
   ALL_COLUMNS, DEFAULT_HIDDEN_COLS,
@@ -39,7 +39,7 @@ import {
   type UploadReport, type UploadLiveStats,
 } from '@modules/employees/types/employee.types';
 
-const EmployeeProfile = lazy(() => import('@shared/components/employees/EmployeeProfile'));
+const EmployeeProfile = lazy(() => import('@modules/employees/components/EmployeeProfile'));
 const EmployeeFormModal = lazy(() =>
   import('@modules/employees/components/EmployeeFormModal').then((module) => ({
     default: module.EmployeeFormModal,

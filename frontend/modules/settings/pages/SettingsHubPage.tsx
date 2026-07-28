@@ -61,14 +61,14 @@ const TAB_TITLES: Record<TabKey, { ar: string; en: string }> = {
 };
 
 const tabLoaders: Record<TabKey, () => Promise<TabModule>> = {
-  general: () => import('./settings-hub/GeneralSettingsContent'),
-  company: () => import('./settings-hub/CompanySettingsContent'),
-  telegram: () => import('./settings-hub/TelegramSettingsContent'),
-  schemes: () => import('./SalarySchemes'),
-  payslip: () => import('./settings-hub/PayslipTemplateContent'),
-  users: () => import('./settings-hub/UsersContent'),
-  activity: () => import('./settings-hub/ActivityLogContent'),
-  profile: () => import('./settings-hub/ProfileSettingsContent'),
+  general: () => import('@modules/settings/components/GeneralSettingsContent'),
+  company: () => import('@modules/settings/components/CompanySettingsContent'),
+  telegram: () => import('@modules/settings/components/TelegramSettingsContent'),
+  schemes: () => import('@modules/settings/pages/SalarySchemesPage'),
+  payslip: () => import('@modules/settings/components/PayslipTemplateContent'),
+  users: () => import('@modules/settings/components/UsersContent'),
+  activity: () => import('@modules/settings/components/ActivityLogContent'),
+  profile: () => import('@modules/settings/components/ProfileSettingsContent'),
 };
 
 const tabComponents: Record<TabKey, LazyExoticComponent<ComponentType>> = {

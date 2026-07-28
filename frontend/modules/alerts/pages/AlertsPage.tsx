@@ -66,7 +66,7 @@ import {
   workflowLabels,
   workflowSummaryLine,
   type AlertFilters,
-} from '@modules/alerts/alertsViewModel';
+} from '@modules/alerts/lib/alertsViewModel';
 
 function severityColor(severity: string): string {
   if (severity === 'urgent') return 'hsl(var(--destructive))';
