@@ -46,12 +46,12 @@ import {
   STATUS_DELIVERED,
   STATUS_NOT_DELIVERED,
   statusLabel,
-} from '../employees/types/tier.types';
+} from '@modules/employees/types/tier.types';
 import {
   AppMultiSelect,
   EmployeeSelect,
   ThSort,
-} from '../employees/components/tiers/TierComponents';
+} from '@modules/employees/components/tiers/TierComponents';
 
 const getTierFieldValue = (tier: TierRow, field: TierSortField): unknown => {
   return (tier as Record<string, unknown>)[field];

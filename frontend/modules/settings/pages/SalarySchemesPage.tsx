@@ -21,15 +21,15 @@ import {
   AppItem,
   SalarySchemeTierRow,
   TierType
-} from '../salaries/types/scheme.ui.types';
+} from '@modules/salaries/types/scheme.ui.types';
 import {
   SchemeSnapshotPinPanel,
   buildMonthsOfYear,
   clampSnapshotYear,
   tierTypeLabels,
   monthLabel,
-} from '../salaries/components/schemes/SchemeSnapshotPinPanel';
-import { SchemeFormModal } from '../salaries/components/schemes/SchemeFormModal';
+} from '@modules/salaries/components/schemes/SchemeSnapshotPinPanel';
+import { SchemeFormModal } from '@modules/salaries/components/schemes/SchemeFormModal';
 import { Skeleton } from '@shared/components/ui/skeleton';
 
 const currentMonth = format(new Date(), 'yyyy-MM');

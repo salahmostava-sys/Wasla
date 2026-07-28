@@ -21,8 +21,8 @@ import {
   RIDER_TEMPLATE_PLACEHOLDERS,
   describeTemplateIssue,
   findRiderTemplateIssues,
-} from './riderTemplateIssues';
-import { findBotTokenIssue } from './botTokenIssues';
+} from '@modules/settings/lib/riderTemplateIssues';
+import { findBotTokenIssue } from '@modules/settings/lib/botTokenIssues';
 
 const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 

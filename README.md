@@ -19,71 +19,82 @@
 
 ### المتطلبات
 - Node.js ≥ 18
-- npm أو pnpm
+- npm (المشروع يستخدم npm workspaces — لا تستخدم pnpm أو yarn)
 
 ### الخطوات
 
 ```bash
 # 1. Clone
 git clone <repo-url>
-cd MuhimmatAltawseel/frontend
+cd MuhimmatAltawseel
 
-# 2. Install
+# 2. Install (من الجذر — يثبّت frontend و server معًا)
 npm install
 
 # 3. Environment variables
-cp .env.example .env.local
+cp frontend/.env.example frontend/.env.local
 # عدّل VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY
 
-# 4. Run
+# 4. Run (يشغّل الواجهة وخادم Express معًا)
 npm run dev
 ```
 
-يفتح على `http://localhost:5173`
+الواجهة على `http://localhost:5173` · خادم Express على `http://localhost:3001`
+
+> لتشغيل جزء واحد فقط: `npm run dev:frontend` أو `npm run dev:server`
 
 ---
 
 ## 📁 هيكل المشروع
 
 ```
-MuhimmatAltawseel/
-├── frontend/                  ← React SPA (Vite · port 5000)
-├── server/                    ← Express Backend (Salary Engine & Auth handlers)
-├── api/                       ← Vercel Serverless Functions wrapper
-├── ai-backend/                ← Python FastAPI (ML Predictions)
-├── supabase/                  ← DB Migrations (180+ files), RLS, and Types
-│   ├── app/                   ← Routing, providers, config
+MuhimmatAltawseel/                 ← npm workspaces (frontend + server)
+│
+├── frontend/                  ← React SPA (Vite · port 5173)
+│   ├── app/                   ← Routing, providers, i18n, layout
 │   │   ├── App.tsx            ← Route definitions
 │   │   ├── routesManifest.ts  ← Sidebar navigation config
-│   │   └── providers/         ← Auth, Settings, Temporal contexts
+│   │   ├── providers/         ← Auth, Language, SystemSettings, Temporal, Theme
+│   │   ├── layout/            ← DashboardLayout · PublicLayout
+│   │   ├── i18n/              ← ملفات الترجمة
+│   │   └── pages/             ← صفحات على مستوى التطبيق (NotFound)
+│   │
 │   ├── modules/               ← Feature modules (كل feature منفصلة)
-│   │   ├── employees/         ← الموظفين
-│   │   ├── orders/            ← الطلبات اليومية
-│   │   ├── salaries/          ← الرواتب
 │   │   ├── advances/          ← السلف
-│   │   ├── finance/           ← الإدارة المالية
-│   │   ├── dashboard/         ← لوحة التحكم
+│   │   ├── alerts/            ← التنبيهات
 │   │   ├── apps/              ← إدارة المنصات (أمازون، هنقرستيشن...)
+│   │   ├── attendance/        ← الحضور والانصراف
+│   │   ├── auth/              ← تسجيل الدخول والملف الشخصي
+│   │   ├── dashboard/         ← لوحة التحكم
+│   │   ├── employees/         ← الموظفين وفئاتهم (tiers)
+│   │   ├── finance/           ← الإدارة المالية والخزينة
 │   │   ├── fuel/              ← استهلاك الوقود
-│   │   ├── maintenance/       ← الصيانة والمخزون
-│   │   ├── platform-accounts/ ← حسابات المنصات
+│   │   ├── maintenance/       ← الصيانة وقطع الغيار
+│   │   ├── orders/            ← الطلبات اليومية والورديات
+│   │   ├── salaries/          ← الرواتب
+│   │   ├── settings/          ← الإعدادات، المستخدمون والصلاحيات، أنظمة الرواتب
+│   │   ├── vehicles/          ← المركبات وإسنادها للسائقين
 │   │   ├── violations/        ← المخالفات
-│   │   ├── leaves/            ← إدارة الإجازات
-│   │   ├── performance/       ← تقييم الأداء
-│   │   └── pages/             ← صفحات متنوعة (تنبيهات، مركبات، إلخ)
-│   ├── services/              ← Supabase API layer
-│   ├── shared/                ← مكونات وأدوات مشتركة
-│   │   ├── components/        ← UI components مشتركة
+│   │   └── wallet/            ← المحفظة
+│   │
+│   ├── services/              ← Supabase API layer (طبقة الوصول للبيانات)
+│   ├── shared/                ← مكونات وأدوات محايدة تجاه الميزات
+│   │   ├── components/        ← UI عام (ui/, table/, layout/, Temporal/)
 │   │   ├── hooks/             ← Custom hooks مشتركة
 │   │   ├── lib/               ← Utility functions (validation, formatting…)
 │   │   ├── constants/         ← ثوابت النظام
+│   │   ├── context/           ← Contexts مشتركة
+│   │   ├── design-system/     ← رموز التصميم
 │   │   └── types/             ← Types مشتركة
-│   └── docs/                  ← توثيق داخلي
+│   ├── e2e/                   ← اختبارات Playwright
+│   └── docs/                  ← توثيق خاص بالواجهة
 │
 ├── server/                    ← Express API server (Node.js · port 3001)
 │   ├── index.js               ← نقطة الدخول — CORS، routes، Groq proxy
 │   └── lib/
-│       └── validation.js      ← دوال التحقق المشتركة (isUuid، isValidMonth…)
+│       ├── handlers.js        ← منطق كل النقاط الخلفية (مشترك مع api/)
+│       ├── requestValidation.js ← دوال التحقق المشتركة (isUuid، isValidMonth…)
+│       └── loadEnv.js         ← تحميل متغيرات البيئة
 │
 ├── ai-backend/                ← FastAPI AI analytics server (Python · port 8000)
 │   ├── main.py                ← نقطة الدخول — rate limiter، auth، endpoints
@@ -99,9 +110,16 @@ MuhimmatAltawseel/
 │   ├── system-audit.ps1       ← نفس الفحص (Windows PowerShell)
 │   └── validate-supabase-assets.mjs ← التحقق من وجود migrations و Edge Functions
 │
+├── docs/                      ← توثيق النظام والتدقيق
+│
 └── supabase/                  ← Database only
-    └── migrations/            ← SQL migrations (مرتّبة بالتاريخ · 240 ملفًا)
+    └── migrations/            ← SQL migrations (مرتّبة بالتاريخ · ٢٥٣ ملفًا)
 ```
+
+**اتفاقيات التسمية:**
+- صفحات الـ router تنتهي بـ `Page.tsx` (مثل `MotorcyclesPage.tsx`) وتعيش في `modules/<feature>/pages/`
+- الاستيراد دائمًا عبر الـ aliases: `@app/*` · `@modules/*` · `@shared/*` · `@services/*` — لا مسارات نسبية عابرة للمجلدات
+- `shared/` محايد تجاه الميزات؛ أي مكوّن يخصّ ميزة واحدة مكانه داخل موديولها
 
 > **ملاحظة:** لا توجد Supabase Edge Functions في هذا المشروع. المنطق الخلفي كله في `server/lib/handlers.js`، ويُشغَّل في بيئتين:
 > - **محليًا:** `server/index.js` (Express · port 3001) — يضيف helmet وexpress-rate-limit وCORS
@@ -117,12 +135,14 @@ MuhimmatAltawseel/
 
 ```
 modules/[feature]/
-├── pages/          ← صفحة/صفحات الـ feature (يُربط بالـ router)
+├── pages/          ← صفحات الـ feature (تُربط بالـ router · تنتهي بـ Page.tsx)
 ├── components/     ← UI components خاصة بالـ feature
 ├── hooks/          ← Business logic + state management
-├── model/ أو lib/  ← Pure functions, calculations, utils
+├── lib/            ← Pure functions, calculations, utils
 └── types.ts        ← Type definitions
 ```
+
+> **ملاحظة:** ليست كل الموديولات مكتملة البنية — الصغيرة منها (`alerts`, `wallet`) تحتوي `pages/` و`components/` فقط. كما تستخدم بعض الموديولات القديمة `model/` أو `utils/` بدل `lib/` (`fuel`, `orders`, `salaries`, `employees`) — التوحيد على `lib/` قيد التنفيذ.
 
 **تدفق البيانات:**
 ```
@@ -178,13 +198,23 @@ Page → Hook → Service → Supabase
 
 ## 🔧 الأوامر المتاحة
 
+### من الجذر
 | الأمر | الوصف |
 |-------|-------|
-| `npm run dev` | تشغيل محلي |
-| `npm run build` | بناء للإنتاج |
+| `npm run dev` | تشغيل الواجهة + خادم Express معًا |
+| `npm run dev:frontend` · `npm run dev:server` | تشغيل جزء واحد فقط |
+| `npm run build` | بناء الواجهة + فحص حجم الحزمة + نسخ الناتج إلى `public/` |
+| `npm run test:server` | اختبارات `api/` و `server/lib/` |
+| `npm run audit:migrations` · `npm run audit:supabase-usage` | تدقيق قاعدة البيانات |
+
+### داخل `frontend/` (أو `npm run <cmd> -w frontend`)
+| الأمر | الوصف |
+|-------|-------|
 | `npm run test` | تشغيل الاختبارات |
 | `npm run test:watch` | اختبارات مستمرة |
 | `npm run test:coverage` | تغطية الاختبارات |
+| `npm run test:e2e` | اختبارات Playwright |
+| `npm run typecheck` | فحص الأنواع |
 | `npm run lint` | فحص ESLint |
 | `npm run lint:fix` | إصلاح ESLint تلقائي |
 | `npm run verify` | lint + test + build |
@@ -228,5 +258,5 @@ npx supabase db push
 1. **نظام الصلاحيات**: الأدوار والصلاحيات مُعرّفة في `shared/hooks/usePermissions.ts` و `shared/constants/permissionPages.ts`
 2. **الشهر المحدد**: يُدار مركزياً عبر `TemporalContext` — كل الصفحات تتزامن
 3. **Employee visibility**: موظفين الهروب/إنهاء الخدمة يُخفون تلقائياً — المنطق في `shared/lib/employeeVisibility.ts`
-4. **Salary engine**: حساب الرواتب يمر عبر Edge Function → PostgreSQL RPC
+4. **Salary engine**: حساب الرواتب يمر عبر `POST /api/salary-engine` (منطقه في `server/lib/handlers.js`) → PostgreSQL RPC. لا توجد Edge Functions — راجع الملاحظة أعلاه.
 5. **الـ imports**: استيراد Excel يدعم مطابقة ذكية للأسماء العربية
