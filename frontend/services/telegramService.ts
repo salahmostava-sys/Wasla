@@ -27,6 +27,33 @@ export interface RiderBatchParams {
   force?: boolean;
 }
 
+export type RiderDailyPreviewStatus = 'ready' | 'already_sent' | RiderSkipReason;
+
+export interface RiderDailyPreviewRow {
+  employee_id: string;
+  employee_name: string;
+  daily_orders: number;
+  month_total: number;
+  target_orders: number;
+  remaining_orders: number;
+  status: RiderDailyPreviewStatus;
+}
+
+export interface RiderDailyPreviewResult {
+  date: string;
+  requested: number;
+  /** Ids that matched no employee row at all. */
+  unknown: number;
+  /** Eligible recipients that have not already received this business day. */
+  ready: number;
+  already_sent: number;
+  /** Ready recipients whose selected-day count is zero. */
+  zero_orders: number;
+  can_send: boolean;
+  configuration_issue: 'bot_not_configured' | 'notifications_disabled' | null;
+  rows: RiderDailyPreviewRow[];
+}
+
 /** Outcome counts for one batch run. The server derives every order figure itself. */
 /** Why a rider was held back. The server decides these; the UI only names them. */
 export type RiderSkipReason =
@@ -158,5 +185,16 @@ export function sendRiderDailyBatch(params: RiderBatchParams): Promise<RiderBatc
     employee_ids: params.employeeIds,
     notification_date: params.notificationDate,
     ...(params.force ? { force: true } : {}),
+  });
+}
+
+/** Reads the exact figures and eligibility the server would use, without sending. */
+export function previewRiderDailyBatch(
+  params: Omit<RiderBatchParams, 'force'>,
+): Promise<RiderDailyPreviewResult> {
+  return callServerFunction<RiderDailyPreviewResult>('telegram', {
+    action: 'rider_daily_preview',
+    employee_ids: params.employeeIds,
+    notification_date: params.notificationDate,
   });
 }

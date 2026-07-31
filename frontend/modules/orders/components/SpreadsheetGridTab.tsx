@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { OrdersGridTable } from '@modules/orders/components/OrdersGridTable';
 import { OrdersCellPopover } from '@modules/orders/components/OrdersCellPopover';
 import { useAppColors } from '@shared/hooks/useAppColors';
@@ -10,10 +10,13 @@ import { ImportPlatformDialog } from '@modules/orders/components/ImportPlatformD
 import { BulkDeleteOrdersDialog } from '@modules/orders/components/BulkDeleteOrdersDialog';
 import { NameMappingDialog } from '@modules/orders/components/NameMappingDialog';
 import { OrdersImportHistorySummary } from '@modules/orders/components/OrdersImportHistorySummary';
+import { TelegramOrdersSendDialog } from '@modules/orders/components/TelegramOrdersSendDialog';
+import { previewRiderDailyBatch, sendRiderDailyBatch } from '@services/telegramService';
 
 export const SpreadsheetGridTab = React.memo(() => {
   const g = useSpreadsheetGrid();
   const { apps: appColorsList } = useAppColors();
+  const [showTelegramSendDialog, setShowTelegramSendDialog] = useState(false);
 
   return (
     <div className="flex flex-col gap-2">
@@ -47,8 +50,7 @@ export const SpreadsheetGridTab = React.memo(() => {
         saving={g.saving}
         lockingMonth={g.lockingMonth}
         isMonthLocked={g.isMonthLocked}
-        onSendTelegramNotifications={g.sendTelegramNotifications}
-        sendingTelegram={g.sendingTelegram}
+        onOpenTelegramSend={() => setShowTelegramSendDialog(true)}
       />
 
       <OrdersSpreadsheetHint isMonthLocked={g.isMonthLocked} />
@@ -114,6 +116,15 @@ export const SpreadsheetGridTab = React.memo(() => {
         unmatched={g.unmatchedNames}
         onConfirm={g.handleNameMappingConfirm}
         onCancel={g.handleNameMappingCancel}
+      />
+
+      <TelegramOrdersSendDialog
+        open={showTelegramSendDialog}
+        employees={g.allEmployeesWithAssignmentsOrOrders}
+        filteredEmployees={g.filteredEmployees}
+        onCancel={() => setShowTelegramSendDialog(false)}
+        onPreview={previewRiderDailyBatch}
+        onSend={sendRiderDailyBatch}
       />
     </div>
   );

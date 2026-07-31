@@ -131,6 +131,25 @@ const telegramChatIdSchema = z.union([
       && numericChatId <= 9_223_372_036_854_775_807n;
   }, 'Telegram chat id is outside the supported range');
 
+const isoDateOnlySchema = z.string()
+  .trim()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  }, 'expected a real calendar date');
+
+const riderDailyRequestShape = {
+  // Which riders to inspect or message. The order figures are NOT accepted from
+  // the client — the server derives them from daily_orders so the preview and
+  // delivered message cannot be forged or drift from the database.
+  // Keep in sync with RIDER_BATCH_MAX in frontend/services/telegramService.ts.
+  employee_ids: z.array(uuidSchema).min(1).max(2_000),
+  // The business day the figures describe, and the {DATE} shown in the message.
+  // Distinct from created_at, which is the send instant.
+  notification_date: isoDateOnlySchema,
+};
+
 const telegramRequestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('get_settings') }).strict(),
   z.object({
@@ -150,16 +169,12 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
     employee_id: uuidSchema,
   }).strict(),
   z.object({
+    action: z.literal('rider_daily_preview'),
+    ...riderDailyRequestShape,
+  }).strict(),
+  z.object({
     action: z.literal('rider_daily_batch'),
-    // Which riders to message. The order figures are NOT accepted from the client
-    // — the server derives them from daily_orders so the message cannot be forged
-    // or drift from the database.
-    // Keep in sync with RIDER_BATCH_MAX in frontend/services/telegramService.ts.
-    employee_ids: z.array(uuidSchema).min(1).max(2_000),
-    // The business day the figures describe, and the {DATE} shown in the message.
-    // Distinct from created_at, which is the send instant. Required so
-    // one-message-per-rider-per-day cannot be defeated by a midnight rollover.
-    notification_date: z.string().trim().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/),
+    ...riderDailyRequestShape,
     // Admin-triggered correction: supersedes an existing send for that day.
     force: z.boolean().optional(),
   }).strict(),

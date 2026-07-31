@@ -198,6 +198,7 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   update_settings: ['settings', 'can_edit'],
   settings_test: ['settings', 'can_edit'],
   employee_test: ['employees', 'can_edit'],
+  rider_daily_preview: ['orders', 'can_edit'],
   rider_daily_batch: ['orders', 'can_edit'],
 };
 
@@ -567,6 +568,31 @@ async function readRiderDailyRows(adminClient, monthYear, date, employeeIds) {
   return Array.isArray(data) ? data : [];
 }
 
+const TELEGRAM_LOG_LOOKUP_CHUNK = 100;
+
+async function readExistingDailySendEmployeeIds(adminClient, date, employeeIds) {
+  const chunks = [];
+  for (let index = 0; index < employeeIds.length; index += TELEGRAM_LOG_LOOKUP_CHUNK) {
+    chunks.push(employeeIds.slice(index, index + TELEGRAM_LOG_LOOKUP_CHUNK));
+  }
+
+  // Keep each PostgREST `in` filter comfortably below URL limits. The maximum
+  // batch is 2,000 riders, so a single filter containing every UUID is too large.
+  const pages = await mapWithConcurrency(chunks, BATCH_SEND_CONCURRENCY, async (chunk) => {
+    const { data, error } = await adminClient
+      .from('telegram_notification_logs')
+      .select('employee_id')
+      .eq('notification_date', date)
+      .eq('message_type', 'daily_orders')
+      .in('status', ['pending', 'sent'])
+      .in('employee_id', chunk);
+    if (error) throw new Error(error.message);
+    return Array.isArray(data) ? data : [];
+  });
+
+  return new Set(pages.flat().map((row) => row.employee_id));
+}
+
 async function sendBatchRow(adminClient, settings, row, request) {
   try {
     const result = await sendTelegramDelivery(adminClient, settings, {
@@ -609,6 +635,58 @@ function countByReason(rows) {
   return counts;
 }
 
+const uniqueEmployeeIds = (employeeIds) => [...new Set(employeeIds)];
+
+/**
+ * Reads the exact server-side figures that a batch send would use, without
+ * claiming a delivery slot or contacting Telegram.
+ */
+async function executeRiderDailyPreview(adminClient, settings, request) {
+  const monthYear = request.notification_date.slice(0, 7);
+  const employeeIds = uniqueEmployeeIds(request.employee_ids);
+  const [rows, existingSendIds] = await Promise.all([
+    readRiderDailyRows(adminClient, monthYear, request.notification_date, employeeIds),
+    readExistingDailySendEmployeeIds(adminClient, request.notification_date, employeeIds),
+  ]);
+
+  const previewRows = rows.map((row) => {
+    const dailyOrders = Number(row.daily_orders ?? 0);
+    const monthTotal = Number(row.month_total ?? 0);
+    const targetOrders = Number(row.target_orders ?? 0);
+    let status = row.skip_reason ?? 'ready';
+    if (status === 'ready' && existingSendIds.has(row.employee_id)) status = 'already_sent';
+
+    return {
+      employee_id: row.employee_id,
+      employee_name: row.employee_name,
+      daily_orders: dailyOrders,
+      month_total: monthTotal,
+      target_orders: targetOrders,
+      remaining_orders: Math.max(targetOrders - monthTotal, 0),
+      status,
+    };
+  });
+
+  const configurationIssue = !settings?.bot_token
+    ? 'bot_not_configured'
+    : settings.enabled === false
+      ? 'notifications_disabled'
+      : null;
+  const readyRows = previewRows.filter((row) => row.status === 'ready');
+
+  return {
+    date: request.notification_date,
+    requested: employeeIds.length,
+    unknown: employeeIds.length - rows.length,
+    ready: readyRows.length,
+    already_sent: previewRows.filter((row) => row.status === 'already_sent').length,
+    zero_orders: readyRows.filter((row) => row.daily_orders === 0).length,
+    can_send: configurationIssue === null,
+    configuration_issue: configurationIssue,
+    rows: previewRows,
+  };
+}
+
 /**
  * Sends the daily message to the requested riders, on demand.
  *
@@ -632,7 +710,7 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
   // Deduplicated so the row count can be compared against it: the query returns one
   // row per employee, so a repeated id would otherwise show up as a rider that does
   // not exist.
-  const employeeIds = [...new Set(request.employee_ids)];
+  const employeeIds = uniqueEmployeeIds(request.employee_ids);
 
   // The query decides eligibility and returns one row per requested rider, each
   // carrying a skip_reason. Nothing is filtered out here, so no rider can vanish
@@ -676,6 +754,9 @@ async function executeTelegramAction(adminClient, settings, request) {
   if (request.action === 'get_settings') return publicTelegramSettings(settings);
   if (request.action === 'update_settings') {
     return updateTelegramSettings(adminClient, settings, request);
+  }
+  if (request.action === 'rider_daily_preview') {
+    return executeRiderDailyPreview(adminClient, settings, request);
   }
   if (request.action === 'rider_daily_batch') {
     return executeRiderDailyBatch(adminClient, settings, request);

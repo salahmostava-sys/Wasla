@@ -3,6 +3,7 @@ import {
   DEFAULT_RIDER_TEMPLATE,
   formatRiderMessage,
   getTelegramSettings,
+  previewRiderDailyBatch,
   sendTelegramSettingsTest,
   updateTelegramSettings,
 } from './telegramService';
@@ -81,5 +82,20 @@ describe('telegramService', () => {
     expect(delivery).toEqual({ success: true, messageId: 42 });
     expect(browserFetch).not.toHaveBeenCalled();
     browserFetch.mockRestore();
+  });
+
+  it('requests a read-only server preview with recipients and business date only', async () => {
+    callServerFunctionMock.mockResolvedValue({ date: '2026-07-25', rows: [] });
+
+    await previewRiderDailyBatch({
+      employeeIds: ['employee-1', 'employee-2'],
+      notificationDate: '2026-07-25',
+    });
+
+    expect(callServerFunctionMock).toHaveBeenCalledWith('telegram', {
+      action: 'rider_daily_preview',
+      employee_ids: ['employee-1', 'employee-2'],
+      notification_date: '2026-07-25',
+    });
   });
 });

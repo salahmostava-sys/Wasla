@@ -16,12 +16,9 @@ import { useSpreadsheetQueries } from '@modules/orders/hooks/useSpreadsheetQueri
 import { calculatePlatformTotals, collectEmployeeIdsWithOrdersOnApp } from '@modules/orders/lib/gridHelpers';
 import { getErrorMessage } from '@services/serviceError';
 import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTemplate, printSpreadsheetTable, saveSpreadsheetMonth } from '@modules/orders/lib/spreadsheetFileOps';
-import { getDaysInMonth, monthYear, shiftMonth, isPastMonth, dateStr as isoDateStr } from '@modules/orders/lib/dateMonth';
+import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/orders/lib/dateMonth';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
-import { sendRiderDailyBatch, RIDER_BATCH_MAX } from '@services/telegramService';
-import { describeRiderBatch } from '@modules/orders/lib/riderBatchReport';
-import { logError } from '@shared/lib/logger';
 
 export function useSpreadsheetGrid() {
   const queryClient = useQueryClient();
@@ -425,81 +422,6 @@ export function useSpreadsheetGrid() {
   const seqColMin = 36;
   const repColMin = 132;
 
-  const [sendingTelegram, setSendingTelegram] = useState(false);
-  const sendRef = useRef<((force?: boolean) => Promise<void>) | null>(null);
-
-  /**
-   * @param force Resend even to riders who already got today's message. Only ever
-   *   passed by the "إعادة الإرسال" action on the "already sent" toast, so a
-   *   correction is always a deliberate second step.
-   */
-  const sendTelegramNotifications = useCallback(async (force = false) => {
-    if (sendingTelegram) return;
-    setSendingTelegram(true);
-
-    try {
-      // today is -1 when the grid is showing a month other than the current one.
-      if (today === -1) {
-        toast.error('الإشعارات اليومية تُرسل للشهر الحالي فقط');
-        return;
-      }
-
-      // Every rider on screen is sent, including ones with no Telegram link. The
-      // query decides who is eligible and returns a reason for each one it holds
-      // back; filtering here would drop those riders before the server ever saw
-      // them, and they would vanish from the report with no explanation.
-      if (filteredEmployees.length === 0) {
-        toast.error('لا يوجد مندوبين في الشاشة الحالية');
-        return;
-      }
-      if (filteredEmployees.length > RIDER_BATCH_MAX) {
-        toast.error(`عدد المناديب أكبر من ${RIDER_BATCH_MAX}`, {
-          description: 'ضيّق النطاق بفلتر المنصة أو البحث قبل الإرسال.',
-        });
-        return;
-      }
-
-      // One request. The server reads the order figures from the database and
-      // fans the sends out itself — the browser only says who and which day.
-      const result = await sendRiderDailyBatch({
-        employeeIds: filteredEmployees.map((employee) => employee.id),
-        notificationDate: isoDateStr(year, month, today),
-        force,
-      });
-
-      for (const notice of describeRiderBatch(result)) {
-        // The resend offer rides on the notice that prompted it rather than living
-        // as a permanent toolbar button. It goes through a ref so a click ten
-        // seconds later uses the current filters, not the ones captured here.
-        const options = notice.kind === 'already_sent'
-          ? {
-            description: notice.description,
-            action: { label: 'إعادة الإرسال', onClick: () => { void sendRef.current?.(true); } },
-          }
-          : { description: notice.description };
-
-        toast[notice.tone](notice.message, options);
-      }
-    } catch (err) {
-      logError('[useSpreadsheetGrid] sendTelegramNotifications failed:', err);
-      // Surface the reason, matching how the rest of this hook reports failures.
-      // A bare generic message forced an admin into DevTools to discover a 405.
-      toast.error(TOAST_ERROR_GENERIC, {
-        description: getErrorMessage(err, 'فشل إرسال إشعارات التليجرام'),
-      });
-    } finally {
-      setSendingTelegram(false);
-    }
-  }, [sendingTelegram, filteredEmployees, year, month, today]);
-
-  // A toast lives ten seconds. Its resend action must call the newest version of
-  // the callback, not the closure from the render that created the toast, or it
-  // would resend against a stale recipient list and date. exhaustive-deps cannot
-  // flag a self-reference, so nothing would have warned about it.
-  useEffect(() => {
-    sendRef.current = sendTelegramNotifications;
-  }, [sendTelegramNotifications]);
-
   return {
     uid,
     loading: sq.loading,
@@ -524,6 +446,7 @@ export function useSpreadsheetGrid() {
     permissions,
     canEditMonth,
     filteredEmployees,
+    allEmployeesWithAssignmentsOrOrders,
     allPlatformsGrandTotal,
     visibleApps,
     days,
@@ -562,7 +485,5 @@ export function useSpreadsheetGrid() {
     handleDeleteImportBatch,
     seqColMin,
     repColMin,
-    sendingTelegram,
-    sendTelegramNotifications,
   };
 }

@@ -78,10 +78,7 @@ type Props = Readonly<{
   saving: boolean;
   lockingMonth: boolean;
   isMonthLocked: boolean;
-  // No force parameter: resending is offered by the "already sent" toast, so the
-  // toolbar deliberately cannot trigger one.
-  onSendTelegramNotifications?: () => void;
-  sendingTelegram?: boolean;
+  onOpenTelegramSend?: () => void;
 }>;
 
 export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
@@ -115,8 +112,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
     saving,
     lockingMonth,
     isMonthLocked,
-    onSendTelegramNotifications,
-    sendingTelegram = false,
+    onOpenTelegramSend,
   } = props;
 
   return (
@@ -248,20 +244,16 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {onSendTelegramNotifications && (
+        {onOpenTelegramSend && (
           <Button
             size="sm"
             variant="outline"
-            // Wrapped, not passed directly: onClick hands the callback a MouseEvent,
-            // which would arrive as a truthy `force` and resend on every click.
-            // Resending is offered from the "already sent" toast, not a second button.
-            onClick={() => onSendTelegramNotifications()}
-            disabled={sendingTelegram}
+            onClick={onOpenTelegramSend}
             className="gap-1.5 h-8 text-xs font-bold border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
-            title="إرسال إشعارات التليجرام للمندوبين المربوطين"
+            title="اختيار تاريخ الطلبات والمستلمين قبل الإرسال"
           >
-            {sendingTelegram ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
-            <span>إشعارات التليجرام</span>
+            <Send size={13} />
+            <span>إرسال الطلبات</span>
           </Button>
         )}
         {canShowSave && (

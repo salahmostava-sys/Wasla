@@ -123,6 +123,20 @@ test('telegram validation preserves a valid rider batch request', () => {
   assert.equal(forced.ok, true);
 });
 
+test('telegram preview shares the batch date and recipient contract but cannot force a send', () => {
+  const base = {
+    action: 'rider_daily_preview',
+    employee_ids: [userId],
+    notification_date: '2026-07-19',
+  };
+
+  assert.equal(validateTelegramRequest(base).ok, true);
+  assert.equal(validateTelegramRequest({ ...base, force: true }).ok, false);
+  assert.equal(validateTelegramRequest({ ...base, daily_orders: 9_999 }).ok, false);
+  assert.equal(validateTelegramRequest({ ...base, employee_ids: [] }).ok, false);
+  assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-07' }).ok, false);
+});
+
 test('telegram validation refuses client-supplied order figures', () => {
   // The server derives daily_orders / month_total / target from the database. A
   // caller must not be able to put its own numbers in a rider's message.
@@ -145,6 +159,7 @@ test('telegram validation requires a real notification date for a rider batch', 
   assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-07' }).ok, false);
   assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-13-01' }).ok, false);
   assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-07-32' }).ok, false);
+  assert.equal(validateTelegramRequest({ ...base, notification_date: '2026-02-31' }).ok, false);
 });
 
 test('telegram validation requires at least one valid recipient id', () => {
