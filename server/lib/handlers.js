@@ -669,7 +669,7 @@ async function executeRiderDailyPreview(adminClient, settings, request) {
 
   const configurationIssue = !settings?.bot_token
     ? 'bot_not_configured'
-    : settings.enabled === false
+    : !settings.enabled
       ? 'notifications_disabled'
       : null;
   const readyRows = previewRows.filter((row) => row.status === 'ready');
