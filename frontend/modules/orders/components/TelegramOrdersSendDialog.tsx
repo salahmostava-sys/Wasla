@@ -129,7 +129,7 @@ function PreviewSummary({ preview }: Readonly<{ preview: RiderDailyPreviewResult
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="ملخص المعاينة">
+    <div className="grid grid-cols-3 gap-2" aria-label="ملخص المعاينة">
       {items.map((item) => (
         <div key={item.label} className="rounded-lg border bg-card px-3 py-2.5">
           <div className={cn('font-mono text-xl font-bold tabular-nums', item.className)}>{item.value}</div>
@@ -335,7 +335,7 @@ export function TelegramOrdersSendDialog({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto p-4 sm:max-w-4xl sm:p-6" dir="rtl">
+      <DialogContent className="max-h-[92vh] w-[calc(100%-1rem)] overflow-y-auto p-4 sm:max-w-4xl sm:p-6" dir="rtl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Send className="h-5 w-5 text-primary" />
