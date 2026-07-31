@@ -80,18 +80,22 @@ describe('settingsHubService', () => {
   });
 
   describe('getAuditLogs', () => {
-    it('returns audit logs', async () => {
+    it('returns the requested page with an exact total count', async () => {
+      const selectMock = vi.fn();
+      const rangeMock = vi.fn();
       fromMock.mockImplementation(() => {
         const p: any = Promise.resolve({ data: [{ id: 1 }], count: 1, error: null });
-                p.select = vi.fn().mockReturnValue(p);
+                p.select = selectMock.mockReturnValue(p);
                 p.order = vi.fn().mockReturnValue(p);
-                p.range = vi.fn().mockReturnValue(p);
+                p.range = rangeMock.mockReturnValue(p);
                 p.eq = vi.fn().mockReturnValue(p);
                 p.or = vi.fn().mockReturnValue(p);
                 return p;
       });
       const res = await settingsHubService.getAuditLogs(0, 10, 'INSERT', 'employees', 'test', 'user-1');
       expect(res.rows).toHaveLength(1);
+      expect(selectMock).toHaveBeenCalledWith('*', { count: 'exact' });
+      expect(rangeMock).toHaveBeenCalledWith(0, 10);
     });
   });
 

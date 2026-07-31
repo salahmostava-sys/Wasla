@@ -71,10 +71,14 @@ export function buildCityFilter(ctx: FilterContext): React.ReactNode {
   return (
     <div className="space-y-2">
       {cityOptions.map(({ value, label }) => (
-        <label key={value} className="flex items-center gap-2 text-xs cursor-pointer">
-          <Checkbox checked={selected.includes(value)} onCheckedChange={() => toggleCity(value)} />
-          {label}
-        </label>
+        <Checkbox
+          key={value}
+          className="flex items-center gap-2 cursor-pointer"
+          checked={selected.includes(value)}
+          onCheckedChange={() => toggleCity(value)}
+        >
+          <span className="text-xs">{label}</span>
+        </Checkbox>
       ))}
     </div>
   );
@@ -98,8 +102,12 @@ export function buildPlatformAppsFilter(ctx: FilterContext): React.ReactNode {
   return (
     <div className="space-y-2">
       {availableApps.map((app) => (
-        <label key={app.id} className="flex items-center gap-2 text-xs cursor-pointer">
-          <Checkbox checked={selected.includes(app.id)} onCheckedChange={() => toggleApp(app.id)} />
+        <Checkbox
+          key={app.id}
+          className="flex items-center gap-2 cursor-pointer"
+          checked={selected.includes(app.id)}
+          onCheckedChange={() => toggleApp(app.id)}
+        >
           <span
             className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-medium"
             style={{
@@ -109,7 +117,7 @@ export function buildPlatformAppsFilter(ctx: FilterContext): React.ReactNode {
           >
             {app.name}
           </span>
-        </label>
+        </Checkbox>
       ))}
     </div>
   );
@@ -137,10 +145,14 @@ export function buildSponsorshipFilter(ctx: FilterContext): React.ReactNode {
   return (
     <div className="space-y-2">
       {kafalaOptions.map(({ v, l }) => (
-        <label key={v} className="flex items-center gap-2 text-xs cursor-pointer">
-          <Checkbox checked={selected.includes(v)} onCheckedChange={() => toggleKafala(v)} />
-          {l}
-        </label>
+        <Checkbox
+          key={v}
+          className="flex items-center gap-2 cursor-pointer"
+          checked={selected.includes(v)}
+          onCheckedChange={() => toggleKafala(v)}
+        >
+          <span className="text-xs">{l}</span>
+        </Checkbox>
       ))}
     </div>
   );

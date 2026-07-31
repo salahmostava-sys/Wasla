@@ -84,7 +84,7 @@ export const settingsHubService = {
   ) => {
     let query = supabase
       .from('audit_log')
-      .select('*', { count: 'estimated' })
+      .select('*', { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(from, to);
 

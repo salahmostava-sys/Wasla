@@ -3,8 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '@app/providers/LanguageContext';
 import {
   Search, RefreshCw, X, Activity, FolderOpen, Download,
-  ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
-  User,
+  ChevronDown, ChevronUp, Eye, User,
 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -20,6 +19,11 @@ import { defaultQueryRetry } from '@shared/lib/query';
 import { logError } from '@shared/lib/logger';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
+import {
+  ActivityLogPagination,
+  DEFAULT_ACTIVITY_LOG_PAGE_SIZE,
+  isActivityLogPageSize,
+} from './ActivityLogPagination';
 
 interface AuditLog {
   id: string;
@@ -41,7 +45,6 @@ interface UserProfile {
 
 type ReferenceLabels = Record<string, string>;
 
-const PAGE_SIZE = 25;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const actionColors: Record<string, string> = {
@@ -54,6 +57,25 @@ const actionLabels: Record<string, { ar: string; en: string }> = {
   INSERT: { ar: 'إضافة', en: 'Create' },
   UPDATE: { ar: 'تعديل', en: 'Update' },
   DELETE: { ar: 'حذف', en: 'Delete' },
+  'auth.login': { ar: 'تسجيل الدخول', en: 'Sign in' },
+  'users.delete': { ar: 'حذف مستخدم', en: 'Delete user' },
+  'users.role_change': { ar: 'تغيير دور مستخدم', en: 'Change user role' },
+  'users.update': { ar: 'تعديل مستخدم', en: 'Update user' },
+  'permissions.reset_to_role_defaults': { ar: 'إعادة ضبط الصلاحيات', en: 'Reset permissions' },
+  'permissions.update': { ar: 'تعديل الصلاحيات', en: 'Update permissions' },
+  'salary_records.import_excel': { ar: 'استيراد الرواتب', en: 'Import salaries' },
+  'employees.export': { ar: 'تصدير الموظفين', en: 'Export employees' },
+  'employees.import_arabic_template': { ar: 'استيراد الموظفين', en: 'Import employees' },
+  'employees.update': { ar: 'تعديل موظف', en: 'Update employee' },
+  'employees.create': { ar: 'إضافة موظف', en: 'Create employee' },
+};
+
+const getActionColor = (action: string) => {
+  if (actionColors[action]) return actionColors[action];
+  if (action.endsWith('.delete')) return actionColors.DELETE;
+  if (action.endsWith('.create')) return actionColors.INSERT;
+  if (action.includes('update') || action.includes('change') || action.includes('reset')) return actionColors.UPDATE;
+  return 'bg-primary/10 text-primary border-primary/20';
 };
 
 const tableLabels: Record<string, { ar: string; en: string }> = {
@@ -107,6 +129,8 @@ const tableLabels: Record<string, { ar: string; en: string }> = {
   profiles:               { ar: 'الملفات الشخصية', en: 'Profiles' },
   user_roles:             { ar: 'الأدوار', en: 'Roles' },
   user_permissions:       { ar: 'الصلاحيات', en: 'Permissions' },
+  'auth.users':           { ar: 'المستخدمون', en: 'Users' },
+  system:                 { ar: 'النظام', en: 'System' },
   system_settings:        { ar: 'إعدادات النظام', en: 'System Settings' },
   trade_registers:        { ar: 'السجل التجاري', en: 'Trade Registers' },
   commercial_records:     { ar: 'السجلات التجارية', en: 'Commercial Records' },
@@ -124,7 +148,7 @@ const tableLabels: Record<string, { ar: string; en: string }> = {
 };
 
 const isAuditActionFilter = (value: unknown): value is string =>
-  value === 'all' || value === 'INSERT' || value === 'UPDATE' || value === 'DELETE';
+  typeof value === 'string' && (value === 'all' || value in actionLabels);
 
 const isAuditTableFilter = (value: unknown): value is string =>
   typeof value === 'string' && (value === 'all' || value in tableLabels);
@@ -173,6 +197,14 @@ const FIELD_LABELS: Record<string, string> = {
   can_edit: 'صلاحية التعديل',
   can_delete: 'صلاحية الحذف',
   permission_key: 'الصفحة',
+  meta: 'بيانات إضافية',
+  target_user_role: 'دور المستخدم',
+  operations: 'العمليات',
+  username: 'اسم المستخدم',
+  created_at: 'تاريخ الإنشاء',
+  updated_at: 'تاريخ آخر تعديل',
+  created_by: 'أُنشئ بواسطة',
+  updated_by: 'عُدّل بواسطة',
 };
 
 const TECHNICAL_FIELDS = new Set([
@@ -186,9 +218,12 @@ const TECHNICAL_FIELDS = new Set([
 
 const toShortText = (value: unknown) => {
   if (value === null || value === undefined) return '—';
-  const str = typeof value === 'string' ? value : JSON.stringify(value);
-  return str.length > 30 ? `${str.slice(0, 30)}...` : str;
+  const str = typeof value === 'string' ? value : (JSON.stringify(value) ?? String(value));
+  return str.length > 60 ? `${str.slice(0, 60)}…` : str;
 };
+
+const isRecordValue = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const toReadableValue = (key: string, value: unknown, referenceLabels: ReferenceLabels = {}) => {
   if (value === null || value === undefined || value === '') return 'غير محدد';
@@ -199,7 +234,7 @@ const toReadableValue = (key: string, value: unknown, referenceLabels: Reference
     if (/^\d{4}-\d{2}-\d{2}T/.test(value)) return format(new Date(value), 'yyyy-MM-dd HH:mm');
     return value;
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value, null, 2) ?? String(value);
 };
 
 const visibleEntries = (value: Record<string, unknown>) =>
@@ -227,12 +262,14 @@ const collectAuditReferenceIds = (logs: AuditLog[]) => {
   };
 };
 
-const changedEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) => {
+const changedEntriesForKeys = (
+  log: AuditLog,
+  keys: string[],
+  referenceLabels: ReferenceLabels,
+) => {
   const oldValue = log.old_value || {};
   const newValue = log.new_value || {};
-  const keys = Array.from(new Set([...Object.keys(oldValue), ...Object.keys(newValue)]));
   return keys
-    .filter((key) => !TECHNICAL_FIELDS.has(key))
     .filter((key) => JSON.stringify(oldValue[key]) !== JSON.stringify(newValue[key]))
     .map((key) => ({
       key,
@@ -240,6 +277,46 @@ const changedEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) =>
       before: toReadableValue(key, oldValue[key], referenceLabels),
       after: toReadableValue(key, newValue[key], referenceLabels),
     }));
+};
+
+const auditPayloadKeys = (log: AuditLog) => Array.from(new Set([
+  ...Object.keys(log.old_value ?? {}),
+  ...Object.keys(log.new_value ?? {}),
+]));
+
+const changedEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) =>
+  changedEntriesForKeys(
+    log,
+    auditPayloadKeys(log).filter((key) => !TECHNICAL_FIELDS.has(key)),
+    referenceLabels,
+  );
+
+const allChangedEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) =>
+  changedEntriesForKeys(log, auditPayloadKeys(log), referenceLabels);
+
+const payloadEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) => {
+  const payload = log.action === 'DELETE'
+    ? (log.old_value ?? {})
+    : (log.new_value ?? log.old_value ?? {});
+
+  return Object.entries(payload).flatMap(([key, value]) => {
+    // Application-level audit events are stored as { meta: {...} }. Flattening
+    // that envelope makes every recorded field visible instead of printing one
+    // clipped JSON blob (permissions.update and auth.login are common examples).
+    if (key === 'meta' && isRecordValue(value)) {
+      return Object.entries(value).map(([metaKey, metaValue]) => ({
+        key: `meta.${metaKey}`,
+        label: fieldLabel(metaKey),
+        value: toReadableValue(metaKey, metaValue, referenceLabels),
+      }));
+    }
+
+    return [{
+      key,
+      label: fieldLabel(key),
+      value: toReadableValue(key, value, referenceLabels),
+    }];
+  });
 };
 
 const buildChangeSummary = (log: AuditLog, referenceLabels: ReferenceLabels = {}) => {
@@ -258,9 +335,15 @@ const buildChangeSummary = (log: AuditLog, referenceLabels: ReferenceLabels = {}
       .map(([key, value]) => `${fieldLabel(key)}: ${toShortText(toReadableValue(key, value, referenceLabels))}`)
       .join(' | ');
   }
-  return changedEntries(log, referenceLabels)
+  if (log.action === 'UPDATE') {
+    return changedEntries(log, referenceLabels)
+      .slice(0, 3)
+      .map((entry) => `${entry.label}: ${entry.before} ← ${entry.after}`)
+      .join(' | ');
+  }
+  return payloadEntries(log, referenceLabels)
     .slice(0, 3)
-    .map((entry) => `${entry.label}: ${entry.before} ← ${entry.after}`)
+    .map((entry) => `${entry.label}: ${toShortText(entry.value)}`)
     .join(' | ');
 };
 
@@ -300,6 +383,11 @@ export default function ActivityLogContent() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = usePersistentState(
+    'table:activity-log:page-size:v1',
+    DEFAULT_ACTIVITY_LOG_PAGE_SIZE,
+    isActivityLogPageSize,
+  );
   const [search, setSearch] = usePersistentState('table:activity-log:search:v1', '', isStringValue);
   const [filterAction, setFilterAction] = usePersistentState('table:activity-log:action:v1', 'all', isAuditActionFilter);
   const [filterTable, setFilterTable] = usePersistentState('table:activity-log:table:v1', 'all', isAuditTableFilter);
@@ -313,6 +401,7 @@ export default function ActivityLogContent() {
   const handleSetFilterUserId = (v: string) => { setFilterUserId(v); setPage(0); setExpandedId(null); };
   const handleSetSearch       = (v: string) => { setSearch(v); setPage(0); };
   const handleSetPage         = (n: number) => { setPage(n); setExpandedId(null); };
+  const changePageSize        = (size: number) => { setPageSize(size); setPage(0); setExpandedId(null); };
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 400);
@@ -341,12 +430,12 @@ export default function ActivityLogContent() {
     isLoading: loading,
     refetch: refetchLogs,
   } = useQuery({
-    queryKey: ['activity-log', uid, page, filterAction, filterTable, filterUserId, debouncedSearch],
+    queryKey: ['activity-log', uid, page, pageSize, filterAction, filterTable, filterUserId, debouncedSearch],
     enabled,
     queryFn: async () => {
       const { rows: data, total: count } = await settingsHubService.getAuditLogs(
-        page * PAGE_SIZE,
-        (page + 1) * PAGE_SIZE - 1,
+        page * pageSize,
+        (page + 1) * pageSize - 1,
         filterAction,
         filterTable,
         debouncedSearch,
@@ -379,9 +468,22 @@ export default function ActivityLogContent() {
   });
 
   useEffect(() => {
-    setLogs(logsData?.rows || []);
-    setTotalCount(logsData?.total || 0);
+    if (!logsData) return;
+    setLogs(logsData.rows);
+    setTotalCount(logsData.total);
   }, [logsData]);
+
+  useEffect(() => {
+    if (totalCount === 0) {
+      if (page !== 0) setPage(0);
+      return;
+    }
+    const lastAvailablePage = Math.ceil(totalCount / pageSize) - 1;
+    if (page > lastAvailablePage) {
+      setPage(lastAvailablePage);
+      setExpandedId(null);
+    }
+  }, [page, pageSize, totalCount]);
 
 
 
@@ -409,7 +511,7 @@ export default function ActivityLogContent() {
     }
   };
 
-  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+  const totalPages = Math.ceil(totalCount / pageSize);
   const getActionLabel = (action: string) => actionLabels[action]?.ar || action;
   const getTableLabel  = (table: string)  => tableLabels[table]?.ar  || table;
   const activeFilters = [
@@ -423,6 +525,8 @@ export default function ActivityLogContent() {
     setFilterAction('all');
     setFilterTable('all');
     setFilterUserId('all');
+    setPage(0);
+    setExpandedId(null);
   };
 
   return (
@@ -502,12 +606,12 @@ export default function ActivityLogContent() {
 
         {/* Action filter */}
         <Select value={filterAction} onValueChange={handleSetFilterAction}>
-          <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-8 text-xs w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">كل العمليات</SelectItem>
-            <SelectItem value="INSERT">إضافة</SelectItem>
-            <SelectItem value="UPDATE">تعديل</SelectItem>
-            <SelectItem value="DELETE">حذف</SelectItem>
+            {Object.entries(actionLabels).map(([action, label]) => (
+              <SelectItem key={action} value={action}>{label.ar}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
 
@@ -538,14 +642,22 @@ export default function ActivityLogContent() {
 
       {/* Table */}
       <div className="rounded-xl overflow-hidden shadow-card" >
+        <ActivityLogPagination
+          page={page}
+          pageSize={pageSize}
+          totalCount={totalCount}
+          isRTL={isRTL}
+          onPageChange={handleSetPage}
+          onPageSizeChange={changePageSize}
+        />
         <div className="overflow-x-auto">
-          <table className="data-table w-full">
+          <table className="data-table w-full min-w-[920px]">
             <thead>
               <tr className="bg-muted border-b border-border" >
-                {['التاريخ والوقت', 'المستخدم', 'العملية', 'الوحدة', 'التفاصيل'].map((h, i) => (
+                {['التاريخ والوقت', 'المستخدم', 'العملية', 'الوحدة', 'التفاصيل'].map((h) => (
                   <th
                     key={h}
-                    className={`text-muted-foreground p-3 text-xs font-semibold whitespace-nowrap text-start ${i === 4 ? 'hidden lg:table-cell' : ''}`}
+                    className="text-muted-foreground p-3 text-xs font-semibold whitespace-nowrap text-start"
                   >
                     {h}
                   </th>
@@ -561,7 +673,7 @@ export default function ActivityLogContent() {
                   <td className="p-3"><Skeleton className="h-4 w-32" /></td>
                   <td className="p-3"><Skeleton className="h-5 w-14 rounded-full" /></td>
                   <td className="p-3"><Skeleton className="h-4 w-20" /></td>
-                  <td className="p-3 hidden lg:table-cell"><Skeleton className="h-4 w-40" /></td>
+                  <td className="p-3"><Skeleton className="h-4 w-40" /></td>
                 </tr>
               ))}
 
@@ -587,12 +699,7 @@ export default function ActivityLogContent() {
                 <Fragment key={log.id}>
                   <tr
                     className={`transition-colors hover:bg-muted
-                      ${expandedId === log.id ? 'bg-muted border-b-0' : 'border-b border-border'}
-                      ${hasPayload(log) ? 'cursor-pointer' : ''}`}
-                    onClick={() => {
-                      if (!hasPayload(log)) return;
-                      setExpandedId(expandedId === log.id ? null : log.id);
-                    }}
+                      ${expandedId === log.id ? 'bg-muted border-b-0' : 'border-b border-border'}`}
                   >
                     {/* Date / Time */}
                     <td className="ta-td p-3">
@@ -661,7 +768,7 @@ export default function ActivityLogContent() {
                     {/* Action badge */}
                     <td className="p-3">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${actionColors[log.action] || 'bg-muted text-muted-foreground border-border'}`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getActionColor(log.action)}`}
                       >
                         {getActionLabel(log.action)}
                       </span>
@@ -678,18 +785,12 @@ export default function ActivityLogContent() {
                     </td>
 
                     {/* Change summary */}
-                    <td className="p-3 hidden lg:table-cell max-w-xs">
+                    <td className="p-3 max-w-sm">
                       <div className="flex items-start gap-1.5">
-                        {hasPayload(log) && (
-                          <span className="flex-shrink-0 mt-0.5 text-muted-foreground" >
-                            {expandedId === log.id ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                          </span>
-                        )}
                         <div className="min-w-0 flex-1">
                           {(log.new_value || log.old_value) && (
                             <p
-                              className="text-[10px] font-mono truncate max-w-[220px] text-muted-foreground"
-                              
+                              className="text-[10px] font-mono line-clamp-2 break-words text-muted-foreground"
                               title={buildChangeSummary(log, referenceLabels)}
                             >
                               {buildChangeSummary(log, referenceLabels) || '—'}
@@ -701,23 +802,38 @@ export default function ActivityLogContent() {
                             </p>
                           )}
                         </div>
+                        {hasPayload(log) && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-11 flex-shrink-0 gap-1 px-3 text-xs"
+                            onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}
+                            aria-expanded={expandedId === log.id}
+                            aria-controls={`activity-log-details-${log.id}`}
+                          >
+                            <Eye size={13} />
+                            {expandedId === log.id ? 'إخفاء' : 'عرض الكل'}
+                            {expandedId === log.id ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>
 
                   {/* Expanded payload */}
                   {expandedId === log.id && (
-                    <tr className="border-b border-border" >
+                    <tr id={`activity-log-details-${log.id}`} className="border-b border-border" >
                       <td colSpan={5} className="p-0 bg-background" >
                         <div className="p-4 border-t border-border" >
 
                           {/* Header: who did what */}
-                          <div className="flex items-center gap-2 mb-3 text-xs text-muted-foreground" >
+                          <div className="flex flex-wrap items-center gap-2 mb-3 text-xs text-muted-foreground" >
                             <span className="font-semibold text-foreground" >
                               {resolveUserLabel(log.profile, log.user_id)}
                             </span>
                             <span>قام بـ</span>
-                            <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${actionColors[log.action] ?? ''}`}>
+                            <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getActionColor(log.action)}`}>
                               {getActionLabel(log.action)}
                             </span>
                             <span>في</span>
@@ -740,14 +856,14 @@ export default function ActivityLogContent() {
                                   </tr>
                                 </thead>
                                 <tbody>
-                                  {changedEntries(log, referenceLabels).map((entry) => (
+                                  {allChangedEntries(log, referenceLabels).map((entry) => (
                                     <tr key={entry.key} className="border-t border-border">
                                       <td className="p-2 font-medium text-foreground">{entry.label}</td>
-                                      <td className="p-2 text-muted-foreground">{entry.before}</td>
-                                      <td className="p-2 text-foreground">{entry.after}</td>
+                                      <td className="p-2 text-muted-foreground whitespace-pre-wrap break-all" dir="auto">{entry.before}</td>
+                                      <td className="p-2 text-foreground whitespace-pre-wrap break-all" dir="auto">{entry.after}</td>
                                     </tr>
                                   ))}
-                                  {changedEntries(log, referenceLabels).length === 0 && (
+                                  {allChangedEntries(log, referenceLabels).length === 0 && (
                                     <tr>
                                       <td colSpan={3} className="p-4 text-center text-muted-foreground">
                                         لا توجد تغييرات واضحة للعرض.
@@ -759,35 +875,32 @@ export default function ActivityLogContent() {
                             </div>
                           )}
 
-                          {log.action === 'INSERT' && (
+                          {log.action !== 'UPDATE' && (
                             <div>
                               <p className="text-[10px] font-semibold mb-1.5 flex items-center gap-1 text-foreground" >
-                                <span className="text-emerald-500">●</span> البيانات التي تمت إضافتها
+                                <span className={log.action === 'DELETE' ? 'text-destructive' : 'text-primary'}>●</span>
+                                {log.action === 'DELETE' ? 'البيانات التي تم حذفها' : 'تفاصيل العملية كاملة'}
                               </p>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                {visibleEntries(log.new_value || {}).map(([key, value]) => (
-                                  <div key={key} className="rounded-lg border border-border bg-muted/40 p-2">
-                                    <p className="text-[10px] text-muted-foreground">{fieldLabel(key)}</p>
-                                    <p className="text-xs font-medium text-foreground">{toReadableValue(key, value, referenceLabels)}</p>
+                                {payloadEntries(log, referenceLabels).map((entry) => (
+                                  <div key={entry.key} className="min-w-0 rounded-lg border border-border bg-muted/40 p-3">
+                                    <p className="text-[10px] text-muted-foreground">{entry.label}</p>
+                                    <p className="mt-1 text-xs font-medium text-foreground whitespace-pre-wrap break-all" dir="auto">
+                                      {entry.value}
+                                    </p>
                                   </div>
                                 ))}
+                                {payloadEntries(log, referenceLabels).length === 0 && (
+                                  <p className="text-xs text-muted-foreground">لا توجد بيانات إضافية مسجلة لهذه العملية.</p>
+                                )}
                               </div>
                             </div>
                           )}
 
-                          {log.action === 'DELETE' && (
-                            <div>
-                              <p className="text-[10px] font-semibold mb-1.5 flex items-center gap-1 text-foreground" >
-                                <span className="text-rose-500">●</span> البيانات التي تم حذفها
-                              </p>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                {visibleEntries(log.old_value || {}).map(([key, value]) => (
-                                  <div key={key} className="rounded-lg border border-border bg-muted/40 p-2">
-                                    <p className="text-[10px] text-muted-foreground">{fieldLabel(key)}</p>
-                                    <p className="text-xs font-medium text-foreground">{toReadableValue(key, value, referenceLabels)}</p>
-                                  </div>
-                                ))}
-                              </div>
+                          {log.record_id && (
+                            <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3">
+                              <p className="text-[10px] text-muted-foreground">معرّف السجل الكامل</p>
+                              <p className="mt-1 text-xs font-mono text-foreground break-all" dir="ltr">{log.record_id}</p>
                             </div>
                           )}
                         </div>
@@ -800,35 +913,15 @@ export default function ActivityLogContent() {
           </table>
         </div>
 
-        {/* Pagination */}
         {totalPages > 1 && (
-          <div
-            className="px-4 py-3 flex items-center justify-between border-t border-border bg-muted"
-            
-          >
-            <p className="text-xs text-muted-foreground" >
-              {`${(page * PAGE_SIZE + 1).toLocaleString('en-US')}–${Math.min((page + 1) * PAGE_SIZE, totalCount).toLocaleString('en-US')} من ${totalCount.toLocaleString('en-US')}`}
-            </p>
-            <div className="flex items-center gap-1">
-              <button type="button"
-                onClick={() => handleSetPage(Math.max(0, page - 1))}
-                disabled={page === 0}
-                className="h-7 w-7 flex items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-muted transition-colors"
-              >
-                {isRTL ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-              </button>
-              <span className="text-xs px-2 text-muted-foreground" >
-                {page + 1} / {totalPages}
-              </span>
-              <button type="button"
-                onClick={() => handleSetPage(Math.min(totalPages - 1, page + 1))}
-                disabled={page >= totalPages - 1}
-                className="h-7 w-7 flex items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-muted transition-colors"
-              >
-                {isRTL ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
-              </button>
-            </div>
-          </div>
+          <ActivityLogPagination
+            page={page}
+            pageSize={pageSize}
+            totalCount={totalCount}
+            isRTL={isRTL}
+            onPageChange={handleSetPage}
+            onPageSizeChange={changePageSize}
+          />
         )}
       </div>
     </div>

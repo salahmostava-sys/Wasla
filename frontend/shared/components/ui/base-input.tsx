@@ -1,8 +1,20 @@
 import React from 'react';
-import { Input } from './input';
+import { Input, type InputProps } from './input';
 import { Label } from './label';
 
-export interface BaseInputProps extends React.ComponentProps<"input"> {
+/**
+ * Derived from `InputProps` rather than from `React.ComponentProps<"input">`, since
+ * this is a composition of the app's own `Label` and `Input` — its contract should be
+ * whatever `Input` accepts, not whatever the DOM accepts.
+ *
+ * The distinction became load-bearing when `Input` moved to HeroUI: react-aria types
+ * several attributes more strictly than the DOM does (`spellCheck` as `"true" |
+ * "false"` rather than a boolean, a controlled `value` as a single string rather than
+ * also `readonly string[]`), so raw DOM props no longer describe what can be passed
+ * through. HeroUI's own `label` prop is replaced because this component renders the
+ * label itself, through `Label`, and never forwards it.
+ */
+export interface BaseInputProps extends Omit<InputProps, 'label'> {
   label: string;
   error?: string;
   containerClassName?: string;
@@ -22,7 +34,9 @@ export const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
         <Input
           id={inputId}
           ref={ref}
-          className={`${error ? 'border-destructive focus-visible:ring-destructive/20' : ''} ${className}`}
+          // `focus-within`, not `focus-visible`: the class list lands on the field
+          // box that wraps the input, so the ring has to react to focus *inside* it.
+          className={`${error ? 'border-destructive focus-within:ring-destructive/20' : ''} ${className}`}
           aria-invalid={!!error}
           aria-errormessage={error ? `${inputId}-error` : undefined}
           {...props}

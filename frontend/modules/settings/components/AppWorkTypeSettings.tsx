@@ -180,18 +180,16 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center space-x-2 space-x-reverse">
-                  <Checkbox
-                    id="fallback"
-                    checked={hybridRule.fallback_to_orders ?? true}
-                    onCheckedChange={(checked) =>
-                      setHybridRule({ ...hybridRule, fallback_to_orders: checked as boolean })
-                    }
-                  />
-                  <Label htmlFor="fallback" className="cursor-pointer font-normal text-sm">
-                    {t('fallbackToOrders')}
-                  </Label>
-                </div>
+                <Checkbox
+                  id="fallback"
+                  className="flex items-center gap-2 cursor-pointer"
+                  checked={hybridRule.fallback_to_orders ?? true}
+                  onCheckedChange={(checked) =>
+                    setHybridRule({ ...hybridRule, fallback_to_orders: checked })
+                  }
+                >
+                  <span className="font-normal text-sm">{t('fallbackToOrders')}</span>
+                </Checkbox>
               </>
             )}
           </div>

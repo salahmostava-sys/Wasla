@@ -409,18 +409,15 @@ export function TelegramOrdersSendDialog({
               <ScrollArea className="mt-3 h-44 rounded-md border bg-background">
                 <div className="grid gap-1 p-2 sm:grid-cols-2">
                   {visibleManualEmployees.map((employee) => (
-                    <Label
+                    <Checkbox
                       key={employee.id}
-                      htmlFor={`telegram-employee-${employee.id}`}
-                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+                      className="flex min-h-11 w-full max-w-none cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+                      classNames={{ label: "min-w-0" }}
+                      checked={selectedEmployeeIds.has(employee.id)}
+                      onCheckedChange={(checked) => toggleEmployee(employee.id, checked === true)}
                     >
-                      <Checkbox
-                        id={`telegram-employee-${employee.id}`}
-                        checked={selectedEmployeeIds.has(employee.id)}
-                        onCheckedChange={(checked) => toggleEmployee(employee.id, checked === true)}
-                      />
-                      <span className="truncate">{employee.name}</span>
-                    </Label>
+                      <span className="truncate text-sm font-medium">{employee.name}</span>
+                    </Checkbox>
                   ))}
                   {visibleManualEmployees.length === 0 && (
                     <p className="col-span-full py-6 text-center text-sm text-muted-foreground">لا توجد نتائج.</p>

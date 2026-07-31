@@ -9,7 +9,6 @@ import { loadRememberedEmail, persistRememberedEmail } from '@shared/lib/loginRe
 import { logError } from '@shared/lib/logger';
 import { brandLogoSrc } from '@shared/lib/brandLogo';
 import { Checkbox } from '@shared/components/ui/checkbox';
-import { Label } from '@shared/components/ui/label';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
@@ -468,11 +467,10 @@ function LoginFormSection(props: LoginFormSectionProps) {
               id="remember-me"
               checked={rememberMe}
               onCheckedChange={(v) => setRememberMe(v === true)}
-              className="h-5 w-5"
-            />
-            <Label htmlFor="remember-me" className="text-sm text-muted-foreground font-normal cursor-pointer select-none leading-none">
-              {t('rememberMe')}
-            </Label>
+              className="flex items-center gap-3 cursor-pointer select-none"
+            >
+              <span className="text-sm text-muted-foreground font-normal leading-none">{t('rememberMe')}</span>
+            </Checkbox>
           </div>
 
           <LoginErrorAlert loginError={loginError} />

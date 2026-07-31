@@ -293,9 +293,10 @@ export default function TelegramSettingsContent() {
               onChange={(e) => setSettings((prev) => ({ ...prev, rider_message_template: e.target.value }))}
               rows={6}
               className={cn(
-                'text-xs font-sans leading-relaxed bg-muted/20 resize-y',
-                templateIssues.length > 0 && 'border-destructive focus-visible:ring-destructive',
+                'bg-muted/20',
+                templateIssues.length > 0 && 'border-destructive focus-within:ring-destructive',
               )}
+              inputClassName="text-xs font-sans leading-relaxed resize-y"
               disabled={!canEdit}
               aria-invalid={templateIssues.length > 0}
               aria-describedby={templateIssues.length > 0 ? TEMPLATE_ISSUES_ID : undefined}

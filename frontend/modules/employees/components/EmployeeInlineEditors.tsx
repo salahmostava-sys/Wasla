@@ -275,16 +275,14 @@ export function InlineMultiSelectEditor({
       <div className="space-y-3">
         <div className="max-h-64 space-y-2 overflow-y-auto">
           {options.map((option) => (
-            <label
+            <Checkbox
               key={option.value}
-              className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-muted/50"
+              className="flex w-full max-w-none cursor-pointer items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50"
+              checked={selectedValues.has(option.value)}
+              onCheckedChange={() => handleToggle(option.value)}
             >
-              <Checkbox
-                checked={selectedValues.has(option.value)}
-                onCheckedChange={() => handleToggle(option.value)}
-              />
-              <span>{option.label}</span>
-            </label>
+              <span className="text-sm">{option.label}</span>
+            </Checkbox>
           ))}
         </div>
         <div className="flex items-center justify-between gap-2">

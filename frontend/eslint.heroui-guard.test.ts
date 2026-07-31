@@ -1,38 +1,47 @@
 /**
- * Proves the HeroUI duplication guard cannot be walked around.
+ * Proves the single-UI-library guard holds in both directions.
  *
- * The guard's whole value is that it is not advisory, so the interesting cases
- * are the laundering routes: aliasing the import, re-exporting the component
- * from a local module, `export *`, and namespace imports. A banned component
- * that reaches app code through any of those is just as duplicated as a direct
- * import, and every downstream file would then import it from a path the guard
- * never inspects.
+ * The app has one component library (HeroUI) reached through one adapter layer
+ * (`shared/components/ui`). Two things can undo that, and each has its own rule:
  *
- * Every banned name is checked through all three of direct import, aliased
- * import and named re-export — `Table` and `Toast` included explicitly, since
- * `Table` would otherwise be covered only by `Tab`'s prefix match and nothing
- * would notice if that coincidence went away.
+ *  - a feature file importing HeroUI directly, which re-forks the design system
+ *    because that component would carry HeroUI's props while every other call
+ *    site carries the adapter's;
+ *  - Radix or cmdk coming back, which puts the *previous* library back in the
+ *    tree alongside HeroUI.
  *
- * The rule options are read from eslint.config.js rather than restated here, so
- * this test fails if the real configuration is weakened.
+ * So the interesting cases are the boundary (the same import, allowed in the
+ * adapter layer and refused outside it) and the module-level routes a
+ * source-based ban has to cover: `import`, `export … from`, `export *`, dynamic
+ * `import()` and `require()`. A ban that only inspected `import` declarations
+ * would let `export { Button } from "@heroui/react"` launder the component
+ * through a local path that nothing else checks.
+ *
+ * The rules are read from eslint.config.js rather than restated here, so
+ * weakening the real configuration fails this file.
  */
 import { describe, expect, it } from 'vitest';
 import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import eslintConfig, { heroUiGuardRule } from './eslint.config.js';
+import eslintConfig, {
+  UI_ADAPTER_FILES,
+  adapterSyntaxRule,
+  appSyntaxRule,
+  heroUiOutsideAdapterSelectors,
+  removedUiLibrarySelectors,
+} from './eslint.config.js';
 
-// The exported rule and the rule actually wired into the config must be the same
-// object — otherwise this file could pass while app code runs unguarded.
-const configuredBlock = (eslintConfig as Linter.Config[]).find(
-  (block) => block?.rules?.['no-restricted-syntax'] !== undefined,
-);
+const blocks = eslintConfig as Linter.Config[];
+
+/** The last block that sets `no-restricted-syntax` wins for the files it names. */
+const syntaxBlocks = blocks.filter((block) => block?.rules?.['no-restricted-syntax'] !== undefined);
 
 /**
- * Runs the real rule options over a snippet. Type-aware linting is deliberately
- * skipped: these selectors are purely syntactic, and `parserOptions.project`
- * would reject a filePath that does not exist on disk.
+ * Runs a rule value over a snippet. Type-aware linting is deliberately skipped:
+ * these selectors are purely syntactic, and `parserOptions.project` would reject
+ * a filePath that does not exist on disk.
  */
-const lint = async (code: string) => {
+const lintWith = async (rule: unknown, code: string) => {
   const eslint = new ESLint({
     overrideConfigFile: true,
     overrideConfig: [
@@ -42,145 +51,125 @@ const lint = async (code: string) => {
           parser: tseslint.parser as Linter.Parser,
           parserOptions: { ecmaFeatures: { jsx: true }, sourceType: 'module' },
         },
-        rules: { 'no-restricted-syntax': heroUiGuardRule as Linter.RuleEntry },
+        rules: { 'no-restricted-syntax': rule as Linter.RuleEntry },
       },
     ],
   });
 
-  const [result] = await eslint.lintText(code, { filePath: 'heroui-guard-probe.tsx' });
+  const [result] = await eslint.lintText(code, { filePath: 'guard-probe.tsx' });
   return result.messages;
 };
 
-const BANNED = [
-  'Accordion', 'Alert', 'Autocomplete', 'Badge', 'Button', 'Card', 'Checkbox',
-  'Chip', 'Drawer', 'Dropdown', 'Form', 'Input', 'Link', 'Menu', 'Modal',
-  'Navbar', 'Pagination', 'Popover', 'Radio', 'ScrollShadow', 'Select',
-  'Skeleton', 'Switch', 'Tabs', 'Table', 'Textarea', 'Toast', 'Tooltip',
-  'Spinner', 'addToast',
+/** A file outside `shared/components/ui` — i.e. ordinary feature code. */
+const lintAppFile = (code: string) => lintWith(appSyntaxRule, code);
+
+/** A file inside the adapter layer. */
+const lintAdapterFile = (code: string) => lintWith(adapterSyntaxRule, code);
+
+/** Every module-level route by which a package can enter a file. */
+const routes = (source: string) => ({
+  'named import': `import { Button } from "${source}";\nexport const x = Button;`,
+  'aliased import': `import { Button as Btn } from "${source}";\nexport const x = Btn;`,
+  'default import': `import Whatever from "${source}";\nexport const x = Whatever;`,
+  'namespace import': `import * as Lib from "${source}";\nexport const x = Lib;`,
+  'side-effect import': `import "${source}";`,
+  'named re-export': `export { Button } from "${source}";`,
+  'aliased re-export': `export { Button as Btn } from "${source}";`,
+  'export *': `export * from "${source}";`,
+  'export * as': `export * as Lib from "${source}";`,
+  'dynamic import': `export const load = () => import("${source}");`,
+  require: `export const lib = require("${source}");`,
+});
+
+const HEROUI_SOURCES = ['@heroui/react', '@heroui/modal', '@heroui/theme'];
+const REMOVED_SOURCES = [
+  '@radix-ui/react-dialog',
+  '@radix-ui/react-slot',
+  '@radix-ui/react-select',
+  'cmdk',
+  'cmdk/dist/index.js',
 ];
 
-// Multi-part families: banning the root must ban the sub-components too.
-const BANNED_MEMBERS = [
-  'ModalContent', 'ModalHeader', 'ModalBody', 'ModalFooter', 'CardBody',
-  'CardHeader', 'CardFooter', 'DropdownMenu', 'DropdownItem', 'TableHeader',
-  'TableBody', 'TableColumn', 'TableRow', 'TableCell', 'ToastProvider',
-  'SelectItem', 'AccordionItem', 'NavbarItem', 'NavbarBrand',
-];
+describe('guard wiring', () => {
+  it('sets no-restricted-syntax for all TS/TSX, then narrows it for the adapter layer', () => {
+    expect(syntaxBlocks).toHaveLength(2);
 
-const ADDITIVE = [
-  'Calendar', 'RangeCalendar', 'DateInput', 'TimeInput', 'DatePicker',
-  'DateRangePicker', 'NumberInput', 'InputOtp', 'Slider', 'Progress',
-  'CircularProgress', 'Breadcrumbs', 'BreadcrumbItem', 'Snippet', 'Code', 'Kbd',
-  'Image', 'Avatar', 'AvatarGroup', 'User', 'Listbox', 'Divider', 'Spacer',
-];
+    const [appBlock, adapterBlock] = syntaxBlocks;
+    expect(appBlock.files).toContain('**/*.{ts,tsx}');
+    expect(appBlock.rules?.['no-restricted-syntax']).toBe(appSyntaxRule);
 
-describe('HeroUI guard wiring', () => {
-  it('is the rule the real config uses, on the block that covers app code', () => {
-    expect(configuredBlock).toBeDefined();
-    expect(configuredBlock?.rules?.['no-restricted-syntax']).toBe(heroUiGuardRule);
-    expect(configuredBlock?.files).toContain('**/*.{ts,tsx}');
+    // The adapter block must come LAST: flat config replaces a rule value rather
+    // than merging it, so an adapter block placed earlier would be overwritten by
+    // the app-wide one and HeroUI would be unimportable everywhere.
+    expect(adapterBlock.files).toBe(UI_ADAPTER_FILES);
+    expect(adapterBlock.rules?.['no-restricted-syntax']).toBe(adapterSyntaxRule);
+    expect(blocks.indexOf(adapterBlock)).toBeGreaterThan(blocks.indexOf(appBlock));
   });
 
-  it('covers import, named re-export, export-all and namespace routes', () => {
-    const selectors = (heroUiGuardRule.slice(1) as { selector: string }[]).map((entry) => entry.selector);
+  it('scopes the adapter layer to shared/components/ui plus the HeroUI provider', () => {
+    expect(UI_ADAPTER_FILES).toContain('shared/components/ui/**/*.{ts,tsx}');
+    expect(UI_ADAPTER_FILES).toContain('app/providers/HeroUiProvider.tsx');
 
-    expect(selectors.some((s) => s.startsWith('ImportDeclaration') && s.includes('ImportSpecifier'))).toBe(true);
-    expect(selectors.some((s) => s.startsWith('ExportNamedDeclaration'))).toBe(true);
-    expect(selectors.some((s) => s.startsWith('ExportAllDeclaration'))).toBe(true);
-    expect(selectors.some((s) => s.includes('ImportNamespaceSpecifier'))).toBe(true);
+    // Nothing under modules/ may be listed — a feature file granted direct HeroUI
+    // access is exactly the fork this guard exists to prevent.
+    expect(UI_ADAPTER_FILES.some((pattern) => pattern.startsWith('modules/'))).toBe(false);
   });
 
-  it('names Table and Toast in their own right, not via the Tab prefix', () => {
-    const [, importRule] = heroUiGuardRule as [string, { selector: string }];
-
-    expect(importRule.selector).toContain('|Table|');
-    expect(importRule.selector).toContain('|Toast|');
+  it('carries the removed-library ban into the adapter layer too', () => {
+    // The HeroUI ban is lifted inside the adapter layer; the Radix/cmdk ban is not.
+    expect(adapterSyntaxRule).toEqual(['error', ...removedUiLibrarySelectors]);
+    expect(appSyntaxRule).toEqual(['error', ...removedUiLibrarySelectors, ...heroUiOutsideAdapterSelectors]);
   });
 });
 
-describe.each(BANNED)('banned component %s', (name) => {
-  it('cannot be imported directly', async () => {
-    const messages = await lint(`import { ${name} } from "@heroui/react";\nexport const x = ${name};`);
+describe.each(HEROUI_SOURCES)('HeroUI via %s', (source) => {
+  const cases = Object.entries(routes(source));
+
+  it.each(cases)('is refused in feature code through a %s', async (_route, code) => {
+    const messages = await lintAppFile(code);
+
     expect(messages).toHaveLength(1);
     expect(messages[0].ruleId).toBe('no-restricted-syntax');
+    expect(messages[0].message).toContain('@shared/components/ui');
   });
 
-  it('cannot be imported under an alias', async () => {
-    const messages = await lint(`import { ${name} as Renamed } from "@heroui/react";\nexport const x = Renamed;`);
-    expect(messages).toHaveLength(1);
-    expect(messages[0].ruleId).toBe('no-restricted-syntax');
-  });
-
-  it('cannot be re-exported', async () => {
-    const messages = await lint(`export { ${name} } from "@heroui/react";`);
-    expect(messages).toHaveLength(1);
-    expect(messages[0].message).toContain('Re-exporting');
-  });
-
-  it('cannot be re-exported under an alias', async () => {
-    const messages = await lint(`export { ${name} as Renamed } from "@heroui/react";`);
-    expect(messages).toHaveLength(1);
-    expect(messages[0].message).toContain('Re-exporting');
+  it.each(cases)('is allowed in the adapter layer through a %s', async (_route, code) => {
+    expect(await lintAdapterFile(code)).toEqual([]);
   });
 });
 
-describe('banned component families', () => {
-  it.each(BANNED_MEMBERS)('also blocks the sub-component %s', async (name) => {
-    expect(await lint(`import { ${name} } from "@heroui/react";\nexport const x = ${name};`)).toHaveLength(1);
-    expect(await lint(`export { ${name} } from "@heroui/react";`)).toHaveLength(1);
+describe.each(REMOVED_SOURCES)('removed library %s', (source) => {
+  const cases = Object.entries(routes(source));
+
+  it.each(cases)('is refused in feature code through a %s', async (_route, code) => {
+    const messages = await lintAppFile(code);
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toContain('not installed');
+  });
+
+  it.each(cases)('is refused in the adapter layer too, through a %s', async (_route, code) => {
+    const messages = await lintAdapterFile(code);
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toContain('not installed');
   });
 });
 
-describe('module-level bypasses', () => {
-  it('rejects imports from a deep HeroUI subpackage', async () => {
-    expect(await lint('import { Modal } from "@heroui/modal";\nexport const x = Modal;')).toHaveLength(1);
-    expect(await lint('import { Table } from "@heroui/table";\nexport const x = Table;')).toHaveLength(1);
-  });
+describe('the guard stays off everything else', () => {
+  const allowed = [
+    'import { Button } from "@shared/components/ui/button";',
+    'export { Card } from "@shared/components/ui/card";',
+    'import { useQuery } from "@tanstack/react-query";',
+    'import { Trash2 } from "lucide-react";',
+    // Near-misses that must not be caught by an over-broad source pattern: a
+    // package whose name merely starts with a banned prefix is a different package.
+    'import x from "@heroui-community/plugin";\nexport const y = x;',
+    'import y from "cmdkit";\nexport const z = y;',
+  ];
 
-  it('rejects a namespace import', async () => {
-    const messages = await lint('import * as HeroUI from "@heroui/react";\nexport const x = HeroUI;');
-    expect(messages).toHaveLength(1);
-    expect(messages[0].message).toContain('namespace import');
-  });
-
-  it('rejects `export * from "@heroui/react"`', async () => {
-    const messages = await lint('export * from "@heroui/react";');
-    expect(messages).toHaveLength(1);
-    expect(messages[0].message).toContain('export *');
-  });
-
-  it('rejects `export * as HeroUI from "@heroui/react"`', async () => {
-    expect(await lint('export * as HeroUI from "@heroui/react";')).toHaveLength(1);
-  });
-
-  it('rejects a banned re-export even when mixed with an allowed one', async () => {
-    const messages = await lint('export { DatePicker, Toast, Slider } from "@heroui/react";');
-    expect(messages).toHaveLength(1);
-    expect(messages[0].message).toContain('Re-exporting');
-  });
-});
-
-describe('additive HeroUI components stay usable', () => {
-  it('allows importing every component with no local equivalent', async () => {
-    const messages = await lint(
-      `import { ${ADDITIVE.join(', ')} } from "@heroui/react";\nexport const x = [${ADDITIVE.join(', ')}];`,
-    );
-    expect(messages).toEqual([]);
-  });
-
-  it('allows re-exporting them from a local barrel', async () => {
-    expect(await lint(`export { ${ADDITIVE.join(', ')} } from "@heroui/react";`)).toEqual([]);
-  });
-
-  it('allows InputOtp even though Input is banned', async () => {
-    expect(await lint('export { InputOtp } from "@heroui/react";')).toEqual([]);
-    expect(await lint('export { Input } from "@heroui/react";')).toHaveLength(1);
-  });
-
-  it('leaves non-HeroUI packages alone', async () => {
-    const messages = await lint(
-      'import { Button } from "@shared/components/ui/button";\nexport { Card } from "@shared/components/ui/card";',
-    );
-    expect(messages).toEqual([]);
+  it.each(allowed)('allows %s', async (code) => {
+    expect(await lintAppFile(code)).toEqual([]);
+    expect(await lintAdapterFile(code)).toEqual([]);
   });
 });

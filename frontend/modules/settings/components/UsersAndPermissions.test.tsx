@@ -230,13 +230,15 @@ describe('UsersAndPermissions', () => {
     fireEvent.mouseDown(permissionsTab, { button: 0 });
     fireEvent.click(permissionsTab);
 
-    const headerCheckboxView = await screen.findByRole('checkbox', { name: /تحديد الكل — عرض/ });
-    const initial = headerCheckboxView.getAttribute('aria-checked');
+    // The checkbox is a real `<input type="checkbox">`, so its state is the `checked`
+    // property. It used to be a button with `aria-checked`, which is null here.
+    const headerCheckboxView = await screen.findByRole<HTMLInputElement>('checkbox', {
+      name: /تحديد الكل — عرض/,
+    });
+    const initial = headerCheckboxView.checked;
     fireEvent.click(headerCheckboxView);
 
-    await waitFor(() =>
-      expect(headerCheckboxView.getAttribute('aria-checked')).not.toEqual(initial),
-    );
+    await waitFor(() => expect(headerCheckboxView.checked).not.toEqual(initial));
   }, 15000);
 
   it('renders the users and permissions interface in English', async () => {

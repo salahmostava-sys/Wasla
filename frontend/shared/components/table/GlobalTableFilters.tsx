@@ -183,25 +183,23 @@ export function GlobalTableFilters({
               </PopoverTrigger>
               <PopoverContent className="w-72 p-3" align="start" dir="rtl">
                 <div className="space-y-2 max-h-[min(60vh,320px)] overflow-y-auto">
-                  <label className="flex items-center gap-2 cursor-pointer rounded-md px-1 py-1 hover:bg-muted/50">
-                    <Checkbox
-                      checked={checkboxTriState(allPlatformsSelected, somePlatformsSelected)}
-                      onCheckedChange={() => toggleAllPlatforms()}
-                    />
+                  <Checkbox
+                    className="flex w-full max-w-none items-center gap-2 cursor-pointer rounded-md px-1 py-1 hover:bg-muted/50"
+                    checked={checkboxTriState(allPlatformsSelected, somePlatformsSelected)}
+                    onCheckedChange={() => toggleAllPlatforms()}
+                  >
                     <span className="text-sm font-medium">الكل</span>
-                  </label>
+                  </Checkbox>
                   <div className="border-t border-border pt-2 space-y-1">
                     {platforms.map((p) => (
-                      <label
+                      <Checkbox
                         key={p.id}
-                        className="flex items-center gap-2 cursor-pointer rounded-md px-1 py-1.5 hover:bg-muted/50"
+                        className="flex w-full max-w-none items-center gap-2 cursor-pointer rounded-md px-1 py-1.5 hover:bg-muted/50"
+                        checked={selectedSet.has(p.id)}
+                        onCheckedChange={() => toggleOnePlatform(p.id)}
                       >
-                        <Checkbox
-                          checked={selectedSet.has(p.id)}
-                          onCheckedChange={() => toggleOnePlatform(p.id)}
-                        />
                         <span className="text-sm">{p.name}</span>
-                      </label>
+                      </Checkbox>
                     ))}
                   </div>
                 </div>

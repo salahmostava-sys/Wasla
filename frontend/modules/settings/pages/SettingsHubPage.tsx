@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 
 import { useLanguage } from '@app/providers/LanguageContext';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { cn } from '@shared/lib/utils';
 
 type TabKey = 'general' | 'company' | 'schemes' | 'payslip' | 'users' | 'activity' | 'profile' | 'telegram';
@@ -58,6 +59,17 @@ const TAB_TITLES: Record<TabKey, { ar: string; en: string }> = {
   users: { ar: 'المستخدمون والصلاحيات', en: 'Users & Permissions' },
   activity: { ar: 'سجل النشاطات', en: 'Activity Log' },
   profile: { ar: 'الملف الشخصي', en: 'My Profile' },
+};
+
+const TAB_SHELL_MAX_WIDTH: Record<TabKey, string> = {
+  profile: '860px',
+  company: '960px',
+  general: '1200px',
+  telegram: '1200px',
+  schemes: '1600px',
+  payslip: '1600px',
+  users: '1600px',
+  activity: '1600px',
 };
 
 const tabLoaders: Record<TabKey, () => Promise<TabModule>> = {
@@ -156,13 +168,29 @@ export default function SettingsHub() {
         </p>
       </div>
 
+      <div className="mb-3 w-full md:hidden">
+        <Select value={active} onValueChange={(selectedTab) => switchTab(selectedTab as TabKey)}>
+          <SelectTrigger className="h-11 w-full text-start font-semibold" aria-label={isRTL ? 'اختر قسم الإعدادات' : 'Choose settings section'}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {TABS.map((tab) => (
+              <SelectItem key={tab.key} value={tab.key}>
+                {isRTL ? tab.labelAr : tab.labelEn}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       <div
-        className="flex gap-0 rounded-2xl overflow-hidden flex-1"
-        style={{ boxShadow: 'var(--shadow-card)', minHeight: '70vh' }}
+        data-settings-shell={active}
+        className="mx-auto grid w-full grid-cols-1 overflow-hidden rounded-2xl md:grid-cols-[220px_minmax(0,1fr)]"
+        style={{ boxShadow: 'var(--shadow-card)', maxWidth: TAB_SHELL_MAX_WIDTH[active] }}
       >
         <aside
           className={cn(
-            'flex-shrink-0 hidden sm:flex w-[180px] md:w-[220px] flex-col py-4 px-3',
+            'hidden min-w-0 flex-col px-3 py-4 md:flex',
             isRTL ? 'border-l' : 'border-r',
           )}
           style={{
@@ -233,7 +261,7 @@ export default function SettingsHub() {
         </aside>
 
         <main
-          className="flex-1 overflow-auto p-6 lg:p-8"
+          className="min-w-0 p-4 md:p-5 lg:p-6"
           style={{ background: 'var(--ds-surface-lowest)' }}
         >
           <Suspense fallback={<SettingsContentFallback />}>

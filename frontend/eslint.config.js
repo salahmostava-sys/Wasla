@@ -7,77 +7,97 @@ import sonarjs from "eslint-plugin-sonarjs";
 
 /**
  * ────────────────────────────────────────────────────────────────────────────
- * HeroUI duplication guard
+ * Single-UI-library guard
  * ────────────────────────────────────────────────────────────────────────────
- * HeroUI is installed for the primitives this app does NOT have — date pickers,
- * calendars, time inputs, number inputs, OTP inputs, sliders, progress rings,
- * breadcrumbs, snippet/code/kbd, image, avatar. It is not a second component
- * library. Every name below already exists in @shared/components/ui as a
- * shadcn/Radix component that is themed, RTL-tested and covered by tests, so
- * importing the HeroUI twin would fork the design system in place.
+ * HeroUI is *the* component library. Every primitive in
+ * `shared/components/ui/**` is a thin adapter over its HeroUI counterpart —
+ * that folder is the one place HeroUI is allowed to be named, and the one
+ * import surface the other ~136 UI files use.
  *
- * The pattern is matched against the ORIGINAL exported name, so aliasing
- * (`Button as Btn`) does not slip through. Prefix matching is deliberate:
- * banning `Modal` also bans ModalContent/Header/Body/Footer, and `Toast` covers
- * ToastProvider. `Input(?!Otp)` bans Input and its siblings while leaving
- * InputOtp — which has no local equivalent — available.
+ * Two rules keep that from decaying back into two parallel UIs, and they guard
+ * opposite directions:
  *
- * `Table` and `Toast` are listed in their own right rather than left to be
- * caught incidentally: `Tab` happens to prefix-match `Table`, but relying on
- * that coincidence means reordering or narrowing `Tab` later would silently
- * unban the whole Table family.
+ *  1. `@heroui/*` is banned OUTSIDE the adapter layer. Without this, a feature
+ *     file could import HeroUI's `Button` directly and the app would once again
+ *     render two buttons with two prop vocabularies — the exact split this
+ *     migration removed. Feature code asks for `@shared/components/ui/button`
+ *     and gets whatever the adapter decides HeroUI should do.
  *
- * Blocking imports alone is not enough: `export { Button } from "@heroui/react"`
- * would launder a banned component through a local module and every downstream
- * file would then import it from a path the guard never inspects. So named
- * re-exports are matched too, and `export *` is refused outright because its
- * contents cannot be audited.
+ *  2. `@radix-ui/*` and `cmdk` are banned EVERYWHERE, adapter layer included.
+ *     They were the previous implementation and are uninstalled; the ban is
+ *     what stops a half-remembered `npm i @radix-ui/react-dialog` from
+ *     reintroducing the second library one component at a time.
  *
- * eslint.heroui-guard.test.ts asserts each of those holes stays closed.
+ * Location-based bans are used rather than the per-component-name matching this
+ * guard used before the migration. Back then HeroUI was the additive library
+ * and only its *duplicated* names needed blocking, so the rule had to enumerate
+ * them and chase every laundering route (aliases, re-exports, `export *`,
+ * namespace imports). Now the whole package is either allowed or not depending
+ * only on which file asks, so there is no name list to keep in sync and nothing
+ * to launder: re-exporting from within the adapter layer is the intended
+ * design, and outside it the import cannot be written at all.
+ *
+ * eslint.heroui-guard.test.ts runs the real rules over probe files on both
+ * sides of the boundary.
  */
-const HEROUI_SOURCE = String.raw`/^@heroui\//`;
 
-const HEROUI_DUPLICATED = [
-  "Accordion", "Alert", "Autocomplete", "Badge", "Button", "Card", "Checkbox",
-  "Chip", "Drawer", "Dropdown", "Form", "Input(?!Otp)", "Link", "Menu", "Modal",
-  "Navbar", "Pagination", "Popover", "Radio", "ScrollShadow", "Select",
-  "Skeleton", "Switch", "Tab", "Table", "Textarea", "Toast", "Tooltip",
-  "Spinner", "addToast",
-].join("|");
-
-const HEROUI_DUPLICATE_MESSAGE =
-  "This HeroUI component duplicates a primitive that already exists in @shared/components/ui — use the local one. " +
-  "Modal/Alert→dialog + alert-dialog, Drawer→sheet, Dropdown|Menu→dropdown-menu, Chip|Badge→badge, " +
-  "Accordion→collapsible, ScrollShadow→scroll-area, Autocomplete→popover + command, Spinner→Loading, " +
-  "Toast/addToast→react-hot-toast, Pagination→EmployeeTablePagination, Table→base-table, Tabs→tabs. HeroUI is only " +
-  "for what the app lacks (DatePicker, Calendar, TimeInput, NumberInput, InputOtp, Slider, Progress, Breadcrumbs, " +
-  "Snippet, Code, Kbd, Image, Avatar, User). See docs/UI_STANDARDS.md §3.";
-
-export const heroUiGuardRule = [
-  "error",
-  {
-    // import { Button } from "@heroui/react"
-    selector: `ImportDeclaration[source.value=${HEROUI_SOURCE}] > ImportSpecifier[imported.name=/^(${HEROUI_DUPLICATED})/]`,
-    message: HEROUI_DUPLICATE_MESSAGE,
-  },
-  {
-    // export { Button } from "@heroui/react"  — re-export laundering
-    selector: `ExportNamedDeclaration[source.value=${HEROUI_SOURCE}] > ExportSpecifier[local.name=/^(${HEROUI_DUPLICATED})/]`,
-    message: `Re-exporting a banned HeroUI component hides it behind a local module path. ${HEROUI_DUPLICATE_MESSAGE}`,
-  },
-  {
-    // export * from "@heroui/react"
-    selector: `ExportAllDeclaration[source.value=${HEROUI_SOURCE}]`,
-    message:
-      "Do not `export *` from HeroUI — it re-exports every banned component through a local path and cannot be audited. Re-export only the specific additive components you need. See docs/UI_STANDARDS.md §3.",
-  },
-  {
-    // import * as HeroUI from "@heroui/react"
-    selector: `ImportDeclaration[source.value=${HEROUI_SOURCE}] > ImportNamespaceSpecifier`,
-    message:
-      "Import the specific HeroUI components you need — a namespace import bypasses the duplication guard and defeats tree-shaking. See docs/UI_STANDARDS.md §3.",
-  },
+/** The only files permitted to name HeroUI. Kept in one place so the rule and its test agree. */
+export const UI_ADAPTER_FILES = [
+  "shared/components/ui/**/*.{ts,tsx}",
+  // The provider that mounts HeroUIProvider, and its test — which has to name
+  // real HeroUI components to prove the locale/theme wiring reaches them.
+  "app/providers/HeroUiProvider.tsx",
+  "app/providers/HeroUiProvider.test.tsx",
 ];
+
+const HEROUI_OUTSIDE_ADAPTER_MESSAGE =
+  "Import UI primitives from `@shared/components/ui/*`, not from HeroUI directly. That folder is the app's single " +
+  "adapter layer over HeroUI — importing the package here forks the design system, because this file's HeroUI " +
+  "component would carry HeroUI's own props and defaults while every other call site carries the adapter's. " +
+  "If the primitive you need has no adapter yet, add one in shared/components/ui/. See docs/UI_STANDARDS.md §3.";
+
+const REMOVED_UI_LIBRARY_MESSAGE =
+  "Radix and cmdk were removed when the app moved to HeroUI — they are not installed. Use the HeroUI-backed " +
+  "primitive in `@shared/components/ui/*` (or extend its adapter). Re-adding either package would put a second " +
+  "component library back in the tree. See docs/UI_STANDARDS.md §3.";
+
+/**
+ * Both bans are expressed as `no-restricted-syntax` on the module SOURCE rather
+ * than as `no-restricted-imports` patterns, for two reasons:
+ *
+ *  - `no-restricted-imports` is already switched off for `shared/**` and
+ *    `services/**` (they use the type-aware variant for the layering rule), so a
+ *    pattern added there would silently not apply to more than half the UI code.
+ *  - Matching the source covers `import`, `export … from`, `export *`, dynamic
+ *    `import()` and `require()` in one place. Since the whole package is refused,
+ *    there is no specifier list and nothing to launder through an alias.
+ */
+const restrictedSource = (sourcePattern, message) =>
+  [
+    `ImportDeclaration[source.value=${sourcePattern}]`,
+    `ExportNamedDeclaration[source.value=${sourcePattern}]`,
+    `ExportAllDeclaration[source.value=${sourcePattern}]`,
+    `ImportExpression[source.value=${sourcePattern}]`,
+    `CallExpression[callee.name="require"][arguments.0.value=${sourcePattern}]`,
+  ].map((selector) => ({ selector, message }));
+
+/** Applies to every file, adapter layer included: the old implementation must not come back. */
+export const removedUiLibrarySelectors = restrictedSource(
+  String.raw`/^(@radix-ui\/|cmdk($|\/))/`,
+  REMOVED_UI_LIBRARY_MESSAGE,
+);
+
+/** Applies to every file EXCEPT the adapter layer. */
+export const heroUiOutsideAdapterSelectors = restrictedSource(
+  String.raw`/^@heroui($|\/)/`,
+  HEROUI_OUTSIDE_ADAPTER_MESSAGE,
+);
+
+/** What `no-restricted-syntax` is set to outside `UI_ADAPTER_FILES`. */
+export const appSyntaxRule = ["error", ...removedUiLibrarySelectors, ...heroUiOutsideAdapterSelectors];
+
+/** What `no-restricted-syntax` is set to inside `UI_ADAPTER_FILES`. */
+export const adapterSyntaxRule = ["error", ...removedUiLibrarySelectors];
 
 export default tseslint.config(
   {
@@ -127,16 +147,14 @@ export default tseslint.config(
        *
        * These rules enforce the project's stack decisions:
        * - React Query for server-state
-       * - Tailwind + shadcn/ui for UI styling
+       * - Tailwind + HeroUI (via shared/components/ui) for UI
        * - lucide-react for icons
        * - No ad-hoc inline styles / random CSS imports
+       *
+       * `no-restricted-syntax` carries the single-UI-library guard and is set in
+       * its own blocks at the bottom of this file, because it needs a different
+       * value inside the adapter layer than outside it.
        */
-
-      // HeroUI duplication guard — defined at the top of this file, where the
-      // banned list and the reasoning live. (The inline-style guard that used to
-      // occupy this rule stays disabled: the codebase legitimately passes theme
-      // variables via style objects.)
-      "no-restricted-syntax": heroUiGuardRule,
 
       // Icons: lucide-react only.
       "no-restricted-imports": [
@@ -229,5 +247,20 @@ export default tseslint.config(
       "@typescript-eslint/no-unnecessary-type-assertion": "off",
       "sonarjs/no-duplicate-string": "off",
     },
+  },
+
+  // ── Single-UI-library guard ────────────────────────────────────────────────
+  // These two blocks are last on purpose: flat config replaces rather than merges
+  // a rule's value, so the adapter block below must be the final word for the
+  // files it names.
+  {
+    files: ["**/*.{ts,tsx}"],
+    rules: { "no-restricted-syntax": appSyntaxRule },
+  },
+  {
+    // The adapter layer — the one place HeroUI may be imported. Everything else
+    // reaches it through `@shared/components/ui/*`.
+    files: UI_ADAPTER_FILES,
+    rules: { "no-restricted-syntax": adapterSyntaxRule },
   },
 );

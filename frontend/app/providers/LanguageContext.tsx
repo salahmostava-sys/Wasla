@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, ReactNode, useMemo, useState } from 'react';
-import { DirectionProvider } from '@radix-ui/react-direction';
 import i18n from '@app/i18n';
 import {
   getInitialLanguage,
@@ -38,13 +37,11 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     [language, isRTL, setLang],
   );
 
-  return (
-    <DirectionProvider dir={isRTL ? 'rtl' : 'ltr'}>
-      <LanguageContext.Provider value={value}>
-        {children}
-      </LanguageContext.Provider>
-    </DirectionProvider>
-  );
+  // No direction provider here: the UI layer is HeroUI, and HeroUIProvider —
+  // mounted just inside this one (see App.tsx) — derives direction from the
+  // locale it is given, which is driven by `isRTL` above. The `dir` attribute
+  // written onto <html> in the effect is what CSS and non-HeroUI markup read.
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 };
 
 export const useLanguage = () => useContext(LanguageContext);

@@ -300,16 +300,15 @@ export function SalarySlipTemplateEditor() {
             <ScrollArea className="h-[300px] pr-4">
               <div className="space-y-2">
                 {AVAILABLE_COLUMNS.map(col => (
-                  <div key={col.key} className="flex items-center gap-2">
-                    <Checkbox
-                      id={`col-${col.key}`}
-                      checked={getSelectedColumns().includes(col.key)}
-                      onCheckedChange={() => toggleColumn(col.key)}
-                    />
-                    <label htmlFor={`col-${col.key}`} className="text-sm cursor-pointer select-none">
-                      {col.label}
-                    </label>
-                  </div>
+                  <Checkbox
+                    key={col.key}
+                    id={`col-${col.key}`}
+                    className="flex items-center gap-2 cursor-pointer select-none"
+                    checked={getSelectedColumns().includes(col.key)}
+                    onCheckedChange={() => toggleColumn(col.key)}
+                  >
+                    <span className="text-sm">{col.label}</span>
+                  </Checkbox>
                 ))}
               </div>
             </ScrollArea>
@@ -367,7 +366,8 @@ export function SalarySlipTemplateEditor() {
                     value={currentTemplate.header_html ?? ''}
                     onChange={e => setCurrentTemplate({ ...currentTemplate, header_html: e.target.value })}
                     placeholder="ملاحظة مهمة: يتم تسليم الرواتب وفقاً لنظام حماية الأجور واللائحة الداخلية..."
-                    className="text-sm min-h-[180px] bg-background border-border text-foreground leading-relaxed shadow-sm resize-y"
+                    className="min-h-[180px] bg-background border-border shadow-sm"
+                    inputClassName="text-sm text-foreground leading-relaxed resize-y"
                     dir="auto"
                   />
                 </div>
@@ -383,7 +383,8 @@ export function SalarySlipTemplateEditor() {
                     value={currentTemplate.footer_html ?? ''}
                     onChange={e => setCurrentTemplate({ ...currentTemplate, footer_html: e.target.value })}
                     placeholder="ملاحظات ختامية: يُرجى الاحتفاظ بنسخة من الكشف، للإستفسارات تواصل مع..."
-                    className="text-sm min-h-[180px] bg-background border-border text-foreground leading-relaxed shadow-sm resize-y"
+                    className="min-h-[180px] bg-background border-border shadow-sm"
+                    inputClassName="text-sm text-foreground leading-relaxed resize-y"
                     dir="auto"
                   />
                 </div>

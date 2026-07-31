@@ -176,13 +176,13 @@ export function BulkAttendanceDialog({
             </div>
 
             <div className="p-2 border-b border-border bg-muted/10 flex items-center justify-between">
-              <label className="flex items-center gap-2 cursor-pointer select-none text-sm font-medium">
-                <Checkbox
-                  checked={!allSelected && someSelected ? 'indeterminate' : allSelected}
-                  onCheckedChange={toggleAll}
-                />
-                <span>{t('selectAll')} ({filteredEmployees.length})</span>
-              </label>
+              <Checkbox
+                className="flex items-center gap-2 cursor-pointer select-none"
+                checked={!allSelected && someSelected ? 'indeterminate' : allSelected}
+                onCheckedChange={toggleAll}
+              >
+                <span className="text-sm font-medium">{t('selectAll')} ({filteredEmployees.length})</span>
+              </Checkbox>
               <span className="text-xs text-muted-foreground">
                 {t('selectedCount', { count: selectedIds.size }) || `محدد: ${selectedIds.size}`}
               </span>
@@ -195,13 +195,14 @@ export function BulkAttendanceDialog({
                 </div>
               ) : (
                 filteredEmployees.map((emp) => (
-                  <label
+                  <Checkbox
                     key={emp.id}
-                    className="flex items-center gap-3 p-2 hover:bg-muted/50 rounded cursor-pointer transition-colors"
+                    className="flex w-full max-w-none items-center gap-3 p-2 hover:bg-muted/50 rounded cursor-pointer transition-colors"
+                    checked={selectedIds.has(emp.id)}
+                    onCheckedChange={() => toggleOne(emp.id)}
                   >
-                    <Checkbox checked={selectedIds.has(emp.id)} onCheckedChange={() => toggleOne(emp.id)} />
                     <span className="text-sm">{emp.name}</span>
-                  </label>
+                  </Checkbox>
                 ))
               )}
             </div>

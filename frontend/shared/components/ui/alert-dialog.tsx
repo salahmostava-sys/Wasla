@@ -2,7 +2,7 @@ import * as React from "react";
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { cn } from "@shared/lib/utils";
-import { buttonVariants } from "@shared/components/ui/button";
+import { Button, type ButtonProps } from "@shared/components/ui/button";
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -69,23 +69,23 @@ const AlertDialogDescription = React.forwardRef<
 ));
 AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayName;
 
-const AlertDialogAction = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Action>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Action ref={ref} className={cn(buttonVariants(), className)} {...props} />
+// These render the real `Button` rather than borrowing its class list. The class
+// list no longer exists: since the migration, a button's appearance comes from
+// HeroUI's own variants, which only apply to an actual HeroUI Button.
+// Props are typed as the Button's, not Radix's: `asChild` merges the trigger's own
+// handlers onto the child at runtime, so the only props a caller needs to name here
+// are the button's.
+const AlertDialogAction = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, ...props }, ref) => (
+  <AlertDialogPrimitive.Action asChild>
+    <Button ref={ref} className={className} {...props} />
+  </AlertDialogPrimitive.Action>
 ));
 AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName;
 
-const AlertDialogCancel = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Cancel>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Cancel>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Cancel
-    ref={ref}
-    className={cn(buttonVariants({ variant: "outline" }), "mt-2 sm:mt-0", className)}
-    {...props}
-  />
+const AlertDialogCancel = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, ...props }, ref) => (
+  <AlertDialogPrimitive.Cancel asChild>
+    <Button ref={ref} variant="outline" className={cn("mt-2 sm:mt-0", className)} {...props} />
+  </AlertDialogPrimitive.Cancel>
 ));
 AlertDialogCancel.displayName = AlertDialogPrimitive.Cancel.displayName;
 

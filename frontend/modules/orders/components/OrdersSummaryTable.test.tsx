@@ -65,7 +65,7 @@ describe('OrdersSummaryTable', () => {
       />
     );
 
-    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
   });
 
   it('calculates the daily average from days with orders and counts a multi-platform day once', () => {

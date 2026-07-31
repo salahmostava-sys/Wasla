@@ -139,14 +139,12 @@ export function PlatformAppsEditor({
               </p>
             ) : (
               availableApps.map(app => (
-                <label
+                <Checkbox
                   key={app.id}
-                  className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/50 cursor-pointer transition-colors"
+                  className="flex w-full max-w-none items-center gap-2 p-1.5 rounded hover:bg-muted/50 cursor-pointer transition-colors"
+                  checked={selectedAppIds.has(app.id)}
+                  onCheckedChange={() => handleToggleApp(app.id)}
                 >
-                  <Checkbox
-                    checked={selectedAppIds.has(app.id)}
-                    onCheckedChange={() => handleToggleApp(app.id)}
-                  />
                   <span
                     className="inline-flex items-center px-1.5 py-0 rounded text-[10px] font-medium"
                     style={{
@@ -156,7 +154,7 @@ export function PlatformAppsEditor({
                   >
                     {app.name}
                   </span>
-                </label>
+                </Checkbox>
               ))
             )}
           </div>
