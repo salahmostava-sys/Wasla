@@ -242,13 +242,13 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
         <TabsContent value="basic">
           <div className="bg-card border border-border/60 shadow-xs p-6 rounded-2xl">
             <h3 className="font-bold text-lg text-foreground mb-6">البيانات الأساسية</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 text-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-start">
               <InfoField label="الاسم الكامل" value={employee.name} />
               {employee.phone && <InfoField label="رقم الهاتف" value={employee.phone} dir="ltr" />}
               {employee.national_id && <InfoField label="رقم الهوية" value={employee.national_id} dir="ltr" />}
 
-              {/* Nationality - Editable */}
-              <div className="text-start">
+              {/* Nationality - Editable Card */}
+              <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
                 <p className="text-xs font-semibold text-muted-foreground mb-1">الجنسية</p>
                 {editingNationality ? (
                   <div className="flex items-center gap-2">
@@ -314,27 +314,29 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
 
               {employee.bank_account_number && <InfoField label="رقم الحساب البنكي" value={employee.bank_account_number} dir="ltr" />}
               {employee.email && (
-                <div className="text-start">
+                <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
                   <p className="text-xs font-semibold text-muted-foreground mb-1">البريد الإلكتروني</p>
-                  <a href={`mailto:${employee.email}`} className="text-sm font-bold text-primary hover:underline break-all" dir="ltr">
-                    {employee.email}
-                  </a>
+                  <div className="text-start">
+                    <a href={`mailto:${employee.email}`} className="text-sm font-bold text-primary hover:underline break-all" dir="ltr">
+                      {employee.email}
+                    </a>
+                  </div>
                 </div>
               )}
               {(employee.birth_date || employee.dob) && (
                 <InfoField label="تاريخ الميلاد" value={(employee.birth_date || employee.dob) ?? ''} dir="ltr" />
               )}
 
-              {/* Document Expiry Dates (Moved to Basic Info) */}
+              {/* Document Expiry Dates Cards */}
               {employee.residency_expiry && (
-                <div className="text-start">
+                <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
                   <p className="text-xs font-semibold text-muted-foreground mb-1">تاريخ انتهاء الإقامة</p>
-                  <div className="flex items-center gap-2 text-start">
-                    <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2.5 py-1 rounded-md border border-border/60" dir="ltr">
+                  <div className="flex items-center gap-2 flex-wrap text-start">
+                    <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2 py-0.5 rounded border border-border/60" dir="ltr">
                       {employee.residency_expiry}
                     </span>
                     {residencyDays !== null && residencyDays < 60 && (
-                      <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${residencyDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${residencyDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
                         {residencyDays < 0 ? `منتهي منذ ${Math.abs(residencyDays)} يوم` : `متبقي ${residencyDays} يوم`}
                       </span>
                     )}
@@ -344,14 +346,14 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
               {employee.health_insurance_expiry && (() => {
                 const hiDays = differenceInDays(parseISO(employee.health_insurance_expiry), new Date());
                 return (
-                  <div className="text-start">
+                  <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
                     <p className="text-xs font-semibold text-muted-foreground mb-1">تاريخ انتهاء التأمين الصحي</p>
-                    <div className="flex items-center gap-2 text-start">
-                      <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2.5 py-1 rounded-md border border-border/60" dir="ltr">
+                    <div className="flex items-center gap-2 flex-wrap text-start">
+                      <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2 py-0.5 rounded border border-border/60" dir="ltr">
                         {employee.health_insurance_expiry}
                       </span>
                       {hiDays < 60 && (
-                        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${hiDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${hiDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
                           {hiDays < 0 ? `منتهي منذ ${Math.abs(hiDays)} يوم` : `متبقي ${hiDays} يوم`}
                         </span>
                       )}
@@ -362,14 +364,14 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
               {employee.license_expiry && (() => {
                 const licDays = differenceInDays(parseISO(employee.license_expiry), new Date());
                 return (
-                  <div className="text-start">
+                  <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
                     <p className="text-xs font-semibold text-muted-foreground mb-1">تاريخ انتهاء رخصة القيادة</p>
-                    <div className="flex items-center gap-2 text-start">
-                      <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2.5 py-1 rounded-md border border-border/60" dir="ltr">
+                    <div className="flex items-center gap-2 flex-wrap text-start">
+                      <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2 py-0.5 rounded border border-border/60" dir="ltr">
                         {employee.license_expiry}
                       </span>
                       {licDays < 60 && (
-                        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${licDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${licDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
                           {licDays < 0 ? `منتهي منذ ${Math.abs(licDays)} يوم` : `متبقي ${licDays} يوم`}
                         </span>
                       )}
@@ -794,10 +796,14 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
 };
 
 const InfoField = ({ label, value, dir }: { label: string; value: React.ReactNode; dir?: string }) => (
-  <div className="text-start">
+  <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
     <p className="text-xs font-semibold text-muted-foreground mb-1">{label}</p>
-    <div className="text-sm font-bold text-foreground text-start" dir={dir}>
-      {value || EMPTY_DATA_PLACEHOLDER}
+    <div className="text-sm font-bold text-foreground text-start">
+      {dir === 'ltr' && typeof value === 'string' ? (
+        <span dir="ltr" className="inline-block font-mono font-bold text-foreground">{value}</span>
+      ) : (
+        value || EMPTY_DATA_PLACEHOLDER
+      )}
     </div>
   </div>
 );

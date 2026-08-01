@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildAttendanceGridData,
+  buildAttendanceMatrixSheetData,
   filterEmployeesBySearchAndApp,
+  mapCharToAttendanceStatus,
+  parseAttendanceImportMatrix,
 } from './attendanceDomain';
 
 describe('attendanceDomain utility', () => {
@@ -28,11 +31,80 @@ describe('attendanceDomain utility', () => {
       expect(emp1?.summary.presentCount).toBe(1);
       expect(emp1?.summary.lateCount).toBe(1);
       expect(emp1?.summary.absentCount).toBe(1);
-      expect(emp1?.summary.totalHours).toBe(16); // (1 present + 1 late) * 8
+      expect(emp1?.summary.totalHours).toBe(16);
 
       const emp2 = grid.find((e) => e.id === 'emp-2');
       expect(emp2?.summary.leaveCount).toBe(1);
       expect(emp2?.summary.totalHours).toBe(0);
+    });
+  });
+
+  describe('mapCharToAttendanceStatus', () => {
+    it('maps Arabic and English characters correctly', () => {
+      expect(mapCharToAttendanceStatus('ح')).toBe('present');
+      expect(mapCharToAttendanceStatus('P')).toBe('present');
+      expect(mapCharToAttendanceStatus('غ')).toBe('absent');
+      expect(mapCharToAttendanceStatus('A')).toBe('absent');
+      expect(mapCharToAttendanceStatus('ج')).toBe('leave');
+      expect(mapCharToAttendanceStatus('م')).toBe('sick');
+      expect(mapCharToAttendanceStatus('ت')).toBe('late');
+      expect(mapCharToAttendanceStatus('-')).toBe('none');
+      expect(mapCharToAttendanceStatus('')).toBe('none');
+    });
+  });
+
+  describe('buildAttendanceMatrixSheetData', () => {
+    it('generates a matrix table matching the monthly screen grid layout', () => {
+      const employees = [
+        { id: 'emp-1', name: 'أحسن علي محمد أمير' },
+        { id: 'emp-2', name: 'أحمد جميل' },
+      ];
+      const attendanceRows = [
+        { employee_id: 'emp-1', date: '2026-07-01', status: 'present' },
+        { employee_id: 'emp-1', date: '2026-07-02', status: 'absent' },
+        { employee_id: 'emp-2', date: '2026-07-02', status: 'leave' },
+      ];
+
+      const sheet = buildAttendanceMatrixSheetData(employees, attendanceRows, 31, false);
+
+      expect(sheet).toHaveLength(3); // 1 header + 2 employees
+      expect(sheet[0]).toEqual(['اسم الموظف', ...Array.from({ length: 31 }, (_, i) => String(i + 1))]);
+
+      // Employee 1: Day 1 = 'ح', Day 2 = 'غ'
+      expect(sheet[1][0]).toBe('أحسن علي محمد أمير');
+      expect(sheet[1][1]).toBe('ح');
+      expect(sheet[1][2]).toBe('غ');
+      expect(sheet[1][3]).toBe('-');
+
+      // Employee 2: Day 2 = 'ج'
+      expect(sheet[2][0]).toBe('أحمد جميل');
+      expect(sheet[2][2]).toBe('ج');
+    });
+
+    it('generates a blank template matrix table when isTemplateOnly is true', () => {
+      const employees = [{ id: 'emp-1', name: 'أحسن علي محمد أمير' }];
+      const attendanceRows = [{ employee_id: 'emp-1', date: '2026-07-01', status: 'present' }];
+
+      const sheet = buildAttendanceMatrixSheetData(employees, attendanceRows, 31, true);
+
+      expect(sheet[1][1]).toBe('-'); // Blank dash for template
+    });
+  });
+
+  describe('parseAttendanceImportMatrix', () => {
+    it('parses matrix format excel sheet correctly into daily status records', () => {
+      const jsonRows = [
+        ['اسم الموظف', '1', '2', '3'],
+        ['أحسن علي محمد أمير', 'ح', 'غ', '-'],
+        ['أحمد جميل', '-', 'ج', 'م'],
+      ];
+
+      const records = parseAttendanceImportMatrix(jsonRows, '2026', '07', 31);
+
+      expect(records).toContainEqual({ employeeName: 'أحسن علي محمد أمير', date: '2026-07-01', status: 'present' });
+      expect(records).toContainEqual({ employeeName: 'أحسن علي محمد أمير', date: '2026-07-02', status: 'absent' });
+      expect(records).toContainEqual({ employeeName: 'أحمد جميل', date: '2026-07-02', status: 'leave' });
+      expect(records).toContainEqual({ employeeName: 'أحمد جميل', date: '2026-07-03', status: 'sick' });
     });
   });
 

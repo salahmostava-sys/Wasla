@@ -12,33 +12,7 @@ import attendanceService from '@services/attendanceService';
 import { useToast } from '@shared/hooks/use-toast';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useTemporalContext } from '@app/providers/TemporalContext';
-
-type AttendanceTemplateEmployee = { id: string; name: string };
-type AttendanceTemplateRecord = {
-  employee_id: string;
-  date: string;
-  status: string;
-  note?: string | null;
-};
-
-function buildAttendanceTemplateRows(
-  employees: AttendanceTemplateEmployee[],
-  attendanceRows: AttendanceTemplateRecord[],
-): Array<Array<string>> {
-  const employeeNames = new Map(employees.map((employee) => [employee.id, employee.name]));
-  const employeesWithRecords = new Set(attendanceRows.map((record) => record.employee_id));
-  const populatedRows = attendanceRows.map((record) => [
-    employeeNames.get(record.employee_id) ?? '',
-    record.date,
-    record.status,
-    record.note ?? '',
-  ]);
-  const blankEmployeeRows = employees
-    .filter((employee) => !employeesWithRecords.has(employee.id))
-    .map((employee) => [employee.name, '', '', '']);
-  return [...populatedRows, ...blankEmployeeRows];
-}
-
+import { buildAttendanceMatrixSheetData, parseAttendanceImportMatrix } from '@modules/attendance/lib/attendanceDomain';
 
 const Attendance = () => {
   useAuthQueryGate();
@@ -50,40 +24,39 @@ const Attendance = () => {
   const { toast } = useToast();
   const [importing, setImporting] = useState(false);
 
-  // Selected date is now derived from Global Temporal Context (YYYY-MM)
+  // Selected date is derived from Global Temporal Context (YYYY-MM)
   const [yearStr, monthStr] = globalMonth.split('-');
   const selectedYear = yearStr;
-  const selectedMonth = String(Number(monthStr) - 1); // 0-indexed for existing components
+  const selectedMonth = String(Number(monthStr) - 1); // 0-indexed for components
+  const monthNumberStr = String(Number(monthStr)).padStart(2, '0');
   const monthLabel = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US', {
     month: 'long',
   }).format(new Date(Number(selectedYear), Number(selectedMonth), 1));
-  const attendanceHeaders = [t('employeeName'), t('attendanceDateHeader'), t('attendanceStatusHeader'), t('notes')];
 
-  const loadAttendanceTemplateRows = async (): Promise<Array<Array<string>>> => {
+  const getMonthlyAttendanceData = async () => {
     const year = Number(selectedYear);
     const month = Number(selectedMonth);
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const monthNumber = String(month + 1).padStart(2, '0');
-    const startDate = `${year}-${monthNumber}-01`;
-    const endDate = `${year}-${monthNumber}-${String(daysInMonth).padStart(2, '0')}`;
+    const startDate = `${year}-${monthNumberStr}-01`;
+    const endDate = `${year}-${monthNumberStr}-${String(daysInMonth).padStart(2, '0')}`;
     const result = await attendanceService.getMonthlyEmployeesAndAttendance(startDate, endDate);
-    return buildAttendanceTemplateRows(
-      result.employees,
-      result.attendanceRows,
-    );
+    return {
+      employees: result.employees || [],
+      attendanceRows: result.attendanceRows || [],
+      daysInMonth,
+    };
   };
-
 
   const handleExportAttendance = async () => {
     try {
       toast({ title: t('downloading') });
-      const month = Number(selectedMonth);
-      const rows = await loadAttendanceTemplateRows();
+      const { employees, attendanceRows, daysInMonth } = await getMonthlyAttendanceData();
+      const sheetData = buildAttendanceMatrixSheetData(employees, attendanceRows, daysInMonth, false);
       const XLSX = await loadXlsx();
-      const ws = XLSX.utils.aoa_to_sheet([attendanceHeaders, ...rows]);
+      const ws = XLSX.utils.aoa_to_sheet(sheetData);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, t('attendance'));
-      XLSX.writeFile(wb, `attendance_${selectedYear}-${String(month + 1).padStart(2, '0')}.xlsx`);
+      XLSX.writeFile(wb, `attendance_${selectedYear}-${monthNumberStr}.xlsx`);
       toast({ title: t('exportSuccess') });
     } catch {
       toast({ title: t('exportFailed'), description: t('attendanceExportLoadFailed'), variant: 'destructive' });
@@ -91,14 +64,22 @@ const Attendance = () => {
   };
 
   const handleAttendanceTemplate = async () => {
-    const XLSX = await loadXlsx();
-    const rows = await loadAttendanceTemplateRows();
-    const ws = XLSX.utils.aoa_to_sheet([attendanceHeaders, ...rows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, t('template'));
-    XLSX.writeFile(wb, 'template_attendance.xlsx');
+    try {
+      toast({ title: t('downloading') });
+      const { employees, daysInMonth } = await getMonthlyAttendanceData();
+      const sheetData = buildAttendanceMatrixSheetData(employees, [], daysInMonth, true);
+      const XLSX = await loadXlsx();
+      const ws = XLSX.utils.aoa_to_sheet(sheetData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, t('template'));
+      XLSX.writeFile(wb, `template_attendance_${selectedYear}-${monthNumberStr}.xlsx`);
+      toast({ title: t('downloadSuccess') || 'تم تحميل القالب بنجاح' });
+    } catch {
+      toast({ title: t('exportFailed'), variant: 'destructive' });
+    }
   };
 
+  // eslint-disable-next-line sonarjs/cognitive-complexity
   const handleImportAttendance = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -109,10 +90,17 @@ const Attendance = () => {
       const XLSX = await loadXlsx();
       const workbook = XLSX.read(data, { type: 'array' });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const json = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1 });
+      const json = XLSX.utils.sheet_to_json<Array<string | number | undefined | null>>(sheet, { header: 1 });
 
-      const rows = json.slice(1).filter((row) => row[0] && row[1]);
-      if (rows.length === 0) {
+      if (json.length === 0) {
+        toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });
+        return;
+      }
+
+      const daysInMonth = new Date(Number(selectedYear), Number(selectedMonth) + 1, 0).getDate();
+      const parsedRecords = parseAttendanceImportMatrix(json, selectedYear, monthNumberStr, daysInMonth);
+
+      if (parsedRecords.length === 0) {
         toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });
         return;
       }
@@ -123,43 +111,57 @@ const Attendance = () => {
       const nameToId = new Map<string, string>();
       for (const emp of employees) {
         nameToId.set(emp.name.trim(), emp.id);
-        // Also index without extra whitespace for fuzzy matching
         nameToId.set(emp.name.trim().replaceAll(/\s+/g, ' '), emp.id);
       }
 
-      let imported = 0;
-      let failed = 0;
-      const unmatchedNames: string[] = [];
+      const validPayloads: Array<{
+        employee_id: string;
+        date: string;
+        status: 'present' | 'absent' | 'leave' | 'sick' | 'late';
+        check_in: null;
+        check_out: null;
+        note: string;
+      }> = [];
 
-      const results = await Promise.allSettled(
-        rows.map(async (row) => {
-          const [employeeName, date, status, notes] = row;
-          if (!employeeName || !date || !status) {
-            throw new Error('missing-fields');
-          }
-          const normalizedName = employeeName.trim().replaceAll(/\s+/g, ' ');
-          const employeeId = nameToId.get(normalizedName) ?? nameToId.get(employeeName.trim());
-          if (!employeeId) {
-            unmatchedNames.push(normalizedName);
-            throw new Error(`employee-not-found: ${normalizedName}`);
-          }
-          await attendanceService.upsertDailyAttendance({
-            employee_id: employeeId,
-            date,
-            status: status.toLowerCase() as 'present' | 'absent' | 'leave' | 'sick' | 'late',
-            check_in: '',
-            check_out: '',
-            note: notes || '',
+      const deletePayloads: Array<{ employee_id: string; date: string }> = [];
+      const unmatchedNames = new Set<string>();
+
+      for (const rec of parsedRecords) {
+        const empId = nameToId.get(rec.employeeName.trim().replaceAll(/\s+/g, ' ')) ?? nameToId.get(rec.employeeName.trim());
+        if (!empId) {
+          unmatchedNames.add(rec.employeeName);
+          continue;
+        }
+
+        if (rec.status === 'none') {
+          deletePayloads.push({ employee_id: empId, date: rec.date });
+        } else {
+          validPayloads.push({
+            employee_id: empId,
+            date: rec.date,
+            status: rec.status,
+            check_in: null,
+            check_out: null,
+            note: '',
           });
-        })
-      );
-
-      for (const result of results) {
-        if (result.status === 'fulfilled') imported++;
-        else failed++;
+        }
       }
 
-      const uniqueUnmatched = [...new Set(unmatchedNames)];
+      // Chunk upserts in batches of 500
+      const BATCH_SIZE = 500;
+      for (let i = 0; i < validPayloads.length; i += BATCH_SIZE) {
+        const batch = validPayloads.slice(i, i + BATCH_SIZE);
+        await attendanceService.bulkUpsertDailyAttendance(batch);
+      }
+
+      for (const del of deletePayloads) {
+        await attendanceService.deleteDailyAttendanceByKeys(del.employee_id, del.date);
+      }
+
+      const imported = validPayloads.length;
+      const failed = unmatchedNames.size;
+      const uniqueUnmatched = [...unmatchedNames];
+
       const summary = t('attendanceImportSummary', { success: imported, failed });
       let description = summary;
       if (uniqueUnmatched.length > 0) {
@@ -211,8 +213,6 @@ const Attendance = () => {
             <CalendarDays size={13} className="me-1.5 text-primary/70" />
             <span>{t('periodLabel', { month: monthLabel, year: selectedYear })}</span>
           </div>
-
-
 
           <input ref={importRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleImportAttendance} disabled={importing} />
           <DropdownMenu>

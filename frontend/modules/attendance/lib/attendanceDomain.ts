@@ -67,3 +67,138 @@ export function filterEmployeesBySearchAndApp<T extends { id: string; name: stri
   }
   return result;
 }
+
+export const STATUS_AR_CHAR_MAP: Record<string, string> = {
+  present: 'ح',
+  absent: 'غ',
+  leave: 'ج',
+  sick: 'م',
+  late: 'ت',
+  none: '-',
+};
+
+export function mapCharToAttendanceStatus(val?: string | number | null): 'present' | 'absent' | 'leave' | 'sick' | 'late' | 'none' {
+  if (val === undefined || val === null) return 'none';
+  const str = String(val).trim().toLowerCase();
+  if (!str || str === '-') return 'none';
+
+  if (str === 'ح' || str === 'p' || str === 'حاضر' || str === 'present') return 'present';
+  if (str === 'غ' || str === 'a' || str === 'غائب' || str === 'absent') return 'absent';
+  if (str === 'ج' || str === 'l' || str === 'إجازة' || str === 'اجازة' || str === 'leave') return 'leave';
+  if (str === 'م' || str === 's' || str === 'مرضي' || str === 'sick') return 'sick';
+  if (str === 'ت' || str === 't' || str === 'تأخير' || str === 'تاخير' || str === 'late') return 'late';
+
+  return 'none';
+}
+
+export function buildAttendanceMatrixSheetData(
+  employees: Array<{ id: string; name: string }>,
+  attendanceRows: Array<{ employee_id: string; date: string; status: string; note?: string | null }>,
+  daysInMonth: number,
+  isTemplateOnly = false
+): Array<Array<string>> {
+  const daysHeader = Array.from({ length: daysInMonth }, (_, i) => String(i + 1));
+  const headerRow = ['اسم الموظف', ...daysHeader];
+
+  const recordMap = new Map<string, Map<number, string>>();
+  if (!isTemplateOnly) {
+    attendanceRows.forEach((r) => {
+      const dayNum = Number.parseInt(r.date.split('-')[2], 10);
+      if (!Number.isNaN(dayNum) && dayNum >= 1 && dayNum <= daysInMonth) {
+        if (!recordMap.has(r.employee_id)) {
+          recordMap.set(r.employee_id, new Map());
+        }
+        const char = STATUS_AR_CHAR_MAP[r.status] || '-';
+        recordMap.get(r.employee_id)?.set(dayNum, char);
+      }
+    });
+  }
+
+  const rows = employees.map((emp) => {
+    const empDayMap = recordMap.get(emp.id);
+    const dayCells = Array.from({ length: daysInMonth }, (_, i) => {
+      const dayNum = i + 1;
+      return empDayMap?.get(dayNum) || '-';
+    });
+    return [emp.name, ...dayCells];
+  });
+
+  return [headerRow, ...rows];
+}
+
+export interface ParsedAttendanceImportRow {
+  employeeName: string;
+  date: string;
+  status: 'present' | 'absent' | 'leave' | 'sick' | 'late' | 'none';
+}
+
+// eslint-disable-next-line sonarjs/cognitive-complexity
+export function parseAttendanceImportMatrix(
+  jsonRows: Array<Array<string | number | undefined | null>>,
+  yearStr: string,
+  monthStr: string,
+  daysInMonth: number
+): ParsedAttendanceImportRow[] {
+  if (!jsonRows || jsonRows.length === 0) return [];
+
+  const headerRow = jsonRows[0] || [];
+
+  const isMatrixFormat = headerRow.some((col, idx) => {
+    if (idx === 0) return false;
+    const str = String(col ?? '').trim();
+    const num = Number.parseInt(str, 10);
+    return !Number.isNaN(num) && num >= 1 && num <= 31;
+  });
+
+  const parsedRecords: ParsedAttendanceImportRow[] = [];
+
+  if (isMatrixFormat) {
+    const colToDayMap = new Map<number, number>();
+    headerRow.forEach((col, idx) => {
+      if (idx === 0) return;
+      const str = String(col ?? '').trim();
+      const num = Number.parseInt(str, 10);
+      if (!Number.isNaN(num) && num >= 1 && num <= daysInMonth) {
+        colToDayMap.set(idx, num);
+      }
+    });
+
+    const monthPadded = monthStr.padStart(2, '0');
+
+    for (let r = 1; r < jsonRows.length; r++) {
+      const row = jsonRows[r];
+      if (!row || row.length === 0) continue;
+      const employeeName = String(row[0] ?? '').trim();
+      if (!employeeName) continue;
+
+      colToDayMap.forEach((dayNum, colIdx) => {
+        const rawVal = row[colIdx];
+        const status = mapCharToAttendanceStatus(rawVal);
+        const dayPadded = String(dayNum).padStart(2, '0');
+        const dateIso = `${yearStr}-${monthPadded}-${dayPadded}`;
+        parsedRecords.push({
+          employeeName,
+          date: dateIso,
+          status,
+        });
+      });
+    }
+  } else {
+    for (let r = 1; r < jsonRows.length; r++) {
+      const row = jsonRows[r];
+      if (!row || row.length < 3) continue;
+      const employeeName = String(row[0] ?? '').trim();
+      const date = String(row[1] ?? '').trim();
+      const statusRaw = String(row[2] ?? '').trim();
+      if (!employeeName || !date) continue;
+      const status = mapCharToAttendanceStatus(statusRaw);
+      parsedRecords.push({
+        employeeName,
+        date,
+        status,
+      });
+    }
+  }
+
+  return parsedRecords;
+}
