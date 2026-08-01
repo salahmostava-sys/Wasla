@@ -1,7 +1,7 @@
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Plus, RotateCcw, ClipboardList, CheckCircle, Clock, FolderOpen, AlertCircle, Trash2, Download, FileSpreadsheet, Printer } from 'lucide-react';
+import { Search, Plus, RotateCcw, ClipboardList, CheckCircle, Clock, FolderOpen, AlertCircle, Trash2, Download, FileSpreadsheet, Printer, Bike, Car, KeyRound, type LucideIcon } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
@@ -91,7 +91,7 @@ const AssignmentFormModal = ({
         notes: form.notes || undefined,
         reason: form.reason || null,
       });
-      toast({ title: '✅ تم تسجيل التسليم بنجاح' });
+      toast({ title: 'تم تسجيل التسليم بنجاح' });
       onSaved(); onClose();
     } catch (e) {
       logError('[VehicleAssignment] load failed', e);
@@ -141,7 +141,7 @@ const AssignmentFormModal = ({
                     {freeVehicles.map(v => (
                       <SelectItem key={v.id} value={v.id}>
                         <span className="flex items-center gap-2">
-                          <span>{v.type === 'motorcycle' ? '🏍️' : '🚗'}</span>
+                          {v.type === 'motorcycle' ? <Bike size={14} aria-hidden /> : <Car size={14} aria-hidden />}
                           <span className="font-mono font-bold">{v.plate_number}</span>
                           {(v.brand || v.model) && (
                             <span className="text-muted-foreground text-xs">— {v.brand} {v.model}</span>
@@ -220,7 +220,7 @@ const ReturnModal = ({
         returned_at: rt.toISOString(),
         end_date: format(rt, 'yyyy-MM-dd'),
       });
-      toast({ title: '✅ تم تسجيل الإعادة بنجاح' });
+      toast({ title: 'تم تسجيل الإعادة بنجاح' });
       onSaved(); onClose();
     } catch (e) {
       logError('[VehicleAssignment] save failed', e);
@@ -274,7 +274,7 @@ const DeleteAssignmentModal = ({
     setSaving(true);
     try {
       await vehicleService.deleteAssignment(assignment.id);
-      toast({ title: '✅ تم حذف السجل بنجاح' });
+      toast({ title: 'تم حذف السجل بنجاح' });
       onSaved(); onClose();
     } catch (e) {
       logError('[VehicleAssignment] delete failed', e);
@@ -480,15 +480,15 @@ const VehicleAssignment = () => {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: 'إجمالي السجلات',    value: stats.total,    icon: '📋', cls: 'text-foreground' },
-          { label: 'قيد الاستخدام',     value: stats.active,   icon: '🔑', cls: 'text-primary'    },
-          { label: 'تم الإعادة',        value: stats.returned, icon: '✅', cls: 'text-success'    },
-          { label: 'مركبات فاضية',      value: stats.free,     icon: '🏍️', cls: 'text-success'    },
-        ].map(s => (
+        {([
+          { label: 'إجمالي السجلات',    value: stats.total,    icon: ClipboardList, cls: 'text-foreground' },
+          { label: 'قيد الاستخدام',     value: stats.active,   icon: KeyRound,      cls: 'text-primary'    },
+          { label: 'تم الإعادة',        value: stats.returned, icon: CheckCircle,   cls: 'text-success'    },
+          { label: 'مركبات فاضية',      value: stats.free,     icon: Bike,          cls: 'text-success'    },
+        ] as { label: string; value: number; icon: LucideIcon; cls: string }[]).map(s => (
           <div key={s.label} className="bg-card border border-border p-4 rounded-2xl">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xl">{s.icon}</span>
+              <s.icon size={18} className={s.cls} aria-hidden />
               <span className="text-xs text-muted-foreground">{s.label}</span>
             </div>
             <p className={`text-2xl font-black ${s.cls}`}>{s.value}</p>

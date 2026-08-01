@@ -29,7 +29,7 @@ interface Props {
 
 function getRankBadgeStyle(idx: number): string {
   if (idx === 0) return 'bg-amber-500 text-white font-black shadow-sm';
-  if (idx === 1) return 'bg-slate-300 text-slate-800 font-bold';
+  if (idx === 1) return 'bg-slate-300 text-slate-800 dark:bg-slate-600 dark:text-slate-100 font-bold';
   if (idx === 2) return 'bg-amber-700/30 text-amber-900 dark:text-amber-200 font-bold';
   return 'bg-muted text-muted-foreground font-semibold';
 }

@@ -90,7 +90,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
         file_path: path,
         file_name: file.name,
       });
-      toast({ title: '✅ تم رفع المستند' });
+      toast({ title: 'تم رفع المستند' });
       setFile(null);
       if (fileRef.current) fileRef.current.value = '';
       await loadDocuments();

@@ -18,6 +18,8 @@ export const SecureDocThumb = ({
       <a href={signedUrl} target="_blank" rel="noreferrer" className="group">
         <img
           src={signedUrl}
+          width={80}
+          height={80}
           className="w-20 h-20 object-cover rounded-lg border border-border group-hover:opacity-80 transition-opacity"
           alt={label}
         />

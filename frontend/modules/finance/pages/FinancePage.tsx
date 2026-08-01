@@ -99,7 +99,7 @@ function SmartRecommendations({
         )}
         {balance < 0 && (
           <div className="flex items-start gap-2 bg-rose-50 dark:bg-rose-950/20 rounded-lg px-3 py-2.5">
-            <span className="text-rose-500 text-lg leading-none mt-0.5">⚠️</span>
+            <TrendingDown size={18} className="text-rose-500 flex-shrink-0 mt-0.5" aria-hidden />
             <div>
               <p className="text-sm font-semibold text-rose-600">أنت خسران {formatCurrency(Math.abs(balance))} هذا الشهر</p>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -112,7 +112,7 @@ function SmartRecommendations({
         )}
         {balance >= 0 && balance >= expenses * 0.3 && (
           <div className="flex items-start gap-2 bg-emerald-50 dark:bg-emerald-950/20 rounded-lg px-3 py-2.5">
-            <span className="text-emerald-500 text-lg leading-none mt-0.5">✅</span>
+            <TrendingUp size={18} className="text-emerald-500 flex-shrink-0 mt-0.5" aria-hidden />
             <div>
               <p className="text-sm font-semibold text-emerald-600">أداء ممتاز! هامش ربح {profitMargin}%</p>
               <p className="text-xs text-muted-foreground mt-0.5">استمر على هذا الأداء</p>
@@ -202,7 +202,11 @@ function TransactionTable(props: Readonly<TransactionTableProps>) {
                   ) : (
                     <Button variant="ghost" type="button" className="cursor-pointer hover:text-primary" onClick={() => startEdit(t.id, 'description', t.description || t.category)}>
                       {t.description || t.category}
-                      {t.is_auto && !isRev && <span className="text-[10px] text-muted-foreground ms-1.5" title="هذا السجل يتم مزامنته تلقائياً، ولكن يمكنك تعديله. عند إعادة المزامنة سيتم استرجاع القيمة التلقائية.">🔄</span>}
+                      {t.is_auto && !isRev && (
+                        <span title="هذا السجل يتم مزامنته تلقائياً، ولكن يمكنك تعديله. عند إعادة المزامنة سيتم استرجاع القيمة التلقائية.">
+                          <RefreshCw size={11} className="inline text-muted-foreground ms-1.5" aria-hidden />
+                        </span>
+                      )}
                     </Button>
                   )}
                 </td>
@@ -321,7 +325,7 @@ export default function FinancePage() {
             <span>الرئيسية</span><span>/</span><span className="font-medium">المصاريف والإيرادات</span>
           </nav>
           <h1 className="text-xl font-black text-foreground">المصاريف والإيرادات</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">{monthLabel} — {balance >= 0 ? '✅ ربح' : '⚠️ خسارة'}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{monthLabel} — {balance >= 0 ? 'ربح' : 'خسارة'}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="inline-flex items-center rounded-xl bg-muted/40 px-3 py-1.5 border border-border/50 text-[11px] font-bold text-muted-foreground">
@@ -374,7 +378,7 @@ export default function FinancePage() {
             <p className={`text-2xl font-black ${balance >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
               {balance >= 0 ? '+' : ''}{balance.toLocaleString('en-US')}
             </p>
-            <p className="text-[10px] font-semibold">{balance >= 0 ? '✅ كسبان' : '⚠️ خسران'}</p>
+            <p className="text-[10px] font-semibold">{balance >= 0 ? 'كسبان' : 'خسران'}</p>
           </div>
         </div>
       </div>
@@ -385,7 +389,7 @@ export default function FinancePage() {
         {/* ── REVENUES ─────────────────────────────────── */}
         <div className="overflow-hidden rounded-lg border border-emerald-200/50 bg-card shadow-card dark:border-emerald-800/30">
           <div className="px-4 py-3 border-b border-border/50 bg-emerald-50/50 dark:bg-emerald-950/20 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-emerald-700 dark:text-emerald-400">💰 الإيرادات</h3>
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-400"><Wallet size={14} aria-hidden /> الإيرادات</h3>
             <span className="text-xs text-emerald-600 font-bold">{formatCurrency(revenue)}</span>
           </div>
           <TransactionTable
@@ -401,7 +405,7 @@ export default function FinancePage() {
         {/* ── EXPENSES ─────────────────────────────────── */}
         <div className="overflow-hidden rounded-lg border border-rose-200/50 bg-card shadow-card dark:border-rose-800/30">
           <div className="px-4 py-3 border-b border-border/50 bg-rose-50/50 dark:bg-rose-950/20 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-rose-600 dark:text-rose-400">💸 المصاريف</h3>
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-rose-600 dark:text-rose-400"><TrendingDown size={14} aria-hidden /> المصاريف</h3>
             <span className="text-xs text-rose-500 font-bold">{formatCurrency(expenses)}</span>
           </div>
           <TransactionTable

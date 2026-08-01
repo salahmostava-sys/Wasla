@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import { RefreshCw, Wifi, WifiOff, Check } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
@@ -82,7 +82,7 @@ export function OfflineIndicator() {
       ) : (
         <>
           <Wifi size={14} className="shrink-0" />
-          <span>{t('connectionRestored')} ✓</span>
+          <span className="flex items-center gap-1">{t('connectionRestored')} <Check size={12} aria-hidden /></span>
         </>
       )}
     </div>

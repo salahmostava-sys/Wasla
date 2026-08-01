@@ -1,8 +1,8 @@
 import { BaseInput } from '@shared/components/ui/base-input';
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
-import { useMemo, useState } from 'react';
-import { Edit, Trash2, Search, Package, AlertTriangle, ShoppingCart, FileText, Paperclip, X } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Edit, Trash2, Search, Package, AlertTriangle, ShoppingCart, FileText, Paperclip, X, Save } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
@@ -127,10 +127,10 @@ function PurchaseModal({
 
       if (editing) {
         await maintenanceService.updateSparePart(editing.id, payload);
-        toast({ title: '✅ تم تحديث القطعة' });
+        toast({ title: 'تم تحديث القطعة' });
       } else {
         await maintenanceService.createSparePart(payload);
-        toast({ title: '✅ تم إضافة القطعة للمخزون' });
+        toast({ title: 'تم إضافة القطعة للمخزون' });
       }
       onSaved();
       onOpenChange(false);
@@ -143,13 +143,13 @@ function PurchaseModal({
 
   const isEdit = !!editing;
 
-  let saveButtonLabel: string;
+  let saveButtonLabel: ReactNode;
   if (saving) {
     saveButtonLabel = 'جاري الحفظ...';
   } else if (isEdit) {
-    saveButtonLabel = '💾 حفظ التعديلات';
+    saveButtonLabel = <><Save size={14} aria-hidden /> حفظ التعديلات</>;
   } else {
-    saveButtonLabel = '✅ إضافة للمخزون';
+    saveButtonLabel = <><Save size={14} aria-hidden /> إضافة للمخزون</>;
   }
 
   return (
@@ -245,7 +245,7 @@ function PurchaseModal({
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
-          <Button onClick={handleSave} disabled={saving}>
+          <Button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5">
             {saveButtonLabel}
           </Button>
         </DialogFooter>

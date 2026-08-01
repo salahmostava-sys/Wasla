@@ -24,7 +24,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { Button } from '@shared/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { CheckCircle, Printer, AlertTriangle, Loader2, Undo, Inbox, Search } from 'lucide-react';
+import { CheckCircle, Printer, AlertTriangle, Loader2, Undo, Inbox, Search, Landmark, Banknote, BadgeCheck } from 'lucide-react';
 import type { CustomColumn } from '@shared/hooks/useAppColors';
 import { SalarySortIcon } from '@modules/salaries/components/SalarySortIcon';
 import {
@@ -293,8 +293,8 @@ const SalaryRowCells = memo(function SalaryRowCells({
               : <SelectValue />}
           </SelectTrigger>
           <SelectContent dir="rtl">
-            <SelectItem value="cash">💵 كاش</SelectItem>
-            <SelectItem value="bank">🏦 بنك</SelectItem>
+            <SelectItem value="cash" className="flex items-center gap-1.5"><Banknote size={12} aria-hidden /> كاش</SelectItem>
+            <SelectItem value="bank" className="flex items-center gap-1.5"><Landmark size={12} aria-hidden /> بنك</SelectItem>
           </SelectContent>
         </Select>
       </td>
@@ -307,7 +307,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
           )}
           {r.status === 'approved' && !r.isDirty && canEdit && (
             <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-primary border-primary/40 hover:bg-primary/10" onClick={() => { markAsPaid(r); }} disabled={markingPaid === r.id || approvingRowId === r.id || !!approvalBlockReason}>
-              {markingPaid === r.id ? <Loader2 size={11} className="animate-spin" /> : <>✅ تم الصرف</>}
+              {markingPaid === r.id ? <Loader2 size={11} className="animate-spin" /> : <><BadgeCheck size={12} aria-hidden /> تم الصرف</>}
             </Button>
           )}
           {r.status === 'approved' && !r.isDirty && canApprove && (

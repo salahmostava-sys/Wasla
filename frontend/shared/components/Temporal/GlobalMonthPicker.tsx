@@ -25,17 +25,17 @@ const GlobalMonthPicker = () => {
   };
 
   return (
-    <div className="inline-flex w-fit max-w-full shrink-0 items-center gap-1 rounded-lg border border-border bg-background p-1 transition-[border-color,background-color] duration-150 hover:border-primary/40">
+    <div className="inline-flex h-10 w-[13.5rem] max-w-full shrink-0 items-center gap-0.5 rounded-lg border border-border bg-background p-0.5 transition-[border-color,background-color] duration-150 hover:border-primary/40">
       <Button type="button" variant="ghost" size="icon"
         onClick={handlePrev}
-        className="h-11 w-11 shrink-0 text-muted-foreground hover:text-foreground"
+        className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
         title={t('previousMonth')}
         aria-label={t('previousMonth')}
       >
         {isRTL ? <ChevronRight size={16} aria-hidden /> : <ChevronLeft size={16} aria-hidden />}
       </Button>
       
-      <div className="relative inline-flex min-w-[9.5rem] shrink-0 items-center justify-center gap-2 px-2">
+      <div className="relative inline-flex min-w-0 flex-1 items-center justify-center gap-1 px-1">
         <Calendar size={14} className="shrink-0 text-primary/70" aria-hidden />
         <span className="whitespace-nowrap text-xs font-bold text-foreground select-none" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
           {format(date, 'MMMM yyyy', { locale: lang === 'ar' ? ar : enUS })}
@@ -51,7 +51,7 @@ const GlobalMonthPicker = () => {
 
       <Button type="button" variant="ghost" size="icon"
         onClick={handleNext}
-        className="h-11 w-11 shrink-0 text-muted-foreground hover:text-foreground"
+        className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
         title={t('nextMonth')}
         aria-label={t('nextMonth')}
       >

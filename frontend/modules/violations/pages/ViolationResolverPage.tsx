@@ -1,4 +1,4 @@
-import { BadgeCheck, Clock3, CreditCard, FileWarning, ListChecks } from 'lucide-react';
+import { BadgeCheck, Clock3, CreditCard, FileWarning, ListChecks, ArrowRight } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { useViolationTable } from '@modules/violations/hooks/useViolationTable';
 import ViolationSearchTab from '@modules/violations/components/ViolationSearchTab';
@@ -76,7 +76,7 @@ const ViolationResolverPage = () => {
             المخالفات المرحلة
           </Button>
           <span className="hidden text-sm text-muted-foreground lg:inline">
-            بعد تأكيد ✓ من الاستعلام تُحفظ تلقائياً؛ يمكنك حذف أو «ترحيل للمرحلة» من الجدول ثم المراجعة في التبويب الثاني.
+            بعد التأكيد من الاستعلام تُحفظ تلقائياً؛ يمكنك حذف أو «ترحيل للمرحلة» من الجدول ثم المراجعة في التبويب الثاني.
           </span>
         </div>
 
@@ -116,12 +116,12 @@ const ViolationResolverPage = () => {
                 المخالفات المرحلة (المؤكَّدة والمحفوظة)
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                كل ما تم تأكيده ✓ من جدول الاستعلام يُسجَّل هنا؛ يمكن تعديلها أو حذفها أو تحويلها لسلفة. إن رحّلت من الاستعلام بزر «ترحيل للمرحلة» سيُفلتر الجدول باسم المندوب للمراجعة.
+                كل ما تم تأكيده من جدول الاستعلام يُسجَّل هنا؛ يمكن تعديلها أو حذفها أو تحويلها لسلفة. إن رحّلت من الاستعلام بزر «ترحيل للمرحلة» سيُفلتر الجدول باسم المندوب للمراجعة.
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={() => v.setActiveTab('search')}>
-                ← رجوع للاستعلام
+              <Button type="button" variant="outline" size="sm" className="h-8 text-xs gap-1" onClick={() => v.setActiveTab('search')}>
+                <ArrowRight size={13} aria-hidden /> رجوع للاستعلام
               </Button>
               <span className="text-xs text-muted-foreground">{savedViolationsCountLabel(v.violationsLoading, v.violations.length)}</span>
             </div>

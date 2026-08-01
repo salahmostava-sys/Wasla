@@ -81,7 +81,10 @@ export function TreasuryCategorySummaryTab() {
           <p className={`text-xl font-black ${net >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
             {net >= 0 ? '+' : ''}{net.toLocaleString('en-US')}
           </p>
-          <p className="text-[10px] font-semibold mt-0.5">{net >= 0 ? '✅ ربح' : '⚠️ خسارة'}</p>
+          <p className="flex items-center gap-1 text-[10px] font-semibold mt-0.5">
+            {net >= 0 ? <TrendingUp size={11} aria-hidden /> : <TrendingDown size={11} aria-hidden />}
+            {net >= 0 ? 'ربح' : 'خسارة'}
+          </p>
         </div>
       </div>
 

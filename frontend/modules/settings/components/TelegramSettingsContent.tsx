@@ -132,7 +132,7 @@ export default function TelegramSettingsContent() {
     try {
       const res = await sendTelegramSettingsTest(targetChatId, samplePreviewText);
       toast({
-        title: 'تم إرسال التجربة بنجاح 🎉',
+        title: 'تم إرسال التجربة بنجاح',
         description: `وصلت الرسالة لتليجرام بنجاح (رقم الرسالة: #${res.messageId})`,
       });
     } catch (error) {

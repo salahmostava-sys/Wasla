@@ -2,7 +2,7 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { Button } from '@shared/components/ui/button';
-import { Printer } from 'lucide-react';
+import { Printer, Landmark, Banknote, BadgeCheck } from 'lucide-react';
 import type { CustomColumn } from '@shared/hooks/useAppColors';
 import { statusLabels, statusStyles } from '@modules/salaries/lib/salaryConstants';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
@@ -59,7 +59,7 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
             <div><span className="text-muted-foreground">رقم الهوية: </span><span className="font-semibold" dir="ltr">{detailRow.nationalId || '—'}</span></div>
             <div><span className="text-muted-foreground">المدينة: </span><span className="font-semibold">{detailRow.city || '—'}</span></div>
             <div><span className="text-muted-foreground">الشهر: </span><span className="font-semibold">{monthLabel}</span></div>
-            <div><span className="text-muted-foreground">طريقة الصرف: </span><span className="font-semibold">{detailRow.paymentMethod === 'bank' ? '🏦 بنكي' : '💵 كاش'}</span></div>
+            <div><span className="text-muted-foreground">طريقة الصرف: </span><span className="inline-flex items-center gap-1 font-semibold">{detailRow.paymentMethod === 'bank' ? <><Landmark size={12} aria-hidden /> بنكي</> : <><Banknote size={12} aria-hidden /> كاش</>}</span></div>
             {detailRow.phone && <div><span className="text-muted-foreground">الهاتف: </span><span className="font-semibold" dir="ltr">{detailRow.phone}</span></div>}
             <div><span className="text-muted-foreground">أيام العمل: </span><span className="font-semibold">{detailRow.workDays ?? 0} يوم</span></div>
             {detailRow.bankAccount && <div><span className="text-muted-foreground">الحساب البنكي: </span><span className="font-semibold" dir="ltr">{detailRow.bankAccount}</span></div>}
@@ -70,7 +70,7 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
 
           <div className="rounded-xl border border-success/20 bg-success/5 overflow-hidden">
             <div className="px-3 py-2 bg-success/10 border-b border-success/20">
-              <p className="font-bold text-xs text-success uppercase tracking-wide">✅ النشاط والاستحقاقات</p>
+              <p className="flex items-center gap-1.5 font-bold text-xs text-success uppercase tracking-wide"><BadgeCheck size={13} aria-hidden /> النشاط والاستحقاقات</p>
             </div>
             <div className="divide-y divide-border/30">
               {platforms.map(p => {

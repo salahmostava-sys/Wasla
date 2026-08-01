@@ -1,5 +1,5 @@
 import React from 'react';
-import { Printer, FileSpreadsheet, FileText } from 'lucide-react';
+import { Printer, FileSpreadsheet, FileText, Check } from 'lucide-react';
 import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { monthLabel } from '@modules/orders/lib/dateMonth';
 import { Button } from '@shared/components/ui/button';
@@ -113,7 +113,7 @@ export const DailyAppReportTab = React.memo(() => {
           <Button
             onClick={r.printPdf}
             variant="outline"
-            className="gap-2 border-slate-700 hover:bg-slate-800 hover:text-white h-10"
+            className="gap-2 h-10"
             disabled={!r.selectedApp}
           >
             <Printer size={16} /> طباعة / PDF
@@ -179,8 +179,8 @@ export const DailyAppReportTab = React.memo(() => {
                         </td>
                         <td className="p-3 text-center">
                           {row.employeeTarget != null && row.remaining != null ? (
-                            <span className={row.remaining <= 0 ? 'text-emerald-500 font-bold' : 'text-amber-500 font-medium'}>
-                              {row.remaining <= 0 ? '✔️ مكتمل' : row.remaining}
+                            <span className={row.remaining <= 0 ? 'flex items-center justify-center gap-1 text-emerald-500 font-bold' : 'text-amber-500 font-medium'}>
+                              {row.remaining <= 0 ? <><Check size={12} aria-hidden /> مكتمل</> : row.remaining}
                             </span>
                           ) : (
                             <span className="text-muted-foreground/30">-</span>

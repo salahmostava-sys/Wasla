@@ -1,4 +1,5 @@
 ﻿import { useEffect, useState } from 'react';
+import { Car, Fuel } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { Input } from '@shared/components/ui/input';
@@ -208,7 +209,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
           {isRental && (
             <div className="col-span-2 rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-800/50 dark:bg-blue-950/30">
               <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-blue-400">
-                🚙 بيانات الإيجار
+                <Car size={15} aria-hidden /> بيانات الإيجار
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -323,7 +324,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div className="col-span-2 flex items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5">
-            <span className="text-lg">⛽</span>
+            <Fuel size={18} className="text-muted-foreground" aria-hidden />
             <span className="flex-1 text-sm font-medium">شريحة البنزين</span>
             <Switch
               checked={form.has_fuel_chip}

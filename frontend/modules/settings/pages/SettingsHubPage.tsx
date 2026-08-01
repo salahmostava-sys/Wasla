@@ -184,8 +184,8 @@ export default function SettingsHub() {
 
       <div
         data-settings-shell={active}
-        className="mx-auto grid w-full grid-cols-1 overflow-hidden rounded-2xl md:grid-cols-[220px_minmax(0,1fr)]"
-        style={{ boxShadow: 'var(--shadow-card)', maxWidth: SETTINGS_SHELL_MAX_WIDTH }}
+        className="mx-auto grid w-full grid-cols-1 rounded-xl border border-border/60 bg-card md:grid-cols-[240px_minmax(0,1fr)]"
+        style={{ maxWidth: SETTINGS_SHELL_MAX_WIDTH }}
       >
         <aside
           className={cn(
@@ -200,7 +200,7 @@ export default function SettingsHub() {
           <nav className="flex-1 space-y-4" aria-label={isRTL ? 'أقسام الإعدادات' : 'Settings sections'}>
             {SETTINGS_GROUPS.map((group) => (
               <div key={group.key} className="space-y-1">
-                <p className="px-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="px-3 text-[11px] font-semibold text-muted-foreground">
                   {isRTL ? group.ar : group.en}
                 </p>
                 {TABS.filter((tab) => tab.group === group.key).map((tab) => {
@@ -214,27 +214,13 @@ export default function SettingsHub() {
                       onFocus={() => prefetchTab(tab.key)}
                       onMouseEnter={() => prefetchTab(tab.key)}
                       onTouchStart={() => prefetchTab(tab.key)}
-                      className="w-full min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-[background-color,color,box-shadow] duration-150 text-start"
-                      style={
+                      aria-current={isActive ? 'page' : undefined}
+                      className={cn(
+                        'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm transition-colors duration-150',
                         isActive
-                          ? {
-                              background: '#1f54ad',
-                              color: '#ffffff',
-                              fontWeight: 600,
-                              boxShadow: '0 4px 12px rgba(38,66,230,0.20)',
-                            }
-                          : { color: 'var(--ds-on-surface-variant)', fontWeight: 400 }
-                      }
-                      onMouseOver={(event) => {
-                        if (isActive) return;
-                        event.currentTarget.style.background = 'var(--ds-surface-container)';
-                        event.currentTarget.style.color = 'var(--ds-on-surface)';
-                      }}
-                      onMouseLeave={(event) => {
-                        if (isActive) return;
-                        event.currentTarget.style.background = 'transparent';
-                        event.currentTarget.style.color = 'var(--ds-on-surface-variant)';
-                      }}
+                          ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                      )}
                     >
                       <tab.icon size={16} className="flex-shrink-0" />
                       <span className="truncate">{isRTL ? tab.labelAr : tab.labelEn}</span>

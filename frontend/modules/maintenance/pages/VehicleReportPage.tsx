@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   Car, Bike, Wrench, Fuel, Route, TrendingUp, AlertTriangle, FileText,
   Search, Download, Printer, ChevronDown, ChevronUp, User,
-  Shield, ClipboardList, Activity, Filter,
+  Shield, ClipboardList, Activity, Filter, Bell,
   type LucideIcon,
 } from 'lucide-react';
 import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
@@ -68,10 +68,10 @@ function ExpiryBadge({ date, label }: Readonly<{ date: string | null; label: str
   const s = docExpiryStatus(date);
   const cls = getExpiryBadgeStyle(s);
   return (
-    <span className={`text-[10px] border px-1.5 py-0.5 rounded-full font-medium ${cls}`}>
+    <span className={`inline-flex items-center gap-1 text-[10px] border px-1.5 py-0.5 rounded-full font-medium ${cls}`}>
       {label}: {new Date(date).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })}
-      {s === 'expired' && ' ⚠️'}
-      {s === 'soon' && ' 🔔'}
+      {s === 'expired' && <AlertTriangle size={10} aria-hidden />}
+      {s === 'soon' && <Bell size={10} aria-hidden />}
     </span>
   );
 }

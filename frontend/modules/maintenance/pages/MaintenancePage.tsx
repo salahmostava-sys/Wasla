@@ -1,4 +1,4 @@
-import { Wrench } from 'lucide-react';
+import { Wrench, Package, BarChart3 } from 'lucide-react';
 import { Tabs, TabsContent } from '@shared/components/ui/tabs';
 import { Card, CardContent } from '@shared/components/ui/card';
 import { ResponsiveTabBar } from '@shared/components/ResponsiveTabBar';
@@ -57,9 +57,9 @@ const MaintenancePage = () => {
               onValueChange={onTabChange}
               selectAriaLabel={t('maintenanceInventory')}
               options={[
-                { value: 'logs', label: `🔧 ${t('maintenanceLog')}`, selectLabel: t('maintenanceLog') },
-                { value: 'inventory', label: `📦 ${t('inventorySpareParts')}`, selectLabel: t('inventorySpareParts') },
-                { value: 'vehicle-reports', label: `📊 ${t('vehicleReports')}`, selectLabel: t('vehicleReports') },
+                { value: 'logs', label: <span className="flex items-center gap-1.5"><Wrench size={14} aria-hidden />{t('maintenanceLog')}</span>, selectLabel: t('maintenanceLog') },
+                { value: 'inventory', label: <span className="flex items-center gap-1.5"><Package size={14} aria-hidden />{t('inventorySpareParts')}</span>, selectLabel: t('inventorySpareParts') },
+                { value: 'vehicle-reports', label: <span className="flex items-center gap-1.5"><BarChart3 size={14} aria-hidden />{t('vehicleReports')}</span>, selectLabel: t('vehicleReports') },
               ]}
             />
             <TabsContent value="logs" className="mt-4 sm:mt-5 outline-none">

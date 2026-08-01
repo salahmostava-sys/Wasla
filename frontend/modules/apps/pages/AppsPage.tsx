@@ -1,7 +1,7 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
-import { Package } from 'lucide-react';
+import { Package, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -160,11 +160,11 @@ const AppsPage = () => {
               <p>{t('chooseRemovalMethod')}</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 space-y-1">
-                  <p className="font-semibold text-sm">📦 {t('archive')}</p>
+                  <p className="flex items-center gap-1.5 font-semibold text-sm"><Package size={14} aria-hidden /> {t('archive')}</p>
                   <p className="text-xs text-muted-foreground">{t('archivePlatformDescription')}</p>
                 </div>
                 <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 space-y-1">
-                  <p className="font-semibold text-sm">🗑️ {t('deletePermanently')}</p>
+                  <p className="flex items-center gap-1.5 font-semibold text-sm"><Trash2 size={14} aria-hidden /> {t('deletePermanently')}</p>
                   <p className="text-xs text-muted-foreground">{t('deletePlatformPermanentlyDescription')}</p>
                 </div>
               </div>
@@ -189,14 +189,14 @@ const AppsPage = () => {
               disabled={deleting}
               className="bg-warning text-warning-foreground hover:bg-warning/90"
             >
-              {deleting && deleteMode === 'soft' ? t('archiving') : `📦 ${t('archive')}`}
+              {deleting && deleteMode === 'soft' ? t('archiving') : <><Package size={14} className="inline me-1" aria-hidden />{t('archive')}</>}
             </AlertDialogAction>
             <AlertDialogAction
               onClick={() => { setDeleteMode('hard'); confirmDelete(); }}
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleting && deleteMode === 'hard' ? t('deleting') : `🗑️ ${t('deletePermanently')}`}
+              {deleting && deleteMode === 'hard' ? t('deleting') : <><Trash2 size={14} className="inline me-1" aria-hidden />{t('deletePermanently')}</>}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

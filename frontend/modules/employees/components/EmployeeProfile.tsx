@@ -148,7 +148,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
         <div className="flex items-start gap-5 flex-wrap">
           <div className="w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0">
             {personalPhotoSigned && (
-              <img src={personalPhotoSigned} className="w-full h-full object-cover" alt="" />
+              <img src={personalPhotoSigned} width={64} height={64} className="w-full h-full object-cover" alt="" />
             )}
             {!personalPhotoSigned && employee.personal_photo_url && (
               <div className="w-full h-full bg-muted flex items-center justify-center">

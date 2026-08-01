@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Loader2, AlertCircle, Package } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, AlertCircle, Package, Clock, RefreshCw } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Card, CardContent } from '@shared/components/ui/card';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
@@ -161,11 +161,11 @@ export function AppSettingsPage() {
             </div>
             <div className="flex-1">
               <h3 className="font-medium">{app.name}</h3>
-              <p className="text-xs text-muted-foreground">
-                {app.work_type === 'orders' && `📦 ${t('workTypeOrders')}`}
-                {app.work_type === 'shift' && `⏰ ${t('workTypeShift')}`}
-                {app.work_type === 'hybrid' && `🔄 ${t('workTypeHybrid')}`}
-                {!app.work_type && `📦 ${t('workTypeOrdersDefault')}`}
+              <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                {app.work_type === 'orders' && <><Package size={11} aria-hidden />{t('workTypeOrders')}</>}
+                {app.work_type === 'shift' && <><Clock size={11} aria-hidden />{t('workTypeShift')}</>}
+                {app.work_type === 'hybrid' && <><RefreshCw size={11} aria-hidden />{t('workTypeHybrid')}</>}
+                {!app.work_type && <><Package size={11} aria-hidden />{t('workTypeOrdersDefault')}</>}
               </p>
             </div>
           </Button>

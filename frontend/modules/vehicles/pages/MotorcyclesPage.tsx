@@ -2,7 +2,7 @@ import { formatStandardDateTime, formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, useCallback, type Dispatch, type SetStateAction } from 'react';
-import { Search, Plus, FolderOpen, Edit, Trash2, Bike, FileText, Car, Loader2, X, Download, FileSpreadsheet, Upload, Printer, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, type LucideIcon } from 'lucide-react';
+import { Search, Plus, FolderOpen, Edit, Trash2, Bike, FileText, Car, Loader2, X, Download, FileSpreadsheet, Upload, Printer, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, Fuel, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
@@ -448,7 +448,7 @@ async function runMotorcycleXlsxImportFile(
       }
       return 'لم يُستورد أي صف — تأكد من وجود أرقام لوحات في العمود.';
     })();
-    toast({ title: success > 0 ? `تم استيراد ${success} مركبة ✅` : 'لم يُستورد شيء', description: skipped > 0 || success === 0 ? okMsg : undefined });
+    toast({ title: success > 0 ? `تم استيراد ${success} مركبة بنجاح` : 'لم يُستورد شيء', description: skipped > 0 || success === 0 ? okMsg : undefined });
     setFileIoHint({ kind: success > 0 ? 'ok' : 'err', message: okMsg });
     await refetchVehicles();
   } catch (err) {
@@ -791,7 +791,9 @@ const Motorcycles = () => {
               : 'border-success/40 bg-success/10 text-success'
           }`}
         >
-          {fileIoHint.kind === 'err' ? '⚠️ ' : '✓ '}
+          {fileIoHint.kind === 'err'
+            ? <TriangleAlert size={13} className="inline me-1" aria-hidden />
+            : <CircleCheck size={13} className="inline me-1" aria-hidden />}
           {fileIoHint.message}
         </output>
       )}
@@ -966,13 +968,13 @@ const Motorcycles = () => {
                           {v.status === 'rental' && (v.rental_start_date || v.rental_monthly_amount) ? (
                             <div className="text-xs">
                               {v.rental_start_date && (
-                                <p className="text-blue-700 dark:text-blue-400 font-medium">
-                                  📅 {formatDateCell(v.rental_start_date)}
+                                <p className="flex items-center gap-1 text-blue-700 dark:text-blue-400 font-medium">
+                                  <Calendar size={11} aria-hidden /> {formatDateCell(v.rental_start_date)}
                                 </p>
                               )}
                               {v.rental_monthly_amount != null && (
-                                <p className="text-blue-600 dark:text-blue-300">
-                                  💰 {formatCurrency(v.rental_monthly_amount)}/شهر
+                                <p className="flex items-center gap-1 text-blue-600 dark:text-blue-300">
+                                  <Wallet size={11} aria-hidden /> {formatCurrency(v.rental_monthly_amount)}/شهر
                                 </p>
                               )}
                               {nextRentalDueDate && (
@@ -1062,7 +1064,7 @@ const Motorcycles = () => {
                 <th className="ta-th min-w-[18rem]">ملاحظات</th>
                 <th className="ta-th min-w-[14rem]">المندوب الحالي</th>
                 <th className="ta-th">الحالة</th>
-                <th className="ta-th">⛽ شريحة البنزين</th>
+                <th className="ta-th"><span className="inline-flex items-center gap-1"><Fuel size={12} aria-hidden /> شريحة البنزين</span></th>
                 <th className="ta-th">انتهاء التأمين</th>
                 <th className="ta-th">انتهاء التسجيل</th>
                 <th className="ta-th">انتهاء التفويض</th>

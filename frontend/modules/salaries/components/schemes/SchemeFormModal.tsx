@@ -1,6 +1,6 @@
 import { BaseInput } from '@shared/components/ui/base-input';
 import { useState, useEffect } from 'react';
-import { Plus, X, Loader2 } from 'lucide-react';
+import { Plus, X, Loader2, Package, Calendar } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Label } from '@shared/components/ui/label';
 import { Input } from '@shared/components/ui/input';
@@ -144,8 +144,8 @@ export function SchemeFormModal({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="order_based">📦 بالطلبات (Order-Based)</SelectItem>
-                <SelectItem value="fixed_monthly">📅 راتب ثابت شهري (Fixed Monthly)</SelectItem>
+                <SelectItem value="order_based" className="flex items-center gap-1.5"><Package size={12} aria-hidden /> بالطلبات (Order-Based)</SelectItem>
+                <SelectItem value="fixed_monthly" className="flex items-center gap-1.5"><Calendar size={12} aria-hidden /> راتب ثابت شهري (Fixed Monthly)</SelectItem>
               </SelectContent>
             </Select>
           </div>

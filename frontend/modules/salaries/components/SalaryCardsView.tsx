@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
 import { Button } from '@shared/components/ui/button';
-import { CheckCircle, Printer } from 'lucide-react';
+import { CheckCircle, Printer, BadgeCheck } from 'lucide-react';
 import { statusLabels, statusStyles, SALARY_CARD_SKELETON_KEYS } from '@modules/salaries/lib/salaryConstants';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { Skeleton } from '@shared/components/ui/skeleton';
@@ -122,7 +122,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                   {r.status === 'approved' && !r.isDirty && canEdit && (
                     <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-primary border-primary/30 hover:bg-primary/10"
                       onClick={() => markAsPaid(r)} disabled={markingPaid === r.id || !!approvalBlockReason}>
-                      {markingPaid === r.id ? '...' : '✅ تم الصرف'}
+                      {markingPaid === r.id ? '...' : <><BadgeCheck size={11} aria-hidden /> تم الصرف</>}
                     </Button>
                   )}
                   <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1" onClick={() => setPayslipRow(r)}>

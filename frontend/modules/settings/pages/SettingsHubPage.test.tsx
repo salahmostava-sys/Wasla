@@ -42,8 +42,8 @@ describe('SettingsHubPage layout', () => {
     expect(screen.getByRole('button', { name: /choose settings section|اختر قسم الإعدادات/i })).toBeInTheDocument();
     const aside = screen.getByRole('navigation').closest('aside');
     expect(aside).toHaveClass('hidden', 'md:flex', 'md:sticky');
-    expect(screen.getByText('المنشأة والتكاملات')).toBeInTheDocument();
-    expect(screen.getByText('الرواتب والمالية')).toBeInTheDocument();
-    expect(screen.getByText('الحسابات والرقابة')).toBeInTheDocument();
+    expect(screen.getByText(/المنشأة والتكاملات|Organization & Integrations/)).toBeInTheDocument();
+    expect(screen.getByText(/الرواتب والمالية|Payroll & Finance/)).toBeInTheDocument();
+    expect(screen.getByText(/الحسابات والرقابة|Accounts & Governance/)).toBeInTheDocument();
   });
 });

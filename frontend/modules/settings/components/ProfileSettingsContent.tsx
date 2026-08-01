@@ -33,8 +33,7 @@ const strengthColor = (s: number) => {
 
 const SectionHeader = ({ icon, title, subtitle }: Readonly<{ icon: React.ReactNode; title: string; subtitle?: string }>) => (
   <div className="flex items-center gap-3 pb-4 mb-5" style={{ borderBottom: '1px solid var(--ds-surface-container)' }}>
-    <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-      style={{ background: 'rgba(31,84,173,0.08)', color: '#1f54ad' }}>
+    <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-primary/10 text-primary">
       {icon}
     </div>
     <div>
@@ -218,18 +217,16 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
         <div className="flex items-center gap-5">
           <div className="relative flex-shrink-0">
             {avatarSrc ? (
-              <img src={avatarSrc} alt={t('profilePhotoAlt')} className="w-20 h-20 rounded-full object-cover border-2 border-border" />
+              <img src={avatarSrc} alt={t('profilePhotoAlt')} width={80} height={80} className="w-20 h-20 rounded-full object-cover border-2 border-border" />
             ) : (
-              <div className="w-20 h-20 rounded-full flex items-center justify-center text-3xl font-bold border-2 border-border"
-                style={{ background: 'rgba(31,84,173,0.1)', color: '#1f54ad' }}>
+              <div className="w-20 h-20 rounded-full flex items-center justify-center text-3xl font-bold border-2 border-border bg-primary/10 text-primary">
                 {initial}
               </div>
             )}
             <Button variant="ghost"
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="absolute bottom-0 end-0 w-7 h-7 text-white flex items-center justify-center shadow-card transition-opacity hover:opacity-90 rounded-2xl"
-              style={{ background: '#1f54ad' }}
+              className="absolute bottom-0 end-0 w-7 h-7 bg-primary text-primary-foreground flex items-center justify-center shadow-card transition-opacity hover:opacity-90 rounded-2xl"
             >
               <Camera size={12} />
             </Button>

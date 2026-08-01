@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit, Trash2, Check, X, Loader2, Link2, Settings } from 'lucide-react';
+import { Plus, Edit, Trash2, Check, X, Loader2, Link2, Settings, Calendar, Package, Target, TriangleAlert } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -179,7 +179,7 @@ const SalarySchemes = () => {
     setAssigning(true);
     try {
       await appService.assignScheme(assignAppId, assignSchemeId);
-      toast({ title: '✅ تم الربط', description: `تم ربط السكيمة بالمنصة بنجاح` });
+      toast({ title: 'تم الربط', description: `تم ربط السكيمة بالمنصة بنجاح` });
       setShowAssignModal(false);
       await invalidateRelatedQueries();
       refetchSchemeData().catch(() => {});
@@ -229,7 +229,7 @@ const SalarySchemes = () => {
           tiersJson
         );
       }
-      toast({ title: '📌 تم التثبيت', description: `تم تثبيت السكيمة لعدد ${months.length} شهر` });
+      toast({ title: 'تم التثبيت', description: `تم تثبيت السكيمة لعدد ${months.length} شهر` });
       setSnapshots(prev => ({
         ...prev,
         [schemeId]: [
@@ -351,8 +351,9 @@ const SalarySchemes = () => {
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <h3 className="font-semibold text-foreground">{s.name}</h3>
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${isFixed ? 'bg-accent text-accent-foreground' : 'bg-primary/10 text-primary'}`}>
-                      {isFixed ? '📅 راتب شهري ثابت' : '📦 بالطلبات'}
+                    <span className={`flex w-fit items-center gap-1 text-xs px-2 py-0.5 rounded-full ${isFixed ? 'bg-accent text-accent-foreground' : 'bg-primary/10 text-primary'}`}>
+                      {isFixed ? <Calendar size={11} aria-hidden /> : <Package size={11} aria-hidden />}
+                      {isFixed ? 'راتب شهري ثابت' : 'بالطلبات'}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -379,7 +380,9 @@ const SalarySchemes = () => {
                     )}
                   </div>
                   {assignedApps.length === 0 ? (
-                    <p className="text-xs text-warning bg-warning/10 rounded-lg px-3 py-1.5">⚠️ لا توجد منصة مرتبطة — الرواتب ستكون صفر</p>
+                    <p className="flex items-center gap-1.5 text-xs text-warning bg-warning/10 rounded-lg px-3 py-1.5">
+                      <TriangleAlert size={12} className="flex-shrink-0" aria-hidden /> لا توجد منصة مرتبطة — الرواتب ستكون صفر
+                    </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {assignedApps.map(a => (
@@ -397,7 +400,7 @@ const SalarySchemes = () => {
                 {/* Fixed Monthly */}
                 {isFixed ? (
                   <div className="bg-accent rounded-lg px-3 py-2 text-sm mb-3">
-                    <span className="text-accent-foreground font-medium">📅 الراتب الشهري الكامل:</span>
+                    <span className="inline-flex items-center gap-1 text-accent-foreground font-medium"><Calendar size={12} aria-hidden /> الراتب الشهري الكامل:</span>
                     <span className="font-bold ms-2">{(s.monthly_amount || 0).toLocaleString('en-US')} ر.س</span>
                     <p className="text-xs text-muted-foreground mt-0.5">(monthly_amount ÷ 30) × أيام الحضور</p>
                   </div>
@@ -417,7 +420,7 @@ const SalarySchemes = () => {
 
                     {s.target_bonus && s.target_orders && (
                       <div className="bg-success/10 rounded-lg px-3 py-2 text-sm mb-3">
-                        <span className="text-success font-medium">🎯 Target Bonus:</span> عند {s.target_orders} طلب → +{s.target_bonus} ر.س
+                        <span className="inline-flex items-center gap-1 text-success font-medium"><Target size={12} aria-hidden /> Target Bonus:</span> عند {s.target_orders} طلب → +{s.target_bonus} ر.س
                       </div>
                     )}
                   </>

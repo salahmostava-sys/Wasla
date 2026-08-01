@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '@app/providers/LanguageContext';
 import {
   Search, RefreshCw, X, Activity, FolderOpen, Download,
-  ChevronDown, ChevronUp, Eye, User,
+  ChevronDown, ChevronUp, Eye, User, Settings,
 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -753,10 +753,9 @@ export default function ActivityLogContent() {
                         /* No user_id at all — system trigger */
                         <div className="flex items-center gap-2">
                           <div
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-[9px] flex-shrink-0 bg-muted/60 text-muted-foreground"
-                            
+                            className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-muted/60 text-muted-foreground"
                           >
-                            ⚙️
+                            <Settings size={12} aria-hidden />
                           </div>
                           <span className="text-xs text-muted-foreground" >
                             النظام

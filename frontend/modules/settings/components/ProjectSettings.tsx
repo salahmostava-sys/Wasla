@@ -149,7 +149,7 @@ function renderLanguageButtons(
           key={l}
           onClick={() => setDefaultLang(l)}
           className={cn(
-            'flex-1 py-2 rounded-lg text-sm font-medium border transition-colors',
+            'min-h-11 flex-1 rounded-lg border py-2 text-sm font-medium transition-colors',
             defaultLang === l
               ? 'bg-primary text-primary-foreground border-primary'
               : 'bg-background text-muted-foreground border-border hover:border-primary/50'
@@ -178,7 +178,7 @@ function renderThemeButtons(
           key={opt.key}
           onClick={() => { if (currentTheme !== opt.key) toggleTheme(); }}
           className={cn(
-            'flex-1 py-2 rounded-lg text-sm font-medium border transition-colors',
+            'min-h-11 flex-1 rounded-lg border py-2 text-sm font-medium transition-colors',
             currentTheme === opt.key
               ? 'bg-primary text-primary-foreground border-primary'
               : 'bg-background text-muted-foreground border-border hover:border-primary/50'
@@ -365,9 +365,10 @@ export default function ProjectSettings() {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-6">
+    <div className="w-full space-y-5">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
       {/* Project Name */}
-      <div className="bg-card border border-border/50 p-5 shadow-sm rounded-2xl">
+      <section className="rounded-xl border border-border/60 bg-card p-5">
         <ProjectSettingsSectionHeader icon={<Building2 size={14} />} title={t(isRTL, 'اسم المشروع', 'Project Name')} />
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -375,15 +376,15 @@ export default function ProjectSettings() {
             <BaseInput label={t(isRTL, 'اسم المشروع (إنجليزي)', 'Project Name (English)')} value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="Wasla" dir="ltr" />
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Logo */}
-      <div className="bg-card border border-border/50 p-5 shadow-sm rounded-2xl">
+      <section className="rounded-xl border border-border/60 bg-card p-5">
         <ProjectSettingsSectionHeader icon={<Upload size={14} />} title={t(isRTL, 'شعار المشروع', 'Project Logo')} />
-        <div className="flex items-center gap-4">
+          <div className="flex min-h-20 items-center gap-4">
           {logoPreview ? (
             <div className="relative">
-              <img src={logoPreview} alt="logo" className="h-16 w-16 rounded-xl object-cover border border-border" />
+              <img src={logoPreview} alt="logo" className="h-16 w-16 rounded-xl border border-border object-contain p-1" />
               <Button variant="ghost" type="button"
                 onClick={() => {
                   clearLogoObjectUrl();
@@ -391,17 +392,18 @@ export default function ProjectSettings() {
                   setLogoFile(null);
                   setRemoveLogo(true);
                 }}
-                className="absolute -top-1.5 -end-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
+                aria-label={t(isRTL, 'إزالة شعار المشروع', 'Remove project logo')}
+                className="absolute -end-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-destructive p-0 text-destructive-foreground hover:bg-destructive/90"
               >
                 <X size={10} />
               </Button>
             </div>
           ) : (
-            <div className="h-16 w-16 rounded-xl bg-muted flex items-center justify-center text-2xl border border-border border-dashed">
-              +
+            <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-dashed border-border bg-muted text-2xl">
+              <span aria-hidden="true">+</span>
             </div>
           )}
-          <div>
+          <div className="min-w-0">
             <input
               ref={logoInputRef}
               type="file"
@@ -414,22 +416,23 @@ export default function ProjectSettings() {
               type="button"
               variant="outline"
               size="sm"
-              className="gap-2"
+              className="min-h-10 gap-2"
               onClick={() => logoInputRef.current?.click()}
             >
               <Upload size={13} /> {t(isRTL, 'رفع شعار', 'Upload Logo')}
             </Button>
-            <p className="text-xs text-muted-foreground mt-1.5">
+            <p className="mt-1.5 text-xs text-muted-foreground">
               {t(isRTL, 'PNG، JPG، SVG - الحد الأقصى 2 ميغابايت', 'PNG, JPG, SVG - Max 2MB')}
             </p>
           </div>
         </div>
+      </section>
       </div>
 
       {/* Language & Theme */}
-      <div className="bg-card border border-border/50 p-5 shadow-sm rounded-2xl">
+      <section className="rounded-xl border border-border/60 bg-card p-5">
         <ProjectSettingsSectionHeader icon={<Globe size={14} />} title={t(isRTL, 'اللغة والمظهر', 'Language & Theme')} />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="space-y-2">
             <Label className="text-xs font-medium text-muted-foreground">
               {t(isRTL, 'اللغة الافتراضية', 'Default Language')}
@@ -444,13 +447,13 @@ export default function ProjectSettings() {
             {renderThemeButtons(isDark, toggleTheme, isRTL)}
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Alert Settings */}
-      <div className="bg-card border border-border/50 p-5 shadow-sm rounded-2xl">
+      <section className="rounded-xl border border-border/60 bg-card p-5">
         <ProjectSettingsSectionHeader icon={<Bell size={14} />} title={t(isRTL, 'إعدادات التنبيهات', 'Alert Settings')} />
-        <div className="flex items-center gap-4">
-          <div className="flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <Label className="text-xs font-medium text-muted-foreground">
               {t(isRTL, 'التنبيه بانتهاء الإقامة (للموظفين) قبل', 'Iqama expiry alert (employees) before')}
             </Label>
@@ -458,26 +461,27 @@ export default function ProjectSettings() {
               {t(isRTL, 'سيظهر تنبيه تلقائي عند اقتراب انتهاء إقامة الموظف بهذا العدد من الأيام أو أقل.', 'An automatic alert shows when an employee iqama expires within this many days.')}
             </p>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex shrink-0 items-center gap-2 sm:ms-6">
             <Input
               type="number"
               min={1}
               max={365}
               value={iqamaAlertDays}
+              aria-label={t(isRTL, 'عدد الأيام قبل تنبيه انتهاء الإقامة', 'Days before iqama expiry alert')}
               onChange={e => setIqamaAlertDays(Math.max(1, Number.parseInt(e.target.value) || 90))}
-              className="w-24 text-center"
+              className="h-11 w-24 text-center"
             />
             <span className="text-sm text-muted-foreground">{t(isRTL, 'يوم', 'days')}</span>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Backup Section (Admin only) */}
       {permissions.can_edit && (
-        <div className="bg-card border border-border/50 p-5 shadow-sm rounded-2xl">
+        <section className="rounded-xl border border-border/60 bg-card p-5">
           <ProjectSettingsSectionHeader icon={<Database size={14} />} title={t(isRTL, 'النسخ الاحتياطي', 'Backup')} />
-          <div className="flex items-start gap-4">
-            <div className="flex-1">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-start">
+            <div className="min-w-0">
               <p className="text-sm text-muted-foreground mb-1">
                 {isRTL
                   ? 'تحميل نسخة احتياطية كاملة من قاعدة البيانات تشمل: الموظفين، الحضور، السلف، الطلبات، الرواتب، المركبات، والتنبيهات.'
@@ -487,12 +491,12 @@ export default function ProjectSettings() {
                 {t(isRTL, 'يُصدر ملفين: JSON + Excel', 'Exports two files: JSON + Excel')}
               </p>
             </div>
-            <div className="flex flex-col gap-2 min-w-44 flex-shrink-0">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
               <Button
                 onClick={handleBackup}
                 disabled={backupLoading}
                 variant="outline"
-                className="gap-2"
+                className="min-h-10 gap-2"
               >
                 {backupLoading ? (
                   <><Loader2 size={14} className="animate-spin" /> {t(isRTL, 'جاري التصدير...', 'Exporting...')}</>
@@ -512,7 +516,7 @@ export default function ProjectSettings() {
                 onClick={() => restoreInputRef.current?.click()}
                 disabled={restoreLoading}
                 variant="outline"
-                className="gap-2"
+                className="min-h-10 gap-2"
               >
                 {restoreLoading ? (
                   <><Loader2 size={14} className="animate-spin" /> {t(isRTL, 'جاري الاسترجاع...', 'Restoring...')}</>
@@ -529,12 +533,12 @@ export default function ProjectSettings() {
               'Only accepts the JSON file exported by the download button above. Matching records (by ID) are updated, new ones are added, and nothing is deleted automatically.',
             )}
           </p>
-        </div>
+        </section>
       )}
 
       {/* Save */}
-      <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={saving} className="gap-2 min-w-32">
+      <div className="sticky bottom-3 z-10 flex justify-end rounded-xl border border-border/70 bg-card/95 p-2 backdrop-blur supports-[backdrop-filter]:bg-card/80">
+        <Button onClick={handleSave} disabled={saving} className="min-h-11 min-w-36 gap-2">
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
           {t(isRTL, 'حفظ الإعدادات', 'Save Settings')}
         </Button>

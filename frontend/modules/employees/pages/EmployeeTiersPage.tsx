@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus, Trash2, Search, Loader2, AlertTriangle, CheckCircle2,
-  Calendar, Layers, Check, X,
+  Calendar, Layers, Check, X, Hash, Car,
 } from 'lucide-react';
 import { getErrorMessage } from '@services/serviceError';
 import { Button } from '@shared/components/ui/button';
@@ -934,8 +934,8 @@ const EmployeeTiers = () => {
             <AlertDialogDescription className="text-sm leading-relaxed space-y-1.5">
               <p>المندوب <strong>{abscondedAlert?.name}</strong> تم تسجيله كـ <strong>هروب</strong>.</p>
               <div className="bg-muted rounded-lg p-3 mt-2 space-y-1 text-foreground">
-                <p>🔢 رقم الشريحة: <span className="font-mono font-semibold">{abscondedAlert?.simNumber}</span></p>
-                <p>🚗 رقم المركبة الأخيرة: <span className="font-semibold">{abscondedAlert?.vehiclePlate}</span></p>
+                <p className="flex items-center gap-1.5"><Hash size={13} aria-hidden /> رقم الشريحة: <span className="font-mono font-semibold">{abscondedAlert?.simNumber}</span></p>
+                <p className="flex items-center gap-1.5"><Car size={13} aria-hidden /> رقم المركبة الأخيرة: <span className="font-semibold">{abscondedAlert?.vehiclePlate}</span></p>
               </div>
               <p className="text-muted-foreground text-xs mt-2">هل تريد تغيير حالة الشرائح المرتبطة إلى <strong>غير مسلّمة</strong>؟</p>
             </AlertDialogDescription>

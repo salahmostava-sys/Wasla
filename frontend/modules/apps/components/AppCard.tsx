@@ -1,5 +1,5 @@
 import type React from 'react';
-import { Edit, Plus, Power, PowerOff, Trash2 } from 'lucide-react';
+import { Edit, Plus, Power, PowerOff, Trash2, Package, Clock, RefreshCw } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -103,7 +103,7 @@ export const AppCard = ({
 
         <div className={`mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-2xl ${app.logo_url ? 'bg-white' : 'bg-white/20'} text-3xl font-bold shadow-sm overflow-hidden`}>
           {app.logo_url ? (
-            <img src={app.logo_url} alt={app.name} className="w-full h-full object-contain p-1" />
+            <img src={app.logo_url} alt={app.name} width={80} height={80} className="w-full h-full object-contain p-1" />
           ) : (
             app.name.charAt(0)
           )}
@@ -135,9 +135,9 @@ export const AppCard = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="orders">📦 {t('workTypeOrders')}</SelectItem>
-                <SelectItem value="shift">⏰ {t('workTypeShift')}</SelectItem>
-                <SelectItem value="hybrid">🔄 {t('workTypeHybrid')}</SelectItem>
+                <SelectItem value="orders" className="flex items-center gap-1.5"><Package size={12} aria-hidden /> {t('workTypeOrders')}</SelectItem>
+                <SelectItem value="shift" className="flex items-center gap-1.5"><Clock size={12} aria-hidden /> {t('workTypeShift')}</SelectItem>
+                <SelectItem value="hybrid" className="flex items-center gap-1.5"><RefreshCw size={12} aria-hidden /> {t('workTypeHybrid')}</SelectItem>
               </SelectContent>
             </Select>
             </div>
