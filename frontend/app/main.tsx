@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles/index.css";
 import { ErrorBoundary } from "@shared/components/ErrorBoundary";
-import { installGlobalErrorMonitoring } from "@shared/lib/logger";
+import { installGlobalErrorMonitoring, logError } from "@shared/lib/logger";
 import { isLikelyStaleChunkReason, reloadOnceForStaleChunk } from "@shared/lib/chunkLoadRecovery";
 import i18n from '@app/i18n';
 
@@ -34,19 +34,28 @@ if (import.meta.env.VITE_SENTRY_DSN) {
     sendDefaultPii: false,
     integrations: [
       Sentry.browserTracingIntegration(),
-      Sentry.replayIntegration({
-        // This app renders employee, salary, and banking data in the DOM.
-        // Keep Replay masked by default unless a future screen is explicitly unmasked.
-        maskAllText: true,
-        maskAllInputs: true,
-        blockAllMedia: true,
-      }),
     ],
     tracesSampleRate: import.meta.env.PROD ? 0.1 : 0,
     environment: import.meta.env.MODE,
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1,
   });
+
+  // Replay is substantially larger than error/performance monitoring. Loading it
+  // after init keeps startup below the production budget while preserving replay.
+  void Sentry.lazyLoadIntegration('replayIntegration')
+    .then((createReplay) => {
+      Sentry.addIntegration(createReplay({
+        // This app renders employee, salary, and banking data in the DOM.
+        // Keep Replay masked by default unless a future screen is explicitly unmasked.
+        maskAllText: true,
+        maskAllInputs: true,
+        blockAllMedia: true,
+      }));
+    })
+    .catch((error: unknown) => {
+      logError('Failed to load Sentry Replay', error, { level: 'warn' });
+    });
 }
 
 const SentryFallback = () => (

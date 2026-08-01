@@ -170,6 +170,11 @@ test('webhook authentication accepts only the exact derived secret', () => {
 
 test('menu activation registers the secured webhook and bot commands', async () => {
   const telegram = createTelegramFetch();
+  const expectedCommands = [
+    'start', 'menu', 'orders', 'month', 'target',
+    'vehicle', 'fault', 'attendance', 'attendance_fix', 'documents', 'violations', 'performance',
+    'review', 'ranking', 'iban',
+  ];
 
   const result = await configureTelegramRiderMenu({
     botToken: 'bot-token',
@@ -184,10 +189,8 @@ test('menu activation registers the secured webhook and bot commands', async () 
   assert.ok(telegram.calls[0].body.secret_token);
   assert.deepEqual(telegram.calls[0].body.allowed_updates, ['message', 'callback_query']);
   assert.match(telegram.calls[1].url, /setMyCommands$/u);
-  assert.deepEqual(result.commands, [
-    'start', 'menu', 'orders', 'month', 'target',
-    'vehicle', 'fault', 'attendance', 'attendance_fix', 'documents', 'violations', 'performance',
-  ]);
+  assert.deepEqual(telegram.calls[1].body.commands.map(({ command }) => command), expectedCommands);
+  assert.deepEqual(result.commands, expectedCommands);
 });
 
 test('webhook activation trusts only an explicit HTTPS deployment origin', () => {
