@@ -246,7 +246,8 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
                   ref={fileRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp,application/pdf"
-                  className="h-9 text-xs file:h-full file:bg-transparent file:text-foreground file:text-xs file:font-medium file:border-0"
+                  className="h-9 text-xs"
+                  inputClassName="file:h-full file:bg-transparent file:text-foreground file:text-xs file:font-medium file:border-0"
                   onChange={(e) => setFile(e.target.files?.[0] || null)}
                 />
               </div>

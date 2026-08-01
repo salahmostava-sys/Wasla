@@ -4,7 +4,7 @@
 
 > الاسم السابق: «مهمات التوصيل / MuhimmatAltawseel». اسم المجلد والمستودع لم يتغيّر؛ التغيير على الاسم الظاهر (البراند) فقط.
 
-**Stack:** React 18 · TypeScript · Vite · Supabase · Express (Node.js) · FastAPI (Python) · TanStack Query · Tailwind CSS · shadcn/ui
+**Stack:** React 18 · TypeScript · Vite · Supabase · Express (Node.js) · FastAPI (Python) · TanStack Query · Tailwind CSS · HeroUI
 
 
 ---

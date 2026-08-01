@@ -14,7 +14,6 @@ import { Button } from '@shared/components/ui/button';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { DateField } from '@shared/components/ui/date-field';
 import { Input } from '@shared/components/ui/input';
-import { Label } from '@shared/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@shared/components/ui/radio-group';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { toast } from '@shared/components/ui/sonner';
@@ -102,22 +101,24 @@ function RecipientModeOption(props: Readonly<{
   selected: boolean;
 }>) {
   return (
-    <Label
-      htmlFor={`telegram-recipient-${props.id}`}
+    <RadioGroupItem
+      value={props.id}
       className={cn(
-        'flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2.5 transition-colors hover:border-primary/40',
+        'flex min-h-14 w-full max-w-none cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2.5 transition-colors hover:border-primary/40',
         props.selected && 'border-primary bg-primary/5',
       )}
+      classNames={{ labelWrapper: 'ms-0 ml-0 min-w-0 flex-1' }}
     >
-      <RadioGroupItem id={`telegram-recipient-${props.id}`} value={props.id} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-foreground">{props.title}</span>
-        <span className="block text-xs leading-5 text-muted-foreground">{props.description}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-foreground">{props.title}</span>
+          <span className="block text-xs leading-5 text-muted-foreground">{props.description}</span>
+        </span>
+        <Badge variant="outline" className="font-mono tabular-nums">
+          {props.count}
+        </Badge>
       </span>
-      <Badge variant="outline" className="font-mono tabular-nums">
-        {props.count}
-      </Badge>
-    </Label>
+    </RadioGroupItem>
   );
 }
 

@@ -1,47 +1,67 @@
 import * as React from "react";
-import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { cn } from "@shared/lib/utils";
 import { Button, type ButtonProps } from "@shared/components/ui/button";
+import {
+  ContentSlot,
+  DESCRIPTION_SLOT_RESET,
+  DescriptionSlot,
+  ModalShell,
+  type ModalRootProps,
+  TITLE_SLOT_RESET,
+  TitleSlot,
+  useModalClose,
+} from "@shared/components/ui/modal-shell";
 
-const AlertDialog = AlertDialogPrimitive.Root;
+/**
+ * The confirmation dialog: HeroUI's Modal again, sharing all of its plumbing with
+ * `dialog.tsx` through `modal-shell.tsx`. Three things make it an *alert* dialog:
+ *
+ *  - `isDismissable={false}`, so clicking the backdrop does not dismiss it. Radix's
+ *    AlertDialog blocks outside dismissal for the same reason: a destructive action
+ *    should be confirmed or cancelled deliberately, not closed by a stray click. (Escape
+ *    still closes, which Radix also allowed.)
+ *  - `hideCloseButton`, since the footer's Cancel is the way out. HeroUI would
+ *    otherwise draw an X in the corner that no alert dialog here has ever had.
+ *  - `AlertDialogAction` and `AlertDialogCancel` close the dialog after running their
+ *    own `onClick`. Radix's equivalents did that implicitly, and 43 call sites are
+ *    written assuming it — none of them close the dialog by hand.
+ *
+ * Both action buttons render the app's real `Button`. Before the migration they
+ * borrowed its class list through an exported `buttonVariants`; that no longer exists,
+ * because a button's appearance now comes from HeroUI's own variants and those only
+ * apply to an actual HeroUI Button.
+ */
 
-const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
+export type AlertDialogProps = ModalRootProps;
 
-const AlertDialogPortal = AlertDialogPrimitive.Portal;
+export interface AlertDialogTriggerProps {
+  /** Accepted and ignored — the child is always cloned rather than wrapped. */
+  asChild?: boolean;
+  children: React.ReactElement;
+}
 
-const AlertDialogOverlay = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Overlay
-    className={cn(
-      "fixed inset-0 z-50 bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-      className,
-    )}
-    {...props}
-    ref={ref}
-  />
-));
-AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
+/** Marker: `AlertDialog` pulls this out of its children and renders it outside the modal. */
+const AlertDialogTrigger = (_props: AlertDialogTriggerProps) => null;
+AlertDialogTrigger.displayName = "AlertDialogTrigger";
 
-const AlertDialogContent = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <AlertDialogPortal>
-    <AlertDialogOverlay />
-    <AlertDialogPrimitive.Content
+const AlertDialog = (props: AlertDialogProps) => (
+  <ModalShell {...props} triggerType={AlertDialogTrigger} isDismissable={false} hideCloseButton />
+);
+
+const AlertDialogContent = React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<"div">>(
+  ({ className, ...props }, ref) => (
+    <ContentSlot
       ref={ref}
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-card duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
+        "my-0 w-full max-w-lg gap-4 overflow-y-visible rounded-lg border bg-background p-6 text-foreground shadow-card sm:my-0",
         className,
       )}
       {...props}
     />
-  </AlertDialogPortal>
-));
-AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;
+  ),
+);
+AlertDialogContent.displayName = "AlertDialogContent";
 
 const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={cn("flex flex-col space-y-2 text-center sm:text-end", className)} {...props} />
@@ -53,46 +73,85 @@ const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDiv
 );
 AlertDialogFooter.displayName = "AlertDialogFooter";
 
-const AlertDialogTitle = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Title ref={ref} className={cn("text-lg font-semibold", className)} {...props} />
-));
-AlertDialogTitle.displayName = AlertDialogPrimitive.Title.displayName;
+const AlertDialogTitle = React.forwardRef<HTMLHeadingElement, React.ComponentPropsWithoutRef<"h2">>(
+  ({ className, ...props }, ref) => (
+    <TitleSlot ref={ref} as="h2" className={cn(TITLE_SLOT_RESET, "text-lg font-semibold", className)} {...props} />
+  ),
+);
+AlertDialogTitle.displayName = "AlertDialogTitle";
 
-const AlertDialogDescription = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Description ref={ref} className={cn("text-sm text-muted-foreground", className)} {...props} />
-));
-AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayName;
+export interface AlertDialogDescriptionProps extends React.ComponentPropsWithoutRef<"p"> {
+  /**
+   * Renders the single child element in place of the `<p>`, merging classes onto it.
+   *
+   * One call site needs this: its confirmation body is a `<div>` holding paragraphs and
+   * a summary table, which is not valid inside a `<p>`. It is the one piece of Radix's
+   * `asChild` that had a real use here, so it is reimplemented rather than dropped.
+   */
+  asChild?: boolean;
+}
 
-// These render the real `Button` rather than borrowing its class list. The class
-// list no longer exists: since the migration, a button's appearance comes from
-// HeroUI's own variants, which only apply to an actual HeroUI Button.
-// Props are typed as the Button's, not Radix's: `asChild` merges the trigger's own
-// handlers onto the child at runtime, so the only props a caller needs to name here
-// are the button's.
-const AlertDialogAction = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Action asChild>
-    <Button ref={ref} className={className} {...props} />
-  </AlertDialogPrimitive.Action>
-));
-AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName;
+const AlertDialogDescription = React.forwardRef<HTMLParagraphElement, AlertDialogDescriptionProps>(
+  ({ className, asChild, children, ...props }, ref) => {
+    const base = cn(DESCRIPTION_SLOT_RESET, "text-sm text-muted-foreground", className);
 
-const AlertDialogCancel = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Cancel asChild>
-    <Button ref={ref} variant="outline" className={cn("mt-2 sm:mt-0", className)} {...props} />
-  </AlertDialogPrimitive.Cancel>
-));
-AlertDialogCancel.displayName = AlertDialogPrimitive.Cancel.displayName;
+    if (asChild && React.isValidElement<{ className?: string; children?: React.ReactNode }>(children)) {
+      return (
+        <DescriptionSlot
+          ref={ref}
+          as={children.type as React.ElementType}
+          className={cn(base, children.props.className)}
+          {...props}
+        >
+          {children.props.children}
+        </DescriptionSlot>
+      );
+    }
+
+    return (
+      <DescriptionSlot ref={ref} as="p" className={base} {...props}>
+        {children}
+      </DescriptionSlot>
+    );
+  },
+);
+AlertDialogDescription.displayName = "AlertDialogDescription";
+
+/**
+ * Runs the caller's handler, then closes — the behaviour Radix's Action/Cancel had.
+ *
+ * The return type is taken from `ButtonProps` rather than written out: HeroUI types
+ * `onClick` as an intersection with react-aria's own handler, which is keyed to
+ * `FocusableElement` rather than `HTMLButtonElement`, and a hand-written
+ * `MouseEvent<HTMLButtonElement>` signature does not satisfy it.
+ */
+const useClosingClick = (onClick: ButtonProps["onClick"]): NonNullable<ButtonProps["onClick"]> => {
+  const modal = useModalClose();
+
+  return (event) => {
+    onClick?.(event);
+    if (!event.defaultPrevented) modal?.setOpen(false);
+  };
+};
+
+const AlertDialogAction = React.forwardRef<HTMLButtonElement, ButtonProps>(({ onClick, ...props }, ref) => {
+  const handleClick = useClosingClick(onClick);
+
+  return <Button ref={ref} onClick={handleClick} {...props} />;
+});
+AlertDialogAction.displayName = "AlertDialogAction";
+
+const AlertDialogCancel = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, onClick, ...props }, ref) => {
+  const handleClick = useClosingClick(onClick);
+
+  return (
+    <Button ref={ref} variant="outline" className={cn("mt-2 sm:mt-0", className)} onClick={handleClick} {...props} />
+  );
+});
+AlertDialogCancel.displayName = "AlertDialogCancel";
 
 export {
   AlertDialog,
-  AlertDialogPortal,
-  AlertDialogOverlay,
   AlertDialogTrigger,
   AlertDialogContent,
   AlertDialogHeader,

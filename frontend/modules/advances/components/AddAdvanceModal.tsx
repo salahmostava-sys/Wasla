@@ -1,13 +1,12 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { useState, useRef } from 'react';
-import { Plus, Edit, FileText, Printer, AlertTriangle, Check, X, RotateCcw, UserPlus, Search, Trash2, Paperclip, ExternalLink } from 'lucide-react';
+import { Plus, Edit, FileText, Printer, AlertTriangle, Check, X, RotateCcw, UserPlus, Trash2, Paperclip, ExternalLink } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@shared/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@shared/components/ui/command';
+import { Autocomplete } from '@shared/components/ui/autocomplete';
 import { advanceService } from '@services/advanceService';
 import type { AdvancePayload } from '@services/advanceService';
 import { storageService } from '@services/storageService';
@@ -104,7 +103,7 @@ export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<Inlin
         </div>
         <div className="sm:col-span-3">
           <label htmlFor="quick-advance-file" className="text-[11px] text-muted-foreground mb-1 block">المرفق (اختياري)</label>
-          <Input id="quick-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-7 text-xs file:h-full file:bg-transparent file:text-foreground file:text-xs file:font-medium file:border-0" onChange={e => setFile(e.target.files?.[0] || null)} />
+          <Input id="quick-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-7 text-xs" inputClassName="file:h-full file:bg-transparent file:text-foreground file:text-xs file:font-medium file:border-0" onChange={e => setFile(e.target.files?.[0] || null)} />
         </div>
       </div>
       <div className="flex gap-2 mt-3 justify-end">
@@ -308,7 +307,7 @@ export const EditAdvanceModal = ({ advance, onClose, onSaved }: Readonly<EditAdv
           <div className="col-span-2">
             <label htmlFor="edit-advance-file" className="text-sm font-medium mb-1 block">المرفق الحالي / تعديل المرفق</label>
             <div className="flex items-center gap-2">
-              <Input id="edit-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-9 text-xs flex-1 file:h-full file:bg-transparent file:text-foreground file:text-xs file:font-medium file:border-0" onChange={e => setFile(e.target.files?.[0] || null)} />
+              <Input id="edit-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-9 text-xs flex-1" inputClassName="file:h-full file:bg-transparent file:text-foreground file:text-xs file:font-medium file:border-0" onChange={e => setFile(e.target.files?.[0] || null)} />
               {advance.attachment_url && !file && (
                 <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" onClick={async () => {
                   try {
@@ -747,8 +746,6 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
 export interface AddEmployeeAdvanceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  addEmployeePickerOpen: boolean;
-  setAddEmployeePickerOpen: (open: boolean) => void;
   employees: { id: string; name: string; national_id?: string | null }[];
   employeeSummaries: EmployeeSummary[];
   onPickEmployee: (_e: { id: string; name: string }) => void;
@@ -757,8 +754,6 @@ export interface AddEmployeeAdvanceDialogProps {
 export const AddEmployeeAdvanceDialog = ({
   open,
   onOpenChange,
-  addEmployeePickerOpen,
-  setAddEmployeePickerOpen,
   employees,
   employeeSummaries,
   onPickEmployee,
@@ -770,42 +765,29 @@ export const AddEmployeeAdvanceDialog = ({
       </DialogHeader>
       <div className="space-y-3">
         <p className="text-xs text-muted-foreground">اختر مندوباً من القائمة لإضافة سلفة له مباشرة.</p>
-        <Popover open={addEmployeePickerOpen} onOpenChange={setAddEmployeePickerOpen}>
-          <PopoverTrigger asChild>
-            <Button type="button" variant="outline" className="w-full justify-between">
-              اختر المندوب...
-              <Search size={14} className="text-muted-foreground" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
-            <Command>
-              <CommandInput placeholder="ابحث باسم المندوب..." />
-              <CommandList>
-                <CommandEmpty>لا يوجد مندوب مطابق</CommandEmpty>
-                <CommandGroup>
-                  {employees
-                    .filter((e) => !employeeSummaries.some((s) => s.employeeId === e.id))
-                    .map((e) => (
-                      <CommandItem
-                        key={e.id}
-                        value={`${e.name} ${e.national_id ?? ''} ${e.id}`}
-                        onSelect={() => {
-                          onPickEmployee({
-                            id: e.id,
-                            name: e.name,
-                          });
-                          setAddEmployeePickerOpen(false);
-                          onOpenChange(false);
-                        }}
-                      >
-                        {e.name}
-                      </CommandItem>
-                    ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
+        {/* One Autocomplete in place of the old Popover + Button + Command stack: HeroUI
+            owns the input, the popover, the filtering and the empty state. Riders who
+            already have an advance are filtered out before the list is handed over, as
+            they were before. */}
+        <Autocomplete
+          aria-label="اختر المندوب"
+          placeholder="ابحث باسم المندوب..."
+          emptyContent="لا يوجد مندوب مطابق"
+          items={employees
+            .filter((e) => !employeeSummaries.some((s) => s.employeeId === e.id))
+            .map((e) => ({
+              value: e.id,
+              label: e.name,
+              // Matching stays as wide as it was — name, national id and id all count.
+              textValue: `${e.name} ${e.national_id ?? ''} ${e.id}`,
+            }))}
+          onSelect={(id) => {
+            const picked = employees.find((e) => e.id === id);
+            if (!picked) return;
+            onPickEmployee({ id: picked.id, name: picked.name });
+            onOpenChange(false);
+          }}
+        />
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>

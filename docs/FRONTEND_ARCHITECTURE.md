@@ -9,7 +9,7 @@ This document is the **single source of truth** for architectural decisions in t
 - **Forbidden**: `useEffect`-driven data fetching patterns (fetch/axios) for server state.
 
 #### UI Components & Styling
-- **UI**: Tailwind CSS + `shadcn/ui` components.
+- **UI**: Tailwind CSS + HeroUI, reached through the single adapter layer in `frontend/shared/components/ui` (see docs/UI_STANDARDS.md §3).
 - **Icons**: `lucide-react` only.
 - **Forbidden**: ad-hoc icon libraries. Inline styles (`style={{...}}`) are strictly forbidden except when dynamically injecting CSS variables (e.g. for dynamic theme values or grid sizes).
 

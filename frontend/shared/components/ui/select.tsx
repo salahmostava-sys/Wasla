@@ -1,144 +1,210 @@
 import * as React from "react";
-import * as SelectPrimitive from "@radix-ui/react-select";
-import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { Select as HeroSelect, SelectItem as HeroSelectItem } from "@heroui/react";
 
 import { cn } from "@shared/lib/utils";
+import { TRIGGER_CHROME } from "@shared/components/ui/field-chrome";
 
-const Select = SelectPrimitive.Root;
+/**
+ * HeroUI's Select under the `Select / SelectTrigger / SelectValue / SelectContent /
+ * SelectItem` API — 29 call sites, 158 selects between them.
+ *
+ * ── Why this one is an assembler rather than a pass-through ───────────────────
+ * HeroUI's Select is a react-stately *collection*: it takes its options as its own
+ * direct `SelectItem` children, keyed by `key`, and renders the trigger, the popover
+ * and the listbox itself. The previous API described the same thing as a tree — a
+ * trigger holding a value placeholder, beside a content box holding items keyed by
+ * `value`.
+ *
+ * The two cannot be composed, because a collection will not look through a wrapper to
+ * find its items. So `SelectTrigger`, `SelectValue`, `SelectContent` and `SelectItem`
+ * are markers here: they carry props and children, render nothing themselves, and
+ * `Select` reads the tree and rebuilds it as one HeroUI Select. `SelectItem`'s `value`
+ * becomes the collection `key`, which `Select` has to assign — `key` can only be set by
+ * whoever creates the element, never from inside the component itself.
+ *
+ * Items are collected recursively, because call sites build them with `.map()`, `&&`
+ * guards and fragments; a flat `Children.forEach` would miss anything nested.
+ *
+ * ── Styling ──────────────────────────────────────────────────────────────────
+ * `SelectTrigger`'s `className` reaches HeroUI's `trigger` slot, which is the element it
+ * used to be. As in `input.tsx`, the two boxes HeroUI wraps around that trigger are set
+ * to `display: contents`, so the trigger is still the element taking part in the
+ * caller's layout — otherwise the `w-20`, `w-[92px]`, `flex-1` and `mx-auto` that call
+ * sites pass would land on a box that no longer drives anything.
+ *
+ * `min-h-0` matters for the same reason it does on the input: HeroUI floors its trigger
+ * at `min-h-10`, and a third of these selects are `h-7` or `h-8`.
+ */
 
-const SelectGroup = SelectPrimitive.Group;
+/**
+ * The marker prop types are written out rather than extended from DOM props, and that
+ * is deliberate. These props are forwarded onto HeroUI's Select, which is typed against
+ * `HTMLSelectElement`; inheriting `<button>` or `<div>` attributes drags in ~280 handler
+ * types keyed to the wrong element and every one of them collides. Listing what the call
+ * sites actually pass keeps the boundary honest and the errors readable.
+ */
+export interface SelectItemProps {
+  value: string;
+  disabled?: boolean;
+  className?: string;
+  children?: React.ReactNode;
+  /** Plain-text form of `children`, for typeahead. Derived from the children when omitted. */
+  textValue?: string;
+  /**
+   * Runs when this option is chosen.
+   *
+   * A collection item cannot carry its own handler — selection is reported once, by the
+   * Select, as a set of keys. So `Select` looks the chosen item up and calls this. One
+   * call site needs it: picking a nationality saves it immediately.
+   */
+  onSelect?: () => void;
+}
 
-const SelectValue = SelectPrimitive.Value;
+/** Marker: `Select` rebuilds these as HeroUI collection items. */
+const SelectItem = (_props: SelectItemProps) => null;
+SelectItem.displayName = "SelectItem";
 
-const SelectTrigger = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
-  <SelectPrimitive.Trigger
-    ref={ref}
-    className={cn(
-      "flex h-[38px] w-full items-center justify-between rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
-      className,
-    )}
-    {...props}
-  >
-    {children}
-    <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 opacity-50" />
-    </SelectPrimitive.Icon>
-  </SelectPrimitive.Trigger>
-));
-SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
+export interface SelectValueProps {
+  placeholder?: string;
+}
 
-const SelectScrollUpButton = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.ScrollUpButton>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollUpButton>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.ScrollUpButton
-    ref={ref}
-    className={cn("flex cursor-default items-center justify-center py-1", className)}
-    {...props}
-  >
-    <ChevronUp className="h-4 w-4" />
-  </SelectPrimitive.ScrollUpButton>
-));
-SelectScrollUpButton.displayName = SelectPrimitive.ScrollUpButton.displayName;
+/** Marker: `Select` reads the placeholder off this. */
+const SelectValue = (_props: SelectValueProps) => null;
+SelectValue.displayName = "SelectValue";
 
-const SelectScrollDownButton = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.ScrollDownButton>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollDownButton>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.ScrollDownButton
-    ref={ref}
-    className={cn("flex cursor-default items-center justify-center py-1", className)}
-    {...props}
-  >
-    <ChevronDown className="h-4 w-4" />
-  </SelectPrimitive.ScrollDownButton>
-));
-SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName;
+export interface SelectTriggerProps {
+  id?: string;
+  className?: string;
+  dir?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
+  children?: React.ReactNode;
+}
 
-const SelectContent = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", ...props }, ref) => (
-  <SelectPrimitive.Portal>
-    <SelectPrimitive.Content
-      ref={ref}
-      onCloseAutoFocus={(e) => e.preventDefault()}
-      className={cn(
-        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-        position === "popper" &&
-          "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-        className,
-      )}
-      position={position}
-      {...props}
-    >
-      <SelectScrollUpButton />
-      <SelectPrimitive.Viewport
-        className={cn(
-          "p-1",
-          position === "popper" &&
-            "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]",
-        )}
-      >
-        {children}
-      </SelectPrimitive.Viewport>
-      <SelectScrollDownButton />
-    </SelectPrimitive.Content>
-  </SelectPrimitive.Portal>
-));
-SelectContent.displayName = SelectPrimitive.Content.displayName;
+/** Marker: `Select` reads the trigger's id, class list and label off this. */
+const SelectTrigger = (_props: SelectTriggerProps) => null;
+SelectTrigger.displayName = "SelectTrigger";
 
-const SelectLabel = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Label>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.Label ref={ref} className={cn("py-1.5 pl-8 pr-2 text-sm font-semibold", className)} {...props} />
-));
-SelectLabel.displayName = SelectPrimitive.Label.displayName;
+export interface SelectContentProps {
+  className?: string;
+  /** Forwarded to the popover, which is portalled out of the app's `dir` tree. */
+  dir?: string;
+  children?: React.ReactNode;
+}
 
-const SelectItem = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => (
-  <SelectPrimitive.Item
-    ref={ref}
-    className={cn(
-      "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 focus:bg-accent focus:text-accent-foreground",
-      className,
-    )}
-    {...props}
-  >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-      <SelectPrimitive.ItemIndicator>
-        <Check className="h-4 w-4" />
-      </SelectPrimitive.ItemIndicator>
-    </span>
+/** Marker: `Select` reads the option list out of this. */
+const SelectContent = (_props: SelectContentProps) => null;
+SelectContent.displayName = "SelectContent";
 
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-  </SelectPrimitive.Item>
-));
-SelectItem.displayName = SelectPrimitive.Item.displayName;
+/**
+ * Flattens whatever a caller built — arrays from `.map()`, fragments, `&&` guards — down
+ * to the `SelectItem` markers inside it.
+ */
+const collectItems = (node: React.ReactNode, into: SelectItemProps[] = []): SelectItemProps[] => {
+  React.Children.forEach(node, (child) => {
+    if (!React.isValidElement(child)) return;
+    if (child.type === SelectItem) {
+      into.push(child.props as SelectItemProps);
+      return;
+    }
+    if (child.type === React.Fragment) {
+      collectItems((child.props as React.PropsWithChildren).children, into);
+    }
+  });
 
-const SelectSeparator = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Separator>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.Separator ref={ref} className={cn("-mx-1 my-1 h-px bg-muted", className)} {...props} />
-));
-SelectSeparator.displayName = SelectPrimitive.Separator.displayName;
-
-export {
-  Select,
-  SelectGroup,
-  SelectValue,
-  SelectTrigger,
-  SelectContent,
-  SelectLabel,
-  SelectItem,
-  SelectSeparator,
-  SelectScrollUpButton,
-  SelectScrollDownButton,
+  return into;
 };
+
+/**
+ * The plain text inside a node. HeroUI uses it for typeahead and warns when an item's
+ * children are not a bare string — which they often are not here, since several selects
+ * render their options as coloured chips.
+ */
+const textFromNode = (node: React.ReactNode): string => {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textFromNode).join("");
+  if (React.isValidElement<React.PropsWithChildren>(node)) return textFromNode(node.props.children);
+  return "";
+};
+
+export interface SelectProps {
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  disabled?: boolean;
+  /** Controls whether the listbox is open. One call site pins a select open. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: React.ReactNode;
+}
+
+const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChange, children }: SelectProps) => {
+  let trigger: SelectTriggerProps | undefined;
+  let content: SelectContentProps | undefined;
+
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return;
+    if (child.type === SelectTrigger) trigger = child.props as SelectTriggerProps;
+    if (child.type === SelectContent) content = child.props as SelectContentProps;
+  });
+
+  let placeholder: string | undefined;
+  React.Children.forEach(trigger?.children, (child) => {
+    if (React.isValidElement(child) && child.type === SelectValue) {
+      placeholder = (child.props as SelectValueProps).placeholder;
+    }
+  });
+
+  const { className: triggerClassName, children: _triggerChildren, ...triggerRest } = trigger ?? {};
+  const items = collectItems(content?.children);
+
+  return (
+    <HeroSelect
+      // A select with nothing chosen has to report no keys at all. Passing `[""]` makes
+      // react-stately treat the empty string as a real selection, and the placeholder
+      // stops showing — which is how most of these selects render their "all" state.
+      selectedKeys={value === undefined || value === "" ? [] : [value]}
+      defaultSelectedKeys={defaultValue === undefined ? undefined : [defaultValue]}
+      onSelectionChange={(keys) => {
+        const [key] = Array.from(keys as Set<React.Key>);
+        if (key === undefined) return;
+        onValueChange?.(String(key));
+        items.find((item) => item.value === String(key))?.onSelect?.();
+      }}
+      isDisabled={disabled}
+      isOpen={open}
+      onOpenChange={onOpenChange}
+      placeholder={placeholder}
+      // The popover is portalled to the document body, outside the tree that carries the
+      // app's `dir`, so the two selects that render Arabic option lists pass it explicitly.
+      popoverProps={content?.dir === undefined ? undefined : { dir: content.dir }}
+      // No floating label — the trigger showed the selected option and nothing else — and
+      // no clearing the selection by re-picking it, which HeroUI allows by default.
+      disallowEmptySelection
+      variant="bordered"
+      radius="md"
+      classNames={{
+        base: "contents",
+        mainWrapper: "contents",
+        trigger: cn(TRIGGER_CHROME, triggerClassName),
+        value: "text-start",
+        popoverContent: cn("rounded-md border bg-popover p-1 text-popover-foreground", content?.className),
+      }}
+      {...triggerRest}
+    >
+      {items.map((item) => (
+        <HeroSelectItem
+          key={item.value}
+          textValue={item.textValue ?? textFromNode(item.children)}
+          isDisabled={item.disabled}
+          className={item.className}
+        >
+          {item.children}
+        </HeroSelectItem>
+      ))}
+    </HeroSelect>
+  );
+};
+
+export { Select, SelectValue, SelectTrigger, SelectContent, SelectItem };

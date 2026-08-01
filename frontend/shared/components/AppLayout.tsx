@@ -275,17 +275,15 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
                     </div>
                   </div>
                 </div>
-                <DropdownMenuItem asChild>
-                  <Link to="/profile" className="flex items-center gap-2 cursor-pointer">
-                    <User size={14} />
-                    <span>{t('profile')}</span>
-                  </Link>
+                {/* `href` rather than a nested router `<Link>`: the menu item renders the
+                    anchor itself, and HeroUiProvider routes it client-side. */}
+                <DropdownMenuItem href="/profile" className="flex items-center gap-2 cursor-pointer">
+                  <User size={14} />
+                  <span>{t('profile')}</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/settings" className="flex items-center gap-2 cursor-pointer">
-                    <Settings size={14} />
-                    <span>{t('systemSettings')}</span>
-                  </Link>
+                <DropdownMenuItem href="/settings" className="flex items-center gap-2 cursor-pointer">
+                  <Settings size={14} />
+                  <span>{t('systemSettings')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem className="gap-2 cursor-pointer text-destructive focus:text-destructive" onClick={signOut}>

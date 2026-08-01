@@ -2,6 +2,7 @@ import * as React from "react";
 import { Textarea as HeroTextarea, type TextAreaProps as HeroTextareaProps } from "@heroui/react";
 
 import { cn } from "@shared/lib/utils";
+import { TEXTAREA_CHROME } from "@shared/components/ui/field-chrome";
 
 /**
  * HeroUI's Textarea, wired the same way as `input.tsx` — see that file for why the
@@ -20,15 +21,6 @@ import { cn } from "@shared/lib/utils";
  *    ask for `resize-y`. Those pass it through `inputClassName`, since `resize` only
  *    means something on the `<textarea>` itself.
  */
-
-/** The app's field box. `rounded-md` displaces HeroUI's `rounded-medium` on merge. */
-const FIELD_CHROME = [
-  "min-h-[80px] w-full rounded-md border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 shadow-none",
-  "ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
-  "data-[hover=true]:bg-[var(--ds-field-bg)] group-data-[focus=true]:bg-[var(--ds-field-bg)]",
-  "group-data-[focus=true]:border-[var(--ds-field-border)]",
-  "data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50",
-].join(" ");
 
 export type TextareaProps = Omit<
   HeroTextareaProps,
@@ -59,7 +51,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       classNames={{
         base: "contents",
         mainWrapper: "contents",
-        inputWrapper: cn(FIELD_CHROME, className),
+        inputWrapper: cn(TEXTAREA_CHROME, className),
         innerWrapper: "h-full",
         input: cn("resize-none text-sm placeholder:text-muted-foreground", inputClassName),
       }}

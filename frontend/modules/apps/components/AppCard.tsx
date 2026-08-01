@@ -113,19 +113,23 @@ export const AppCard = ({
         </h3>
         <div className="mt-1 flex justify-center">
           {canEdit && onWorkTypeChange ? (
+            /* The whole card is clickable, so interacting with the select must not reach
+               it. The handlers sit on this wrapper rather than on SelectTrigger because
+               HeroUI's select filters unknown props off its trigger — only ids, aria-*
+               and data-* survive — so a DOM handler passed there would be dropped. */
+            <div
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.stopPropagation();
+                }
+              }}
+            >
             <Select
               value={app.work_type || 'orders'}
               onValueChange={(v) => onWorkTypeChange(app, v as WorkType)}
             >
-              <SelectTrigger
-                onClick={(e) => e.stopPropagation()}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.stopPropagation();
-                  }
-                }}
-                className="h-6 w-auto min-w-[80px] border border-border bg-card text-foreground text-[10px] font-semibold px-2 py-0 gap-1 rounded-full hover:bg-muted focus:ring-0 focus:ring-offset-0"
-              >
+              <SelectTrigger className="h-6 w-auto min-w-[80px] border border-border bg-card text-foreground text-[10px] font-semibold px-2 py-0 gap-1 rounded-full hover:bg-muted focus:ring-0 focus:ring-offset-0">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -134,6 +138,7 @@ export const AppCard = ({
                 <SelectItem value="hybrid">🔄 {t('workTypeHybrid')}</SelectItem>
               </SelectContent>
             </Select>
+            </div>
           ) : (
             <span
               className="rounded-full px-2 py-0.5 text-[10px] font-semibold"

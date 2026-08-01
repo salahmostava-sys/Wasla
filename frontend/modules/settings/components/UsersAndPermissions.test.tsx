@@ -195,7 +195,12 @@ describe('UsersAndPermissions', () => {
 
   it('allows admins to change role', async () => {
     render(<UsersAndPermissions />);
-    const selectTriggers = screen.getAllByRole('combobox');
+
+    // HeroUI's select trigger is a button advertising a listbox, where Radix's carried
+    // `role="combobox"`. Both are valid ARIA for a select; the query follows the markup.
+    const selectTriggers = screen
+      .getAllByRole('button')
+      .filter((trigger) => trigger.getAttribute('aria-haspopup') === 'listbox');
     expect(selectTriggers.length).toBeGreaterThan(0);
   });
 
@@ -251,7 +256,9 @@ describe('UsersAndPermissions', () => {
     expect(await screen.findByRole('heading', { name: 'Users & Permissions' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add User' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Role' })).toBeInTheDocument();
-    expect(screen.getByText('System Admin')).toBeInTheDocument();
+    // Appears twice: once in the visible select trigger and once as an <option> in the
+    // hidden native select HeroUI renders for form integration.
+    expect(screen.getAllByText('System Admin').length).toBeGreaterThan(0);
 
     const permissionsTab = screen.getByRole('tab', { name: 'Permissions' });
     fireEvent.mouseDown(permissionsTab, { button: 0, ctrlKey: false });

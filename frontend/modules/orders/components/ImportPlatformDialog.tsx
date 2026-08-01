@@ -8,7 +8,6 @@ import {
   DialogTitle,
 } from '@shared/components/ui/dialog';
 import { Button } from '@shared/components/ui/button';
-import { Label } from '@shared/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@shared/components/ui/radio-group';
 import type { App } from '@modules/orders/types';
 
@@ -49,18 +48,22 @@ export function ImportPlatformDialog({ open, apps, onConfirm, onCancel }: Readon
         </DialogHeader>
         <div className="py-4">
           <RadioGroup value={selectedApp} onValueChange={setSelectedApp}>
-            <Label htmlFor="all" className="flex min-h-11 cursor-pointer items-center gap-2 font-medium mb-3">
-              <RadioGroupItem value="all" id="all" />
+            <RadioGroupItem value="all" className="flex min-h-11 cursor-pointer items-center gap-2 font-medium mb-3">
               <span>جميع المنصات (السلوك القديم)</span>
-            </Label>
+            </RadioGroupItem>
             {apps.map((app) => (
-              <Label key={app.id} htmlFor={app.id} className="flex min-h-11 cursor-pointer items-center gap-2 mb-2 rounded-md border px-3 py-2">
-                <RadioGroupItem value={app.id} id={app.id} />
-                {app.logo_url && (
-                  <img src={app.logo_url} width={20} height={20} className="w-5 h-5 rounded-full object-cover" alt="" />
-                )}
-                <span>{app.name}</span>
-              </Label>
+              <RadioGroupItem
+                key={app.id}
+                value={app.id}
+                className="flex min-h-11 w-full max-w-none cursor-pointer items-center gap-2 mb-2 rounded-md border px-3 py-2"
+              >
+                <span className="flex items-center gap-2">
+                  {app.logo_url && (
+                    <img src={app.logo_url} width={20} height={20} className="w-5 h-5 rounded-full object-cover" alt="" />
+                  )}
+                  <span>{app.name}</span>
+                </span>
+              </RadioGroupItem>
             ))}
           </RadioGroup>
         </div>

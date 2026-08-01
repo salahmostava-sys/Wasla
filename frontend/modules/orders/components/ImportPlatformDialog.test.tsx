@@ -18,7 +18,7 @@ describe('ImportPlatformDialog', () => {
       />,
     );
 
-    expect(screen.getByRole('radio', { name: /جميع المنصات/i })).toHaveAttribute('data-state', 'checked');
+    expect(screen.getByRole('radio', { name: /جميع المنصات/i })).toBeChecked();
   });
 
   it('resets back to all platforms when reopened', () => {
@@ -32,7 +32,7 @@ describe('ImportPlatformDialog', () => {
     );
 
     fireEvent.click(screen.getByRole('radio', { name: 'App One' }));
-    expect(screen.getByRole('radio', { name: 'App One' })).toHaveAttribute('data-state', 'checked');
+    expect(screen.getByRole('radio', { name: 'App One' })).toBeChecked();
 
     rerender(
       <ImportPlatformDialog
@@ -51,7 +51,7 @@ describe('ImportPlatformDialog', () => {
       />,
     );
 
-    expect(screen.getByRole('radio', { name: /جميع المنصات/i })).toHaveAttribute('data-state', 'checked');
+    expect(screen.getByRole('radio', { name: /جميع المنصات/i })).toBeChecked();
   });
 
   it('passes undefined when confirming the all-platforms option', () => {

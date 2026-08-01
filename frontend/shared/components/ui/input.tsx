@@ -2,6 +2,7 @@ import * as React from "react";
 import { Input as HeroInput, type InputProps as HeroInputProps } from "@heroui/react";
 
 import { cn } from "@shared/lib/utils";
+import { FIELD_CHROME } from "@shared/components/ui/field-chrome";
 
 /**
  * HeroUI's Input, kept to the shape the app's 48 call sites were written against:
@@ -25,7 +26,7 @@ import { cn } from "@shared/lib/utils";
  * ── Why `className` targets the wrapper and `inputClassName` exists ──────────
  * Of the classes call sites actually pass, nearly all describe the field box —
  * heights, `px-*`, `pr-9`, `w-*`, `flex-1`, `bg-transparent border-none`,
- * `focus-visible:ring-0`. Those go to `inputWrapper`. The typographic ones
+ * `focus-within:ring-0`. Those go to `inputWrapper`. The typographic ones
  * (`text-xs`, `font-mono`, `text-center`) work from there too, since they inherit
  * down to the input.
  *
@@ -40,21 +41,6 @@ import { cn } from "@shared/lib/utils";
  * derive. The focus ring moves from the input to the wrapper as `focus-within:`,
  * since the wrapper is now the element being outlined.
  */
-
-/**
- * The app's field box, previously the `<input>`'s own class list.
- *
- * `min-h-0` is not cosmetic: HeroUI's size variant puts `min-h-10` on the wrapper,
- * which would silently floor the field at 40px and make the `h-7`, `h-8` and `h-9`
- * call sites — the compact table and toolbar inputs — all render at the same height.
- */
-const FIELD_CHROME = [
-  "h-[38px] min-h-0 w-full rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 shadow-none",
-  "ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
-  "data-[hover=true]:bg-[var(--ds-field-bg)] group-data-[focus=true]:bg-[var(--ds-field-bg)]",
-  "group-data-[focus=true]:border-[var(--ds-field-border)]",
-  "data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50",
-].join(" ");
 
 export type InputProps = Omit<
   HeroInputProps,

@@ -17,51 +17,74 @@
 - أي زر يحتوي على أيقونة يجب أن تكون الأيقونة على اليمين والنص على اليسار (أو العكس حسب دعم اللغة العربية RTL).
 - أزرار الحذف يجب أن تحتوي دائماً على خاصية التأكيد (Confirmation Modal) قبل تنفيذ الحذف في قاعدة البيانات.
 
-## 3. متى نستخدم HeroUI ومتى لا نستخدمه (HeroUI Usage Policy)
+## 3. سياسة مكتبة الواجهة الواحدة (Single UI Library Policy)
 
-النظام يملك **مكتبة مكونات واحدة أساسية**: shadcn/Radix في `frontend/shared/components/ui`.
-HeroUI مثبّت **فقط** لتغطية المكونات غير الموجودة أصلاً — وليس كمكتبة واجهة ثانية.
+النظام يملك **مكتبة مكونات واحدة**: HeroUI.
+وله **طبقة وصول واحدة** إليها: `frontend/shared/components/ui`.
 
-### ✅ مسموح (لا يوجد لها بديل محلي)
-`DatePicker` · `DateRangePicker` · `DateInput` · `TimeInput` · `Calendar` · `RangeCalendar` ·
-`NumberInput` · `InputOtp` · `Slider` · `Progress` · `CircularProgress` · `Breadcrumbs` ·
-`Snippet` · `Code` · `Kbd` · `Image` · `Avatar` · `AvatarGroup` · `User` · `Listbox` ·
-`Divider` · `Spacer`
+كل ملف في `ui/` هو **مُحوِّل رقيق (adapter)** فوق مكوّن HeroUI المقابل: يحفظ أسماء
+الـ props التي تستخدمها الصفحات، ويترك السلوك والتنسيق والوصولية لـ HeroUI.
+Radix و cmdk — المكتبة السابقة — **أُزيلتا بالكامل** من `package.json` ومن شجرة الحزم.
 
-### ⛔ ممنوع (مكرّر — استخدم البديل المحلي)
+### القاعدة
 
-| HeroUI | البديل المحلي |
+| المكان | HeroUI | Radix / cmdk |
+| --- | --- | --- |
+| `shared/components/ui/**` + `app/providers/HeroUiProvider.tsx` | ✅ مسموح | ⛔ ممنوع |
+| أي مكان آخر (`modules/**`, `app/**`, باقي `shared/**`) | ⛔ ممنوع — استورد من `@shared/components/ui/*` | ⛔ ممنوع |
+
+**لماذا الاتجاهان؟** لأن كلاً منهما يمنع صورة مختلفة من نفس المشكلة:
+
+1. **استيراد HeroUI خارج طبقة المُحوِّلات** يعيد شَقّ نظام التصميم: ذلك المكوّن سيحمل
+   props HeroUI وقيَمه الافتراضية، بينما كل الاستدعاءات الأخرى تحمل props المُحوِّل —
+   فتصبح لدينا نسختان من نفس الزر بمفردات مختلفة.
+2. **عودة Radix أو cmdk** تضع المكتبة *السابقة* في الشجرة إلى جانب HeroUI — وهذا ما
+   يجعل `npm i @radix-ui/react-dialog` نصف المنسيّة قادرة على إعادة المكتبة الثانية
+   مكوّناً واحداً في كل مرة.
+
+القاعدتان **مُفعّلتان آلياً** عبر `no-restricted-syntax` في `frontend/eslint.config.js`،
+والمنع يقع على **مصدر الوحدة** لا على أسماء المكوّنات — فيغطّي بذلك `import` ·
+`export … from` · `export *` · `import()` الديناميكي · `require()` في قاعدة واحدة.
+ولأن الحزمة كلها مرفوضة، لا توجد قائمة أسماء تحتاج مزامنة ولا طريق تمرير (laundering):
+إعادة التصدير من داخل طبقة المُحوِّلات هي التصميم المقصود، وخارجها لا يمكن كتابة
+الاستيراد أصلاً. `frontend/eslint.heroui-guard.test.ts` يُشغّل القواعد الحقيقية على
+ملفات اختبار على جانبَي الحدّ.
+
+### ثلاثة مكوّنات ليست HeroUI — بقصد
+
+هذه ليست استثناءات كسولة؛ لكلٍّ منها سبب بنيوي موثّق في أعلى ملفه:
+
+| الملف | السبب |
 | --- | --- |
-| `Modal` | `ui/dialog.tsx` |
-| `Alert` (تأكيد) | `ui/alert-dialog.tsx` |
-| `Alert` (تنبيه) | `ui/alert.tsx` |
-| `Drawer` | `ui/sheet.tsx` |
-| `Dropdown` / `Menu` | `ui/dropdown-menu.tsx` |
-| `Chip` / `Badge` | `ui/badge.tsx` · `ui/ColorBadge.tsx` |
-| `Accordion` | `ui/collapsible.tsx` |
-| `ScrollShadow` | `ui/scroll-area.tsx` |
-| `Autocomplete` | `ui/popover.tsx` + `ui/command.tsx` |
-| `Select` | `ui/select.tsx` |
-| `Input` / `Textarea` | `ui/input.tsx` · `ui/base-input.tsx` · `ui/textarea.tsx` |
-| `Button` | `ui/button.tsx` |
-| `Card` | `ui/card.tsx` |
-| `Checkbox` / `Radio` / `Switch` | `ui/checkbox.tsx` · `ui/radio-group.tsx` · `ui/switch.tsx` |
-| `Tabs` | `ui/tabs.tsx` · `ResponsiveTabBar.tsx` |
-| `Table` | `ui/base-table.tsx` · `shared/components/table` |
-| `Tooltip` / `Popover` | `ui/tooltip.tsx` · `ui/popover.tsx` |
-| `Skeleton` | `ui/skeleton.tsx` |
-| `Spinner` | `shared/components/Loading.tsx` |
-| `Toast` / `addToast` | `react-hot-toast` · `ui/sonner.tsx` |
-| `Pagination` | `EmployeeTablePagination.tsx` |
-| `Link` | `react-router-dom` |
-| `Navbar` | `AppLayout.tsx` |
-| `Form` | `react-hook-form` + `ui/label.tsx` |
+| `ui/label.tsx` | لا يوجد Label مستقل في HeroUI — مكوّناته تُصيّر عنوانها من prop خاص، والتطبيق يقرن `<Label htmlFor>` بعنصر منفصل في ~26 موضعاً. |
+| `ui/collapsible.tsx` | أقرب مكوّن هو `Accordion`، وهو *collection* يُصيّر زرّه ومؤشّره وهيكله بنفسه. المستهلك الوحيد هو أقسام الشريط الجانبي، وأزرارها مخصّصة بالكامل. |
+| `ui/tabs.tsx` | `Tabs` في HeroUI يُصيّر شريط التبويبات **واللوحات** كوحدة واحدة، بينما التطبيق يصيّر الشريط داخل `ResponsiveTabBar` (ويستبدله بـ `Select` تحت `md`) واللوحات في مكان آخر من الصفحة. لا يمكن لأب أن يقرن زرّاً بلوحة عبر مخرجات مكوّن ابن. |
 
-هذه القائمة **مُفعّلة آلياً** عبر `no-restricted-syntax` في `frontend/eslint.config.js` —
-أي محاولة لاستيراد مكوّن مكرّر تفشل في `npm run lint`. والمنع يغطّي أربعة منافذ:
-الاستيراد المباشر · الاستيراد باسم مستعار · **إعادة التصدير** (`export { Button } from …`) ·
-**`export *`**. آخر اثنين ضروريان لأنهما يمرّران المكوّن عبر مسار محلي لا تفحصه القاعدة.
-`frontend/eslint.heroui-guard.test.ts` يثبت إغلاق كل منفذ لكل اسم ممنوع.
+الثلاثة أنماط WAI-ARIA خالصة داخل كود التطبيق (disclosure · tabs · label) — وليست
+مكتبة مكوّنات ثانية، فلا تخالف سياسة الواحدة.
+
+`ui/base-table.tsx` كذلك ليس HeroUI Table، لكن لسبب مختلف: التطبيق يصيّر الجداول
+كـ `<table className="data-table">` مكتوبة يداً في 19 موضعاً تتشارك ملف تنسيق واحد.
+تحويل هذا الجدول وحده إلى هيكل HeroUI يجعله الجدول الوحيد المختلف عن التسعة عشر —
+وهي نفس مشكلة «نسختان من الواجهة» من الاتجاه المعاكس. الخيارات المتّسقة: العشرون كلها
+أو لا شيء.
+
+### أشياء تغيّرت في السلوك أو في DOM — اعرفها قبل كتابة اختبار
+
+- **مُشغّل `Select` صار `<button aria-haspopup="listbox">`** بدل `role="combobox"` في Radix.
+  كلاهما ARIA صحيح؛ الاستعلام يتبع الـ markup.
+- **`Select` يُصيّر `<select>` أصلياً مخفياً** لتكامل النماذج، فكل نصوص الخيارات موجودة
+  في DOM مرتين. هذا جعل ثلاثة اختبارات ملتبسة — وأحدها كان ينجح **زوراً**: `findByText`
+  كان يتحقّق من خيار مخفي في الفلتر قبل تحميل أي صف في الجدول.
+- **`Checkbox` و `Radio` يملكان عنوانهما**: HeroUI يدمج props غير المعروفة مثل `id` على
+  عنصر `<label>` لا على `<input>`, فنمط `<Label htmlFor>` لم يكن ليربط شيئاً. لذلك
+  تُمرّر الاستدعاءات عنوانها كـ children.
+- **التفعيل يحدث بـ press لا بـ click**: react-aria يستنتجه من تسلسل مؤشّر كامل، فاختبار
+  يفتح قائمة يحتاج `pointerDown` + `pointerUp` (انظر `ui/dropdown-menu.test.tsx`).
+- **`Skeleton` يلمع (shimmer) بدل `animate-pulse`**، وله `data-slot="skeleton"` كمقبض
+  ثابت للاختبارات بدل الاعتماد على اسم الحركة.
+- **زر إغلاق النوافذ صار من HeroUI** عند `top-1 end-1` — خاصية منطقية، فينتقل إلى الزاوية
+  الصحيحة في العربية، خلافاً لـ `right-4` المثبّتة سابقاً.
 
 ### قيود تقنية يجب معرفتها
 - **`@heroui/react` مثبّتة بدقّة على `2.7.11`** (بدون `^`) وهي آخر نسخة تدعم Tailwind 3.
@@ -84,18 +107,21 @@ HeroUI مثبّت **فقط** لتغطية المكونات غير الموجود
 
 ### التكلفة المقيسة (Measured cost)
 
-| المقياس | قبل | بعد | الفرق |
-| --- | --- | --- | --- |
-| Initial JS (gzip) | 460.5 KB | 463.0 KB | **+2.5 KB** |
-| Total JS (gzip) | 1143.2 KB | 1145.8 KB | +2.6 KB |
-| أكبر chunk (gzip) | 188.7 KB | 188.7 KB | بلا تغيير |
-| CSS (gzip) | 21.3 KB | 42.2 KB | **+20.9 KB** |
+القياس الأول كان لـ HeroUI **مثبّتاً وغير مستخدم تقريباً** (الـ provider ومنتقيات التاريخ
+فقط). الأرقام أدناه هي بعد أن أصبح HeroUI يُصيّر **كل** عنصر واجهة في التطبيق، وبعد
+إزالة 15 حزمة Radix و cmdk:
 
-تكلفة الـ JS ضئيلة لأن `HeroUiProvider` لا يجرّ إلا الـ context؛ كل مكوّن يُحمّل مع
-الصفحة التي تستورده. أما الـ CSS فيتضاعف لأن Tailwind يفحص كل `@heroui/theme/dist`
-فيولّد classes لكل الـ 45 مكوّناً — بما فيها المحظورة.
+| المقياس | HeroUI مثبّت فقط | HeroUI يُصيّر كل شيء | الفرق | الميزانية |
+| --- | --- | --- | --- | --- |
+| Initial JS (gzip) | 463.0 KB | **505.8 KB** | +42.8 KB | 600 KB ✅ |
+| Total JS (gzip) | 1145.8 KB | **1315.7 KB** | +169.9 KB | 1500 KB ✅ |
+| أكبر chunk (gzip) | 188.7 KB | **202.7 KB** | +14.0 KB | 250 KB ✅ |
+| CSS (gzip) | 42.2 KB | **41.8 KB** | −0.4 KB | — |
 
-تقليص الـ glob ليقتصر على المكونات المسموحة يوفّر ~8.6 KB gzip فقط من أصل ~20.9،
-ويستلزم تتبّع شجرة الـ chunks المُعمّاة داخل HeroUI (`chunk-XXXXXXXX.mjs`) — وفشلها
-يعني **ضياع style بصمت** دون أي خطأ في البناء. لذلك تُركت الـ glob كاملة: الصحة
-أولاً، والـ CSS يُخزّن مؤقتاً (cached) مرة واحدة.
+الزيادة حقيقية ومتوقّعة: `react-aria` و `react-stately` تحت كل مكوّن HeroUI أثقل من
+primitives Radix المكافئة، وإزالة Radix لا تعوّض الفارق. الميزانيات الثلاث في
+`scripts/check-frontend-bundle.mjs` ما زالت تمرّ بهامش مريح (`npm run audit:bundle`).
+
+الـ CSS **لم يزد** رغم أن الاستخدام تضاعف، لأن Tailwind كان يفحص `@heroui/theme/dist`
+بالكامل من قبل ويولّد classes الـ 45 مكوّناً أصلاً — بما فيها ما كان محظوراً حينها.
+والآن أصبح معظمها مستخدماً فعلاً، فالتكلفة نفسها تشتري واجهة كاملة بدل جزء منها.

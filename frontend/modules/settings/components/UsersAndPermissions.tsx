@@ -50,7 +50,7 @@ import { usePermissions, DEFAULT_PERMISSIONS, type AppRole, type PagePermission 
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { cn } from '@shared/lib/utils';
-import { ScrollArea, ScrollBar } from '@shared/components/ui/scroll-area';
+import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { Input } from '@shared/components/ui/input';
 
 type ProfileRow = {
@@ -805,7 +805,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
             </div>
 
             <div className="rounded-2xl border bg-card overflow-hidden">
-              <ScrollArea className="w-full">
+              <ScrollArea orientation="horizontal" className="w-full">
                 <table className="data-table w-full min-w-[820px] text-sm">
                   <thead className="bg-muted/40">
                     <tr>
@@ -885,7 +885,6 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
                     )}
                   </tbody>
                 </table>
-                <ScrollBar orientation="horizontal" />
               </ScrollArea>
             </div>
           </div>

@@ -97,39 +97,24 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
         <div className="space-y-3">
           <Label>{t('workType')}</Label>
           <RadioGroup value={workType} onValueChange={(v) => setWorkType(v as WorkType)}>
-            <div className="flex items-center space-x-2 space-x-reverse">
-              <RadioGroupItem value="orders" id="orders" />
-              <Label htmlFor="orders" className="cursor-pointer font-normal">
-                <div>
-                  <div className="font-medium">{t('ordersOnly')}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {t('ordersOnlyDescription')}
-                  </div>
-                </div>
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2 space-x-reverse">
-              <RadioGroupItem value="shift" id="shift" />
-              <Label htmlFor="shift" className="cursor-pointer font-normal">
-                <div>
-                  <div className="font-medium">{t('shiftsOnly')}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {t('shiftsOnlyDescription')}
-                  </div>
-                </div>
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2 space-x-reverse">
-              <RadioGroupItem value="hybrid" id="hybrid" />
-              <Label htmlFor="hybrid" className="cursor-pointer font-normal">
-                <div>
-                  <div className="font-medium">{t('hybridWorkType')}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {t('hybridWorkTypeDescription')}
-                  </div>
-                </div>
-              </Label>
-            </div>
+            <RadioGroupItem value="orders" className="flex items-center gap-2">
+              <span className="block cursor-pointer font-normal">
+                <span className="block font-medium">{t('ordersOnly')}</span>
+                <span className="block text-xs text-muted-foreground">{t('ordersOnlyDescription')}</span>
+              </span>
+            </RadioGroupItem>
+            <RadioGroupItem value="shift" className="flex items-center gap-2">
+              <span className="block cursor-pointer font-normal">
+                <span className="block font-medium">{t('shiftsOnly')}</span>
+                <span className="block text-xs text-muted-foreground">{t('shiftsOnlyDescription')}</span>
+              </span>
+            </RadioGroupItem>
+            <RadioGroupItem value="hybrid" className="flex items-center gap-2">
+              <span className="block cursor-pointer font-normal">
+                <span className="block font-medium">{t('hybridWorkType')}</span>
+                <span className="block text-xs text-muted-foreground">{t('hybridWorkTypeDescription')}</span>
+              </span>
+            </RadioGroupItem>
           </RadioGroup>
         </div>
 

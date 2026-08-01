@@ -1,6 +1,26 @@
 import type { ReactNode } from 'react';
 import { Inbox, Loader2 } from 'lucide-react';
 
+/**
+ * Deliberately NOT a HeroUI Table, and the reason is consistency rather than effort.
+ *
+ * This app renders tables as plain `<table className="data-table">` markup in 19 places
+ * — the orders grid, the permissions matrix, the activity log, the salary sheets — all
+ * sharing one stylesheet. `BaseTable` is a thin config-driven wrapper over that same
+ * markup, used by the wallet page.
+ *
+ * Porting just this one to HeroUI's Table would swap its markup for HeroUI's slot
+ * structure and its own surface, leaving one table in the app that looks unlike the
+ * other nineteen. That is the "two versions of the UI" problem in miniature, arrived at
+ * from the opposite direction. Plain HTML plus shared CSS is not a competing component
+ * library, so there is nothing here to de-duplicate: the honest options are to convert
+ * all twenty or none, and converting all twenty is a separate piece of work with its own
+ * risk profile.
+ *
+ * See docs/UI_STANDARDS.md §3 for the list of primitives that are intentionally not
+ * HeroUI, and why.
+ */
+
 export interface TableColumn<T> {
   key: string | keyof T;
   title: string;

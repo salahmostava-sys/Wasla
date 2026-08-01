@@ -636,7 +636,7 @@ export function VehicleReportsTab() {
             type="date"
             value={fromDate}
             onChange={e => setFromDate(e.target.value)}
-            className="h-8 text-xs bg-transparent border-none w-32 focus-visible:ring-0"
+            className="h-8 text-xs bg-transparent border-none w-32 focus-within:ring-0"
             title="من تاريخ"
           />
           <span className="text-muted-foreground text-xs">-</span>
@@ -644,7 +644,7 @@ export function VehicleReportsTab() {
             type="date"
             value={toDate}
             onChange={e => setToDate(e.target.value)}
-            className="h-8 text-xs bg-transparent border-none w-32 focus-visible:ring-0"
+            className="h-8 text-xs bg-transparent border-none w-32 focus-within:ring-0"
             title="إلى تاريخ"
           />
         </div>

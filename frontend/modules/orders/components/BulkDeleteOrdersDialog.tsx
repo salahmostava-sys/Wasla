@@ -86,30 +86,18 @@ export function BulkDeleteOrdersDialog({ open, employees, apps, year, month, onC
 
         <div className="space-y-4 py-4">
           <RadioGroup value={scope} onValueChange={(v) => setScope(v as DeleteScope)}>
-            <div className="flex items-center space-x-2 space-x-reverse">
-              <RadioGroupItem value="employee_month" id="employee_month" />
-              <Label htmlFor="employee_month" className="cursor-pointer font-normal">
-                حذف كل طلبات موظف في الشهر
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2 space-x-reverse">
-              <RadioGroupItem value="employee_app_month" id="employee_app_month" />
-              <Label htmlFor="employee_app_month" className="cursor-pointer font-normal">
-                حذف طلبات موظف على منصة معينة في الشهر
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2 space-x-reverse">
-              <RadioGroupItem value="app_month" id="app_month" />
-              <Label htmlFor="app_month" className="cursor-pointer font-normal">
-                حذف كل طلبات منصة في الشهر
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2 space-x-reverse">
-              <RadioGroupItem value="day" id="day" />
-              <Label htmlFor="day" className="cursor-pointer font-normal">
-                حذف كل طلبات يوم معين
-              </Label>
-            </div>
+            <RadioGroupItem value="employee_month" className="flex items-center gap-2">
+              <span className="cursor-pointer font-normal">حذف كل طلبات موظف في الشهر</span>
+            </RadioGroupItem>
+            <RadioGroupItem value="employee_app_month" className="flex items-center gap-2">
+              <span className="cursor-pointer font-normal">حذف طلبات موظف على منصة معينة في الشهر</span>
+            </RadioGroupItem>
+            <RadioGroupItem value="app_month" className="flex items-center gap-2">
+              <span className="cursor-pointer font-normal">حذف كل طلبات منصة في الشهر</span>
+            </RadioGroupItem>
+            <RadioGroupItem value="day" className="flex items-center gap-2">
+              <span className="cursor-pointer font-normal">حذف كل طلبات يوم معين</span>
+            </RadioGroupItem>
           </RadioGroup>
 
           <div className="space-y-3 border-t pt-4">

@@ -1,38 +1,41 @@
 import * as React from "react";
-import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
+import { ScrollShadow } from "@heroui/react";
 
 import { cn } from "@shared/lib/utils";
 
-const ScrollArea = React.forwardRef<
-  React.ElementRef<typeof ScrollAreaPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root>
->(({ className, children, ...props }, ref) => (
-  <ScrollAreaPrimitive.Root ref={ref} className={cn("relative overflow-hidden", className)} {...props}>
-    <ScrollAreaPrimitive.Viewport className="h-full w-full rounded-[inherit]">{children}</ScrollAreaPrimitive.Viewport>
-    <ScrollBar />
-    <ScrollAreaPrimitive.Corner />
-  </ScrollAreaPrimitive.Root>
-));
-ScrollArea.displayName = ScrollAreaPrimitive.Root.displayName;
+/**
+ * HeroUI's ScrollShadow under the `ScrollArea` name.
+ *
+ * Two real differences from the Radix scroll area this replaces:
+ *
+ *  - **One element instead of three.** Radix wrapped an overflow-hidden root around a
+ *    viewport around the content; ScrollShadow *is* the scroll container. That
+ *    simplifies `className`, which now lands on the element that actually scrolls —
+ *    so the `h-44`, `h-[250px]` and `max-h-[400px]` call sites keep working, and the
+ *    `relative overflow-hidden` the old root needed is gone.
+ *  - **Native scrollbars.** Radix hid the platform scrollbar and drew a styled one,
+ *    which is why there used to be a separate `ScrollBar` component to place inside.
+ *    HeroUI fades the content out at the scrollable edge instead and leaves the
+ *    scrollbar to the platform, so `ScrollBar` no longer exists and the two call sites
+ *    that rendered one now pass `orientation="horizontal"` here instead.
+ *
+ * `orientation` matters more than it looks: it decides which axis gets `overflow-auto`
+ * at all, so a horizontally-scrolling table left on the default would simply not
+ * scroll.
+ */
+export interface ScrollAreaProps extends React.ComponentPropsWithoutRef<"div"> {
+  orientation?: "vertical" | "horizontal";
+}
 
-const ScrollBar = React.forwardRef<
-  React.ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
-  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>
->(({ className, orientation = "vertical", ...props }, ref) => (
-  <ScrollAreaPrimitive.ScrollAreaScrollbar
-    ref={ref}
-    orientation={orientation}
-    className={cn(
-      "flex touch-none select-none transition-colors",
-      orientation === "vertical" && "h-full w-2.5 border-l border-l-transparent p-[1px]",
-      orientation === "horizontal" && "h-2.5 flex-col border-t border-t-transparent p-[1px]",
-      className,
-    )}
-    {...props}
-  >
-    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 rounded-full bg-border" />
-  </ScrollAreaPrimitive.ScrollAreaScrollbar>
-));
-ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName;
+const ScrollShadowSlot = ScrollShadow as unknown as React.ForwardRefExoticComponent<
+  ScrollAreaProps & React.RefAttributes<HTMLDivElement>
+>;
 
-export { ScrollArea, ScrollBar };
+const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
+  ({ className, orientation = "vertical", ...props }, ref) => (
+    <ScrollShadowSlot ref={ref} orientation={orientation} className={cn("rounded-[inherit]", className)} {...props} />
+  ),
+);
+ScrollArea.displayName = "ScrollArea";
+
+export { ScrollArea };

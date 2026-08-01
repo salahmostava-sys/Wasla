@@ -1,0 +1,61 @@
+/**
+ * The one description of what a form field looks like in this app.
+ *
+ * Input, Textarea, Select and Autocomplete all draw the same box — `--ds-field-bg`
+ * inside `--ds-field-border`, the surface the outline Button also uses — and all four
+ * had to restate it, because HeroUI paints each of them from its own colour variants
+ * and there is no HeroUI-level token for "this app's field". Four copies of the same
+ * class list is exactly the kind of drift that leaves one control a shade off after a
+ * token change, so it lives here instead.
+ *
+ * `SHARED` holds what is true of every field. What differs is spelled out per control
+ * below, and the differences are real rather than accidental:
+ *
+ *  - the *focus* selector. A text field is focused by focusing the element inside its
+ *    box, so it reacts to `focus-within`. A select's box is itself the button, and
+ *    HeroUI reports its state with `data-[focus=true]`.
+ *  - the *hover* selector, for the same reason: HeroUI puts `data-hover` on the
+ *    element it considers interactive, which is the wrapper for an input and the
+ *    trigger for a select.
+ *  - height and radius. Single-line fields are 38px and `rounded-lg`; the textarea
+ *    grows from an 80px floor and uses the tighter `rounded-md` it always had.
+ *
+ * `min-h-0` appears in every single-line variant on purpose: HeroUI floors these at
+ * `min-h-10` (40px), which would silently override the `h-7`, `h-8` and `h-9` that the
+ * compact table and toolbar fields ask for.
+ */
+
+/** True of every field: surface, border, padding, no HeroUI shadow, disabled state. */
+const SHARED = [
+  "w-full border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 shadow-none",
+  "ring-offset-background",
+  "data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50",
+].join(" ");
+
+/**
+ * For fields whose box wraps a focusable element — Input, Textarea, Autocomplete.
+ * The ring is `focus-within` because the box is not the thing that takes focus.
+ */
+const WRAPPING = [
+  SHARED,
+  "focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+  "data-[hover=true]:bg-[var(--ds-field-bg)] group-data-[focus=true]:bg-[var(--ds-field-bg)]",
+  "group-data-[focus=true]:border-[var(--ds-field-border)]",
+].join(" ");
+
+/** Single-line text field: `Input`, and the input inside `Autocomplete`. */
+export const FIELD_CHROME = `h-[38px] min-h-0 rounded-lg ${WRAPPING}`;
+
+/** Multi-line field: `Textarea`. Grows from a floor rather than sitting at a fixed height. */
+export const TEXTAREA_CHROME = `min-h-[80px] rounded-md ${WRAPPING}`;
+
+/**
+ * The button that opens a `Select`. Its box *is* the focusable element, so HeroUI
+ * reports focus and hover on it directly rather than through a wrapper.
+ */
+export const TRIGGER_CHROME = [
+  "h-[38px] min-h-0 rounded-lg text-sm",
+  SHARED,
+  "data-[hover=true]:bg-[var(--ds-field-bg)] data-[hover=true]:border-[var(--ds-field-border)]",
+  "data-[focus=true]:ring-2 data-[focus=true]:ring-ring data-[focus=true]:ring-offset-2",
+].join(" ");

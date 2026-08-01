@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@shared/components/ui/label';
 import { useDailyAppReportTab } from '@modules/orders/hooks/useDailyAppReportTab';
 import { cn } from '@shared/lib/utils';
-import { ScrollArea, ScrollBar } from '@shared/components/ui/scroll-area';
+import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { ALL_APPS_REPORT_ID } from '@modules/orders/lib/dailyAppReportModel';
 
 export const DailyAppReportTab = React.memo(() => {
@@ -131,7 +131,7 @@ export const DailyAppReportTab = React.memo(() => {
       {/* Preview Table */}
       {r.selectedApp ? (
         <div className="bg-card shadow-card border border-border/50 rounded-2xl overflow-hidden">
-          <ScrollArea className="w-full">
+          <ScrollArea orientation="horizontal" className="w-full">
             <div className="min-w-max p-1">
               <table className="data-table w-full text-sm">
                 <thead>
@@ -216,7 +216,6 @@ export const DailyAppReportTab = React.memo(() => {
                 </tbody>
               </table>
             </div>
-            <ScrollBar orientation="horizontal" />
           </ScrollArea>
         </div>
       ) : (

@@ -37,7 +37,9 @@ describe('SettingsHubPage layout', () => {
   it('exposes section navigation on mobile while keeping the desktop sidebar', () => {
     renderSettings('activity');
 
-    expect(screen.getByRole('combobox', { name: /choose settings section|اختر قسم الإعدادات/i })).toBeInTheDocument();
+    // HeroUI's select trigger is a button advertising a listbox, where Radix's carried
+    // `role="combobox"`. Both are valid ARIA for a select; the query follows the markup.
+    expect(screen.getByRole('button', { name: /choose settings section|اختر قسم الإعدادات/i })).toBeInTheDocument();
     expect(screen.getByRole('navigation').closest('aside')).toHaveClass('hidden', 'md:flex');
   });
 });

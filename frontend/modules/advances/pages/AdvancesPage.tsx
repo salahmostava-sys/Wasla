@@ -79,7 +79,6 @@ const Advances = () => {
   const [writeOffEmployee, setWriteOffEmployee] = useState<{ name: string; remaining: number; advanceIds: string[] } | null>(null);
   const [restoreWriteOffEmployee, setRestoreWriteOffEmployee] = useState<{ name: string; advanceIds: string[] } | null>(null);
   const [showAddEmployee, setShowAddEmployee] = useState(false);
-  const [addEmployeePickerOpen, setAddEmployeePickerOpen] = useState(false);
   const [deleteEmployeeAdvancesId, setDeleteEmployeeAdvancesId] = useState<string | null>(null);
   const [deletingEmployeeAdvances, setDeletingEmployeeAdvances] = useState(false);
 
@@ -346,8 +345,6 @@ const Advances = () => {
           <AddEmployeeAdvanceDialog
             open={showAddEmployee}
             onOpenChange={(v) => { if (!v) setShowAddEmployee(false); }}
-            addEmployeePickerOpen={addEmployeePickerOpen}
-            setAddEmployeePickerOpen={setAddEmployeePickerOpen}
             employees={employees}
             employeeSummaries={employeeSummaries}
             onPickEmployee={(e) => {

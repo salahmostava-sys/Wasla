@@ -1,165 +1,275 @@
 import * as React from "react";
-import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { Check, ChevronRight, Circle } from "lucide-react";
+import {
+  Dropdown as HeroDropdown,
+  DropdownItem as HeroDropdownItem,
+  DropdownMenu as HeroDropdownMenu,
+  DropdownSection as HeroDropdownSection,
+  DropdownTrigger as HeroDropdownTrigger,
+} from "@heroui/react";
 
 import { cn } from "@shared/lib/utils";
 
-const DropdownMenu = DropdownMenuPrimitive.Root;
+/**
+ * HeroUI's Dropdown under the `DropdownMenu / DropdownMenuTrigger /
+ * DropdownMenuContent / DropdownMenuItem` API — 14 call sites.
+ *
+ * ── Why this is an assembler ──────────────────────────────────────────────────
+ * Like the select, HeroUI's menu is a react-stately collection: it wants `DropdownItem`
+ * children keyed by `key`, and it will not look through a wrapper to find them. The
+ * previous API described a flat list where a `DropdownMenuLabel` was a heading, a
+ * `DropdownMenuSeparator` was a rule, and both were siblings of the items rather than
+ * containers.
+ *
+ * HeroUI has no standalone label or separator: a heading is a `DropdownSection`'s
+ * `title`, and a rule is a section's `showDivider`. So `DropdownMenu` reads the flat
+ * list and groups it — a label opens a new titled section, a separator closes the
+ * current section with a divider after it. When a menu has neither (10 of the 14 do
+ * not), the items are emitted directly with no section wrapper.
+ *
+ * ── Checkbox items ───────────────────────────────────────────────────────────
+ * A collection item cannot own its checked state; selection belongs to the menu. So a
+ * menu containing `DropdownMenuCheckboxItem`s switches to `selectionMode="multiple"`,
+ * reports its checked keys through `selectedKeys`, and translates HeroUI's single
+ * `onSelectionChange` back into the per-item `onCheckedChange` calls the call site
+ * expects. `closeOnSelect` goes off for those menus, which is what the previous code
+ * achieved by calling `preventDefault()` in `onSelect` — the columns menu is meant to
+ * stay open while several columns are toggled.
+ *
+ * ── Navigation items ─────────────────────────────────────────────────────────
+ * `href` replaces the `asChild`-plus-`<Link>` pattern. It routes client-side rather
+ * than reloading the page, because `HeroUiProvider` is already wired to react-router's
+ * `navigate` and `useHref` — that wiring exists for exactly this.
+ */
 
-const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
+type Align = "start" | "center" | "end";
 
-const DropdownMenuGroup = DropdownMenuPrimitive.Group;
+/** Radix's default menu position, and so this adapter's. */
+const DEFAULT_ALIGN: Align = "start";
 
-const DropdownMenuPortal = DropdownMenuPrimitive.Portal;
+export interface DropdownMenuItemProps {
+  /** Called when the item is activated. Takes no event: HeroUI reports activation as a press. */
+  onClick?: () => void;
+  disabled?: boolean;
+  className?: string;
+  /** Navigates client-side, replacing the previous `asChild` + router `<Link>`. */
+  href?: string;
+  children?: React.ReactNode;
+}
 
-const DropdownMenuSub = DropdownMenuPrimitive.Sub;
+/** Marker: `DropdownMenu` rebuilds these as HeroUI collection items. */
+const DropdownMenuItem = (_props: DropdownMenuItemProps) => null;
+DropdownMenuItem.displayName = "DropdownMenuItem";
 
-const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
+export interface DropdownMenuCheckboxItemProps {
+  checked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  className?: string;
+  children?: React.ReactNode;
+}
 
-const DropdownMenuSubTrigger = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.SubTrigger>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubTrigger> & {
-    inset?: boolean;
-  }
->(({ className, inset, children, ...props }, ref) => (
-  <DropdownMenuPrimitive.SubTrigger
-    ref={ref}
-    className={cn(
-      "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[state=open]:bg-accent focus:bg-accent",
-      inset && "pl-8",
-      className,
-    )}
-    {...props}
-  >
-    {children}
-    <ChevronRight className="ml-auto h-4 w-4" />
-  </DropdownMenuPrimitive.SubTrigger>
-));
-DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName;
+/** Marker: turns its menu into a multi-selection menu. */
+const DropdownMenuCheckboxItem = (_props: DropdownMenuCheckboxItemProps) => null;
+DropdownMenuCheckboxItem.displayName = "DropdownMenuCheckboxItem";
 
-const DropdownMenuSubContent = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.SubContent
-    ref={ref}
-    className={cn(
-      "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-card data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-      className,
-    )}
-    {...props}
-  />
-));
-DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
+/** Marker: becomes the title of the section that follows it. */
+const DropdownMenuLabel = (_props: { className?: string; children?: React.ReactNode }) => null;
+DropdownMenuLabel.displayName = "DropdownMenuLabel";
 
-const DropdownMenuContent = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
-  <DropdownMenuPrimitive.Portal>
-    <DropdownMenuPrimitive.Content
-      ref={ref}
-      sideOffset={sideOffset}
-      onCloseAutoFocus={(e) => e.preventDefault()}
-      className={cn(
-        "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-        className,
-      )}
-      {...props}
-    />
-  </DropdownMenuPrimitive.Portal>
-));
-DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
+/** Marker: becomes a divider after the section it closes. */
+const DropdownMenuSeparator = (_props: { className?: string }) => null;
+DropdownMenuSeparator.displayName = "DropdownMenuSeparator";
 
-const DropdownMenuItem = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
-    inset?: boolean;
-  }
->(({ className, inset, ...props }, ref) => (
-  <DropdownMenuPrimitive.Item
-    ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors data-[disabled]:pointer-events-none data-[disabled]:opacity-50 focus:bg-accent focus:text-accent-foreground",
-      inset && "pl-8",
-      className,
-    )}
-    {...props}
-  />
-));
-DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName;
+export interface DropdownMenuTriggerProps {
+  /** Accepted and ignored — HeroUI's trigger always clones its child. */
+  asChild?: boolean;
+  children: React.ReactElement;
+}
 
-const DropdownMenuCheckboxItem = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.CheckboxItem>
->(({ className, children, checked, ...props }, ref) => (
-  <DropdownMenuPrimitive.CheckboxItem
-    ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors data-[disabled]:pointer-events-none data-[disabled]:opacity-50 focus:bg-accent focus:text-accent-foreground",
-      className,
-    )}
-    checked={checked}
-    {...props}
-  >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-      <DropdownMenuPrimitive.ItemIndicator>
-        <Check className="h-4 w-4" />
-      </DropdownMenuPrimitive.ItemIndicator>
-    </span>
-    {children}
-  </DropdownMenuPrimitive.CheckboxItem>
-));
-DropdownMenuCheckboxItem.displayName = DropdownMenuPrimitive.CheckboxItem.displayName;
+/** Marker: `DropdownMenu` renders this child as the trigger. */
+const DropdownMenuTrigger = (_props: DropdownMenuTriggerProps) => null;
+DropdownMenuTrigger.displayName = "DropdownMenuTrigger";
 
-const DropdownMenuRadioItem = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.RadioItem>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioItem>
->(({ className, children, ...props }, ref) => (
-  <DropdownMenuPrimitive.RadioItem
-    ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors data-[disabled]:pointer-events-none data-[disabled]:opacity-50 focus:bg-accent focus:text-accent-foreground",
-      className,
-    )}
-    {...props}
-  >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-      <DropdownMenuPrimitive.ItemIndicator>
-        <Circle className="h-2 w-2 fill-current" />
-      </DropdownMenuPrimitive.ItemIndicator>
-    </span>
-    {children}
-  </DropdownMenuPrimitive.RadioItem>
-));
-DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName;
+export interface DropdownMenuContentProps {
+  className?: string;
+  align?: Align;
+  sideOffset?: number;
+  children?: React.ReactNode;
+}
 
-const DropdownMenuLabel = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.Label>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label> & {
-    inset?: boolean;
-  }
->(({ className, inset, ...props }, ref) => (
-  <DropdownMenuPrimitive.Label
-    ref={ref}
-    className={cn("px-2 py-1.5 text-sm font-semibold", inset && "pl-8", className)}
-    {...props}
-  />
-));
-DropdownMenuLabel.displayName = DropdownMenuPrimitive.Label.displayName;
+/** Marker: `DropdownMenu` reads the menu's entries and panel props out of this. */
+const DropdownMenuContent = (_props: DropdownMenuContentProps) => null;
+DropdownMenuContent.displayName = "DropdownMenuContent";
 
-const DropdownMenuSeparator = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.Separator>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Separator>
->(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.Separator ref={ref} className={cn("-mx-1 my-1 h-px bg-muted", className)} {...props} />
-));
-DropdownMenuSeparator.displayName = DropdownMenuPrimitive.Separator.displayName;
+/** One entry of the flat list a caller wrote inside `DropdownMenuContent`. */
+type Entry =
+  | { kind: "item"; key: string; props: DropdownMenuItemProps }
+  | { kind: "checkbox"; key: string; props: DropdownMenuCheckboxItemProps }
+  | { kind: "label"; title: React.ReactNode }
+  | { kind: "separator" };
 
-const DropdownMenuShortcut = ({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) => {
-  return <span className={cn("ml-auto text-xs tracking-widest opacity-60", className)} {...props} />;
+/** A run of entries between a label and/or a separator. */
+type Group = { title?: React.ReactNode; showDivider: boolean; entries: Entry[] };
+
+/**
+ * Flattens the caller's children — `.map()` results, fragments and `&&` guards — into
+ * entries. Keys are positional: menu items have no stable identity of their own, and the
+ * order is fixed by the markup.
+ */
+const collectEntries = (node: React.ReactNode, into: Entry[] = []): Entry[] => {
+  React.Children.forEach(node, (child) => {
+    if (!React.isValidElement(child)) return;
+
+    if (child.type === React.Fragment) {
+      collectEntries((child.props as React.PropsWithChildren).children, into);
+      return;
+    }
+    if (child.type === DropdownMenuItem) {
+      into.push({ kind: "item", key: `item-${into.length}`, props: child.props as DropdownMenuItemProps });
+      return;
+    }
+    if (child.type === DropdownMenuCheckboxItem) {
+      into.push({
+        kind: "checkbox",
+        key: `check-${into.length}`,
+        props: child.props as DropdownMenuCheckboxItemProps,
+      });
+      return;
+    }
+    if (child.type === DropdownMenuLabel) {
+      into.push({ kind: "label", title: (child.props as React.PropsWithChildren).children });
+      return;
+    }
+    if (child.type === DropdownMenuSeparator) {
+      into.push({ kind: "separator" });
+    }
+  });
+
+  return into;
 };
-DropdownMenuShortcut.displayName = "DropdownMenuShortcut";
+
+/** Splits entries into sections at each label (a new title) and separator (a divider). */
+const groupEntries = (entries: Entry[]): Group[] => {
+  const groups: Group[] = [];
+  let current: Group = { showDivider: false, entries: [] };
+
+  const flush = (showDivider: boolean) => {
+    if (current.entries.length > 0 || current.title !== undefined) {
+      groups.push({ ...current, showDivider });
+    }
+    current = { showDivider: false, entries: [] };
+  };
+
+  entries.forEach((entry) => {
+    if (entry.kind === "label") {
+      flush(false);
+      current.title = entry.title;
+      return;
+    }
+    if (entry.kind === "separator") {
+      flush(true);
+      return;
+    }
+    current.entries.push(entry);
+  });
+  flush(false);
+
+  return groups;
+};
+
+export interface DropdownMenuProps {
+  /** Radix defaulted to modal, which blocks page scroll while the menu is open. */
+  modal?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: React.ReactNode;
+}
+
+const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMenuProps) => {
+  let trigger: React.ReactElement | null = null;
+  let content: DropdownMenuContentProps | undefined;
+
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return;
+    if (child.type === DropdownMenuTrigger) trigger = (child.props as DropdownMenuTriggerProps).children;
+    if (child.type === DropdownMenuContent) content = child.props as DropdownMenuContentProps;
+  });
+
+  const entries = collectEntries(content?.children);
+  const groups = groupEntries(entries);
+  const checkboxes = entries.filter((entry): entry is Extract<Entry, { kind: "checkbox" }> => entry.kind === "checkbox");
+  const hasCheckboxes = checkboxes.length > 0;
+
+  const align = content?.align ?? DEFAULT_ALIGN;
+  const placement = align === "center" ? "bottom" : (`bottom-${align}` as const);
+
+  const renderItem = (entry: Entry) => {
+    if (entry.kind === "checkbox") {
+      return (
+        <HeroDropdownItem key={entry.key} isDisabled={entry.props.disabled} className={entry.props.className}>
+          {entry.props.children}
+        </HeroDropdownItem>
+      );
+    }
+    if (entry.kind === "item") {
+      return (
+        <HeroDropdownItem
+          key={entry.key}
+          href={entry.props.href}
+          isDisabled={entry.props.disabled}
+          className={entry.props.className}
+          onPress={entry.props.onClick}
+        >
+          {entry.props.children}
+        </HeroDropdownItem>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <HeroDropdown
+      isOpen={open}
+      onOpenChange={onOpenChange}
+      placement={placement}
+      offset={content?.sideOffset}
+      shouldBlockScroll={modal}
+      classNames={{ content: cn("min-w-[8rem] rounded-md border bg-popover p-1 text-popover-foreground", content?.className) }}
+    >
+      <HeroDropdownTrigger>{trigger}</HeroDropdownTrigger>
+      <HeroDropdownMenu
+        selectionMode={hasCheckboxes ? "multiple" : "none"}
+        selectedKeys={hasCheckboxes ? checkboxes.filter((entry) => entry.props.checked).map((entry) => entry.key) : undefined}
+        // The columns menu is toggled several times in a row; closing on each pick would
+        // make that four round trips through the trigger.
+        closeOnSelect={!hasCheckboxes}
+        onSelectionChange={(keys) => {
+          if (!hasCheckboxes) return;
+          const selected = new Set(Array.from(keys as Set<React.Key>).map(String));
+          checkboxes.forEach((entry) => {
+            const next = selected.has(entry.key);
+            if (next !== Boolean(entry.props.checked)) entry.props.onCheckedChange?.(next);
+          });
+        }}
+        itemClasses={{
+          base: "rounded-sm px-2 py-1.5 text-sm data-[hover=true]:bg-accent data-[hover=true]:text-accent-foreground",
+        }}
+      >
+        {groups.length === 1 && groups[0].title === undefined && !groups[0].showDivider
+          ? groups[0].entries.map(renderItem)
+          : groups.map((group, index) => (
+              <HeroDropdownSection
+                key={`section-${index}`}
+                title={group.title as string | undefined}
+                showDivider={group.showDivider}
+              >
+                {group.entries.map(renderItem)}
+              </HeroDropdownSection>
+            ))}
+      </HeroDropdownMenu>
+    </HeroDropdown>
+  );
+};
 
 export {
   DropdownMenu,
@@ -167,14 +277,6 @@ export {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuCheckboxItem,
-  DropdownMenuRadioItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuGroup,
-  DropdownMenuPortal,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuRadioGroup,
 };

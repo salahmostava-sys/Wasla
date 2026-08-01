@@ -135,10 +135,12 @@ export function EmployeeActionsBar({
                 <DropdownMenuLabel>{t('showHideColumns')}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {ALL_COLUMNS.map(col => (
+                  /* The menu stays open across several toggles. That used to need an
+                     `onSelect` that called preventDefault; the adapter now keeps any menu
+                     with checkbox items open, so the handler is gone. */
                   <DropdownMenuCheckboxItem
                     key={col.key}
                     checked={visibleCols.has(col.key)}
-                    onSelect={(e) => e.preventDefault()}
                     onCheckedChange={checked => {
                       setVisibleCols(prev => {
                         if (!checked && prev.size <= 1) {
