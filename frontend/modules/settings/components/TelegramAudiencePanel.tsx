@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
   CheckCircle2,
   MessageCircleMore,
   RefreshCw,
@@ -69,6 +68,12 @@ function usageLabel(row: TelegramAudienceRow) {
   return ACTION_LABELS[row.last_action] ?? row.last_action.replaceAll('_', ' ');
 }
 
+function isValidBroadcastMessage(message: string) {
+  return message.trim().length > 0
+    && message.length <= 3_900
+    && message.includes(EMPLOYEE_NAME_PLACEHOLDER);
+}
+
 function AudienceSkeleton() {
   return (
     <div className="space-y-3" aria-label="جارٍ تحميل مستخدمي تليجرام">
@@ -102,10 +107,10 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
     else setLoading(true);
     setLoadError(null);
     try {
-      const result = await getTelegramAudience();
-      setAudience(result);
+      const loadedAudience = await getTelegramAudience();
+      setAudience(loadedAudience);
       setSelectedIds((current) => {
-        const availableIds = new Set(result.rows.filter((row) => row.eligible).map((row) => row.employee_id));
+        const availableIds = new Set(loadedAudience.rows.filter((row) => row.eligible).map((row) => row.employee_id));
         return new Set([...current].filter((id) => availableIds.has(id)));
       });
     } catch (error) {
@@ -141,7 +146,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
   const previewEmployee = recipientRows[0]?.employee_name ?? 'أحمد محمد';
   const previewMessage = message.replaceAll(EMPLOYEE_NAME_PLACEHOLDER, previewEmployee);
   const hasNamePlaceholder = message.includes(EMPLOYEE_NAME_PLACEHOLDER);
-  const messageValid = message.trim().length > 0 && message.length <= 3_900 && hasNamePlaceholder;
+  const messageValid = isValidBroadcastMessage(message);
 
   const toggleEmployee = (employeeId: string, checked: boolean) => {
     setSelectedIds((current) => {
@@ -172,19 +177,19 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
   const handleBroadcast = async () => {
     setSending(true);
     try {
-      const result = await sendTelegramBroadcast({
+      const broadcastOutcome = await sendTelegramBroadcast({
         text: message.trim(),
         ...(selectionMode === 'selected'
           ? { employeeIds: selectedRows.map((row) => row.employee_id) }
           : {}),
       });
-      const skipped = Object.values(result.skipped).reduce((sum, value) => sum + value, 0);
+      const skipped = Object.values(broadcastOutcome.skipped).reduce((sum, value) => sum + value, 0);
       toast({
-        title: `تم إرسال الرسالة إلى ${result.sent.toLocaleString('en-US')} موظف`,
-        description: result.failed || skipped
-          ? `فشل ${result.failed.toLocaleString('en-US')} وتخطى النظام ${skipped.toLocaleString('en-US')} حساب غير مؤهل.`
+        title: `تم إرسال الرسالة إلى ${broadcastOutcome.sent.toLocaleString('en-US')} موظف`,
+        description: broadcastOutcome.failed || skipped
+          ? `فشل ${broadcastOutcome.failed.toLocaleString('en-US')} وتخطى النظام ${skipped.toLocaleString('en-US')} حساب غير مؤهل.`
           : 'وصلت الرسالة الشخصية إلى جميع المستلمين المحددين.',
-        variant: result.failed ? 'destructive' : 'default',
+        variant: broadcastOutcome.failed ? 'destructive' : 'default',
       });
     } catch (error) {
       toast({

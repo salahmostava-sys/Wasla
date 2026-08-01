@@ -1135,7 +1135,11 @@ export type Database = {
             | null
           status: Database["public"]["Enums"]["employee_status"]
           telegram_chat_id: number | null
+          telegram_first_used_at: string | null
+          telegram_last_action: string | null
+          telegram_last_used_at: string | null
           telegram_notifications_enabled: boolean | null
+          telegram_usage_count: number
           telegram_username: string | null
           updated_at: string
           updated_by: string | null
@@ -1184,7 +1188,11 @@ export type Database = {
             | null
           status?: Database["public"]["Enums"]["employee_status"]
           telegram_chat_id?: number | null
+          telegram_first_used_at?: string | null
+          telegram_last_action?: string | null
+          telegram_last_used_at?: string | null
           telegram_notifications_enabled?: boolean | null
+          telegram_usage_count?: number
           telegram_username?: string | null
           updated_at?: string
           updated_by?: string | null
@@ -1233,7 +1241,11 @@ export type Database = {
             | null
           status?: Database["public"]["Enums"]["employee_status"]
           telegram_chat_id?: number | null
+          telegram_first_used_at?: string | null
+          telegram_last_action?: string | null
+          telegram_last_used_at?: string | null
           telegram_notifications_enabled?: boolean | null
+          telegram_usage_count?: number
           telegram_username?: string | null
           updated_at?: string
           updated_by?: string | null
@@ -2523,6 +2535,48 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      telegram_bot_activity: {
+        Row: {
+          action: string
+          employee_id: string
+          id: string
+          occurred_at: string
+          telegram_chat_id: number
+          update_id: number
+        }
+        Insert: {
+          action: string
+          employee_id: string
+          id?: string
+          occurred_at?: string
+          telegram_chat_id: number
+          update_id: number
+        }
+        Update: {
+          action?: string
+          employee_id?: string
+          id?: string
+          occurred_at?: string
+          telegram_chat_id?: number
+          update_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_bot_activity_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employee_wallet_balances"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "telegram_bot_activity_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       telegram_notification_logs: {
         Row: {
@@ -3959,6 +4013,16 @@ export type Database = {
       prune_audit_logs: {
         Args: { p_batch_size?: number; p_keep_days?: number }
         Returns: Json
+      }
+      record_telegram_bot_activity: {
+        Args: {
+          p_action: string
+          p_employee_id: string
+          p_telegram_chat_id: number
+          p_telegram_username?: string
+          p_update_id: number
+        }
+        Returns: boolean
       }
       replace_daily_orders_month_rpc: {
         Args: {

@@ -688,9 +688,9 @@ async function sendBroadcastRow(adminClient, settings, employee, template) {
   }
 
   try {
-    const result = await postTelegramMessage(settings.bot_token, delivery);
+    const telegramResponse = await postTelegramMessage(settings.bot_token, delivery);
     await logTelegramDeliveryBestEffort(adminClient, delivery, 'sent');
-    return { outcome: 'sent', employee, unformatted: result.unformatted === true };
+    return { outcome: 'sent', employee, unformatted: telegramResponse.unformatted === true };
   } catch (error) {
     const message = getErrorMessage(error);
     await logTelegramDeliveryBestEffort(adminClient, delivery, 'failed', message);
