@@ -152,6 +152,7 @@ const riderDailyRequestShape = {
 
 const telegramRequestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('get_settings') }).strict(),
+  z.object({ action: z.literal('configure_rider_menu') }).strict(),
   z.object({
     action: z.literal('update_settings'),
     bot_token: z.string().trim().min(20).max(200).optional(),
@@ -179,6 +180,18 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
     force: z.boolean().optional(),
   }).strict(),
 ]);
+
+const telegramWebhookUpdateSchema = z.object({
+  update_id: z.number().int().nonnegative(),
+  message: z.object({
+    message_id: z.number().int().nonnegative(),
+    chat: z.object({
+      id: z.number().int().safe(),
+      type: z.enum(['private', 'group', 'supergroup', 'channel']),
+    }).passthrough(),
+    text: z.string().max(4096).optional(),
+  }).passthrough().optional(),
+}).passthrough();
 
 function formatValidationError(error) {
   const issue = error.issues[0];
@@ -208,3 +221,4 @@ export const validateGroqRequest = (input) => validate(groqRequestSchema, input)
 export const validateAiChatRequest = (input) => validate(aiChatRequestSchema, input);
 export const validateAiAnalyticsRequest = (input) => validate(analyticsRequestSchema, input);
 export const validateTelegramRequest = (input) => validate(telegramRequestSchema, input);
+export const validateTelegramWebhookUpdate = (input) => validate(telegramWebhookUpdateSchema, input);

@@ -8,6 +8,7 @@ import {
   validateGroqRequest,
   validateSalaryRequest,
   validateTelegramRequest,
+  validateTelegramWebhookUpdate,
 } from './requestValidation.js';
 
 const userId = '8d3f7444-7e9c-4f11-87aa-d92726b2dede';
@@ -190,6 +191,32 @@ test('telegram validation rejects an unsafe chat identifier', () => {
     text: 'test',
   });
   assert.equal(invalid.ok, false);
+});
+
+test('telegram menu activation accepts only its empty strict action', () => {
+  assert.equal(validateTelegramRequest({ action: 'configure_rider_menu' }).ok, true);
+  assert.equal(validateTelegramRequest({ action: 'configure_rider_menu', url: 'https://attacker.test' }).ok, false);
+});
+
+test('telegram webhook validation accepts Telegram message fields and bounds untrusted text', () => {
+  const valid = validateTelegramWebhookUpdate({
+    update_id: 42,
+    message: {
+      message_id: 9,
+      chat: { id: 123456789, type: 'private', username: 'rider' },
+      text: '/orders 2026-07-31',
+      from: { id: 123456789 },
+    },
+  });
+  assert.equal(valid.ok, true);
+  assert.equal(validateTelegramWebhookUpdate({
+    update_id: 43,
+    message: {
+      message_id: 10,
+      chat: { id: 123456789, type: 'private' },
+      text: 'x'.repeat(4097),
+    },
+  }).ok, false);
 });
 
 test('ai-chat rejects a client-supplied system message (prompt injection)', () => {

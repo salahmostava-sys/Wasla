@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_RIDER_TEMPLATE,
+  configureTelegramRiderMenu,
   formatRiderMessage,
   getTelegramSettings,
   previewRiderDailyBatch,
@@ -82,6 +83,20 @@ describe('telegramService', () => {
     expect(delivery).toEqual({ success: true, messageId: 42 });
     expect(browserFetch).not.toHaveBeenCalled();
     browserFetch.mockRestore();
+  });
+
+  it('activates the rider menu through the authenticated Telegram backend action', async () => {
+    callServerFunctionMock.mockResolvedValue({
+      success: true,
+      webhook_url: 'https://example.com/api/telegram-webhook',
+      commands: ['start', 'menu', 'orders', 'month', 'target'],
+    });
+
+    await configureTelegramRiderMenu();
+
+    expect(callServerFunctionMock).toHaveBeenCalledWith('telegram', {
+      action: 'configure_rider_menu',
+    });
   });
 
   it('requests a read-only server preview with recipients and business date only', async () => {

@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  configureTelegramRiderMenu,
+  processTelegramUpdate,
+  resolveTelegramWebhookOrigin,
+  telegramWebhookSecret,
+  webhookSecretMatches,
+} from './telegramWebhook.js';
+
+const employee = {
+  id: '8d3f7444-7e9c-4f11-87aa-d92726b2dede',
+  name: 'أحمد علي',
+  status: 'active',
+  telegram_notifications_enabled: true,
+};
+
+function createQuery(result, tracker) {
+  const query = {
+    select() { return this; },
+    eq(field, value) {
+      tracker.filters.push([field, value]);
+      return this;
+    },
+    order() { return this; },
+    limit() { return this; },
+    maybeSingle() { return Promise.resolve(result); },
+    then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); },
+  };
+  return query;
+}
+
+function createAdminClient(options = {}) {
+  const tracker = { filters: [], rpcCalls: [], tables: [] };
+  const client = {
+    tracker,
+    from(table) {
+      tracker.tables.push(table);
+      if (table === 'employees') {
+        return createQuery({ data: options.employees ?? [employee], error: null }, tracker);
+      }
+      if (table === 'daily_orders') {
+        return createQuery({ data: options.latestOrder ?? { date: '2026-07-31' }, error: null }, tracker);
+      }
+      throw new Error(`Unexpected table: ${table}`);
+    },
+    async rpc(name, args) {
+      tracker.rpcCalls.push([name, args]);
+      if (name === 'enforce_rate_limit') return { data: [{ allowed: true }], error: null };
+      if (name === 'rider_daily_notification_rows') {
+        return {
+          data: [{
+            employee_id: employee.id,
+            employee_name: employee.name,
+            daily_orders: 24,
+            month_total: 480,
+            target_orders: 500,
+          }],
+          error: null,
+        };
+      }
+      throw new Error(`Unexpected RPC: ${name}`);
+    },
+  };
+  return client;
+}
+
+function createTelegramFetch() {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body) });
+    return { ok: true, json: async () => ({ ok: true, result: { message_id: 42 } }) };
+  };
+  return { calls, fetchImpl };
+}
+
+const settings = { bot_token: '123456789:valid-test-token', enabled: true };
+const privateUpdate = (text) => ({
+  update_id: 100,
+  message: { message_id: 10, chat: { id: 123456789, type: 'private' }, text },
+});
+
+test('rider asks for orders and receives the latest recorded business day, not today', async () => {
+  const adminClient = createAdminClient();
+  const telegram = createTelegramFetch();
+
+  await processTelegramUpdate({
+    adminClient,
+    settings,
+    update: privateUpdate('/orders'),
+    fetchImpl: telegram.fetchImpl,
+  });
+
+  const reportCall = adminClient.tracker.rpcCalls.find(([name]) => name === 'rider_daily_notification_rows');
+  assert.equal(reportCall[1].p_date, '2026-07-31');
+  assert.match(telegram.calls[0].body.text, /31-07-2026/u);
+  assert.match(telegram.calls[0].body.text, /24 طلب/u);
+  assert.match(telegram.calls[0].body.text, /480 طلب/u);
+  assert.equal(telegram.calls[0].body.reply_markup.is_persistent, true);
+});
+
+test('rider can request an explicit real date without replacing it with the latest date', async () => {
+  const adminClient = createAdminClient();
+  const telegram = createTelegramFetch();
+
+  await processTelegramUpdate({
+    adminClient,
+    settings,
+    update: privateUpdate('/orders 2026-07-15'),
+    fetchImpl: telegram.fetchImpl,
+  });
+
+  const reportCall = adminClient.tracker.rpcCalls.find(([name]) => name === 'rider_daily_notification_rows');
+  assert.equal(reportCall[1].p_date, '2026-07-15');
+  assert.equal(adminClient.tracker.tables.includes('daily_orders'), false);
+  assert.match(telegram.calls[0].body.text, /15-07-2026/u);
+});
+
+test('target command reports the stored target and calculated remaining orders', async () => {
+  const adminClient = createAdminClient();
+  const telegram = createTelegramFetch();
+
+  await processTelegramUpdate({
+    adminClient,
+    settings,
+    update: privateUpdate('/target'),
+    fetchImpl: telegram.fetchImpl,
+  });
+
+  assert.match(telegram.calls[0].body.text, /500 طلب/u);
+  assert.match(telegram.calls[0].body.text, /المتبقي: 20 طلب/u);
+});
+
+test('an unlinked Telegram account receives its chat id but never order figures', async () => {
+  const adminClient = createAdminClient({ employees: [] });
+  const telegram = createTelegramFetch();
+
+  await processTelegramUpdate({
+    adminClient,
+    settings,
+    update: privateUpdate('/orders'),
+    fetchImpl: telegram.fetchImpl,
+  });
+
+  assert.match(telegram.calls[0].body.text, /123456789/u);
+  assert.equal(adminClient.tracker.rpcCalls.some(([name]) => name === 'rider_daily_notification_rows'), false);
+});
+
+test('group messages are ignored so one rider cannot expose figures in a shared chat', async () => {
+  const adminClient = createAdminClient();
+  const telegram = createTelegramFetch();
+  const update = privateUpdate('/orders');
+  update.message.chat.type = 'group';
+
+  const result = await processTelegramUpdate({ adminClient, settings, update, fetchImpl: telegram.fetchImpl });
+
+  assert.deepEqual(result, { ignored: true });
+  assert.equal(telegram.calls.length, 0);
+  assert.equal(adminClient.tracker.rpcCalls.length, 0);
+});
+
+test('webhook authentication accepts only the exact derived secret', () => {
+  const secret = telegramWebhookSecret('bot-token', 'service-role-key');
+  const replacement = secret.endsWith('0') ? '1' : '0';
+  assert.equal(webhookSecretMatches(secret, secret), true);
+  assert.equal(webhookSecretMatches(`${secret.slice(0, -1)}${replacement}`, secret), false);
+  assert.equal(webhookSecretMatches('short', secret), false);
+});
+
+test('menu activation registers the secured webhook and bot commands', async () => {
+  const telegram = createTelegramFetch();
+
+  const result = await configureTelegramRiderMenu({
+    botToken: 'bot-token',
+    webhookOrigin: 'https://wasla.example',
+    fetchImpl: telegram.fetchImpl,
+    serviceRoleKey: 'service-role-key',
+  });
+
+  assert.equal(result.webhook_url, 'https://wasla.example/api/telegram-webhook');
+  assert.match(telegram.calls[0].url, /setWebhook$/u);
+  assert.equal(telegram.calls[0].body.url, result.webhook_url);
+  assert.ok(telegram.calls[0].body.secret_token);
+  assert.deepEqual(telegram.calls[0].body.allowed_updates, ['message']);
+  assert.match(telegram.calls[1].url, /setMyCommands$/u);
+  assert.deepEqual(result.commands, ['start', 'menu', 'orders', 'month', 'target']);
+});
+
+test('webhook activation trusts only an explicit HTTPS deployment origin', () => {
+  const originalExplicit = process.env.TELEGRAM_WEBHOOK_ORIGIN;
+  const originalVercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  try {
+    delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    process.env.TELEGRAM_WEBHOOK_ORIGIN = 'http://unsafe.example';
+    assert.throws(() => resolveTelegramWebhookOrigin(), /TELEGRAM_WEBHOOK_ORIGIN/u);
+
+    process.env.TELEGRAM_WEBHOOK_ORIGIN = 'https://wasla.example/path-is-ignored';
+    assert.equal(resolveTelegramWebhookOrigin(), 'https://wasla.example');
+  } finally {
+    if (originalExplicit === undefined) delete process.env.TELEGRAM_WEBHOOK_ORIGIN;
+    else process.env.TELEGRAM_WEBHOOK_ORIGIN = originalExplicit;
+    if (originalVercel === undefined) delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    else process.env.VERCEL_PROJECT_PRODUCTION_URL = originalVercel;
+  }
+});

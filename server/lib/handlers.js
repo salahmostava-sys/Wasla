@@ -19,6 +19,16 @@ import {
   validateSalaryRequest,
   validateTelegramRequest,
 } from './requestValidation.js';
+import { checkRateLimit } from './rateLimit.js';
+import { readRiderDailyRows } from './riderDailyRows.js';
+import { readTelegramSettings } from './telegramSettings.js';
+import {
+  configureTelegramRiderMenu,
+  resolveTelegramWebhookOrigin,
+  TelegramWebhookError,
+} from './telegramWebhook.js';
+
+export { telegramWebhookHandler } from './telegramWebhook.js';
 
 const require = createRequire(import.meta.url);
 
@@ -77,23 +87,6 @@ function classifyAiUpstreamError(error) {
     return { status: 502, safeMessage: 'AI service temporarily unavailable' };
   }
   return { status: 500, safeMessage: 'Internal server error' };
-}
-
-// ─── Rate Limiting Helper ───────────────────────────────────────────────────
-// Uses Supabase RPC only — no in-memory fallback (unreliable on serverless).
-
-async function checkRateLimit(supabaseClient, userId, action, limit, windowSeconds) {
-  const key = `${action}_${userId}`;
-  const { data, error } = await supabaseClient.rpc('enforce_rate_limit', {
-    p_key: key,
-    p_limit: limit,
-    p_window_seconds: windowSeconds
-  });
-  if (error) {
-    logError('Rate limit check failed — denying request (fail-closed)', { error: error.message, action, user_id: userId });
-    return { allowed: false, remaining: 0 };
-  }
-  return data?.[0] ?? { allowed: true };
 }
 
 // ─── Salary engine error classifier ──────────────────────────────────────────
@@ -168,7 +161,9 @@ export async function salaryEngineHandler(req, res) {
 
     const adminClient = getAdminClient();
     
-    const rl = await checkRateLimit(adminClient, user.id, 'salary_engine', 30, 60);
+    const rl = await checkRateLimit(adminClient, {
+      subject: user.id, action: 'salary_engine', limit: 30, windowSeconds: 60,
+    });
     if (!rl.allowed) {
       return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
     }
@@ -195,6 +190,7 @@ export async function salaryEngineHandler(req, res) {
 
 const TELEGRAM_PERMISSION_BY_ACTION = {
   get_settings: ['settings', 'can_view'],
+  configure_rider_menu: ['settings', 'can_edit'],
   update_settings: ['settings', 'can_edit'],
   settings_test: ['settings', 'can_edit'],
   employee_test: ['employees', 'can_edit'],
@@ -231,16 +227,6 @@ async function assertTelegramPermission(callerClient, userId, action) {
   if (!permission?.[permissionField]) {
     throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
   }
-}
-
-async function readTelegramSettings(adminClient) {
-  const { data: settings, error } = await adminClient
-    .from('telegram_settings')
-    .select('id, bot_token, admin_group_id, rider_message_template, enabled')
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return settings;
 }
 
 function publicTelegramSettings(settings) {
@@ -558,16 +544,6 @@ async function mapWithConcurrency(items, limit, worker) {
   return results;
 }
 
-async function readRiderDailyRows(adminClient, monthYear, date, employeeIds) {
-  const { data, error } = await adminClient.rpc('rider_daily_notification_rows', {
-    p_month_year: monthYear,
-    p_date: date,
-    p_employee_ids: employeeIds,
-  });
-  if (error) throw new Error(error.message);
-  return Array.isArray(data) ? data : [];
-}
-
 const TELEGRAM_LOG_LOOKUP_CHUNK = 100;
 
 async function readExistingDailySendEmployeeIds(adminClient, date, employeeIds) {
@@ -645,7 +621,9 @@ async function executeRiderDailyPreview(adminClient, settings, request) {
   const monthYear = request.notification_date.slice(0, 7);
   const employeeIds = uniqueEmployeeIds(request.employee_ids);
   const [rows, existingSendIds] = await Promise.all([
-    readRiderDailyRows(adminClient, monthYear, request.notification_date, employeeIds),
+    readRiderDailyRows(adminClient, {
+      monthYear, date: request.notification_date, employeeIds,
+    }),
     readExistingDailySendEmployeeIds(adminClient, request.notification_date, employeeIds),
   ]);
 
@@ -715,9 +693,11 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
   // The query decides eligibility and returns one row per requested rider, each
   // carrying a skip_reason. Nothing is filtered out here, so no rider can vanish
   // between the request and the report.
-  const rows = await readRiderDailyRows(
-    adminClient, monthYear, request.notification_date, employeeIds,
-  );
+  const rows = await readRiderDailyRows(adminClient, {
+    monthYear,
+    date: request.notification_date,
+    employeeIds,
+  });
 
   const sendable = rows.filter(isSendable);
   const skipped = countByReason(rows);
@@ -752,6 +732,12 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
 
 async function executeTelegramAction(adminClient, settings, request) {
   if (request.action === 'get_settings') return publicTelegramSettings(settings);
+  if (request.action === 'configure_rider_menu') {
+    return configureTelegramRiderMenu({
+      botToken: settings?.bot_token,
+      webhookOrigin: resolveTelegramWebhookOrigin(),
+    });
+  }
   if (request.action === 'update_settings') {
     return updateTelegramSettings(adminClient, settings, request);
   }
@@ -776,14 +762,18 @@ export async function telegramHandler(req, res) {
     await assertTelegramPermission(auth.callerClient, auth.user.id, request.action);
 
     const adminClient = getAdminClient();
-    const rateLimit = await checkRateLimit(adminClient, auth.user.id, 'telegram', 300, 60);
+    const rateLimit = await checkRateLimit(adminClient, {
+      subject: auth.user.id, action: 'telegram', limit: 300, windowSeconds: 60,
+    });
     if (!rateLimit.allowed) return res.status(429).json({ error: 'Too many Telegram requests' });
 
     const settings = await readTelegramSettings(adminClient);
     return res.json(await executeTelegramAction(adminClient, settings, request));
   } catch (error) {
     const message = getErrorMessage(error);
-    const status = error instanceof TelegramRequestError ? error.status : 500;
+    const status = error instanceof TelegramRequestError || error instanceof TelegramWebhookError
+      ? error.status
+      : 500;
     logError('Telegram request failed', { request_id: requestId, status, error: message });
     return res.status(status).json({ error: status === 500 ? 'Internal server error' : message });
   }
@@ -970,7 +960,9 @@ export async function adminUpdateUserHandler(req, res) {
 
     const supabaseAdmin = getAdminClient();
 
-    const rl = await checkRateLimit(supabaseAdmin, callerUser.id, 'admin_update_user', 30, 60);
+    const rl = await checkRateLimit(supabaseAdmin, {
+      subject: callerUser.id, action: 'admin_update_user', limit: 30, windowSeconds: 60,
+    });
     if (!rl.allowed) {
       return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
     }
@@ -1022,7 +1014,9 @@ export async function groqChatHandler(req, res) {
     }
 
     const adminClient = getAdminClient();
-    const rl = await checkRateLimit(adminClient, callerUser.id, 'groq_chat', 15, 60);
+    const rl = await checkRateLimit(adminClient, {
+      subject: callerUser.id, action: 'groq_chat', limit: 15, windowSeconds: 60,
+    });
     if (!rl.allowed) {
       return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
     }
@@ -1108,7 +1102,9 @@ export async function aiChatHandler(req, res) {
     const { user: callerUser, callerClient } = auth;
 
     const adminClient = getAdminClient();
-    const rl = await checkRateLimit(adminClient, callerUser.id, 'ai_chat', 15, 60);
+    const rl = await checkRateLimit(adminClient, {
+      subject: callerUser.id, action: 'ai_chat', limit: 15, windowSeconds: 60,
+    });
     if (!rl.allowed) {
       return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
     }
@@ -1217,7 +1213,9 @@ export async function aiAnalyticsHandler(req, res) {
     }
 
     const adminClient = getAdminClient();
-    const rateLimitResult = await checkRateLimit(adminClient, user.id, 'ai_analytics', 30, 60);
+    const rateLimitResult = await checkRateLimit(adminClient, {
+      subject: user.id, action: 'ai_analytics', limit: 30, windowSeconds: 60,
+    });
     if (!rateLimitResult.allowed) {
       return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
     }

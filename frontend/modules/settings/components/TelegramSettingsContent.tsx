@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle } from 'lucide-react';
+import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Textarea } from '@shared/components/ui/textarea';
@@ -12,6 +12,7 @@ import {
   formatRiderMessage,
   DEFAULT_RIDER_TEMPLATE,
   sendTelegramSettingsTest,
+  configureTelegramRiderMenu,
   type TelegramSettings,
 } from '@services/telegramService';
 import { usePermissions } from '@shared/hooks/usePermissions';
@@ -34,6 +35,7 @@ export default function TelegramSettingsContent() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [configuringMenu, setConfiguringMenu] = useState(false);
 
   const [settings, setSettings] = useState<TelegramSettings>({
     bot_token: '',
@@ -141,6 +143,42 @@ export default function TelegramSettingsContent() {
       });
     } finally {
       setTesting(false);
+    }
+  };
+
+  const handleConfigureRiderMenu = async () => {
+    if (settings.bot_token.trim()) {
+      toast({
+        title: 'احفظ التوكن أولاً',
+        description: 'يوجد توكن جديد غير محفوظ. احفظه قبل تفعيل قائمة المندوبين.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!settings.bot_token_configured) {
+      toast({
+        title: 'أضف توكن البوت أولاً',
+        description: 'لا يمكن تفعيل القائمة قبل حفظ توكن البوت.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setConfiguringMenu(true);
+    try {
+      await configureTelegramRiderMenu();
+      toast({
+        title: 'تم تفعيل قائمة المندوبين',
+        description: 'يمكن للمندوب الآن معرفة طلباته وإجمالي الشهر والتارجت من داخل تيليجرام.',
+      });
+    } catch (error) {
+      toast({
+        title: 'تعذر تفعيل القائمة',
+        description: getErrorMessage(error, 'تأكد أن النظام منشور على رابط HTTPS وأن توكن البوت صحيح.'),
+        variant: 'destructive',
+      });
+    } finally {
+      setConfiguringMenu(false);
     }
   };
 
@@ -404,6 +442,27 @@ export default function TelegramSettingsContent() {
                 </Button>
               </div>
             </div>
+          </div>
+
+          <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
+              <ListChecks size={16} className="text-primary" />
+              <span>قائمة خدمات المندوب</span>
+            </h3>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              تضيف داخل البوت قائمة لمعرفة طلبات آخر يوم مسجّل، وطلبات تاريخ محدد، وإجمالي الشهر، والتارجت والمتبقي.
+            </p>
+            <Button
+              onClick={handleConfigureRiderMenu}
+              disabled={configuringMenu || !canEdit}
+              variant="secondary"
+              className="w-full gap-2 h-9 text-xs font-bold"
+            >
+              {configuringMenu
+                ? <Loader2 size={14} className="animate-spin" />
+                : <ListChecks size={14} />}
+              <span>{configuringMenu ? 'جارٍ التفعيل...' : 'تفعيل أو تحديث قائمة المندوبين'}</span>
+            </Button>
           </div>
         </div>
       </div>

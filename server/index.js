@@ -11,6 +11,7 @@ import {
   aiChatHandler,
   aiAnalyticsHandler,
   telegramHandler,
+  telegramWebhookHandler,
 } from './lib/handlers.js';
 
 const app = express();
@@ -102,6 +103,8 @@ app.post('/api/ai-chat', aiChatHandler);
 app.post('/api/ai-analytics', aiAnalyticsHandler);
 
 app.post('/api/telegram', telegramHandler);
+
+app.post('/api/telegram-webhook', telegramWebhookHandler);
 
 // ── Error Handling ────────────────────────────────────────────────────────────
 

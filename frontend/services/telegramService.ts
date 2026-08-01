@@ -90,6 +90,12 @@ export interface SendResult {
   error?: string;
 }
 
+export interface RiderMenuActivationResult {
+  success: boolean;
+  webhook_url: string;
+  commands: string[];
+}
+
 type PublicTelegramSettings = Omit<TelegramSettings, 'bot_token'>;
 
 // Must stay identical to DEFAULT_RIDER_TEMPLATE in server/lib/handlers.js.
@@ -169,6 +175,12 @@ export function sendEmployeeTelegramTest(employeeId: string): Promise<SendResult
   return callServerFunction<SendResult>('telegram', {
     action: 'employee_test',
     employee_id: employeeId,
+  });
+}
+
+export function configureTelegramRiderMenu(): Promise<RiderMenuActivationResult> {
+  return callServerFunction<RiderMenuActivationResult>('telegram', {
+    action: 'configure_rider_menu',
   });
 }
 

@@ -1,0 +1,306 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { checkRateLimit } from './rateLimit.js';
+import { readRiderDailyRows } from './riderDailyRows.js';
+import { readTelegramSettings } from './telegramSettings.js';
+import { validateTelegramWebhookUpdate } from './requestValidation.js';
+
+const require = createRequire(import.meta.url);
+const {
+  getAdminClient,
+  getErrorMessage,
+  logError,
+  SUPABASE_SERVICE_ROLE_KEY,
+} = require('../../api/_lib.js');
+
+const TELEGRAM_API_BASE = 'https://api.telegram.org';
+const WEBHOOK_PATH = '/api/telegram-webhook';
+const MENU_LABELS = {
+  latest: '📦 طلبات آخر يوم مسجّل',
+  date: '📅 طلبات تاريخ محدد',
+  month: '📈 إجمالي طلبات الشهر',
+  target: '🎯 التارجت والمتبقي',
+};
+
+const RIDER_KEYBOARD = {
+  keyboard: [
+    [{ text: MENU_LABELS.latest }, { text: MENU_LABELS.date }],
+    [{ text: MENU_LABELS.month }, { text: MENU_LABELS.target }],
+  ],
+  resize_keyboard: true,
+  is_persistent: true,
+};
+
+const RIDER_COMMANDS = [
+  { command: 'start', description: 'بدء استخدام قائمة المندوب' },
+  { command: 'menu', description: 'عرض قائمة خدمات المندوب' },
+  { command: 'orders', description: 'طلبات آخر يوم أو تاريخ YYYY-MM-DD' },
+  { command: 'month', description: 'إجمالي طلبات الشهر المسجّل' },
+  { command: 'target', description: 'التارجت والمتبقي لهذا الشهر' },
+];
+
+export class TelegramWebhookError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'TelegramWebhookError';
+    this.status = status;
+  }
+}
+
+async function readTelegramResponse(response) {
+  try {
+    return await response.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new TelegramWebhookError('Telegram returned an invalid response', 502);
+    }
+    throw error;
+  }
+}
+
+async function callTelegramBot(botToken, method, payload, fetchImpl = fetch) {
+  let response;
+  try {
+    response = await fetchImpl(`${TELEGRAM_API_BASE}/bot${botToken}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new TelegramWebhookError('Telegram service is unavailable', 502);
+    }
+    throw error;
+  }
+
+  const result = await readTelegramResponse(response);
+  if (!response.ok || result?.ok !== true) {
+    throw new TelegramWebhookError(result?.description || 'Telegram rejected the request', 502);
+  }
+  return result.result;
+}
+
+export function telegramWebhookSecret(botToken, serviceRoleKey = SUPABASE_SERVICE_ROLE_KEY) {
+  if (!botToken || !serviceRoleKey) {
+    throw new TelegramWebhookError('Telegram webhook secret cannot be generated', 503);
+  }
+  return createHmac('sha256', serviceRoleKey).update(botToken).digest('hex');
+}
+
+export function webhookSecretMatches(receivedSecret, expectedSecret) {
+  if (typeof receivedSecret !== 'string' || receivedSecret.length !== expectedSecret.length) {
+    return false;
+  }
+  return timingSafeEqual(Buffer.from(receivedSecret), Buffer.from(expectedSecret));
+}
+
+function normalizeHttpsOrigin(value) {
+  if (!value) return null;
+  const withProtocol = /^https?:\/\//iu.test(value) ? value : `https://${value}`;
+  let url;
+  try {
+    url = new URL(withProtocol);
+  } catch {
+    return null;
+  }
+  return url.protocol === 'https:' ? url.origin : null;
+}
+
+export function resolveTelegramWebhookOrigin() {
+  const productionOrigin = normalizeHttpsOrigin(
+    process.env.TELEGRAM_WEBHOOK_ORIGIN || process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  );
+  if (productionOrigin) return productionOrigin;
+  throw new TelegramWebhookError(
+    'Set TELEGRAM_WEBHOOK_ORIGIN or expose the Vercel production URL before activating the Telegram menu',
+    503,
+  );
+}
+
+export async function configureTelegramRiderMenu(options) {
+  const { botToken, webhookOrigin, fetchImpl = fetch, serviceRoleKey } = options;
+  if (!botToken) throw new TelegramWebhookError('Telegram bot token is not configured', 503);
+
+  const webhookUrl = `${webhookOrigin}${WEBHOOK_PATH}`;
+  await callTelegramBot(botToken, 'setWebhook', {
+    url: webhookUrl,
+    secret_token: telegramWebhookSecret(botToken, serviceRoleKey),
+    allowed_updates: ['message'],
+    max_connections: 20,
+  }, fetchImpl);
+  await callTelegramBot(botToken, 'setMyCommands', { commands: RIDER_COMMANDS }, fetchImpl);
+
+  return { success: true, webhook_url: webhookUrl, commands: RIDER_COMMANDS.map(({ command }) => command) };
+}
+
+async function sendTelegramMessage(botToken, chatId, text, options = {}) {
+  return callTelegramBot(botToken, 'sendMessage', {
+    chat_id: chatId,
+    text,
+    ...(options.keyboard ? { reply_markup: RIDER_KEYBOARD } : {}),
+  }, options.fetchImpl);
+}
+
+async function findLinkedRider(adminClient, chatId) {
+  const { data: employees, error } = await adminClient
+    .from('employees')
+    .select('id, name, status, telegram_notifications_enabled')
+    .eq('telegram_chat_id', String(chatId))
+    .limit(2);
+  if (error) throw new Error(error.message);
+  if (!employees?.length) return { kind: 'unlinked' };
+  if (employees.length > 1) return { kind: 'ambiguous' };
+  return { kind: 'linked', employee: employees[0] };
+}
+
+async function readLatestOrderDate(adminClient, employeeId) {
+  const { data, error } = await adminClient
+    .from('daily_orders')
+    .select('date')
+    .eq('employee_id', employeeId)
+    .order('date', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.date ?? null;
+}
+
+function isRealIsoDate(value) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/u.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function parseRiderAction(rawText) {
+  const text = rawText.trim();
+  const [rawCommand, argument] = text.split(/\s+/u);
+  const command = rawCommand?.split('@')[0]?.toLowerCase();
+  if (command === '/start' || command === '/menu') return { kind: 'menu' };
+  if (text === MENU_LABELS.latest) return { kind: 'orders', date: null };
+  if (text === MENU_LABELS.date) return { kind: 'date_help' };
+  if (command === '/orders') {
+    if (!argument) return { kind: 'orders', date: null };
+    return isRealIsoDate(argument) ? { kind: 'orders', date: argument } : { kind: 'invalid_date' };
+  }
+  if (command === '/month' || text === MENU_LABELS.month) return { kind: 'month' };
+  if (command === '/target' || text === MENU_LABELS.target) return { kind: 'target' };
+  return { kind: 'menu' };
+}
+
+const formatNumber = (value) => Number(value ?? 0).toLocaleString('en-US');
+const formatDate = (isoDate) => isoDate.split('-').reverse().join('-');
+
+function formatOrderReply(action, row, isoDate) {
+  const dailyOrders = formatNumber(row.daily_orders);
+  const monthTotal = formatNumber(row.month_total);
+  const target = Number(row.target_orders ?? 0);
+  const remaining = Math.max(target - Number(row.month_total ?? 0), 0);
+  const monthLabel = isoDate.slice(0, 7);
+
+  if (action.kind === 'month') {
+    return `📈 إجمالي طلبات شهر ${monthLabel}\n${monthTotal} طلب`;
+  }
+  if (action.kind === 'target') {
+    if (target <= 0) return `🎯 لا يوجد تارجت مسجّل لشهر ${monthLabel}.`;
+    return `🎯 التارجت لشهر ${monthLabel}: ${formatNumber(target)} طلب\n⏳ المتبقي: ${formatNumber(remaining)} طلب`;
+  }
+  return `📦 طلبات يوم ${formatDate(isoDate)}: ${dailyOrders} طلب\n📈 إجمالي الشهر: ${monthTotal} طلب`;
+}
+
+async function readRiderFigures(adminClient, employeeId, requestedDate) {
+  const reportDate = requestedDate ?? await readLatestOrderDate(adminClient, employeeId);
+  if (!reportDate) return { reportDate: null, row: null };
+  const rows = await readRiderDailyRows(adminClient, {
+    monthYear: reportDate.slice(0, 7),
+    date: reportDate,
+    employeeIds: [employeeId],
+  });
+  return { reportDate, row: rows[0] ?? null };
+}
+
+function menuText(employeeName) {
+  return `أهلاً ${employeeName}، اختر المعلومة التي تريدها من القائمة.`;
+}
+
+async function replyToLinkedRider(context, employee, action) {
+  const { adminClient, botToken, chatId, fetchImpl } = context;
+  if (employee.status === 'inactive' || employee.status === 'ended') {
+    return sendTelegramMessage(botToken, chatId, 'حساب الموظف غير نشط. تواصل مع الإدارة.', { fetchImpl });
+  }
+  if (employee.telegram_notifications_enabled === false) {
+    return sendTelegramMessage(botToken, chatId, 'خدمة تيليجرام غير مفعّلة لحسابك. تواصل مع الإدارة.', { fetchImpl });
+  }
+  if (action.kind === 'menu') {
+    return sendTelegramMessage(botToken, chatId, menuText(employee.name), { keyboard: true, fetchImpl });
+  }
+  if (action.kind === 'date_help' || action.kind === 'invalid_date') {
+    return sendTelegramMessage(botToken, chatId, 'أرسل التاريخ بهذه الصيغة:\n/orders 2026-07-31', { keyboard: true, fetchImpl });
+  }
+
+  const { reportDate, row } = await readRiderFigures(adminClient, employee.id, action.date);
+  const text = reportDate && row
+    ? formatOrderReply(action, row, reportDate)
+    : 'لا توجد طلبات مسجّلة لحسابك حتى الآن.';
+  return sendTelegramMessage(botToken, chatId, text, { keyboard: true, fetchImpl });
+}
+
+export async function processTelegramUpdate(options) {
+  const { adminClient, settings, update, fetchImpl = fetch } = options;
+  const message = update.message;
+  if (!message?.text || message.chat.type !== 'private') return { ignored: true };
+
+  const chatId = message.chat.id;
+  const botToken = settings.bot_token;
+  if (!settings.enabled) {
+    await sendTelegramMessage(botToken, chatId, 'خدمة الاستعلامات متوقفة مؤقتاً.', { fetchImpl });
+    return { handled: true };
+  }
+
+  const rateLimit = await checkRateLimit(adminClient, {
+    subject: String(chatId), action: 'telegram_rider_menu', limit: 20, windowSeconds: 60,
+  });
+  if (!rateLimit.allowed) {
+    await sendTelegramMessage(botToken, chatId, 'طلبات كثيرة في وقت قصير. حاول مرة أخرى بعد دقيقة.', { fetchImpl });
+    return { handled: true };
+  }
+
+  const rider = await findLinkedRider(adminClient, chatId);
+  if (rider.kind === 'unlinked') {
+    await sendTelegramMessage(botToken, chatId, `هذا الحساب غير مربوط بمندوب. أرسل Chat ID للإدارة: ${chatId}`, { fetchImpl });
+    return { handled: true };
+  }
+  if (rider.kind === 'ambiguous') {
+    logError('Telegram chat id is linked to multiple employees', { chat_id: String(chatId) });
+    await sendTelegramMessage(botToken, chatId, 'تعذر تحديد حسابك. تواصل مع الإدارة لتصحيح الربط.', { fetchImpl });
+    return { handled: true };
+  }
+
+  const action = parseRiderAction(message.text);
+  await replyToLinkedRider({ adminClient, botToken, chatId, fetchImpl }, rider.employee, action);
+  return { handled: true };
+}
+
+export async function telegramWebhookHandler(req, res) {
+  try {
+    const adminClient = getAdminClient();
+    const settings = await readTelegramSettings(adminClient);
+    if (!settings?.bot_token) {
+      throw new TelegramWebhookError('Telegram bot token is not configured', 503);
+    }
+
+    const receivedSecret = req.headers?.['x-telegram-bot-api-secret-token'];
+    const expectedSecret = telegramWebhookSecret(settings.bot_token);
+    if (!webhookSecretMatches(receivedSecret, expectedSecret)) {
+      return res.status(401).json({ error: 'Invalid Telegram webhook secret' });
+    }
+
+    const validation = validateTelegramWebhookUpdate(req.body);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    await processTelegramUpdate({ adminClient, settings, update: validation.value });
+    return res.json({ ok: true });
+  } catch (error) {
+    const status = error instanceof TelegramWebhookError ? error.status : 500;
+    logError('Telegram webhook failed', { status, error: getErrorMessage(error) });
+    return res.status(status).json({ error: status === 500 ? 'Internal server error' : error.message });
+  }
+}
