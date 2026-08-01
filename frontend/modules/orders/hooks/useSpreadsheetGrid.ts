@@ -36,6 +36,7 @@ export function useSpreadsheetGrid() {
   const tableRef = useRef<HTMLTableElement>(null);
 
   const [data, setData] = useState<DailyData>({});
+  const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [expandedEmp, setExpandedEmp] = useState<Set<string>>(new Set());
   const [cellPopover, setCellPopover] = useState<OrdersPopoverState | null>(null);
@@ -82,7 +83,14 @@ export function useSpreadsheetGrid() {
   }, [importHistoryQueryKey, month, monthKey, queryClient, uid, year]);
 
   useEffect(() => {
+    if (isDirty) {
+      toast.error('تم تجاهل تعديلات غير محفوظة', { description: 'تم التنقل قبل حفظ تعديلات الشهر السابق.' });
+    }
     setData(sq.spreadsheetMonthData);
+    setIsDirty(false);
+    // Only the server data identity should re-run this sync; isDirty is read, not depended on,
+    // so a local edit doesn't itself re-trigger (and immediately clear) this effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sq.spreadsheetMonthData]);
 
   useEffect(() => {
@@ -185,11 +193,16 @@ export function useSpreadsheetGrid() {
 
   const monthDailyAvg = days > 0 ? Math.round(monthGrandTotal / days) : 0;
 
+  const confirmDiscardUnsavedEdits = () =>
+    !isDirty || window.confirm('لديك تعديلات غير محفوظة في هذا الشهر. هل تريد تجاهلها والمتابعة؟');
+
   const prevMonth = () => {
+    if (!confirmDiscardUnsavedEdits()) return;
     const n = shiftMonth(year, month, -1);
     setGlobalMonth(`${n.y}-${String(n.m).padStart(2, '0')}`);
   };
   const nextMonth = () => {
+    if (!confirmDiscardUnsavedEdits()) return;
     const n = shiftMonth(year, month, 1);
     setGlobalMonth(`${n.y}-${String(n.m).padStart(2, '0')}`);
   };
@@ -222,6 +235,7 @@ export function useSpreadsheetGrid() {
       });
       return next;
     });
+    setIsDirty(true);
   }, []);
 
   const exportExcel = () =>
@@ -264,6 +278,7 @@ export function useSpreadsheetGrid() {
         saveMeta,
       });
       if (saved) {
+        setIsDirty(false);
         await invalidateMonthDependencies();
       }
     },

@@ -71,7 +71,7 @@ export function useTreasury(from: string, to: string) {
       queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
       queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
       // Snapshot current transactions to find old data
-      const currentTxs: TreasuryTransaction[] | undefined = queryClient.getQueryData(['treasury_transactions']);
+      const currentTxs: TreasuryTransaction[] | undefined = queryClient.getQueryData(['treasury_transactions', userKey, from, to]);
       const prevTx = currentTxs?.find(t => t.id === variables.id);
       if (prevTx) {
         registerAction({

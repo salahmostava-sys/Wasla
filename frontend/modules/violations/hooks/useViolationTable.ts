@@ -127,9 +127,15 @@ export function useViolationTable() {
 
 
   // ── Vehicle autocomplete ──────────────────────────────────────────────────
+  const suggestionsRequestId = useRef(0);
   const fetchSuggestions = useCallback(async (q: string) => {
-    if (!q.trim()) { setSuggestions([]); return; }
+    if (!q.trim()) { suggestionsRequestId.current += 1; setSuggestions([]); return; }
+    const requestId = ++suggestionsRequestId.current;
     const data = await violationService.findVehiclesByPlateQuery(q);
+    // Discard the response if a newer request has since been issued, so a
+    // slow, now-stale query can't overwrite the suggestions for what the
+    // user has already typed.
+    if (requestId !== suggestionsRequestId.current) return;
     setSuggestions(data || []);
   }, []);
 

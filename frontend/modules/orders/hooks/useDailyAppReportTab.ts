@@ -40,6 +40,13 @@ export function useDailyAppReportTab() {
   const [startDay, setStartDay] = useState<number>(1);
   const [endDay, setEndDay] = useState<number>(daysInMonth);
 
+  // A day-range picked in a longer month (e.g. day 31) would otherwise stay
+  // selected — and out of range — after navigating to a shorter month.
+  useEffect(() => {
+    setStartDay(1);
+    setEndDay(daysInMonth);
+  }, [monthKey, daysInMonth]);
+
   const { data: targetsData } = useQuery({
     queryKey: ['monthTargets', monthKey],
     queryFn: () => orderService.getMonthTargets(monthKey),

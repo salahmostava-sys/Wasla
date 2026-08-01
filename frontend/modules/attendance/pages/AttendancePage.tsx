@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@shared/components/ui/button';
 import { CalendarDays, Download, FileSpreadsheet, FolderOpen, Loader2, Printer, Upload } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
@@ -10,12 +11,14 @@ import { loadXlsx } from '@shared/lib/xlsx';
 import { printHtmlTable } from '@shared/lib/printTable';
 import attendanceService from '@services/attendanceService';
 import { useToast } from '@shared/hooks/use-toast';
-import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { buildAttendanceMatrixSheetData, parseAttendanceImportMatrix } from '@modules/attendance/lib/attendanceDomain';
 
 const Attendance = () => {
-  useAuthQueryGate();
+  const { userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
+  const queryClient = useQueryClient();
   const { isRTL, lang } = useLanguage();
   const { t } = useTranslation();
   const { selectedMonth: globalMonth } = useTemporalContext();
@@ -161,6 +164,8 @@ const Attendance = () => {
       const imported = validPayloads.length;
       const failed = unmatchedNames.size;
       const uniqueUnmatched = [...unmatchedNames];
+
+      await queryClient.invalidateQueries({ queryKey: ['attendance', 'monthly', uid, selectedYear, selectedMonth] });
 
       const summary = t('attendanceImportSummary', { success: imported, failed });
       let description = summary;
