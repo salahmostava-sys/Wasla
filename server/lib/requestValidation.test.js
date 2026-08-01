@@ -198,6 +198,24 @@ test('telegram menu activation accepts only its empty strict action', () => {
   assert.equal(validateTelegramRequest({ action: 'configure_rider_menu', url: 'https://attacker.test' }).ok, false);
 });
 
+test('telegram broadcast requires personalized text and accepts all or selected recipients', () => {
+  const personalized = 'مرحبًا {EMPLOYEE_NAME}، يوجد تحديث جديد.';
+
+  assert.equal(validateTelegramRequest({
+    action: 'broadcast',
+    text: personalized,
+  }).ok, true);
+  assert.equal(validateTelegramRequest({
+    action: 'broadcast',
+    employee_ids: [userId],
+    text: personalized,
+  }).ok, true);
+  assert.equal(validateTelegramRequest({
+    action: 'broadcast',
+    text: 'رسالة واحدة بلا اسم الموظف',
+  }).ok, false);
+});
+
 test('telegram webhook validation accepts Telegram message fields and bounds untrusted text', () => {
   const valid = validateTelegramWebhookUpdate({
     update_id: 42,

@@ -9,6 +9,7 @@ import {
   Wrench,
   Settings,
   Search,
+  Keyboard,
 } from 'lucide-react';
 import {
   Dialog,
@@ -172,8 +173,8 @@ export function KeyboardShortcuts() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold">
-            ⌨️ اختصارات لوحة المفاتيح
+          <DialogTitle className="flex items-center gap-2 text-lg font-bold">
+            <Keyboard size={18} aria-hidden /> اختصارات لوحة المفاتيح
           </DialogTitle>
         </DialogHeader>
 

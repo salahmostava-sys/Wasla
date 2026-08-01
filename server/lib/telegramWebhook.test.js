@@ -48,6 +48,7 @@ function createAdminClient(options = {}) {
     async rpc(name, args) {
       tracker.rpcCalls.push([name, args]);
       if (name === 'enforce_rate_limit') return { data: [{ allowed: true }], error: null };
+      if (name === 'record_telegram_bot_activity') return { data: true, error: null };
       if (name === 'rider_daily_notification_rows') {
         return {
           data: [{
@@ -78,7 +79,12 @@ function createTelegramFetch() {
 const settings = { bot_token: '123456789:valid-test-token', enabled: true };
 const privateUpdate = (text) => ({
   update_id: 100,
-  message: { message_id: 10, chat: { id: 123456789, type: 'private' }, text },
+  message: {
+    message_id: 10,
+    chat: { id: 123456789, type: 'private' },
+    from: { id: 123456789, username: 'ahmed_rider' },
+    text,
+  },
 });
 
 test('rider asks for orders and receives the latest recorded business day, not today', async () => {
@@ -93,7 +99,15 @@ test('rider asks for orders and receives the latest recorded business day, not t
   });
 
   const reportCall = adminClient.tracker.rpcCalls.find(([name]) => name === 'rider_daily_notification_rows');
+  const activityCall = adminClient.tracker.rpcCalls.find(([name]) => name === 'record_telegram_bot_activity');
   assert.equal(reportCall[1].p_date, '2026-07-31');
+  assert.deepEqual(activityCall[1], {
+    p_employee_id: employee.id,
+    p_update_id: 100,
+    p_telegram_chat_id: 123456789,
+    p_action: 'orders',
+    p_telegram_username: 'ahmed_rider',
+  });
   assert.match(telegram.calls[0].body.text, /31-07-2026/u);
   assert.match(telegram.calls[0].body.text, /24 طلب/u);
   assert.match(telegram.calls[0].body.text, /480 طلب/u);
@@ -145,6 +159,7 @@ test('an unlinked Telegram account receives its chat id but never order figures'
 
   assert.match(telegram.calls[0].body.text, /123456789/u);
   assert.equal(adminClient.tracker.rpcCalls.some(([name]) => name === 'rider_daily_notification_rows'), false);
+  assert.equal(adminClient.tracker.rpcCalls.some(([name]) => name === 'record_telegram_bot_activity'), false);
 });
 
 test('group messages are ignored so one rider cannot expose figures in a shared chat', async () => {

@@ -190,9 +190,11 @@ export async function salaryEngineHandler(req, res) {
 
 const TELEGRAM_PERMISSION_BY_ACTION = {
   get_settings: ['settings', 'can_view'],
+  get_audience: ['settings', 'can_view'],
   configure_rider_menu: ['settings', 'can_edit'],
   update_settings: ['settings', 'can_edit'],
   settings_test: ['settings', 'can_edit'],
+  broadcast: ['settings', 'can_edit'],
   employee_test: ['employees', 'can_edit'],
   rider_daily_preview: ['orders', 'can_edit'],
   rider_daily_batch: ['orders', 'can_edit'],
@@ -569,6 +571,176 @@ async function readExistingDailySendEmployeeIds(adminClient, date, employeeIds) 
   return new Set(pages.flat().map((row) => row.employee_id));
 }
 
+const TELEGRAM_AUDIENCE_PAGE_SIZE = 500;
+const TELEGRAM_AUDIENCE_SELECT = [
+  'id',
+  'name',
+  'status',
+  'telegram_chat_id',
+  'telegram_username',
+  'telegram_notifications_enabled',
+  'telegram_first_used_at',
+  'telegram_last_used_at',
+  'telegram_usage_count',
+  'telegram_last_action',
+].join(', ');
+
+async function readTelegramAudienceRows(adminClient, employeeIds) {
+  const requestedIds = employeeIds ? uniqueEmployeeIds(employeeIds) : null;
+  const chunks = requestedIds
+    ? Array.from(
+      { length: Math.ceil(requestedIds.length / TELEGRAM_LOG_LOOKUP_CHUNK) },
+      (_, index) => requestedIds.slice(
+        index * TELEGRAM_LOG_LOOKUP_CHUNK,
+        (index + 1) * TELEGRAM_LOG_LOOKUP_CHUNK,
+      ),
+    )
+    : [null];
+
+  const pages = [];
+  for (const chunk of chunks) {
+    let from = 0;
+    while (true) {
+      let query = adminClient
+        .from('employees')
+        .select(TELEGRAM_AUDIENCE_SELECT)
+        .order('telegram_last_used_at', { ascending: false, nullsFirst: false })
+        .order('name', { ascending: true })
+        .range(from, from + TELEGRAM_AUDIENCE_PAGE_SIZE - 1);
+
+      query = chunk
+        ? query.in('id', chunk)
+        : query.not('telegram_chat_id', 'is', null);
+
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      const rows = Array.isArray(data) ? data : [];
+      pages.push(...rows);
+      if (rows.length < TELEGRAM_AUDIENCE_PAGE_SIZE) break;
+      from += TELEGRAM_AUDIENCE_PAGE_SIZE;
+    }
+  }
+
+  return pages;
+}
+
+function isTelegramAudienceEligible(employee) {
+  return Boolean(employee.telegram_chat_id)
+    && employee.telegram_notifications_enabled !== false
+    && employee.status !== 'inactive'
+    && employee.status !== 'ended';
+}
+
+export async function readTelegramAudience(adminClient) {
+  const rows = await readTelegramAudienceRows(adminClient);
+  const recentCutoff = Date.now() - (30 * 24 * 60 * 60 * 1000);
+
+  return {
+    linked: rows.length,
+    eligible: rows.filter(isTelegramAudienceEligible).length,
+    used: rows.filter((row) => Number(row.telegram_usage_count ?? 0) > 0).length,
+    used_last_30_days: rows.filter((row) => (
+      row.telegram_last_used_at
+      && new Date(row.telegram_last_used_at).getTime() >= recentCutoff
+    )).length,
+    rows: rows.map((row) => ({
+      employee_id: row.id,
+      employee_name: row.name,
+      employee_status: row.status,
+      telegram_username: row.telegram_username,
+      notifications_enabled: row.telegram_notifications_enabled !== false,
+      first_used_at: row.telegram_first_used_at,
+      last_used_at: row.telegram_last_used_at,
+      usage_count: Number(row.telegram_usage_count ?? 0),
+      last_action: row.telegram_last_action,
+      eligible: isTelegramAudienceEligible(row),
+    })),
+  };
+}
+
+function formatBroadcastMessage(template, employeeName) {
+  return template.replaceAll('{EMPLOYEE_NAME}', stripTelegramMarkdown(employeeName));
+}
+
+async function logTelegramDeliveryBestEffort(adminClient, delivery, status, errorMessage = null) {
+  try {
+    await logTelegramDelivery(adminClient, delivery, status, errorMessage);
+  } catch (error) {
+    logError('Telegram broadcast delivery log failed', {
+      employee_id: delivery.employeeId,
+      status,
+      error: getErrorMessage(error),
+    });
+  }
+}
+
+async function sendBroadcastRow(adminClient, settings, employee, template) {
+  const delivery = {
+    chatId: employee.telegram_chat_id,
+    text: formatBroadcastMessage(template, employee.name),
+    employeeId: employee.id,
+    messageType: 'admin_broadcast',
+    notificationDate: null,
+  };
+
+  if (delivery.text.length > 4_096) {
+    return { outcome: 'failed', employee, error: 'Personalized Telegram message is too long' };
+  }
+
+  try {
+    const result = await postTelegramMessage(settings.bot_token, delivery);
+    await logTelegramDeliveryBestEffort(adminClient, delivery, 'sent');
+    return { outcome: 'sent', employee, unformatted: result.unformatted === true };
+  } catch (error) {
+    const message = getErrorMessage(error);
+    await logTelegramDeliveryBestEffort(adminClient, delivery, 'failed', message);
+    return { outcome: 'failed', employee, error: message };
+  }
+}
+
+export async function executeTelegramBroadcast(adminClient, settings, request) {
+  if (!settings?.bot_token) {
+    throw new TelegramRequestError('Telegram bot token is not configured', 503);
+  }
+  if (!settings.enabled) {
+    throw new TelegramRequestError('Telegram notifications are disabled', 409);
+  }
+
+  const requestedIds = request.employee_ids ? uniqueEmployeeIds(request.employee_ids) : null;
+  const rows = await readTelegramAudienceRows(adminClient, requestedIds);
+  const eligible = rows.filter(isTelegramAudienceEligible);
+  const outcomes = await mapWithConcurrency(
+    eligible,
+    BATCH_SEND_CONCURRENCY,
+    (employee) => sendBroadcastRow(adminClient, settings, employee, request.text),
+  );
+  const failures = outcomes.filter((result) => result.outcome === 'failed');
+
+  return {
+    requested: requestedIds?.length ?? rows.length,
+    sent: outcomes.filter((result) => result.outcome === 'sent').length,
+    failed: failures.length,
+    unformatted: outcomes.filter((result) => result.unformatted === true).length,
+    skipped: {
+      unknown: requestedIds ? Math.max(requestedIds.length - rows.length, 0) : 0,
+      not_linked: rows.filter((row) => !row.telegram_chat_id).length,
+      notifications_disabled: rows.filter((row) => (
+        row.telegram_chat_id && row.telegram_notifications_enabled === false
+      )).length,
+      inactive: rows.filter((row) => (
+        row.telegram_chat_id
+        && row.telegram_notifications_enabled !== false
+        && (row.status === 'inactive' || row.status === 'ended')
+      )).length,
+    },
+    failures: failures.slice(0, 25).map(({ employee, error }) => ({
+      employee_id: employee.id,
+      employee_name: employee.name,
+      error,
+    })),
+  };
+}
+
 async function sendBatchRow(adminClient, settings, row, request) {
   try {
     const result = await sendTelegramDelivery(adminClient, settings, {
@@ -732,6 +904,7 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
 
 async function executeTelegramAction(adminClient, settings, request) {
   if (request.action === 'get_settings') return publicTelegramSettings(settings);
+  if (request.action === 'get_audience') return readTelegramAudience(adminClient);
   if (request.action === 'configure_rider_menu') {
     return configureTelegramRiderMenu({
       botToken: settings?.bot_token,
@@ -746,6 +919,9 @@ async function executeTelegramAction(adminClient, settings, request) {
   }
   if (request.action === 'rider_daily_batch') {
     return executeRiderDailyBatch(adminClient, settings, request);
+  }
+  if (request.action === 'broadcast') {
+    return executeTelegramBroadcast(adminClient, settings, request);
   }
   return sendTelegramDelivery(adminClient, settings, request);
 }

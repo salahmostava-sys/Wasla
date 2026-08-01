@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
 import { Button } from '@shared/components/ui/button';
-import { CheckCircle, Printer, BadgeCheck } from 'lucide-react';
+import { CheckCircle, Printer, BadgeCheck, CreditCard } from 'lucide-react';
 import { statusLabels, statusStyles, SALARY_CARD_SKELETON_KEYS } from '@modules/salaries/lib/salaryConstants';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { Skeleton } from '@shared/components/ui/skeleton';
@@ -105,8 +105,8 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                   </div>
                 </div>
                 {r.advanceDeduction > 0 && (
-                  <div className="text-[10px] bg-warning/10 rounded px-2 py-1 text-warning border border-warning/30">
-                    💳 قسط سلفة: <span className="font-bold">{formatCurrency(r.advanceDeduction)}</span>
+                  <div className="flex items-center gap-1 text-[10px] bg-warning/10 rounded px-2 py-1 text-warning border border-warning/30">
+                    <CreditCard size={11} aria-hidden /> قسط سلفة: <span className="font-bold">{formatCurrency(r.advanceDeduction)}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between bg-success/10 rounded-lg px-3 py-2 mt-auto">

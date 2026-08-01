@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Loader2, ExternalLink, Trash2 } from 'lucide-react';
+import { Loader2, ExternalLink, Trash2, FileText } from 'lucide-react';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { isImageDocument } from './employeeProfile.utils';
 import { Button } from '@shared/components/ui/button';
@@ -31,9 +31,9 @@ export const SecureDocThumb = ({
         href={signedUrl}
         target="_blank"
         rel="noreferrer"
-        className="w-20 h-20 rounded-lg border border-border bg-muted flex items-center justify-center text-2xl"
+        className="w-20 h-20 rounded-lg border border-border bg-muted flex items-center justify-center"
       >
-        📄
+        <FileText size={28} className="text-muted-foreground" aria-hidden />
       </a>
     );
   } else {

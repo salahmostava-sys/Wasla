@@ -2,7 +2,7 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { Button } from '@shared/components/ui/button';
-import { Printer, Landmark, Banknote, BadgeCheck } from 'lucide-react';
+import { Printer, Landmark, Banknote, BadgeCheck, TrendingDown } from 'lucide-react';
 import type { CustomColumn } from '@shared/hooks/useAppColors';
 import { statusLabels, statusStyles } from '@modules/salaries/lib/salaryConstants';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
@@ -119,7 +119,7 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
 
           <div className="rounded-xl border border-destructive/20 bg-destructive/5 overflow-hidden">
             <div className="px-3 py-2 bg-destructive/10 border-b border-destructive/20">
-              <p className="font-bold text-xs text-destructive uppercase tracking-wide">🔻 الاستقطاعات</p>
+              <p className="flex items-center gap-1.5 font-bold text-xs text-destructive uppercase tracking-wide"><TrendingDown size={13} aria-hidden /> الاستقطاعات</p>
             </div>
             <div className="divide-y divide-border/30">
               <div className="flex justify-between items-center px-3 py-2.5">

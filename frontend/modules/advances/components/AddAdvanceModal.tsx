@@ -279,7 +279,7 @@ export const EditAdvanceModal = ({ advance, onClose, onSaved }: Readonly<EditAdv
   return (
     <Dialog open onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-lg" dir="rtl">
-        <DialogHeader><DialogTitle>✏️ تعديل السلفة — {advance.employees?.name}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="flex items-center gap-1.5"><Edit size={15} aria-hidden /> تعديل السلفة — {advance.employees?.name}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
             <label htmlFor="edit-advance-amount" className="text-sm font-medium mb-1 block">المبلغ الإجمالي (ر.س)</label>

@@ -96,6 +96,47 @@ export interface RiderMenuActivationResult {
   commands: string[];
 }
 
+export interface TelegramAudienceRow {
+  employee_id: string;
+  employee_name: string;
+  employee_status: string;
+  telegram_username: string | null;
+  notifications_enabled: boolean;
+  first_used_at: string | null;
+  last_used_at: string | null;
+  usage_count: number;
+  last_action: string | null;
+  eligible: boolean;
+}
+
+export interface TelegramAudienceResult {
+  linked: number;
+  eligible: number;
+  used: number;
+  used_last_30_days: number;
+  rows: TelegramAudienceRow[];
+}
+
+export interface TelegramBroadcastFailure {
+  employee_id: string;
+  employee_name: string;
+  error: string;
+}
+
+export interface TelegramBroadcastResult {
+  requested: number;
+  sent: number;
+  failed: number;
+  unformatted: number;
+  skipped: {
+    unknown: number;
+    not_linked: number;
+    notifications_disabled: number;
+    inactive: number;
+  };
+  failures: TelegramBroadcastFailure[];
+}
+
 type PublicTelegramSettings = Omit<TelegramSettings, 'bot_token'>;
 
 // Must stay identical to DEFAULT_RIDER_TEMPLATE in server/lib/handlers.js.
@@ -181,6 +222,23 @@ export function sendEmployeeTelegramTest(employeeId: string): Promise<SendResult
 export function configureTelegramRiderMenu(): Promise<RiderMenuActivationResult> {
   return callServerFunction<RiderMenuActivationResult>('telegram', {
     action: 'configure_rider_menu',
+  });
+}
+
+export function getTelegramAudience(): Promise<TelegramAudienceResult> {
+  return callServerFunction<TelegramAudienceResult>('telegram', {
+    action: 'get_audience',
+  });
+}
+
+export function sendTelegramBroadcast(params: {
+  text: string;
+  employeeIds?: string[];
+}): Promise<TelegramBroadcastResult> {
+  return callServerFunction<TelegramBroadcastResult>('telegram', {
+    action: 'broadcast',
+    text: params.text,
+    ...(params.employeeIds ? { employee_ids: params.employeeIds } : {}),
   });
 }
 

@@ -165,6 +165,28 @@ async function findLinkedRider(adminClient, chatId) {
   return { kind: 'linked', employee: employees[0] };
 }
 
+async function recordTelegramBotActivity(context, employee, action) {
+  const { adminClient, chatId, updateId, telegramUsername } = context;
+  const { error } = await adminClient.rpc('record_telegram_bot_activity', {
+    p_employee_id: employee.id,
+    p_update_id: updateId,
+    p_telegram_chat_id: chatId,
+    p_action: action,
+    p_telegram_username: telegramUsername ?? null,
+  });
+
+  // Usage analytics must never stop the rider from receiving a reply. This also
+  // keeps webhook delivery safe during a deployment where code reaches Vercel a
+  // few seconds before the database migration is visible.
+  if (error) {
+    logError('Telegram bot activity could not be recorded', {
+      employee_id: employee.id,
+      update_id: updateId,
+      error: error.message,
+    });
+  }
+}
+
 async function readLatestOrderDate(adminClient, employeeId) {
   const { data, error } = await adminClient
     .from('daily_orders')
@@ -286,6 +308,7 @@ async function acknowledgeViolationCallback(context, callbackQuery) {
     }, fetchImpl);
     return { handled: true };
   }
+  await recordTelegramBotActivity(context, rider.employee, 'violation_acknowledgement');
   if (rider.employee.status === 'inactive' || rider.employee.status === 'ended'
       || rider.employee.telegram_notifications_enabled === false) {
     await callTelegramBot(botToken, 'answerCallbackQuery', {
@@ -309,6 +332,7 @@ export async function processTelegramUpdate(options) {
   if (!callbackQuery && !message.text && !message.caption && !message.photo?.length) return { ignored: true };
 
   const chatId = message.chat.id;
+  const telegramUsername = callbackQuery?.from?.username ?? update.message?.from?.username ?? null;
   const botToken = settings.bot_token;
   if (!settings.enabled) {
     if (callbackQuery) {
@@ -340,7 +364,14 @@ export async function processTelegramUpdate(options) {
   }
 
   if (callbackQuery) {
-    return acknowledgeViolationCallback({ adminClient, botToken, chatId, fetchImpl }, callbackQuery);
+    return acknowledgeViolationCallback({
+      adminClient,
+      botToken,
+      chatId,
+      fetchImpl,
+      updateId: update.update_id,
+      telegramUsername,
+    }, callbackQuery);
   }
 
   const rider = await findLinkedRider(adminClient, chatId);
@@ -355,6 +386,12 @@ export async function processTelegramUpdate(options) {
   }
 
   const action = parseRiderSelfServiceAction(message) ?? parseRiderAction(message.text ?? message.caption ?? '');
+  await recordTelegramBotActivity({
+    adminClient,
+    chatId,
+    updateId: update.update_id,
+    telegramUsername,
+  }, rider.employee, action.kind);
   await replyToLinkedRider({ adminClient, botToken, chatId, fetchImpl, settings }, rider.employee, action, message);
   return { handled: true };
 }

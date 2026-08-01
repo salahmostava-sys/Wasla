@@ -331,6 +331,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                           <Button type="button"
                             variant="ghost"
                             size="icon"
+                            aria-label="حذف القطعة"
                             onClick={() => removePartRow(row.id)}
                             className="h-8 w-8 text-muted-foreground hover:text-destructive"
                           >

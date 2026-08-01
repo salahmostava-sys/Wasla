@@ -152,6 +152,7 @@ const riderDailyRequestShape = {
 
 const telegramRequestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('get_settings') }).strict(),
+  z.object({ action: z.literal('get_audience') }).strict(),
   z.object({ action: z.literal('configure_rider_menu') }).strict(),
   z.object({
     action: z.literal('update_settings'),
@@ -168,6 +169,18 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('employee_test'),
     employee_id: uuidSchema,
+  }).strict(),
+  z.object({
+    action: z.literal('broadcast'),
+    // Leave employee_ids out to target every eligible linked employee. Supplying
+    // ids powers the same screen's optional selection mode without a second API.
+    employee_ids: z.array(uuidSchema).min(1).max(2_000).optional(),
+    // Reserve room for a long employee name after {EMPLOYEE_NAME} is expanded;
+    // Telegram's final message limit is 4,096 characters.
+    text: z.string().trim().min(1).max(3_900)
+      .refine((value) => value.includes('{EMPLOYEE_NAME}'), {
+        message: 'broadcast text must include {EMPLOYEE_NAME}',
+      }),
   }).strict(),
   z.object({
     action: z.literal('rider_daily_preview'),

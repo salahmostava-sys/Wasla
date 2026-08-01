@@ -382,7 +382,7 @@ export function TreasuryTab() {
               <span className="w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-bold">+</span>{' '}
               تسجيل عملية جديدة
             </h3>
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setIsAddingRow(false); setFile(null); setAmount(''); setDescription(''); setAppId(''); }}>
+            <Button variant="ghost" size="icon" aria-label="إلغاء" className="h-7 w-7" onClick={() => { setIsAddingRow(false); setFile(null); setAmount(''); setDescription(''); setAppId(''); }}>
               <X size={14} />
             </Button>
           </div>

@@ -24,6 +24,7 @@ import {
   findRiderTemplateIssues,
 } from '@modules/settings/lib/riderTemplateIssues';
 import { findBotTokenIssue } from '@modules/settings/lib/botTokenIssues';
+import TelegramAudiencePanel from '@modules/settings/components/TelegramAudiencePanel';
 
 const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 
@@ -248,6 +249,11 @@ export default function TelegramSettingsContent() {
           </Label>
         </div>
       </div>
+
+      <TelegramAudiencePanel
+        canEdit={canEdit}
+        canSend={settings.bot_token_configured && !settings.bot_token.trim() && settings.enabled}
+      />
 
       {/* Main Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

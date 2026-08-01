@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, User, FileText, CreditCard, Clock, Package, DollarSign, Loader2, ChevronDown, ChevronUp, TrendingUp, Send } from 'lucide-react';
+import { ArrowRight, User, FileText, CreditCard, Clock, Package, DollarSign, Loader2, ChevronDown, ChevronUp, TrendingUp, Send, Phone, IdCard, Lock, StickyNote } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -170,8 +170,8 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
               </span>
             </div>
             <div className="flex gap-4 mt-2 flex-wrap text-sm text-muted-foreground items-center">
-              {employee.phone && <span>📱 {employee.phone}</span>}
-              {employee.national_id && <span>🪪 {employee.national_id}</span>}
+              {employee.phone && <span className="inline-flex items-center gap-1"><Phone size={12} aria-hidden /> {employee.phone}</span>}
+              {employee.national_id && <span className="inline-flex items-center gap-1"><IdCard size={12} aria-hidden /> {employee.national_id}</span>}
               {employee.telegram_chat_id ? (
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
                   <Send size={11} className="shrink-0" />
@@ -391,7 +391,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
               )}
               {employee.preferred_language && (
                 <InfoField label="لغة كشف الراتب" value={{
-                  ar: '🇸🇦 العربية', en: '🇬🇧 English',
+                  ar: 'العربية', en: 'English',
                 }[employee.preferred_language] || employee.preferred_language} />
               )}
               <InfoField label="الحالة" value={statusLabels[employee.status] || employee.status} />
@@ -436,7 +436,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
             </div>
 
             <p className="mt-3 text-[11px] text-muted-foreground flex items-center gap-1">
-              🔒 الوثائق محمية بروابط مؤقتة (5 دقائق)
+              <Lock size={11} aria-hidden /> الوثائق محمية بروابط مؤقتة (5 دقائق)
             </p>
           </div>
         </TabsContent>
@@ -506,7 +506,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
                         <div className="mt-2 text-xs text-muted-foreground">
                           مدفوع: {formatCurrency(paid)} — متبقي: {formatCurrency(remaining)}
                         </div>
-                        {adv.note && <p className="mt-1 text-xs text-muted-foreground">📝 {adv.note}</p>}
+                        {adv.note && <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><StickyNote size={11} aria-hidden /> {adv.note}</p>}
                       </Button>
                       {isExpanded && adv.advance_installments && adv.advance_installments.length > 0 && (
                         <div className="overflow-x-auto">

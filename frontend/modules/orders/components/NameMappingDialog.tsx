@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, X } from 'lucide-react';
+import { AlertTriangle, Check, X, SkipForward } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -115,7 +115,7 @@ export function NameMappingDialog({ open, unmatched, onConfirm, onCancel }: Read
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="skip">
-                        <span className="text-muted-foreground">⏭️ تخطي هذا الاسم</span>
+                        <span className="inline-flex items-center gap-1.5 text-muted-foreground"><SkipForward size={13} aria-hidden /> تخطي هذا الاسم</span>
                       </SelectItem>
                       {item.suggestions.length > 0 ? (
                         item.suggestions.map((suggestion) => (
