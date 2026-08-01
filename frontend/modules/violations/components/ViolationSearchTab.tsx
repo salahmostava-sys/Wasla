@@ -90,7 +90,7 @@ export default function ViolationSearchTab({
             {showSuggestions && suggestions.length > 0 && (
               <div className="absolute top-full z-50 mt-1 w-full overflow-hidden rounded-lg border border-border bg-card shadow-card">
                 {suggestions.map(v => (
-                  <button type="button"
+                  <Button type="button"
                     key={v.id}
                     onMouseDown={() => selectVehicle(v)}
                     className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-muted/60 text-sm text-start transition-colors"
@@ -101,7 +101,7 @@ export default function ViolationSearchTab({
                       {v.brand && <span>{v.brand} · </span>}
                       <span>{v.type === 'motorcycle' ? 'دراجة' : 'سيارة'}</span>
                     </span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -117,13 +117,13 @@ export default function ViolationSearchTab({
           <div>
             <div className="flex items-center justify-between mb-1.5 h-6">
               <Label className="text-sm">تاريخ المخالفة <span className="text-destructive">*</span></Label>
-              <button
+              <Button
                 type="button"
                 onClick={() => setForm(f => ({ ...f, use_time: !f.use_time }))}
                 className="text-xs text-primary hover:underline"
               >
                 {form.use_time ? 'بدون وقت' : 'تحديد وقت'}
-              </button>
+              </Button>
             </div>
             {form.use_time ? (
               <Input

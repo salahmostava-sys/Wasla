@@ -22,6 +22,7 @@ import {
   toPagePermissionKey,
   type RouteGroup,
 } from '@app/routesManifest';
+import { Button } from '@shared/components/ui/button';
 
 const SIDEBAR_SECTIONS_STORAGE_KEY = 'sidebar_nav_sections_open_v1';
 
@@ -327,13 +328,13 @@ const AppSidebar = () => {
 
           {/* Mobile close */}
           {!collapsed && (
-            <button type="button"
+            <Button type="button" variant="ghost" size="icon"
               onClick={close}
               aria-label={t('close')}
               className="lg:hidden w-7 h-7 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             >
               <X size={15} />
-            </button>
+            </Button>
           )}
         </div>
 
@@ -442,14 +443,14 @@ const AppSidebar = () => {
           className="hidden lg:flex px-3 py-2.5 flex-shrink-0 justify-end"
           style={{ borderTop: '1px solid hsl(var(--sidebar-border))' }}
         >
-          <button type="button"
+          <Button type="button" variant="ghost" size="icon"
             onClick={toggleCollapse}
             title={collapsed ? t('expandSidebar') : t('collapseSidebar')}
             aria-label={collapsed ? t('expandSidebar') : t('collapseSidebar')}
             className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <CollapseChevronIcon size={16} />
-          </button>
+          </Button>
         </div>
 
       </aside>

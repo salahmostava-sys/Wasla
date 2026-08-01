@@ -1,5 +1,6 @@
 import { useLanguage } from '@app/providers/LanguageContext';
 import { cn } from '@shared/lib/utils';
+import { Button } from '@shared/components/ui/button';
 
 interface LanguageToggleProps {
   className?: string;
@@ -9,9 +10,11 @@ export function LanguageToggle({ className }: Readonly<LanguageToggleProps>) {
   const { lang, setLang } = useLanguage();
 
   return (
-    <button
+    <Button
       onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
       type="button"
+      variant="ghost"
+      size="icon"
       className={cn(
         'relative h-9 w-9 flex items-center justify-center rounded-full',
         'border border-border/60 bg-card/80 text-muted-foreground',
@@ -22,6 +25,6 @@ export function LanguageToggle({ className }: Readonly<LanguageToggleProps>) {
       aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل للعربية'}
     >
       {lang === 'ar' ? 'EN' : 'ع'}
-    </button>
+    </Button>
   );
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Loader2, ExternalLink, Trash2 } from 'lucide-react';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { isImageDocument } from './employeeProfile.utils';
+import { Button } from '@shared/components/ui/button';
 
 export const SecureDocThumb = ({
   storagePath, label, onDelete
@@ -57,12 +58,12 @@ export const SecureDocThumb = ({
           </a>
         )}
         {signedUrl && onDelete && (
-          <button type="button"
+          <Button type="button"
             onClick={onDelete}
             className="flex items-center gap-0.5 text-[10px] text-destructive hover:underline"
           >
             <Trash2 size={9} className="text-destructive" /> حذف
-          </button>
+          </Button>
         )}
       </div>
     </div>

@@ -113,7 +113,7 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
   return (
     <div className="bg-card border border-border/60 rounded-2xl overflow-hidden shadow-sm hover:border-border transition-colors">
       {/* Summary row */}
-      <button
+      <Button
         type="button"
         onClick={onToggle}
         className="w-full text-right px-5 py-4 flex items-center gap-4 hover:bg-muted/30 transition-colors"
@@ -171,7 +171,7 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
         <div className="shrink-0 text-muted-foreground ml-1">
           {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
-      </button>
+      </Button>
 
       {/* Expanded detail */}
       {expanded && (

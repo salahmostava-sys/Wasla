@@ -4,6 +4,7 @@ import { ar, enUS } from 'date-fns/locale';
 import type { AppData, AppEmployee } from '@modules/apps/types';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { Button } from '@shared/components/ui/button';
 
 interface AppEmployeesPanelProps {
   app: AppData;
@@ -52,9 +53,9 @@ export const AppEmployeesPanel = ({
             </p>
           </div>
         </div>
-        <button aria-label={t('close')} onClick={onClose} className="text-muted-foreground hover:text-foreground" type="button">
+        <Button aria-label={t('close')} onClick={onClose} className="text-muted-foreground hover:text-foreground" type="button">
           <X size={20} />
-        </button>
+        </Button>
       </div>
 
       <div className="ta-table-wrap">

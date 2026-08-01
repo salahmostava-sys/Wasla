@@ -2,6 +2,7 @@ import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '@app/providers/ThemeContext';
 import { cn } from '@shared/lib/utils';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@shared/components/ui/button';
 
 interface ThemeToggleProps {
   className?: string;
@@ -17,9 +18,11 @@ export function ThemeToggle({ className }: Readonly<ThemeToggleProps>) {
   const { t } = useTranslation();
 
   return (
-    <button
+    <Button
       onClick={toggleTheme}
       type="button"
+      variant="ghost"
+      size="icon"
       className={cn(
         'relative h-9 w-9 flex items-center justify-center rounded-full',
         'border border-border/60 bg-card/80 text-muted-foreground',
@@ -49,6 +52,6 @@ export function ThemeToggle({ className }: Readonly<ThemeToggleProps>) {
             : 'rotate-0 scale-100 opacity-100'
         )}
       />
-    </button>
+    </Button>
   );
 }

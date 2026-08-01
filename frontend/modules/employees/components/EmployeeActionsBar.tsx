@@ -217,7 +217,7 @@ export function EmployeeActionsBar({
             return (
               <span key={key} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
                 {colLabel}: {displayVal}
-                <button type="button" aria-label={`${t('removeFilter')}: ${colLabel}`} onClick={() => setColFilter(key, '')} className="hover:bg-destructive/10 hover:text-destructive inline-flex h-11 w-11 items-center justify-center rounded-md sm:h-8 sm:w-8 transition-colors"><X size={12} /></button>
+                <Button type="button" aria-label={`${t('removeFilter')}: ${colLabel}`} onClick={() => setColFilter(key, '')} className="hover:bg-destructive/10 hover:text-destructive inline-flex h-11 w-11 items-center justify-center rounded-md sm:h-8 sm:w-8 transition-colors"><X size={12} /></Button>
               </span>
             );
           })}

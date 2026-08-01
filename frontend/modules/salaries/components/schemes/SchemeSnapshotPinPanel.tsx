@@ -118,7 +118,7 @@ export function SchemeSnapshotPinPanel({
           const pinned = pinnedSet.has(my);
           const selected = sel.includes(my);
           return (
-            <button
+            <Button
               key={my}
               type="button"
               disabled={busy}
@@ -134,7 +134,7 @@ export function SchemeSnapshotPinPanel({
               {pinned && <Lock size={11} className="shrink-0" />}
               {!pinned && selected && <Pin size={11} className="shrink-0" />}
               <span className="whitespace-nowrap">{monthNameOnly(my)}</span>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -145,14 +145,14 @@ export function SchemeSnapshotPinPanel({
           تثبيت المحدد{sel.length > 0 ? ` (${sel.length})` : ''}
         </Button>
         {sel.length > 0 && (
-          <button
+          <Button
             type="button"
             className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline disabled:opacity-50"
             disabled={busy}
             onClick={onClearSelection}
           >
             مسح التحديد
-          </button>
+          </Button>
         )}
         {totalPinnedLabelCount > 0 && (
           <span className="text-[10px] text-muted-foreground ms-auto">

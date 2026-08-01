@@ -173,28 +173,17 @@ export function useSpreadsheetGrid() {
     () => filteredEmployees.reduce((s, e) => s + empMonthTotal(e.id), 0),
     [filteredEmployees, empMonthTotal],
   );
-  // O(data keys) instead of O(employees × days × apps)
-  const allPlatformsGrandTotal = useMemo(() => {
-    if (!search) {
-      // No search filter — sum all values directly from data map
-      let total = 0;
-      for (const val of Object.values(data)) total += val;
-      return total;
-    }
-    // With search — only sum matched employees
-    const matchedIds = new Set(searchMatchedEmployees.map((e) => e.id));
-    let total = 0;
-    for (const [key, val] of Object.entries(data)) {
-      const sep = key.indexOf('::');
-      if (sep > 0 && matchedIds.has(key.slice(0, sep))) total += val;
-    }
-    return total;
-  }, [data, search, searchMatchedEmployees]);
-  const monthDailyAvg = days > 0 ? Math.round(monthGrandTotal / days) : 0;
   const platformOrderTotals = useMemo(
     () => calculatePlatformTotals(sq.apps, searchMatchedEmployees, dayArr, data),
     [sq.apps, searchMatchedEmployees, dayArr, data],
   );
+
+  const allPlatformsGrandTotal = useMemo(
+    () => Object.values(platformOrderTotals).reduce((sum, val) => sum + val, 0),
+    [platformOrderTotals],
+  );
+
+  const monthDailyAvg = days > 0 ? Math.round(monthGrandTotal / days) : 0;
 
   const prevMonth = () => {
     const n = shiftMonth(year, month, -1);

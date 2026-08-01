@@ -145,7 +145,7 @@ function renderLanguageButtons(
   return (
     <div className="flex gap-2">
       {['ar', 'en'].map(l => (
-        <button type="button"
+        <Button type="button"
           key={l}
           onClick={() => setDefaultLang(l)}
           className={cn(
@@ -156,7 +156,7 @@ function renderLanguageButtons(
           )}
         >
           {l === 'ar' ? 'العربية' : 'English'}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -174,7 +174,7 @@ function renderThemeButtons(
         { key: 'light', labelAr: 'فاتح', labelEn: 'Light' },
         { key: 'dark', labelAr: 'داكن', labelEn: 'Dark' },
       ].map(opt => (
-        <button type="button"
+        <Button type="button"
           key={opt.key}
           onClick={() => { if (currentTheme !== opt.key) toggleTheme(); }}
           className={cn(
@@ -185,7 +185,7 @@ function renderThemeButtons(
           )}
         >
           {t(isRTL, opt.labelAr, opt.labelEn)}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -384,7 +384,7 @@ export default function ProjectSettings() {
           {logoPreview ? (
             <div className="relative">
               <img src={logoPreview} alt="logo" className="h-16 w-16 rounded-xl object-cover border border-border" />
-              <button type="button"
+              <Button type="button"
                 onClick={() => {
                   clearLogoObjectUrl();
                   setLogoPreview(null);
@@ -394,7 +394,7 @@ export default function ProjectSettings() {
                 className="absolute -top-1.5 -end-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
               >
                 <X size={10} />
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="h-16 w-16 rounded-xl bg-muted flex items-center justify-center text-2xl border border-border border-dashed">

@@ -64,14 +64,14 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
           <h2 className="text-lg font-bold text-foreground">
             {isEdit ? t('editApplication') : t('addApplication')}
           </h2>
-          <button
+          <Button
             onClick={onClose}
             aria-label={t('close')}
             className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted"
             type="button"
           >
             <X size={18} />
-          </button>
+          </Button>
         </div>
 
         <div className="space-y-4 px-6 py-5">
@@ -100,7 +100,7 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
             <div>
               <Label className="mb-1.5 block text-sm">{t('applicationBrandColor')}</Label>
               <div className="flex items-center gap-3">
-                <input
+                <Input
                   type="color"
                   value={form.brand_color}
                   onChange={(event) => {
@@ -111,7 +111,8 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
                       text_color: getContrastText(newColor)
                     }));
                   }}
-                  className="h-8 w-14 cursor-pointer rounded border border-border"
+                  className="h-8 w-14 cursor-pointer border-border p-0"
+                  inputClassName="cursor-pointer p-0"
                 />
                 <Input
                   value={form.brand_color}
@@ -126,11 +127,12 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
             <div>
               <Label className="mb-1.5 block text-sm">{t('applicationTextColor')}</Label>
               <div className="flex items-center gap-3">
-                <input
+                <Input
                   type="color"
                   value={form.text_color}
                   onChange={(event) => setForm((current) => ({ ...current, text_color: event.target.value }))}
-                  className="h-10 w-10 cursor-pointer rounded-lg border border-border"
+                  className="h-10 w-10 cursor-pointer border-border p-0"
+                  inputClassName="cursor-pointer p-0"
                 />
                 <Input
                   value={form.text_color}
@@ -169,14 +171,14 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
                   className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2"
                 >
                   <span className="flex-1 text-sm">{column.label}</span>
-                  <button
+                  <Button
                     onClick={() => removeColumn(column.key)}
                     className="rounded-md p-1.5 text-destructive transition-colors hover:bg-destructive/10"
                     title={t('delete')}
                     type="button"
                   >
                     <Trash2 size={14} className="text-destructive" />
-                  </button>
+                  </Button>
                 </div>
               ))}
 

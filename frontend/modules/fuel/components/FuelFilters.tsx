@@ -106,22 +106,22 @@ export function FuelPlatformTabs(props: Readonly<{
   return (
     <div className="flex flex-wrap gap-2 items-center">
       <span className="text-xs text-muted-foreground font-medium">المنصة:</span>
-      <button
+      <Button
         type="button"
         onClick={() => setPlatformTab('all')}
         className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${platformTab === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted/50'}`}
       >
         الكل
-      </button>
+      </Button>
       {apps.map(a => (
-        <button
+        <Button
           key={a.id}
           type="button"
           onClick={() => setPlatformTab(a.id)}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${platformTab === a.id ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted/50'}`}
         >
           {a.name}
-        </button>
+        </Button>
       ))}
     </div>
   );

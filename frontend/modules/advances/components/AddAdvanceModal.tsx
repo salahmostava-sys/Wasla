@@ -624,14 +624,14 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
                             <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={() => setEditingNoteId(null)}>إلغاء</Button>
                           </div>
                         ) : (
-                          <button
+                          <Button
                             type="button"
                             className="text-xs text-muted-foreground hover:text-foreground transition-colors text-start w-full"
                             onClick={() => startEditNote(inst)}
                             title="اضغط للتعديل"
                           >
                             {inst.notes || <span className="text-muted-foreground/30 italic">اضغط للإضافة</span>}
-                          </button>
+                          </Button>
                         )}
                       </td>
                       <td className="ta-td">
@@ -653,13 +653,13 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
                       </td>
                       <td className="ta-td">
                         {canEdit && (
-                          <button type="button"
+                          <Button type="button"
                             onClick={(e) => { e.stopPropagation(); setDeleteInstallmentId(inst.id); }}
                             className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                             title="حذف هذا الصف"
                           >
                             <Trash2 size={13} className="text-destructive" />
-                          </button>
+                          </Button>
                         )}
                       </td>
                     </tr>

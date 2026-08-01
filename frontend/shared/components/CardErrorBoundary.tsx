@@ -1,6 +1,7 @@
 import React, { Component, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { getErrorMessage } from '@services/serviceError';
+import { Button } from '@shared/components/ui/button';
 
 interface Props {
   children: ReactNode;
@@ -50,13 +51,13 @@ export class CardErrorBoundary extends Component<Props, State> {
             </p>
           </div>
           {this.props.onRetry && (
-            <button type="button"
+            <Button type="button" variant="ghost" size="sm"
               onClick={this.handleRetry}
               className="inline-flex items-center gap-2 px-4 py-2 mt-2 text-xs font-medium text-destructive bg-destructive/10 hover:bg-destructive/20 rounded-lg transition-colors border border-destructive/20"
             >
               <RefreshCw className="h-3 w-3" />
               إعادة المحاولة
-            </button>
+            </Button>
           )}
         </div>
       );

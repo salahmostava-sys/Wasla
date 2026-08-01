@@ -9,6 +9,7 @@ import { logError } from '@shared/lib/logger';
 import { Link } from 'react-router-dom';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import type { AlertsSummary } from '@services/alertsService';
+import { Button } from '@shared/components/ui/button';
 
 /* ── Config ─────────────────────────────────────────────────── */
 
@@ -167,8 +168,10 @@ export default function NotificationCenter() {
     <div className="relative" ref={dropdownRef}>
 
       {/* ── Bell button ─────────────────────────────────────── */}
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={() => setOpen(v => !v)}
         className="relative h-9 w-9 flex items-center justify-center border border-border/60 bg-card/80 hover:bg-muted transition-colors text-muted-foreground hover:text-foreground rounded-2xl"
         title={isRTL ? 'الإشعارات' : 'Notifications'}
@@ -187,7 +190,7 @@ export default function NotificationCenter() {
             {unread > 9 ? '9+' : unread}
           </span>
         )}
-      </button>
+      </Button>
 
       {/* ── Dropdown ─────────────────────────────────────────── */}
       {open && (
@@ -211,13 +214,13 @@ export default function NotificationCenter() {
               )}
             </div>
             {unread > 0 && (
-              <button type="button"
+              <Button type="button" variant="link" size="sm"
                 onClick={dismissAll}
                 className="flex items-center gap-1 text-xs text-primary hover:underline"
               >
                 <CheckCheck size={11} />
                 {isRTL ? 'قراءة الكل' : 'Clear all'}
-              </button>
+              </Button>
             )}
           </div>
 
@@ -277,13 +280,13 @@ export default function NotificationCenter() {
                   </div>
 
                   {/* Dismiss */}
-                  <button type="button"
+                  <Button type="button" variant="ghost" size="icon"
                     onClick={(e) => dismiss(a.id, e)}
                     className="flex-shrink-0 h-5 w-5 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors mt-0.5"
                     title={isRTL ? 'إخفاء' : 'Dismiss'}
                   >
                     <X size={10} />
-                  </button>
+                  </Button>
                 </div>
               );
             })}

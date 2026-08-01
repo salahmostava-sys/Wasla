@@ -628,7 +628,7 @@ export default function ActivityLogContent() {
 
         {/* Clear filters */}
         {activeFilters > 0 && (
-          <button type="button"
+          <Button type="button"
             onClick={resetFilters}
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
           >
@@ -636,7 +636,7 @@ export default function ActivityLogContent() {
             <Badge variant="secondary" className="h-4 w-4 p-0 flex items-center justify-center text-[9px]">
               {activeFilters}
             </Badge>
-          </button>
+          </Button>
         )}
       </div>
 

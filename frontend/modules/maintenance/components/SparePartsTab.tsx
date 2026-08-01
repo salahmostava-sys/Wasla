@@ -472,14 +472,14 @@ export function SparePartsTab() {
                               فاتورة #{part.invoice_number}
                               {part.invoice_date && ` · ${formatStandardDateTime(part.invoice_date)}`}
                               {part.invoice_attachment_url && (
-                                <button
+                                <Button
                                   type="button"
                                   onClick={() => viewInvoice(part)}
                                   className="inline-flex items-center gap-0.5 text-primary hover:underline mr-1"
                                   title="عرض صورة الفاتورة"
                                 >
                                   <Paperclip size={11} /> عرض
-                                </button>
+                                </Button>
                               )}
                             </p>
                           )}
@@ -504,22 +504,22 @@ export function SparePartsTab() {
                       <td className="p-3">
                         <div className="flex items-center justify-center gap-1">
                           {permissions.can_edit && (
-                            <button type="button"
+                            <Button type="button"
                               onClick={() => openEdit(part)}
                               className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded hover:bg-muted"
                               title="تعديل"
                             >
                               <Edit size={13} />
-                            </button>
+                            </Button>
                           )}
                           {permissions.can_delete && (
-                            <button type="button"
+                            <Button type="button"
                               onClick={() => setDeleteTarget(part)}
                               className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded hover:bg-muted"
                               title="حذف"
                             >
                               <Trash2 size={13} className="text-destructive" />
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </td>

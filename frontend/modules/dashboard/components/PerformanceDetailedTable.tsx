@@ -11,6 +11,7 @@ import {
 } from '@modules/dashboard/lib/performanceEngine';
 import { ScoreRing } from './PerformanceScoreBadge';
 import { Button } from '@shared/components/ui/button';
+import { Input } from '@shared/components/ui/input';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 
 interface PerformanceDetailedTableProps {
@@ -136,30 +137,28 @@ export function PerformanceDetailedTable({
           {/* Search */}
           <div className="relative flex-1 md:w-52">
             <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
+            <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث بالاسم..."
-              className="w-full ps-3 pe-9 py-2 rounded-xl bg-muted/40 border border-border/50
-                         text-xs text-foreground placeholder:text-muted-foreground
-                         focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="h-9 w-full rounded-xl border-border/50 bg-muted/40 ps-3 pe-9 text-xs"
               dir="rtl"
             />
           </div>
           {/* Tier filter */}
           <div className="flex gap-1 bg-muted/30 rounded-xl p-0.5">
             {tiers.map((t) => (
-              <button type="button"
+              <Button type="button" variant="ghost" size="sm"
                 key={t.value}
                 onClick={() => setTierFilter(t.value)}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+                className={`h-8 px-2.5 rounded-lg text-[11px] ${
                   tierFilter === t.value
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {t.label}
-              </button>
+              </Button>
             ))}
           </div>
           {hasActiveFilters && (

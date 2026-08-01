@@ -25,9 +25,12 @@ import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import eslintConfig, {
   UI_ADAPTER_FILES,
+  NATIVE_CONTROL_ESCAPE_HATCH_FILES,
   adapterSyntaxRule,
   appSyntaxRule,
+  externalUiSyntaxRule,
   heroUiOutsideAdapterSelectors,
+  nativeControlSelectors,
   removedUiLibrarySelectors,
   toastOutsideAdapterSelectors,
 } from './eslint.config.js';
@@ -67,6 +70,9 @@ const lintAppFile = (code: string) => lintWith(appSyntaxRule, code);
 /** A file inside the adapter layer. */
 const lintAdapterFile = (code: string) => lintWith(adapterSyntaxRule, code);
 
+/** A provider-independent boot/error recovery file. */
+const lintRecoveryFile = (code: string) => lintWith(externalUiSyntaxRule, code);
+
 /** Every module-level route by which a package can enter a file. */
 const routes = (source: string) => ({
   'named import': `import { Button } from "${source}";\nexport const x = Button;`,
@@ -93,11 +99,14 @@ const REMOVED_SOURCES = [
 
 describe('guard wiring', () => {
   it('sets no-restricted-syntax for all TS/TSX, then narrows it for the adapter layer', () => {
-    expect(syntaxBlocks).toHaveLength(2);
+    expect(syntaxBlocks).toHaveLength(3);
 
-    const [appBlock, adapterBlock] = syntaxBlocks;
+    const [appBlock, recoveryBlock, adapterBlock] = syntaxBlocks;
     expect(appBlock.files).toContain('**/*.{ts,tsx}');
     expect(appBlock.rules?.['no-restricted-syntax']).toBe(appSyntaxRule);
+    expect(recoveryBlock.files).toBe(NATIVE_CONTROL_ESCAPE_HATCH_FILES);
+    expect(recoveryBlock.rules?.['no-restricted-syntax']).toBe(externalUiSyntaxRule);
+    expect(blocks.indexOf(recoveryBlock)).toBeGreaterThan(blocks.indexOf(appBlock));
 
     // The adapter block must come LAST: flat config replaces a rule value rather
     // than merging it, so an adapter block placed earlier would be overwritten by
@@ -119,11 +128,45 @@ describe('guard wiring', () => {
   it('carries the removed-library ban into the adapter layer too', () => {
     // The HeroUI and toast bans are lifted inside the adapter layer; Radix/cmdk is not.
     expect(adapterSyntaxRule).toEqual(['error', ...removedUiLibrarySelectors]);
-    expect(appSyntaxRule).toEqual([
+    expect(externalUiSyntaxRule).toEqual([
       'error',
       ...removedUiLibrarySelectors,
       ...heroUiOutsideAdapterSelectors,
       ...toastOutsideAdapterSelectors,
+    ]);
+    expect(appSyntaxRule).toEqual([
+      ...externalUiSyntaxRule,
+      ...nativeControlSelectors,
+    ]);
+  });
+});
+
+describe('visible native controls cannot bypass HeroUI', () => {
+  const controls = [
+    '<button type="button">Save</button>',
+    '<select><option value="x">X</option></select>',
+    '<textarea defaultValue="note" />',
+  ];
+
+  it.each(controls)('refuses %s in feature code', async (code) => {
+    const messages = await lintAppFile(`export const Probe = () => (${code});`);
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toContain('HeroUI-backed adapters');
+  });
+
+  it.each(controls)('allows %s inside the adapter layer', async (code) => {
+    expect(await lintAdapterFile(`export const Probe = () => (${code});`)).toEqual([]);
+  });
+
+  it.each(controls)('allows %s in provider-independent recovery files', async (code) => {
+    expect(await lintRecoveryFile(`export const Probe = () => (${code});`)).toEqual([]);
+  });
+
+  it('keeps the native-control escape hatch limited to recovery UI and test harnesses', () => {
+    expect(NATIVE_CONTROL_ESCAPE_HATCH_FILES).toEqual([
+      'app/main.tsx',
+      'shared/components/ErrorBoundary.tsx',
+      '**/*.test.tsx',
     ]);
   });
 });

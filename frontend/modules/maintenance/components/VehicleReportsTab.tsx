@@ -74,7 +74,7 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
   return (
     <div ref={ref} className="relative">
       <div className="flex items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={() => setOpen(o => !o)}
           className="flex items-center gap-2 h-10 px-3 rounded-xl border border-border bg-card text-sm hover:border-primary/50 transition-colors whitespace-nowrap"
@@ -84,17 +84,17 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
             {selectionText}
           </span>
           <ChevronDown size={14} className={`text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
-        </button>
+        </Button>
 
         {!allSelected && selectedCount > 0 && (
-          <button
+          <Button
             type="button"
             onClick={clearAll}
             className="flex items-center gap-1 h-10 px-2.5 rounded-xl border border-border bg-card text-xs text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors"
             title="إلغاء التحديد"
           >
             <X size={13} />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -116,22 +116,22 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
 
           {/* Select all / Clear */}
           <div className="flex gap-1 px-2 py-1.5 border-b border-border/30">
-            <button
+            <Button
               type="button"
               onClick={selectAll}
               className="flex-1 text-xs py-1 rounded-lg hover:bg-muted/60 transition-colors text-center"
             >
               <CheckSquare size={11} className="inline ml-1" />
               تحديد الكل
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={clearAll}
               className="flex-1 text-xs py-1 rounded-lg hover:bg-muted/60 transition-colors text-center"
             >
               <Square size={11} className="inline ml-1" />
               إلغاء التحديد
-            </button>
+            </Button>
           </div>
 
           {/* Vehicle list */}
@@ -142,7 +142,7 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
               filtered.map(g => {
                 const checked = activeSelection.has(g.vehicle_id);
                 return (
-                  <button
+                  <Button
                     key={g.vehicle_id}
                     type="button"
                     onClick={() => toggleVehicle(g.vehicle_id)}
@@ -155,7 +155,7 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
                       : <Square size={13} className="shrink-0 text-muted-foreground" />}
                     <span className="font-mono">{g.plate_number}</span>
                     <span className="text-muted-foreground mr-auto">{g.logs.length} عملية</span>
-                  </button>
+                  </Button>
                 );
               })
             )}

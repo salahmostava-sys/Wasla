@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@shared/components/ui/button';
 
 type Props = {
   label: string;
@@ -12,25 +13,25 @@ export const OrdersMonthNavigator = ({ label, onPrev, onNext, compact = false }:
 
   return (
     <div className={`flex items-center gap-0.5 bg-muted rounded-lg ${compact ? 'p-0.5' : 'p-1'}`}>
-      <button
+      <Button
         type="button"
         onClick={onPrev}
         className={`rounded hover:bg-background transition-colors ${buttonPadding}`}
         aria-label="الشهر السابق"
       >
         <ChevronRight size={compact ? 15 : 16} />
-      </button>
+      </Button>
       <span className={`${compact ? 'px-2 text-xs font-semibold min-w-[7.5rem]' : 'px-3 text-sm font-medium min-w-28'} text-center tabular-nums`}>
         {label}
       </span>
-      <button
+      <Button
         type="button"
         onClick={onNext}
         className={`rounded hover:bg-background transition-colors ${buttonPadding}`}
         aria-label="الشهر التالي"
       >
         <ChevronLeft size={compact ? 15 : 16} />
-      </button>
+      </Button>
     </div>
   );
 };

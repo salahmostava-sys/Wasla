@@ -23,6 +23,7 @@ import { logError } from '@shared/lib/logger';
 import { profileService } from '@services/profileService';
 import GlobalMonthPicker from '@shared/components/Temporal/GlobalMonthPicker';
 import { GlobalPresenceAvatars } from '@shared/components/GlobalPresenceAvatars';
+import { Button } from '@shared/components/ui/button';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -135,15 +136,17 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
 
           {/* Mobile brand + sidebar toggle (avoid desktop logo duplication with sidebar) */}
           <div className="lg:hidden flex items-center gap-2.5 shrink-0">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={toggle}
               className="h-9 w-9 flex items-center justify-center border border-border/60 bg-card/80 flex-shrink-0 rounded-xl"
               style={{ color: 'var(--ds-on-surface-variant)' }}
               aria-label={t('toggleSidebar')}
             >
               <Menu size={18} />
-            </button>
+            </Button>
 
             <Link
               to="/"
@@ -207,8 +210,9 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   className={cn(
                     'flex items-center gap-2 h-auto py-1 ps-1.5 pe-2.5 rounded-xl transition-colors border shadow-sm',
                     'border-border/70 bg-card/95 hover:bg-muted/70',
@@ -247,7 +251,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
                     )}
                   </div>
                   <ChevronDown size={14} className="hidden sm:block flex-shrink-0 opacity-60" />
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56" sideOffset={6}>
                 <div className="px-3 py-2.5" style={{ borderBottom: '1px solid var(--ds-surface-container)' }}>

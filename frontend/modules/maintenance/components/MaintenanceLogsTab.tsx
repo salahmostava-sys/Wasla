@@ -64,22 +64,22 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
         </div>
         <div className="flex items-center gap-1">
           {canEdit && (
-            <button type="button"
+            <Button type="button"
               onClick={() => onEdit(log)}
               className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary p-1 rounded"
               title="تعديل"
             >
               <Edit2 size={15} />
-            </button>
+            </Button>
           )}
           {canDelete && (
-            <button type="button"
+            <Button type="button"
               onClick={() => onDelete(log)}
               className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive p-1 rounded"
               title="حذف"
             >
               <Trash2 size={15} className="text-destructive" />
-            </button>
+            </Button>
           )}
         </div>
       </div>

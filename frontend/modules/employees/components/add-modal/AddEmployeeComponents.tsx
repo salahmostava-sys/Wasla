@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import { Label } from '@shared/components/ui/label';
+import { Button } from '@shared/components/ui/button';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { cn } from '@shared/lib/utils';
 import { isImageDocument, STEPS, UploadStatus } from './addEmployee.types';
@@ -92,7 +93,7 @@ export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onR
 
   return (
     <div className="flex-1 min-w-[130px]">
-      <button
+      <Button
         type="button"
         className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${drag ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
         onClick={() => ref.current?.click()}
@@ -112,9 +113,9 @@ export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onR
             {previewNode}
             <p className="text-xs text-foreground truncate max-w-[120px] mx-auto">{file ? file.name : 'مرفوع مسبقاً 🔒'}</p>
             {statusBadge}
-            <button type="button" onClick={e => { e.stopPropagation(); onRemove(); }} className="text-xs text-destructive hover:underline flex items-center gap-1 mx-auto">
+            <Button type="button" onClick={e => { e.stopPropagation(); onRemove(); }} className="text-xs text-destructive hover:underline flex items-center gap-1 mx-auto">
               <Trash2 size={10} className="text-destructive" /> حذف
-            </button>
+            </Button>
           </div>
         ) : (
           <>
@@ -124,7 +125,7 @@ export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onR
             <p className="text-[10px] text-muted-foreground">JPG, PNG, WEBP, PDF — 5MB</p>
           </>
         )}
-      </button>
+      </Button>
       {errorText && <p className="text-[11px] text-destructive mt-1">{errorText}</p>}
     </div>
   );

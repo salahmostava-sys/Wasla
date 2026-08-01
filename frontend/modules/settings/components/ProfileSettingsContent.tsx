@@ -59,9 +59,9 @@ const PwField = ({ id, label, value, onChange, show, onToggle }: Readonly<PwFiel
     <Label htmlFor={id} className="text-sm mb-1.5 block" style={{ color: 'var(--ds-on-surface-variant)' }}>{label}</Label>
     <div className="relative">
       <Input id={id} type={show ? 'text' : 'password'} value={value} onChange={e => onChange(e.target.value)} className="pe-10" dir="ltr" />
-      <button type="button" onClick={onToggle} className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+      <Button type="button" onClick={onToggle} className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
         {show ? <EyeOff size={15} /> : <Eye size={15} />}
-      </button>
+      </Button>
     </div>
   </div>
 );
@@ -225,14 +225,14 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
                 {initial}
               </div>
             )}
-            <button
+            <Button
               type="button"
               onClick={() => fileRef.current?.click()}
               className="absolute bottom-0 end-0 w-7 h-7 text-white flex items-center justify-center shadow-card transition-opacity hover:opacity-90 rounded-2xl"
               style={{ background: '#1f54ad' }}
             >
               <Camera size={12} />
-            </button>
+            </Button>
           </div>
           <div className="flex-1 space-y-2">
             <Button variant="outline" size="sm" className="w-full gap-2" onClick={() => fileRef.current?.click()}>

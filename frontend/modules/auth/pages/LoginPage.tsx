@@ -11,6 +11,7 @@ import { brandLogoSrc } from '@shared/lib/brandLogo';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { Button } from '@shared/components/ui/button';
 
 interface SystemSettings {
   project_name_ar: string;
@@ -322,14 +323,14 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
         className={`block h-12 w-full ${isRtl ? 'pr-14 pl-14' : 'pl-14 pr-14'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-[var(--ds-field-border)] transition-all duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
         style={{ fontFamily: 'system-ui, sans-serif', letterSpacing: !showPw ? '0.12em' : 'normal', textAlign: 'left', direction: 'ltr' }} // NOSONAR
       />
-      <button
+      <Button
         type="button"
         onClick={() => setShowPw(v => !v)}
         className={`absolute inset-y-0 ${isRtl ? 'left-0 pl-4' : 'right-0 pr-4'} flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200`}
         aria-label={showPw ? t('hidePassword') : t('showPassword')}
       >
         {showPw ? <EyeOff size={20} /> : <Eye size={20} />}
-      </button>
+      </Button>
       {capsLock && (
         <div className={`flex items-center gap-2 text-amber-600 dark:text-amber-400 px-1 animate-slide-up mt-2`}>
           <span className="material-symbols-outlined text-sm">warning</span>
@@ -478,7 +479,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
           <div
             style={{ opacity: mounted ? 1 : 0, transform: mounted ? 'none' : 'translateY(14px)', transition: 'opacity 450ms 300ms, transform 450ms 300ms cubic-bezier(0.22,1,0.36,1)' }}
           >
-            <button
+            <Button
               type="submit"
               disabled={loading}
               className="relative h-12 w-full px-5 text-white font-bold rounded-xl overflow-hidden active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed group"
@@ -497,7 +498,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
               ) : (
                 <><span>{t('login')}</span><span className="material-symbols-outlined text-xl">login</span></>
               )}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

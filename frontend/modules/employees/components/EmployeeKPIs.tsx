@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/compon
 import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { Button } from '@shared/components/ui/button';
 
 interface Props {
   allEmployees: Employee[];
@@ -340,7 +341,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
                 <p className="text-center text-sm text-muted-foreground py-6">{t('noEmployees')}</p>
               ) : (
                 detailModal.employees.map((emp) => (
-                  <button 
+                  <Button 
                     key={emp.id} 
                     type="button"
                     onClick={() => {
@@ -362,7 +363,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
                         {t('viewProfile')}
                       </span>
                     </div>
-                  </button>
+                  </Button>
                 ))
               )}
             </div>
@@ -409,7 +410,7 @@ function KpiCard({
   const c = COLOR_MAP[color];
   if (onClick) {
     return (
-      <button 
+      <Button 
         type="button"
         onClick={onClick}
         className={`w-full text-start rounded-lg p-3 flex flex-col gap-1.5 ${c.bg} cursor-pointer hover:opacity-85 transition-opacity`}
@@ -417,7 +418,7 @@ function KpiCard({
         <div className={`${c.icon}`}>{icon}</div>
         <div className={`text-2xl font-bold tabular-nums ${c.val}`}>{value}</div>
         <div className="text-xs text-muted-foreground leading-tight">{label}</div>
-      </button>
+      </Button>
     );
   }
 
@@ -442,14 +443,14 @@ function AlertCard({ label, value, severity, onClick }: Readonly<{ label: string
   
   if (!isEmpty && onClick) {
     return (
-      <button 
+      <Button 
         type="button"
         onClick={onClick}
         className={`w-full text-start rounded-lg border p-3 flex flex-col gap-1 ${s.bg} ${s.border} cursor-pointer hover:opacity-85 transition-opacity`}
       >
         <div className={`text-2xl font-bold tabular-nums ${s.val}`}>{value}</div>
         <div className={`text-xs leading-tight ${s.label}`}>{label}</div>
-      </button>
+      </Button>
     );
   }
 
@@ -467,7 +468,7 @@ function BarRow({ label, value, max, total, color, onClick }: Readonly<{ label: 
 
   if (onClick) {
     return (
-      <button 
+      <Button 
         type="button"
         onClick={onClick}
         className="w-full flex items-center gap-3 p-1 rounded-lg cursor-pointer hover:bg-muted/40 transition-colors"
@@ -478,7 +479,7 @@ function BarRow({ label, value, max, total, color, onClick }: Readonly<{ label: 
         </div>
         <div className="text-xs font-semibold tabular-nums w-8 text-start">{value}</div>
         <div className="text-xs text-muted-foreground w-10 text-start">{share}%</div>
-      </button>
+      </Button>
     );
   }
 

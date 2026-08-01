@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { searchService } from '@services/searchService';
 import { logError } from '@shared/lib/logger';
 import { cn } from '@shared/lib/utils';
+import { Input } from '@shared/components/ui/input';
+import { Button } from '@shared/components/ui/button';
 
 interface SearchResult {
   id: string;
@@ -110,19 +112,20 @@ export default function GlobalSearch() {
         open ? 'w-full sm:w-56' : 'w-full sm:w-40 md:w-52'
       )}>
         <Search size={15} className="text-muted-foreground flex-shrink-0" />
-        <input
+        <Input
           ref={inputRef}
           value={query}
           onChange={e => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           placeholder={isRTL ? 'بحث... (Ctrl+K)' : 'Search... (Ctrl+K)'}
-          className="flex-1 min-w-0 bg-transparent outline-none text-foreground placeholder:text-muted-foreground text-sm"
+          className="h-auto flex-1 min-w-0 border-0 bg-transparent p-0 shadow-none focus-within:ring-0"
+          inputClassName="text-sm text-foreground placeholder:text-muted-foreground"
           dir={isRTL ? 'rtl' : 'ltr'}
         />
         {query && (
-          <button type="button" aria-label="مسح البحث" onClick={() => { setQuery(''); setResults([]); }} className="text-muted-foreground hover:text-foreground flex-shrink-0">
+          <Button type="button" variant="ghost" size="icon" aria-label="مسح البحث" onClick={() => { setQuery(''); setResults([]); }} className="h-6 w-6 text-muted-foreground hover:text-foreground flex-shrink-0">
             <X size={12} />
-          </button>
+          </Button>
         )}
         {loading && <Loader2 size={12} className="animate-spin text-muted-foreground flex-shrink-0" />}
       </div>
@@ -141,9 +144,9 @@ export default function GlobalSearch() {
             <ul className="py-1">
               {results.map(r => (
                 <li key={r.id}>
-                  <button type="button"
+                  <Button type="button" variant="ghost"
                     onClick={() => handleSelect(r)}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-accent transition-colors text-start"
+                    className="h-auto w-full justify-start gap-3 rounded-none px-4 py-2.5 text-start font-normal"
                   >
                     <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
                       {typeIcon(r.type)}
@@ -152,7 +155,7 @@ export default function GlobalSearch() {
                       <p className="text-sm font-medium text-foreground truncate">{r.label}</p>
                       {r.sub && <p className="text-xs text-muted-foreground truncate">{r.sub}</p>}
                     </div>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

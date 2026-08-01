@@ -110,12 +110,44 @@ export const toastOutsideAdapterSelectors = restrictedSource(
   TOAST_OUTSIDE_ADAPTER_MESSAGE,
 );
 
-/** What `no-restricted-syntax` is set to outside `UI_ADAPTER_FILES`. */
-export const appSyntaxRule = [
+const NATIVE_CONTROL_MESSAGE =
+  "Visible buttons, selects and textareas must use the HeroUI-backed adapters in `@shared/components/ui/*`. " +
+  "A raw HTML control bypasses the shared focus, disabled, RTL, motion and theme behavior. Native file inputs may " +
+  "remain because they are hidden implementation details, not visible controls. See docs/UI_STANDARDS.md §3.";
+
+/** Visible controls that must not bypass the HeroUI adapter layer. */
+export const nativeControlSelectors = [
+  {
+    selector: 'JSXOpeningElement[name.name=/^(button|select|textarea)$/]',
+    message: NATIVE_CONTROL_MESSAGE,
+  },
+];
+
+/**
+ * The two production files render before (or when) the React/HeroUI provider is
+ * unavailable. Their native recovery buttons are deliberately dependency-free so
+ * a provider failure cannot take the final reload/dismiss controls down with it.
+ * Test harnesses may also use raw controls to drive provider behavior; they are not
+ * shipped UI, while the package-boundary rules still apply to them.
+ */
+export const NATIVE_CONTROL_ESCAPE_HATCH_FILES = [
+  'app/main.tsx',
+  'shared/components/ErrorBoundary.tsx',
+  '**/*.test.tsx',
+];
+
+/** Package-boundary rules shared by ordinary files and the boot recovery files. */
+export const externalUiSyntaxRule = [
   "error",
   ...removedUiLibrarySelectors,
   ...heroUiOutsideAdapterSelectors,
   ...toastOutsideAdapterSelectors,
+];
+
+/** What `no-restricted-syntax` is set to outside `UI_ADAPTER_FILES`. */
+export const appSyntaxRule = [
+  ...externalUiSyntaxRule,
+  ...nativeControlSelectors,
 ];
 
 /** What `no-restricted-syntax` is set to inside `UI_ADAPTER_FILES`. */
@@ -272,12 +304,18 @@ export default tseslint.config(
   },
 
   // ── Single-UI-library guard ────────────────────────────────────────────────
-  // These two blocks are last on purpose: flat config replaces rather than merges
+  // These blocks are last on purpose: flat config replaces rather than merges
   // a rule's value, so the adapter block below must be the final word for the
   // files it names.
   {
     files: ["**/*.{ts,tsx}"],
     rules: { "no-restricted-syntax": appSyntaxRule },
+  },
+  {
+    // Provider-independent recovery controls. Package boundaries still apply;
+    // only the raw-control ban is lifted.
+    files: NATIVE_CONTROL_ESCAPE_HATCH_FILES,
+    rules: { "no-restricted-syntax": externalUiSyntaxRule },
   },
   {
     // The adapter layer — the one place HeroUI may be imported. Everything else

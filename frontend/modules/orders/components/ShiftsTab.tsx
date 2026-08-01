@@ -4,6 +4,7 @@ import { Loader2, Save, Clock, Download, Upload, Printer, X } from 'lucide-react
 import { toast } from '@shared/components/ui/sonner';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { loadXlsx } from '@shared/lib/xlsx';
 import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { isShiftCapableApp } from '@shared/lib/workType';
@@ -568,28 +569,30 @@ export function ShiftsTab({
                             style={{ minWidth: 44 }}
                           >
                             {isEditing ? (
-                              <select
-                                autoFocus
-                                value={getSelectValue(val, isAbsent)}
-                                onChange={(e) => {
-                                  const v = e.target.value;
-                                  if (v === '') {
+                              <Select
+                                open
+                                value={getSelectValue(val, isAbsent) || '__empty_shift__'}
+                                onValueChange={(value) => {
+                                  if (value === '__empty_shift__') {
                                     commitAttendance(cellKey, null);
                                   } else {
-                                    commitAttendance(cellKey, Number.parseInt(v, 10));
+                                    commitAttendance(cellKey, Number.parseInt(value, 10));
                                   }
                                 }}
-                                onBlur={() => setEditingCell(null)}
-                                className="h-7 w-full text-center text-[10px] border-0 bg-transparent cursor-pointer focus:outline-none font-bold"
                               >
-                                <option value="">— فاضي —</option>
-                                <option value="1">حاضر</option>
-                                <option value="0">غائب</option>
-                                <option value="-1">إجازة براتب</option>
-                                <option value="-2">إجازة مرضى</option>
-                              </select>
+                                <SelectTrigger className="h-7 w-full cursor-pointer border-0 bg-transparent text-center text-[10px] font-bold">
+                                  <SelectValue placeholder="— فاضي —" />
+                                </SelectTrigger>
+                                <SelectContent dir="rtl">
+                                  <SelectItem value="__empty_shift__">— فاضي —</SelectItem>
+                                  <SelectItem value="1">حاضر</SelectItem>
+                                  <SelectItem value="0">غائب</SelectItem>
+                                  <SelectItem value="-1">إجازة براتب</SelectItem>
+                                  <SelectItem value="-2">إجازة مرضى</SelectItem>
+                                </SelectContent>
+                              </Select>
                             ) : (
-                              <button
+                              <Button
                                 type="button"
                                 disabled={!canEdit}
                                 onClick={() => handleCellClick(emp.id, d)}
@@ -600,7 +603,7 @@ export function ShiftsTab({
                                 ) : (
                                   <span className="text-muted-foreground/20">·</span>
                                 )}
-                              </button>
+                              </Button>
                             )}
                           </td>
                         );

@@ -101,13 +101,13 @@ function renderNameCell(ctx: CellContext): React.ReactNode {
   const { emp, setSelectedEmployee } = ctx;
   return (
     <td key="name" className="ta-td !px-1 align-middle">
-      <button type="button"
+      <Button type="button"
         onClick={() => setSelectedEmployee(emp.id)}
         className="flex items-center justify-center gap-2.5 text-sm font-semibold text-foreground transition-colors hover:text-primary text-center"
       >
         <EmployeeAvatar path={emp.personal_photo_url} name={emp.name} />
         <span className="whitespace-nowrap">{emp.name}</span>
-      </button>
+      </Button>
     </td>
   );
 }

@@ -9,6 +9,7 @@ import {
   type LazyExoticComponent,
 } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Button } from '@shared/components/ui/button';
 import {
   Building2,
   ChevronLeft,
@@ -210,7 +211,7 @@ export default function SettingsHub() {
               const isActive = active === tab.key;
 
               return (
-                <button
+                <Button
                   key={tab.key}
                   type="button"
                   onClick={() => switchTab(tab.key)}
@@ -241,7 +242,7 @@ export default function SettingsHub() {
                 >
                   <tab.icon size={16} className="flex-shrink-0" />
                   <span className="truncate">{isRTL ? tab.labelAr : tab.labelEn}</span>
-                </button>
+                </Button>
               );
             })}
           </nav>
@@ -250,13 +251,13 @@ export default function SettingsHub() {
             <p className="text-[11px] font-semibold mb-1" style={{ color: 'var(--ds-on-surface-variant)' }}>
               {isRTL ? 'المساعدة' : 'Help'}
             </p>
-            <button
+            <Button
               type="button"
               className="text-[11px] flex items-center gap-1 hover:underline bg-transparent p-0"
               style={{ color: 'var(--ds-primary)' }}
             >
               {isRTL ? '? وثائق المساعدة' : '? Help Docs'}
-            </button>
+            </Button>
           </div>
         </aside>
 

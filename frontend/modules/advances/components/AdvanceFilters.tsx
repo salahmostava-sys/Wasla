@@ -2,6 +2,7 @@ import { Search, AlertTriangle } from 'lucide-react';
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { Input } from '@shared/components/ui/input';
+import { Button } from '@shared/components/ui/button';
 
 interface AdvanceFiltersProps {
   writtenOffTotals: { count: number; remaining: number };
@@ -25,7 +26,7 @@ export const AdvanceFilters = ({
   return (
     <>
       {writtenOffTotals.count > 0 && (
-        <button
+        <Button
           type="button"
           onClick={() => { setShowWrittenOff(v => !v); }}
           className={`w-full flex items-center gap-3 rounded-xl border p-3 text-sm transition-colors ${showWrittenOff ? 'bg-destructive/10 border-destructive/30' : 'bg-muted/30 border-border/40 hover:bg-muted/50'}`}>
@@ -33,7 +34,7 @@ export const AdvanceFilters = ({
           <span className="font-medium text-foreground">الديون المعدومة: {writtenOffTotals.count} مندوب</span>
           <span className="font-bold text-destructive ms-1">{formatCurrency(writtenOffTotals.remaining)}</span>
           <span className="ms-auto text-xs text-muted-foreground">{showWrittenOff ? 'إخفاء ←' : 'عرض ←'}</span>
-        </button>
+        </Button>
       )}
       {!showWrittenOff && (
     <div className="flex items-center gap-3 flex-wrap">
@@ -43,10 +44,10 @@ export const AdvanceFilters = ({
       </div>
       <div className="flex gap-2">
         {[{ v: 'all', l: 'الكل' }, { v: 'active', l: 'نشط' }, { v: 'has_debt', l: 'عليه متبقي' }, { v: 'completed', l: 'منتهي' }].map(s => (
-          <button type="button" key={s.v} onClick={() => setStatusFilter(s.v)}
+          <Button type="button" key={s.v} onClick={() => setStatusFilter(s.v)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${statusFilter === s.v ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'}`}>
             {s.l}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { DailyRow, Employee } from '@modules/fuel/types/fuel.types';
+import { Button } from '@shared/components/ui/button';
+import { Input } from '@shared/components/ui/input';
 
 type Metric = 'km' | 'fuel';
 
@@ -27,14 +29,15 @@ function EditableCell({
 
   if (!editing) {
     return (
-      <button
+      <Button
         type="button"
+        variant="ghost"
         disabled={disabled}
-        className="w-full h-full min-h-[28px] text-center font-mono hover:bg-primary/5 rounded disabled:cursor-default"
+        className="h-full min-h-7 w-full rounded px-1 text-center font-mono font-normal hover:bg-primary/5 disabled:cursor-default"
         onClick={() => { setDraft(String(value || '')); setEditing(true); }}
       >
         {value > 0 ? <span className="font-medium">{value}</span> : <span className="text-muted-foreground/30">·</span>}
-      </button>
+      </Button>
     );
   }
 
@@ -50,12 +53,12 @@ function EditableCell({
   };
 
   return (
-    <input
+    <Input
       autoFocus
       type="number"
       min={0}
       step="0.01"
-      className="w-full min-w-[50px] text-center font-mono bg-background border border-primary/40 rounded text-[11px] py-0.5"
+      className="h-7 w-full min-w-[50px] border-primary/40 bg-background py-0.5 text-center font-mono text-[11px]"
       value={draft}
       disabled={saving}
       onChange={(e) => setDraft(e.target.value)}

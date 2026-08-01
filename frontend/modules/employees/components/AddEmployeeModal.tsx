@@ -180,9 +180,9 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
           <h2 className="text-lg font-bold text-foreground">
             {isEdit ? 'تعديل بيانات المندوب' : 'إضافة مندوب جديد'}
           </h2>
-          <button type="button" aria-label="إغلاق" onClick={onClose} className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground">
+          <Button type="button" aria-label="إغلاق" onClick={onClose} className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground">
             <X size={18} />
-          </button>
+          </Button>
         </div>
 
         {/* Steps indicator */}
@@ -215,7 +215,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                     { label: 'موظف إداري', value: 'موظف إداري' },
                     { label: 'مدير', value: 'مدير' },
                   ].map(({ label, value }) => (
-                    <button
+                    <Button
                       key={value}
                       type="button"
                       onClick={() => setField('job_title', value)}
@@ -226,7 +226,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                       }`}
                     >
                       {label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </F>
@@ -300,7 +300,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                   {commercialRecordNames.length > 0 && (
                     <div className="flex flex-wrap gap-2">
                       {commercialRecordNames.slice(0, 8).map((name) => (
-                        <button
+                        <Button
                           key={name}
                           type="button"
                           onClick={() => setField('commercial_record', name)}
@@ -311,7 +311,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                           }`}
                         >
                           {name}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   )}
@@ -365,7 +365,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                   <div className="flex flex-wrap gap-2">
                     {selectedCities.length === 0 && <span className="text-xs text-muted-foreground">لا توجد مدن مضافة</span>}
                     {selectedCities.map((city) => (
-                      <button
+                      <Button
                         key={city}
                         type="button"
                         onClick={() => removeCity(city)}
@@ -373,7 +373,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                       >
                         {cityLabel(city, city)}
                         <X size={12} />
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -390,10 +390,10 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                     { v: 'ar', flag: '🇸🇦', l: 'العربية' },
                     { v: 'en', flag: '🇬🇧', l: 'English' },
                   ] as { v: 'ar' | 'en'; flag: string; l: string }[]).map(({ v, flag, l }) => (
-                    <button key={v} type="button" onClick={() => setField('preferred_language', v)}
+                    <Button key={v} type="button" onClick={() => setField('preferred_language', v)}
                       className={`flex-1 py-2 px-2 rounded-lg border text-xs font-medium transition-colors flex items-center justify-center gap-1 ${form.preferred_language === v ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary/50'}`}>
                       {flag} {l}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </F>

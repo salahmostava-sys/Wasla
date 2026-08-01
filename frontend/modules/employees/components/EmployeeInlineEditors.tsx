@@ -18,14 +18,14 @@ const InlineEditTrigger = forwardRef<HTMLButtonElement, Readonly<{
   const { children, saving = false, title = t('clickToEdit'), onClick, ...rest } = props;
 
   return (
-    <button
+    <Button
       ref={ref}
       type="button"
       title={title}
       className="group relative flex h-full w-full min-h-[22px] items-center justify-center rounded-sm px-1 py-0 transition-colors hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-text"
       onClick={(event) => {
         event.stopPropagation();
-        onClick?.(event);
+        onClick?.(event as React.MouseEvent<HTMLButtonElement>);
       }}
       {...(rest)}
     >
@@ -33,7 +33,7 @@ const InlineEditTrigger = forwardRef<HTMLButtonElement, Readonly<{
       {saving && (
         <Loader2 size={12} className="absolute end-1.5 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />
       )}
-    </button>
+    </Button>
   );
 });
 InlineEditTrigger.displayName = 'InlineEditTrigger';
@@ -109,7 +109,7 @@ export function InlineSelectEditor({
         {options.map((option) => {
           const isSelected = option.value === value;
           return (
-            <button
+            <Button
               key={option.value}
               type="button"
               disabled={saving}
@@ -118,7 +118,7 @@ export function InlineSelectEditor({
             >
               <span>{option.label}</span>
               {isSelected && <Check size={14} className="text-primary" />}
-            </button>
+            </Button>
           );
         })}
       </div>

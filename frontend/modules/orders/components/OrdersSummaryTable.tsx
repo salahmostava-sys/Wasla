@@ -4,6 +4,7 @@ import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@shared/components/ui/tooltip';
+import { Button } from '@shared/components/ui/button';
 
 /** Performance level based on daily average orders. */
 type PerfLevel = { label: string; color: string; bg: string };
@@ -95,9 +96,9 @@ export const OrdersSummaryTable = ({
               <TooltipProvider delayDuration={150}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button type="button" className="inline-flex text-muted-foreground hover:text-foreground" aria-label="أساس تصنيف المستوى">
+                    <Button type="button" className="inline-flex text-muted-foreground hover:text-foreground" aria-label="أساس تصنيف المستوى">
                       <Info size={13} />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-[290px] text-center leading-5" dir="rtl">
                     التصنيف حسب متوسط الطلبات في أيام النشاط: ممتاز 35 فأكثر، جيد جداً 25–34.9، جيد 18–24.9، متوسط 10–17.9، وضعيف 1–9.9.

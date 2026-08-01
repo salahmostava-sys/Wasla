@@ -9,6 +9,8 @@ import {
 import { getErrorMessage } from '@services/serviceError';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import { Checkbox } from '@shared/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@shared/components/ui/alert-dialog';
 import { useToast } from '@shared/hooks/use-toast';
 import { usePermissions } from '@shared/hooks/usePermissions';
@@ -668,10 +670,10 @@ const EmployeeTiers = () => {
             </Button>
           )}
           {[{ v: 'all', l: 'الكل' }, { v: STATUS_DELIVERED, l: 'مسلّمة' }, { v: STATUS_NOT_DELIVERED, l: 'غير مسلّمة' }].map(s => (
-            <button type="button" key={s.v} onClick={() => setStatusFilter(s.v)}
+            <Button type="button" key={s.v} onClick={() => setStatusFilter(s.v)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${statusFilter === s.v ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'}`}>
               {s.l}
-            </button>
+            </Button>
           ))}
         </div>
         <TableActions
@@ -728,9 +730,11 @@ const EmployeeTiers = () => {
                   <th className="ta-th border-b border-border/50 min-w-0">المنصات</th>
                   <th className="ta-th border-b border-border/50">
                     <div className="flex items-center justify-center gap-2">
-                      <input type="checkbox" className="rounded border-border" 
-                             checked={filtered.length > 0 && selectedIds.size === filtered.length}
-                             onChange={e => setSelectedIds(e.target.checked ? new Set(filtered.map(t => t.id)) : new Set())} />
+                      <Checkbox
+                        aria-label="تحديد كل الصفوف"
+                        checked={filtered.length > 0 && selectedIds.size === filtered.length}
+                        onCheckedChange={checked => setSelectedIds(checked ? new Set(filtered.map(tier => tier.id)) : new Set())}
+                      />
                       <span>إجراءات</span>
                     </div>
                   </th>
@@ -768,14 +772,18 @@ const EmployeeTiers = () => {
                     </td>
                     {/* status */}
                     <td className="ta-td min-w-0 align-top">
-                      <select
+                      <Select
                         value={newRow.delivery_status || STATUS_DELIVERED}
-                        onChange={e => setNewRow(p => ({ ...p, delivery_status: e.target.value }))}
-                        className="h-8 text-xs rounded-lg border border-border/50 bg-background px-2 w-full min-w-0 max-w-full"
+                        onValueChange={value => setNewRow(current => ({ ...current, delivery_status: value }))}
                       >
-                        <option value={STATUS_DELIVERED}>مسلّمة</option>
-                          <option value={STATUS_NOT_DELIVERED}>غير مسلم</option>
-                      </select>
+                        <SelectTrigger className="h-8 w-full min-w-0 max-w-full text-xs">
+                          <SelectValue placeholder="حالة التسليم" />
+                        </SelectTrigger>
+                        <SelectContent dir="rtl">
+                          <SelectItem value={STATUS_DELIVERED}>مسلّمة</SelectItem>
+                          <SelectItem value={STATUS_NOT_DELIVERED}>غير مسلم</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </td>
                     {/* apps */}
                     <td className="ta-td min-w-0 align-top">
@@ -788,9 +796,9 @@ const EmployeeTiers = () => {
                           {savingNew ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
                           حفظ
                         </Button>
-                        <button type="button" aria-label="إلغاء الإضافة" onClick={() => setAddingRow(false)} className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors">
+                        <Button type="button" aria-label="إلغاء الإضافة" onClick={() => setAddingRow(false)} className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors">
                           <X size={13} />
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -860,14 +868,15 @@ const EmployeeTiers = () => {
 
                         {/* status */}
                         <td className="ta-td min-w-0 align-top">
-                          <select
-                            value={row.delivery_status}
-                            onChange={e => patchRow(tier.id, { delivery_status: e.target.value })}
-                            className={`h-8 text-xs rounded-lg border px-2 w-full min-w-0 max-w-full font-medium ${row.delivery_status === STATUS_DELIVERED ? 'border-success/30 bg-success/5 text-success' : 'border-destructive/30 bg-destructive/10 text-destructive'}`}
-                          >
-                            <option value={STATUS_DELIVERED}>مسلّمة</option>
-                            <option value={STATUS_NOT_DELIVERED}>غير مسلم</option>
-                          </select>
+                          <Select value={row.delivery_status} onValueChange={value => patchRow(tier.id, { delivery_status: value })}>
+                            <SelectTrigger className={`h-8 w-full min-w-0 max-w-full text-xs font-medium ${row.delivery_status === STATUS_DELIVERED ? 'border-success/30 bg-success/5 text-success' : 'border-destructive/30 bg-destructive/10 text-destructive'}`}>
+                              <SelectValue placeholder="حالة التسليم" />
+                            </SelectTrigger>
+                            <SelectContent dir="rtl">
+                              <SelectItem value={STATUS_DELIVERED}>مسلّمة</SelectItem>
+                              <SelectItem value={STATUS_NOT_DELIVERED}>غير مسلم</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </td>
 
                         {/* apps */}
@@ -888,16 +897,18 @@ const EmployeeTiers = () => {
                                   {savingId === tier.id ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
                                   حفظ
                                 </Button>
-                                <button type="button" aria-label="إلغاء التعديل" onClick={() => cancelRow(tier.id)} className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors">
+                                <Button type="button" aria-label="إلغاء التعديل" onClick={() => cancelRow(tier.id)} className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors">
                                   <X size={13} />
-                                </button>
+                                </Button>
                               </>
                             ) : (
-                               <input type="checkbox" className="rounded border-border w-4 h-4 cursor-pointer" 
+                               <Checkbox
+                                      aria-label={`تحديد الشريحة ${tier.sim_number}`}
+                                      className="h-4 w-4 cursor-pointer"
                                       checked={selectedIds.has(tier.id)}
-                                      onChange={e => {
+                                      onCheckedChange={checked => {
                                         const next = new Set(selectedIds);
-                                        if (e.target.checked) next.add(tier.id); else next.delete(tier.id);
+                                        if (checked) next.add(tier.id); else next.delete(tier.id);
                                         setSelectedIds(next);
                                       }} />
                             )}

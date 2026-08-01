@@ -13,6 +13,7 @@ import type { PricingRule } from '@services/salaryService';
 import { useQueryClient } from '@tanstack/react-query';
 import Loading from '@shared/components/Loading';
 import { CardErrorBoundary } from '@shared/components/CardErrorBoundary';
+import { Button } from '@shared/components/ui/button';
 import { toast as sonnerToast } from '@shared/components/ui/sonner';
 
 import { SalarySchemeSelector } from '@modules/salaries/components/SalarySchemeSelector';
@@ -282,7 +283,7 @@ const Salaries = () => {
                 {salaryDataError?.message || 'حدث خطأ غير متوقع أثناء تحميل الرواتب'}
               </p>
             </div>
-            <button
+            <Button
               type="button"
               className="flex-shrink-0 text-xs font-medium text-destructive hover:underline px-3 py-1.5 rounded-lg border border-destructive/30 hover:bg-destructive/10 transition-colors"
               onClick={() => {
@@ -290,7 +291,7 @@ const Salaries = () => {
               }}
             >
               إعادة المحاولة
-            </button>
+            </Button>
           </div>
         )}
       </CardErrorBoundary>
@@ -335,7 +336,7 @@ const Salaries = () => {
               </p>
             </div>
             {/* FIX #8: retry button for phase 2 preview failures */}
-            <button
+            <Button
               type="button"
               className="flex-shrink-0 text-xs font-medium text-destructive hover:underline px-3 py-1.5 rounded-lg border border-destructive/30 hover:bg-destructive/10 transition-colors"
               onClick={() => {
@@ -345,7 +346,7 @@ const Salaries = () => {
               }}
             >
               إعادة المحاولة
-            </button>
+            </Button>
           </div>
         )}
       </CardErrorBoundary>

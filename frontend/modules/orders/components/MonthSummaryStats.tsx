@@ -2,6 +2,7 @@ import type React from 'react';
 import { Loader2, TrendingUp } from 'lucide-react';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import type { App } from '@modules/orders/types';
+import { Input } from '@shared/components/ui/input';
 
 type Props = Readonly<{
   loading: boolean;
@@ -74,7 +75,7 @@ export function MonthSummaryStats(props: Readonly<Props>) {
               </div>
               <div className="flex items-center gap-2 border-r border-border/50 pr-2 ml-1">
                 <div className="flex flex-col gap-1">
-                  <input
+                  <Input
                     type="text"
                     inputMode="numeric"
                     placeholder="المنصة"
@@ -87,9 +88,9 @@ export function MonthSummaryStats(props: Readonly<Props>) {
                     onBlur={(e) => { saveTargets(app.id, e.target.value, employeeTargets[app.id] ?? ''); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { saveTargets(app.id, targets[app.id] ?? '0', employeeTargets[app.id] ?? ''); } }}
                     disabled={!canEdit || isMonthLocked}
-                    className="w-14 h-6 text-[10px] rounded border border-border bg-muted/30 px-1 focus:outline-none focus:border-primary text-center"
+                    className="h-6 w-14 border-border bg-muted/30 px-1 text-center text-[10px]"
                   />
-                  <input
+                  <Input
                     type="text"
                     inputMode="numeric"
                     placeholder="المندوب"
@@ -102,7 +103,7 @@ export function MonthSummaryStats(props: Readonly<Props>) {
                     onBlur={(e) => { saveTargets(app.id, targets[app.id] ?? '0', e.target.value); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { saveTargets(app.id, targets[app.id] ?? '0', employeeTargets[app.id] ?? ''); } }}
                     disabled={!canEdit || isMonthLocked}
-                    className="w-14 h-6 text-[10px] rounded border border-border bg-muted/30 px-1 focus:outline-none focus:border-primary text-center"
+                    className="h-6 w-14 border-border bg-muted/30 px-1 text-center text-[10px]"
                   />
                 </div>
                 {isSaving && <Loader2 size={12} className="animate-spin text-muted-foreground" />}

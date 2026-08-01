@@ -6,6 +6,7 @@ import { useTreasury } from '../hooks/useTreasury';
 import type { TreasuryTransaction, TreasuryTransactionType } from '../types/treasury';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -32,7 +33,44 @@ function getTransactionTypeStyle(type: TreasuryTransactionType): string {
   return 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400';
 }
 
-const SELECT_CLS = 'w-full h-9 text-xs rounded-lg border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-primary';
+const EMPTY_SELECT_KEY = '__treasury_empty__';
+
+type TreasurySelectOption = Readonly<{ value: string; label: string }>;
+
+function TreasurySelect({
+  value,
+  onValueChange,
+  options,
+  placeholder,
+  emptyLabel,
+  className = 'h-9 w-full text-xs',
+  id,
+}: Readonly<{
+  value: string;
+  onValueChange: (value: string) => void;
+  options: readonly TreasurySelectOption[];
+  placeholder: string;
+  emptyLabel?: string;
+  className?: string;
+  id?: string;
+}>) {
+  return (
+    <Select
+      value={value === '' && emptyLabel ? EMPTY_SELECT_KEY : value}
+      onValueChange={nextValue => onValueChange(nextValue === EMPTY_SELECT_KEY ? '' : nextValue)}
+    >
+      <SelectTrigger id={id} className={className}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent dir="rtl">
+        {emptyLabel ? <SelectItem value={EMPTY_SELECT_KEY}>{emptyLabel}</SelectItem> : null}
+        {options.map(option => (
+          <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 export function TreasuryTab() {
   const [from, setFrom] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'));
@@ -215,39 +253,55 @@ export function TreasuryTab() {
         <td className="ta-td"><Input type="date" value={editDate} onChange={e => setEditDate(e.target.value)} className="h-8 text-xs px-1.5 w-28" /></td>
         <td className="ta-td"><Input value={editDescription} onChange={e => setEditDescription(e.target.value)} placeholder="وصف..." className="h-8 text-xs px-1.5" /></td>
         <td className="ta-td">
-          <select value={editAccountId} onChange={e => setEditAccountId(e.target.value)} className="w-full h-8 text-xs rounded border border-input bg-background px-1.5">
-            <option value="">الحساب...</option>
-            {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
+          <TreasurySelect
+            value={editAccountId}
+            onValueChange={setEditAccountId}
+            placeholder="الحساب..."
+            emptyLabel="الحساب..."
+            options={accounts.map(account => ({ value: account.id, label: account.name }))}
+            className="h-8 w-full text-xs"
+          />
         </td>
         <td className="ta-td">
-          <select value={editType} onChange={e => {
-            setEditType(e.target.value as TreasuryTransactionType);
-            if (e.target.value === 'transfer') setEditCategoryId('');
+          <TreasurySelect value={editType} onValueChange={value => {
+            setEditType(value as TreasuryTransactionType);
+            if (value === 'transfer') setEditCategoryId('');
             else setEditTransferToId('');
-          }} className="w-full h-8 text-xs rounded border border-input bg-background px-1.5">
-            <option value="expense">مصروف</option>
-            <option value="income">إيراد</option>
-            <option value="transfer">تحويل</option>
-          </select>
+          }} placeholder="نوع العملية" className="h-8 w-full text-xs" options={[
+            { value: 'expense', label: 'مصروف' },
+            { value: 'income', label: 'إيراد' },
+            { value: 'transfer', label: 'تحويل' },
+          ]} />
         </td>
         <td className="ta-td">
           {editType === 'transfer' ? (
-            <select value={editTransferToId} onChange={e => setEditTransferToId(e.target.value)} className="w-full h-8 text-xs rounded border border-input bg-background px-1.5">
-              <option value="">إلى حساب...</option>
-              {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
+            <TreasurySelect
+              value={editTransferToId}
+              onValueChange={setEditTransferToId}
+              placeholder="إلى حساب..."
+              emptyLabel="إلى حساب..."
+              options={accounts.map(account => ({ value: account.id, label: account.name }))}
+              className="h-8 w-full text-xs"
+            />
           ) : (
             <div className="space-y-1">
-              <select value={editCategoryId} onChange={e => setEditCategoryId(e.target.value)} className="w-full h-8 text-xs rounded border border-input bg-background px-1.5">
-                <option value="">البند...</option>
-                {categories.filter(c => c.type === editCatType).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <TreasurySelect
+                value={editCategoryId}
+                onValueChange={setEditCategoryId}
+                placeholder="البند..."
+                emptyLabel="البند..."
+                options={categories.filter(category => category.type === editCatType).map(category => ({ value: category.id, label: category.name }))}
+                className="h-8 w-full text-xs"
+              />
               {editType === 'income' && (
-                <select value={editAppId} onChange={e => setEditAppId(e.target.value)} className="w-full h-7 text-[11px] rounded border border-input bg-background px-1.5">
-                  <option value="">بدون منصة</option>
-                  {apps.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
+                <TreasurySelect
+                  value={editAppId}
+                  onValueChange={setEditAppId}
+                  placeholder="بدون منصة"
+                  emptyLabel="بدون منصة"
+                  options={apps.map(app => ({ value: app.id, label: app.name }))}
+                  className="h-7 w-full text-[11px]"
+                />
               )}
             </div>
           )}
@@ -341,51 +395,43 @@ export function TreasuryTab() {
             {/* Type */}
             <div className="flex flex-col gap-1">
               <div className="text-[11px] font-semibold text-muted-foreground">نوع العملية</div>
-              <select value={type} onChange={e => {
-                setType(e.target.value as TreasuryTransactionType);
-                if (e.target.value === 'transfer') setCategoryId('');
+              <TreasurySelect value={type} onValueChange={value => {
+                setType(value as TreasuryTransactionType);
+                if (value === 'transfer') setCategoryId('');
                 else setTransferToId('');
                 setAppId('');
-              }} className={SELECT_CLS}>
-                <option value="expense">مصروف</option>
-                <option value="income">إيراد</option>
-                <option value="transfer">تحويل داخلي</option>
-              </select>
+              }} placeholder="نوع العملية" options={[
+                { value: 'expense', label: 'مصروف' },
+                { value: 'income', label: 'إيراد' },
+                { value: 'transfer', label: 'تحويل داخلي' },
+              ]} />
             </div>
             {/* Account */}
             <div className="flex flex-col gap-1">
               <div className="text-[11px] font-semibold text-muted-foreground">{type === 'transfer' ? 'من حساب' : 'الحساب'}</div>
-              <select value={accountId} onChange={e => setAccountId(e.target.value)} className={SELECT_CLS}>
-                <option value="">اختر الحساب...</option>
-                {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select>
+              <TreasurySelect value={accountId} onValueChange={setAccountId} placeholder="اختر الحساب..."
+                emptyLabel="اختر الحساب..." options={accounts.map(account => ({ value: account.id, label: account.name }))} />
             </div>
             {/* Category or Transfer To */}
             {type === 'transfer' ? (
               <div className="flex flex-col gap-1">
                 <div className="text-[11px] font-semibold text-muted-foreground">إلى حساب</div>
-                <select value={transferToId} onChange={e => setTransferToId(e.target.value)} className={SELECT_CLS}>
-                  <option value="">اختر الحساب...</option>
-                  {accounts.filter(a => a.id !== accountId).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
+                <TreasurySelect value={transferToId} onValueChange={setTransferToId} placeholder="اختر الحساب..."
+                  emptyLabel="اختر الحساب..." options={accounts.filter(account => account.id !== accountId).map(account => ({ value: account.id, label: account.name }))} />
               </div>
             ) : (
               <div className="flex flex-col gap-1">
                 <div className="text-[11px] font-semibold text-muted-foreground">البند</div>
-                <select value={categoryId} onChange={e => setCategoryId(e.target.value)} className={SELECT_CLS}>
-                  <option value="">اختر البند...</option>
-                  {categories.filter(c => c.type === categoryTypeForForm).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                <TreasurySelect value={categoryId} onValueChange={setCategoryId} placeholder="اختر البند..."
+                  emptyLabel="اختر البند..." options={categories.filter(category => category.type === categoryTypeForForm).map(category => ({ value: category.id, label: category.name }))} />
               </div>
             )}
             {/* App (only for income) */}
             {type === 'income' && (
               <div className="flex flex-col gap-1">
                 <div className="text-[11px] font-semibold text-muted-foreground">المنصة / الشركة <span className="text-muted-foreground/60">(اختياري)</span></div>
-                <select value={appId} onChange={e => setAppId(e.target.value)} className={SELECT_CLS}>
-                  <option value="">بدون منصة</option>
-                  {apps.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
+                <TreasurySelect value={appId} onValueChange={setAppId} placeholder="بدون منصة"
+                  emptyLabel="بدون منصة" options={apps.map(app => ({ value: app.id, label: app.name }))} />
               </div>
             )}
             {/* Amount */}
@@ -460,26 +506,24 @@ export function TreasuryTab() {
           <div className="p-3 border-b border-border/50 bg-muted/10 flex flex-wrap gap-2 items-end">
             <div className="flex flex-col gap-1">
               <label htmlFor="filter-type" className="text-[10px] font-semibold text-muted-foreground">نوع العملية</label>
-              <select id="filter-type" value={filterType} onChange={e => setFilterType(e.target.value as TreasuryTransactionType | '')} className="h-7 text-xs rounded border border-input bg-background px-2 min-w-[110px]">
-                <option value="">الكل</option>
-                <option value="income">إيراد</option>
-                <option value="expense">مصروف</option>
-                <option value="transfer">تحويل</option>
-              </select>
+              <TreasurySelect id="filter-type" value={filterType} onValueChange={value => setFilterType(value as TreasuryTransactionType | '')}
+                placeholder="الكل" emptyLabel="الكل" className="h-7 min-w-[110px] text-xs" options={[
+                  { value: 'income', label: 'إيراد' },
+                  { value: 'expense', label: 'مصروف' },
+                  { value: 'transfer', label: 'تحويل' },
+                ]} />
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="filter-account" className="text-[10px] font-semibold text-muted-foreground">الحساب</label>
-              <select id="filter-account" value={filterAccountId} onChange={e => setFilterAccountId(e.target.value)} className="h-7 text-xs rounded border border-input bg-background px-2 min-w-[130px]">
-                <option value="">الكل</option>
-                {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select>
+              <TreasurySelect id="filter-account" value={filterAccountId} onValueChange={setFilterAccountId}
+                placeholder="الكل" emptyLabel="الكل" className="h-7 min-w-[130px] text-xs"
+                options={accounts.map(account => ({ value: account.id, label: account.name }))} />
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="filter-category" className="text-[10px] font-semibold text-muted-foreground">البند</label>
-              <select id="filter-category" value={filterCategoryId} onChange={e => setFilterCategoryId(e.target.value)} className="h-7 text-xs rounded border border-input bg-background px-2 min-w-[130px]">
-                <option value="">الكل</option>
-                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <TreasurySelect id="filter-category" value={filterCategoryId} onValueChange={setFilterCategoryId}
+                placeholder="الكل" emptyLabel="الكل" className="h-7 min-w-[130px] text-xs"
+                options={categories.map(category => ({ value: category.id, label: category.name }))} />
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="filter-desc" className="text-[10px] font-semibold text-muted-foreground">البيان</label>

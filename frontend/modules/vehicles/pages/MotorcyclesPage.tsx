@@ -969,33 +969,33 @@ const Motorcycles = () => {
                         </td>
                         <td className="ta-td">
                           <div className="flex items-center justify-center gap-1">
-                            <button
+                            <Button
                               type="button"
                               onClick={() => setDetailsVehicle(v)}
                               className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                               title="البيانات والمستندات"
                             >
                               <FileText size={15} />
-                            </button>
+                            </Button>
                             {permissions.can_edit && (
-                              <button
+                              <Button
                                 type="button"
                                 onClick={() => openEditForm(v)}
                                 className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                                 title="تعديل بيانات المركبة"
                               >
                                 <Edit size={15} />
-                              </button>
+                              </Button>
                             )}
                             {permissions.can_delete && (
-                              <button
+                              <Button
                                 type="button"
                                 onClick={() => setDeleteVehicle(v)}
                                 className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                                 title="حذف"
                               >
                                 <Trash2 size={15} className="text-destructive" />
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </td>

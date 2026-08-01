@@ -28,14 +28,14 @@ function FuelPageTabs({ pageTab, setPageTab }: Readonly<{ pageTab: PageTab; setP
   return (
     <div className="flex flex-wrap gap-2 items-center">
       {PAGE_TABS.map((t) => (
-        <button
+        <Button
           key={t.key}
           type="button"
           onClick={() => setPageTab(t.key)}
           className={`px-4 py-1.5 rounded-lg text-sm font-semibold border transition-colors ${pageTab === t.key ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted/50'}`}
         >
           {translate(t.labelKey)}
-        </button>
+        </Button>
       ))}
     </div>
   );

@@ -4,6 +4,7 @@ import { ChevronDown, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@shared/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/components/ui/popover';
+import { Button } from '@shared/components/ui/button';
 
 type ColumnFilterPopoverProps = {
   label: string;
@@ -24,7 +25,7 @@ export function ColumnFilterPopover({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
+        <Button
           type="button"
           className={`inline-flex items-center gap-0.5 rounded text-current transition-colors ${active ? 'opacity-100' : 'opacity-45 hover:opacity-80'}`}
           title={t('filterBy', { label })}
@@ -32,7 +33,7 @@ export function ColumnFilterPopover({
         >
           <ChevronDown size={10} />
           {active && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         className="max-h-80 w-56 space-y-2 overflow-y-auto p-3"
@@ -42,7 +43,7 @@ export function ColumnFilterPopover({
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-foreground">{label}</span>
           {active && (
-            <button
+            <Button
               type="button"
               onClick={() => {
                 onClear();
@@ -51,7 +52,7 @@ export function ColumnFilterPopover({
               className="flex items-center gap-1 text-xs text-destructive hover:underline"
             >
               <X size={10} /> {t('clear')}
-            </button>
+            </Button>
           )}
         </div>
         {children}

@@ -318,7 +318,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
 
                       return (
                         <td key={d} className="p-0 border-b border-l border-border relative align-middle">
-                          <button type="button"
+                          <Button type="button"
                             onClick={() => setEditingCell({ empId: row.id, empName: row.name, day: d, record: record || null })}
                             className={cn(
                               "w-full h-[40px] flex items-center justify-center transition-colors relative hover:bg-muted/80 focus:outline-none",
@@ -335,7 +335,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
                                 <FileText size={10} className="opacity-80" />
                               </div>
                             )}
-                          </button>
+                          </Button>
                         </td>
                       );
                     })}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@shared/components/ui/button';
 
 type ConnectionState = 'online' | 'offline' | 'reconnected';
 
@@ -67,14 +68,16 @@ export function OfflineIndicator() {
         <>
           <WifiOff size={14} className="shrink-0 animate-pulse" />
           <span>{t('offlineMessage')}</span>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={handleRetry}
             className="mr-2 inline-flex items-center gap-1 rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-semibold transition-colors hover:bg-white/30"
           >
             <RefreshCw size={11} />
             {t('retry')}
-          </button>
+          </Button>
         </>
       ) : (
         <>

@@ -92,7 +92,7 @@ export function PlatformAppsEditor({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={t('manageEmployeeApps')} aria-haspopup="dialog" aria-expanded={open} className="mx-auto flex w-full items-center justify-center gap-1 flex-wrap transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded">
+        <Button type="button" aria-label={t('manageEmployeeApps')} aria-haspopup="dialog" aria-expanded={open} className="mx-auto flex w-full items-center justify-center gap-1 flex-wrap transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded">
           {currentApps.length > 0 ? (
             currentApps.map(app => (
               <span
@@ -109,7 +109,7 @@ export function PlatformAppsEditor({
           ) : (
             <span className="text-muted-foreground/40 text-xs">•</span>
           )}
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent className="w-64" align="start" dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="space-y-3">

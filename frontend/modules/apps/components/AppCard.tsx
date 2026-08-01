@@ -10,6 +10,8 @@ import {
 import type { AppData } from '@modules/apps/types';
 import type { WorkType } from '@shared/types/shifts';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@shared/components/ui/button';
+import { Card } from '@shared/components/ui/card';
 
 interface AppCardProps {
   app: AppData;
@@ -44,16 +46,7 @@ export const AppCard = ({
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => isActiveInMonth && onSelect(app)}
-      onKeyDown={(event) => {
-        if (isActiveInMonth && (event.key === 'Enter' || event.key === ' ')) {
-          event.preventDefault();
-          onSelect(app);
-        }
-      }}
-      tabIndex={isActiveInMonth ? 0 : -1}
+    <Card
       className={`group relative cursor-pointer overflow-hidden rounded-2xl border text-center transition-all ${
         isActiveInMonth
           ? 'border-white/20 shadow-sm hover:scale-[1.01] hover:shadow-card-hover'
@@ -61,12 +54,20 @@ export const AppCard = ({
       } ${selected ? 'ring-2 ring-primary border-primary' : ''}`}
       style={{ backgroundColor: app.brand_color, color: app.text_color }}
     >
-      <div className="h-full p-5">
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label={app.name}
+        disabled={!isActiveInMonth}
+        onClick={() => onSelect(app)}
+        className="absolute inset-0 z-0 h-full w-full rounded-2xl bg-transparent p-0 hover:bg-white/5"
+      />
+      <div className="pointer-events-none relative z-10 h-full p-5">
         {canEdit && (
           <div
-            className="absolute left-2 top-2 z-10 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
+            className="pointer-events-auto absolute left-2 top-2 z-10 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
           >
-            <button
+            <Button
               onClick={(event) => {
                 event.stopPropagation();
                 onEdit(app);
@@ -76,8 +77,8 @@ export const AppCard = ({
               type="button"
             >
               <Edit size={12} />
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={(event) => onToggleActive(app, event)}
               className={`flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-sm transition-colors ${
                 isActiveInMonth
@@ -88,15 +89,15 @@ export const AppCard = ({
               type="button"
             >
               {isActiveInMonth ? <PowerOff size={12} /> : <Power size={12} />}
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={(event) => onDelete(app, event)}
               className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-rose-600 hover:text-white"
               title={t('archivePermanently')}
               type="button"
             >
               <Trash2 size={12} className="text-destructive" />
-            </button>
+            </Button>
           </div>
         )}
 
@@ -118,6 +119,7 @@ export const AppCard = ({
                HeroUI's select filters unknown props off its trigger — only ids, aria-*
                and data-* survive — so a DOM handler passed there would be dropped. */
             <div
+              className="pointer-events-auto"
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -172,7 +174,7 @@ export const AppCard = ({
           </div>
         )}
       </div>
-    </button>
+    </Card>
   );
 };
 
@@ -180,7 +182,7 @@ export const AddAppCard = ({ onClick }: { onClick: () => void }) => {
   const { t } = useTranslation();
 
   return (
-    <button
+    <Button
       onClick={onClick}
       className="group flex min-h-[160px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border p-5 text-center transition-all hover:border-primary/50 hover:bg-primary/5"
       type="button"
@@ -189,6 +191,6 @@ export const AddAppCard = ({ onClick }: { onClick: () => void }) => {
         <Plus size={20} className="text-muted-foreground group-hover:text-primary" />
       </div>
       <p className="text-xs font-medium text-muted-foreground group-hover:text-primary">{t('addNewPlatform')}</p>
-    </button>
+    </Button>
   );
 };
