@@ -5,6 +5,12 @@
       "includeFiles": "server/lib/**"
     }
   },
+  "crons": [
+    {
+      "path": "/api/telegram-rider-alerts",
+      "schedule": "0 6 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

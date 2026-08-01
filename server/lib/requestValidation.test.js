@@ -219,6 +219,36 @@ test('telegram webhook validation accepts Telegram message fields and bounds unt
   }).ok, false);
 });
 
+test('telegram webhook validation accepts fault photos and bounded violation callbacks', () => {
+  assert.equal(validateTelegramWebhookUpdate({
+    update_id: 44,
+    message: {
+      message_id: 11,
+      chat: { id: 123456789, type: 'private' },
+      caption: '/fault صوت مرتفع من المحرك',
+      photo: [{ file_id: 'small' }, { file_id: 'largest-photo-file-id' }],
+    },
+  }).ok, true);
+
+  assert.equal(validateTelegramWebhookUpdate({
+    update_id: 45,
+    callback_query: {
+      id: 'callback-id',
+      data: 'violation_ack:8d3f7444-7e9c-4f11-87aa-d92726b2dede',
+      message: { message_id: 12, chat: { id: 123456789, type: 'private' } },
+    },
+  }).ok, true);
+
+  assert.equal(validateTelegramWebhookUpdate({
+    update_id: 46,
+    callback_query: {
+      id: 'callback-id',
+      data: 'x'.repeat(65),
+      message: { message_id: 12, chat: { id: 123456789, type: 'private' } },
+    },
+  }).ok, false);
+});
+
 test('ai-chat rejects a client-supplied system message (prompt injection)', () => {
   // A client 'system' message is appended AFTER the server's own system prompt in
   // aiChatHandler, and a later system message generally wins — which would let a

@@ -28,7 +28,7 @@ import {
   TelegramWebhookError,
 } from './telegramWebhook.js';
 
-export { telegramWebhookHandler } from './telegramWebhook.js';
+export { telegramRiderAlertsHandler, telegramWebhookHandler } from './telegramWebhook.js';
 
 const require = createRequire(import.meta.url);
 

@@ -181,17 +181,34 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
   }).strict(),
 ]);
 
+const telegramWebhookChatSchema = z.object({
+  id: z.number().int().safe(),
+  type: z.enum(['private', 'group', 'supergroup', 'channel']),
+}).passthrough();
+
+const telegramWebhookMessageSchema = z.object({
+  message_id: z.number().int().nonnegative(),
+  chat: telegramWebhookChatSchema,
+  text: z.string().max(4096).optional(),
+  caption: z.string().max(1024).optional(),
+  photo: z.array(z.object({
+    file_id: z.string().min(1).max(512),
+    file_unique_id: z.string().max(512).optional(),
+  }).passthrough()).max(20).optional(),
+}).passthrough();
+
 const telegramWebhookUpdateSchema = z.object({
   update_id: z.number().int().nonnegative(),
-  message: z.object({
-    message_id: z.number().int().nonnegative(),
-    chat: z.object({
-      id: z.number().int().safe(),
-      type: z.enum(['private', 'group', 'supergroup', 'channel']),
-    }).passthrough(),
-    text: z.string().max(4096).optional(),
+  message: telegramWebhookMessageSchema.optional(),
+  callback_query: z.object({
+    id: z.string().min(1).max(256),
+    data: z.string().max(64).optional(),
+    message: telegramWebhookMessageSchema.optional(),
   }).passthrough().optional(),
-}).passthrough();
+}).passthrough().refine(
+  ({ message, callback_query: callbackQuery }) => Boolean(message || callbackQuery),
+  { message: 'expected a message or callback query' },
+);
 
 function formatValidationError(error) {
   const issue = error.issues[0];

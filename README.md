@@ -249,6 +249,8 @@ Page → Hook → Service → Supabase
 |---|---|
 | `SUPABASE_URL` · `SUPABASE_ANON_KEY` | قيم عامة (يمكن إعادة استخدام قيم `VITE_*`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **سرّ** — تحتاجه RPCs الرواتب. لا تضعه أبدًا ببادئة `VITE_` |
+| `CRON_SECRET` | **سرّ** — يحمي مهمة تنبيهات تيليجرام اليومية المجدولة من Vercel |
+| `TELEGRAM_WEBHOOK_ORIGIN` | رابط HTTPS العام للنسخة التي يستقبل عليها بوت تيليجرام الـ webhook (اختياري إذا كان رابط Vercel الإنتاجي متاحًا) |
 | `ALLOWED_ORIGINS` | **إلزامي في الإنتاج** — بدونه ترفض النقاط الطلبات بـ 503 |
 | `GROQ_API_KEY` | **على Vercel** لا في Supabase — يُقرأ من `process.env` في `api/_lib.js` |
 | `AI_BACKEND_URL` · `AI_INTERNAL_KEY` | لتحليلات FastAPI (اختياري) |

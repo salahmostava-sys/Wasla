@@ -4,6 +4,7 @@ import {
   configureTelegramRiderMenu,
   processTelegramUpdate,
   resolveTelegramWebhookOrigin,
+  telegramRiderAlertsHandler,
   telegramWebhookSecret,
   webhookSecretMatches,
 } from './telegramWebhook.js';
@@ -181,9 +182,12 @@ test('menu activation registers the secured webhook and bot commands', async () 
   assert.match(telegram.calls[0].url, /setWebhook$/u);
   assert.equal(telegram.calls[0].body.url, result.webhook_url);
   assert.ok(telegram.calls[0].body.secret_token);
-  assert.deepEqual(telegram.calls[0].body.allowed_updates, ['message']);
+  assert.deepEqual(telegram.calls[0].body.allowed_updates, ['message', 'callback_query']);
   assert.match(telegram.calls[1].url, /setMyCommands$/u);
-  assert.deepEqual(result.commands, ['start', 'menu', 'orders', 'month', 'target']);
+  assert.deepEqual(result.commands, [
+    'start', 'menu', 'orders', 'month', 'target',
+    'vehicle', 'fault', 'attendance', 'attendance_fix', 'documents', 'violations', 'performance',
+  ]);
 });
 
 test('webhook activation trusts only an explicit HTTPS deployment origin', () => {
@@ -201,5 +205,30 @@ test('webhook activation trusts only an explicit HTTPS deployment origin', () =>
     else process.env.TELEGRAM_WEBHOOK_ORIGIN = originalExplicit;
     if (originalVercel === undefined) delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
     else process.env.VERCEL_PROJECT_PRODUCTION_URL = originalVercel;
+  }
+});
+
+test('scheduled rider alerts reject non-GET and unauthenticated requests before database access', async () => {
+  const original = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = 'cron-test-secret';
+  const response = () => {
+    const state = { statusCode: 200, body: null };
+    return {
+      state,
+      status(code) { state.statusCode = code; return this; },
+      json(body) { state.body = body; return this; },
+    };
+  };
+  try {
+    const wrongMethod = response();
+    await telegramRiderAlertsHandler({ method: 'POST', headers: {} }, wrongMethod);
+    assert.equal(wrongMethod.state.statusCode, 405);
+
+    const unauthorized = response();
+    await telegramRiderAlertsHandler({ method: 'GET', headers: {} }, unauthorized);
+    assert.equal(unauthorized.state.statusCode, 401);
+  } finally {
+    if (original === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = original;
   }
 });

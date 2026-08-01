@@ -3,6 +3,14 @@ import { createRequire } from 'node:module';
 import { checkRateLimit } from './rateLimit.js';
 import { readRiderDailyRows } from './riderDailyRows.js';
 import { readTelegramSettings } from './telegramSettings.js';
+import {
+  acknowledgeRiderViolation,
+  parseRiderSelfServiceAction,
+  RIDER_SELF_SERVICE_COMMANDS,
+  RIDER_SELF_SERVICE_KEYBOARD_ROWS,
+  replyForRiderSelfServiceAction,
+  sendProactiveRiderAlerts,
+} from './telegramRiderSelfService.js';
 import { validateTelegramWebhookUpdate } from './requestValidation.js';
 
 const require = createRequire(import.meta.url);
@@ -26,6 +34,7 @@ const RIDER_KEYBOARD = {
   keyboard: [
     [{ text: MENU_LABELS.latest }, { text: MENU_LABELS.date }],
     [{ text: MENU_LABELS.month }, { text: MENU_LABELS.target }],
+    ...RIDER_SELF_SERVICE_KEYBOARD_ROWS,
   ],
   resize_keyboard: true,
   is_persistent: true,
@@ -37,6 +46,7 @@ const RIDER_COMMANDS = [
   { command: 'orders', description: 'طلبات آخر يوم أو تاريخ YYYY-MM-DD' },
   { command: 'month', description: 'إجمالي طلبات الشهر المسجّل' },
   { command: 'target', description: 'التارجت والمتبقي لهذا الشهر' },
+  ...RIDER_SELF_SERVICE_COMMANDS,
 ];
 
 export class TelegramWebhookError extends Error {
@@ -125,7 +135,7 @@ export async function configureTelegramRiderMenu(options) {
   await callTelegramBot(botToken, 'setWebhook', {
     url: webhookUrl,
     secret_token: telegramWebhookSecret(botToken, serviceRoleKey),
-    allowed_updates: ['message'],
+    allowed_updates: ['message', 'callback_query'],
     max_connections: 20,
   }, fetchImpl);
   await callTelegramBot(botToken, 'setMyCommands', { commands: RIDER_COMMANDS }, fetchImpl);
@@ -137,7 +147,9 @@ async function sendTelegramMessage(botToken, chatId, text, options = {}) {
   return callTelegramBot(botToken, 'sendMessage', {
     chat_id: chatId,
     text,
-    ...(options.keyboard ? { reply_markup: RIDER_KEYBOARD } : {}),
+    ...(options.replyMarkup
+      ? { reply_markup: options.replyMarkup }
+      : options.keyboard ? { reply_markup: RIDER_KEYBOARD } : {}),
   }, options.fetchImpl);
 }
 
@@ -222,7 +234,7 @@ function menuText(employeeName) {
   return `أهلاً ${employeeName}، اختر المعلومة التي تريدها من القائمة.`;
 }
 
-async function replyToLinkedRider(context, employee, action) {
+async function replyToLinkedRider(context, employee, action, message) {
   const { adminClient, botToken, chatId, fetchImpl } = context;
   if (employee.status === 'inactive' || employee.status === 'ended') {
     return sendTelegramMessage(botToken, chatId, 'حساب الموظف غير نشط. تواصل مع الإدارة.', { fetchImpl });
@@ -237,6 +249,25 @@ async function replyToLinkedRider(context, employee, action) {
     return sendTelegramMessage(botToken, chatId, 'أرسل التاريخ بهذه الصيغة:\n/orders 2026-07-31', { keyboard: true, fetchImpl });
   }
 
+  const selfServiceReply = await replyForRiderSelfServiceAction({
+    ...context,
+    sendMessage: (targetChatId, text, options = {}) => sendTelegramMessage(
+      botToken, targetChatId, text, { ...options, fetchImpl },
+    ),
+    callBot: (method, payload) => callTelegramBot(botToken, method, payload, fetchImpl),
+    onAdminNotificationError: (error, requestId) => logError('Telegram rider request admin notification failed', {
+      request_id: requestId,
+      error: getErrorMessage(error),
+    }),
+  }, employee, action, message);
+  if (selfServiceReply) {
+    return sendTelegramMessage(botToken, chatId, selfServiceReply.text, {
+      replyMarkup: selfServiceReply.replyMarkup,
+      keyboard: !selfServiceReply.replyMarkup,
+      fetchImpl,
+    });
+  }
+
   const { reportDate, row } = await readRiderFigures(adminClient, employee.id, action.date);
   const text = reportDate && row
     ? formatOrderReply(action, row, reportDate)
@@ -244,15 +275,51 @@ async function replyToLinkedRider(context, employee, action) {
   return sendTelegramMessage(botToken, chatId, text, { keyboard: true, fetchImpl });
 }
 
+async function acknowledgeViolationCallback(context, callbackQuery) {
+  const { adminClient, botToken, chatId, fetchImpl } = context;
+  const rider = await findLinkedRider(adminClient, chatId);
+  if (rider.kind !== 'linked') {
+    await callTelegramBot(botToken, 'answerCallbackQuery', {
+      callback_query_id: callbackQuery.id,
+      text: 'تعذر تحديد حساب المندوب.',
+      show_alert: true,
+    }, fetchImpl);
+    return { handled: true };
+  }
+  if (rider.employee.status === 'inactive' || rider.employee.status === 'ended'
+      || rider.employee.telegram_notifications_enabled === false) {
+    await callTelegramBot(botToken, 'answerCallbackQuery', {
+      callback_query_id: callbackQuery.id,
+      text: 'حساب المندوب غير نشط.',
+      show_alert: true,
+    }, fetchImpl);
+    return { handled: true };
+  }
+  return acknowledgeRiderViolation({
+    ...context,
+    callBot: (method, payload) => callTelegramBot(botToken, method, payload, fetchImpl),
+  }, rider.employee, callbackQuery);
+}
+
 export async function processTelegramUpdate(options) {
   const { adminClient, settings, update, fetchImpl = fetch } = options;
-  const message = update.message;
-  if (!message?.text || message.chat.type !== 'private') return { ignored: true };
+  const callbackQuery = update.callback_query;
+  const message = callbackQuery?.message ?? update.message;
+  if (!message || message.chat.type !== 'private') return { ignored: true };
+  if (!callbackQuery && !message.text && !message.caption && !message.photo?.length) return { ignored: true };
 
   const chatId = message.chat.id;
   const botToken = settings.bot_token;
   if (!settings.enabled) {
-    await sendTelegramMessage(botToken, chatId, 'خدمة الاستعلامات متوقفة مؤقتاً.', { fetchImpl });
+    if (callbackQuery) {
+      await callTelegramBot(botToken, 'answerCallbackQuery', {
+        callback_query_id: callbackQuery.id,
+        text: 'خدمة الاستعلامات متوقفة مؤقتًا.',
+        show_alert: true,
+      }, fetchImpl);
+    } else {
+      await sendTelegramMessage(botToken, chatId, 'خدمة الاستعلامات متوقفة مؤقتاً.', { fetchImpl });
+    }
     return { handled: true };
   }
 
@@ -260,8 +327,20 @@ export async function processTelegramUpdate(options) {
     subject: String(chatId), action: 'telegram_rider_menu', limit: 20, windowSeconds: 60,
   });
   if (!rateLimit.allowed) {
-    await sendTelegramMessage(botToken, chatId, 'طلبات كثيرة في وقت قصير. حاول مرة أخرى بعد دقيقة.', { fetchImpl });
+    if (callbackQuery) {
+      await callTelegramBot(botToken, 'answerCallbackQuery', {
+        callback_query_id: callbackQuery.id,
+        text: 'طلبات كثيرة. حاول بعد دقيقة.',
+        show_alert: true,
+      }, fetchImpl);
+    } else {
+      await sendTelegramMessage(botToken, chatId, 'طلبات كثيرة في وقت قصير. حاول مرة أخرى بعد دقيقة.', { fetchImpl });
+    }
     return { handled: true };
+  }
+
+  if (callbackQuery) {
+    return acknowledgeViolationCallback({ adminClient, botToken, chatId, fetchImpl }, callbackQuery);
   }
 
   const rider = await findLinkedRider(adminClient, chatId);
@@ -275,8 +354,8 @@ export async function processTelegramUpdate(options) {
     return { handled: true };
   }
 
-  const action = parseRiderAction(message.text);
-  await replyToLinkedRider({ adminClient, botToken, chatId, fetchImpl }, rider.employee, action);
+  const action = parseRiderSelfServiceAction(message) ?? parseRiderAction(message.text ?? message.caption ?? '');
+  await replyToLinkedRider({ adminClient, botToken, chatId, fetchImpl, settings }, rider.employee, action, message);
   return { handled: true };
 }
 
@@ -301,6 +380,37 @@ export async function telegramWebhookHandler(req, res) {
   } catch (error) {
     const status = error instanceof TelegramWebhookError ? error.status : 500;
     logError('Telegram webhook failed', { status, error: getErrorMessage(error) });
+    return res.status(status).json({ error: status === 500 ? 'Internal server error' : error.message });
+  }
+}
+
+export async function telegramRiderAlertsHandler(req, res) {
+  try {
+    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+    const cronSecret = process.env.CRON_SECRET;
+    if (!cronSecret) throw new TelegramWebhookError('CRON_SECRET is not configured', 503);
+    const received = req.headers?.authorization;
+    const expected = `Bearer ${cronSecret}`;
+    if (!webhookSecretMatches(received, expected)) {
+      return res.status(401).json({ error: 'Invalid cron authorization' });
+    }
+
+    const adminClient = getAdminClient();
+    const settings = await readTelegramSettings(adminClient);
+    if (!settings?.enabled || !settings.bot_token) {
+      return res.json({ ok: true, skipped: 'telegram_disabled' });
+    }
+    const deliverySummary = await sendProactiveRiderAlerts({
+      adminClient,
+      settings,
+      sendMessage: (chatId, text, options = {}) => sendTelegramMessage(
+        settings.bot_token, chatId, text, { ...options },
+      ),
+    });
+    return res.json({ ok: true, ...deliverySummary });
+  } catch (error) {
+    const status = error instanceof TelegramWebhookError ? error.status : 500;
+    logError('Telegram rider alerts failed', { status, error: getErrorMessage(error) });
     return res.status(status).json({ error: status === 500 ? 'Internal server error' : error.message });
   }
 }
