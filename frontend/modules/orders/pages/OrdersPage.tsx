@@ -68,13 +68,7 @@ const ShiftsTabWrapper = lazy(() =>
     default: module.ShiftsTabWrapper,
   })),
 );
-const WalletTab = lazy(() =>
-  import('@modules/wallet/pages/WalletPage').then((module) => ({
-    default: module.default,
-  })),
-);
-
-const ORDER_TABS = ['grid', 'shifts', 'app-report', 'summary', 'wallet'] as const;
+const ORDER_TABS = ['grid', 'shifts', 'app-report', 'summary'] as const;
 type OrderTab = (typeof ORDER_TABS)[number];
 
 const isOrderTab = (v: string | null): v is OrderTab =>
@@ -87,7 +81,6 @@ const OrdersPage = () => {
   const { isRTL } = useLanguage();
   const { authLoading } = useAuthQueryGate();
   const { permissions, loading: permsLoading } = usePermissions('orders');
-  const { permissions: walletPerms } = usePermissions('wallet');
   const { tab, onTabChange } = useUrlTab(isOrderTab, 'grid');
 
   if (authLoading || permsLoading) {
@@ -117,13 +110,12 @@ const OrdersPage = () => {
             value={tab}
             onValueChange={onTabChange}
             selectAriaLabel={t('ordersSection')}
-            tabsListClassName="bg-muted/50 p-0.5 h-9 items-stretch"
+            tabsListClassName="p-0.5 h-9 items-stretch"
             options={[
               { value: 'grid', label: t('orders'), selectLabel: t('orders') },
               { value: 'shifts', label: t('shifts'), selectLabel: t('shifts') },
               { value: 'app-report', label: t('platformReport'), selectLabel: t('platformReport') },
               { value: 'summary', label: t('monthSummary'), selectLabel: t('monthSummary') },
-              ...(walletPerms.can_view ? [{ value: 'wallet', label: t('wallet'), selectLabel: t('wallet') }] : []),
             ]}
           />
           <TabsContent value="grid" className="mt-2 outline-none">
@@ -146,13 +138,6 @@ const OrdersPage = () => {
               <MonthSummaryTab />
             </Suspense>
           </TabsContent>
-          {walletPerms.can_view && (
-            <TabsContent value="wallet" className="mt-2 outline-none">
-              <Suspense fallback={<TabLoader />}>
-                <WalletTab />
-              </Suspense>
-            </TabsContent>
-          )}
         </Tabs>
       </div>
     </OrdersErrorBoundary>

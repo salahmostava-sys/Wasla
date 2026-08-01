@@ -24,7 +24,7 @@ export function ThemeToggle({ className }: Readonly<ThemeToggleProps>) {
       variant="ghost"
       size="icon"
       className={cn(
-        'relative h-9 w-9 flex items-center justify-center rounded-full',
+        'relative h-11 w-11 flex items-center justify-center rounded-full',
         'border border-border/60 bg-card/80 text-muted-foreground',
         'hover:bg-muted transition-colors flex-shrink-0 overflow-hidden',
         className
@@ -36,7 +36,7 @@ export function ThemeToggle({ className }: Readonly<ThemeToggleProps>) {
       <Sun
         size={16}
         className={cn(
-          'absolute text-warning transition-all duration-500 ease-out',
+          'absolute text-warning transition-[transform,opacity] duration-300 ease-out',
           isDark
             ? 'rotate-0 scale-100 opacity-100'
             : 'rotate-90 scale-0 opacity-0'
@@ -46,7 +46,7 @@ export function ThemeToggle({ className }: Readonly<ThemeToggleProps>) {
       <Moon
         size={16}
         className={cn(
-          'absolute transition-all duration-500 ease-out',
+          'absolute transition-[transform,opacity] duration-300 ease-out',
           isDark
             ? '-rotate-90 scale-0 opacity-0'
             : 'rotate-0 scale-100 opacity-100'

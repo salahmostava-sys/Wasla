@@ -104,7 +104,7 @@ const TabsList = React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef
       ref={ref}
       role="tablist"
       className={cn(
-        "inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground",
+        "inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-surface-high)] p-1 text-foreground/65",
         className,
       )}
       onKeyDown={(event) => {
@@ -155,7 +155,7 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
         tabIndex={isSelected ? 0 : -1}
         data-state={isSelected ? "active" : "inactive"}
         className={cn(
-          "inline-flex min-h-[30px] items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold leading-none ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+          "relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-1.5 text-sm font-semibold leading-none ring-offset-background transition-[color,background-color,border-color,box-shadow] duration-150 hover:bg-card/60 hover:text-foreground data-[state=active]:border-[var(--ds-field-border)] data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:origin-center after:scale-x-0 after:rounded-full after:bg-primary after:transition-transform after:duration-150 data-[state=active]:after:scale-x-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
           className,
         )}
         onClick={(event) => {

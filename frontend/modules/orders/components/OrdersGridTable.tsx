@@ -3,6 +3,7 @@ import { Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { ColorDot } from '@shared/components/ui/ColorDot';
+import { Button } from '@shared/components/ui/button';
 
 function getDayHeaderClass(isToday: boolean, isWeekend: boolean, isThursday: boolean): string {
   const base = 'text-sm font-bold text-foreground';
@@ -146,15 +147,22 @@ export const OrdersGridTable = React.memo(({
                       {idx + 1}
                     </td>
                     <td
-                      className="ta-td sticky z-10 px-1.5 border-l-2 border-border cursor-pointer hover:brightness-[0.98] transition-[filter] dark:hover:brightness-110"
+                      className="ta-td sticky z-10 p-0 border-l-2 border-border"
                       style={{
                         backgroundColor: isExpanded ? 'hsl(var(--muted))' : rowBg,
                         right: seqColMin,
                         minWidth: repColMin,
                       }}
-                      onClick={() => activeApps.length > 0 && toggleExpand(emp.id)}
                     >
-                      <div className="flex flex-col justify-center w-full overflow-hidden">
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        className="flex min-h-11 w-full flex-col justify-center overflow-hidden rounded-none px-1.5 text-start transition-[filter] enabled:cursor-pointer enabled:hover:brightness-[0.98] focus-visible:ring-inset dark:enabled:hover:brightness-110 disabled:cursor-default disabled:opacity-100"
+                        onClick={() => toggleExpand(emp.id)}
+                        disabled={activeApps.length === 0}
+                        aria-expanded={activeApps.length > 0 ? isExpanded : undefined}
+                        aria-label={`${isExpanded ? 'طي' : 'عرض'} منصات ${emp.name}`}
+                      >
                         <div className="flex items-center gap-1.5 flex-nowrap w-full">
                           {activeApps.length > 0 && (
                             <span className="text-muted-foreground flex-shrink-0">
@@ -174,7 +182,7 @@ export const OrdersGridTable = React.memo(({
                             </div>
                           )}
                         </div>
-                      </div>
+                      </Button>
                     </td>
 
                     {dayArr.map(d => {
@@ -190,12 +198,17 @@ export const OrdersGridTable = React.memo(({
                         <td key={d}
                           className={`text-center p-0 border-l border-border/30 transition-colors
                             ${getDayCellBg(isToday, isWeekend, isThursday)}
-                            ${isOpen ? 'ring-2 ring-inset ring-primary' : ''}
-                            ${canEditMonth ? 'cursor-pointer hover:bg-primary/5' : ''}`}
+                            ${isOpen ? 'ring-2 ring-inset ring-primary' : ''}`}
                           style={{ minWidth: 36 }}
-                          onClick={e => handleCellClick(e, emp.id, d)}
                         >
-                          <div className="h-7 flex flex-col items-center justify-center gap-0">
+                          <Button
+                            variant="ghost"
+                            type="button"
+                            className="flex h-9 min-h-9 w-full min-w-9 flex-col items-center justify-center gap-0 rounded-none p-0 focus-visible:ring-inset enabled:cursor-pointer enabled:hover:bg-primary/5 disabled:cursor-default disabled:opacity-100"
+                            disabled={!canEditMonth}
+                            onClick={e => handleCellClick(e, emp.id, d)}
+                            aria-label={`طلبات ${emp.name} يوم ${d}: ${val}`}
+                          >
                             {val > 0 ? (
                               <>
                                 <span className="font-semibold text-foreground leading-none">{val}</span>
@@ -211,7 +224,7 @@ export const OrdersGridTable = React.memo(({
                             ) : (
                               <span className="text-muted-foreground/20">·</span>
                             )}
-                          </div>
+                          </Button>
                         </td>
                       );
                     })}

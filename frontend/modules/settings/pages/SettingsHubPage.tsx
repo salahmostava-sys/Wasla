@@ -34,6 +34,7 @@ type Tab = {
   labelAr: string;
   labelEn: string;
   icon: ElementType;
+  group: 'organization' | 'finance' | 'access';
 };
 
 type TabModule = {
@@ -41,15 +42,21 @@ type TabModule = {
 };
 
 const TABS: Tab[] = [
-  { key: 'general', labelAr: 'إعدادات النظام', labelEn: 'System Settings', icon: Settings2 },
-  { key: 'company', labelAr: 'بيانات المنشأة', labelEn: 'Organization Info', icon: Building2 },
-  { key: 'telegram', labelAr: 'تكامل التليجرام', labelEn: 'Telegram Integration', icon: Bot },
-  { key: 'schemes', labelAr: 'مخططات الرواتب', labelEn: 'Salary Schemes', icon: Wallet },
-  { key: 'payslip', labelAr: 'تخصيص كشف الراتب', labelEn: 'Payslip Template', icon: FileText },
-  { key: 'users', labelAr: 'المستخدمون والصلاحيات', labelEn: 'Users & Permissions', icon: Users },
-  { key: 'activity', labelAr: 'سجل النشاطات', labelEn: 'Activity Log', icon: History },
-  { key: 'profile', labelAr: 'الملف الشخصي', labelEn: 'My Profile', icon: User },
+  { key: 'general', labelAr: 'إعدادات النظام', labelEn: 'System Settings', icon: Settings2, group: 'organization' },
+  { key: 'company', labelAr: 'بيانات المنشأة', labelEn: 'Organization Info', icon: Building2, group: 'organization' },
+  { key: 'telegram', labelAr: 'تكامل التليجرام', labelEn: 'Telegram Integration', icon: Bot, group: 'organization' },
+  { key: 'schemes', labelAr: 'مخططات الرواتب', labelEn: 'Salary Schemes', icon: Wallet, group: 'finance' },
+  { key: 'payslip', labelAr: 'تخصيص كشف الراتب', labelEn: 'Payslip Template', icon: FileText, group: 'finance' },
+  { key: 'users', labelAr: 'المستخدمون والصلاحيات', labelEn: 'Users & Permissions', icon: Users, group: 'access' },
+  { key: 'activity', labelAr: 'سجل النشاطات', labelEn: 'Activity Log', icon: History, group: 'access' },
+  { key: 'profile', labelAr: 'الملف الشخصي', labelEn: 'My Profile', icon: User, group: 'access' },
 ];
+
+const SETTINGS_GROUPS = [
+  { key: 'organization', ar: 'المنشأة والتكاملات', en: 'Organization & Integrations' },
+  { key: 'finance', ar: 'الرواتب والمالية', en: 'Payroll & Finance' },
+  { key: 'access', ar: 'الحسابات والرقابة', en: 'Accounts & Governance' },
+] as const;
 
 const TAB_TITLES: Record<TabKey, { ar: string; en: string }> = {
   general: { ar: 'إعدادات النظام', en: 'System Settings' },
@@ -206,11 +213,16 @@ export default function SettingsHub() {
             {isRTL ? 'الأقسام' : 'Sections'}
           </p>
 
-          <nav className="space-y-0.5 flex-1">
-            {TABS.map((tab) => {
-              const isActive = active === tab.key;
+          <nav className="flex-1 space-y-4" aria-label={isRTL ? 'أقسام الإعدادات' : 'Settings sections'}>
+            {SETTINGS_GROUPS.map((group) => (
+              <div key={group.key} className="space-y-1">
+                <p className="px-3 text-[10px] font-semibold text-muted-foreground">
+                  {isRTL ? group.ar : group.en}
+                </p>
+                {TABS.filter((tab) => tab.group === group.key).map((tab) => {
+                  const isActive = active === tab.key;
 
-              return (
+                  return (
                 <Button variant="ghost"
                   key={tab.key}
                   type="button"
@@ -218,7 +230,7 @@ export default function SettingsHub() {
                   onFocus={() => prefetchTab(tab.key)}
                   onMouseEnter={() => prefetchTab(tab.key)}
                   onTouchStart={() => prefetchTab(tab.key)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 text-start"
+                  className="w-full min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-[background-color,color,box-shadow] duration-150 text-start"
                   style={
                     isActive
                       ? {
@@ -243,8 +255,10 @@ export default function SettingsHub() {
                   <tab.icon size={16} className="flex-shrink-0" />
                   <span className="truncate">{isRTL ? tab.labelAr : tab.labelEn}</span>
                 </Button>
-              );
-            })}
+                  );
+                })}
+              </div>
+            ))}
           </nav>
 
           <div className="pt-4 px-3" style={{ borderTop: '1px solid var(--ds-surface-container)' }}>

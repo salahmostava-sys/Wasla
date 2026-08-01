@@ -14,6 +14,8 @@ import { exportExecutivePerformanceReport } from '@modules/dashboard/lib/executi
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { toast } from '@shared/components/ui/sonner';
 import { getErrorMessage } from '@services/serviceError';
+import { useLanguage } from '@app/providers/LanguageContext';
+import { useTranslation } from 'react-i18next';
 
 const REALTIME_TABLES_PERFORMANCE_PAGE = [
   ...REALTIME_TABLES_DASHBOARD,
@@ -29,6 +31,8 @@ export default function DashboardPerformancePage() {
   const queryClient = useQueryClient();
   const { selectedMonth: currentMonth } = useTemporalContext();
   const { projectName } = useSystemSettings();
+  const { isRTL } = useLanguage();
+  const { t } = useTranslation();
   const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
 
   useRealtimePostgresChanges(
@@ -63,14 +67,14 @@ export default function DashboardPerformancePage() {
     if (!dashboardQuery.data) return;
     try {
       await exportExecutivePerformanceReport(dashboardQuery.data, projectName);
-      toast.success('تم تصدير التقرير التنفيذي');
+      toast.success(t('executiveReportExported'));
     } catch (error) {
-      toast.error(getErrorMessage(error, 'تعذر تصدير التقرير التنفيذي'));
+      toast.error(getErrorMessage(error, t('executiveReportExportFailed')));
     }
   };
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
       <DashboardPerformanceHeader
         onExportReport={dashboardQuery.data ? exportExecutiveReport : undefined}
       />
@@ -80,8 +84,8 @@ export default function DashboardPerformancePage() {
           error={dashboardQuery.error}
           onRetry={() => { dashboardQuery.refetch(); }}
           isFetching={dashboardQuery.isFetching}
-          title="تعذر تحميل لوحة المعلومات"
-          hint="تحقق من الاتصال أو من تطبيق أحدث migrations ثم أعد المحاولة."
+          title={t('performanceDashboardLoadError')}
+          hint={t('performanceDashboardLoadHint')}
         />
       ) : null}
 

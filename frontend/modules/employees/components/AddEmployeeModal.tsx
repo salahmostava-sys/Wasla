@@ -1,9 +1,14 @@
 import type React from 'react';
 import { useState, useCallback, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { X, ChevronLeft } from 'lucide-react';
+import { X, ChevronLeft, Info, CircleCheck, CircleX, Circle, Camera, IdCard, FileText, Car, Languages } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@shared/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
 import { useForm, type FieldPath, type FieldPathValue } from 'react-hook-form';
@@ -52,6 +57,8 @@ import {
   UploadArea,
 } from './add-modal/AddEmployeeComponents';
 
+// The step-specific field branches are intentionally colocated so react-hook-form keeps one stable form state.
+// eslint-disable-next-line sonarjs/cognitive-complexity
 const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>) => {
   const isEdit = !!editEmployee;
   const [step, setStep] = useState(0);
@@ -172,17 +179,17 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   };
   const footerActionContent = getFooterActionContent(step, saving, isEdit);
 
-  return createPortal(
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-card -2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col border border-border/50 rounded-2xl">
+  return (
+    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[92vh] overflow-hidden p-0 flex flex-col border-border rounded-xl" dir="rtl">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
-          <h2 className="text-lg font-bold text-foreground">
+        <div className="px-6 py-4 pe-14 border-b border-border shrink-0">
+          <DialogTitle className="text-lg font-bold text-foreground">
             {isEdit ? 'تعديل بيانات المندوب' : 'إضافة مندوب جديد'}
-          </h2>
-          <Button variant="ghost" type="button" aria-label="إغلاق" onClick={onClose} className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground">
-            <X size={18} />
-          </Button>
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            {isEdit ? 'تحديث بيانات المندوب عبر خطوات النموذج' : 'إضافة مندوب جديد عبر خطوات النموذج'}
+          </DialogDescription>
         </div>
 
         {/* Steps indicator */}
@@ -259,8 +266,9 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                   inputMode="numeric"
                   placeholder="مثال: 6325368626"
                 />
-                <span className="text-[11px] text-muted-foreground mt-1 block">
-                  💡 يُستخدم لإرسال الإشعارات والتقارير اليومية للمندوب عبر التليجرام. يمكن الحصول عليه بالرسالة إلى @userinfobot
+                <span className="mt-1 flex items-start gap-1 text-[11px] text-muted-foreground">
+                  <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
+                  <span>يُستخدم لإرسال الإشعارات والتقارير اليومية للمندوب عبر التليجرام. يمكن الحصول عليه بالرسالة إلى @userinfobot</span>
                 </span>
               </F>
               <F label="الجنسية">
@@ -330,9 +338,9 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                     {form.bank_account_number && (
                       <div className="absolute top-1/2 -translate-y-1/2 right-3 pointer-events-none">
                         {isValidIBAN(form.bank_account_number) ? (
-                          <span className="text-success text-sm" title="رقم آيبان صحيح">✅</span>
+                          <CircleCheck className="text-success" size={16} aria-label="رقم آيبان صحيح" />
                         ) : (
-                          <span className="text-destructive text-sm" title="رقم آيبان غير صحيح">❌</span>
+                          <CircleX className="text-destructive" size={16} aria-label="رقم آيبان غير صحيح" />
                         )}
                       </div>
                     )}
@@ -387,12 +395,12 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
               <F label="لغة كشف الراتب">
                 <div className="flex gap-2 mt-1">
                   {([
-                    { v: 'ar', flag: '🇸🇦', l: 'العربية' },
-                    { v: 'en', flag: '🇬🇧', l: 'English' },
-                  ] as { v: 'ar' | 'en'; flag: string; l: string }[]).map(({ v, flag, l }) => (
+                    { v: 'ar', code: 'AR', l: 'العربية' },
+                    { v: 'en', code: 'EN', l: 'English' },
+                  ] as { v: 'ar' | 'en'; code: string; l: string }[]).map(({ v, code, l }) => (
                     <Button variant="ghost" key={v} type="button" onClick={() => setField('preferred_language', v)}
                       className={`flex-1 py-2 px-2 rounded-lg border text-xs font-medium transition-colors flex items-center justify-center gap-1 ${form.preferred_language === v ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary/50'}`}>
-                      {flag} {l}
+                      <Languages size={14} aria-hidden /> <span className="font-mono text-[10px]">{code}</span> {l}
                     </Button>
                   ))}
                 </div>
@@ -410,7 +418,9 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                 </F>
                 {resStatus && (
                   <div className={`mt-2 flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-lg ${resStatus.valid ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`}>
-                    {resStatus.valid ? '✅' : '🔴'}
+                    {resStatus.valid
+                      ? <CircleCheck size={15} className="text-success" aria-hidden />
+                      : <Circle size={15} className="fill-destructive text-destructive" aria-hidden />}
                     <span>
                       حالة الإقامة: {resStatus.valid ? 'صالحة' : 'منتهية'} —
                       {resStatus.valid ? ` متبقي ${resStatus.days} يوم` : ` منذ ${Math.abs(resStatus.days)} يوم`}
@@ -472,9 +482,9 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                     : 'يمكنك رفع المستندات الآن أو لاحقاً.'}
                 </p>
               </div>
-              <div className="flex gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <UploadArea
-                  label="الصورة الشخصية" icon="📷"
+                  label="الصورة الشخصية" icon={<Camera size={28} aria-hidden />}
                   file={files.personal} existingStoragePath={editEmployee?.personal_photo_url}
                   onFile={f => { setFiles(p => ({ ...p, personal: f })); setUploadState((s) => ({ ...s, personal: { status: 'selected', error: null } })); }}
                   onRemove={() => {
@@ -486,7 +496,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                   errorText={uploadState.personal.error}
                 />
                 <UploadArea
-                  label="صورة الهوية" icon="🪪"
+                  label="صورة الهوية" icon={<IdCard size={28} aria-hidden />}
                   file={files.id} existingStoragePath={editEmployee?.id_photo_url}
                   onFile={f => { setFiles(p => ({ ...p, id: f })); setUploadState((s) => ({ ...s, id: { status: 'selected', error: null } })); }}
                   onRemove={() => {
@@ -498,7 +508,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                   errorText={uploadState.id.error}
                 />
                 <UploadArea
-                  label="صورة الإقامة" icon="📄"
+                  label="صورة الإقامة" icon={<FileText size={28} aria-hidden />}
                   file={files.iqama} existingStoragePath={editEmployee?.iqama_photo_url}
                   onFile={f => { setFiles(p => ({ ...p, iqama: f })); setUploadState((s) => ({ ...s, iqama: { status: 'selected', error: null } })); }}
                   onRemove={() => {
@@ -510,7 +520,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
                   errorText={uploadState.iqama.error}
                 />
                 <UploadArea
-                  label="صورة الرخصة" icon="🚗"
+                  label="صورة الرخصة" icon={<Car size={28} aria-hidden />}
                   file={files.license} existingStoragePath={editEmployee?.license_photo_url}
                   onFile={f => { setFiles(p => ({ ...p, license: f })); setUploadState((s) => ({ ...s, license: { status: 'selected', error: null } })); }}
                   onRemove={() => {
@@ -536,9 +546,8 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
             {footerActionContent}
           </Button>
         </div>
-      </div>
-    </div>,
-    document.body
+      </DialogContent>
+    </Dialog>
   );
 };
 

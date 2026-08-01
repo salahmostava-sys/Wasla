@@ -112,24 +112,21 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
       dir={isRTL ? 'rtl' : 'ltr'}
       style={{ background: 'var(--ds-canvas)', '--app-sidebar-width': sidebarWidth } as CSSProperties}
     >
-      <div className="bg-noise" />
       <ErrorBoundary>
         <AppSidebar />
       </ErrorBoundary>
 
       <main className={cn(
-        'flex flex-col transition-all duration-300',
+        'flex flex-col transition-[margin,padding,width] duration-300',
         'h-screen overflow-hidden',
         sidebarOffsetCls
       )}>
 
-        {/* ── Glass Header ─────────────────────────────────── */}
+        {/* ── Application header ───────────────────────────── */}
         <header
           className="min-h-[60px] lg:min-h-[62px] flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-5 py-2 sticky top-0 z-40"
           style={{
-            background: 'var(--header-glass-bg)',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
+            background: 'var(--ds-surface-lowest)',
             borderBottom: '1px solid var(--ds-outline-variant)',
           }}
         >
@@ -141,7 +138,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
               variant="ghost"
               size="icon"
               onClick={toggle}
-              className="h-9 w-9 flex items-center justify-center border border-border/60 bg-card/80 flex-shrink-0 rounded-xl"
+              className="h-11 w-11 flex items-center justify-center border border-border/60 bg-card/80 flex-shrink-0 rounded-xl"
               style={{ color: 'var(--ds-on-surface-variant)' }}
               aria-label={t('toggleSidebar')}
             >
@@ -214,7 +211,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
                   type="button"
                   variant="ghost"
                   className={cn(
-                    'flex items-center gap-2 h-auto py-1 ps-1.5 pe-2.5 rounded-xl transition-colors border shadow-sm',
+                    'flex min-h-11 items-center gap-2 py-1 ps-1.5 pe-2.5 rounded-xl transition-colors border shadow-sm',
                     'border-border/70 bg-card/95 hover:bg-muted/70',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
                   )}
@@ -225,6 +222,8 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
                       alt={displayName}
                       title={displayName}
                       className="w-8 h-8 rounded-full object-cover flex-shrink-0 ring-2 ring-background"
+                      width={32}
+                      height={32}
                     />
                   ) : (
                     <div
@@ -257,7 +256,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
                 <div className="px-3 py-2.5" style={{ borderBottom: '1px solid var(--ds-surface-container)' }}>
                   <div className="flex items-center gap-2.5">
                     {profileAvatarUrl ? (
-                      <img src={profileAvatarUrl} alt={displayName} className="w-10 h-10 rounded-full object-cover flex-shrink-0 ring-2 ring-border" />
+                      <img src={profileAvatarUrl} alt={displayName} className="w-10 h-10 rounded-full object-cover flex-shrink-0 ring-2 ring-border" width={40} height={40} />
                     ) : (
                       <div
                         className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
@@ -326,6 +325,8 @@ function MobileLogo({ logoSrc }: Readonly<{ logoSrc?: string }>) {
         src={logoSrc}
         alt=""
         className="h-10 w-10 sm:h-11 sm:w-11 object-cover border-2 border-border/80 bg-card shadow-sm shrink-0 rounded-2xl"
+        width={44}
+        height={44}
         onError={() => setFailed(true)}
       />
     );

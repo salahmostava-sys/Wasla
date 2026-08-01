@@ -7,6 +7,7 @@ import { logError } from '@shared/lib/logger';
 import { cn } from '@shared/lib/utils';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
+import { useTranslation } from 'react-i18next';
 
 interface SearchResult {
   id: string;
@@ -24,6 +25,7 @@ export default function GlobalSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { isRTL } = useLanguage();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const search = useCallback(async (q: string) => {
@@ -111,23 +113,32 @@ export default function GlobalSearch() {
         'focus-within:ring-2 focus-within:ring-ring/30 focus-within:border-primary/50',
         open ? 'w-full sm:w-56' : 'w-full sm:w-40 md:w-52'
       )}>
-        <Search size={15} className="text-muted-foreground flex-shrink-0" />
+        <Search size={15} className="text-muted-foreground flex-shrink-0" aria-hidden />
         <Input
           ref={inputRef}
+          name="global-search"
+          aria-label={t('globalSearchLabel')}
+          autoComplete="off"
+          spellCheck="false"
           value={query}
           onChange={e => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder={isRTL ? 'بحث... (Ctrl+K)' : 'Search... (Ctrl+K)'}
+          placeholder={t('globalSearchPlaceholder')}
           className="h-auto flex-1 min-w-0 border-0 bg-transparent p-0 shadow-none focus-within:ring-0"
           inputClassName="text-sm text-foreground placeholder:text-muted-foreground"
           dir={isRTL ? 'rtl' : 'ltr'}
         />
         {query && (
-          <Button type="button" variant="ghost" size="icon" aria-label="مسح البحث" onClick={() => { setQuery(''); setResults([]); }} className="h-6 w-6 text-muted-foreground hover:text-foreground flex-shrink-0">
+          <Button type="button" variant="ghost" size="icon" aria-label={t('clearSearch')} onClick={() => { setQuery(''); setResults([]); }} className="h-7 w-7 text-muted-foreground hover:text-foreground flex-shrink-0">
             <X size={12} />
           </Button>
         )}
-        {loading && <Loader2 size={12} className="animate-spin text-muted-foreground flex-shrink-0" />}
+        {loading && (
+          <>
+            <Loader2 size={12} className="animate-spin text-muted-foreground flex-shrink-0" aria-hidden />
+            <span className="sr-only" role="status">{t('searching')}</span>
+          </>
+        )}
       </div>
 
       {open && (query.length >= 2) && (
@@ -137,7 +148,8 @@ export default function GlobalSearch() {
         )}>
           {results.length === 0 && !loading && (
             <div className="py-6 text-center text-sm text-muted-foreground">
-              {isRTL ? 'لا توجد نتائج' : 'No results found'}
+              <p className="font-medium text-foreground">{t('noResults')}</p>
+              <p className="mt-1 text-xs">{t('searchNoResultsHint')}</p>
             </div>
           )}
           {results.length > 0 && (

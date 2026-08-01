@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Check, Trash2 } from 'lucide-react';
+import { Check, Trash2, FileText, LockKeyhole } from 'lucide-react';
 import { Label } from '@shared/components/ui/label';
 import { Button } from '@shared/components/ui/button';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
@@ -50,7 +50,7 @@ export function StepIndicator({ step }: Readonly<{ step: number }>) {
 
 // ─── Secure Upload Area — uses signed URLs for existing private docs ──────────
 export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onRemove, status, errorText }: {
-  label: string; icon: string; file: File | null; existingStoragePath?: string | null;
+  label: string; icon: React.ReactNode; file: File | null; existingStoragePath?: string | null;
   onFile: (f: File) => void; onRemove: () => void;
   status?: UploadStatus;
   errorText?: string | null;
@@ -73,14 +73,14 @@ export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onR
   if (file) {
     const isImageFile = isImageDocument(file.name, file.type);
     previewNode = isImageFile
-      ? <img src={URL.createObjectURL(file)} className="w-16 h-16 object-cover rounded-lg mx-auto" alt="" />
-      : <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto text-2xl">📄</div>;
+      ? <img src={URL.createObjectURL(file)} className="w-16 h-16 object-cover rounded-lg mx-auto" alt="" width={64} height={64} />
+      : <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto"><FileText size={24} aria-hidden /></div>;
   } else if (signedUrl) {
     previewNode = isImageDocument(existingStoragePath)
-      ? <img src={signedUrl} className="w-16 h-16 object-cover rounded-lg mx-auto" alt="" />
-      : <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto text-2xl">📄</div>;
+      ? <img src={signedUrl} className="w-16 h-16 object-cover rounded-lg mx-auto" alt="" width={64} height={64} />
+      : <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto"><FileText size={24} aria-hidden /></div>;
   } else if (existingStoragePath) {
-    previewNode = <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto text-xl">📄</div>;
+    previewNode = <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto"><FileText size={24} aria-hidden /></div>;
   }
 
   const statusBadge = (() => {
@@ -95,7 +95,7 @@ export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onR
     <div className="flex-1 min-w-[130px]">
       <Button variant="ghost"
         type="button"
-        className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${drag ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+        className={`h-auto w-full border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${drag ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
         onClick={() => ref.current?.click()}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -111,21 +111,25 @@ export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onR
         {hasContent ? (
           <div className="space-y-1">
             {previewNode}
-            <p className="text-xs text-foreground truncate max-w-[120px] mx-auto">{file ? file.name : 'مرفوع مسبقاً 🔒'}</p>
+            <p className="flex items-center justify-center gap-1 text-xs text-foreground truncate max-w-[120px] mx-auto">
+              {file ? file.name : <><span>مرفوع مسبقاً</span><LockKeyhole size={12} aria-hidden /></>}
+            </p>
             {statusBadge}
-            <Button variant="ghost" type="button" onClick={e => { e.stopPropagation(); onRemove(); }} className="text-xs text-destructive hover:underline flex items-center gap-1 mx-auto">
-              <Trash2 size={10} className="text-destructive" /> حذف
-            </Button>
           </div>
         ) : (
           <>
-            <div className="text-3xl mb-2">{icon}</div>
+            <div className="mb-2 flex justify-center text-muted-foreground">{icon}</div>
             <p className="text-xs font-medium text-foreground/70">{label}</p>
             <p className="text-[10px] text-muted-foreground mt-1">اضغط للرفع أو اسحب هنا</p>
             <p className="text-[10px] text-muted-foreground">JPG, PNG, WEBP, PDF — 5MB</p>
           </>
         )}
       </Button>
+      {hasContent && (
+        <Button variant="ghost" type="button" onClick={onRemove} className="mt-1 min-h-11 w-full gap-1 text-xs text-destructive hover:text-destructive">
+          <Trash2 size={14} aria-hidden /> حذف
+        </Button>
+      )}
       {errorText && <p className="text-[11px] text-destructive mt-1">{errorText}</p>}
     </div>
   );

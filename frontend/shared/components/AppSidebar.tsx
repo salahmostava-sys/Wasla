@@ -153,7 +153,7 @@ const SidebarNavLink = memo(function SidebarNavLink({
       to={item.path}
       title={collapsed ? item.label : undefined}
       className={cn(
-        'relative flex h-10 items-center gap-2.5 px-3 rounded-xl text-sm font-medium transition-all duration-150 overflow-hidden',
+        'relative flex h-11 items-center gap-2.5 px-3 rounded-lg text-sm font-medium transition-[background-color,color] duration-150 overflow-hidden',
         collapsed && 'justify-center px-0',
         active
           ? 'bg-sidebar-primary text-sidebar-primary-foreground font-bold'
@@ -280,7 +280,7 @@ const AppSidebar = () => {
       {/* Backdrop — mobile only */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-black/45 z-40 lg:hidden"
           onClick={close}
           aria-hidden="true"
         />
@@ -289,7 +289,7 @@ const AppSidebar = () => {
       <aside
         className={cn(
           'fixed top-0 h-screen flex flex-col z-50',
-          'transition-all duration-300 ease-in-out',
+          'transition-[transform,width] duration-300 ease-in-out',
           collapsed ? 'w-[64px]' : 'w-[260px]',
           mobileTranslateClass,
           isRTL ? 'right-0' : 'left-0',
@@ -331,7 +331,7 @@ const AppSidebar = () => {
             <Button type="button" variant="ghost" size="icon"
               onClick={close}
               aria-label={t('close')}
-              className="lg:hidden w-7 h-7 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              className="lg:hidden h-11 w-11 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             >
               <X size={15} />
             </Button>
@@ -396,7 +396,7 @@ const AppSidebar = () => {
                 <CollapsibleTrigger
                   type="button"
                   className={cn(
-                    'flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-start transition-all duration-150',
+                    'flex h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start transition-[background-color,color] duration-150',
                     'hover:bg-[rgba(31,84,173,0.08)]',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                     'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
@@ -447,7 +447,7 @@ const AppSidebar = () => {
             onClick={toggleCollapse}
             title={collapsed ? t('expandSidebar') : t('collapseSidebar')}
             aria-label={collapsed ? t('expandSidebar') : t('collapseSidebar')}
-            className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            className="w-11 h-11 rounded-lg flex items-center justify-center transition-colors text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <CollapseChevronIcon size={16} />
           </Button>
@@ -466,6 +466,8 @@ function SidebarLogo({ logoSrc }: Readonly<{ logoSrc?: string }>) {
         src={logoSrc}
         alt="logo"
         className="w-8 h-8 rounded-xl object-cover flex-shrink-0"
+        width={32}
+        height={32}
         onError={() => setFailed(true)}
       />
     );

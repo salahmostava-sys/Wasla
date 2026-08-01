@@ -60,10 +60,13 @@ describe('OrdersGridTable', () => {
       />
     );
 
-    fireEvent.click(screen.getByText('Ahmed Ali'));
+    const expandButton = screen.getByRole('button', { name: 'عرض منصات Ahmed Ali' });
+    expect(expandButton).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(expandButton);
     expect(toggleExpand).toHaveBeenCalledWith('emp-1');
 
-    fireEvent.click(screen.getAllByText('·')[0]);
+    const dayButton = screen.getByRole('button', { name: 'طلبات Ahmed Ali يوم 1: 0' });
+    fireEvent.click(dayButton);
     expect(handleCellClick).toHaveBeenCalled();
   });
 });

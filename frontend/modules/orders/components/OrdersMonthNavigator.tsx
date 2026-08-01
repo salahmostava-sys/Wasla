@@ -9,7 +9,7 @@ type Props = {
 };
 
 export const OrdersMonthNavigator = ({ label, onPrev, onNext, compact = false }: Readonly<Props>) => {
-  const buttonPadding = 'p-1.5';
+  const buttonPadding = 'min-h-11 min-w-11 p-2';
 
   return (
     <div className={`flex items-center gap-0.5 bg-muted rounded-lg ${compact ? 'p-0.5' : 'p-1'}`}>

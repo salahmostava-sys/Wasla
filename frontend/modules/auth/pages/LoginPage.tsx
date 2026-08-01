@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, type Dispatch, type FormEvent, type SetStateAction, useMemo } from 'react';
+import { useState, useEffect, type Dispatch, type FormEvent, type SetStateAction, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@app/providers/AuthContext';
 import { ThemeToggle } from '@shared/components/ThemeToggle';
@@ -159,12 +159,6 @@ function useLoginLogic() {
   const [loginError, setLoginError] = useState('');
   const [settings, setSettings] = useState<SystemSettings | null>(null);
   const [capsLock, setCapsLock] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useLayoutEffect(() => {
-    setMounted(true);
-  }, []);
-
   useEffect(() => {
     fetchSettingsSafely(setSettings);
   }, []);
@@ -184,18 +178,16 @@ function useLoginLogic() {
 
   return {
     email, setEmail, password, setPassword, showPw, setShowPw, rememberMe, setRememberMe,
-    loading, loginError, settings, capsLock, setCapsLock, mounted, handleLogin
+    loading, loginError, settings, capsLock, setCapsLock, handleLogin
   };
 }
 
 function LoginBrandingPanel({
   settings,
-  mounted,
   projectName,
   projectSubtitle,
 }: Readonly<{
   settings: SystemSettings | null;
-  mounted: boolean;
   projectName: string;
   projectSubtitle: string;
 }>) {
@@ -210,28 +202,21 @@ function LoginBrandingPanel({
         background: 'var(--ds-primary)',
       }}
     >
-      <div
-        className="absolute inset-0 pointer-events-none opacity-[0.045]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.55) 1px, transparent 1px)',
-          backgroundSize: '44px 44px',
-        }}
-      />
-
-      <div className={`relative z-10 transition-all duration-700 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
+      <div className="relative z-10">
         <div className="flex items-center gap-4 mb-7">
           {settings?.logo_url ? (
             <span className="w-20 h-20 overflow-hidden bg-white ring-1 ring-white/35 shadow-card rounded-xl flex items-center justify-center shrink-0">
               <img
                 src={brandLogoSrc(settings.logo_url, settings.updated_at)}
                 alt=""
-                className="h-full w-full object-contain scale-150"
+                className="h-full w-full object-contain p-1"
+                width={80}
+                height={80}
               />
             </span>
           ) : (
             <div className="w-20 h-20 bg-white/10 backdrop-blur-sm flex items-center justify-center ring-1 ring-white/20 shadow-card relative rounded-xl shrink-0">
-              <span className="material-symbols-outlined text-5xl text-white" style={{ fontVariationSettings: "'FILL' 1" }}>local_shipping</span>
+              <span className="material-symbols-outlined text-5xl text-white" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden>local_shipping</span>
               <span className={`absolute -top-1 ${isRtl ? '-right-1' : '-left-1'} w-3.5 h-3.5 bg-emerald-400 rounded-full ring-2 ring-white/30`} />
             </div>
           )}
@@ -246,19 +231,13 @@ function LoginBrandingPanel({
       </div>
 
       <div className="relative z-10 grid grid-cols-2 gap-3 mt-10">
-        {features.map((f, i) => (
+        {features.map((f) => (
           <div
             key={f.icon}
-            className="group min-h-[132px] bg-white/[0.07] hover:bg-white/[0.12] backdrop-blur-sm border border-white/10 hover:border-white/20 p-4 rounded-2xl flex flex-col gap-2 transition-all duration-300 cursor-default"
-            style={{
-              animationDelay: `${i * 80 + 200}ms`,
-              opacity: mounted ? 1 : 0,
-              transform: mounted ? 'none' : 'translateY(16px)',
-              transition: `opacity 500ms ${i * 80 + 200}ms, transform 500ms ${i * 80 + 200}ms cubic-bezier(0.22,1,0.36,1), background-color 200ms, border-color 200ms`,
-            }}
+            className="group min-h-[132px] bg-white/[0.08] hover:bg-white/[0.12] border border-white/15 hover:border-white/25 p-4 rounded-lg flex flex-col gap-2 transition-[background-color,border-color] duration-200 cursor-default"
           >
             <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center group-hover:bg-white/15 transition-colors">
-              <span className="material-symbols-outlined text-white text-lg">{f.icon}</span>
+              <span className="material-symbols-outlined text-white text-lg" aria-hidden>{f.icon}</span>
             </div>
             <h3 className="text-white font-bold text-base">{f.title}</h3>
             <p className="text-white/90 text-sm leading-relaxed">{f.desc}</p>
@@ -290,15 +269,14 @@ type LoginFormSectionProps = Readonly<{
   settings: SystemSettings | null;
   capsLock: boolean;
   setCapsLock: (v: boolean) => void;
-  mounted: boolean;
   handleLogin: (e: FormEvent<HTMLFormElement>) => Promise<void>;
   projectName: string;
   projectSubtitle: string;
 }>;
 
-function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, setCapsLock, email, loginError }: Readonly<{
+function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, setCapsLock, loginError }: Readonly<{
   password: string; setPassword: (v: string) => void; showPw: boolean; setShowPw: Dispatch<SetStateAction<boolean>>;
-  capsLock: boolean; setCapsLock: (v: boolean) => void; email: string; loginError: string;
+  capsLock: boolean; setCapsLock: (v: boolean) => void; loginError: string;
 }>) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.language === 'ar';
@@ -306,7 +284,7 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
   return (
     <div className="relative group">
       <div className={`absolute inset-y-0 ${isRtl ? 'right-0 pr-4' : 'left-0 pl-4'} flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200`}>
-        <span className="material-symbols-outlined text-xl">lock</span>
+        <span className="material-symbols-outlined text-xl" aria-hidden>lock</span>
       </div>
       <Input
         id="login-password"
@@ -319,23 +297,22 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
         required
         dir="ltr"
         autoComplete="current-password"
-        autoFocus={!!email}
         aria-invalid={!!loginError}
-        className={`block h-12 w-full ${isRtl ? 'pr-14 pl-14' : 'pl-14 pr-14'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-all duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
+        className={`block h-12 w-full ${isRtl ? 'pr-14 pl-14' : 'pl-14 pr-14'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
         inputClassName={!showPw ? 'tracking-[0.12em]' : 'tracking-normal'}
         style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'left', direction: 'ltr' }} // NOSONAR
       />
       <Button variant="ghost"
         type="button"
         onClick={() => setShowPw(v => !v)}
-        className={`absolute inset-y-0 ${isRtl ? 'left-0 pl-4' : 'right-0 pr-4'} flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200`}
+        className={`absolute inset-y-0 ${isRtl ? 'left-0 pl-3' : 'right-0 pr-3'} h-full min-w-11 flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200`}
         aria-label={showPw ? t('hidePassword') : t('showPassword')}
       >
         {showPw ? <EyeOff size={20} /> : <Eye size={20} />}
       </Button>
       {capsLock && (
         <div className={`flex items-center gap-2 text-amber-600 dark:text-amber-400 px-1 animate-slide-up mt-2`}>
-          <span className="material-symbols-outlined text-sm">warning</span>
+          <span className="material-symbols-outlined text-sm" aria-hidden>warning</span>
           <span className="text-xs">{t('capsLockWarning')}</span>
         </div>
       )}
@@ -346,14 +323,13 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
 function LoginErrorAlert({ loginError }: Readonly<{ loginError: string }>) {
   if (!loginError) return null;
   return (
-    <div className="flex items-center gap-2 bg-destructive/10 border border-destructive/25 rounded-xl px-4 py-3 animate-slide-up">
-      <span className="material-symbols-outlined text-destructive text-lg flex-shrink-0">error</span>
+    <div className="flex items-center gap-2 bg-destructive/10 border border-destructive/25 rounded-xl px-4 py-3 animate-slide-up" role="alert" aria-live="assertive">
+      <span className="material-symbols-outlined text-destructive text-lg flex-shrink-0" aria-hidden>error</span>
       <p className="text-destructive text-sm font-medium">{loginError}</p>
     </div>
   );
 }
 
-// eslint-disable-next-line sonarjs/cognitive-complexity
 function LoginFormSection(props: LoginFormSectionProps) {
   const {
     email,
@@ -369,7 +345,6 @@ function LoginFormSection(props: LoginFormSectionProps) {
     settings,
     capsLock,
     setCapsLock,
-    mounted,
     handleLogin,
     projectName,
     projectSubtitle,
@@ -382,25 +357,24 @@ function LoginFormSection(props: LoginFormSectionProps) {
     <section className="w-full lg:w-[48%] flex flex-col justify-center items-center px-6 py-8 sm:px-10 lg:px-12 xl:px-16 bg-background relative min-h-screen lg:min-h-0">
 
       <div className={`absolute top-5 ${isRtl ? 'left-5' : 'right-5'} flex gap-2`}>
-        <ThemeToggle className="w-9 h-9 hover:scale-105 active:scale-95" />
-        <LanguageToggle className="w-9 h-9 hover:scale-105 active:scale-95" />
+        <ThemeToggle className="h-11 w-11" />
+        <LanguageToggle className="h-11 w-11" />
       </div>
 
-      <div
-        className="lg:hidden flex flex-col items-center mb-10 pt-6"
-        style={{ opacity: mounted ? 1 : 0, transform: mounted ? 'none' : 'translateY(-12px)', transition: 'opacity 500ms, transform 500ms cubic-bezier(0.22,1,0.36,1)' }}
-      >
+      <div className="lg:hidden flex flex-col items-center mb-10 pt-6">
         {settings?.logo_url ? (
           <span className="w-20 h-20 overflow-hidden shadow-card border border-border bg-card mb-3 rounded-xl flex items-center justify-center">
-            <img
-              src={brandLogoSrc(settings.logo_url, settings.updated_at)}
-              alt=""
-              className="h-full w-full object-contain scale-150"
+              <img
+                src={brandLogoSrc(settings.logo_url, settings.updated_at)}
+                alt=""
+                className="h-full w-full object-contain p-1"
+                width={80}
+                height={80}
             />
           </span>
         ) : (
           <div className="w-20 h-20 rounded-xl mb-3 flex items-center justify-center" style={{ background: 'var(--ds-primary)' }}>
-            <span className="material-symbols-outlined text-5xl text-white" style={{ fontVariationSettings: "'FILL' 1" }}>local_shipping</span>
+            <span className="material-symbols-outlined text-5xl text-white" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden>local_shipping</span>
           </div>
         )}
         <h1 className="text-lg font-extrabold text-foreground text-center leading-tight max-w-[17rem]">{projectName}</h1>
@@ -409,24 +383,18 @@ function LoginFormSection(props: LoginFormSectionProps) {
 
       <div className="w-full max-w-[420px]">
 
-        <div
-          className="mb-8"
-          style={{ opacity: mounted ? 1 : 0, transform: mounted ? 'none' : 'translateY(12px)', transition: 'opacity 450ms 50ms, transform 450ms 50ms cubic-bezier(0.22,1,0.36,1)' }}
-        >
+        <div className="mb-8">
           <h2 className="text-2xl font-extrabold text-foreground mb-2">{t('login')}</h2>
           <p className="text-sm text-muted-foreground">{t('welcomeBack')}</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
 
-          <div
-            className="space-y-2"
-            style={{ opacity: mounted ? 1 : 0, transform: mounted ? 'none' : 'translateY(14px)', transition: 'opacity 450ms 120ms, transform 450ms 120ms cubic-bezier(0.22,1,0.36,1)' }}
-          >
+          <div className="space-y-2">
             <label htmlFor="login-email" className="block text-sm font-medium text-muted-foreground">{t('email')}</label>
             <div className="relative group">
               <div className={`absolute inset-y-0 ${isRtl ? 'right-0 pr-4' : 'left-0 pl-4'} flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200`}>
-                <span className="material-symbols-outlined text-xl">mail</span>
+                <span className="material-symbols-outlined text-xl" aria-hidden>mail</span>
               </div>
               <Input
                 id="login-email"
@@ -438,17 +406,13 @@ function LoginFormSection(props: LoginFormSectionProps) {
                 required
                 dir="ltr"
                 autoComplete="email"
-                autoFocus={!email}
                 aria-invalid={!!loginError}
-                className={`block h-12 w-full ${isRtl ? 'pr-12 pl-4' : 'pl-12 pr-4'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-all duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
+                className={`block h-12 w-full ${isRtl ? 'pr-12 pl-4' : 'pl-12 pr-4'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
               />
             </div>
           </div>
 
-          <div
-            className="space-y-2"
-            style={{ opacity: mounted ? 1 : 0, transform: mounted ? 'none' : 'translateY(14px)', transition: 'opacity 450ms 180ms, transform 450ms 180ms cubic-bezier(0.22,1,0.36,1)' }}
-          >
+          <div className="space-y-2">
             <label htmlFor="login-password" className="block text-sm font-medium text-muted-foreground">{t('password')}</label>
             <PasswordField
               password={password}
@@ -457,15 +421,11 @@ function LoginFormSection(props: LoginFormSectionProps) {
               setShowPw={setShowPw}
               capsLock={capsLock}
               setCapsLock={setCapsLock}
-              email={email}
               loginError={loginError}
             />
           </div>
 
-          <div
-            className="flex items-center gap-3 px-1"
-            style={{ opacity: mounted ? 1 : 0, transform: mounted ? 'none' : 'translateY(14px)', transition: 'opacity 450ms 240ms, transform 450ms 240ms cubic-bezier(0.22,1,0.36,1)' }}
-          >
+          <div className="flex items-center gap-3 px-1">
             <Checkbox
               id="remember-me"
               checked={rememberMe}
@@ -478,14 +438,11 @@ function LoginFormSection(props: LoginFormSectionProps) {
 
           <LoginErrorAlert loginError={loginError} />
 
-          <div
-            style={{ opacity: mounted ? 1 : 0, transform: mounted ? 'none' : 'translateY(14px)', transition: 'opacity 450ms 300ms, transform 450ms 300ms cubic-bezier(0.22,1,0.36,1)' }}
-          >
+          <div>
             <Button variant="ghost"
               type="submit"
               disabled={loading}
-              className="relative h-12 w-full px-5 text-white font-bold rounded-xl overflow-hidden active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed group"
-              style={{ background: 'var(--ds-primary)' }}
+              className="relative h-12 w-full px-5 bg-primary text-primary-foreground font-bold rounded-xl overflow-hidden active:scale-[0.98] transition-[transform,background-color,opacity] duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed group"
             >
               <span
                 className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
@@ -498,7 +455,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
               {loading ? (
                 <><Loader2 size={18} className="animate-spin" /><span>{t('loginVerifying')}</span></>
               ) : (
-                <><span>{t('login')}</span><span className="material-symbols-outlined text-xl">login</span></>
+                <><span>{t('login')}</span><span className="material-symbols-outlined text-xl" aria-hidden>login</span></>
               )}
             </Button>
           </div>
@@ -518,7 +475,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
 const Login = () => {
   const {
     email, setEmail, password, setPassword, showPw, setShowPw, rememberMe, setRememberMe,
-    loading, loginError, settings, capsLock, setCapsLock, mounted, handleLogin
+    loading, loginError, settings, capsLock, setCapsLock, handleLogin
   } = useLoginLogic();
 
   const { t, i18n } = useTranslation();
@@ -536,7 +493,6 @@ const Login = () => {
 
       <LoginBrandingPanel
         settings={settings}
-        mounted={mounted}
         projectName={projectName}
         projectSubtitle={projectSubtitle}
       />
@@ -555,15 +511,14 @@ const Login = () => {
         settings={settings}
         capsLock={capsLock}
         setCapsLock={setCapsLock}
-        mounted={mounted}
         handleLogin={handleLogin}
         projectName={projectName}
         projectSubtitle={projectSubtitle}
       />
 
       {/* Security badge */}
-      <div className={`fixed bottom-5 ${isRtl ? 'left-5' : 'right-5'} hidden lg:flex items-center gap-2 bg-card/90 backdrop-blur-sm py-2 px-3.5 shadow-card border border-border/40 rounded-xl`}>
-        <span className="material-symbols-outlined text-emerald-500 text-lg">verified_user</span>
+      <div className={`fixed bottom-5 ${isRtl ? 'left-5' : 'right-5'} hidden lg:flex items-center gap-2 bg-card py-2 px-3.5 border border-border rounded-lg`}>
+        <span className="material-symbols-outlined text-emerald-500 text-lg" aria-hidden>verified_user</span>
         <span className="text-xs font-semibold text-muted-foreground">{t('secureConnection')}</span>
       </div>
     </div>

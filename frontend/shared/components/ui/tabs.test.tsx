@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
 
@@ -15,8 +15,14 @@ describe('Tabs component', () => {
       </Tabs>
     );
 
-    expect(screen.getByText('البيانات العامة')).toBeDefined();
-    expect(screen.getByText('الإعدادات')).toBeDefined();
+    const firstTab = screen.getByRole('tab', { name: 'البيانات العامة' });
+    const secondTab = screen.getByRole('tab', { name: 'الإعدادات' });
+
+    expect(firstTab).toHaveAttribute('data-state', 'active');
     expect(screen.getByText('محتوى البيانات العامة')).toBeDefined();
+
+    fireEvent.click(secondTab);
+    expect(secondTab).toHaveAttribute('data-state', 'active');
+    expect(screen.getByText('محتوى الإعدادات')).toBeVisible();
   });
 });

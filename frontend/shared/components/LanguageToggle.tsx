@@ -16,7 +16,7 @@ export function LanguageToggle({ className }: Readonly<LanguageToggleProps>) {
       variant="ghost"
       size="icon"
       className={cn(
-        'relative h-9 w-9 flex items-center justify-center rounded-full',
+        'relative h-11 w-11 flex items-center justify-center rounded-full',
         'border border-border/60 bg-card/80 text-muted-foreground',
         'hover:bg-muted transition-colors flex-shrink-0 overflow-hidden font-bold text-xs',
         className

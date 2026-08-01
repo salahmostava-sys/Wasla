@@ -50,7 +50,7 @@ export const routesManifest: AppRouteManifestItem[] = [
   { id: 'salary_schemes', titleAr: 'مخططات الرواتب', titleEn: 'Salary Schemes', group: 'finance', path: '/settings?tab=schemes', permission: routePermission('salary_schemes'), sidebar: false },
   { id: 'advances', titleAr: 'السلف', titleEn: 'Advances', group: 'finance', path: '/advances', permission: routePermission('advances'), sidebar: true },
   { id: 'finance', titleAr: 'المصاريف والإيرادات', titleEn: 'Expenses and Revenue', group: 'finance', path: '/finance', permission: routePermission('finance'), sidebar: true },
-  { id: 'wallet', titleAr: 'المحفظة والعهد', titleEn: 'Wallet and Custody', group: 'finance', path: '/wallet', permission: routePermission('wallet'), sidebar: false },
+  { id: 'wallet', titleAr: 'المحفظة والعهد', titleEn: 'Wallet and Custody', group: 'finance', path: '/wallet', permission: routePermission('wallet'), sidebar: true },
 
   /** المركبات والحركة والصيانة */
   { id: 'motorcycles', titleAr: 'المركبات', titleEn: 'Vehicles', group: 'fleet', path: '/motorcycles', permission: routePermission('vehicles'), sidebar: true },
