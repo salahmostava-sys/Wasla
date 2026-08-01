@@ -368,7 +368,7 @@ export default function TelegramSettingsContent() {
               <p className="text-[11px] font-semibold text-muted-foreground">إدراج المتغيرات التلقائية:</p>
               <div className="flex flex-wrap gap-1">
                 {RIDER_TEMPLATE_PLACEHOLDERS.map(({ tag, label }) => (
-                  <Button
+                  <Button variant="ghost"
                     key={tag}
                     type="button"
                     onClick={() => insertPlaceholder(tag)}

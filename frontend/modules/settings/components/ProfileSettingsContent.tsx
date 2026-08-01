@@ -59,7 +59,7 @@ const PwField = ({ id, label, value, onChange, show, onToggle }: Readonly<PwFiel
     <Label htmlFor={id} className="text-sm mb-1.5 block" style={{ color: 'var(--ds-on-surface-variant)' }}>{label}</Label>
     <div className="relative">
       <Input id={id} type={show ? 'text' : 'password'} value={value} onChange={e => onChange(e.target.value)} className="pe-10" dir="ltr" />
-      <Button type="button" onClick={onToggle} className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+      <Button variant="ghost" type="button" onClick={onToggle} className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
         {show ? <EyeOff size={15} /> : <Eye size={15} />}
       </Button>
     </div>
@@ -225,7 +225,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
                 {initial}
               </div>
             )}
-            <Button
+            <Button variant="ghost"
               type="button"
               onClick={() => fileRef.current?.click()}
               className="absolute bottom-0 end-0 w-7 h-7 text-white flex items-center justify-center shadow-card transition-opacity hover:opacity-90 rounded-2xl"

@@ -67,7 +67,7 @@ export const AppCard = ({
           <div
             className="pointer-events-auto absolute left-2 top-2 z-10 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
           >
-            <Button
+            <Button variant="ghost"
               onClick={(event) => {
                 event.stopPropagation();
                 onEdit(app);
@@ -78,7 +78,7 @@ export const AppCard = ({
             >
               <Edit size={12} />
             </Button>
-            <Button
+            <Button variant="ghost"
               onClick={(event) => onToggleActive(app, event)}
               className={`flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-sm transition-colors ${
                 isActiveInMonth
@@ -90,7 +90,7 @@ export const AppCard = ({
             >
               {isActiveInMonth ? <PowerOff size={12} /> : <Power size={12} />}
             </Button>
-            <Button
+            <Button variant="ghost"
               onClick={(event) => onDelete(app, event)}
               className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-rose-600 hover:text-white"
               title={t('archivePermanently')}
@@ -182,7 +182,7 @@ export const AddAppCard = ({ onClick }: { onClick: () => void }) => {
   const { t } = useTranslation();
 
   return (
-    <Button
+    <Button variant="ghost"
       onClick={onClick}
       className="group flex min-h-[160px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border p-5 text-center transition-all hover:border-primary/50 hover:bg-primary/5"
       type="button"

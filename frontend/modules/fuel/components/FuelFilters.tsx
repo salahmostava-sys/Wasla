@@ -106,7 +106,7 @@ export function FuelPlatformTabs(props: Readonly<{
   return (
     <div className="flex flex-wrap gap-2 items-center">
       <span className="text-xs text-muted-foreground font-medium">المنصة:</span>
-      <Button
+      <Button variant="ghost"
         type="button"
         onClick={() => setPlatformTab('all')}
         className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${platformTab === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted/50'}`}
@@ -114,7 +114,7 @@ export function FuelPlatformTabs(props: Readonly<{
         الكل
       </Button>
       {apps.map(a => (
-        <Button
+        <Button variant="ghost"
           key={a.id}
           type="button"
           onClick={() => setPlatformTab(a.id)}

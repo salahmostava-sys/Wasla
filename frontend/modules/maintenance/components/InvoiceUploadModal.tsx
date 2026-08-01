@@ -132,7 +132,7 @@ export function InvoiceUploadModal({
           {/* File picker */}
           <div className="space-y-1.5">
             <Label>ملف الفاتورة</Label>
-            <Button
+            <Button variant="ghost"
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="w-full border-2 border-dashed border-border rounded-lg p-4 flex items-center justify-center gap-2 text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors"
@@ -191,7 +191,7 @@ export function InvoiceUploadModal({
                           <Input type="number" min="0" step="0.01" value={row.unitPrice} onChange={e => setRow(idx, 'unitPrice', e.target.value)} />
                         </td>
                         <td className="p-1.5 text-center">
-                          <Button type="button" onClick={() => removeRow(idx)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-muted">
+                          <Button variant="ghost" type="button" onClick={() => removeRow(idx)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-muted">
                             <Trash2 size={13} className="text-destructive" />
                           </Button>
                         </td>

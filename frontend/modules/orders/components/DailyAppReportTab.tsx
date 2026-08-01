@@ -41,7 +41,7 @@ export const DailyAppReportTab = React.memo(() => {
           <div className="flex items-center gap-3">
             <Label className="text-sm font-semibold text-muted-foreground whitespace-nowrap">اختر المنصة / التطبيق:</Label>
             <div className="flex flex-wrap gap-2">
-              <Button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => r.setSelectedApp(ALL_APPS_REPORT_ID)}
                 className={cn(
@@ -57,7 +57,7 @@ export const DailyAppReportTab = React.memo(() => {
                 const isSelected = r.selectedApp === app.id;
                 const color = r.getAppColor(app.id);
                 return (
-                  <Button type="button"
+                  <Button variant="ghost" type="button"
                     key={app.id}
                     onClick={() => r.setSelectedApp(app.id)}
                     className={cn(

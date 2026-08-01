@@ -341,7 +341,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
                 <p className="text-center text-sm text-muted-foreground py-6">{t('noEmployees')}</p>
               ) : (
                 detailModal.employees.map((emp) => (
-                  <Button 
+                  <Button variant="ghost" 
                     key={emp.id} 
                     type="button"
                     onClick={() => {
@@ -410,7 +410,7 @@ function KpiCard({
   const c = COLOR_MAP[color];
   if (onClick) {
     return (
-      <Button 
+      <Button variant="ghost" 
         type="button"
         onClick={onClick}
         className={`w-full text-start rounded-lg p-3 flex flex-col gap-1.5 ${c.bg} cursor-pointer hover:opacity-85 transition-opacity`}
@@ -443,7 +443,7 @@ function AlertCard({ label, value, severity, onClick }: Readonly<{ label: string
   
   if (!isEmpty && onClick) {
     return (
-      <Button 
+      <Button variant="ghost" 
         type="button"
         onClick={onClick}
         className={`w-full text-start rounded-lg border p-3 flex flex-col gap-1 ${s.bg} ${s.border} cursor-pointer hover:opacity-85 transition-opacity`}
@@ -468,7 +468,7 @@ function BarRow({ label, value, max, total, color, onClick }: Readonly<{ label: 
 
   if (onClick) {
     return (
-      <Button 
+      <Button variant="ghost" 
         type="button"
         onClick={onClick}
         className="w-full flex items-center gap-3 p-1 rounded-lg cursor-pointer hover:bg-muted/40 transition-colors"

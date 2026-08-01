@@ -53,7 +53,7 @@ export const AppEmployeesPanel = ({
             </p>
           </div>
         </div>
-        <Button aria-label={t('close')} onClick={onClose} className="text-muted-foreground hover:text-foreground" type="button">
+        <Button variant="ghost" aria-label={t('close')} onClick={onClose} className="text-muted-foreground hover:text-foreground" type="button">
           <X size={20} />
         </Button>
       </div>

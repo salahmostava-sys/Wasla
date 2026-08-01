@@ -283,7 +283,7 @@ const Salaries = () => {
                 {salaryDataError?.message || 'حدث خطأ غير متوقع أثناء تحميل الرواتب'}
               </p>
             </div>
-            <Button
+            <Button variant="ghost"
               type="button"
               className="flex-shrink-0 text-xs font-medium text-destructive hover:underline px-3 py-1.5 rounded-lg border border-destructive/30 hover:bg-destructive/10 transition-colors"
               onClick={() => {
@@ -336,7 +336,7 @@ const Salaries = () => {
               </p>
             </div>
             {/* FIX #8: retry button for phase 2 preview failures */}
-            <Button
+            <Button variant="ghost"
               type="button"
               className="flex-shrink-0 text-xs font-medium text-destructive hover:underline px-3 py-1.5 rounded-lg border border-destructive/30 hover:bg-destructive/10 transition-colors"
               onClick={() => {

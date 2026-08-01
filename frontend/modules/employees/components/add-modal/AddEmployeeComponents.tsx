@@ -93,7 +93,7 @@ export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onR
 
   return (
     <div className="flex-1 min-w-[130px]">
-      <Button
+      <Button variant="ghost"
         type="button"
         className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${drag ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
         onClick={() => ref.current?.click()}
@@ -113,7 +113,7 @@ export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onR
             {previewNode}
             <p className="text-xs text-foreground truncate max-w-[120px] mx-auto">{file ? file.name : 'مرفوع مسبقاً 🔒'}</p>
             {statusBadge}
-            <Button type="button" onClick={e => { e.stopPropagation(); onRemove(); }} className="text-xs text-destructive hover:underline flex items-center gap-1 mx-auto">
+            <Button variant="ghost" type="button" onClick={e => { e.stopPropagation(); onRemove(); }} className="text-xs text-destructive hover:underline flex items-center gap-1 mx-auto">
               <Trash2 size={10} className="text-destructive" /> حذف
             </Button>
           </div>

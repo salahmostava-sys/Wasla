@@ -592,7 +592,7 @@ export function ShiftsTab({
                                 </SelectContent>
                               </Select>
                             ) : (
-                              <Button
+                              <Button variant="ghost"
                                 type="button"
                                 disabled={!canEdit}
                                 onClick={() => handleCellClick(emp.id, d)}

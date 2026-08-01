@@ -28,7 +28,7 @@ function FuelPageTabs({ pageTab, setPageTab }: Readonly<{ pageTab: PageTab; setP
   return (
     <div className="flex flex-wrap gap-2 items-center">
       {PAGE_TABS.map((t) => (
-        <Button
+        <Button variant="ghost"
           key={t.key}
           type="button"
           onClick={() => setPageTab(t.key)}

@@ -472,7 +472,7 @@ export function SparePartsTab() {
                               فاتورة #{part.invoice_number}
                               {part.invoice_date && ` · ${formatStandardDateTime(part.invoice_date)}`}
                               {part.invoice_attachment_url && (
-                                <Button
+                                <Button variant="ghost"
                                   type="button"
                                   onClick={() => viewInvoice(part)}
                                   className="inline-flex items-center gap-0.5 text-primary hover:underline mr-1"
@@ -504,7 +504,7 @@ export function SparePartsTab() {
                       <td className="p-3">
                         <div className="flex items-center justify-center gap-1">
                           {permissions.can_edit && (
-                            <Button type="button"
+                            <Button variant="ghost" type="button"
                               onClick={() => openEdit(part)}
                               className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded hover:bg-muted"
                               title="تعديل"
@@ -513,7 +513,7 @@ export function SparePartsTab() {
                             </Button>
                           )}
                           {permissions.can_delete && (
-                            <Button type="button"
+                            <Button variant="ghost" type="button"
                               onClick={() => setDeleteTarget(part)}
                               className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded hover:bg-muted"
                               title="حذف"

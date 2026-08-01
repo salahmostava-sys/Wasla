@@ -118,7 +118,7 @@ export function SchemeSnapshotPinPanel({
           const pinned = pinnedSet.has(my);
           const selected = sel.includes(my);
           return (
-            <Button
+            <Button variant="ghost"
               key={my}
               type="button"
               disabled={busy}
@@ -145,7 +145,7 @@ export function SchemeSnapshotPinPanel({
           تثبيت المحدد{sel.length > 0 ? ` (${sel.length})` : ''}
         </Button>
         {sel.length > 0 && (
-          <Button
+          <Button variant="ghost"
             type="button"
             className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline disabled:opacity-50"
             disabled={busy}

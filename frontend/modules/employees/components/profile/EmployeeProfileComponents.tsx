@@ -58,7 +58,7 @@ export const SecureDocThumb = ({
           </a>
         )}
         {signedUrl && onDelete && (
-          <Button type="button"
+          <Button variant="ghost" type="button"
             onClick={onDelete}
             className="flex items-center gap-0.5 text-[10px] text-destructive hover:underline"
           >

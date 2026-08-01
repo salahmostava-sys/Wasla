@@ -323,7 +323,7 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
         className={`block h-12 w-full ${isRtl ? 'pr-14 pl-14' : 'pl-14 pr-14'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-[var(--ds-field-border)] transition-all duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
         style={{ fontFamily: 'system-ui, sans-serif', letterSpacing: !showPw ? '0.12em' : 'normal', textAlign: 'left', direction: 'ltr' }} // NOSONAR
       />
-      <Button
+      <Button variant="ghost"
         type="button"
         onClick={() => setShowPw(v => !v)}
         className={`absolute inset-y-0 ${isRtl ? 'left-0 pl-4' : 'right-0 pr-4'} flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200`}
@@ -479,7 +479,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
           <div
             style={{ opacity: mounted ? 1 : 0, transform: mounted ? 'none' : 'translateY(14px)', transition: 'opacity 450ms 300ms, transform 450ms 300ms cubic-bezier(0.22,1,0.36,1)' }}
           >
-            <Button
+            <Button variant="ghost"
               type="submit"
               disabled={loading}
               className="relative h-12 w-full px-5 text-white font-bold rounded-xl overflow-hidden active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed group"

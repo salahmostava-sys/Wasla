@@ -117,7 +117,7 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
       />
       <div className="flex items-center justify-between mb-2.5 relative z-10">
         <span className="text-xs font-semibold text-foreground">يوم {state.day}</span>
-        <Button type="button" aria-label="إغلاق" onClick={onClose} className="text-muted-foreground hover:text-foreground inline-flex min-h-11 min-w-11 items-center justify-center rounded">
+        <Button variant="ghost" type="button" aria-label="إغلاق" onClick={onClose} className="text-muted-foreground hover:text-foreground inline-flex min-h-11 min-w-11 items-center justify-center rounded">
           <X size={16} />
         </Button>
       </div>

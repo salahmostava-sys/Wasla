@@ -969,7 +969,7 @@ const Motorcycles = () => {
                         </td>
                         <td className="ta-td">
                           <div className="flex items-center justify-center gap-1">
-                            <Button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => setDetailsVehicle(v)}
                               className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -978,7 +978,7 @@ const Motorcycles = () => {
                               <FileText size={15} />
                             </Button>
                             {permissions.can_edit && (
-                              <Button
+                              <Button variant="ghost"
                                 type="button"
                                 onClick={() => openEditForm(v)}
                                 className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -988,7 +988,7 @@ const Motorcycles = () => {
                               </Button>
                             )}
                             {permissions.can_delete && (
-                              <Button
+                              <Button variant="ghost"
                                 type="button"
                                 onClick={() => setDeleteVehicle(v)}
                                 className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"

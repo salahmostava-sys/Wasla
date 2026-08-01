@@ -74,7 +74,7 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
   return (
     <div ref={ref} className="relative">
       <div className="flex items-center gap-2">
-        <Button
+        <Button variant="ghost"
           type="button"
           onClick={() => setOpen(o => !o)}
           className="flex items-center gap-2 h-10 px-3 rounded-xl border border-border bg-card text-sm hover:border-primary/50 transition-colors whitespace-nowrap"
@@ -87,7 +87,7 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
         </Button>
 
         {!allSelected && selectedCount > 0 && (
-          <Button
+          <Button variant="ghost"
             type="button"
             onClick={clearAll}
             className="flex items-center gap-1 h-10 px-2.5 rounded-xl border border-border bg-card text-xs text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors"
@@ -116,7 +116,7 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
 
           {/* Select all / Clear */}
           <div className="flex gap-1 px-2 py-1.5 border-b border-border/30">
-            <Button
+            <Button variant="ghost"
               type="button"
               onClick={selectAll}
               className="flex-1 text-xs py-1 rounded-lg hover:bg-muted/60 transition-colors text-center"
@@ -124,7 +124,7 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
               <CheckSquare size={11} className="inline ml-1" />
               تحديد الكل
             </Button>
-            <Button
+            <Button variant="ghost"
               type="button"
               onClick={clearAll}
               className="flex-1 text-xs py-1 rounded-lg hover:bg-muted/60 transition-colors text-center"
@@ -142,7 +142,7 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
               filtered.map(g => {
                 const checked = activeSelection.has(g.vehicle_id);
                 return (
-                  <Button
+                  <Button variant="ghost"
                     key={g.vehicle_id}
                     type="button"
                     onClick={() => toggleVehicle(g.vehicle_id)}

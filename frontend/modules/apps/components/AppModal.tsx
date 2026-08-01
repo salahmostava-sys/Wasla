@@ -64,7 +64,7 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
           <h2 className="text-lg font-bold text-foreground">
             {isEdit ? t('editApplication') : t('addApplication')}
           </h2>
-          <Button
+          <Button variant="ghost"
             onClick={onClose}
             aria-label={t('close')}
             className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted"
@@ -171,7 +171,7 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
                   className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2"
                 >
                   <span className="flex-1 text-sm">{column.label}</span>
-                  <Button
+                  <Button variant="ghost"
                     onClick={() => removeColumn(column.key)}
                     className="rounded-md p-1.5 text-destructive transition-colors hover:bg-destructive/10"
                     title={t('delete')}

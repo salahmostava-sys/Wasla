@@ -628,7 +628,7 @@ export default function ActivityLogContent() {
 
         {/* Clear filters */}
         {activeFilters > 0 && (
-          <Button type="button"
+          <Button variant="ghost" type="button"
             onClick={resetFilters}
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
           >

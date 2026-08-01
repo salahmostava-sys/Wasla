@@ -113,7 +113,7 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
   return (
     <div className="bg-card border border-border/60 rounded-2xl overflow-hidden shadow-sm hover:border-border transition-colors">
       {/* Summary row */}
-      <Button
+      <Button variant="ghost"
         type="button"
         onClick={onToggle}
         className="w-full text-right px-5 py-4 flex items-center gap-4 hover:bg-muted/30 transition-colors"

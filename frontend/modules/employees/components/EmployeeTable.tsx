@@ -220,7 +220,7 @@ function EmployeeDetailedTableInner() {
                   >
                     <div className="relative flex min-w-0 items-center justify-center">
                       {col.sortable ? (
-                        <Button
+                        <Button variant="ghost"
                           type="button"
                           className="flex w-full min-w-0 items-center justify-center gap-1.5 bg-transparent px-2 text-current cursor-pointer hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded"
                           onClick={() => handleSort(col.key)}

@@ -96,7 +96,7 @@ export const OrdersSummaryTable = ({
               <TooltipProvider delayDuration={150}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button type="button" className="inline-flex text-muted-foreground hover:text-foreground" aria-label="أساس تصنيف المستوى">
+                    <Button variant="ghost" type="button" className="inline-flex text-muted-foreground hover:text-foreground" aria-label="أساس تصنيف المستوى">
                       <Info size={13} />
                     </Button>
                   </TooltipTrigger>

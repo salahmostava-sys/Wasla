@@ -18,7 +18,7 @@ const InlineEditTrigger = forwardRef<HTMLButtonElement, Readonly<{
   const { children, saving = false, title = t('clickToEdit'), onClick, ...rest } = props;
 
   return (
-    <Button
+    <Button variant="ghost"
       ref={ref}
       type="button"
       title={title}
@@ -109,7 +109,7 @@ export function InlineSelectEditor({
         {options.map((option) => {
           const isSelected = option.value === value;
           return (
-            <Button
+            <Button variant="ghost"
               key={option.value}
               type="button"
               disabled={saving}

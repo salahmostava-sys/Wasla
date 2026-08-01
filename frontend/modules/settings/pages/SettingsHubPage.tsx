@@ -211,7 +211,7 @@ export default function SettingsHub() {
               const isActive = active === tab.key;
 
               return (
-                <Button
+                <Button variant="ghost"
                   key={tab.key}
                   type="button"
                   onClick={() => switchTab(tab.key)}
@@ -251,7 +251,7 @@ export default function SettingsHub() {
             <p className="text-[11px] font-semibold mb-1" style={{ color: 'var(--ds-on-surface-variant)' }}>
               {isRTL ? 'المساعدة' : 'Help'}
             </p>
-            <Button
+            <Button variant="ghost"
               type="button"
               className="text-[11px] flex items-center gap-1 hover:underline bg-transparent p-0"
               style={{ color: 'var(--ds-primary)' }}

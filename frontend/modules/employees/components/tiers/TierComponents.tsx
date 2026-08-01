@@ -25,7 +25,7 @@ export const AppMultiSelect = ({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" className="min-h-[32px] w-full flex flex-wrap gap-1 items-center px-2 py-1 rounded-lg border border-border/50 bg-background hover:border-primary/50 transition-colors text-start">
+        <Button variant="ghost" type="button" className="min-h-[32px] w-full flex flex-wrap gap-1 items-center px-2 py-1 rounded-lg border border-border/50 bg-background hover:border-primary/50 transition-colors text-start">
           {chosen.length === 0
             ? <span className="text-xs text-muted-foreground">اختر منصة...</span>
             : chosen.map(a => (
@@ -38,7 +38,7 @@ export const AppMultiSelect = ({
       </PopoverTrigger>
       <PopoverContent className="w-52 p-1" align="start">
         {apps.map(a => (
-          <Button type="button" key={a.id} onClick={() => toggle(a.id)}
+          <Button variant="ghost" type="button" key={a.id} onClick={() => toggle(a.id)}
             className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-muted transition-colors text-sm">
             <Check size={13} className={selected.includes(a.id) ? 'text-primary' : 'opacity-0'} />
             <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: a.brand_color }} />
@@ -67,7 +67,7 @@ export const EmployeeSelect = ({
 
   return (
     <div ref={ref} className="relative">
-      <Button type="button" onClick={() => setOpen(o => !o)}
+      <Button variant="ghost" type="button" onClick={() => setOpen(o => !o)}
         className="w-full min-w-[160px] flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg border border-border/50 bg-background hover:border-primary/50 transition-colors text-sm">
         <span className={chosen ? 'text-foreground' : 'text-muted-foreground'}>
           {chosen ? chosen.name : 'بدون مندوب'}
@@ -80,13 +80,13 @@ export const EmployeeSelect = ({
             <Input value={q} onChange={e => setQ(e.target.value)} placeholder="بحث..." className="h-7 text-xs" autoFocus />
           </div>
           <div className="max-h-48 overflow-y-auto">
-            <Button type="button" onClick={() => { onChange(''); setOpen(false); setQ(''); }}
+            <Button variant="ghost" type="button" onClick={() => { onChange(''); setOpen(false); setQ(''); }}
               className="w-full flex items-center gap-2 px-2.5 py-2 hover:bg-muted transition-colors text-sm text-start border-b border-border mb-1">
               <Check size={13} className={!value ? 'text-primary' : 'opacity-0'} />
               <span className="text-muted-foreground italic">بدون مندوب</span>
             </Button>
             {filtered.map(e => (
-              <Button type="button" key={e.id} onClick={() => { onChange(e.id); setOpen(false); setQ(''); }}
+              <Button variant="ghost" type="button" key={e.id} onClick={() => { onChange(e.id); setOpen(false); setQ(''); }}
                 className="w-full flex items-center gap-2 px-2.5 py-2 hover:bg-muted transition-colors text-sm text-start">
                 <Check size={13} className={e.id === value ? 'text-primary' : 'opacity-0'} />
                 <span>{e.name}</span>
@@ -113,7 +113,7 @@ export const ThSort = ({ field, label, className, sortField, sortDir, onSort }: 
   <th
     className={`px-3 py-2.5 text-xs font-semibold text-muted-foreground whitespace-nowrap select-none border-b border-border/50 text-center ${className ?? ''}`}
   >
-    <Button
+    <Button variant="ghost"
       type="button"
       className="w-full cursor-pointer bg-transparent hover:text-foreground transition-colors"
       onClick={() => onSort(field)}

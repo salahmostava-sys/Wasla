@@ -179,7 +179,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
                   {employee.telegram_username && <span className="opacity-75">(@{employee.telegram_username})</span>}
                 </span>
               ) : (
-                <Button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => onEdit?.(employee)}
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground hover:bg-sky-500/10 hover:text-sky-600 transition-colors border border-border/50"
@@ -297,7 +297,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
                     {savingNationality && <Loader2 size={14} className="animate-spin text-primary" />}
                   </div>
                 ) : (
-                  <Button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => {
                       setEditingNationality(true);
@@ -488,7 +488,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
                   const isExpanded = expandedAdv === adv.id;
                   return (
                     <div key={adv.id} className="border border-border/50 rounded-lg overflow-hidden">
-                      <Button
+                      <Button variant="ghost"
                         type="button"
                         className="w-full p-4 bg-muted/20 hover:bg-muted/40 transition-colors text-start"
                         onClick={() => setExpandedAdv(isExpanded ? null : adv.id)}
@@ -708,7 +708,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
                       return (
                         <div key={m.month} className="border border-border/40 rounded-xl overflow-hidden">
                           {/* Month header */}
-                          <Button type="button"
+                          <Button variant="ghost" type="button"
                             className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors"
                             onClick={() => setExpandedMonth(isOpen ? null : m.month)}
                           >

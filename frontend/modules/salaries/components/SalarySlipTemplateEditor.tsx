@@ -247,7 +247,7 @@ export function SalarySlipTemplateEditor() {
           </CardHeader>
           <CardContent className="p-2 space-y-1">
             {templates.map(t => (
-              <Button
+              <Button variant="ghost"
                 key={t.id}
                 type="button"
                 className={`w-full flex items-center justify-between p-2 rounded-md transition-colors text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${

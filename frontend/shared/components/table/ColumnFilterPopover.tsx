@@ -25,7 +25,7 @@ export function ColumnFilterPopover({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
+        <Button variant="ghost"
           type="button"
           className={`inline-flex items-center gap-0.5 rounded text-current transition-colors ${active ? 'opacity-100' : 'opacity-45 hover:opacity-80'}`}
           title={t('filterBy', { label })}
@@ -43,7 +43,7 @@ export function ColumnFilterPopover({
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-foreground">{label}</span>
           {active && (
-            <Button
+            <Button variant="ghost"
               type="button"
               onClick={() => {
                 onClear();

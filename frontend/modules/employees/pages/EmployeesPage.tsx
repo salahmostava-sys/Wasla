@@ -330,7 +330,7 @@ const Employees = () => {
 
       {/* ── Tab switcher ── */}
       <div className="flex gap-1 p-1 bg-muted rounded-lg w-fit">
-        <Button
+        <Button variant="ghost"
           type="button"
           onClick={() => setActiveTab('table')}
           className={`flex items-center gap-2 px-4 py-1.5 rounded-md text-sm font-medium transition-all ${
@@ -342,7 +342,7 @@ const Employees = () => {
           <Table2 size={15} />
           {t('employeeTable')}
         </Button>
-        <Button
+        <Button variant="ghost"
           type="button"
           onClick={() => setActiveTab('kpi')}
           className={`flex items-center gap-2 px-4 py-1.5 rounded-md text-sm font-medium transition-all ${

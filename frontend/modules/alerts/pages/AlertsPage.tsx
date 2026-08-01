@@ -505,7 +505,7 @@ const Alerts = () => {
       )}
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="ملخص التنبيهات">
-        <Button type="button"
+        <Button variant="ghost" type="button"
           className="stat-card text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           onClick={() => setAttentionFilter('all')}
           aria-pressed={attentionFilter === 'all'}
@@ -517,7 +517,7 @@ const Alerts = () => {
           <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{activeAlertsCount.toLocaleString('en-US')}</p>
           <p className="mt-1 text-xs text-muted-foreground">كل الاستحقاقات المفتوحة</p>
         </Button>
-        <Button type="button"
+        <Button variant="ghost" type="button"
           className="stat-card text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           onClick={() => setAttentionFilter(attentionFilter === 'overdue' ? 'all' : 'overdue')}
           aria-pressed={attentionFilter === 'overdue'}
@@ -529,7 +529,7 @@ const Alerts = () => {
           <p className="mt-2 text-2xl font-bold tabular-nums text-destructive">{overdueCount.toLocaleString('en-US')}</p>
           <p className="mt-1 text-xs text-muted-foreground">تجاوزت تاريخ الاستحقاق</p>
         </Button>
-        <Button type="button"
+        <Button variant="ghost" type="button"
           className="stat-card text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           onClick={() => setAttentionFilter(attentionFilter === 'due_7_days' ? 'all' : 'due_7_days')}
           aria-pressed={attentionFilter === 'due_7_days'}
@@ -541,7 +541,7 @@ const Alerts = () => {
           <p className="mt-2 text-2xl font-bold tabular-nums text-warning">{dueWithinWeekCount.toLocaleString('en-US')}</p>
           <p className="mt-1 text-xs text-muted-foreground">تشمل المستحق اليوم</p>
         </Button>
-        <Button type="button"
+        <Button variant="ghost" type="button"
           className="stat-card text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           onClick={() => setAttentionFilter(attentionFilter === 'unassigned' ? 'all' : 'unassigned')}
           aria-pressed={attentionFilter === 'unassigned'}
@@ -553,7 +553,7 @@ const Alerts = () => {
           <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{unassignedCount.toLocaleString('en-US')}</p>
           <p className="mt-1 text-xs text-muted-foreground">تحتاج تحديد مسؤول</p>
         </Button>
-        <Button type="button"
+        <Button variant="ghost" type="button"
           className="stat-card col-span-2 text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 lg:col-span-1"
           onClick={() => setTypeFilter(typeFilter === 'expired_residency_cost' ? 'all' : 'expired_residency_cost')}
           aria-pressed={typeFilter === 'expired_residency_cost'}
@@ -692,7 +692,7 @@ const Alerts = () => {
               <Label>مدة التأجيل (أيام)</Label>
               <div className="flex gap-2">
                 {['7', '14', '30', '60'].map(d => (
-                  <Button type="button" key={d} onClick={() => setDeferDays(d)}
+                  <Button variant="ghost" type="button" key={d} onClick={() => setDeferDays(d)}
                     className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex-1 ${deferDays === d ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'}`}>
                     {d} يوم
                   </Button>

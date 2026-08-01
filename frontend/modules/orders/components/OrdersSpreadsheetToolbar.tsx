@@ -167,7 +167,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
             <span className="hidden xl:inline text-[10px] text-muted-foreground shrink-0">
               📦 طلبات · ⏰ دوام · 🔄 مختلط
             </span>
-            <Button
+            <Button variant="ghost"
               type="button"
               onClick={() => onPlatformFilter('all')}
               className={cn(
@@ -185,7 +185,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
               const c = getAppColor(appColorsList, app.name);
               const meta = getWorkTypeMeta(app.work_type);
               return (
-                <Button
+                <Button variant="ghost"
                   type="button"
                   key={app.id}
                   onClick={() => onPlatformFilter(active ? 'all' : app.id)}

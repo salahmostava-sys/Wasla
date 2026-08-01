@@ -624,7 +624,7 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
                             <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={() => setEditingNoteId(null)}>إلغاء</Button>
                           </div>
                         ) : (
-                          <Button
+                          <Button variant="ghost"
                             type="button"
                             className="text-xs text-muted-foreground hover:text-foreground transition-colors text-start w-full"
                             onClick={() => startEditNote(inst)}
@@ -653,7 +653,7 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
                       </td>
                       <td className="ta-td">
                         {canEdit && (
-                          <Button type="button"
+                          <Button variant="ghost" type="button"
                             onClick={(e) => { e.stopPropagation(); setDeleteInstallmentId(inst.id); }}
                             className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                             title="حذف هذا الصف"
