@@ -11,33 +11,36 @@ const GlobalMonthPicker = () => {
   const { selectedMonth, setSelectedMonth } = useTemporalContext();
   const { isRTL, lang } = useLanguage();
   const { t } = useTranslation();
-  
+
   const date = parseISO(`${selectedMonth}-01`);
-  
+
   const handlePrev = () => {
     const prev = subMonths(date, 1);
     setSelectedMonth(format(prev, 'yyyy-MM'));
   };
-  
+
   const handleNext = () => {
     const next = addMonths(date, 1);
     setSelectedMonth(format(next, 'yyyy-MM'));
   };
 
   return (
-    <div className="inline-flex h-9 w-48 max-w-full shrink-0 items-center gap-0.5 rounded-lg border border-border bg-background p-0.5 transition-[border-color,background-color] duration-150 hover:border-primary/40">
-      <Button type="button" variant="ghost" size="icon"
+    <div className="inline-flex h-9 min-w-[13.5rem] shrink-0 items-center justify-between gap-1 rounded-full border border-border/80 bg-card px-1 py-0.5 shadow-sm transition-all duration-150 hover:border-primary/40">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
         onClick={handlePrev}
-        className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
+        className="h-7 w-7 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         title={t('previousMonth')}
         aria-label={t('previousMonth')}
       >
-        {isRTL ? <ChevronRight size={16} aria-hidden /> : <ChevronLeft size={16} aria-hidden />}
+        {isRTL ? <ChevronRight size={15} aria-hidden /> : <ChevronLeft size={15} aria-hidden />}
       </Button>
-      
-      <div className="relative inline-flex min-w-0 flex-1 items-center justify-center gap-1 px-1">
-        <Calendar size={14} className="shrink-0 text-primary/70" aria-hidden />
-        <span className="whitespace-nowrap text-xs font-bold text-foreground select-none" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+
+      <div className="relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2">
+        <Calendar size={14} className="shrink-0 text-primary" aria-hidden />
+        <span className="whitespace-nowrap text-xs font-bold text-foreground select-none tabular-nums" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
           {format(date, 'MMMM yyyy', { locale: lang === 'ar' ? ar : enUS })}
         </span>
         <Input
@@ -49,13 +52,16 @@ const GlobalMonthPicker = () => {
         />
       </div>
 
-      <Button type="button" variant="ghost" size="icon"
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
         onClick={handleNext}
-        className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
+        className="h-7 w-7 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         title={t('nextMonth')}
         aria-label={t('nextMonth')}
       >
-        {isRTL ? <ChevronLeft size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
+        {isRTL ? <ChevronLeft size={15} aria-hidden /> : <ChevronRight size={15} aria-hidden />}
       </Button>
     </div>
   );
