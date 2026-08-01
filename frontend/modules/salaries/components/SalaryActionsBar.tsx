@@ -1,6 +1,7 @@
 import type React from 'react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { Search, FolderOpen, LayoutGrid, Table2, FileText, Archive, CheckCircle, Download, FileSpreadsheet, Upload, Printer, Building2 } from 'lucide-react';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
@@ -79,16 +80,17 @@ export function SalaryActionsBar({
           />
         </div>
 
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-          className="h-9 px-3 text-xs bg-muted/30 border border-border/60 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 text-foreground"
-        >
-          <option value="all">كل الحالات</option>
-          <option value="draft">مسودة</option>
-          <option value="approved">معتمد</option>
-          <option value="paid">مدفوع</option>
-        </select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="h-9 min-w-32 text-xs bg-muted/30 border-border/60 rounded-xl">
+            <SelectValue placeholder="كل الحالات" />
+          </SelectTrigger>
+          <SelectContent dir="rtl">
+            <SelectItem value="all">كل الحالات</SelectItem>
+            <SelectItem value="draft">مسودة</SelectItem>
+            <SelectItem value="approved">معتمد</SelectItem>
+            <SelectItem value="paid">مدفوع</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="flex items-center gap-2">

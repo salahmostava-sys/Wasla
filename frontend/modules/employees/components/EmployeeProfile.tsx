@@ -43,7 +43,6 @@ import {
 } from './profile/employeeProfile.utils';
 import { SecureDocThumb } from './profile/EmployeeProfileComponents';
 import { EmployeeProfileOverview } from './profile/EmployeeProfileOverview';
-import { EmployeeOperationsNav } from './profile/EmployeeOperationsNav';
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
@@ -224,7 +223,6 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
             <TabsTrigger value="orders" className="gap-1.5"><TrendingUp size={14} /> الطلبات الشهرية</TabsTrigger>
             <TabsTrigger value="performance" className="gap-1.5"><TrendingUp size={14} /> الأداء</TabsTrigger>
           </TabsList>
-          <EmployeeOperationsNav employeeName={employee.name} activeTab={activeTab} />
         </div>
 
         <TabsContent value="overview">

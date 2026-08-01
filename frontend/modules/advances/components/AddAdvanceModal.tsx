@@ -4,6 +4,7 @@ import { useState, useRef } from 'react';
 import { Plus, Edit, FileText, Printer, AlertTriangle, Check, X, RotateCcw, UserPlus, Trash2, Paperclip, ExternalLink } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
+import { Textarea } from '@shared/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Autocomplete } from '@shared/components/ui/autocomplete';
@@ -301,8 +302,8 @@ export const EditAdvanceModal = ({ advance, onClose, onSaved }: Readonly<EditAdv
           </div>
           <div className="col-span-2">
             <label htmlFor="edit-advance-note" className="text-sm font-medium mb-1 block">ملاحظات</label>
-            <textarea id="edit-advance-note" value={form.note} onChange={e => setForm(p => ({ ...p, note: e.target.value }))} rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-ring" />
+            <Textarea id="edit-advance-note" value={form.note} onChange={e => setForm(p => ({ ...p, note: e.target.value }))} rows={2}
+              className="w-full resize-none" />
           </div>
           <div className="col-span-2">
             <label htmlFor="edit-advance-file" className="text-sm font-medium mb-1 block">المرفق الحالي / تعديل المرفق</label>

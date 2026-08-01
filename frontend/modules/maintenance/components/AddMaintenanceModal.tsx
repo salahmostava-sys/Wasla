@@ -14,6 +14,7 @@ import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
 import { Textarea } from '@shared/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
 import * as maintenanceService from '@services/maintenanceService';
 import type { SparePart } from '@services/maintenanceService';
@@ -196,18 +197,18 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>المركبة <span className="text-destructive">*</span></Label>
-              <select
-                value={vehicleId}
-                onChange={e => setVehicleId(e.target.value)}
-                className="w-full bg-background border border-input rounded-md px-3 h-10 text-sm"
-              >
-                <option value="">اختر المركبة...</option>
-                {vehicles.map(v => (
-                  <option key={v.id} value={v.id}>
-                    {v.plate_number}{v.brand ? ` — ${v.brand}` : ''}
-                  </option>
-                ))}
-              </select>
+              <Select value={vehicleId} onValueChange={setVehicleId}>
+                <SelectTrigger className="h-10 w-full text-sm">
+                  <SelectValue placeholder="اختر المركبة..." />
+                </SelectTrigger>
+                <SelectContent dir="rtl">
+                  {vehicles.map(v => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.plate_number}{v.brand ? ` — ${v.brand}` : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1.5">
               <Label>التاريخ <span className="text-destructive">*</span></Label>
@@ -223,13 +224,14 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>نوع الصيانة <span className="text-destructive">*</span></Label>
-              <select
-                value={maintType}
-                onChange={e => setMaintType(e.target.value)}
-                className="w-full bg-background border border-input rounded-md px-3 h-10 text-sm"
-              >
-                {MAINT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
+              <Select value={maintType} onValueChange={setMaintType}>
+                <SelectTrigger className="h-10 w-full text-sm">
+                  <SelectValue placeholder="نوع الصيانة" />
+                </SelectTrigger>
+                <SelectContent dir="rtl">
+                  {MAINT_TYPES.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1.5">
               <Label>
@@ -291,18 +293,21 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                     {rows.map(row => (
                       <tr key={row.id}>
                         <td className="p-2">
-                          <select
+                          <Select
                             value={row.part_id}
-                            onChange={e => handlePartChange(row.id, 'part_id', e.target.value)}
-                            className="w-full bg-background border border-input rounded px-2 h-9 text-sm"
+                            onValueChange={value => handlePartChange(row.id, 'part_id', value)}
                           >
-                            <option value="">اختر القطعة...</option>
-                            {spareParts.map(p => (
-                              <option key={p.id} value={p.id}>
-                                {p.name_ar} (رصيد: {p.stock_quantity} {p.unit})
-                              </option>
-                            ))}
-                          </select>
+                            <SelectTrigger className="h-9 w-full text-sm">
+                              <SelectValue placeholder="اختر القطعة..." />
+                            </SelectTrigger>
+                            <SelectContent dir="rtl">
+                              {spareParts.map(part => (
+                                <SelectItem key={part.id} value={part.id}>
+                                  {part.name_ar} (رصيد: {part.stock_quantity} {part.unit})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </td>
                         <td className="p-2">
                           <Input
@@ -323,12 +328,14 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                           />
                         </td>
                         <td className="p-2 text-center">
-                          <button type="button"
+                          <Button type="button"
+                            variant="ghost"
+                            size="icon"
                             onClick={() => removePartRow(row.id)}
-                            className="text-muted-foreground hover:text-destructive transition-colors p-1"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
                           >
                             <Trash2 size={14} className="text-destructive" />
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     ))}

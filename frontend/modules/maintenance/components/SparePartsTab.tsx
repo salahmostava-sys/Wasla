@@ -6,6 +6,7 @@ import { Edit, Trash2, Search, Package, AlertTriangle, ShoppingCart, FileText, P
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -187,18 +188,16 @@ function PurchaseModal({
             </div>
             <div className="space-y-1.5">
               <Label>وحدة القياس</Label>
-              <select
-                value={form.unit}
-                onChange={e => set('unit', e.target.value)}
-                className="w-full bg-background border border-input rounded-md px-3 h-10 text-sm"
-              >
-                <option value="قطعة">قطعة</option>
-                <option value="لتر">لتر</option>
-                <option value="كيلو">كيلو</option>
-                <option value="متر">متر</option>
-                <option value="زوج">زوج</option>
-                <option value="طقم">طقم</option>
-              </select>
+              <Select value={form.unit} onValueChange={value => set('unit', value)}>
+                <SelectTrigger className="h-10 w-full text-sm">
+                  <SelectValue placeholder="وحدة القياس" />
+                </SelectTrigger>
+                <SelectContent dir="rtl">
+                  {['قطعة', 'لتر', 'كيلو', 'متر', 'زوج', 'طقم'].map(unit => (
+                    <SelectItem key={unit} value={unit}>{unit}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

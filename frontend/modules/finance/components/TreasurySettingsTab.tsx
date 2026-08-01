@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useTreasury } from '../hooks/useTreasury';
 import type { TreasuryAccountType, TreasuryCategoryType } from '../types/treasury';
 import { Landmark, Wallet, Banknote, Tag, Plus, Trash2 } from 'lucide-react';
@@ -110,15 +111,16 @@ export function TreasurySettingsTab() {
               placeholder="اسم الحساب (مثال: بنك الراجحي)" 
               className="flex-1"
             />
-            <select 
-              value={newAccType} 
-              onChange={e => setNewAccType(e.target.value as TreasuryAccountType)}
-              className="bg-background border border-input rounded-md px-3 text-sm"
-            >
-              <option value="bank">بنك</option>
-              <option value="cash">كاش</option>
-              <option value="custody">عهدة</option>
-            </select>
+            <Select value={newAccType} onValueChange={value => setNewAccType(value as TreasuryAccountType)}>
+              <SelectTrigger className="h-[38px] min-w-28 text-sm">
+                <SelectValue placeholder="نوع الحساب" />
+              </SelectTrigger>
+              <SelectContent dir="rtl">
+                <SelectItem value="bank">بنك</SelectItem>
+                <SelectItem value="cash">كاش</SelectItem>
+                <SelectItem value="custody">عهدة</SelectItem>
+              </SelectContent>
+            </Select>
             <Button onClick={handleAddAccount} disabled={!newAccName.trim()} className="shrink-0 gap-1">
               <Plus size={16} /> إضافة
             </Button>
@@ -137,14 +139,16 @@ export function TreasurySettingsTab() {
                   <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
                     {treasuryAccountTypeLabel(acc.type)}
                   </span>
-                  <button
+                  <Button
                     onClick={() => setDeleteTarget({ id: acc.id, name: acc.name, kind: 'account' })}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive p-1 rounded"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
                     title="حذف الحساب"
                     type="button"
                   >
                     <Trash2 size={14} className="text-destructive" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -165,14 +169,15 @@ export function TreasurySettingsTab() {
               placeholder="اسم البند (مثال: صيانة سيارات)" 
               className="flex-1"
             />
-            <select 
-              value={newCatType} 
-              onChange={e => setNewCatType(e.target.value as TreasuryCategoryType)}
-              className="bg-background border border-input rounded-md px-3 text-sm"
-            >
-              <option value="expense">مصروف</option>
-              <option value="income">إيراد</option>
-            </select>
+            <Select value={newCatType} onValueChange={value => setNewCatType(value as TreasuryCategoryType)}>
+              <SelectTrigger className="h-[38px] min-w-28 text-sm">
+                <SelectValue placeholder="نوع البند" />
+              </SelectTrigger>
+              <SelectContent dir="rtl">
+                <SelectItem value="expense">مصروف</SelectItem>
+                <SelectItem value="income">إيراد</SelectItem>
+              </SelectContent>
+            </Select>
             <Button onClick={handleAddCategory} disabled={!newCatName.trim()} className="shrink-0 gap-1">
               <Plus size={16} /> إضافة
             </Button>
@@ -186,14 +191,16 @@ export function TreasurySettingsTab() {
                   <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${cat.type === 'income' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
                     {cat.type === 'income' ? 'إيراد' : 'مصروف'}
                   </span>
-                  <button
+                  <Button
                     onClick={() => setDeleteTarget({ id: cat.id, name: cat.name, kind: 'category' })}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive p-1 rounded"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
                     title="حذف البند"
                     type="button"
                   >
                     <Trash2 size={14} className="text-destructive" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
