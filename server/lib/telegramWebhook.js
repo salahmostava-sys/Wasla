@@ -364,14 +364,24 @@ export async function processTelegramUpdate(options) {
   }
 
   if (callbackQuery) {
-    return acknowledgeViolationCallback({
-      adminClient,
-      botToken,
-      chatId,
-      fetchImpl,
-      updateId: update.update_id,
-      telegramUsername,
-    }, callbackQuery);
+    try {
+      return await acknowledgeViolationCallback({
+        adminClient,
+        botToken,
+        chatId,
+        fetchImpl,
+        updateId: update.update_id,
+        telegramUsername,
+      }, callbackQuery);
+    } catch (error) {
+      logError('Telegram violation acknowledgement failed', { chat_id: String(chatId), error: getErrorMessage(error) });
+      await callTelegramBot(botToken, 'answerCallbackQuery', {
+        callback_query_id: callbackQuery.id,
+        text: 'تعذر تنفيذ الطلب حالياً. حاول مرة أخرى بعد قليل.',
+        show_alert: true,
+      }, fetchImpl);
+      return { handled: true };
+    }
   }
 
   const rider = await findLinkedRider(adminClient, chatId);
@@ -392,7 +402,12 @@ export async function processTelegramUpdate(options) {
     updateId: update.update_id,
     telegramUsername,
   }, rider.employee, action.kind);
-  await replyToLinkedRider({ adminClient, botToken, chatId, fetchImpl, settings }, rider.employee, action, message);
+  try {
+    await replyToLinkedRider({ adminClient, botToken, chatId, fetchImpl, settings }, rider.employee, action, message);
+  } catch (error) {
+    logError('Telegram rider self-service reply failed', { chat_id: String(chatId), action: action.kind, error: getErrorMessage(error) });
+    await sendTelegramMessage(botToken, chatId, 'تعذر تنفيذ طلبك حالياً. حاول مرة أخرى بعد قليل.', { fetchImpl });
+  }
   return { handled: true };
 }
 

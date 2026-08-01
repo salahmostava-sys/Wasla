@@ -683,7 +683,16 @@ function proactiveViolationMessage(violations) {
 }
 
 async function sendReservedAlert(context, employee, messageType, message) {
-  const logId = await reserveAlert(context, employee, messageType, message.text);
+  let logId;
+  try {
+    logId = await reserveAlert(context, employee, messageType, message.text);
+  } catch {
+    // A reservation failure (other than the expected duplicate, which
+    // returns null above) must not reject this worker's promise — that
+    // would abort the whole Promise.all batch in deliverRiderAlerts and
+    // discard the outcomes of every other in-flight job.
+    return 'failed';
+  }
   if (!logId) return 'skipped';
   try {
     await context.sendMessage(employee.telegram_chat_id, message.text, { replyMarkup: message.replyMarkup });

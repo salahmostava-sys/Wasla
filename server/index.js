@@ -54,7 +54,7 @@ app.use(cors({
 app.use(helmet());
 app.use(compression());
 app.use(
-  ['/api/functions/groq-chat', '/api/functions/ai-chat', '/api/functions/ai-analytics'],
+  ['/api/groq-chat', '/api/ai-chat', '/api/ai-analytics'],
   express.json({ limit: '2mb' }),
 );
 // FIX #12: 2mb is too large for most endpoints (salary IDs, chat fields).
@@ -76,7 +76,8 @@ app.use(limiter);
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 // ── Authentication Middleware ────────────────────────────────────────────────
-app.use('/api/functions/*', (req, res, next) => {
+app.use('/api/*', (req, res, next) => {
+  if (req.path === '/api/telegram-webhook' || req.path === '/api/telegram-rider-alerts') return next();
   const authHeader = req.headers['authorization'] || req.headers['Authorization'];
   if (!authHeader) {
     return res.status(401).json({ error: 'No authorization header provided' });

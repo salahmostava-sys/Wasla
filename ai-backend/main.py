@@ -37,7 +37,9 @@ from typing import Annotated
 
 from fastapi import FastAPI, Depends, Request, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from datetime import date as _date
+
+from pydantic import BaseModel, Field, field_validator
 
 from model import (
     predict_orders,
@@ -146,7 +148,13 @@ import redis
 
 REDIS_URL = os.getenv("REDIS_URL")
 if REDIS_URL:
-    rate_store = redis.Redis.from_url(REDIS_URL)
+    # Explicit timeouts so an unreachable (rather than actively-refusing) Redis
+    # host can't hang every request indefinitely — without these, a network
+    # blip alone becomes a full-service outage since the socket layer blocks
+    # well past the point where redis.RedisError would otherwise be raised.
+    rate_store = redis.Redis.from_url(
+        REDIS_URL, socket_timeout=2, socket_connect_timeout=2,
+    )
 else:
     rate_store = None
 
@@ -240,11 +248,20 @@ app.add_middleware(
 
 
 class DayRecord(BaseModel):
-    date: str
-    orders: float
-    app_name: str | None = None
-    employee_id: str | None = None
-    employee_name: str | None = None
+    date: str = Field(..., max_length=32)
+    orders: float = Field(..., allow_inf_nan=False)
+    app_name: str | None = Field(default=None, max_length=200)
+    employee_id: str | None = Field(default=None, max_length=200)
+    employee_name: str | None = Field(default=None, max_length=200)
+
+    @field_validator("date")
+    @classmethod
+    def _validate_date(cls, value: str) -> str:
+        try:
+            _date.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError(f"date must be an ISO 8601 date (YYYY-MM-DD): {value!r}") from exc
+        return value
 
 
 class PredictOrdersRequest(BaseModel):
@@ -297,7 +314,7 @@ class TopPlatformResponse(BaseModel):
 
 class SmartAlertsRequest(BaseModel):
     history: list[DayRecord] = Field(..., min_length=7, max_length=1000)
-    thresholds: dict = Field(default_factory=lambda: {
+    thresholds: dict[str, float] = Field(default_factory=lambda: {
         "low_demand_drop_percent": -20,
         "high_demand_spike_percent": 30,
         "driver_drop_percent": -25,
