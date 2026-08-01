@@ -46,18 +46,22 @@ export function residencyHeaderUrgencyClass(days: number): string {
   return 'text-success';
 }
 
+const CLASS_EXPIRED = 'text-red-700 dark:text-red-400 font-bold';
+const CLASS_WARNING = 'text-amber-800 dark:text-amber-300 font-bold';
+const CLASS_VALID = 'text-emerald-700 dark:text-emerald-400 font-bold';
+
 export function residencyExpiryTextClass(residencyDays: number | null): string {
   if (residencyDays === null) return TEXT_FOREGROUND;
-  if (residencyDays < 30) return 'text-red-700 dark:text-red-400 font-bold';
-  if (residencyDays < 60) return 'text-amber-800 dark:text-amber-300 font-bold';
-  return 'text-emerald-700 dark:text-emerald-400 font-bold';
+  if (residencyDays < 30) return CLASS_EXPIRED;
+  if (residencyDays < 60) return CLASS_WARNING;
+  return CLASS_VALID;
 }
 
 export function healthInsuranceExpiryTextClass(hiDays: number): string {
-  if (hiDays < 0) return 'text-red-700 dark:text-red-400 font-bold';
-  if (hiDays < 30) return 'text-red-700 dark:text-red-400 font-bold';
-  if (hiDays < 60) return 'text-amber-800 dark:text-amber-300 font-bold';
-  return 'text-emerald-700 dark:text-emerald-400 font-bold';
+  if (hiDays < 0) return CLASS_EXPIRED;
+  if (hiDays < 30) return CLASS_EXPIRED;
+  if (hiDays < 60) return CLASS_WARNING;
+  return CLASS_VALID;
 }
 
 export function isImageDocument(path?: string | null) {

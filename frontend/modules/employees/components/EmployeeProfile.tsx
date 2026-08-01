@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, User, FileText, Wallet, CreditCard, Clock, Package, DollarSign, Loader2, ChevronDown, ChevronUp, TrendingUp, Send } from 'lucide-react';
+import { ArrowRight, User, FileText, CreditCard, Clock, Package, DollarSign, Loader2, ChevronDown, ChevronUp, TrendingUp, Send } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -31,12 +31,10 @@ import {
   advanceStatusStyle,
   employeeCitySummary,
   groupOrdersByMonth,
-  healthInsuranceExpiryTextClass,
   installmentStatusLabel,
   installmentStatusStyle,
   monthLabel,
   NATIONALITIES,
-  residencyExpiryTextClass,
   residencyHeaderUrgencyClass,
   salaryTypeBadgeClass,
   salaryTypeLabel,
@@ -219,7 +217,6 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
             <TabsTrigger value="overview" className="gap-1.5"><TrendingUp size={14} /> نظرة عامة</TabsTrigger>
             <TabsTrigger value="basic" className="gap-1.5"><User size={14} /> البيانات الأساسية</TabsTrigger>
             <TabsTrigger value="docs" className="gap-1.5"><FileText size={14} /> الوثائق والتواريخ</TabsTrigger>
-            <TabsTrigger value="salary" className="gap-1.5"><Wallet size={14} /> الراتب</TabsTrigger> {/* NOSONAR */}
             <TabsTrigger value="apps" className="gap-1.5"><Package size={14} /> التطبيقات</TabsTrigger>
             <TabsTrigger value="advances" className="gap-1.5"><CreditCard size={14} /> السلف</TabsTrigger>
             <TabsTrigger value="attendance" className="gap-1.5"><Clock size={14} /> الحضور</TabsTrigger>
@@ -243,15 +240,16 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
 
         {/* Tab 1: Basic Data */}
         <TabsContent value="basic">
-          <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
-            <h3 className="font-semibold text-foreground mb-5">البيانات الأساسية</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="bg-card border border-border/60 shadow-xs p-6 rounded-2xl">
+            <h3 className="font-bold text-lg text-foreground mb-6">البيانات الأساسية</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 text-start">
               <InfoField label="الاسم الكامل" value={employee.name} />
               {employee.phone && <InfoField label="رقم الهاتف" value={employee.phone} dir="ltr" />}
               {employee.national_id && <InfoField label="رقم الهوية" value={employee.national_id} dir="ltr" />}
+
               {/* Nationality - Editable */}
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">الجنسية</p>
+              <div className="text-start">
+                <p className="text-xs font-semibold text-muted-foreground mb-1">الجنسية</p>
                 {editingNationality ? (
                   <div className="flex items-center gap-2">
                     <Select
@@ -307,28 +305,83 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
                       setEditingNationality(true);
                       setNationalityValue(employee.nationality ?? '');
                     }}
-                    className="text-sm font-medium text-foreground hover:text-primary transition-colors text-start"
+                    className="text-sm font-bold text-foreground hover:text-primary transition-colors text-start"
                   >
                     {employee.nationality || 'اضغط لاختيار الجنسية'}
                   </button>
                 )}
               </div>
+
               {employee.bank_account_number && <InfoField label="رقم الحساب البنكي" value={employee.bank_account_number} dir="ltr" />}
               {employee.email && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">البريد الإلكتروني</p>
-                  <a href={`mailto:${employee.email}`} className="text-sm font-medium text-primary hover:underline break-all">
+                <div className="text-start">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">البريد الإلكتروني</p>
+                  <a href={`mailto:${employee.email}`} className="text-sm font-bold text-primary hover:underline break-all" dir="ltr">
                     {employee.email}
                   </a>
                 </div>
               )}
               {(employee.birth_date || employee.dob) && (
-                <InfoField label="تاريخ الميلاد" value={(employee.birth_date || employee.dob) ?? ''} />
+                <InfoField label="تاريخ الميلاد" value={(employee.birth_date || employee.dob) ?? ''} dir="ltr" />
               )}
+
+              {/* Document Expiry Dates (Moved to Basic Info) */}
+              {employee.residency_expiry && (
+                <div className="text-start">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">تاريخ انتهاء الإقامة</p>
+                  <div className="flex items-center gap-2 text-start">
+                    <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2.5 py-1 rounded-md border border-border/60" dir="ltr">
+                      {employee.residency_expiry}
+                    </span>
+                    {residencyDays !== null && residencyDays < 60 && (
+                      <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${residencyDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
+                        {residencyDays < 0 ? `منتهي منذ ${Math.abs(residencyDays)} يوم` : `متبقي ${residencyDays} يوم`}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+              {employee.health_insurance_expiry && (() => {
+                const hiDays = differenceInDays(parseISO(employee.health_insurance_expiry), new Date());
+                return (
+                  <div className="text-start">
+                    <p className="text-xs font-semibold text-muted-foreground mb-1">تاريخ انتهاء التأمين الصحي</p>
+                    <div className="flex items-center gap-2 text-start">
+                      <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2.5 py-1 rounded-md border border-border/60" dir="ltr">
+                        {employee.health_insurance_expiry}
+                      </span>
+                      {hiDays < 60 && (
+                        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${hiDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
+                          {hiDays < 0 ? `منتهي منذ ${Math.abs(hiDays)} يوم` : `متبقي ${hiDays} يوم`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+              {employee.license_expiry && (() => {
+                const licDays = differenceInDays(parseISO(employee.license_expiry), new Date());
+                return (
+                  <div className="text-start">
+                    <p className="text-xs font-semibold text-muted-foreground mb-1">تاريخ انتهاء رخصة القيادة</p>
+                    <div className="flex items-center gap-2 text-start">
+                      <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2.5 py-1 rounded-md border border-border/60" dir="ltr">
+                        {employee.license_expiry}
+                      </span>
+                      {licDays < 60 && (
+                        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${licDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
+                          {licDays < 0 ? `منتهي منذ ${Math.abs(licDays)} يوم` : `متبقي ${licDays} يوم`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
               {(employee.city || employee.cities?.length) && <InfoField label="المدن" value={employeeCitySummary(employee)} />}
               {employee.job_title && <InfoField label="المسمى الوظيفي" value={employee.job_title} />}
-              {employee.join_date && <InfoField label="تاريخ الانضمام" value={employee.join_date} />}
-              {employee.probation_end_date && <InfoField label="انتهاء فترة التجربة" value={employee.probation_end_date} />}
+              {employee.join_date && <InfoField label="تاريخ الانضمام" value={employee.join_date} dir="ltr" />}
+              {employee.probation_end_date && <InfoField label="انتهاء فترة التجربة" value={employee.probation_end_date} dir="ltr" />}
               {employee.commercial_record && <InfoField label="السجل التجاري" value={employee.commercial_record} dir="ltr" />}
               {employee.sponsorship_status && (
                 <InfoField label="حالة الكفالة" value={{
@@ -349,38 +402,8 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
         {/* Tab 2: Documents — uses Signed URLs for private bucket */}
         <TabsContent value="docs">
           <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
-            <h3 className="font-semibold text-foreground mb-5">الوثائق والتواريخ</h3>
+            <h3 className="font-semibold text-foreground mb-5">الوثائق والملفات</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {employee.residency_expiry && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">تاريخ انتهاء الإقامة</p>
-                  <p className={`text-sm font-medium ${residencyExpiryTextClass(residencyDays)}`}>
-                    {employee.residency_expiry}
-                    {residencyDays !== null && residencyDays < 60 && (
-                      <span className="mr-2 text-xs">({residencyDays} يوم متبق)</span>
-                    )}
-                  </p>
-                </div>
-              )}
-              {employee.health_insurance_expiry && (() => {
-                const hiDays = differenceInDays(parseISO(employee.health_insurance_expiry), new Date());
-                return (
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">تاريخ انتهاء التأمين الصحي</p>
-                    <p className={`text-sm font-medium ${healthInsuranceExpiryTextClass(hiDays)}`}>
-                      {employee.health_insurance_expiry}
-                      {hiDays < 60 && (
-                        <span className="mr-2 text-xs">
-                          {hiDays < 0 ? `(منتهي منذ ${Math.abs(hiDays)} يوم)` : `(${hiDays} يوم متبق)`}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                );
-              })()}
-              {employee.license_expiry && (
-                <InfoField label="تاريخ انتهاء رخصة القيادة" value={employee.license_expiry} />
-              )}
               {employee.license_status && (
                 <InfoField label="حالة الرخصة" value={{
                   has_license: 'لديه رخصة', no_license: 'ليس لديه رخصة', applied: 'تم التقديم',
@@ -418,20 +441,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
           </div>
         </TabsContent>
 
-        {/* Tab 3: Salary */}
-        <TabsContent value="salary">
-          <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
-            <h3 className="font-semibold text-foreground mb-5">الراتب</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <InfoField label="نوع الراتب" value={employee.salary_type === 'orders' ? 'طلبات (Orders)' : 'دوام ثابت (Shift)'} />
-              {employee.salary_type === 'shift' && (
-                <InfoField label="الراتب الشهري" value={`${employee.base_salary?.toLocaleString('en-US')} ر.س`} />
-              )}
-            </div>
-          </div>
-        </TabsContent>
-
-        {/* Tab 4: Apps */}
+        {/* Tab: Apps */}
         <TabsContent value="apps">
           <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
             <h3 className="font-semibold text-foreground mb-5">التطبيقات المرتبطة</h3>
@@ -462,7 +472,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
           </div>
         </TabsContent>
 
-        {/* Tab 5: Advances */}
+        {/* Tab: Advances */}
         <TabsContent value="advances">
           <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
             <h3 className="font-semibold text-foreground mb-5">السلف</h3>
@@ -534,7 +544,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
           </div>
         </TabsContent>
 
-        {/* Tab 6: Attendance */}
+        {/* Tab: Attendance */}
         <TabsContent value="attendance">
           <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
             <h3 className="font-semibold text-foreground mb-5">سجل الحضور</h3>
@@ -542,11 +552,24 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
           </div>
         </TabsContent>
 
-        {/* Tab 7: Salaries — enhanced with totals */}
+        {/* Tab: Salaries — unified salary config and monthly payroll history */}
         <TabsContent value="salaries">
-          <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
-            <h3 className="font-semibold text-foreground mb-1">الرواتب الشهرية</h3>
-            <p className="text-xs text-muted-foreground mb-5">تفصيل الراتب المدفوع لكل شهر</p>
+          <div className="space-y-4">
+            {/* Salary System & Config Card */}
+            <div className="bg-card border border-border/60 shadow-2xs p-5 rounded-2xl">
+              <h3 className="font-bold text-base text-foreground mb-4">نظام وتفاصيل الراتب</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InfoField label="نوع نظام الراتب" value={employee.salary_type === 'orders' ? 'طلبات حسب الإنجاز (Orders)' : 'دوام ثابت براتب (Shift)'} />
+                {employee.salary_type === 'shift' && (
+                  <InfoField label="الراتب الشهري الأساسي" value={`${employee.base_salary?.toLocaleString('en-US')} ر.س`} dir="ltr" />
+                )}
+              </div>
+            </div>
+
+            {/* Monthly Payroll History */}
+            <div className="bg-card border border-border/60 shadow-2xs p-6 rounded-2xl">
+              <h3 className="font-bold text-lg text-foreground mb-1">سجل الرواتب الشهرية</h3>
+              <p className="text-xs text-muted-foreground mb-5">تفصيل كشوفات الرواتب المدفوعة والمعتمدة لكل شهر</p>
             {loading && <p className="text-muted-foreground text-sm">جارٍ التحميل...</p>}
             {!loading && salaries.length === 0 && (
               <p className="text-muted-foreground text-sm">لا يوجد سجل رواتب</p>
@@ -631,7 +654,8 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
               );
             })()}
           </div>
-        </TabsContent>
+        </div>
+      </TabsContent>
 
         <TabsContent value="performance">
           <EmployeePerformanceTab employeeId={employee.id} />
@@ -769,10 +793,12 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
   );
 };
 
-const InfoField = ({ label, value, dir }: { label: string; value: string; dir?: string }) => (
-  <div>
-    <p className="text-xs text-muted-foreground mb-1">{label}</p>
-    <p className="text-sm font-medium text-foreground" dir={dir}>{value || EMPTY_DATA_PLACEHOLDER}</p>
+const InfoField = ({ label, value, dir }: { label: string; value: React.ReactNode; dir?: string }) => (
+  <div className="text-start">
+    <p className="text-xs font-semibold text-muted-foreground mb-1">{label}</p>
+    <div className="text-sm font-bold text-foreground text-start" dir={dir}>
+      {value || EMPTY_DATA_PLACEHOLDER}
+    </div>
   </div>
 );
 
