@@ -104,7 +104,7 @@ function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, select
           <div className="p-2 border-b border-border/50">
             <div className="relative">
               <Search size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input
+              <Input
                 autoFocus
                 value={search}
                 onChange={e => setSearch(e.target.value)}

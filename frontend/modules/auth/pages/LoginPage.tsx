@@ -12,6 +12,7 @@ import { Checkbox } from '@shared/components/ui/checkbox';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Button } from '@shared/components/ui/button';
+import { Input } from '@shared/components/ui/input';
 
 interface SystemSettings {
   project_name_ar: string;
@@ -307,7 +308,7 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
       <div className={`absolute inset-y-0 ${isRtl ? 'right-0 pr-4' : 'left-0 pl-4'} flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200`}>
         <span className="material-symbols-outlined text-xl">lock</span>
       </div>
-      <input
+      <Input
         id="login-password"
         name="password"
         type={showPw ? 'text' : 'password'}
@@ -321,7 +322,8 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
         autoFocus={!!email}
         aria-invalid={!!loginError}
         className={`block h-12 w-full ${isRtl ? 'pr-14 pl-14' : 'pl-14 pr-14'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-[var(--ds-field-border)] transition-all duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
-        style={{ fontFamily: 'system-ui, sans-serif', letterSpacing: !showPw ? '0.12em' : 'normal', textAlign: 'left', direction: 'ltr' }} // NOSONAR
+        inputClassName={!showPw ? 'tracking-[0.12em]' : 'tracking-normal'}
+        style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'left', direction: 'ltr' }} // NOSONAR
       />
       <Button variant="ghost"
         type="button"
@@ -426,7 +428,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
               <div className={`absolute inset-y-0 ${isRtl ? 'right-0 pr-4' : 'left-0 pl-4'} flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200`}>
                 <span className="material-symbols-outlined text-xl">mail</span>
               </div>
-              <input
+              <Input
                 id="login-email"
                 name="email"
                 type="email"

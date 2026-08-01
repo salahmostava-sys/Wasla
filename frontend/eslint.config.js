@@ -111,7 +111,7 @@ export const toastOutsideAdapterSelectors = restrictedSource(
 );
 
 const NATIVE_CONTROL_MESSAGE =
-  "Visible buttons, selects and textareas must use the HeroUI-backed adapters in `@shared/components/ui/*`. " +
+  "Visible inputs, buttons, selects and textareas must use the HeroUI-backed adapters in `@shared/components/ui/*`. " +
   "A raw HTML control bypasses the shared focus, disabled, RTL, motion and theme behavior. Native file inputs may " +
   "remain because they are hidden implementation details, not visible controls. See docs/UI_STANDARDS.md §3.";
 
@@ -119,6 +119,12 @@ const NATIVE_CONTROL_MESSAGE =
 export const nativeControlSelectors = [
   {
     selector: 'JSXOpeningElement[name.name=/^(button|select|textarea)$/]',
+    message: NATIVE_CONTROL_MESSAGE,
+  },
+  {
+    // Native file inputs remain the browser bridge behind a styled upload button;
+    // every other visible input belongs behind the HeroUI adapter.
+    selector: 'JSXOpeningElement[name.name="input"]:not(:has(JSXAttribute[name.name="type"][value.value="file"]))',
     message: NATIVE_CONTROL_MESSAGE,
   },
 ];

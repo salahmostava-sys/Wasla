@@ -143,6 +143,7 @@ describe('guard wiring', () => {
 
 describe('visible native controls cannot bypass HeroUI', () => {
   const controls = [
+    '<input type="text" defaultValue="query" />',
     '<button type="button">Save</button>',
     '<select><option value="x">X</option></select>',
     '<textarea defaultValue="note" />',
@@ -160,6 +161,11 @@ describe('visible native controls cannot bypass HeroUI', () => {
 
   it.each(controls)('allows %s in provider-independent recovery files', async (code) => {
     expect(await lintRecoveryFile(`export const Probe = () => (${code});`)).toEqual([]);
+  });
+
+  it('allows a native file input as a hidden browser bridge', async () => {
+    const code = 'export const Probe = () => <input className="hidden" type="file" />;';
+    expect(await lintAppFile(code)).toEqual([]);
   });
 
   it('keeps the native-control escape hatch limited to recovery UI and test harnesses', () => {

@@ -5,6 +5,7 @@ import { getOrdersCellBackground } from '@modules/salaries/lib/salaryConstants';
 import { getPlatformActivitySummary, getPrimaryPlatformActivityCount } from '@modules/salaries/lib/salaryUtils';
 import type { PlatformSalaryMetric, SalaryRow, SchemeData } from '@modules/salaries/types/salary.types';
 import { getTierSalaryExplanationLines } from '@services/salaryService';
+import { Input } from '@shared/components/ui/input';
 
 export const EditableCell = ({
   value, onChange, className = '', min = 0, accentColor,
@@ -25,7 +26,7 @@ export const EditableCell = ({
 
   if (editing) {
     return (
-      <input
+      <Input
         autoFocus
         type="number"
         value={local}
@@ -213,7 +214,7 @@ export const PlatformOrderCell = ({
       }}
     >
       {isEditing && isEditable ? (
-        <input
+        <Input
           autoFocus
           type="number"
           defaultValue={ordersForScheme}

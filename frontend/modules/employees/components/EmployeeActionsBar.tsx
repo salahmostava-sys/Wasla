@@ -2,6 +2,7 @@ import type React from 'react';
 import { Plus, Columns, Filter, Building2, X, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
+import { Input } from '@shared/components/ui/input';
 import { cityLabel } from '@modules/employees/lib/employeeCity';
 import {
   DropdownMenu, DropdownMenuContent,
@@ -105,7 +106,7 @@ export function EmployeeActionsBar({
             {/* Search */}
             <div className="relative col-span-2 sm:col-auto">
               <Search size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-              <input
+              <Input
                 type="text"
                 aria-label={t('searchEmployee')}
                 placeholder={t('searchEmployee')}
