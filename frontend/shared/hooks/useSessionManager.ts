@@ -11,7 +11,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { QueryClient } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
+import { toast } from '@shared/components/ui/sonner';
 import { SessionManager } from '@shared/lib/session/sessionManager';
 import {
   TOAST_SESSION_WARNING,
@@ -68,10 +68,9 @@ export function useSessionManager({ session, signOut, queryClient }: UseSessionM
 
   // ── Warning handler ────────────────────────────────────────────────────────
   const handleWarning = useCallback(() => {
-    toast(TOAST_SESSION_WARNING, {
+    toast.message(TOAST_SESSION_WARNING, {
       duration: 58_000, // stays visible until timeout or dismissal (58 seconds)
       id: 'session-warning',
-      icon: '⏳',
     });
   }, []);
 

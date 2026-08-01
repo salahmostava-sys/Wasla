@@ -6,12 +6,17 @@ const SELF_SERVICE_LABELS = {
   documents: '📄 المستندات',
   violations: '⚠️ المخالفات',
   performance: '📊 الأداء',
+  review: '📋 تقييم الأداء',
+  ranking: '🏆 الترتيب',
+  iban: '🏦 تحديث الآيبان',
 };
 
 export const RIDER_SELF_SERVICE_KEYBOARD_ROWS = [
   [{ text: SELF_SERVICE_LABELS.vehicle }, { text: SELF_SERVICE_LABELS.attendance }],
   [{ text: SELF_SERVICE_LABELS.documents }, { text: SELF_SERVICE_LABELS.violations }],
   [{ text: SELF_SERVICE_LABELS.performance }, { text: SELF_SERVICE_LABELS.fault }],
+  [{ text: SELF_SERVICE_LABELS.review }, { text: SELF_SERVICE_LABELS.ranking }],
+  [{ text: SELF_SERVICE_LABELS.iban }],
 ];
 
 export const RIDER_SELF_SERVICE_COMMANDS = [
@@ -22,9 +27,13 @@ export const RIDER_SELF_SERVICE_COMMANDS = [
   { command: 'documents', description: 'حالة المستندات ومواعيد الانتهاء' },
   { command: 'violations', description: 'المخالفات المسجلة والإقرار بالاطلاع' },
   { command: 'performance', description: 'نسبة التارجت ومتوسط الأسبوع' },
+  { command: 'review', description: 'آخر تقييم رسمي لأدائك' },
+  { command: 'ranking', description: 'ترتيبك بين المندوبين هذا الشهر' },
+  { command: 'iban', description: 'تحديث رقم آيبان SA حسابك البنكي' },
 ];
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const SAUDI_IBAN_PATTERN = /^SA\d{22}$/u;
 const ATTENDANCE_STATUS = {
   present: 'حاضر',
   absent: 'غائب',
@@ -54,6 +63,8 @@ function readOnlyAction(text, command) {
   if (text === SELF_SERVICE_LABELS.documents || command === '/documents') return { kind: 'documents' };
   if (text === SELF_SERVICE_LABELS.violations || command === '/violations') return { kind: 'violations' };
   if (text === SELF_SERVICE_LABELS.performance || command === '/performance') return { kind: 'performance' };
+  if (text === SELF_SERVICE_LABELS.review || command === '/review') return { kind: 'review' };
+  if (text === SELF_SERVICE_LABELS.ranking || command === '/ranking') return { kind: 'ranking' };
   return null;
 }
 
@@ -78,12 +89,21 @@ function attendanceCorrectionAction(text, command) {
   };
 }
 
+function ibanAction(text, command) {
+  if (text === SELF_SERVICE_LABELS.iban) return { kind: 'iban_help' };
+  if (command !== '/iban') return null;
+  const rawIban = text.replace(/^\/iban(?:@\w+)?/iu, '').trim().replace(/\s+/gu, '').toUpperCase();
+  if (!SAUDI_IBAN_PATTERN.test(rawIban)) return { kind: 'iban_help' };
+  return { kind: 'iban_submit', newIban: rawIban };
+}
+
 export function parseRiderSelfServiceAction(message) {
   const text = (message?.text ?? message?.caption ?? '').trim();
   const command = commandName(text);
   return readOnlyAction(text, command)
     ?? faultAction(message, text, command)
-    ?? attendanceCorrectionAction(text, command);
+    ?? attendanceCorrectionAction(text, command)
+    ?? ibanAction(text, command);
 }
 
 function riyadhDate(now = new Date()) {
@@ -357,6 +377,102 @@ async function performanceReply(adminClient, employeeId) {
   ].join('\n');
 }
 
+const SCORE_BAR_FILLED = '⭐';
+const SCORE_BAR_EMPTY = '☆';
+function scoreBar(score) {
+  return SCORE_BAR_FILLED.repeat(score) + SCORE_BAR_EMPTY.repeat(10 - score);
+}
+
+async function reviewReply(adminClient, employeeId) {
+  const reviewResponse = await adminClient
+    .from('hr_performance_reviews')
+    .select('month_year, attendance_score, performance_score, behavior_score, commitment_score, notes')
+    .eq('employee_id', employeeId)
+    .order('month_year', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const review = throwIfError(reviewResponse);
+  if (!review) return '📋 لا يوجد تقييم رسمي مسجل لك حتى الآن.';
+  const avg = (review.attendance_score + review.performance_score + review.behavior_score + review.commitment_score) / 4;
+  const lines = [
+    `📋 تقييم الأداء — ${review.month_year}`,
+    '',
+    `الحضور:   ${scoreBar(review.attendance_score)} (${review.attendance_score}/10)`,
+    `الأداء:   ${scoreBar(review.performance_score)} (${review.performance_score}/10)`,
+    `السلوك:   ${scoreBar(review.behavior_score)} (${review.behavior_score}/10)`,
+    `الالتزام: ${scoreBar(review.commitment_score)} (${review.commitment_score}/10)`,
+    '',
+    `المتوسط: ${formatNumber(avg, 1)}/10`,
+  ];
+  if (review.notes) lines.push('', `💬 ملاحظات المشرف:`, review.notes.slice(0, 500));
+  return lines.join('\n');
+}
+
+async function rankingReply(adminClient, employeeId, today) {
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const rankingResponse = await adminClient
+    .from('v_rider_daily_performance')
+    .select('employee_id, total_orders')
+    .gte('date', monthStart)
+    .lte('date', today);
+  const rows = throwIfError(rankingResponse) ?? [];
+  const totals = new Map();
+  for (const row of rows) {
+    totals.set(row.employee_id, (totals.get(row.employee_id) ?? 0) + Number(row.total_orders ?? 0));
+  }
+  const sorted = [...totals.entries()].sort(([, a], [, b]) => b - a);
+  const rankIndex = sorted.findIndex(([id]) => id === employeeId);
+  if (rankIndex === -1) return '🏆 لا توجد بيانات كافية لحساب ترتيبك هذا الشهر.';
+  const rank = rankIndex + 1;
+  const total = sorted.length;
+  const myTotal = totals.get(employeeId) ?? 0;
+  const RANK_MEDALS = ['🥇', '🥈', '🥉'];
+  const myMedal = RANK_MEDALS[rankIndex] ?? '📊';
+  const topThree = sorted.slice(0, 3).map(([, orders], i) => `${RANK_MEDALS[i]} المركز ${i + 1}: ${formatNumber(orders)} طلب`);
+  return [
+    `🏆 الترتيب — شهر ${today.slice(0, 7)}`,
+    `${myMedal} أنت في المركز ${formatNumber(rank)} من ${formatNumber(total)} مندوب`,
+    `طلباتك هذا الشهر: ${formatNumber(myTotal)} طلب`,
+    '',
+    'أفضل 3 مناديب:',
+    ...topThree,
+  ].join('\n');
+}
+
+async function notifyIbanAdmin(context, employee, action, requestId) {
+  await context.sendMessage(context.settings.admin_group_id, [
+    '🏦 طلب تحديث آيبان جديد',
+    `المندوب: ${employee.name}`,
+    `الآيبان الجديد: ${action.newIban}`,
+    `رقم الطلب: ${requestId ?? 'مسجل'}`,
+    '',
+    '⚠️ يُرجى مراجعة الطلب والموافقة من لوحة الإدارة قبل تطبيق التغيير.',
+  ].join('\n'));
+}
+
+async function submitIban(context, employee, action, message) {
+  const saved = await insertRiderRequest(context.adminClient, {
+    employee_id: employee.id,
+    request_type: 'iban_update',
+    description: `طلب تحديث الآيبان إلى ${action.newIban}`,
+    new_iban: action.newIban,
+    telegram_chat_id: String(context.chatId),
+    telegram_message_id: message.message_id,
+  });
+  if (saved.duplicate) return '✅ هذا الطلب مسجل بالفعل.';
+  if (!context.settings.admin_group_id) {
+    return `✅ تم تسجيل طلب تحديث الآيبان (${saved.id}). مجموعة الإدارة غير مربوطة بالبوت؛ تواصل مع الإدارة.`;
+  }
+  const notificationFailed = await adminNotificationFailed(
+    context,
+    saved.id,
+    () => notifyIbanAdmin(context, employee, action, saved.id),
+  );
+  return notificationFailed
+    ? `✅ تم تسجيل طلب التحديث (${saved.id})، لكن تعذر إرسال التنبيه الفوري للإدارة.`
+    : '✅ تم إرسال طلب تحديث الآيبان للإدارة. سيتم تطبيق التغيير بعد مراجعتها.';
+}
+
 async function insertRiderRequest(adminClient, requestPayload) {
   const requestResponse = await adminClient.from('telegram_rider_requests').insert(requestPayload).select('id').maybeSingle();
   if (requestResponse.error?.code === '23505') return { duplicate: true, id: null };
@@ -452,10 +568,14 @@ const RIDER_ACTION_REPLIES = {
   documents: async ({ context, employee, today }) => ({ text: await documentsReply(context.adminClient, employee.id, today) }),
   violations: ({ context, employee }) => violationReply(context.adminClient, employee.id),
   performance: async ({ context, employee }) => ({ text: await performanceReply(context.adminClient, employee.id) }),
+  review: async ({ context, employee }) => ({ text: await reviewReply(context.adminClient, employee.id) }),
+  ranking: async ({ context, employee, today }) => ({ text: await rankingReply(context.adminClient, employee.id, today) }),
   fault_help: async () => ({ text: 'أرسل صورة العطل، واكتب في وصف الصورة:\n/fault وصف العطل بالتفصيل' }),
   attendance_fix_help: async () => ({ text: 'اكتب الطلب بهذه الصيغة:\n/attendance_fix 2026-08-01 سبب التصحيح' }),
+  iban_help: async () => ({ text: 'أرسل الآيبان بهذه الصيغة:\n/iban SA12345678901234567890123456\n\nتأكد أن الرقم يبدأ بـ SA ويتكون من 24 حرفاً.' }),
   fault_submit: async ({ context, employee, action, message }) => ({ text: await submitFault(context, employee, action, message) }),
   attendance_fix_submit: async ({ context, employee, action, message }) => ({ text: await submitAttendanceFix(context, employee, action, message) }),
+  iban_submit: async ({ context, employee, action, message }) => ({ text: await submitIban(context, employee, action, message) }),
 };
 
 export function replyForRiderSelfServiceAction(context, employee, action, message) {

@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState } from "react";
 import { ChunkRecoveryBootstrap } from "@app/components/ChunkRecoveryBootstrap";
-import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "@app/providers/AuthContext";
 import { HeroUiRootProvider } from "@app/providers/HeroUiProvider";
 import { LanguageProvider } from "@app/providers/LanguageContext";
@@ -16,6 +15,7 @@ import { KeyboardShortcuts } from "@shared/components/KeyboardShortcuts";
 import { OfflineIndicator } from "@shared/components/OfflineIndicator";
 import { AlertsFaviconBadge } from "@shared/components/AlertsFaviconBadge";
 import { TooltipProvider } from "@shared/components/ui/tooltip";
+import { Toaster } from "@shared/components/ui/sonner";
 import ErrorBoundary from "@shared/components/ErrorBoundary";
 import Loading from "@shared/components/Loading";
 import PageGuard from "@shared/components/PageGuard";
@@ -187,7 +187,7 @@ const App = () => {
     <ChunkRecoveryBootstrap />
     <ThemeProvider>
       <TooltipProvider>
-        <Toaster position="top-center" />
+        <Toaster />
         <ErrorBoundary>
           <RouterProvider router={router} />
         </ErrorBoundary>

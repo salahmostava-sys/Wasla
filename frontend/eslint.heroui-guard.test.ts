@@ -29,6 +29,7 @@ import eslintConfig, {
   appSyntaxRule,
   heroUiOutsideAdapterSelectors,
   removedUiLibrarySelectors,
+  toastOutsideAdapterSelectors,
 } from './eslint.config.js';
 
 const blocks = eslintConfig as Linter.Config[];
@@ -116,9 +117,14 @@ describe('guard wiring', () => {
   });
 
   it('carries the removed-library ban into the adapter layer too', () => {
-    // The HeroUI ban is lifted inside the adapter layer; the Radix/cmdk ban is not.
+    // The HeroUI and toast bans are lifted inside the adapter layer; Radix/cmdk is not.
     expect(adapterSyntaxRule).toEqual(['error', ...removedUiLibrarySelectors]);
-    expect(appSyntaxRule).toEqual(['error', ...removedUiLibrarySelectors, ...heroUiOutsideAdapterSelectors]);
+    expect(appSyntaxRule).toEqual([
+      'error',
+      ...removedUiLibrarySelectors,
+      ...heroUiOutsideAdapterSelectors,
+      ...toastOutsideAdapterSelectors,
+    ]);
   });
 });
 
@@ -131,6 +137,21 @@ describe.each(HEROUI_SOURCES)('HeroUI via %s', (source) => {
     expect(messages).toHaveLength(1);
     expect(messages[0].ruleId).toBe('no-restricted-syntax');
     expect(messages[0].message).toContain('@shared/components/ui');
+  });
+
+  it.each(cases)('is allowed in the adapter layer through a %s', async (_route, code) => {
+    expect(await lintAdapterFile(code)).toEqual([]);
+  });
+});
+
+describe('the toast library is behind the same boundary', () => {
+  const cases = Object.entries(routes('react-hot-toast'));
+
+  it.each(cases)('is refused in feature code through a %s', async (_route, code) => {
+    const messages = await lintAppFile(code);
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toContain('@shared/components/ui/sonner');
   });
 
   it.each(cases)('is allowed in the adapter layer through a %s', async (_route, code) => {

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from '@shared/components/ui/sonner';
 
 export type UndoAction = {
   id: string;
@@ -25,23 +25,19 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
     const newAction: UndoAction = { ...action, id: crypto.randomUUID() };
     setActionStack(prev => [...prev, newAction].slice(-20)); // Keep last 20 actions
     
-    // Optional: show toast with undo button
-    toast((t) => (
-      <div className="flex items-center justify-between gap-4 w-full">
-        <span className="text-sm font-medium">{action.description}</span>
-        <button type="button"
-          onClick={async () => {
-            toast.dismiss(t.id);
-            if (handleUndoRef.current) {
-              await handleUndoRef.current(newAction.id);
-            }
-          }}
-          className="text-xs px-2 py-1 bg-primary/20 text-primary hover:bg-primary/30 rounded font-bold transition-colors"
-        >
-          تراجع (Ctrl+Z)
-        </button>
-      </div>
-    ), { duration: 6000, position: 'bottom-left' });
+    // The offer to undo. This used to be hand-rolled JSX passed to the toast library
+    // directly; the shared toast already renders an action button in the app's own
+    // styling, and it dismisses itself when pressed, so the markup is gone.
+    toast.message(action.description, {
+      duration: 6000,
+      position: 'bottom-left',
+      action: {
+        label: 'تراجع (Ctrl+Z)',
+        onClick: () => {
+          void handleUndoRef.current?.(newAction.id);
+        },
+      },
+    });
   }, []);
 
   const handleUndo = useCallback(async (actionId?: string) => {

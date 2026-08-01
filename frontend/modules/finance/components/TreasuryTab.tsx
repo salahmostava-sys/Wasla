@@ -11,7 +11,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@shared/components/ui/alert-dialog';
 import { Landmark, Wallet, Banknote, ArrowLeftRight, Paperclip, ArrowUpRight, ArrowDownRight, Trash2, Edit, Loader2, Download, TrendingUp, X, SlidersHorizontal, Check } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { toast } from '@shared/components/ui/sonner';
 import { storageService } from '@services/storageService';
 
 function treasuryTxTypeLabel(type: TreasuryTransactionType): string {

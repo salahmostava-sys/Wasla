@@ -532,3 +532,146 @@ test('sendProactiveRiderAlerts counts failed delivery and stores error in log', 
   assert.equal(result.failed, 1);
 });
 
+// ─── تقييم الأداء ────────────────────────────────────────────────────────────
+
+test('review action renders score bars and average for the latest review', async () => {
+  const client = createClient({
+    hr_performance_reviews: ok({
+      month_year: '2026-07',
+      attendance_score: 8,
+      performance_score: 7,
+      behavior_score: 9,
+      commitment_score: 6,
+      notes: 'عمل ممتاز هذا الشهر.',
+    }),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-01' }, employee, { kind: 'review' }, {},
+  );
+  assert.match(response.text, /2026-07/u);
+  assert.match(response.text, /8\/10/u);
+  assert.match(response.text, /7\.5\/10/u);
+  assert.match(response.text, /ملاحظات المشرف/u);
+  assert.match(response.text, /عمل ممتاز/u);
+  assert.equal(client.tracker.writes.length, 0);
+});
+
+test('review action returns no-data message when no review exists', async () => {
+  const client = createClient({ hr_performance_reviews: ok(null) });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-01' }, employee, { kind: 'review' }, {},
+  );
+  assert.match(response.text, /لا يوجد تقييم رسمي/u);
+});
+
+// ─── الترتيب ──────────────────────────────────────────────────────────────────
+
+test('ranking action shows medal, position, and anonymised top-3', async () => {
+  const otherId1 = 'aaaaaaaa-0000-4000-8000-000000000001';
+  const otherId2 = 'aaaaaaaa-0000-4000-8000-000000000002';
+  const client = createClient({
+    v_rider_daily_performance: ok([
+      { employee_id: otherId1, total_orders: 200 },
+      { employee_id: otherId1, total_orders: 100 },
+      { employee_id: employee.id, total_orders: 150 },
+      { employee_id: employee.id, total_orders: 50 },
+      { employee_id: otherId2, total_orders: 80 },
+    ]),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-01' }, employee, { kind: 'ranking' }, {},
+  );
+  assert.match(response.text, /المركز 2 من 3/u);
+  assert.match(response.text, /طلباتك هذا الشهر: 200/u);
+  assert.match(response.text, /المركز 1: 300 طلب/u);
+  assert.match(response.text, /المركز 2: 200 طلب/u);
+  assert.match(response.text, /المركز 3: 80 طلب/u);
+  assert.doesNotMatch(response.text, new RegExp(employee.name, 'u'));
+  assert.equal(client.tracker.writes.length, 0);
+});
+
+test('ranking action returns no-data message when rider has no orders this month', async () => {
+  const otherId = 'aaaaaaaa-0000-4000-8000-000000000099';
+  const client = createClient({
+    v_rider_daily_performance: ok([{ employee_id: otherId, total_orders: 100 }]),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-01' }, employee, { kind: 'ranking' }, {},
+  );
+  assert.match(response.text, /لا توجد بيانات كافية/u);
+});
+
+test('ranking action awards gold medal when rider is first', async () => {
+  const client = createClient({
+    v_rider_daily_performance: ok([{ employee_id: employee.id, total_orders: 500 }]),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-01' }, employee, { kind: 'ranking' }, {},
+  );
+  assert.match(response.text, /🥇/u);
+  assert.match(response.text, /المركز 1 من 1/u);
+});
+
+// ─── تحديث الآيبان ────────────────────────────────────────────────────────────
+
+test('iban parser accepts valid SA IBAN and rejects malformed ones', () => {
+  assert.deepEqual(
+    parseRiderSelfServiceAction({ text: '/iban SA0380000000608010167519' }),
+    { kind: 'iban_submit', newIban: 'SA0380000000608010167519' },
+  );
+  assert.deepEqual(
+    parseRiderSelfServiceAction({ text: '/iban sa0380000000608010167519' }),
+    { kind: 'iban_submit', newIban: 'SA0380000000608010167519' },
+  );
+  assert.deepEqual(
+    parseRiderSelfServiceAction({ text: '/iban SA03 8000 0000 6080 1016 7519' }),
+    { kind: 'iban_submit', newIban: 'SA0380000000608010167519' },
+  );
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/iban SA123' }), { kind: 'iban_help' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/iban AE0380000000608010167519' }), { kind: 'iban_help' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '🏦 تحديث الآيبان' }), { kind: 'iban_help' });
+});
+
+test('iban_submit stores request and notifies admin group', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'iban-req-1' }) : ok(null),
+  });
+  const adminMessages = [];
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100789' },
+    chatId: 500,
+    today: '2026-08-01',
+    callBot: async () => {},
+    sendMessage: async (chatId, text) => { adminMessages.push({ chatId, text }); },
+  }, employee, { kind: 'iban_submit', newIban: 'SA0380000000608010167519' }, { message_id: 55 });
+  const write = client.tracker.writes.find(({ table }) => table === 'telegram_rider_requests');
+  assert.equal(write.payload.request_type, 'iban_update');
+  assert.equal(write.payload.new_iban, 'SA0380000000608010167519');
+  assert.match(response.text, /تم إرسال طلب تحديث الآيبان/u);
+  assert.equal(adminMessages.length, 1);
+  assert.match(adminMessages[0].text, /أحمد علي/u);
+  assert.match(adminMessages[0].text, /SA0380000000608010167519/u);
+  assert.match(adminMessages[0].text, /لوحة الإدارة/u);
+});
+
+test('iban_submit returns duplicate message when the same request was already recorded', async () => {
+  const client = createClient({
+    telegram_rider_requests: () => ({ data: null, error: { code: '23505', message: 'duplicate' } }),
+  });
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: null },
+    chatId: 501,
+    today: '2026-08-01',
+    callBot: async () => {},
+    sendMessage: async () => {},
+  }, employee, { kind: 'iban_submit', newIban: 'SA0380000000608010167519' }, { message_id: 56 });
+  assert.match(response.text, /مسجل بالفعل/u);
+});
+
+test('parseRiderSelfServiceAction recognises new keyboard label texts', () => {
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '📋 تقييم الأداء' }), { kind: 'review' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '🏆 الترتيب' }), { kind: 'ranking' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '🏦 تحديث الآيبان' }), { kind: 'iban_help' });
+});

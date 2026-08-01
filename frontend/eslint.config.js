@@ -61,6 +61,13 @@ const REMOVED_UI_LIBRARY_MESSAGE =
   "primitive in `@shared/components/ui/*` (or extend its adapter). Re-adding either package would put a second " +
   "component library back in the tree. See docs/UI_STANDARDS.md §3.";
 
+const TOAST_OUTSIDE_ADAPTER_MESSAGE =
+  "Import `toast` (or `Toaster`) from `@shared/components/ui/sonner`, not from the toast library directly. That " +
+  "module is the app's only toast surface: it fixes the position, the colours and the action-button markup, so a " +
+  "direct import produces notifications that look and behave unlike every other one. It is also the seam that would " +
+  "have to change if toasts ever move to HeroUI — which they have not, because HeroUI's `addToast` returns no handle " +
+  "and cannot dismiss or replace a single toast. See docs/UI_STANDARDS.md §3.";
+
 /**
  * Both bans are expressed as `no-restricted-syntax` on the module SOURCE rather
  * than as `no-restricted-imports` patterns, for two reasons:
@@ -93,8 +100,23 @@ export const heroUiOutsideAdapterSelectors = restrictedSource(
   HEROUI_OUTSIDE_ADAPTER_MESSAGE,
 );
 
+/**
+ * Also outside the adapter layer only. Toasts are the one UI surface not backed by
+ * HeroUI, so the same boundary is drawn around their library: one surface, one place
+ * that names it. `shared/components/ui/sonner.tsx` is what re-exports it.
+ */
+export const toastOutsideAdapterSelectors = restrictedSource(
+  String.raw`/^react-hot-toast($|\/)/`,
+  TOAST_OUTSIDE_ADAPTER_MESSAGE,
+);
+
 /** What `no-restricted-syntax` is set to outside `UI_ADAPTER_FILES`. */
-export const appSyntaxRule = ["error", ...removedUiLibrarySelectors, ...heroUiOutsideAdapterSelectors];
+export const appSyntaxRule = [
+  "error",
+  ...removedUiLibrarySelectors,
+  ...heroUiOutsideAdapterSelectors,
+  ...toastOutsideAdapterSelectors,
+];
 
 /** What `no-restricted-syntax` is set to inside `UI_ADAPTER_FILES`. */
 export const adapterSyntaxRule = ["error", ...removedUiLibrarySelectors];
