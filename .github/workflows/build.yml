@@ -92,6 +92,10 @@ jobs:
           fail_ci_if_error: false
 
       - name: Build
+        env:
+          # Keep CI's bundle measurement representative of production, where
+          # the Sentry runtime is enabled by VITE_SENTRY_DSN.
+          VITE_SENTRY_DSN: https://public@example.invalid/1
         run: npm run build -w frontend
 
       - name: Check frontend bundle budget

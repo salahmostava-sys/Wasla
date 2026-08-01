@@ -136,4 +136,115 @@ describe('ActivityLogContent', () => {
       );
     });
   });
+
+  it('resolves user profiles and reference labels in update details', async () => {
+    const firstEmployeeId = '11111111-1111-4111-8111-111111111111';
+    const secondEmployeeId = '22222222-2222-4222-8222-222222222222';
+    settingsHubServiceMock.getAuditProfilesByIds.mockResolvedValue([
+      { id: 'user-1', name: 'مريم أحمد', email: 'maryam@example.com' },
+    ]);
+    settingsHubServiceMock.getAuditReferenceLabels.mockResolvedValue({
+      [firstEmployeeId]: 'أحمد علي',
+      [secondEmployeeId]: 'محمد حسن',
+    });
+    settingsHubServiceMock.getAuditLogs.mockResolvedValue({
+      rows: [{
+        id: 'update-1',
+        table_name: 'employees',
+        action: 'UPDATE',
+        user_id: 'user-1',
+        record_id: secondEmployeeId,
+        old_value: {
+          employee_id: firstEmployeeId,
+          amount: 1200,
+          is_active: false,
+          start_date: '2026-07-01T10:15:00.000Z',
+          notes: null,
+        },
+        new_value: {
+          employee_id: secondEmployeeId,
+          amount: 3500,
+          is_active: true,
+          start_date: '2026-08-01T11:30:00.000Z',
+          notes: '',
+        },
+        created_at: '2026-08-01T12:00:00.000Z',
+      }],
+      total: 1,
+    });
+
+    const { container } = renderActivityLog();
+
+    expect(await screen.findByText('مريم أحمد')).toBeInTheDocument();
+    expect(screen.getByText('maryam@example.com')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /عرض الكل/ }));
+
+    const details = container.querySelector('#activity-log-details-update-1');
+    expect(details).not.toBeNull();
+    const detailQueries = within(details as HTMLElement);
+    for (const value of [
+      'أحمد علي',
+      'محمد حسن',
+      '1,200',
+      '3,500',
+      'لا',
+      'نعم',
+    ]) {
+      expect(detailQueries.getByText(value)).toBeInTheDocument();
+    }
+    expect(detailQueries.getByText(/^2026-07-01 /)).toBeInTheDocument();
+    expect(detailQueries.getByText(/^2026-08-01 /)).toBeInTheDocument();
+    expect(detailQueries.getAllByText('غير محدد')).toHaveLength(2);
+  });
+
+  it.each([
+    {
+      scenario: 'a deleted user action',
+      row: {
+        id: 'delete-1',
+        table_name: 'employees',
+        action: 'DELETE',
+        user_id: 'deleted-user-id',
+        record_id: null,
+        old_value: { name: 'مندوب محذوف' },
+        new_value: null,
+        created_at: '2026-08-01T12:00:00.000Z',
+      },
+      actorLabel: 'مستخدم محذوف',
+      payloadHeading: 'البيانات التي تم حذفها',
+      payloadValue: 'مندوب محذوف',
+    },
+    {
+      scenario: 'an automated system action',
+      row: {
+        id: 'insert-1',
+        table_name: 'alerts',
+        action: 'INSERT',
+        user_id: null,
+        record_id: null,
+        old_value: null,
+        new_value: { notes: 'تنبيه آلي' },
+        created_at: '2026-08-01T12:01:00.000Z',
+      },
+      actorLabel: 'النظام',
+      payloadHeading: 'تفاصيل العملية كاملة',
+      payloadValue: 'تنبيه آلي',
+    },
+  ])('renders $scenario with its complete payload', async ({ row, actorLabel, payloadHeading, payloadValue }) => {
+    settingsHubServiceMock.getAuditLogs.mockResolvedValue({ rows: [row], total: 1 });
+
+    const { container } = renderActivityLog();
+    let actor: HTMLElement | undefined;
+    await waitFor(() => {
+      actor = screen.getAllByText(actorLabel).find((element) => element.closest('tbody'));
+      expect(actor).toBeDefined();
+    });
+    const auditRow = actor?.closest('tr');
+    expect(auditRow).not.toBeNull();
+
+    fireEvent.click(within(auditRow as HTMLElement).getByRole('button', { name: /عرض الكل/ }));
+    const details = within(container.querySelector(`#activity-log-details-${row.id}`) as HTMLElement);
+    expect(details.getByText(payloadHeading)).toBeInTheDocument();
+    expect(details.getByText(payloadValue)).toBeInTheDocument();
+  });
 });
