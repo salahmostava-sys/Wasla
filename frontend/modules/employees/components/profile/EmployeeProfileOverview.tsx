@@ -1,5 +1,15 @@
 import { differenceInDays, parseISO } from 'date-fns';
-import { AppWindow, Banknote, FileClock, HandCoins, ShoppingBag, type LucideIcon } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  AppWindow,
+  Banknote,
+  CheckCircle2,
+  FileClock,
+  HandCoins,
+  ShoppingBag,
+  type LucideIcon,
+} from 'lucide-react';
 
 import { formatCurrency } from '@shared/lib/formatters';
 import type {
@@ -25,6 +35,12 @@ type ExpiryItem = {
   date: string | null | undefined;
 };
 
+type ExpiryStatusInfo = {
+  label: string;
+  badgeClass: string;
+  icon: LucideIcon | null;
+};
+
 function activeAdvanceRemaining(advances: Advance[]): number {
   return advances
     .filter((advance) => advance.status === 'active')
@@ -36,12 +52,34 @@ function activeAdvanceRemaining(advances: Advance[]): number {
     }, 0);
 }
 
-function expiryStatus(date: string | null | undefined): { label: string; className: string } {
-  if (!date) return { label: 'غير مسجل', className: 'text-muted-foreground' };
+function expiryStatus(date: string | null | undefined): ExpiryStatusInfo {
+  if (!date) {
+    return {
+      label: 'غير مسجل',
+      badgeClass: 'bg-muted/80 text-muted-foreground border-border/80 font-semibold',
+      icon: null,
+    };
+  }
   const days = differenceInDays(parseISO(date), new Date());
-  if (days < 0) return { label: `منتهي منذ ${Math.abs(days)} يوم`, className: 'text-destructive' };
-  if (days <= 60) return { label: `متبقي ${days} يوم`, className: 'text-warning' };
-  return { label: 'ساري', className: 'text-success' };
+  if (days < 0) {
+    return {
+      label: `منتهي منذ ${Math.abs(days)} يوم`,
+      badgeClass: 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30 font-bold',
+      icon: AlertCircle,
+    };
+  }
+  if (days <= 60) {
+    return {
+      label: `متبقي ${days} يوم`,
+      badgeClass: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30 font-bold',
+      icon: AlertTriangle,
+    };
+  }
+  return {
+    label: 'ساري',
+    badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30 font-bold',
+    icon: CheckCircle2,
+  };
 }
 
 function SummaryMetric({
@@ -56,7 +94,7 @@ function SummaryMetric({
   detail: string;
 }>) {
   return (
-    <div className="rounded-lg border border-border/60 bg-card p-4">
+    <div className="rounded-lg border border-border/60 bg-card p-4 shadow-2xs">
       <div className="flex items-start justify-between gap-3">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <Icon size={17} aria-hidden />
@@ -119,20 +157,28 @@ export function EmployeeProfileOverview({
         />
       </div>
 
-      <section className="rounded-lg border border-border/60 bg-card" aria-labelledby="employee-expiry-heading">
-        <div className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
-          <FileClock size={17} className="text-primary" aria-hidden />
-          <h3 id="employee-expiry-heading" className="font-semibold text-foreground">حالة الوثائق</h3>
+      <section className="rounded-xl border border-border/80 bg-card shadow-2xs overflow-hidden" aria-labelledby="employee-expiry-heading">
+        <div className="flex items-center gap-2.5 border-b border-border/70 bg-muted/30 px-4 py-3.5">
+          <FileClock size={19} className="text-primary" aria-hidden />
+          <h3 id="employee-expiry-heading" className="font-bold text-base text-foreground">حالة الوثائق</h3>
         </div>
         <div className="divide-y divide-border/60">
           {expiryItems.map((item) => {
             const status = expiryStatus(item.date);
+            const StatusIcon = status.icon;
             return (
-              <div key={item.label} className="grid grid-cols-[1fr,auto] items-center gap-3 px-4 py-3 text-sm">
-                <span className="font-medium text-foreground">{item.label}</span>
-                <div className="text-end">
-                  <span className={status.className}>{status.label}</span>
-                  {item.date && <span className="ms-2 text-xs text-muted-foreground" dir="ltr">{item.date}</span>}
+              <div key={item.label} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 hover:bg-muted/30 transition-colors">
+                <span className="font-bold text-base text-foreground">{item.label}</span>
+                <div className="flex items-center gap-3">
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs rounded-full border shadow-2xs ${status.badgeClass}`}>
+                    {StatusIcon && <StatusIcon size={14} aria-hidden />}
+                    {status.label}
+                  </span>
+                  {item.date ? (
+                    <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2.5 py-1 rounded-md border border-border/60" dir="ltr">
+                      {item.date}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             );
@@ -142,3 +188,4 @@ export function EmployeeProfileOverview({
     </div>
   );
 }
+
