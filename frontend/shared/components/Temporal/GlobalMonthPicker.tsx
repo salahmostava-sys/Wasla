@@ -25,10 +25,10 @@ const GlobalMonthPicker = () => {
   };
 
   return (
-    <div className="inline-flex h-10 w-[13.5rem] max-w-full shrink-0 items-center gap-0.5 rounded-lg border border-border bg-background p-0.5 transition-[border-color,background-color] duration-150 hover:border-primary/40">
+    <div className="inline-flex h-9 w-48 max-w-full shrink-0 items-center gap-0.5 rounded-lg border border-border bg-background p-0.5 transition-[border-color,background-color] duration-150 hover:border-primary/40">
       <Button type="button" variant="ghost" size="icon"
         onClick={handlePrev}
-        className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
+        className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
         title={t('previousMonth')}
         aria-label={t('previousMonth')}
       >
@@ -51,7 +51,7 @@ const GlobalMonthPicker = () => {
 
       <Button type="button" variant="ghost" size="icon"
         onClick={handleNext}
-        className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
+        className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
         title={t('nextMonth')}
         aria-label={t('nextMonth')}
       >

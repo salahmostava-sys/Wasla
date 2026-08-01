@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import SettingsHub from './SettingsHubPage';
@@ -40,10 +40,12 @@ describe('SettingsHubPage layout', () => {
     // HeroUI's select trigger is a button advertising a listbox, where Radix's carried
     // `role="combobox"`. Both are valid ARIA for a select; the query follows the markup.
     expect(screen.getByRole('button', { name: /choose settings section|اختر قسم الإعدادات/i })).toBeInTheDocument();
-    const aside = screen.getByRole('navigation').closest('aside');
+    const navigation = screen.getByRole('navigation');
+    const aside = navigation.closest('aside');
     expect(aside).toHaveClass('hidden', 'md:flex', 'md:sticky');
-    expect(screen.getByText(/المنشأة والتكاملات|Organization & Integrations/)).toBeInTheDocument();
-    expect(screen.getByText(/الرواتب والمالية|Payroll & Finance/)).toBeInTheDocument();
-    expect(screen.getByText(/الحسابات والرقابة|Accounts & Governance/)).toBeInTheDocument();
+    expect(within(navigation).getAllByRole('button')).toHaveLength(8);
+    expect(within(navigation).queryByText(/المنشأة والتكاملات|Organization & Integrations/)).not.toBeInTheDocument();
+    expect(within(navigation).queryByText(/الرواتب والمالية|Payroll & Finance/)).not.toBeInTheDocument();
+    expect(within(navigation).queryByText(/الحسابات والرقابة|Accounts & Governance/)).not.toBeInTheDocument();
   });
 });

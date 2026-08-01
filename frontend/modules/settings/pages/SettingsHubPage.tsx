@@ -34,7 +34,6 @@ type Tab = {
   labelAr: string;
   labelEn: string;
   icon: ElementType;
-  group: 'organization' | 'finance' | 'access';
 };
 
 type TabModule = {
@@ -42,21 +41,15 @@ type TabModule = {
 };
 
 const TABS: Tab[] = [
-  { key: 'general', labelAr: 'إعدادات النظام', labelEn: 'System Settings', icon: Settings2, group: 'organization' },
-  { key: 'company', labelAr: 'بيانات المنشأة', labelEn: 'Organization Info', icon: Building2, group: 'organization' },
-  { key: 'telegram', labelAr: 'تكامل التليجرام', labelEn: 'Telegram Integration', icon: Bot, group: 'organization' },
-  { key: 'schemes', labelAr: 'مخططات الرواتب', labelEn: 'Salary Schemes', icon: Wallet, group: 'finance' },
-  { key: 'payslip', labelAr: 'تخصيص كشف الراتب', labelEn: 'Payslip Template', icon: FileText, group: 'finance' },
-  { key: 'users', labelAr: 'المستخدمون والصلاحيات', labelEn: 'Users & Permissions', icon: Users, group: 'access' },
-  { key: 'activity', labelAr: 'سجل النشاطات', labelEn: 'Activity Log', icon: History, group: 'access' },
-  { key: 'profile', labelAr: 'الملف الشخصي', labelEn: 'My Profile', icon: User, group: 'access' },
+  { key: 'general', labelAr: 'إعدادات النظام', labelEn: 'System Settings', icon: Settings2 },
+  { key: 'company', labelAr: 'بيانات المنشأة', labelEn: 'Organization Info', icon: Building2 },
+  { key: 'telegram', labelAr: 'تكامل التليجرام', labelEn: 'Telegram Integration', icon: Bot },
+  { key: 'schemes', labelAr: 'مخططات الرواتب', labelEn: 'Salary Schemes', icon: Wallet },
+  { key: 'payslip', labelAr: 'تخصيص كشف الراتب', labelEn: 'Payslip Template', icon: FileText },
+  { key: 'users', labelAr: 'المستخدمون والصلاحيات', labelEn: 'Users & Permissions', icon: Users },
+  { key: 'activity', labelAr: 'سجل النشاطات', labelEn: 'Activity Log', icon: History },
+  { key: 'profile', labelAr: 'الملف الشخصي', labelEn: 'My Profile', icon: User },
 ];
-
-const SETTINGS_GROUPS = [
-  { key: 'organization', ar: 'المنشأة والتكاملات', en: 'Organization & Integrations' },
-  { key: 'finance', ar: 'الرواتب والمالية', en: 'Payroll & Finance' },
-  { key: 'access', ar: 'الحسابات والرقابة', en: 'Accounts & Governance' },
-] as const;
 
 const TAB_TITLES: Record<TabKey, { ar: string; en: string }> = {
   general: { ar: 'إعدادات النظام', en: 'System Settings' },
@@ -197,38 +190,31 @@ export default function SettingsHub() {
             borderColor: 'var(--ds-surface-container)',
           }}
         >
-          <nav className="flex-1 space-y-4" aria-label={isRTL ? 'أقسام الإعدادات' : 'Settings sections'}>
-            {SETTINGS_GROUPS.map((group) => (
-              <div key={group.key} className="space-y-1">
-                <p className="px-3 text-[11px] font-semibold text-muted-foreground">
-                  {isRTL ? group.ar : group.en}
-                </p>
-                {TABS.filter((tab) => tab.group === group.key).map((tab) => {
-                  const isActive = active === tab.key;
+          <nav className="flex-1 space-y-1" aria-label={isRTL ? 'أقسام الإعدادات' : 'Settings sections'}>
+            {TABS.map((tab) => {
+              const isActive = active === tab.key;
 
-                  return (
-                    <Button variant="ghost"
-                      key={tab.key}
-                      type="button"
-                      onClick={() => switchTab(tab.key)}
-                      onFocus={() => prefetchTab(tab.key)}
-                      onMouseEnter={() => prefetchTab(tab.key)}
-                      onTouchStart={() => prefetchTab(tab.key)}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={cn(
-                        'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm transition-colors duration-150',
-                        isActive
-                          ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                      )}
-                    >
-                      <tab.icon size={16} className="flex-shrink-0" />
-                      <span className="truncate">{isRTL ? tab.labelAr : tab.labelEn}</span>
-                    </Button>
-                  );
-                })}
-              </div>
-            ))}
+              return (
+                <Button variant="ghost"
+                  key={tab.key}
+                  type="button"
+                  onClick={() => switchTab(tab.key)}
+                  onFocus={() => prefetchTab(tab.key)}
+                  onMouseEnter={() => prefetchTab(tab.key)}
+                  onTouchStart={() => prefetchTab(tab.key)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm transition-colors duration-150',
+                    isActive
+                      ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                >
+                  <tab.icon size={16} className="flex-shrink-0" />
+                  <span className="truncate">{isRTL ? tab.labelAr : tab.labelEn}</span>
+                </Button>
+              );
+            })}
           </nav>
         </aside>
 
