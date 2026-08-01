@@ -355,7 +355,7 @@ export function ShiftsTab({
 
       if (errors.length > 0) {
         toast.warning('تم الاستيراد مع تحذيرات', {
-          description: `✅ نجح: ${imported} خلية | ⚠️ تخطي: ${skipped} صف\n${errors.slice(0, 5).join('\n')}`,
+          description: `نجح: ${imported} خلية | تخطي: ${skipped} صف\n${errors.slice(0, 5).join('\n')}`,
           duration: 10000,
         });
       } else {

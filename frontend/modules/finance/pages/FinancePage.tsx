@@ -26,8 +26,9 @@ function PlatformProfitCard({ p }: Readonly<{ p: { name: string; revenue: number
     <div className={`rounded-lg border p-4 ${isProfitable ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/10' : 'border-rose-200 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/10'}`}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className="text-base font-bold text-foreground">{p.name}</span>
-        <span className={`rounded-full px-3 py-1 text-sm font-bold ${isProfitable ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300'}`}>
-          {isProfitable ? `✅ ربح ${marginPct}%` : `⚠️ خسارة`}
+        <span className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold ${isProfitable ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300'}`}>
+          {isProfitable ? <TrendingUp size={14} aria-hidden /> : <TrendingDown size={14} aria-hidden />}
+          {isProfitable ? `ربح ${marginPct}%` : 'خسارة'}
         </span>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -84,11 +85,14 @@ function SmartRecommendations({
               ))}
             </div>
             {platformStats.platforms.some(p => p.revenue > 0) && (
-              <p className="text-xs text-muted-foreground mt-3 bg-muted/30 rounded-lg px-3 py-2">
-                💡 <strong>نصيحة:</strong>{' '}
-                {losing.length > 0
-                  ? `ركّز على ${profitable[0]?.name ?? 'المنصات الرابحة'} وراجع تكاليف ${losing.map(l => l.name).join(' و ')}`
-                  : 'كل المنصات رابحة — استمر وزد الطلبات'}
+              <p className="flex items-start gap-1.5 text-xs text-muted-foreground mt-3 bg-muted/30 rounded-lg px-3 py-2">
+                <Lightbulb size={13} className="mt-0.5 flex-shrink-0 text-amber-500" aria-hidden />
+                <span>
+                  <strong>نصيحة:</strong>{' '}
+                  {losing.length > 0
+                    ? `ركّز على ${profitable[0]?.name ?? 'المنصات الرابحة'} وراجع تكاليف ${losing.map(l => l.name).join(' و ')}`
+                    : 'كل المنصات رابحة — استمر وزد الطلبات'}
+                </span>
               </p>
             )}
           </div>

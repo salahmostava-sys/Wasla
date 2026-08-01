@@ -1,6 +1,6 @@
 import { BaseInput } from '@shared/components/ui/base-input';
 import { useRef, useState } from 'react';
-import { FileText, Plus, Trash2, UploadCloud } from 'lucide-react';
+import { FileText, Plus, Trash2, UploadCloud, Save } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
@@ -108,7 +108,7 @@ export function InvoiceUploadModal({
         });
       }
 
-      toast({ title: `✅ تمت إضافة ${validRows.length} صنف للمخزون`, description: 'تم ربط كل صنف برقم الفاتورة المدخل.' });
+      toast({ title: `تمت إضافة ${validRows.length} صنف للمخزون`, description: 'تم ربط كل صنف برقم الفاتورة المدخل.' });
       onSaved();
       close();
     } catch (err) {
@@ -209,8 +209,8 @@ export function InvoiceUploadModal({
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={close}>إلغاء</Button>
-          <Button onClick={handleSave} disabled={saving || rows.length === 0}>
-            {saving ? 'جاري الحفظ...' : '✅ إضافة الأصناف للمخزون'}
+          <Button onClick={handleSave} disabled={saving || rows.length === 0} className="flex items-center gap-1.5">
+            {saving ? 'جاري الحفظ...' : <><Save size={14} aria-hidden /> إضافة الأصناف للمخزون</>}
           </Button>
         </DialogFooter>
       </DialogContent>

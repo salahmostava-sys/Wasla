@@ -349,7 +349,7 @@ const EmployeeTiers = () => {
         delivery_status: merged.delivery_status,
         app_ids: merged.app_ids,
       });
-      toast({ title: '✅ تم الحفظ' });
+      toast({ title: 'تم الحفظ' });
       setEditRows(prev => { const n = { ...prev }; delete n[tier.id]; return n; });
     } catch (err: unknown) {
       const message = getErrorMessage(err, 'تعذر حفظ التعديل');
@@ -379,7 +379,7 @@ const EmployeeTiers = () => {
         app_ids: newRow.app_ids || [],
         start_date: new Date().toISOString().slice(0, 10),
       });
-      toast({ title: '✅ تمت الإضافة' });
+      toast({ title: 'تمت الإضافة' });
       setAddingRow(false);
       setNewRow({ sim_number: '', employee_id: '', package_type: '', renewal_date: '', delivery_status: STATUS_DELIVERED, app_ids: [] });
     } catch (err: unknown) {
@@ -422,7 +422,7 @@ const EmployeeTiers = () => {
     setBulkDeleting(true);
     try {
       await employeeTierService.deleteTiers(Array.from(selectedIds));
-      toast({ title: '✅ تم مسح الشرائح المحددة' });
+      toast({ title: 'تم مسح الشرائح المحددة' });
       setSelectedIds(new Set());
       refetchTiersData().catch(() => {});
     } catch (err: unknown) {

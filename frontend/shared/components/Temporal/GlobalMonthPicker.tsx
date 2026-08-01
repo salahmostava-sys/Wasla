@@ -25,23 +25,24 @@ const GlobalMonthPicker = () => {
   };
 
   return (
-    <div className="flex items-center gap-1 bg-background/50 border border-border/60 rounded-xl p-1 shadow-sm backdrop-blur-sm group hover:border-primary/30 transition-all">
+    <div className="inline-flex w-fit max-w-full shrink-0 items-center gap-1 rounded-lg border border-border bg-background p-1 transition-[border-color,background-color] duration-150 hover:border-primary/40">
       <Button type="button" variant="ghost" size="icon"
         onClick={handlePrev}
-        className="h-8 w-8 text-muted-foreground hover:text-foreground"
+        className="h-11 w-11 shrink-0 text-muted-foreground hover:text-foreground"
         title={t('previousMonth')}
         aria-label={t('previousMonth')}
       >
-        {isRTL ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+        {isRTL ? <ChevronRight size={16} aria-hidden /> : <ChevronLeft size={16} aria-hidden />}
       </Button>
       
-      <div className="relative flex items-center px-2 gap-2 min-w-[130px] justify-center">
-        <Calendar size={14} className="text-primary/70" />
-        <span className="text-xs font-bold text-foreground select-none">
+      <div className="relative inline-flex min-w-[9.5rem] shrink-0 items-center justify-center gap-2 px-2">
+        <Calendar size={14} className="shrink-0 text-primary/70" aria-hidden />
+        <span className="whitespace-nowrap text-xs font-bold text-foreground select-none" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
           {format(date, 'MMMM yyyy', { locale: lang === 'ar' ? ar : enUS })}
         </span>
         <Input
           type="month"
+          aria-label={lang === 'ar' ? 'اختيار الشهر' : 'Select month'}
           value={selectedMonth}
           onChange={(e) => setSelectedMonth(e.target.value)}
           className="absolute inset-0 h-full w-full cursor-pointer border-0 opacity-0"
@@ -50,11 +51,11 @@ const GlobalMonthPicker = () => {
 
       <Button type="button" variant="ghost" size="icon"
         onClick={handleNext}
-        className="h-8 w-8 text-muted-foreground hover:text-foreground"
+        className="h-11 w-11 shrink-0 text-muted-foreground hover:text-foreground"
         title={t('nextMonth')}
         aria-label={t('nextMonth')}
       >
-        {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+        {isRTL ? <ChevronLeft size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
       </Button>
     </div>
   );

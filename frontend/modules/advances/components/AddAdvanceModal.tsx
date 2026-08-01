@@ -71,7 +71,7 @@ export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<Inlin
         projectedInstallments
       );
       if (installments.length > 0) await advanceService.createInstallments(installments);
-      toast({ title: '✅ تم إضافة السلفة' });
+      toast({ title: 'تم إضافة السلفة' });
       onSaved();
     } catch (e) {
       logError('[Advances] load employees failed', e);
@@ -128,7 +128,7 @@ export const WriteOffDialog = ({ employeeName, remaining, advanceIds, onClose, o
     setSaving(true);
     try {
       await advanceService.writeOffMany(advanceIds, reason || 'ديون معدومة');
-      toast({ title: `✅ تم إعدام ديون ${employeeName}` });
+      toast({ title: `تم إعدام ديون ${employeeName}` });
       onDone(); onClose();
     } catch (e) {
       logError('[Advances] create failed', e);
@@ -151,7 +151,10 @@ export const WriteOffDialog = ({ employeeName, remaining, advanceIds, onClose, o
           <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm">
             <p className="font-semibold text-foreground">{employeeName}</p>
             <p className="text-muted-foreground mt-1">المبلغ الذي سيتم إعدامه: <span className="font-bold text-destructive">{formatCurrency(remaining)}</span></p>
-            <p className="text-xs text-muted-foreground mt-2">⚠️ يمكن التراجع عن هذا الإجراء لاحقاً من خلال زر الاسترداد.</p>
+            <p className="flex items-start gap-1.5 text-xs text-muted-foreground mt-2">
+              <AlertTriangle size={12} className="mt-0.5 flex-shrink-0" aria-hidden />
+              يمكن التراجع عن هذا الإجراء لاحقاً من خلال زر الاسترداد.
+            </p>
           </div>
           <div>
             <label htmlFor="writeoff-reason" className="text-sm font-medium mb-1 block">سبب الإعدام</label>
@@ -175,7 +178,7 @@ export const RestoreWriteOffDialog = ({ employeeName, advanceIds, onClose, onDon
     setSaving(true);
     try {
       await advanceService.restoreWrittenOffMany(advanceIds);
-      toast({ title: `✅ تم استرداد ديون ${employeeName}` });
+      toast({ title: `تم استرداد ديون ${employeeName}` });
       onDone(); onClose();
     } catch (e) {
       logError('[Advances] update failed', e);
@@ -262,7 +265,7 @@ export const EditAdvanceModal = ({ advance, onClose, onSaved }: Readonly<EditAdv
         remaining_count
       );
       if (installments.length > 0) await advanceService.createInstallments(installments);
-      toast({ title: 'تم تحديث السلفة ✅' });
+      toast({ title: 'تم تحديث السلفة' });
       onSaved(); onClose();
     } catch (e) {
       logError('[Advances] save installments failed', e);
@@ -447,7 +450,7 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
     setDeletingAdvance(true);
     try {
       await advanceService.delete(deleteAdvanceId);
-      toast({ title: '✅ تم حذف السلفة نهائياً' });
+      toast({ title: 'تم حذف السلفة نهائياً' });
       setDeleteAdvanceId(null);
       onRefresh();
     } catch (e) {
@@ -464,7 +467,7 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
     setDeletingInstallment(true);
     try {
       await advanceService.deleteInstallment(deleteInstallmentId);
-      toast({ title: '✅ تم حذف الصف' });
+      toast({ title: 'تم حذف الصف' });
       setDeleteInstallmentId(null);
       onRefresh();
     } catch (e) {
@@ -483,7 +486,7 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
       await advanceService.updateInstallmentNote(instId, noteValue || null);
       setEditingNoteId(null);
       onRefresh();
-      toast({ title: '✅ تم حفظ الملاحظة' });
+      toast({ title: 'تم حفظ الملاحظة' });
     } catch {
       logError('[Advances] save note failed', new Error('Save note failed'));
       toast({ title: 'خطأ', variant: 'destructive' });

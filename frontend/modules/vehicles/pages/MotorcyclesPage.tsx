@@ -2,7 +2,7 @@ import { formatStandardDateTime, formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, useCallback, type Dispatch, type SetStateAction } from 'react';
-import { Search, Plus, FolderOpen, Edit, Trash2, Bike, FileText, Car, Loader2, X, Download, FileSpreadsheet, Upload, Printer } from 'lucide-react';
+import { Search, Plus, FolderOpen, Edit, Trash2, Bike, FileText, Car, Loader2, X, Download, FileSpreadsheet, Upload, Printer, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
@@ -78,7 +78,23 @@ const VEHICLE_STATUS_BADGE_CLASSES: Record<VehicleStatus, string> = {
   ended: 'border-zinc-300 bg-zinc-200 text-foreground dark:border-zinc-700 dark:bg-zinc-800',
 };
 
-const vehicleStatusLabel = (status: VehicleStatus) => status === 'active' ? 'متاح' : statusLabels[status];
+const vehicleStatusLabel = (status: VehicleStatus) => ({
+  active: 'متاحة',
+  maintenance: 'صيانة',
+  breakdown: 'عطل',
+  rental: 'إيجار',
+  inactive: 'غير نشطة',
+  ended: 'منتهية',
+}[status]);
+
+const VEHICLE_STATUS_ICONS: Record<VehicleStatus, LucideIcon> = {
+  active: CircleCheck,
+  maintenance: Wrench,
+  breakdown: TriangleAlert,
+  rental: BadgeDollarSign,
+  inactive: PauseCircle,
+  ended: CircleStop,
+};
 
 const VEHICLE_TABLE_COLUMNS: Array<{
   key: keyof VehicleColumnFilters;
@@ -88,7 +104,7 @@ const VEHICLE_TABLE_COLUMNS: Array<{
   { key: 'plate', label: 'رقم اللوحة' },
   { key: 'chip', label: 'حالة الشريحة', className: 'w-32' },
   { key: 'rider', label: 'المندوب' },
-  { key: 'status', label: 'حالة الدباب', className: 'w-28' },
+  { key: 'status', label: 'حالة الدباب', className: 'w-36' },
   { key: 'brandModel', label: 'الماركة والموديل' },
   { key: 'year', label: 'سنة الصنع' },
   { key: 'serialNumber', label: 'الرقم التسلسلي' },
@@ -718,17 +734,17 @@ const Motorcycles = () => {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
         {[
-          { label: 'إجمالي المركبات', value: stats.total, icon: '🏍️', cls: 'text-foreground' },
-          { label: 'نشطة', value: stats.active, icon: '✅', cls: 'text-success' },
-          { label: 'في الصيانة', value: stats.maintenance, icon: '🔧', cls: 'text-yellow-600' },
-          { label: 'أعطال', value: stats.breakdown, icon: '⚠️', cls: 'text-destructive' },
-          { label: 'إيجار', value: stats.rental, icon: '🚙', cls: 'text-blue-600' },
-          { label: 'غير نشطة', value: stats.inactive, icon: '⏸️', cls: 'text-muted-foreground' },
-          { label: 'منتهي', value: stats.ended, icon: '⛔', cls: 'text-foreground' },
+          { label: 'إجمالي المركبات', value: stats.total, icon: Bike, cls: 'text-foreground' },
+          { label: 'نشطة', value: stats.active, icon: CircleCheck, cls: 'text-success' },
+          { label: 'في الصيانة', value: stats.maintenance, icon: Wrench, cls: 'text-yellow-600' },
+          { label: 'أعطال', value: stats.breakdown, icon: TriangleAlert, cls: 'text-destructive' },
+          { label: 'إيجار', value: stats.rental, icon: BadgeDollarSign, cls: 'text-blue-600' },
+          { label: 'غير نشطة', value: stats.inactive, icon: PauseCircle, cls: 'text-muted-foreground' },
+          { label: 'منتهية', value: stats.ended, icon: CircleStop, cls: 'text-foreground' },
         ].map(s => (
           <div key={s.label} className="bg-card border border-border p-4 rounded-2xl">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xl">{s.icon}</span>
+              <s.icon size={18} className={s.cls} aria-hidden="true" />
               <span className="text-xs text-muted-foreground">{s.label}</span>
             </div>
             <p className={`text-2xl font-black ${s.cls}`}>{s.value}</p>
@@ -737,20 +753,20 @@ const Motorcycles = () => {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[180px]">
-          <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="بحث برقم اللوحة، الماركة..." className="pr-9 h-9" value={search} onChange={e => setSearch(e.target.value)} />
+      <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(220px,1fr)_9rem_8rem_auto_auto]">
+        <div className="relative min-w-0">
+          <Search size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input aria-label="البحث في المركبات" placeholder="بحث برقم اللوحة، الماركة..." className="h-11 w-full pr-9" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-36 h-9"><SelectValue placeholder="الحالة" /></SelectTrigger>
+          <SelectTrigger className="h-11 w-full"><SelectValue placeholder="حالة الدباب" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">جميع الحالات</SelectItem>
-            {ALL_STATUSES.map(s => <SelectItem key={s} value={s}>{statusLabels[s]}</SelectItem>)}
+            {ALL_STATUSES.map(s => <SelectItem key={s} value={s}>{vehicleStatusLabel(s)}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-28 h-9"><SelectValue placeholder="النوع" /></SelectTrigger>
+          <SelectTrigger className="h-11 w-full"><SelectValue placeholder="نوع المركبة" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">الكل</SelectItem>
             <SelectItem value="motorcycle">دباب</SelectItem>
@@ -758,11 +774,11 @@ const Motorcycles = () => {
           </SelectContent>
         </Select>
         {hasActiveFilters && (
-          <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={resetTableFilters}>
+          <Button type="button" variant="outline" size="sm" className="h-11 gap-1.5 whitespace-nowrap" onClick={resetTableFilters}>
             <X size={14} /> مسح الفلاتر
           </Button>
         )}
-        <span className="text-xs font-medium text-foreground ms-auto">
+        <span className="whitespace-nowrap text-xs font-medium text-foreground sm:text-end">
           {filtered.length.toLocaleString('en-US')} من {data.length.toLocaleString('en-US')} مركبة
         </span>
       </div>
@@ -823,21 +839,19 @@ const Motorcycles = () => {
                       const filterValue = columnFilters[column.key];
                       return (
                         <th key={column.key} className={`ta-th text-center ${column.className ?? ''}`}>
-                          <div className="relative flex min-w-0 items-center justify-center px-3">
-                            <span className="truncate">{column.label}</span>
-                            <span className="absolute end-0 flex items-center justify-center">
-                              <ColumnFilterPopover
-                                label={column.label}
-                                active={isActiveVehicleColumnFilter(filterValue)}
-                                onClear={() => updateColumnFilter(column.key, column.key === 'chip' || column.key === 'status' || column.key === 'rental' ? 'all' : '')}
-                              >
-                                <VehicleColumnFilterControl
-                                  filterKey={column.key}
-                                  filters={columnFilters}
-                                  onChange={updateColumnFilter}
-                                />
-                              </ColumnFilterPopover>
-                            </span>
+                          <div className="flex min-h-11 min-w-max items-center justify-center gap-1 px-2">
+                            <span className="whitespace-nowrap text-xs">{column.label}</span>
+                            <ColumnFilterPopover
+                              label={column.label}
+                              active={isActiveVehicleColumnFilter(filterValue)}
+                              onClear={() => updateColumnFilter(column.key, column.key === 'chip' || column.key === 'status' || column.key === 'rental' ? 'all' : '')}
+                            >
+                              <VehicleColumnFilterControl
+                                filterKey={column.key}
+                                filters={columnFilters}
+                                onChange={updateColumnFilter}
+                              />
+                            </ColumnFilterPopover>
                           </div>
                         </th>
                       );
@@ -849,6 +863,7 @@ const Motorcycles = () => {
                   {filtered.map((v) => {
                     const totalCost = v.total_maintenance_cost ?? 0;
                     const nextRentalDueDate = formatNextRentalDueDate(v.rental_start_date);
+                    const StatusIcon = VEHICLE_STATUS_ICONS[v.status];
                     return (
                       <tr key={v.id} className="h-12 border-b border-border/40 transition-colors last:border-b-0 hover:bg-muted/30">
                         <td className="ta-td">
@@ -915,19 +930,22 @@ const Motorcycles = () => {
                             onValueChange={(status) => handleQuickVehicleUpdate(
                               v,
                               { status: status as VehicleStatus },
-                              `تم تغيير حالة الدباب إلى ${statusLabels[status as VehicleStatus]}`,
+                              `تم تغيير حالة الدباب إلى ${vehicleStatusLabel(status as VehicleStatus)}`,
                             )}
                             disabled={!permissions.can_edit || updatingVehicleId === v.id}
                           >
                             <SelectTrigger
-                              className={`relative mx-auto h-8 w-auto min-w-20 justify-center rounded-md px-6 text-center text-xs font-bold shadow-none disabled:opacity-100 [&>svg]:absolute [&>svg]:left-2 [&>svg]:h-3 [&>svg]:w-3 ${VEHICLE_STATUS_BADGE_CLASSES[v.status]}`}
+                              className={`relative mx-auto h-10 w-32 min-w-32 justify-center rounded-lg px-8 text-center text-xs font-bold shadow-none disabled:opacity-100 [&>svg]:absolute [&>svg]:left-2 [&>svg]:h-3 [&>svg]:w-3 ${VEHICLE_STATUS_BADGE_CLASSES[v.status]}`}
                               aria-label={`تغيير حالة الدباب ${v.plate_number}`}
                             >
-                              <span>{vehicleStatusLabel(v.status)}</span>
+                              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <StatusIcon size={13} aria-hidden="true" />
+                                {vehicleStatusLabel(v.status)}
+                              </span>
                             </SelectTrigger>
                             <SelectContent>
                               {ALL_STATUSES.map((status) => (
-                                <SelectItem key={status} value={status}>{statusLabels[status]}</SelectItem>
+                                <SelectItem key={status} value={status}>{vehicleStatusLabel(status)}</SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
@@ -1128,5 +1146,3 @@ const Motorcycles = () => {
 };
 
 export default Motorcycles;
-
-

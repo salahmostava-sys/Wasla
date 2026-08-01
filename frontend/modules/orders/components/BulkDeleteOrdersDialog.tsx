@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trash2, Loader2 } from 'lucide-react';
+import { Trash2, Loader2, TriangleAlert } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -156,9 +156,10 @@ export function BulkDeleteOrdersDialog({ open, employees, apps, year, month, onC
             )}
           </div>
 
-          <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
+          <div className="flex items-start gap-2 bg-destructive/10 border border-destructive/20 rounded-lg p-3">
+            <TriangleAlert size={14} className="mt-0.5 flex-shrink-0 text-destructive" aria-hidden />
             <p className="text-xs text-destructive font-medium">
-              ⚠️ تحذير: سيتم حذف الطلبات نهائياً ولا يمكن استرجاعها
+              تحذير: سيتم حذف الطلبات نهائياً ولا يمكن استرجاعها
             </p>
           </div>
         </div>

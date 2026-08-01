@@ -1,4 +1,5 @@
 import toastHot, { Toaster as ToastRegion, type ToastPosition } from "react-hot-toast";
+import { TriangleAlert } from "lucide-react";
 
 /**
  * The app's toast surface — and the one UI concern still backed by something other
@@ -120,7 +121,7 @@ function toastWarning(message: string, options?: AppToastOptions) {
   if (options?.action) return toastWithAction(message, { ...options, action: options.action });
   return toastHot(formatBody(message, options?.description), {
     ...baseOptions(options, 4000),
-    icon: "⚠️",
+    icon: <TriangleAlert size={18} className="text-warning" aria-hidden />,
     style: options?.style,
   });
 }

@@ -14,12 +14,12 @@ function renderSettings(tab: string) {
 }
 
 describe('SettingsHubPage layout', () => {
-  it('production regression: compact tabs shrink the shell without forcing viewport height', () => {
+  it('keeps the settings shell stable when switching to compact tabs', () => {
     const { container } = renderSettings('profile');
 
     const shell = container.querySelector<HTMLElement>('[data-settings-shell="profile"]');
     expect(shell).not.toBeNull();
-    expect(shell).toHaveStyle({ maxWidth: '860px' });
+    expect(shell).toHaveStyle({ maxWidth: '1600px' });
     expect(shell?.style.minHeight).toBe('');
 
     const content = shell?.querySelector('main');
@@ -27,7 +27,7 @@ describe('SettingsHubPage layout', () => {
     expect(content).not.toHaveClass('overflow-auto');
   });
 
-  it('keeps data-heavy tabs wide', () => {
+  it('keeps data-heavy tabs on the same shell width', () => {
     const { container } = renderSettings('activity');
 
     const shell = container.querySelector<HTMLElement>('[data-settings-shell="activity"]');
@@ -40,6 +40,10 @@ describe('SettingsHubPage layout', () => {
     // HeroUI's select trigger is a button advertising a listbox, where Radix's carried
     // `role="combobox"`. Both are valid ARIA for a select; the query follows the markup.
     expect(screen.getByRole('button', { name: /choose settings section|اختر قسم الإعدادات/i })).toBeInTheDocument();
-    expect(screen.getByRole('navigation').closest('aside')).toHaveClass('hidden', 'md:flex');
+    const aside = screen.getByRole('navigation').closest('aside');
+    expect(aside).toHaveClass('hidden', 'md:flex', 'md:sticky');
+    expect(screen.getByText('المنشأة والتكاملات')).toBeInTheDocument();
+    expect(screen.getByText('الرواتب والمالية')).toBeInTheDocument();
+    expect(screen.getByText('الحسابات والرقابة')).toBeInTheDocument();
   });
 });

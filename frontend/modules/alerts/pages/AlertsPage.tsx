@@ -17,6 +17,15 @@ import {
   FileSpreadsheet,
   Printer,
   RefreshCw,
+  IdCard,
+  ShieldCheck,
+  ClipboardList,
+  Hourglass,
+  HeartPulse,
+  Smartphone,
+  TriangleAlert,
+  Car,
+  type LucideIcon,
 } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
@@ -95,10 +104,10 @@ function daysLeftClass(daysLeft: number): string {
 const severityStyles: Record<string, string> = { urgent: 'badge-urgent', warning: 'badge-warning', info: 'badge-info' };
 const severityLabels: Record<string, string> = { urgent: 'عاجل', warning: 'تحذير', info: 'معلومات' };
 
-const typeIcons: Record<string, string> = {
-  residency: '🪪', insurance: '🛡️', authorization: '📋', probation: '⏳',
-  health_insurance: '🏥', driving_license: '🪪', platform_account: '📱', employee_absconded: '⚠️',
-  vehicle_rental: '🚙',
+const typeIcons: Record<string, LucideIcon> = {
+  residency: IdCard, insurance: ShieldCheck, authorization: ClipboardList, probation: Hourglass,
+  health_insurance: HeartPulse, driving_license: IdCard, platform_account: Smartphone, employee_absconded: TriangleAlert,
+  vehicle_rental: Car,
 };
 
 const workflowStyles = {
@@ -354,8 +363,8 @@ const Alerts = () => {
       return (
       <article key={a.id} className={`bg-card rounded-lg border shadow-card p-4 transition-shadow hover:shadow-card-hover ${severityBorderClass(a.severity)}`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-lg flex-shrink-0 ${severityBgClass(a.severity)}`} aria-hidden="true">
-            {typeIcons[a.type] || '🔔'}
+          <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${severityBgClass(a.severity)}`} aria-hidden="true">
+            {(() => { const TypeIcon = typeIcons[a.type] || Bell; return <TypeIcon size={18} />; })()}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -644,7 +653,9 @@ const Alerts = () => {
           <div className="max-h-96 divide-y divide-border/40 overflow-y-auto border-t border-border/40">
             {[...resolved].sort(compareAlerts).map((alert) => (
               <div key={alert.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="text-base" aria-hidden="true">{typeIcons[alert.type] || '🔔'}</span>
+                <span className="text-muted-foreground" aria-hidden="true">
+                  {(() => { const TypeIcon = typeIcons[alert.type] || Bell; return <TypeIcon size={16} />; })()}
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{alert.entityName}</p>
                   <p className="text-xs text-muted-foreground">

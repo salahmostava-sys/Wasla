@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import { Plus, Trash2, Wrench } from 'lucide-react';
+import { Plus, Trash2, Wrench, Save } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -172,7 +172,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
       // If user manually entered a total cost different from parts sum, update it
       // (done by service using parts sum — if override needed we can handle separately)
 
-      toast({ title: '✅ تم تسجيل الصيانة بنجاح' });
+      toast({ title: 'تم تسجيل الصيانة بنجاح' });
       invalidate();
       onOpenChange(false);
     } catch (err) {
@@ -370,8 +370,8 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? 'جاري الحفظ...' : '✅ حفظ الصيانة'}
+          <Button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5">
+            {saving ? 'جاري الحفظ...' : <><Save size={14} aria-hidden /> حفظ الصيانة</>}
           </Button>
         </DialogFooter>
       </DialogContent>

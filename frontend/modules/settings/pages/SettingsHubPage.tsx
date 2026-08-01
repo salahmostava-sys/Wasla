@@ -69,16 +69,7 @@ const TAB_TITLES: Record<TabKey, { ar: string; en: string }> = {
   profile: { ar: 'الملف الشخصي', en: 'My Profile' },
 };
 
-const TAB_SHELL_MAX_WIDTH: Record<TabKey, string> = {
-  profile: '860px',
-  company: '960px',
-  general: '1200px',
-  telegram: '1200px',
-  schemes: '1600px',
-  payslip: '1600px',
-  users: '1600px',
-  activity: '1600px',
-};
+const SETTINGS_SHELL_MAX_WIDTH = '1600px';
 
 const tabLoaders: Record<TabKey, () => Promise<TabModule>> = {
   general: () => import('@modules/settings/components/GeneralSettingsContent'),
@@ -109,13 +100,13 @@ function SettingsContentFallback() {
     <div className="space-y-5 animate-pulse">
       <div className="h-7 w-56 rounded-xl bg-muted/40" />
       <div className="h-4 w-80 max-w-full rounded-lg bg-muted/30" />
-      <div className="-2xl border border-border/50 bg-card p-5 space-y-4 rounded-2xl">
+      <div className="border border-border/50 bg-card p-5 space-y-4 rounded-2xl">
         <div className="h-4 w-32 rounded bg-muted/40" />
         {SECTION_SKELETON_KEYS.map((key) => (
           <div key={key} className="h-11 rounded-xl bg-muted/40" />
         ))}
       </div>
-      <div className="-2xl border border-border/50 bg-card p-5 space-y-4 rounded-2xl">
+      <div className="border border-border/50 bg-card p-5 space-y-4 rounded-2xl">
         <div className="h-4 w-40 rounded bg-muted/40" />
         <div className="h-32 rounded-xl bg-muted/30" />
       </div>
@@ -194,11 +185,11 @@ export default function SettingsHub() {
       <div
         data-settings-shell={active}
         className="mx-auto grid w-full grid-cols-1 overflow-hidden rounded-2xl md:grid-cols-[220px_minmax(0,1fr)]"
-        style={{ boxShadow: 'var(--shadow-card)', maxWidth: TAB_SHELL_MAX_WIDTH[active] }}
+        style={{ boxShadow: 'var(--shadow-card)', maxWidth: SETTINGS_SHELL_MAX_WIDTH }}
       >
         <aside
           className={cn(
-            'hidden min-w-0 flex-col px-3 py-4 md:flex',
+            'hidden min-w-0 flex-col px-3 py-4 md:sticky md:top-4 md:flex md:max-h-[calc(100dvh-2rem)] md:self-start md:overflow-y-auto',
             isRTL ? 'border-l' : 'border-r',
           )}
           style={{
@@ -206,73 +197,53 @@ export default function SettingsHub() {
             borderColor: 'var(--ds-surface-container)',
           }}
         >
-          <p
-            className="text-[10px] font-semibold uppercase tracking-widest px-3 mb-3"
-            style={{ color: 'var(--ds-on-surface-variant)' }}
-          >
-            {isRTL ? 'الأقسام' : 'Sections'}
-          </p>
-
           <nav className="flex-1 space-y-4" aria-label={isRTL ? 'أقسام الإعدادات' : 'Settings sections'}>
             {SETTINGS_GROUPS.map((group) => (
               <div key={group.key} className="space-y-1">
-                <p className="px-3 text-[10px] font-semibold text-muted-foreground">
+                <p className="px-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   {isRTL ? group.ar : group.en}
                 </p>
                 {TABS.filter((tab) => tab.group === group.key).map((tab) => {
                   const isActive = active === tab.key;
 
                   return (
-                <Button variant="ghost"
-                  key={tab.key}
-                  type="button"
-                  onClick={() => switchTab(tab.key)}
-                  onFocus={() => prefetchTab(tab.key)}
-                  onMouseEnter={() => prefetchTab(tab.key)}
-                  onTouchStart={() => prefetchTab(tab.key)}
-                  className="w-full min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-[background-color,color,box-shadow] duration-150 text-start"
-                  style={
-                    isActive
-                      ? {
-                          background: '#1f54ad',
-                          color: '#ffffff',
-                          fontWeight: 600,
-                          boxShadow: '0 4px 12px rgba(38,66,230,0.20)',
-                        }
-                      : { color: 'var(--ds-on-surface-variant)', fontWeight: 400 }
-                  }
-                  onMouseOver={(event) => {
-                    if (isActive) return;
-                    event.currentTarget.style.background = 'var(--ds-surface-container)';
-                    event.currentTarget.style.color = 'var(--ds-on-surface)';
-                  }}
-                  onMouseLeave={(event) => {
-                    if (isActive) return;
-                    event.currentTarget.style.background = 'transparent';
-                    event.currentTarget.style.color = 'var(--ds-on-surface-variant)';
-                  }}
-                >
-                  <tab.icon size={16} className="flex-shrink-0" />
-                  <span className="truncate">{isRTL ? tab.labelAr : tab.labelEn}</span>
-                </Button>
+                    <Button variant="ghost"
+                      key={tab.key}
+                      type="button"
+                      onClick={() => switchTab(tab.key)}
+                      onFocus={() => prefetchTab(tab.key)}
+                      onMouseEnter={() => prefetchTab(tab.key)}
+                      onTouchStart={() => prefetchTab(tab.key)}
+                      className="w-full min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-[background-color,color,box-shadow] duration-150 text-start"
+                      style={
+                        isActive
+                          ? {
+                              background: '#1f54ad',
+                              color: '#ffffff',
+                              fontWeight: 600,
+                              boxShadow: '0 4px 12px rgba(38,66,230,0.20)',
+                            }
+                          : { color: 'var(--ds-on-surface-variant)', fontWeight: 400 }
+                      }
+                      onMouseOver={(event) => {
+                        if (isActive) return;
+                        event.currentTarget.style.background = 'var(--ds-surface-container)';
+                        event.currentTarget.style.color = 'var(--ds-on-surface)';
+                      }}
+                      onMouseLeave={(event) => {
+                        if (isActive) return;
+                        event.currentTarget.style.background = 'transparent';
+                        event.currentTarget.style.color = 'var(--ds-on-surface-variant)';
+                      }}
+                    >
+                      <tab.icon size={16} className="flex-shrink-0" />
+                      <span className="truncate">{isRTL ? tab.labelAr : tab.labelEn}</span>
+                    </Button>
                   );
                 })}
               </div>
             ))}
           </nav>
-
-          <div className="pt-4 px-3" style={{ borderTop: '1px solid var(--ds-surface-container)' }}>
-            <p className="text-[11px] font-semibold mb-1" style={{ color: 'var(--ds-on-surface-variant)' }}>
-              {isRTL ? 'المساعدة' : 'Help'}
-            </p>
-            <Button variant="ghost"
-              type="button"
-              className="text-[11px] flex items-center gap-1 hover:underline bg-transparent p-0"
-              style={{ color: 'var(--ds-primary)' }}
-            >
-              {isRTL ? '? وثائق المساعدة' : '? Help Docs'}
-            </Button>
-          </div>
         </aside>
 
         <main

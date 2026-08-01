@@ -27,7 +27,7 @@ export function ColumnFilterPopover({
       <PopoverTrigger asChild>
         <Button variant="ghost"
           type="button"
-          className={`inline-flex items-center gap-0.5 rounded text-current transition-colors ${active ? 'opacity-100' : 'opacity-45 hover:opacity-80'}`}
+          className={`inline-flex h-7 w-7 min-w-7 items-center justify-center gap-0.5 rounded p-0 text-current transition-colors ${active ? 'opacity-100' : 'opacity-45 hover:opacity-80'}`}
           title={t('filterBy', { label })}
           onClick={(event) => event.stopPropagation()}
         >
