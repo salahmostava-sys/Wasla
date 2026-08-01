@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Check, Columns, PlusCircle, Trash2, X } from 'lucide-react';
+import { Check, Columns, PlusCircle, Trash2 } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Label } from '@shared/components/ui/label';
+import { Dialog, DialogContent, DialogTitle } from '@shared/components/ui/dialog';
 import { toast } from '@shared/components/ui/sonner';
 import { toAppFormValues } from '@modules/apps/lib/appsModel';
 import type { AppData, AppFormValues, CustomColumn } from '@modules/apps/types';
@@ -57,21 +57,16 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
     await onSave(form);
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" dir={isRTL ? 'rtl' : 'ltr'}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto -2xl border border-border/50 bg-card shadow-2xl rounded-2xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-6 py-4 rounded-2xl">
-          <h2 className="text-lg font-bold text-foreground">
+  return (
+    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-0 rounded-2xl"
+        dir={isRTL ? 'rtl' : 'ltr'}
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-6 py-4 pe-14 rounded-t-2xl">
+          <DialogTitle className="text-lg font-bold text-foreground">
             {isEdit ? t('editApplication') : t('addApplication')}
-          </h2>
-          <Button variant="ghost"
-            onClick={onClose}
-            aria-label={t('close')}
-            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted"
-            type="button"
-          >
-            <X size={18} />
-          </Button>
+          </DialogTitle>
         </div>
 
         <div className="space-y-4 px-6 py-5">
@@ -215,7 +210,7 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
           </div>
         </div>
 
-        <div className="sticky bottom-0 flex items-center justify-between border-t border-border bg-card px-6 py-4 rounded-2xl">
+        <div className="sticky bottom-0 flex items-center justify-between border-t border-border bg-card px-6 py-4 rounded-b-2xl">
           <Button variant="outline" onClick={onClose} disabled={saving}>
             {t('cancel')}
           </Button>
@@ -223,8 +218,7 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
             {saving ? t('saving') : <><Check size={15} /> {isEdit ? t('saveChanges') : t('addApplicationAction')}</>}
           </Button>
         </div>
-      </div>
-    </div>,
-    document.body
+      </DialogContent>
+    </Dialog>
   );
 };

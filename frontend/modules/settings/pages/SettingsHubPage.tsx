@@ -204,7 +204,7 @@ export default function SettingsHub() {
                   onTouchStart={() => prefetchTab(tab.key)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm transition-colors duration-150',
+                    'flex min-h-11 w-full items-center justify-start gap-3 rounded-lg px-3 py-2.5 text-start text-sm transition-colors duration-150',
                     isActive
                       ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
