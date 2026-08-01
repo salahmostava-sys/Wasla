@@ -8,4 +8,17 @@ describe('Textarea component', () => {
     const textarea = screen.getByPlaceholderText('أدخل الملاحظات هنا...');
     expect(textarea).toBeDefined();
   });
+
+  it('does not paint a second field surface on the nested textarea', () => {
+    render(<Textarea aria-label="Notes" />);
+
+    const textarea = screen.getByRole('textbox', { name: 'Notes' });
+    const wrapper = document.querySelector<HTMLElement>('[data-slot="input-wrapper"]');
+
+    expect(wrapper).not.toBeNull();
+    expect(wrapper?.className).toContain('border-[var(--ds-field-border)]');
+    expect(textarea.className).toContain('!bg-transparent');
+    expect(textarea.className).toContain('!border-0');
+    expect(textarea.className).toContain('!min-h-0');
+  });
 });

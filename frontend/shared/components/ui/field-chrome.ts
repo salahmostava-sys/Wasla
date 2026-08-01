@@ -33,6 +33,15 @@ const SHARED = [
 ].join(" ");
 
 /**
+ * Native inputs rendered inside HeroUI's field wrappers must never paint their own
+ * box. The wrapper owns background, border, radius, padding and focus treatment.
+ * `!` is intentional: it also protects the adapter boundary from older element-level
+ * application CSS with higher specificity.
+ */
+export const NESTED_FIELD_CONTROL =
+  "!min-h-0 !rounded-none !border-0 !bg-transparent !p-0 !outline-none";
+
+/**
  * For fields whose box wraps a focusable element — Input, Textarea, Autocomplete.
  * The ring is `focus-within` because the box is not the thing that takes focus.
  */

@@ -307,7 +307,7 @@
     min-width: 0;
   }
 
-  :is(button, a, input, select, textarea, [role='button'], [role='combobox']):focus-visible {
+  :is(button, a, input, select, textarea, [role='button'], [role='combobox']):not([data-slot]):not([data-ds-control]):focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
@@ -454,13 +454,6 @@
     box-shadow: var(--shadow-card-md);
   }
 
-  .app-content-shell button:not([role='checkbox']),
-  .app-content-shell .ds-btn,
-  .app-content-shell .ds-btn-primary {
-    min-height: var(--control-height);
-    max-width: 100%;
-  }
-
   .app-content-shell :is(p, span, label, input, select, textarea, button, td, th) {
     letter-spacing: 0;
   }
@@ -484,16 +477,6 @@
 
   .app-content-shell .bg-primary {
     background-color: var(--ds-primary);
-  }
-
-  .app-content-shell input:not([type='checkbox']):not([type='radio']):not([type='range']),
-  .app-content-shell select,
-  .app-content-shell textarea,
-  .app-content-shell [role='combobox'] {
-    min-height: var(--control-height);
-    border-radius: var(--radius-sm);
-    background: var(--ds-field-bg);
-    border-color: var(--ds-field-border);
   }
 
   .app-content-shell input:not([type='checkbox']):not([type='radio']):not([type='range']),

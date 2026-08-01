@@ -2,7 +2,7 @@ import * as React from "react";
 import { Textarea as HeroTextarea, type TextAreaProps as HeroTextareaProps } from "@heroui/react";
 
 import { cn } from "@shared/lib/utils";
-import { TEXTAREA_CHROME } from "@shared/components/ui/field-chrome";
+import { NESTED_FIELD_CONTROL, TEXTAREA_CHROME } from "@shared/components/ui/field-chrome";
 
 /**
  * HeroUI's Textarea, wired the same way as `input.tsx` — see that file for why the
@@ -53,7 +53,13 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         mainWrapper: "contents",
         inputWrapper: cn(TEXTAREA_CHROME, className),
         innerWrapper: "h-full",
-        input: cn("resize-none text-sm placeholder:text-muted-foreground", inputClassName),
+        // As with Input, only the wrapper paints the field. These important resets
+        // protect the nested native textarea from legacy/global element selectors.
+        input: cn(
+          NESTED_FIELD_CONTROL,
+          "resize-none text-sm placeholder:text-muted-foreground",
+          inputClassName,
+        ),
       }}
       {...props}
     />

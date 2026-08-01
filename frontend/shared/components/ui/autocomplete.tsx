@@ -2,7 +2,7 @@ import * as React from "react";
 import { Autocomplete as HeroAutocomplete, AutocompleteItem as HeroAutocompleteItem } from "@heroui/react";
 
 import { cn } from "@shared/lib/utils";
-import { FIELD_CHROME } from "@shared/components/ui/field-chrome";
+import { FIELD_CHROME, NESTED_FIELD_CONTROL } from "@shared/components/ui/field-chrome";
 
 /**
  * HeroUI's Autocomplete — a search field that filters a list as you type.
@@ -56,7 +56,12 @@ const Autocomplete = React.forwardRef<HTMLInputElement, AutocompleteProps>(
       // from HeroUI holding a selection — the caller acts on the pick and closes.
       allowsEmptyCollection
       listboxProps={{ emptyContent }}
-      inputProps={{ classNames: { inputWrapper: cn(FIELD_CHROME, className) } }}
+      inputProps={{
+        classNames: {
+          inputWrapper: cn(FIELD_CHROME, className),
+          input: NESTED_FIELD_CONTROL,
+        },
+      }}
       popoverProps={{ classNames: { content: "rounded-md border bg-popover p-1 text-popover-foreground" } }}
       onSelectionChange={(key) => {
         if (key !== null && key !== undefined) onSelect(String(key));

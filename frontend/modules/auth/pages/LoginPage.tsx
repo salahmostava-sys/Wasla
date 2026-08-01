@@ -321,7 +321,7 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
         autoComplete="current-password"
         autoFocus={!!email}
         aria-invalid={!!loginError}
-        className={`block h-12 w-full ${isRtl ? 'pr-14 pl-14' : 'pl-14 pr-14'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-[var(--ds-field-border)] transition-all duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
+        className={`block h-12 w-full ${isRtl ? 'pr-14 pl-14' : 'pl-14 pr-14'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-all duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
         inputClassName={!showPw ? 'tracking-[0.12em]' : 'tracking-normal'}
         style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'left', direction: 'ltr' }} // NOSONAR
       />
@@ -440,7 +440,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
                 autoComplete="email"
                 autoFocus={!email}
                 aria-invalid={!!loginError}
-                className={`block h-12 w-full ${isRtl ? 'pr-12 pl-4' : 'pl-12 pr-4'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-[var(--ds-field-border)] transition-all duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
+                className={`block h-12 w-full ${isRtl ? 'pr-12 pl-4' : 'pl-12 pr-4'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-all duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
               />
             </div>
           </div>

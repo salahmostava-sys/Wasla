@@ -2,7 +2,7 @@ import * as React from "react";
 import { Input as HeroInput, type InputProps as HeroInputProps } from "@heroui/react";
 
 import { cn } from "@shared/lib/utils";
-import { FIELD_CHROME } from "@shared/components/ui/field-chrome";
+import { FIELD_CHROME, NESTED_FIELD_CONTROL } from "@shared/components/ui/field-chrome";
 
 /**
  * HeroUI's Input, kept to the shape the app's 48 call sites were written against:
@@ -80,9 +80,21 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       classNames={{
         base: "contents",
         mainWrapper: "contents",
-        inputWrapper: cn(FIELD_CHROME, className),
+        // Legacy search fields place an absolutely-positioned icon before the
+        // control. HeroUI makes this wrapper `relative`, which puts its opaque
+        // surface above that earlier positioned sibling. Keeping the field box
+        // non-positioned restores the old, correct paint order without requiring
+        // every search screen to add its own z-index workaround.
+        inputWrapper: cn("!static", FIELD_CHROME, className),
         innerWrapper: "h-full",
-        input: cn("text-base placeholder:text-muted-foreground md:text-sm", inputClassName),
+        // The wrapper owns the field chrome. Pin the nested native input to a
+        // transparent, borderless surface so a broad application stylesheet can
+        // never paint a second field on top of it again.
+        input: cn(
+          NESTED_FIELD_CONTROL,
+          "text-base placeholder:text-muted-foreground md:text-sm",
+          inputClassName,
+        ),
       }}
       {...props}
     />

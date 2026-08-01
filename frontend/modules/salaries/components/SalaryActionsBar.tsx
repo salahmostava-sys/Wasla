@@ -76,7 +76,7 @@ export function SalaryActionsBar({
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="بحث باسم المندوب أو الوظيفة..."
-            className="ps-9 h-9 text-xs bg-muted/30 focus-visible:bg-background border-border/60"
+            className="ps-9 h-9 text-xs bg-muted/30 focus-within:bg-background border-border/60"
           />
         </div>
 

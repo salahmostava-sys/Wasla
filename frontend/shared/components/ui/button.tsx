@@ -138,6 +138,7 @@ const ButtonBase = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <HeroButton
         ref={ref}
+        data-ds-control="button"
         variant={look.variant}
         color={look.color}
         size={dimensions.size}

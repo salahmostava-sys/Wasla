@@ -3,6 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { Button } from './button';
 
 describe('Button component', () => {
+  it('marks the rendered control so global fallback CSS does not resize it', () => {
+    render(<Button>Save</Button>);
+
+    expect(screen.getByRole('button', { name: 'Save' }).getAttribute('data-ds-control')).toBe('button');
+  });
+
   it('renders button with children text', () => {
     render(<Button>حفظ التغييرات</Button>);
     expect(screen.getByRole('button', { name: 'حفظ التغييرات' })).toBeDefined();
