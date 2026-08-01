@@ -247,3 +247,288 @@ test('daily alerts keep documents and violations in separate idempotent messages
     .sort();
   assert.deepEqual(logTypes, ['document_expiry', 'unacknowledged_violations']);
 });
+
+test('parseRiderSelfServiceAction recognises all keyboard label texts', () => {
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '🚗 المركبة والصيانة' }), { kind: 'vehicle' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '🕒 الحضور والانصراف' }), { kind: 'attendance' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '📄 المستندات' }), { kind: 'documents' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '⚠️ المخالفات' }), { kind: 'violations' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '📊 الأداء' }), { kind: 'performance' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '📷 الإبلاغ عن عطل' }), { kind: 'fault_help' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '✍️ طلب تصحيح حضور' }), { kind: 'attendance_fix_help' });
+});
+
+test('parseRiderSelfServiceAction returns null for unrecognised text', () => {
+  assert.equal(parseRiderSelfServiceAction({ text: 'مرحبا' }), null);
+  assert.equal(parseRiderSelfServiceAction({}), null);
+});
+
+test('violations action returns structured reply with inline keyboard', async () => {
+  const client = createClient({
+    external_deductions: ok([{
+      id: violationId,
+      amount: 250,
+      incident_date: '2026-07-15',
+      apply_month: '2026-07',
+      approval_status: 'pending',
+      note: 'سرعة زائدة',
+      created_at: '2026-07-15T10:00:00.000Z',
+    }]),
+    telegram_violation_acknowledgements: ok([]),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-01' }, employee, { kind: 'violations' }, {},
+  );
+  assert.match(response.text, /250\.00 ر\.س/u);
+  assert.match(response.text, /سرعة زائدة/u);
+  assert.match(response.text, /لم يتم الاطلاع/u);
+  assert.ok(response.replyMarkup.inline_keyboard.length > 0);
+  assert.ok(response.replyMarkup.inline_keyboard[0][0].callback_data.includes('violation_ack'));
+});
+
+test('violations action shows no violations when account is clean', async () => {
+  const client = createClient({ external_deductions: ok([]) });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-01' }, employee, { kind: 'violations' }, {},
+  );
+  assert.match(response.text, /لا توجد مخالفات/u);
+  assert.equal(response.replyMarkup, null);
+});
+
+test('violations action suppresses acknowledge button for already-seen violations', async () => {
+  const client = createClient({
+    external_deductions: ok([{
+      id: violationId, amount: 100, incident_date: '2026-07-01',
+      approval_status: 'approved', note: null, created_at: '2026-07-01T00:00:00.000Z',
+    }]),
+    telegram_violation_acknowledgements: ok([{ violation_id: violationId }]),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-01' }, employee, { kind: 'violations' }, {},
+  );
+  assert.match(response.text, /✅ تم الاطلاع/u);
+  assert.equal(response.replyMarkup, null);
+});
+
+test('documents action lists employee and vehicle expiry lines', async () => {
+  const client = createClient({
+    employees: ok({ residency_expiry: '2026-08-10', license_expiry: '2027-01-01', health_insurance_expiry: null }),
+    vehicle_assignments: ok({
+      vehicle_id: vehicleId,
+      start_date: '2026-07-01',
+      vehicles: {
+        id: vehicleId, plate_number: 'أ ب ج 1234', plate_number_en: 'ABC 1234',
+        registration_expiry: '2026-09-01', insurance_expiry: null, authorization_expiry: null,
+      },
+    }),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-01' }, employee, { kind: 'documents' }, {},
+  );
+  assert.match(response.text, /الإقامة/u);
+  assert.match(response.text, /ABC 1234/u);
+});
+
+test('fault_help and attendance_fix_help actions return static instructions', async () => {
+  const context = { adminClient: null, today: '2026-08-01' };
+  const faultHelp = await replyForRiderSelfServiceAction(context, employee, { kind: 'fault_help' }, {});
+  const fixHelp = await replyForRiderSelfServiceAction(context, employee, { kind: 'attendance_fix_help' }, {});
+  assert.match(faultHelp.text, /\/fault/u);
+  assert.match(fixHelp.text, /\/attendance_fix/u);
+});
+
+test('replyForRiderSelfServiceAction returns null for unknown action kind', () => {
+  const result = replyForRiderSelfServiceAction(
+    { adminClient: null, today: '2026-08-01' }, employee, { kind: 'unknown_kind' }, {},
+  );
+  assert.equal(result, null);
+});
+
+test('fault submission returns early and does not write when no vehicle is assigned', async () => {
+  const client = createClient({ vehicle_assignments: ok(null) });
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100123' },
+    chatId: 123, today: '2026-08-01',
+    callBot: async () => {}, sendMessage: async () => {},
+  }, employee, { kind: 'fault_submit', description: 'عطل', photoFileId: 'photo-id' }, { message_id: 1 });
+  assert.match(response.text, /لا توجد مركبة/u);
+  assert.equal(client.tracker.writes.length, 0);
+});
+
+test('fault submission returns duplicate message when request already exists', async () => {
+  const client = createClient({
+    vehicle_assignments: ok({
+      vehicle_id: vehicleId, start_date: '2026-07-01',
+      vehicles: { id: vehicleId, plate_number: 'أ ب ج' },
+    }),
+    telegram_rider_requests: () => ({ data: null, error: { code: '23505', message: 'duplicate' } }),
+  });
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client, settings: { admin_group_id: null },
+    chatId: 123, today: '2026-08-01',
+    callBot: async () => {}, sendMessage: async () => {},
+  }, employee, { kind: 'fault_submit', description: 'عطل مكرر', photoFileId: 'photo-id' }, { message_id: 2 });
+  assert.match(response.text, /مسجل بالفعل/u);
+});
+
+test('fault submission reports notification failure but still confirms request registration', async () => {
+  const client = createClient({
+    vehicle_assignments: ok({
+      vehicle_id: vehicleId, start_date: '2026-07-01',
+      vehicles: { id: vehicleId, plate_number: 'أ ب ج' },
+    }),
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'req-fail' }) : ok(null),
+  });
+  const errorLog = [];
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100999' },
+    chatId: 123, today: '2026-08-01',
+    callBot: async () => { throw new Error('Telegram API down'); },
+    sendMessage: async () => {},
+    onAdminNotificationError: (err, id) => { errorLog.push([err.message, id]); },
+  }, employee, { kind: 'fault_submit', description: 'عطل عاجل', photoFileId: 'photo-id' }, { message_id: 3 });
+  assert.match(response.text, /تعذر إرسال التنبيه/u);
+  assert.equal(errorLog[0][0], 'Telegram API down');
+});
+
+test('attendance correction notifies admin when group id is set', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'req-3' }) : ok(null),
+  });
+  const adminMessages = [];
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100456' },
+    chatId: 123, today: '2026-08-01',
+    callBot: async () => {},
+    sendMessage: async (chatId, text) => { adminMessages.push({ chatId, text }); },
+  }, employee, {
+    kind: 'attendance_fix_submit', requestedDate: '2026-07-29', description: 'نسيت الخروج',
+  }, { message_id: 9 });
+  assert.match(response.text, /تم تسجيل طلب تصحيح الحضور/u);
+  assert.equal(adminMessages.length, 1);
+  assert.match(adminMessages[0].text, /أحمد علي/u);
+});
+
+test('attendance correction returns duplicate message when request already recorded', async () => {
+  const client = createClient({
+    telegram_rider_requests: () => ({ data: null, error: { code: '23505', message: 'duplicate' } }),
+  });
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client, settings: { admin_group_id: null },
+    chatId: 123, today: '2026-08-01',
+    callBot: async () => {}, sendMessage: async () => {},
+  }, employee, {
+    kind: 'attendance_fix_submit', requestedDate: '2026-07-28', description: 'تكرار',
+  }, { message_id: 10 });
+  assert.match(response.text, /مسجل بالفعل/u);
+});
+
+test('performanceAdvice covers all three advice branches', async () => {
+  // No target: target <= 0
+  const noTarget = createClient({
+    daily_orders: ok({ date: '2026-07-31' }),
+    v_rider_daily_performance: ok([]),
+  }, () => ok([{ month_total: 50, target_orders: 0 }]));
+  const r1 = await replyForRiderSelfServiceAction(
+    { adminClient: noTarget, today: '2026-08-01' }, employee, { kind: 'performance' }, {},
+  );
+  assert.match(r1.text, /لا يوجد تارجت/u);
+
+  // Low achievement: < 50%
+  const lowAchieve = createClient({
+    daily_orders: ok({ date: '2026-07-31' }),
+    v_rider_daily_performance: ok([]),
+  }, () => ok([{ month_total: 100, target_orders: 500 }]));
+  const r2 = await replyForRiderSelfServiceAction(
+    { adminClient: lowAchieve, today: '2026-08-01' }, employee, { kind: 'performance' }, {},
+  );
+  assert.match(r2.text, /رفع المتوسط/u);
+
+  // Overachievement: >= 100%
+  const done = createClient({
+    daily_orders: ok({ date: '2026-07-31' }),
+    v_rider_daily_performance: ok([]),
+  }, () => ok([{ month_total: 600, target_orders: 500 }]));
+  const r3 = await replyForRiderSelfServiceAction(
+    { adminClient: done, today: '2026-08-01' }, employee, { kind: 'performance' }, {},
+  );
+  assert.match(r3.text, /أحسنت/u);
+});
+
+test('performance action returns no-data message when there are no orders', async () => {
+  const client = createClient({ daily_orders: ok(null) });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-01' }, employee, { kind: 'performance' }, {},
+  );
+  assert.match(response.text, /لا توجد طلبات/u);
+});
+
+test('acknowledgeRiderViolation ignores callbacks with malformed or non-UUID violation ids', async () => {
+  const base = { adminClient: null, chatId: 123, callBot: async () => {} };
+  const r1 = await acknowledgeRiderViolation(base, employee, { data: 'wrong_format:abc', id: 'cb1' });
+  assert.equal(r1.ignored, true);
+  const r2 = await acknowledgeRiderViolation(base, employee, { data: 'violation_ack:not-a-uuid', id: 'cb2' });
+  assert.equal(r2.ignored, true);
+  const r3 = await acknowledgeRiderViolation(base, employee, { data: '', id: 'cb3' });
+  assert.equal(r3.ignored, true);
+});
+
+test('acknowledgeRiderViolation rejects callback when rider does not own the violation', async () => {
+  const client = createClient({ external_deductions: ok(null) });
+  const botCalls = [];
+  const result = await acknowledgeRiderViolation({
+    adminClient: client, chatId: 123,
+    callBot: async (method, payload) => { botCalls.push([method, payload]); },
+  }, employee, { id: 'cb-own', data: `violation_ack:${violationId}`, message: { message_id: 90 } });
+  assert.equal(result.handled, true);
+  assert.equal(botCalls[0][1].show_alert, true);
+  assert.match(botCalls[0][1].text, /غير متاحة/u);
+});
+
+test('expiryLine emits red marker when expiry is exactly today', () => {
+  const line = telegramRiderInternals.expiryLine('الاستمارة', '2026-08-01', '2026-08-01');
+  assert.match(line, /🔴/u);
+  assert.match(line, /ينتهي اليوم/u);
+});
+
+test('expiryLine returns bullet when date is null', () => {
+  const line = telegramRiderInternals.expiryLine('الإقامة', null, '2026-08-01');
+  assert.match(line, /غير مسجل/u);
+});
+
+test('sendProactiveRiderAlerts short-circuits when there are no active recipients', async () => {
+  const client = createClient({ employees: ok([]) });
+  const result = await sendProactiveRiderAlerts({ adminClient: client, today: '2026-08-01', sendMessage: async () => {} });
+  assert.equal(result.recipients, 0);
+  assert.equal(result.sent, 0);
+});
+
+test('sendProactiveRiderAlerts counts failed delivery and stores error in log', async () => {
+  const client = createClient({
+    employees: ok([{
+      ...employee,
+      telegram_chat_id: 999,
+      residency_expiry: '2026-08-05',
+      license_expiry: null,
+      health_insurance_expiry: null,
+    }]),
+    vehicle_assignments: ok([]),
+    external_deductions: ok([]),
+    telegram_violation_acknowledgements: ok([]),
+    telegram_notification_logs: ({ operation, payload }) => {
+      if (operation === 'insert') return ok({ id: `log-${payload?.message_type}` });
+      if (operation === 'update') return ok(null);
+      return ok(null);
+    },
+  });
+  const result = await sendProactiveRiderAlerts({
+    adminClient: client,
+    today: '2026-08-01',
+    sendMessage: async () => { throw new Error('Bot blocked'); },
+  });
+  assert.equal(result.failed, 1);
+});
+
