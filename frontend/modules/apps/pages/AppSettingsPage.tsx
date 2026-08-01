@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Loader2, AlertCircle, Package, Clock, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AlertCircle, Package, Clock, RefreshCw } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Card, CardContent } from '@shared/components/ui/card';
+import { Skeleton } from '@shared/components/ui/skeleton';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { appService } from '@services/appService';
@@ -12,6 +13,8 @@ import { toast } from '@shared/components/ui/sonner';
 import { getErrorMessage } from '@services/serviceError';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
+
+const APP_SETTINGS_SKELETON_KEYS = ['sk-1', 'sk-2', 'sk-3'] as const;
 
 export function AppSettingsPage() {
   const { t } = useTranslation();
@@ -56,8 +59,22 @@ export function AppSettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="animate-spin size-8 text-muted-foreground" />
+      <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-48 rounded-lg" />
+          <Skeleton className="h-4 w-72 max-w-full rounded" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {APP_SETTINGS_SKELETON_KEYS.map((key) => (
+            <div key={key} className="flex items-center gap-4 rounded-lg border border-border p-4">
+              <Skeleton className="h-12 w-12 rounded-lg flex-shrink-0" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-24 rounded" />
+                <Skeleton className="h-3 w-32 rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

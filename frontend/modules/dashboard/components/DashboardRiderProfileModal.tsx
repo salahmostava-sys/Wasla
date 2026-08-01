@@ -1,13 +1,35 @@
 import React, { Suspense, lazy } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
 import { Dialog, DialogContent } from '@shared/components/ui/dialog';
+import { Skeleton } from '@shared/components/ui/skeleton';
 import { employeeService } from '@services/employeeService';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
 
 const EmployeeProfile = lazy(() => import('@modules/employees/components/EmployeeProfile'));
+
+const PROFILE_SKELETON_LINE_KEYS = ['sk-1', 'sk-2', 'sk-3'] as const;
+
+function RiderProfileSkeleton() {
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-4">
+        <Skeleton className="h-16 w-16 rounded-2xl flex-shrink-0" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-5 w-40 rounded-lg" />
+          <Skeleton className="h-3.5 w-28 rounded" />
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {PROFILE_SKELETON_LINE_KEYS.map((key) => (
+          <Skeleton key={key} className="h-20 rounded-xl" />
+        ))}
+      </div>
+      <Skeleton className="h-40 w-full rounded-xl" />
+    </div>
+  );
+}
 
 export function DashboardRiderProfileModal({
   riderId,
@@ -29,15 +51,11 @@ export function DashboardRiderProfileModal({
 
   const renderContent = () => {
     if (isLoading) {
-      return (
-        <div className="flex items-center justify-center py-40">
-          <Loader2 className="animate-spin text-primary" size={40} />
-        </div>
-      );
+      return <RiderProfileSkeleton />;
     }
     if (employee) {
       return (
-        <Suspense fallback={<div className="flex items-center justify-center py-40"><Loader2 className="animate-spin text-primary" size={40} /></div>}>
+        <Suspense fallback={<RiderProfileSkeleton />}>
           <EmployeeProfile employee={employee} onBack={onClose} />
         </Suspense>
       );

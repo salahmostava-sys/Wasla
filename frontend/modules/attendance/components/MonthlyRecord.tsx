@@ -3,6 +3,7 @@ import type React from 'react';
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, FileText, Search } from "lucide-react";
+import { Skeleton } from "@shared/components/ui/skeleton";
 import { useLanguage } from "@app/providers/LanguageContext";
 import { authQueryUserId, useAuthQueryGate } from "@shared/hooks/useAuthQueryGate";
 import attendanceService from "@services/attendanceService";
@@ -122,6 +123,8 @@ const CellEditorDialog = ({
   );
 };
 
+const MONTHLY_RECORD_SKELETON_ROW_KEYS = ['sk-row-1', 'sk-row-2', 'sk-row-3', 'sk-row-4', 'sk-row-5', 'sk-row-6'] as const;
+
 const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordProps>) => {
   const { isRTL, lang } = useLanguage();
   const { t } = useTranslation();
@@ -236,7 +239,20 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
   }, [gridData, searchQuery, selectedAppId, data?.employeeApps]);
 
   if (isLoading) {
-    return <div className="flex items-center justify-center p-12 text-muted-foreground"><Loader2 className="animate-spin w-8 h-8" /></div>;
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Skeleton className="h-10 flex-1 max-w-sm rounded-lg" />
+          <Skeleton className="h-10 w-[180px] rounded-lg" />
+        </div>
+        <div className="rounded-xl border border-border shadow-sm overflow-hidden bg-card p-3 space-y-2">
+          <Skeleton className="h-9 w-full rounded-lg" />
+          {MONTHLY_RECORD_SKELETON_ROW_KEYS.map((key) => (
+            <Skeleton key={key} className="h-10 w-full rounded-lg" />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (gridData.length === 0) {

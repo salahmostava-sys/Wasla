@@ -8,9 +8,11 @@ describe('BaseTable component', () => {
     { key: 'role', title: 'الوظيفة' },
   ];
 
-  it('renders loading state when isLoading is true', () => {
-    render(<BaseTable data={[]} columns={columns} isLoading={true} />);
-    expect(screen.getByText('جاري جلب البيانات...')).toBeDefined();
+  it('renders a row-shaped skeleton when isLoading is true', () => {
+    const { container } = render(<BaseTable data={[]} columns={columns} isLoading={true} />);
+    expect(screen.getByText('الاسم')).toBeDefined();
+    expect(screen.getByText('الوظيفة')).toBeDefined();
+    expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
   });
 
   it('renders empty message when data is empty', () => {

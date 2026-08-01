@@ -51,6 +51,19 @@ describe('attendanceDomain utility', () => {
       expect(mapCharToAttendanceStatus('-')).toBe('none');
       expect(mapCharToAttendanceStatus('')).toBe('none');
     });
+
+    it.each([
+      [undefined, 'none'],
+      [null, 'none'],
+      ['unknown', 'none'],
+      ['  present  ', 'present'],
+      ['غائب', 'absent'],
+      ['إجازة', 'leave'],
+      ['مرضي', 'sick'],
+      ['تاخير', 'late'],
+    ] as const)('normalizes spreadsheet value %s to %s', (raw, expected) => {
+      expect(mapCharToAttendanceStatus(raw)).toBe(expected);
+    });
   });
 
   describe('buildAttendanceMatrixSheetData', () => {
@@ -89,6 +102,21 @@ describe('attendanceDomain utility', () => {
 
       expect(sheet[1][1]).toBe('-'); // Blank dash for template
     });
+
+    it('ignores out-of-month dates and falls back to a blank marker for unknown statuses', () => {
+      const sheet = buildAttendanceMatrixSheetData(
+        [{ id: 'emp-1', name: 'أحمد' }],
+        [
+          { employee_id: 'emp-1', date: '2026-07-00', status: 'present' },
+          { employee_id: 'emp-1', date: '2026-07-32', status: 'present' },
+          { employee_id: 'emp-1', date: '2026-07-01', status: 'unexpected' },
+        ],
+        31,
+      );
+
+      expect(sheet[1][1]).toBe('-');
+      expect(sheet[1]).toHaveLength(32);
+    });
   });
 
   describe('parseAttendanceImportMatrix', () => {
@@ -105,6 +133,21 @@ describe('attendanceDomain utility', () => {
       expect(records).toContainEqual({ employeeName: 'أحسن علي محمد أمير', date: '2026-07-02', status: 'absent' });
       expect(records).toContainEqual({ employeeName: 'أحمد جميل', date: '2026-07-02', status: 'leave' });
       expect(records).toContainEqual({ employeeName: 'أحمد جميل', date: '2026-07-03', status: 'sick' });
+    });
+
+    it('parses legacy row-based sheets while skipping incomplete rows', () => {
+      const jsonRows = [
+        ['اسم الموظف', 'التاريخ', 'الحالة'],
+        ['أحمد علي', '2026-07-02', 'تأخير'],
+        ['', '2026-07-03', 'ح'],
+        ['خالد عمر'],
+        ['خالد عمر', '2026-07-04', 'present'],
+      ];
+
+      expect(parseAttendanceImportMatrix(jsonRows, '2026', '07', 31)).toEqual([
+        { employeeName: 'أحمد علي', date: '2026-07-02', status: 'late' },
+        { employeeName: 'خالد عمر', date: '2026-07-04', status: 'present' },
+      ]);
     });
   });
 

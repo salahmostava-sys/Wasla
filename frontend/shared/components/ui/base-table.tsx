@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
-import { Inbox, Loader2 } from 'lucide-react';
+import { Inbox } from 'lucide-react';
+import { Skeleton } from '@shared/components/ui/skeleton';
+
+const SKELETON_ROW_KEYS = ['sk-row-1', 'sk-row-2', 'sk-row-3', 'sk-row-4', 'sk-row-5'] as const;
 
 /**
  * Deliberately NOT a HeroUI Table, and the reason is consistency rather than effort.
@@ -47,9 +50,29 @@ export function BaseTable<T>({
 }: Readonly<BaseTableProps<T>>) {
   if (isLoading) {
     return (
-      <div className="ds-section flex min-h-48 w-full flex-col items-center justify-center gap-3 text-muted-foreground animate-pulse">
-        <Loader2 className="w-8 h-8 animate-spin text-primary/50" />
-        <p className="text-sm">جاري جلب البيانات...</p>
+      <div className={`data-table-wrapper ${className}`}>
+        <table className="data-table">
+          <thead>
+            <tr>
+              {columns.map((col, idx) => (
+                <th key={String(col.key) + idx} className={`min-w-28 whitespace-normal ${col.className || ''}`}>
+                  {col.title}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {SKELETON_ROW_KEYS.map((key) => (
+              <tr key={key}>
+                {columns.map((col, colIndex) => (
+                  <td key={String(col.key) + colIndex} className={col.className || ''}>
+                    <Skeleton className="h-4 w-full max-w-24 mx-auto rounded" />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     );
   }

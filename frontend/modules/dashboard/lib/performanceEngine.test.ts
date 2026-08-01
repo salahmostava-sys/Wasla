@@ -2,9 +2,24 @@ import { describe, expect, it } from 'vitest';
 import {
   computeBestDaysAnalytics,
   computeWeeklyBreakdown,
+  tierBgClass,
+  tierColorClass,
+  type PerformanceTier,
 } from './performanceEngine';
 
 describe('performanceEngine — Weekly & Best Days Analytics', () => {
+
+  const tierStyles: Array<[PerformanceTier, string, string]> = [
+    ['excellent', 'text-emerald-600 dark:text-emerald-400', 'bg-emerald-50 dark:bg-emerald-950/40'],
+    ['good', 'text-blue-600 dark:text-blue-400', 'bg-blue-50 dark:bg-blue-950/40'],
+    ['average', 'text-amber-600 dark:text-amber-400', 'bg-amber-50 dark:bg-amber-950/40'],
+    ['weak', 'text-rose-600 dark:text-rose-400', 'bg-rose-50 dark:bg-rose-950/40'],
+  ];
+
+  it.each(tierStyles)('maps the %s tier to its readable foreground and background styles', (tier, textClass, backgroundClass) => {
+    expect(tierColorClass(tier)).toBe(textClass);
+    expect(tierBgClass(tier)).toBe(backgroundClass);
+  });
 
   describe('computeWeeklyBreakdown', () => {
     it('returns empty array when dailyTrend is empty', () => {
