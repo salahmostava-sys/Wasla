@@ -9,6 +9,8 @@
  * name «وصلة», which is only a last-resort fallback when no company is set.
  */
 
+import { escapeHtml } from '@shared/lib/security';
+
 // Program (software) name — used only as a fallback so a document is never blank.
 const PRODUCT_NAME_AR = 'وصلة';
 const PRODUCT_NAME_EN = 'Wasla';
@@ -42,14 +44,6 @@ export function tradeRegisterToBranding(record: TradeRegisterLike | null | undef
     taxNumber: record?.tax_number?.trim() || '',
     address: record?.address?.trim() || '',
   };
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
 }
 
 function metaLine(label: string, value: string): string {

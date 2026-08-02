@@ -43,6 +43,13 @@ import {
   matchesVehicleColumnFilters,
   type VehicleColumnFilters,
 } from '@modules/vehicles/lib/vehicleFilters';
+import {
+  buildMotorcycleImportColumnMap,
+  buildMotorcycleRowsFromMatrix,
+  collectMotorcycleImportPayloads,
+  type MotorcycleImportPayload,
+} from '@modules/vehicles/lib/import';
+import { toCellText } from '@shared/lib/text';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 import { loadXlsx } from '@shared/lib/xlsx';
@@ -209,193 +216,8 @@ const formatNextRentalDueDate = (rentalStartDate: string | null | undefined) => 
 
 const VEHICLE_TEMPLATE_HEADERS = MOTORCYCLE_IO_COLUMNS.map((c) => c.label);
 
-const toSafeText = (value: unknown): string => {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return '';
-  }
-};
-
-const parseBool = (v: unknown): boolean => {
-  if (typeof v === 'boolean') return v;
-  const s = toSafeText(v).trim().toLowerCase();
-  return s === '1' || s === 'true' || s === 'yes' || s === 'نعم' || s === 'y';
-};
-
-const parseVehicleType = (v: unknown): 'motorcycle' | 'car' => {
-  const raw = toSafeText(v).trim();
-  const s = raw.toLowerCase();
-  if (s === 'car' || s === 'سيارة') return 'car';
-  if (
-    s === 'motorcycle'
-    || raw === 'موتوسيكل'
-    || raw === 'دباب'
-    || raw === 'دراجة'
-    || raw === 'موتور'
-    || s === 'bike'
-  ) return 'motorcycle';
-  return 'motorcycle';
-};
-
-const parseVehicleStatus = (v: unknown): VehicleStatus => {
-  const raw = toSafeText(v).trim();
-  const s = raw.toLowerCase();
-  const map: Record<string, VehicleStatus> = {
-    active: 'active', نشطة: 'active', نشط: 'active',
-    maintenance: 'maintenance', صيانة: 'maintenance',
-    breakdown: 'breakdown', خربان: 'breakdown',
-    rental: 'rental', إيجار: 'rental',
-    ended: 'ended', منتهي: 'ended',
-    inactive: 'inactive', 'غير نشطة': 'inactive',
-  };
-  if (map[s]) return map[s];
-  if (ALL_STATUSES.includes(raw as VehicleStatus)) return raw as VehicleStatus;
-  return 'active';
-};
-
-const cell = (row: Record<string, unknown>, ...keys: string[]) => {
-  for (const k of keys) {
-    const v = row[k];
-    if (v !== undefined && v !== null && toSafeText(v).trim() !== '') return v;
-  }
-  return undefined;
-};
-
-const normalizeHeaderKey = (h: string) =>
-  toSafeText(h)
-    .trim()
-    .replaceAll('\uFEFF', '')
-    .replaceAll(/\s+/g, ' ')
-    .toLowerCase();
-
-function findColIndex(normToIdx: Map<string, number>, ...candidates: string[]): number {
-  for (const c of candidates) {
-    const idx = normToIdx.get(normalizeHeaderKey(c));
-    if (idx !== undefined) return idx;
-  }
-  return -1;
-}
-
-/** مطابقة مرنة للرؤوس — لا يشترط ترتيب الأعمدة كما في القالب */
-function buildMotorcycleImportColumnMap(
-  headerRow: string[],
-): { byKey: Record<string, number> } | { error: string } {
-  const normToIdx = new Map<string, number>();
-  headerRow.forEach((raw, i) => {
-    const n = normalizeHeaderKey(raw);
-    if (n && !normToIdx.has(n)) normToIdx.set(n, i);
-  });
-  const plateIdx = findColIndex(normToIdx, 'رقم اللوحة ar', 'رقم اللوحة', 'plate_number');
-  if (plateIdx < 0) {
-    return {
-      error: 'الصف الأول يجب أن يضم عمود رقم اللوحة (مثل «رقم اللوحة ar» أو «رقم اللوحة»).',
-    };
-  }
-  const byKey: Record<string, number> = {};
-  for (const col of MOTORCYCLE_IO_COLUMNS) {
-    if (col.key === 'plate_number') {
-      byKey[col.key] = plateIdx;
-      continue;
-    }
-    const extras: string[] = [];
-    if (col.key === 'current_rider') {
-      extras.push('المندوب الحالي', 'المندوب', 'current_rider', 'rider', 'المندوب الحالي للمركبة');
-    }
-    if (col.key === 'has_fuel_chip') {
-      extras.push('شريحة البنزين', 'fuel chip', 'has fuel chip', 'has_fuel_chip');
-    }
-    if (col.key === 'type') extras.push('نوع المركبة', 'vehicle type');
-    const idx = findColIndex(normToIdx, col.label, col.key.replaceAll('_', ' '), col.key, ...extras);
-    byKey[col.key] = idx;
-  }
-  return { byKey };
-}
-
-const validateMotorcycleRow = (row: Record<string, unknown>): { isValid: boolean; plate: string | null } => {
-  const plate = cell(row, 'plate_number', 'رقم اللوحة ar', 'رقم اللوحة');
-  if (!plate) return { isValid: false, plate: null };
-  const normalized = toSafeText(plate).trim();
-  if (!normalized) return { isValid: false, plate: null };
-  return { isValid: true, plate: normalized };
-};
-
-const mapRowToVehiclePayload = (row: Record<string, unknown>, plate: string) => {
-  const y = cell(row, 'year', 'سنة الصنع');
-  let yearNum = Number.NaN;
-  if (y !== undefined) yearNum = Number.parseInt(toSafeText(y), 10);
-  const plateEn = cell(row, 'plate_number_en', 'رقم اللوحة en', 'لوحة en');
-  const toNullableText = (value: unknown, trim = false): string | null => {
-    if (value === undefined || value === null) return null;
-    const text = trim ? toSafeText(value).trim() : toSafeText(value);
-    return text || null;
-  };
-  const brandValue = cell(row, 'brand', 'الماركة');
-  const modelValue = cell(row, 'model', 'الموديل');
-  const insuranceExpiryValue = cell(row, 'insurance_expiry', 'انتهاء التأمين');
-  const registrationExpiryValue = cell(row, 'registration_expiry', 'انتهاء التسجيل');
-  const authorizationExpiryValue = cell(row, 'authorization_expiry', 'انتهاء التفويض');
-  const chassisValue = cell(row, 'chassis_number', 'رقم الهيكل');
-  const serialValue = cell(row, 'serial_number', 'الرقم التسلسلي');
-  const notesValue = cell(row, 'notes', 'ملاحظات');
-
-  return {
-    plate_number: plate,
-    plate_number_en: toNullableText(plateEn, true),
-    type: parseVehicleType(cell(row, 'type', 'النوع')),
-    brand: toNullableText(brandValue),
-    model: toNullableText(modelValue),
-    year: Number.isFinite(yearNum) ? yearNum : null,
-    status: parseVehicleStatus(cell(row, 'status', 'الحالة')),
-    has_fuel_chip: parseBool(cell(row, 'has_fuel_chip', 'شريحة البنزين', 'fuel_chip')),
-    insurance_expiry: toNullableText(insuranceExpiryValue),
-    registration_expiry: toNullableText(registrationExpiryValue),
-    authorization_expiry: toNullableText(authorizationExpiryValue),
-    chassis_number: toNullableText(chassisValue, true),
-    serial_number: toNullableText(serialValue, true),
-    notes: toNullableText(notesValue),
-  };
-};
-
-type MotorcycleColumnMap = { byKey: Record<string, number> };
-
-function buildMotorcycleRowsFromMatrix(
-  matrix: unknown[][],
-  byKey: MotorcycleColumnMap['byKey'],
-): Record<string, unknown>[] {
-  return matrix.slice(1).map((line) => {
-    const values = Array.isArray(line) ? line : [];
-    const row: Record<string, unknown> = {};
-    for (const col of MOTORCYCLE_IO_COLUMNS) {
-      const i = byKey[col.key];
-      row[col.key] = i >= 0 && i < values.length ? values[i] : '';
-    }
-    return row;
-  });
-}
-
-function collectMotorcycleImportPayloads(rows: Record<string, unknown>[]): {
-  payloads: ReturnType<typeof mapRowToVehiclePayload>[];
-  skippedRows: number;
-} {
-  let skippedRows = 0;
-  const payloads: ReturnType<typeof mapRowToVehiclePayload>[] = [];
-  for (const row of rows) {
-    const validation = validateMotorcycleRow(row);
-    if (!validation.isValid || !validation.plate) {
-      skippedRows++;
-      continue;
-    }
-    payloads.push(mapRowToVehiclePayload(row, validation.plate));
-  }
-  return { payloads, skippedRows };
-}
-
 async function upsertMotorcyclePayloads(
-  payloads: ReturnType<typeof mapRowToVehiclePayload>[],
+  payloads: MotorcycleImportPayload[],
 ): Promise<{ success: number; failed: number }> {
   let success = 0;
   let failed = 0;
@@ -425,7 +247,7 @@ async function runMotorcycleXlsxImportFile(
       setFileIoHint({ kind: 'err', message: msg });
       return;
     }
-    const actualHeaders = (matrix[0] || []).map((h) => toSafeText(h).trim());
+    const actualHeaders = (matrix[0] || []).map((h) => toCellText(h).trim());
     const mapped = buildMotorcycleImportColumnMap(actualHeaders);
     if ('error' in mapped) {
       toast({

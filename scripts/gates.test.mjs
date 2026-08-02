@@ -151,7 +151,7 @@ test('every grantable permission key is enforced somewhere', () => {
   // Keys enforced only on the server, with the enforcing location recorded so
   // this allowlist stays auditable rather than becoming a dumping ground.
   const SERVER_ENFORCED_ONLY = new Map([
-    ['ai_analytics', 'server/lib/handlers.js:511 — RPC has_permission(ai_analytics, view)'],
+    ['ai_analytics', 'server/lib/domains/ai.js:233 — RPC has_permission(ai_analytics, view)'],
   ]);
 
   // Scan in-process. An earlier version shelled out to ripgrep, which is not
