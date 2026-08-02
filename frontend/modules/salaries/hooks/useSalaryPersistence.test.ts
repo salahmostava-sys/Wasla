@@ -3,16 +3,17 @@ import { ServiceError } from '@services/serviceError';
 import { approveWithVersionConflictRetry, isVersionConflictError } from './useSalaryPersistence';
 import type { SalaryApprovalResult } from '@services/salaryService';
 
-const versionConflictError = () => new ServiceError('stale', { code: '40001', message: 'stale' });
+const versionConflictError = (code = 'PT409') =>
+  new ServiceError('stale', { code, message: 'stale' });
 
 describe('isVersionConflictError', () => {
-  it('recognises a ServiceError wrapping a 40001 Postgres error', () => {
-    expect(isVersionConflictError(versionConflictError())).toBe(true);
-  });
-
-  it('recognises a raw error object carrying code 40001', () => {
-    expect(isVersionConflictError({ code: '40001', message: 'stale' })).toBe(true);
-  });
+  it.each(['PT409', '40001'])(
+    'recognises salary approval conflict code %s during the rollout',
+    (code) => {
+      expect(isVersionConflictError(versionConflictError(code))).toBe(true);
+      expect(isVersionConflictError({ code, message: 'stale' })).toBe(true);
+    },
+  );
 
   it('rejects other error codes and plain errors', () => {
     expect(isVersionConflictError(new ServiceError('nope', { code: '23505' }))).toBe(false);
@@ -34,7 +35,7 @@ describe('approveWithVersionConflictRetry', () => {
     expect(retry).not.toHaveBeenCalled();
   });
 
-  it('retries exactly once after a 40001 conflict and returns the retry result', async () => {
+  it('retries exactly once after an HTTP conflict and returns the retry result', async () => {
     const attempt = vi.fn().mockRejectedValue(versionConflictError());
     const retry = vi.fn().mockResolvedValue(result);
 

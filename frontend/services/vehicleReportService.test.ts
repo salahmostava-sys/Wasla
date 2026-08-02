@@ -123,18 +123,17 @@ describe('vehicleReportService', () => {
       await expect(getVehicleReport()).rejects.toThrow('documents unavailable');
     });
 
-    it('swallows a failing fuel query and reports zero km and zero fuel cost', async () => {
+    it('throws when the fuel/mileage query fails, instead of reporting a false zero', async () => {
+      // Regression: this was the one query in the file whose error went
+      // unchecked, so a failure used to render an all-zero fuel report —
+      // indistinguishable from a vehicle that genuinely has no fuel data.
       tableResults.vehicles = { data: [FULL_VEHICLE], error: null };
       tableQueues.vehicle_assignments = [
         { data: [{ vehicle_id: 'v1', employees: { name: 'Ahmed' } }], error: null },
         { data: null, error: new Error('fuel join unavailable') },
       ];
 
-      const [row] = await getVehicleReport();
-
-      expect(row.total_km).toBe(0);
-      expect(row.total_fuel_cost).toBe(0);
-      expect(row.current_rider).toBe('Ahmed');
+      await expect(getVehicleReport()).rejects.toThrow('fuel join unavailable');
     });
   });
 

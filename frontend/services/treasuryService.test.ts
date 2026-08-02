@@ -37,6 +37,32 @@ function makeRows(count: number, row: (i: number) => Record<string, unknown>) {
   return Array.from({ length: count }, (_, i) => row(i));
 }
 
+/**
+ * The shared query builder proxy answers every chained method with itself and keeps no
+ * record of the arguments, so a call's filters/order can't be inspected through it. This
+ * builder behaves the same way (chain, then await → result) but remembers every call, which
+ * is what lets a pagination fix be pinned against a real ORDER BY regression.
+ */
+type RecordingBuilder = Promise<MockQueryResult> & {
+  select: ReturnType<typeof vi.fn>;
+  eq: ReturnType<typeof vi.fn>;
+  gte: ReturnType<typeof vi.fn>;
+  lte: ReturnType<typeof vi.fn>;
+  order: ReturnType<typeof vi.fn>;
+  range: ReturnType<typeof vi.fn>;
+};
+
+function createRecordingBuilder(result: MockQueryResult): RecordingBuilder {
+  const builder = Promise.resolve(result) as RecordingBuilder;
+  builder.select = vi.fn(() => builder);
+  builder.eq = vi.fn(() => builder);
+  builder.gte = vi.fn(() => builder);
+  builder.lte = vi.fn(() => builder);
+  builder.order = vi.fn(() => builder);
+  builder.range = vi.fn(() => builder);
+  return builder;
+}
+
 const ACCOUNT_ONE = {
   id: 'acc-1',
   name: 'Bank',
@@ -233,6 +259,25 @@ describe('treasuryService', () => {
       await expect(treasuryService.getTransactions('2026-01-01', '2026-12-31')).rejects.toThrow('page two failed');
       expect(fromMock).toHaveBeenCalledTimes(2);
     });
+
+    it('orders by a unique column after the date columns, so tied rows page deterministically', async () => {
+      // Regression: rows from a single bulk import can share both transaction_date
+      // and created_at (constant within one DB transaction). Without a unique final
+      // ORDER BY key, two separate .range() page queries have no guaranteed
+      // agreement on the order of those tied rows, and a page boundary can return
+      // the same row twice while dropping another.
+      const builder = createRecordingBuilder({ data: [], error: null });
+      fromMock.mockImplementationOnce(() => builder as never);
+
+      await treasuryService.getTransactions('2026-01-01', '2026-01-31');
+
+      expect(builder.order).toHaveBeenNthCalledWith(1, 'transaction_date', { ascending: false });
+      expect(builder.order).toHaveBeenNthCalledWith(2, 'created_at', { ascending: false });
+      expect(builder.order).toHaveBeenNthCalledWith(3, 'id', { ascending: false });
+      expect(builder.order).toHaveBeenCalledTimes(3);
+      // The unique tiebreaker must be part of the ORDER BY that .range() pages over.
+      expect(builder.order.mock.invocationCallOrder[2]).toBeLessThan(builder.range.mock.invocationCallOrder[0]);
+    });
   });
 
   describe('createTransaction', () => {
@@ -410,6 +455,21 @@ describe('treasuryService', () => {
       );
 
       await expect(treasuryService.getAccountBalances()).rejects.toThrow('expense aggregate failed');
+    });
+
+    it('orders each paged aggregate query by a unique column before ranging over it', async () => {
+      // Regression: fetchAllRows paged with .range() and NO order() at all. Postgres
+      // gives no stable row order for OFFSET/LIMIT without an ORDER BY, so two pages
+      // of the same balance computation could overlap or skip rows and silently
+      // under- or over-count an account's balance.
+      tableResults.treasury_accounts = { data: [ACCOUNT_ONE], error: null };
+      const builder = createRecordingBuilder({ data: [], error: null });
+      fromMock.mockImplementation((table: string) => (table === 'treasury_transactions' ? builder : createQueryBuilder({ data: [ACCOUNT_ONE], error: null })));
+
+      await treasuryService.getAccountBalances();
+
+      expect(builder.order).toHaveBeenCalledWith('id');
+      expect(builder.order.mock.invocationCallOrder[0]).toBeLessThan(builder.range.mock.invocationCallOrder[0]);
     });
   });
 });

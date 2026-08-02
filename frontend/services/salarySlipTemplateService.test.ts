@@ -4,11 +4,15 @@ import { resetMockTableResults } from '@shared/test/mocks/serviceLayerTestUtils'
 
 type ChainCall = { table: string; method: string; args: unknown[] };
 
-const { tableResults, chainCalls, fromMock } = vi.hoisted(() => {
+const { tableResults, tableQueues, chainCalls, fromMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
+  // Per-table FIFO, for tests where the same table is hit twice (unset, then
+  // insert/update) and each call needs its own payload rather than sharing one.
+  const tableQueuesLocal: Record<string, MockQueryResult[]> = {};
   const chainCallsLocal: ChainCall[] = [];
   return {
     tableResults: tableResultsLocal,
+    tableQueues: tableQueuesLocal,
     chainCalls: chainCallsLocal,
     // The shared query builder is a thenable proxy that swallows its arguments, so
     // it cannot show *which* rows a statement targeted. This wrapper delegates the
@@ -16,7 +20,9 @@ const { tableResults, chainCalls, fromMock } = vi.hoisted(() => {
     // through — the service's whole job is picking the right statements in the right
     // order, and that is otherwise invisible.
     fromMock: vi.fn((table: string) => {
-      const builder = createQueryBuilder(tableResultsLocal[table] ?? { data: null, error: null }) as Record<
+      const queued = tableQueuesLocal[table];
+      const next = queued && queued.length > 0 ? queued.shift() : undefined;
+      const builder = createQueryBuilder(next ?? tableResultsLocal[table] ?? { data: null, error: null }) as Record<
         string,
         unknown
       >;
@@ -76,6 +82,7 @@ describe('salarySlipTemplateService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetMockTableResults(tableResults);
+    for (const key of Object.keys(tableQueues)) delete tableQueues[key];
     chainCalls.length = 0;
   });
 
@@ -186,7 +193,11 @@ describe('salarySlipTemplateService', () => {
     });
 
     it('leaves the previous default cleared when the insert of the replacement fails', async () => {
-      tableResults[TABLE] = { data: null, error: new Error('check constraint violated') };
+      // The unset (first from()) succeeds; only the insert (second from()) fails.
+      tableQueues[TABLE] = [
+        { data: null, error: null },
+        { data: null, error: new Error('check constraint violated') },
+      ];
 
       await expect(salarySlipTemplateService.create(newTemplatePayload(true))).rejects.toThrow(
         'check constraint violated'
@@ -197,16 +208,21 @@ describe('salarySlipTemplateService', () => {
       expect(fromMock).toHaveBeenCalledTimes(2);
     });
 
-    it('resolves even when clearing the previous default fails, allowing two defaults', async () => {
-      // Only the first `from()` (the unset) fails; the insert succeeds.
+    it('throws when clearing the previous default fails, instead of inserting a second default', async () => {
+      // Regression: this used to be unchecked, so a failed unset here (only the
+      // first from() fails; the insert would still succeed) silently left two
+      // rows with is_default = true — and getDefault()'s maybeSingle() then
+      // throws PGRST116 ("more than one row returned") for every caller.
       fromMock.mockImplementationOnce(() =>
         createQueryBuilder({ data: null, error: new Error('row level security') }) as Record<string, unknown>
       );
       tableResults[TABLE] = { data: template({ id: 'tpl-new', is_default: true }), error: null };
 
-      const result = await salarySlipTemplateService.create(newTemplatePayload(true));
-
-      expect(result).toEqual(template({ id: 'tpl-new', is_default: true }));
+      await expect(salarySlipTemplateService.create(newTemplatePayload(true))).rejects.toThrow(
+        'row level security',
+      );
+      // The insert must never run once the clear has failed.
+      expect(fromMock).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -265,6 +281,19 @@ describe('salarySlipTemplateService', () => {
 
       await expect(salarySlipTemplateService.update('tpl-1', { name: 'x' })).rejects.toThrow('no rows updated');
     });
+
+    it('throws when clearing the previous default fails, instead of promoting a second one', async () => {
+      fromMock.mockImplementationOnce(() =>
+        createQueryBuilder({ data: null, error: new Error('row level security') }) as Record<string, unknown>
+      );
+      tableResults[TABLE] = { data: template({ is_default: true }), error: null };
+
+      await expect(
+        salarySlipTemplateService.update('tpl-1', { is_default: true, name: 'Promoted' }),
+      ).rejects.toThrow('row level security');
+      // The promoting update must never run once the clear has failed.
+      expect(fromMock).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('delete', () => {
@@ -303,14 +332,19 @@ describe('salarySlipTemplateService', () => {
       await expect(salarySlipTemplateService.setDefault('tpl-1')).rejects.toThrow('update denied');
     });
 
-    it('resolves even when unsetting the other rows fails, allowing two defaults', async () => {
-      // Only the first `from()` (the neq unset) fails; the promotion succeeds.
+    it('throws when unsetting the other rows fails, instead of allowing two defaults', async () => {
+      // Regression: this was unchecked, so a failed neq-unset (only the first
+      // from() fails; the promotion would still succeed) left the previous
+      // default in place while `id` was also promoted — two rows with
+      // is_default = true.
       fromMock.mockImplementationOnce(() =>
         createQueryBuilder({ data: null, error: new Error('row level security') }) as Record<string, unknown>
       );
       tableResults[TABLE] = { data: null, error: null };
 
-      await expect(salarySlipTemplateService.setDefault('tpl-1')).resolves.toBeUndefined();
+      await expect(salarySlipTemplateService.setDefault('tpl-1')).rejects.toThrow('row level security');
+      // The promoting update must never run once the clear has failed.
+      expect(fromMock).toHaveBeenCalledTimes(1);
     });
   });
 });

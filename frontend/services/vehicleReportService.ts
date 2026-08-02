@@ -122,7 +122,8 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
     if (fromDate) fuelQuery = fuelQuery.gte('start_date', fromDate);
   }
 
-  const { data: fuelAssignments } = await fuelQuery;
+  const { data: fuelAssignments, error: fErr } = await fuelQuery;
+  if (fErr) handleSupabaseError(fErr, 'vehicleReportService.getVehicleReport.fuel');
 
   // 5. Fetch vehicle documents
   const { data: docs, error: dErr } = await supabase

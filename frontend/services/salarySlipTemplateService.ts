@@ -37,12 +37,16 @@ export const salarySlipTemplateService = {
 
   /** Create a new template. */
   async create(template: Omit<SalarySlipTemplate, 'id' | 'created_at' | 'updated_at'>): Promise<SalarySlipTemplate> {
-    // If setting as default, unset others first (optional, but good practice if not handled by DB triggers)
+    // If setting as default, unset others first. Checking the error matters here:
+    // if this silently fails, the insert below still runs and two rows end up with
+    // is_default = true, and every later getDefault() call then throws PGRST116
+    // ("more than one row returned") instead of finding a default at all.
     if (template.is_default) {
-      await supabase
+      const { error: clearError } = await supabase
         .from('salary_slip_templates')
         .update({ is_default: false })
         .eq('is_default', true);
+      if (clearError) throw clearError;
     }
 
     const { data, error } = await supabase
@@ -58,10 +62,11 @@ export const salarySlipTemplateService = {
   /** Update an existing template. */
   async update(id: string, updates: Partial<SalarySlipTemplate>): Promise<SalarySlipTemplate> {
     if (updates.is_default) {
-      await supabase
+      const { error: clearError } = await supabase
         .from('salary_slip_templates')
         .update({ is_default: false })
         .eq('is_default', true);
+      if (clearError) throw clearError;
     }
 
     const { data, error } = await supabase
@@ -87,11 +92,14 @@ export const salarySlipTemplateService = {
 
   /** Set a template as default. */
   async setDefault(id: string): Promise<void> {
-    // Transaction-like behavior
-    await supabase
+    // Transaction-like behavior — checked, for the same reason as create()/update():
+    // an unchecked failure here would leave the old default in place while still
+    // promoting `id`, so two rows would carry is_default = true.
+    const { error: clearError } = await supabase
       .from('salary_slip_templates')
       .update({ is_default: false })
       .neq('id', id);
+    if (clearError) throw clearError;
 
     const { error } = await supabase
       .from('salary_slip_templates')

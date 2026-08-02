@@ -103,6 +103,12 @@ export const treasuryService = {
         .lte('transaction_date', to)
         .order('transaction_date', { ascending: false })
         .order('created_at', { ascending: false })
+        // Rows can tie on both transaction_date and created_at (e.g. a bulk
+        // import inserted in one DB transaction, where created_at is constant).
+        // Without a unique final key, Postgres has no stable order for those
+        // ties across two separate .range() queries, so a page boundary can
+        // duplicate one tied row and drop another.
+        .order('id', { ascending: false })
         .range(offset, offset + PAGE_SIZE - 1);
       if (error) handleSupabaseError(error, 'treasuryService.getTransactions');
       const rows = (data ?? []) as TreasuryTransaction[];
@@ -161,6 +167,11 @@ export const treasuryService = {
           .from('treasury_transactions')
           .select(`${column}, amount`)
           .eq('type', type)
+          // Without an ORDER BY, Postgres gives no stable row order for
+          // OFFSET/LIMIT, so two pages of the same balance computation can
+          // overlap or skip rows. `id` is unique, so ordering by it alone is
+          // enough to make paging deterministic.
+          .order('id')
           .range(offset, offset + PAGE_SIZE - 1);
         if (error) handleSupabaseError(error, 'treasuryService.getAccountBalances');
         const rows = (data ?? []) as T[];

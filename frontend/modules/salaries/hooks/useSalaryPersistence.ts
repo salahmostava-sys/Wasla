@@ -18,13 +18,13 @@ import { logError } from '@shared/lib/logger';
 
 import { toast as sonnerToast } from '@shared/components/ui/sonner';
 
-/** Postgres SQLSTATE 40001 (serialization_failure) — how approve_salary_records
- * signals "expected_version no longer matches; reload and retry". */
+/** PT409 is the PostgREST HTTP conflict raised by approve_salary_records.
+ * 40001 remains accepted while clients and migrations roll out independently. */
 export function isVersionConflictError(err: unknown): boolean {
   const cause = err instanceof ServiceError ? err.cause : err;
-  return Boolean(
-    cause && typeof cause === 'object' && (cause as { code?: unknown }).code === '40001',
-  );
+  if (!cause || typeof cause !== 'object') return false;
+  const code = (cause as { code?: unknown }).code;
+  return code === 'PT409' || code === '40001';
 }
 
 /**
