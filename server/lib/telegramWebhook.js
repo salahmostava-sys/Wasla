@@ -5,10 +5,14 @@ import { readRiderDailyRows } from './riderDailyRows.js';
 import { readTelegramSettings } from './telegramSettings.js';
 import {
   acknowledgeRiderViolation,
+  getOperationsDailyStats,
+  getPendingRequestsSummary,
+  getRidersStatusOverview,
   parseRiderSelfServiceAction,
+  replyForRiderSelfServiceAction,
+  resolveRiderRequest,
   RIDER_SELF_SERVICE_COMMANDS,
   RIDER_SELF_SERVICE_KEYBOARD_ROWS,
-  replyForRiderSelfServiceAction,
   sendProactiveRiderAlerts,
 } from './telegramRiderSelfService.js';
 import { validateTelegramWebhookUpdate } from './requestValidation.js';
@@ -328,10 +332,15 @@ export async function processTelegramUpdate(options) {
   const { adminClient, settings, update, fetchImpl = fetch } = options;
   const callbackQuery = update.callback_query;
   const message = callbackQuery?.message ?? update.message;
-  if (!message || message.chat.type !== 'private') return { ignored: true };
+  if (!message) return { ignored: true };
   if (!callbackQuery && !message.text && !message.caption && !message.photo?.length) return { ignored: true };
 
   const chatId = message.chat.id;
+  const adminGroupId = settings.admin_group_id ? String(settings.admin_group_id) : null;
+  const isAdminGroup = adminGroupId && String(chatId) === adminGroupId;
+
+  if (!isAdminGroup && message.chat.type !== 'private') return { ignored: true };
+
   const telegramUsername = callbackQuery?.from?.username ?? update.message?.from?.username ?? null;
   const botToken = settings.bot_token;
   if (!settings.enabled) {
@@ -345,6 +354,127 @@ export async function processTelegramUpdate(options) {
       await sendTelegramMessage(botToken, chatId, 'خدمة الاستعلامات متوقفة مؤقتاً.', { fetchImpl });
     }
     return { handled: true };
+  }
+
+  // Process Admin Group Interactive Callbacks (req:approve: / req:reject:)
+  if (isAdminGroup && callbackQuery?.data?.startsWith('req:')) {
+    const data = callbackQuery.data;
+    if (data.startsWith('req:approve:') || data.startsWith('req:reject:')) {
+      const decision = data.startsWith('req:approve:') ? 'approve' : 'reject';
+      const requestId = data.replace(/^req:(?:approve|reject):/iu, '');
+      const adminName = callbackQuery.from?.first_name || callbackQuery.from?.username || 'المشرف';
+
+      try {
+        const res = await resolveRiderRequest(adminClient, {
+          requestId,
+          decision,
+          resolvedByAdminName: adminName,
+        });
+
+        if (!res.success) {
+          await callTelegramBot(botToken, 'answerCallbackQuery', {
+            callback_query_id: callbackQuery.id,
+            text: res.reason === 'already_resolved'
+              ? `تم اتخاذ القرار في هذا الطلب مسبقاً (${res.status === 'resolved' ? 'مقبول' : 'مرفوض'}).`
+              : 'الطلب غير موجود.',
+            show_alert: true,
+          }, fetchImpl);
+          return { handled: true };
+        }
+
+        await callTelegramBot(botToken, 'answerCallbackQuery', {
+          callback_query_id: callbackQuery.id,
+          text: decision === 'approve' ? '✅ تم التوثيق والموافقة بنجاح' : '❌ تم رفض الطلب',
+        }, fetchImpl);
+
+        const decisionNotice = decision === 'approve'
+          ? `\n\n✅ *تمت الموافقة بواسطة @${callbackQuery.from?.username || adminName}*`
+          : `\n\n❌ *تم الرفض بواسطة @${callbackQuery.from?.username || adminName}*`;
+
+        if (message.caption) {
+          await callTelegramBot(botToken, 'editMessageCaption', {
+            chat_id: chatId,
+            message_id: message.message_id,
+            caption: message.caption + decisionNotice,
+            parse_mode: 'Markdown',
+            reply_markup: { inline_keyboard: [] },
+          }, fetchImpl).catch(() => {});
+        } else if (message.text) {
+          await callTelegramBot(botToken, 'editMessageText', {
+            chat_id: chatId,
+            message_id: message.message_id,
+            text: message.text + decisionNotice,
+            parse_mode: 'Markdown',
+            reply_markup: { inline_keyboard: [] },
+          }, fetchImpl).catch(() => {});
+        }
+
+        if (res.riderChatId) {
+          const notifyRiderText = decision === 'approve'
+            ? `🎉 تمت الموافقة على طلبك من قبل الإدارة.`
+            : `⚠️ تم رفض طلبك من قبل الإدارة.`;
+          await sendTelegramMessage(botToken, res.riderChatId, notifyRiderText, { fetchImpl }).catch(() => {});
+        }
+
+        return { handled: true };
+      } catch (error) {
+        logError('Telegram request resolution failed', { request_id: requestId, error: getErrorMessage(error) });
+        await callTelegramBot(botToken, 'answerCallbackQuery', {
+          callback_query_id: callbackQuery.id,
+          text: 'تعذر تنفيذ القرار حالياً. حاول مرة أخرى.',
+          show_alert: true,
+        }, fetchImpl);
+        return { handled: true };
+      }
+    }
+  }
+
+  // Process Admin Group Commands (/pending, /stats, /riders)
+  if (isAdminGroup && message.text?.startsWith('/')) {
+    const command = message.text.trim().split(/\s+/u)[0]?.split('@')[0]?.toLowerCase();
+    if (command === '/pending') {
+      const pending = await getPendingRequestsSummary(adminClient);
+      if (!pending.length) {
+        await sendTelegramMessage(botToken, chatId, '✅ لا توجد طلبات معلقة حالياً.', { fetchImpl });
+      } else {
+        const lines = [`📋 *الطلبات المعلقة بانتظار الاعتماد (${pending.length})*:`, ''];
+        pending.forEach((reqItem, idx) => {
+          lines.push(`${idx + 1}. *${reqItem.employees?.name ?? 'مندوب'}* - ${reqItem.request_type}`);
+          lines.push(`   التفاصيل: ${reqItem.description}`);
+          if (reqItem.requested_date) lines.push(`   التاريخ: ${reqItem.requested_date}`);
+          lines.push(`   رقم الطلب: \`${reqItem.id}\``);
+          lines.push('');
+        });
+        await sendTelegramMessage(botToken, chatId, lines.join('\n'), { fetchImpl });
+      }
+      return { handled: true };
+    }
+
+    if (command === '/stats') {
+      const stats = await getOperationsDailyStats(adminClient);
+      const text = [
+        `📊 *ملخص عمليات وصلة اليوم (${stats.date})*:`,
+        `📦 إجمالي الطلبات المسجلة: *${stats.dailyOrders}*`,
+        `👥 المندوبين النشطين: *${stats.activeRiders}*`,
+        `⏳ الطلبات المعلقة: *${stats.pendingRequests}*`,
+      ].join('\n');
+      await sendTelegramMessage(botToken, chatId, text, { fetchImpl });
+      return { handled: true };
+    }
+
+    if (command === '/riders') {
+      const riders = await getRidersStatusOverview(adminClient);
+      if (!riders.length) {
+        await sendTelegramMessage(botToken, chatId, 'لا يوجد مندوبين نشطين مرتبطين بتليجرام حالياً.', { fetchImpl });
+      } else {
+        const lines = [`🛵 *قائمة المندوبين النشطين المرتبطين بالتليجرام (${riders.length})*:`, ''];
+        riders.forEach((r, idx) => {
+          lines.push(`${idx + 1}. *${r.name}* (Chat ID: \`${r.telegram_chat_id}\`)`);
+        });
+        await sendTelegramMessage(botToken, chatId, lines.join('\n'), { fetchImpl });
+      }
+      return { handled: true };
+    }
   }
 
   const rateLimit = await checkRateLimit(adminClient, {
