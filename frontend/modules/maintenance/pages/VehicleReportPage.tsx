@@ -18,6 +18,7 @@ import {
 import type { VehicleReportFilters, VehicleReportRow } from '@services/vehicleReportService';
 import { loadXlsx } from '@shared/lib/xlsx';
 import { escapeHtml } from '@shared/lib/security';
+import { printHtmlDocument } from '@shared/lib/printing';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
@@ -456,9 +457,7 @@ const VehicleReportPage = () => {
     const rowsHtml = sorted.map(generateRowHtml).join('');
     const totalCost = sorted.reduce((s, v) => s + v.total_maintenance_cost + v.total_fuel_cost, 0);
 
-    const headHtml = `
-  <title>تقرير المركبات الشامل</title>
-  <style>
+    const css = `
     @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
     body { font-family: 'Droid Arabic Kufi', 'Tajawal', sans-serif; padding: 20px; color: #061735; background:#fff; margin:0; }
     .company { text-align:center; font-size:22px; font-weight:bold; margin-bottom:4px; }
@@ -475,7 +474,6 @@ const VehicleReportPage = () => {
     tr:nth-child(even) { background:#f8fafc; }
     .total { text-align:left; font-size:14px; font-weight:bold; margin-top:16px; }
     @media print { body{padding:0;} .vehicle-block{page-break-inside:avoid;} }
-  </style>
 `;
 
     const bodyHtml = `
@@ -497,21 +495,12 @@ const VehicleReportPage = () => {
   ${buildCompanyFooterHtml(branding)}
 `;
 
-    const iframe = document.createElement('iframe');
-    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none;';
-    document.body.appendChild(iframe);
-    const doc = iframe.contentWindow?.document;
-    if (!doc) { iframe.remove(); return; }
-    
-    doc.documentElement.dir = 'rtl';
-    doc.documentElement.lang = 'ar';
-    doc.head.innerHTML = headHtml;
-    doc.body.innerHTML = bodyHtml;
-    const cw = iframe.contentWindow;
-    if (cw) {
-      cw.focus();
-      setTimeout(() => { cw.print(); setTimeout(() => { iframe.remove(); }, 500); }, 600);
-    } else { iframe.remove(); }
+    printHtmlDocument({
+      title: 'تقرير المركبات الشامل',
+      css,
+      bodyHtml,
+      printDelayMs: 600,
+    });
   };
 
   if (authLoading || permsLoading) return <PageLoadingState />;

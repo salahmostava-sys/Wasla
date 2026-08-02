@@ -14,6 +14,7 @@ import { storageService } from '@services/storageService';
 import { useToast } from '@shared/hooks/use-toast';
 import { format } from 'date-fns';
 import { logError } from '@shared/lib/logger';
+import { printInIframe } from '@shared/lib/printing';
 import type {
   AdvanceStatus,
   Installment,
@@ -348,17 +349,9 @@ export const PrintSlip = ({ employeeName, nationalId, totalDebt, totalPaid, rema
   const handlePrint = () => {
     const contentEl = printRef.current;
     if (!contentEl) return;
-    const win = globalThis.open('', '_blank');
-    if (!win) return;
-    const doc = win.document;
-    doc.open();
-    doc.close();
-    doc.documentElement.lang = 'ar';
-    doc.documentElement.dir = 'rtl';
-    doc.title = `سلف - ${employeeName}`;
-
-    const style = doc.createElement('style');
-    style.textContent = `
+    printInIframe({
+      title: `سلف - ${employeeName}`,
+      css: `
       body { font-family: 'Droid Arabic Kufi', 'Tajawal', Arial, sans-serif; padding: 20px; direction: rtl; }
       table { width: 100%; border-collapse: collapse; margin-top: 12px; }
       th { background: #f3f4f6; padding: 8px; font-size: 12px; border: 1px solid #d1d5db; }
@@ -368,10 +361,9 @@ export const PrintSlip = ({ employeeName, nationalId, totalDebt, totalPaid, rema
       .stat-val { font-weight: bold; font-size: 16px; }
       .red { color: #ba1a1a; } .green { color: #16805d; } .blue { color: #1f54ad; }
       @media print { button { display: none; } }
-    `;
-    doc.head.appendChild(style);
-    doc.body.appendChild(contentEl.cloneNode(true));
-    win.print();
+    `,
+      render: (doc) => { doc.body.appendChild(contentEl.cloneNode(true)); },
+    });
   };
 
   const allInstallments = advances.flatMap(adv =>

@@ -6,6 +6,7 @@ import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { loadXlsx } from '@shared/lib/xlsx';
+import { printInIframe } from '@shared/lib/printing';
 import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { isShiftCapableApp } from '@shared/lib/workType';
 import { monthLabel } from '@modules/orders/lib/dateMonth';
@@ -388,21 +389,16 @@ export function ShiftsTab({
   const handlePrint = () => {
     const table = tableRef.current;
     if (!table) return;
-    const win = globalThis.open('', '_blank');
-    if (!win) return;
-    const doc = win.document;
-    doc.documentElement.setAttribute('dir', 'rtl');
-    doc.documentElement.setAttribute('lang', 'ar');
-    const meta = doc.createElement('meta'); meta.setAttribute('charset', 'UTF-8'); doc.head.appendChild(meta);
-    doc.title = `دوام ${month}/${year}`;
-    const style = doc.createElement('style');
-    style.textContent = '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Droid Arabic Kufi","Tajawal",Arial,sans-serif;font-size:10px;direction:rtl;color:#061735}h2{text-align:center;margin:8px 0}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:4px;text-align:center;font-size:9px}td{padding:3px;border:1px solid #ddd;text-align:center}@media print{body{print-color-adjust:exact}}';
-    doc.head.appendChild(style);
-    const h2 = doc.createElement('h2');
-    h2.textContent = `دوام شهر ${month}/${year} — ${filteredEmployees.length} موظف`;
-    doc.body.appendChild(h2);
-    doc.body.appendChild(table.cloneNode(true));
-    win.onload = () => { win.print(); win.onafterprint = () => win.close(); };
+    printInIframe({
+      title: `دوام ${month}/${year}`,
+      css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Droid Arabic Kufi","Tajawal",Arial,sans-serif;font-size:10px;direction:rtl;color:#061735}h2{text-align:center;margin:8px 0}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:4px;text-align:center;font-size:9px}td{padding:3px;border:1px solid #ddd;text-align:center}@media print{body{print-color-adjust:exact}}',
+      render: (doc) => {
+        const h2 = doc.createElement('h2');
+        h2.textContent = `دوام شهر ${month}/${year} — ${filteredEmployees.length} موظف`;
+        doc.body.appendChild(h2);
+        doc.body.appendChild(table.cloneNode(true));
+      },
+    });
   };
 
   const now = new Date();

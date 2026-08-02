@@ -23,6 +23,7 @@ import {
 } from '@modules/orders/lib/spreadsheetImportModel';
 import { ImportFactory } from '@modules/orders/lib/import/importFactory';
 import { loadXlsx } from '@shared/lib/xlsx';
+import { printInIframe } from '@shared/lib/printing';
 import { matchEmployeeNames, type UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import {
   buildDailyAppReportRows,
@@ -223,26 +224,9 @@ export async function printDailyAppReportTable(params: {
 
   const titleText = `تقرير تطبيق ${appName} من يوم ${startDay} إلى ${endDay} (${year}-${String(month).padStart(2, '0')})`;
 
-  const newWin = window.open('', '_blank');
-  if (!newWin) {
-    toast.error('يرجى السماح بالنوافذ المنبثقة (Pop-ups) للطباعة');
-    return;
-  }
-
-  const doc = newWin.document;
-  const htmlEl = doc.documentElement;
-  const head = doc.head;
-  const body = doc.body;
-  if (!htmlEl || !head || !body) return;
-
-  htmlEl.setAttribute('dir', 'rtl');
-
-  const titleEl = doc.createElement('title');
-  titleEl.textContent = titleText;
-  head.appendChild(titleEl);
-
-  const styleEl = doc.createElement('style');
-  styleEl.textContent = `
+  printInIframe({
+    title: titleText,
+    css: `
     body { font-family: system-ui, -apple-system, sans-serif; padding: 20px; }
     h1 { text-align: center; margin-bottom: 20px; }
     table { width: 100%; border-collapse: collapse; margin-top: 20px; }
@@ -251,52 +235,52 @@ export async function printDailyAppReportTable(params: {
     @media print {
       button { display: none; }
     }
-  `;
-  head.appendChild(styleEl);
+  `,
+    printDelayMs: 500,
+    render: (doc) => {
+      const body = doc.body;
 
-  const h1 = doc.createElement('h1');
-  h1.textContent = titleText;
-  body.appendChild(h1);
+      const h1 = doc.createElement('h1');
+      h1.textContent = titleText;
+      body.appendChild(h1);
 
-  const table = doc.createElement('table');
-  const thead = doc.createElement('thead');
-  const headerRow = doc.createElement('tr');
-  [
-    'اسم المندوب',
-    'إجمالي الطلبات',
-    'تارجت المندوب',
-    'نسبة الإنجاز',
-    'المتبقي',
-    'متوقع تحقيق التارجت',
-    'التوصيات',
-  ].forEach((label) => {
-    const header = doc.createElement('th');
-    header.textContent = label;
-    headerRow.appendChild(header);
+      const table = doc.createElement('table');
+      const thead = doc.createElement('thead');
+      const headerRow = doc.createElement('tr');
+      [
+        'اسم المندوب',
+        'إجمالي الطلبات',
+        'تارجت المندوب',
+        'نسبة الإنجاز',
+        'المتبقي',
+        'متوقع تحقيق التارجت',
+        'التوصيات',
+      ].forEach((label) => {
+        const header = doc.createElement('th');
+        header.textContent = label;
+        headerRow.appendChild(header);
+      });
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = doc.createElement('tbody');
+      results.forEach((row) => {
+        const achievement = row.achievementPercentage === null ? '—' : `${row.achievementPercentage.toFixed(1)}%`;
+        const expected = formatTargetExpectation(row.expectedToReachTarget, row.projectedTotal);
+        const tr = doc.createElement('tr');
+        appendReportCell(doc, tr, row.empName);
+        appendReportCell(doc, tr, row.total);
+        appendReportCell(doc, tr, row.employeeTarget ?? 'بدون هدف');
+        appendReportCell(doc, tr, achievement);
+        appendReportCell(doc, tr, row.remaining ?? '—', { dir: 'ltr', textAlign: 'right' });
+        appendReportCell(doc, tr, expected);
+        appendReportCell(doc, tr, '');
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      body.appendChild(table);
+    },
   });
-  thead.appendChild(headerRow);
-  table.appendChild(thead);
-
-  const tbody = doc.createElement('tbody');
-  results.forEach((row) => {
-    const achievement = row.achievementPercentage === null ? '—' : `${row.achievementPercentage.toFixed(1)}%`;
-    const expected = formatTargetExpectation(row.expectedToReachTarget, row.projectedTotal);
-    const tr = doc.createElement('tr');
-    appendReportCell(doc, tr, row.empName);
-    appendReportCell(doc, tr, row.total);
-    appendReportCell(doc, tr, row.employeeTarget ?? 'بدون هدف');
-    appendReportCell(doc, tr, achievement);
-    appendReportCell(doc, tr, row.remaining ?? '—', { dir: 'ltr', textAlign: 'right' });
-    appendReportCell(doc, tr, expected);
-    appendReportCell(doc, tr, '');
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
-  body.appendChild(table);
-
-  setTimeout(() => {
-    newWin.print();
-  }, 500);
 }
 
 export async function runSpreadsheetImport(params: {
@@ -449,38 +433,20 @@ export function printSpreadsheetTable(params: {
 }): void {
   const { tableEl, year, month, filteredEmployeeCount } = params;
   if (!tableEl) return;
-  const printWindow = globalThis.open('', '_blank');
-  if (!printWindow) return;
-  const doc = printWindow.document;
-  const html = doc.documentElement;
-  const head = doc.head;
-  const body = doc.body;
-  if (!html || !head || !body) return;
-  html.setAttribute('dir', 'rtl');
-  html.setAttribute('lang', 'ar');
-  const metaCharset = doc.createElement('meta');
-  metaCharset.setAttribute('charset', 'UTF-8');
-  head.appendChild(metaCharset);
-  const docTitle = doc.createElement('title');
-  docTitle.textContent = `طلبات ${month}/${year}`;
-  head.appendChild(docTitle);
-  const styleEl = doc.createElement('style');
-  styleEl.textContent =
-    '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Droid Arabic Kufi","Tajawal",Arial,sans-serif;font-size:10px;direction:rtl;color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:14px}p.sub{text-align:center;color:#061735;font-size:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:5px 6px;text-align:right;font-size:9px;white-space:nowrap}td{padding:4px 6px;border-bottom:1px solid #e0e0e0;text-align:right;white-space:nowrap}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
-  head.appendChild(styleEl);
-  const title = doc.createElement('h2');
-  title.textContent = `طلبات شهر ${month}/${year}`;
-  const subtitle = doc.createElement('p');
-  subtitle.className = 'sub';
-  subtitle.textContent = `المجموع: ${filteredEmployeeCount} مندوب - ${formatStandardDateTime(new Date())}`;
-  body.replaceChildren();
-  body.appendChild(title);
-  body.appendChild(subtitle);
-  body.appendChild(tableEl.cloneNode(true));
-  printWindow.onload = () => {
-    printWindow.print();
-    printWindow.onafterprint = () => printWindow.close();
-  };
+  printInIframe({
+    title: `طلبات ${month}/${year}`,
+    css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Droid Arabic Kufi","Tajawal",Arial,sans-serif;font-size:10px;direction:rtl;color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:14px}p.sub{text-align:center;color:#061735;font-size:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:5px 6px;text-align:right;font-size:9px;white-space:nowrap}td{padding:4px 6px;border-bottom:1px solid #e0e0e0;text-align:right;white-space:nowrap}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}',
+    render: (doc) => {
+      const title = doc.createElement('h2');
+      title.textContent = `طلبات شهر ${month}/${year}`;
+      const subtitle = doc.createElement('p');
+      subtitle.className = 'sub';
+      subtitle.textContent = `المجموع: ${filteredEmployeeCount} مندوب - ${formatStandardDateTime(new Date())}`;
+      doc.body.appendChild(title);
+      doc.body.appendChild(subtitle);
+      doc.body.appendChild(tableEl.cloneNode(true));
+    },
+  });
 }
 
 function buildRows(

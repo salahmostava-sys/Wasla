@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTemplate, printSpreadsheetTable, saveSpreadsheetMonth } from './spreadsheetFileOps';
 import { orderService } from '@services/orderService';
 import { buildOrdersIoHeaders } from '@shared/constants/excelSchemas';
@@ -153,48 +153,64 @@ describe('spreadsheetFileOps', () => {
   });
 
   describe('printSpreadsheetTable', () => {
-    it('handles print window', () => {
-      const mockWindow = {
-        document: {
-          documentElement: { setAttribute: vi.fn() },
-          head: { appendChild: vi.fn() },
-          body: { replaceChildren: vi.fn(), appendChild: vi.fn() },
-          createElement: vi.fn().mockReturnValue({ setAttribute: vi.fn() }),
+    // Printing renders into a hidden iframe (see shared/lib/printing). jsdom
+    // creates real iframes but does not implement window.print(), so stub it.
+    const printSpy = vi.fn();
+    let restoreFramePrint: () => void;
+
+    const patchFramePrint = () => {
+      const original = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow');
+      Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+        configurable: true,
+        get() {
+          const win = original?.get?.call(this) as (Window & typeof globalThis) | null;
+          if (win && !('__printPatched' in win)) {
+            Object.assign(win, { __printPatched: true, print: printSpy });
+          }
+          return win;
         },
-        onload: null as any,
-        print: vi.fn(),
-        onafterprint: null as any,
-        close: vi.fn(),
-      };
-      vi.spyOn(globalThis, 'open').mockReturnValue(mockWindow as any);
-      
+      });
+      return () => { if (original) Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', original); };
+    };
+
+    const printedDoc = () => {
+      const frame = document.body.querySelector('iframe');
+      if (!frame) throw new Error('no print iframe was created');
+      return frame.contentWindow!.document;
+    };
+
+    beforeEach(() => {
+      printSpy.mockClear();
+      restoreFramePrint = patchFramePrint();
+    });
+
+    afterEach(() => {
+      restoreFramePrint();
+      document.body.innerHTML = '';
+    });
+
+    it('renders the month heading into a print iframe and prints it', () => {
+      vi.useFakeTimers();
+
       const tableEl = document.createElement('table');
+      tableEl.innerHTML = '<tbody><tr><td>مندوب</td></tr></tbody>';
       printSpreadsheetTable({ tableEl, year: 2026, month: 3, filteredEmployeeCount: 5 });
 
-      expect(globalThis.open).toHaveBeenCalled();
-      
-      // trigger onload
-      if (mockWindow.onload) mockWindow.onload(new Event('load'));
-      expect(mockWindow.print).toHaveBeenCalled();
-      
-      if (mockWindow.onafterprint) mockWindow.onafterprint(new Event('afterprint'));
-      expect(mockWindow.close).toHaveBeenCalled();
+      const doc = printedDoc();
+      expect(doc.title).toBe('طلبات 3/2026');
+      expect(doc.querySelector('h2')?.textContent).toBe('طلبات شهر 3/2026');
+      expect(doc.querySelector('p.sub')?.textContent).toContain('5 مندوب');
+      expect(doc.querySelector('table')?.textContent).toBe('مندوب');
+
+      vi.runAllTimers();
+      expect(printSpy).toHaveBeenCalled();
+
+      vi.useRealTimers();
     });
 
     it('prints the daily app report with totals from data keys', async () => {
       vi.mocked(orderService.getMonthTargets).mockResolvedValue([{ app_id: 'app1', target_orders: 10 }]);
       vi.useFakeTimers();
-      const appendChildMock = vi.fn();
-      const mockWindow = {
-        document: {
-          documentElement: { setAttribute: vi.fn() },
-          head: { appendChild: vi.fn() },
-          body: { replaceChildren: vi.fn(), appendChild: appendChildMock },
-          createElement: (tag: string) => document.createElement(tag),
-        },
-        print: vi.fn(),
-      };
-      vi.spyOn(globalThis, 'open').mockReturnValue(mockWindow as any);
       const { printDailyAppReportTable } = await import('./spreadsheetFileOps');
 
       await printDailyAppReportTable({
@@ -216,18 +232,17 @@ describe('spreadsheetFileOps', () => {
         appEmployeeIds: { app1: new Set(['emp1', 'emp2']) },
       });
 
-      expect(globalThis.open).toHaveBeenCalled();
-      
-      const tableEl = appendChildMock.mock.calls.find(call => call[0]?.tagName === 'TABLE')?.[0] as HTMLTableElement;
-      expect(tableEl).toBeDefined();
-      expect(tableEl.textContent).toContain('<img src=x onerror=alert(1)>');
-      expect(tableEl.querySelector('img')).toBeNull();
-      expect(tableEl.innerHTML).toContain('Jane');
-      expect(tableEl.innerHTML).toContain('5');
+      const tableEl = printedDoc().querySelector('table');
+      expect(tableEl).not.toBeNull();
+      // Cells are built with textContent, so a name that looks like markup stays text.
+      expect(tableEl!.textContent).toContain('<img src=x onerror=alert(1)>');
+      expect(tableEl!.querySelector('img')).toBeNull();
+      expect(tableEl!.innerHTML).toContain('Jane');
+      expect(tableEl!.innerHTML).toContain('5');
 
       vi.runAllTimers();
-      expect(mockWindow.print).toHaveBeenCalled();
-      
+      expect(printSpy).toHaveBeenCalled();
+
       vi.useRealTimers();
     });
   });

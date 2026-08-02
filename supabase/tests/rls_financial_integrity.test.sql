@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(20);
+select plan(22);
 
 -- Create all fixtures as the database owner. The test user starts active but
 -- without page permissions, so each permission transition is explicit below.
@@ -334,6 +334,31 @@ select results_eq(
 );
 
 select throws_ok(
+  $$select *
+    from public.approve_salary_records(
+      jsonb_build_array(
+        jsonb_build_object(
+          'employee_id', '30000000-0000-0000-0000-000000000001',
+          'month_year', '2099-01',
+          'base_salary', 5000,
+          'allowances', 0,
+          'attendance_deduction', 0,
+          'advance_deduction', 0,
+          'external_deduction', 0,
+          'manual_deduction', 0,
+          'net_salary', 5000,
+          'payment_method', 'cash',
+          'sheet_snapshot', jsonb_build_object('net_salary', 5000),
+          'expected_version', 999
+        )
+      )
+    )$$,
+  'PT409',
+  'A salary record changed before approval; reload and try again',
+  '2026-08-03 regression: stale approval returns an HTTP conflict without a serialization retry loop'
+);
+
+select throws_ok(
   $$update public.salary_records
     set is_approved = true,
         approved_by = '10000000-0000-0000-0000-000000000001',
@@ -381,6 +406,18 @@ select results_eq(
     where salary.id = '70000000-0000-0000-0000-000000000001'$$,
   array[true],
   'approval endpoint stamps the authenticated actor, time, and snapshot'
+);
+
+select throws_ok(
+  $$select *
+    from public.unapprove_salary_record(
+      '30000000-0000-0000-0000-000000000001',
+      '2099-01',
+      999
+    )$$,
+  'PT409',
+  'A salary record changed before unapproval; reload and try again',
+  '2026-08-03 regression: stale unapproval returns an HTTP conflict without a serialization retry loop'
 );
 
 select * from finish();

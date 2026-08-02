@@ -387,7 +387,7 @@ describe('salaryService', () => {
     it('rejects an endpoint error without falling back to a direct table write', async () => {
       rpcMock.mockResolvedValue({
         data: null,
-        error: { code: '40001', message: 'salary changed' },
+        error: { code: 'PT409', message: 'salary changed' },
       });
 
       await expect(salaryService.approveSalaryRecords([approvalRecord])).rejects.toThrow(
