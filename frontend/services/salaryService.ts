@@ -618,6 +618,28 @@ export const salaryService = {
     return data ?? [];
   },
 
+  /**
+   * Current id + optimistic-lock version for one employee's salary_records
+   * row, or null if no row has been saved for that month yet. Used to recover
+   * from a 40001 (version changed) rejection from approve_salary_records:
+   * refetch the true current identity/version instead of retrying with a
+   * stale one — which also covers the case where the client didn't yet know
+   * a row exists (e.g. one was created by a recalculation since page load).
+   */
+  getRecordVersion: async (
+    employeeId: string,
+    monthYear: string,
+  ): Promise<{ id: string; version: number } | null> => {
+    const { data, error } = await supabase
+      .from('salary_records')
+      .select('id, version')
+      .eq('employee_id', employeeId)
+      .eq('month_year', monthYear)
+      .maybeSingle();
+    if (error) handleSupabaseError(error, 'salaryService.getRecordVersion');
+    return data ?? null;
+  },
+
   unapproveSalaryRecord: async (
     employeeId: string,
     monthYear: string,

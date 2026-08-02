@@ -3,6 +3,7 @@ import { isEmployeeIdUuid, isValidSalaryMonthYear } from '@shared/lib/salaryVali
 import { salaryDataService } from '@services/salaryDataService';
 import { employeeService } from '@services/employeeService';
 import { salaryDraftService } from '@services/salaryDraftService';
+import { ServiceError } from '@services/serviceError';
 import {
   buildSalaryRowSnapshot,
   getManualDeductionTotal,
@@ -10,11 +11,40 @@ import {
 } from '@modules/salaries/lib/salaryDomain';
 
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
+import type { SalaryApprovalRecord, SalaryApprovalResult } from '@services/salaryService';
 import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 import { useSafeAction } from '@shared/hooks/useSafeAction';
 import { logError } from '@shared/lib/logger';
 
 import { toast as sonnerToast } from '@shared/components/ui/sonner';
+
+/** Postgres SQLSTATE 40001 (serialization_failure) — how approve_salary_records
+ * signals "expected_version no longer matches; reload and retry". */
+export function isVersionConflictError(err: unknown): boolean {
+  const cause = err instanceof ServiceError ? err.cause : err;
+  return Boolean(
+    cause && typeof cause === 'object' && (cause as { code?: unknown }).code === '40001',
+  );
+}
+
+/**
+ * Runs an approval attempt; if it fails on a stale optimistic-lock version
+ * (the underlying numbers legitimately changed since the client's snapshot —
+ * e.g. after a recalculation), refetches the current version/identity and
+ * retries exactly once with corrected data. Any other failure, or a second
+ * conflict, propagates to the caller's normal error handling.
+ */
+export async function approveWithVersionConflictRetry(
+  attempt: () => Promise<SalaryApprovalResult[]>,
+  retryWithFreshVersion: () => Promise<SalaryApprovalResult[]>,
+): Promise<SalaryApprovalResult[]> {
+  try {
+    return await attempt();
+  } catch (err) {
+    if (!isVersionConflictError(err)) throw err;
+    return retryWithFreshVersion();
+  }
+}
 
 
 export interface UseSalaryPersistenceParams {
@@ -221,22 +251,34 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
         externalDeduction,
       });
 
+      const buildApprovalRecord = (expectedVersion: number | null): SalaryApprovalRecord => ({
+        employee_id: row.employeeId,
+        month_year: selectedMonth,
+        base_salary: baseSalary,
+        allowances: totalAdditions,
+        attendance_deduction: row.violations,
+        advance_deduction: advanceDeduction,
+        external_deduction: externalDeduction,
+        manual_deduction: manualDeduction,
+        net_salary: netSalary,
+        payment_method: row.paymentMethod,
+        sheet_snapshot: rowSnapshot,
+        expected_version: expectedVersion,
+      });
+
       const approvedRecords = await run(
         () =>
-          salaryDataService.approveSalaryRecords([{
-            employee_id: row.employeeId,
-            month_year: selectedMonth,
-            base_salary: baseSalary,
-            allowances: totalAdditions,
-            attendance_deduction: row.violations,
-            advance_deduction: advanceDeduction,
-            external_deduction: externalDeduction,
-            manual_deduction: manualDeduction,
-            net_salary: netSalary,
-            payment_method: row.paymentMethod,
-            sheet_snapshot: rowSnapshot,
-            expected_version: row.dbId ? row.dbVersion : null,
-          }]),
+          approveWithVersionConflictRetry(
+            () => salaryDataService.approveSalaryRecords([
+              buildApprovalRecord(row.dbId ? row.dbVersion : null),
+            ]),
+            async () => {
+              const current = await salaryDataService.getRecordVersion(row.employeeId, selectedMonth);
+              return salaryDataService.approveSalaryRecords([
+                buildApprovalRecord(current?.version ?? null),
+              ]);
+            },
+          ),
         { errorTitle: 'تعذّر حفظ الاعتماد' },
       );
       const approvedRecord = approvedRecords?.[0];
@@ -390,48 +432,65 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
     );
 
     const skippedRows: string[] = [];
-    const records = approvalRows
-      .filter((row) => {
-        const calc = monthCalcMap.get(row.employeeId);
-        if (!calc && getDisplayedBaseSalary(row) <= 0) {
-          skippedRows.push(row.employeeName);
-          return false;
-        }
-        return true;
-      })
-      .map((row) => {
-        const calc = monthCalcMap.get(row.employeeId);
-        const manualDeduction = getManualDeductionTotal(row);
-        const baseSalary = resolveBaseSalaryForPersistence(row, Number(calc?.base_salary ?? 0));
-        const advanceDeduction = Number(calc?.advance_deduction ?? row.advanceDeduction ?? 0);
-        const externalDeduction = Number(calc?.external_deduction ?? row.externalDeduction ?? 0);
-        const totalAdditions = row.incentives + row.sickAllowance;
-        const totalDeductions =
-          row.violations + manualDeduction + advanceDeduction + externalDeduction;
-        const netSalary = Math.max(baseSalary + totalAdditions - totalDeductions, 0);
-        const rowSnapshot = buildSalaryRowSnapshot({
-          ...row,
-          advanceDeduction,
-          externalDeduction,
-        });
-        return {
-          employee_id: row.employeeId,
-          month_year: selectedMonth,
-          base_salary: baseSalary,
-          allowances: totalAdditions,
-          attendance_deduction: row.violations,
-          advance_deduction: advanceDeduction,
-          external_deduction: externalDeduction,
-          manual_deduction: manualDeduction,
-          net_salary: netSalary,
-          payment_method: row.paymentMethod,
-          sheet_snapshot: rowSnapshot,
-          expected_version: row.dbId ? row.dbVersion : null,
-        };
+    const payableRows = approvalRows.filter((row) => {
+      const calc = monthCalcMap.get(row.employeeId);
+      if (!calc && getDisplayedBaseSalary(row) <= 0) {
+        skippedRows.push(row.employeeName);
+        return false;
+      }
+      return true;
+    });
+
+    const buildApprovalRecord = (row: SalaryRow, expectedVersion: number | null): SalaryApprovalRecord => {
+      const calc = monthCalcMap.get(row.employeeId);
+      const manualDeduction = getManualDeductionTotal(row);
+      const baseSalary = resolveBaseSalaryForPersistence(row, Number(calc?.base_salary ?? 0));
+      const advanceDeduction = Number(calc?.advance_deduction ?? row.advanceDeduction ?? 0);
+      const externalDeduction = Number(calc?.external_deduction ?? row.externalDeduction ?? 0);
+      const totalAdditions = row.incentives + row.sickAllowance;
+      const totalDeductions =
+        row.violations + manualDeduction + advanceDeduction + externalDeduction;
+      const netSalary = Math.max(baseSalary + totalAdditions - totalDeductions, 0);
+      const rowSnapshot = buildSalaryRowSnapshot({
+        ...row,
+        advanceDeduction,
+        externalDeduction,
       });
+      return {
+        employee_id: row.employeeId,
+        month_year: selectedMonth,
+        base_salary: baseSalary,
+        allowances: totalAdditions,
+        attendance_deduction: row.violations,
+        advance_deduction: advanceDeduction,
+        external_deduction: externalDeduction,
+        manual_deduction: manualDeduction,
+        net_salary: netSalary,
+        payment_method: row.paymentMethod,
+        sheet_snapshot: rowSnapshot,
+        expected_version: expectedVersion,
+      };
+    };
+
+    const records = payableRows.map((row) => buildApprovalRecord(row, row.dbId ? row.dbVersion : null));
 
     const approvedRecords = records.length === 0 ? [] : await run(
-      () => salaryDataService.approveSalaryRecords(records),
+      () =>
+        approveWithVersionConflictRetry(
+          () => salaryDataService.approveSalaryRecords(records),
+          async () => {
+            const freshVersions = await Promise.all(
+              payableRows.map(async (row) => {
+                const current = await salaryDataService.getRecordVersion(row.employeeId, selectedMonth);
+                return [row.employeeId, current?.version ?? null] as const;
+              }),
+            );
+            const versionByEmployeeId = new Map(freshVersions);
+            return salaryDataService.approveSalaryRecords(
+              payableRows.map((row) => buildApprovalRecord(row, versionByEmployeeId.get(row.employeeId) ?? null)),
+            );
+          },
+        ),
       { errorTitle: 'خطأ أثناء الاعتماد' },
     );
     if (!approvedRecords) return;

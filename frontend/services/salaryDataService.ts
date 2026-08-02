@@ -103,6 +103,10 @@ export const salaryDataService = {
     return salaryService.approveSalaryRecords(records);
   },
 
+  getRecordVersion(employeeId: string, monthYear: string) {
+    return salaryService.getRecordVersion(employeeId, monthYear);
+  },
+
   unapproveSalaryRecord(employeeId: string, monthYear: string, expectedVersion: number) {
     return salaryService.unapproveSalaryRecord(employeeId, monthYear, expectedVersion);
   },
