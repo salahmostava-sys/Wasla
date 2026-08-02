@@ -36,6 +36,7 @@ import { Label } from '@shared/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
 import { escapeHtml } from '@shared/lib/security';
+import { printHtmlDocument } from '@shared/lib/printing';
 import { addDays, format } from 'date-fns';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { loadXlsx } from '@shared/lib/xlsx';
@@ -267,15 +268,12 @@ const Alerts = () => {
 
   const handlePrint = () => {
     const rows = visibleAlerts.map(a => `<tr><td>${escapeHtml(alertTypeLabels[a.type] || a.type)}</td><td>${escapeHtml(a.entityName)}</td><td>${escapeHtml(a.commercialRecordName || '—')}</td><td>${escapeHtml(formatAlertDate(a.dueDate))}</td><td style="text-align:center">${escapeHtml(String(a.daysLeft ?? '—'))}</td><td style="text-align:center;font-weight:700;color:${severityColor(a.severity)}">${escapeHtml(severityLabels[a.severity] || a.severity)}</td></tr>`).join('');
-    const printWindow = globalThis.open('', '_blank');
-    if (!printWindow) return;
-    const htmlContent = `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"/><title>تقرير التنبيهات</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Droid Arabic Kufi","Tajawal",Arial,sans-serif;font-size:11px;direction:rtl;color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:15px}p.sub{text-align:center;color:#061735;font-size:11px;margin-bottom:12px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:6px 8px;text-align:right;font-size:10px}td{padding:5px 8px;border-bottom:1px solid #e0e0e0;text-align:right}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><h2>تقرير التنبيهات التلقائية</h2><p class="sub">المجموع: ${visibleAlerts.length} تنبيه — ${formatStandardDateTime(new Date())}</p><table><thead><tr><th>النوع</th><th>الكيان</th><th>السجل التجاري</th><th>تاريخ الاستحقاق</th><th>المتبقي (يوم)</th><th>الأولوية</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
-    printWindow.document.body.innerHTML = htmlContent;
-    printWindow.focus();
-    // Use setTimeout to ensure content is loaded before printing
-    setTimeout(() => {
-      printWindow.print();
-    }, 500);
+    printHtmlDocument({
+      title: 'تقرير التنبيهات',
+      css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Droid Arabic Kufi","Tajawal",Arial,sans-serif;font-size:11px;direction:rtl;color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:15px}p.sub{text-align:center;color:#061735;font-size:11px;margin-bottom:12px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:6px 8px;text-align:right;font-size:10px}td{padding:5px 8px;border-bottom:1px solid #e0e0e0;text-align:right}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}',
+      bodyHtml: `<h2>تقرير التنبيهات التلقائية</h2><p class="sub">المجموع: ${visibleAlerts.length} تنبيه — ${formatStandardDateTime(new Date())}</p><table><thead><tr><th>النوع</th><th>الكيان</th><th>السجل التجاري</th><th>تاريخ الاستحقاق</th><th>المتبقي (يوم)</th><th>الأولوية</th></tr></thead><tbody>${rows}</tbody></table>`,
+      printDelayMs: 500,
+    });
   };
 
   const handleExport = async () => {

@@ -13,6 +13,7 @@ import { buildCompanyHeaderHtml, buildCompanyFooterHtml } from '@shared/lib/docu
 import type { MaintenanceLogWithDetails } from '@services/maintenanceService';
 import { loadXlsx } from '@shared/lib/xlsx';
 import { escapeHtml } from '@shared/lib/security';
+import { printHtmlDocument } from '@shared/lib/printing';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 
 
@@ -499,59 +500,30 @@ export function VehicleReportsTab() {
       `;
     }
 
-    const headHtml = `
-      <title>تقرير صيانة المركبات</title>
-      <style>
-        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
-        body { font-family: 'Droid Arabic Kufi', 'Tajawal', system-ui, sans-serif; padding: 20px; margin: 0; color: #061735; background: #fff; }
-        .company-name { text-align: center; font-size: 22px; font-weight: bold; margin-bottom: 5px; color: #1e293b; }
-        h1 { text-align: center; margin-bottom: 5px; color: #0f172a; font-size: 18px; }
-        .header-info { text-align: center; margin-bottom: 20px; font-size: 13px; color: #061735; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: right; font-size: 12px; }
-        th, td { border: 1px solid #cbd5e1; padding: 8px; }
-        th { background-color: #f8fafc; font-weight: bold; color: #334155; }
-        tr:nth-child(even) { background-color: #f8fafc; }
-        .totals { text-align: left; margin-top: 12px; font-size: 13px; font-weight: bold; color: #0f172a; }
-        @media print {
-          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 0; margin: 0; }
-          .page-break { page-break-after: always; padding-bottom: 20px; }
-          .page-break:last-child { page-break-after: auto; }
-        }
-      </style>
+    const css = `
+      @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
+      body { font-family: 'Droid Arabic Kufi', 'Tajawal', system-ui, sans-serif; padding: 20px; margin: 0; color: #061735; background: #fff; }
+      .company-name { text-align: center; font-size: 22px; font-weight: bold; margin-bottom: 5px; color: #1e293b; }
+      h1 { text-align: center; margin-bottom: 5px; color: #0f172a; font-size: 18px; }
+      .header-info { text-align: center; margin-bottom: 20px; font-size: 13px; color: #061735; }
+      table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: right; font-size: 12px; }
+      th, td { border: 1px solid #cbd5e1; padding: 8px; }
+      th { background-color: #f8fafc; font-weight: bold; color: #334155; }
+      tr:nth-child(even) { background-color: #f8fafc; }
+      .totals { text-align: left; margin-top: 12px; font-size: 13px; font-weight: bold; color: #0f172a; }
+      @media print {
+        body { -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 0; margin: 0; }
+        .page-break { page-break-after: always; padding-bottom: 20px; }
+        .page-break:last-child { page-break-after: auto; }
+      }
     `;
 
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = 'none';
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (!doc) {
-      iframe.remove();
-      return;
-    }
-
-    doc.documentElement.dir = 'rtl';
-    doc.documentElement.lang = 'ar';
-    doc.head.innerHTML = headHtml;
-    doc.body.innerHTML = bodyHtml + buildCompanyFooterHtml(branding);
-
-    const contentWindow = iframe.contentWindow;
-    if (contentWindow) {
-      contentWindow.focus();
-      setTimeout(() => {
-        contentWindow.print();
-        setTimeout(() => {
-          if (document.body.contains(iframe)) iframe.remove();
-        }, 500);
-      }, 500);
-    } else {
-      iframe.remove();
-    }
+    printHtmlDocument({
+      title: 'تقرير صيانة المركبات',
+      css,
+      bodyHtml: bodyHtml + buildCompanyFooterHtml(branding),
+      printDelayMs: 500,
+    });
   };
 
   if (logsQ.isError) {
