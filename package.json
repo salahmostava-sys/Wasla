@@ -14,7 +14,7 @@
     "audit:bundle": "node scripts/check-frontend-bundle.mjs",
     "audit:migrations": "node scripts/check-migration-history.mjs",
     "test:migrations": "node --test scripts/check-migration-history.test.mjs",
-    "test:server": "node --test api/*.test.js server/lib/*.test.js",
+    "test:server": "node --test api/*.test.js server/lib/*.test.js server/lib/domains/*.test.js",
     "test:baseline-tools": "node --test scripts/baseline/*.test.mjs",
     "audit:baseline-dml": "node scripts/baseline/audit-dml.mjs",
     "audit:supabase-usage": "node scripts/audit-supabase-usage.mjs",
