@@ -12,6 +12,7 @@ import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import { buildCompanyHeaderHtml, buildCompanyFooterHtml } from '@shared/lib/documentBranding';
 import type { MaintenanceLogWithDetails } from '@services/maintenanceService';
 import { loadXlsx } from '@shared/lib/xlsx';
+import { escapeHtml } from '@shared/lib/security';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 
 
@@ -396,16 +397,6 @@ export function VehicleReportsTab() {
     } catch (err) {
       console.error('Failed to export to excel', err);
     }
-  };
-
-  /** يمنع كسر جدول الـ PDF أو حقن HTML عند وجود رموز خاصة في الملاحظات/أسماء القطع */
-  const escapeHtml = (value?: string | null) => {
-    if (!value) return '';
-    return String(value)
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;');
   };
 
   const partsSummary = (log: MaintenanceLogWithDetails) =>

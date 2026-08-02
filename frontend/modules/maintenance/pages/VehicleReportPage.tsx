@@ -17,6 +17,7 @@ import {
 } from '@modules/maintenance/hooks/useVehicleReport';
 import type { VehicleReportFilters, VehicleReportRow } from '@services/vehicleReportService';
 import { loadXlsx } from '@shared/lib/xlsx';
+import { escapeHtml } from '@shared/lib/security';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
@@ -366,10 +367,6 @@ const VehicleReportPage = () => {
       </div>
     );
   };
-
-  const escapeHtml = (v?: string | null) =>
-    (v ?? '')
-      .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
   // eslint-disable-next-line sonarjs/cognitive-complexity
   const exportToExcel = async () => {
