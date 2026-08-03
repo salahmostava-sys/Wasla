@@ -88,11 +88,23 @@ async function updateTelegramSettings(adminClient, currentSettings, request) {
   };
   if (request.bot_token !== undefined) updates.bot_token = request.bot_token;
 
-  const query = currentSettings?.id
+  let query = currentSettings?.id
     ? adminClient.from('telegram_settings').update(updates).eq('id', currentSettings.id)
     : adminClient.from('telegram_settings').insert(updates);
-  const { data: savedSettings, error } = await query.select().single();
-  if (error) throw new Error(error.message);
+  let { data: savedSettings, error } = await query.select().single();
+
+  if (error && error.message && error.message.includes('admin_personal_chat_id')) {
+    delete updates.admin_personal_chat_id;
+    query = currentSettings?.id
+      ? adminClient.from('telegram_settings').update(updates).eq('id', currentSettings.id)
+      : adminClient.from('telegram_settings').insert(updates);
+    const retryRes = await query.select().single();
+    if (retryRes.error) throw new Error(retryRes.error.message);
+    savedSettings = retryRes.data;
+  } else if (error) {
+    throw new Error(error.message);
+  }
+
   return publicTelegramSettings(savedSettings);
 }
 
@@ -746,10 +758,10 @@ async function getTelegramDashboardStats(adminClient, settings) {
   const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
 
   const [
-    { count: totalEmployees },
-    { count: linkedEmployees },
-    { count: pendingRequests },
-    { count: monthlyLogs },
+    resTotal,
+    resLinked,
+    resPending,
+    resLogs,
   ] = await Promise.all([
     adminClient.from('employees').select('*', { count: 'exact', head: true }).eq('status', 'active'),
     adminClient.from('employees').select('*', { count: 'exact', head: true }).eq('status', 'active').not('telegram_chat_id', 'is', null),
@@ -761,10 +773,10 @@ async function getTelegramDashboardStats(adminClient, settings) {
     bot_enabled: settings?.enabled ?? false,
     bot_configured: Boolean(settings?.bot_token),
     admin_group_configured: Boolean(settings?.admin_group_id),
-    total_active_employees: totalEmployees ?? 0,
-    linked_telegram_employees: linkedEmployees ?? 0,
-    pending_rider_requests: pendingRequests ?? 0,
-    monthly_notifications_sent: monthlyLogs ?? 0,
+    total_active_employees: resTotal?.count ?? 0,
+    linked_telegram_employees: resLinked?.count ?? 0,
+    pending_rider_requests: resPending?.count ?? 0,
+    monthly_notifications_sent: resLogs?.count ?? 0,
   };
 }
 
@@ -780,7 +792,10 @@ async function getRiderRequests(adminClient, statusFilter) {
   }
 
   const { data, error } = await query;
-  if (error) throw new Error(error.message);
+  if (error) {
+    logError('getRiderRequests failed', { error: error.message });
+    return [];
+  }
   return data || [];
 }
 
