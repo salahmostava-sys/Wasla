@@ -436,52 +436,69 @@ export async function processTelegramUpdate(options) {
     }
   }
 
-  // Process Admin Group Commands (/pending, /stats, /riders)
-  if (isAdminGroup && message.text?.startsWith('/')) {
-    const command = message.text.trim().split(/\s+/u)[0]?.split('@')[0]?.toLowerCase();
-    if (command === '/pending') {
-      const pending = await getPendingRequestsSummary(adminClient);
-      if (!pending.length) {
-        await sendTelegramMessage(botToken, chatId, '✅ لا توجد طلبات معلقة حالياً.', { fetchImpl });
-      } else {
-        const lines = [`📋 *الطلبات المعلقة بانتظار الاعتماد (${pending.length})*:`, ''];
-        pending.forEach((reqItem, idx) => {
-          lines.push(`${idx + 1}. *${reqItem.employees?.name ?? 'مندوب'}* - ${reqItem.request_type}`);
-          lines.push(`   التفاصيل: ${reqItem.description}`);
-          if (reqItem.requested_date) lines.push(`   التاريخ: ${reqItem.requested_date}`);
-          lines.push(`   رقم الطلب: \`${reqItem.id}\``);
-          lines.push('');
-        });
-        await sendTelegramMessage(botToken, chatId, lines.join('\n'), { fetchImpl });
+  // Process Admin Group Commands (/pending, /stats, /riders, /help)
+  if (isAdminGroup) {
+    if (message.text?.startsWith('/')) {
+      const command = message.text.trim().split(/\s+/u)[0]?.split('@')[0]?.toLowerCase();
+      if (command === '/pending') {
+        const pending = await getPendingRequestsSummary(adminClient);
+        if (!pending.length) {
+          await sendTelegramMessage(botToken, chatId, '✅ لا توجد طلبات معلقة حالياً.', { fetchImpl });
+        } else {
+          const lines = [`📋 *الطلبات المعلقة بانتظار الاعتماد (${pending.length})*:`, ''];
+          pending.forEach((reqItem, idx) => {
+            lines.push(`${idx + 1}. *${reqItem.employees?.name ?? 'مندوب'}* - ${reqItem.request_type}`);
+            lines.push(`   التفاصيل: ${reqItem.description}`);
+            if (reqItem.requested_date) lines.push(`   التاريخ: ${reqItem.requested_date}`);
+            lines.push(`   رقم الطلب: \`${reqItem.id}\``);
+            lines.push('');
+          });
+          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { fetchImpl });
+        }
+        return { handled: true };
       }
-      return { handled: true };
-    }
 
-    if (command === '/stats') {
-      const stats = await getOperationsDailyStats(adminClient);
-      const text = [
-        `📊 *ملخص عمليات وصلة اليوم (${stats.date})*:`,
-        `📦 إجمالي الطلبات المسجلة: *${stats.dailyOrders}*`,
-        `👥 المندوبين النشطين: *${stats.activeRiders}*`,
-        `⏳ الطلبات المعلقة: *${stats.pendingRequests}*`,
-      ].join('\n');
-      await sendTelegramMessage(botToken, chatId, text, { fetchImpl });
-      return { handled: true };
-    }
-
-    if (command === '/riders') {
-      const riders = await getRidersStatusOverview(adminClient);
-      if (!riders.length) {
-        await sendTelegramMessage(botToken, chatId, 'لا يوجد مندوبين نشطين مرتبطين بتليجرام حالياً.', { fetchImpl });
-      } else {
-        const lines = [`🛵 *قائمة المندوبين النشطين المرتبطين بالتليجرام (${riders.length})*:`, ''];
-        riders.forEach((r, idx) => {
-          lines.push(`${idx + 1}. *${r.name}* (Chat ID: \`${r.telegram_chat_id}\`)`);
-        });
-        await sendTelegramMessage(botToken, chatId, lines.join('\n'), { fetchImpl });
+      if (command === '/stats') {
+        const stats = await getOperationsDailyStats(adminClient);
+        const text = [
+          `📊 *ملخص عمليات وصلة اليوم (${stats.date})*:`,
+          `📦 إجمالي الطلبات المسجلة: *${stats.dailyOrders}*`,
+          `👥 المندوبين النشطين: *${stats.activeRiders}*`,
+          `⏳ الطلبات المعلقة: *${stats.pendingRequests}*`,
+        ].join('\n');
+        await sendTelegramMessage(botToken, chatId, text, { fetchImpl });
+        return { handled: true };
       }
+
+      if (command === '/riders') {
+        const riders = await getRidersStatusOverview(adminClient);
+        if (!riders.length) {
+          await sendTelegramMessage(botToken, chatId, 'لا يوجد مندوبين نشطين مرتبطين بتليجرام حالياً.', { fetchImpl });
+        } else {
+          const lines = [`🛵 *قائمة المندوبين النشطين المرتبطين بالتليجرام (${riders.length})*:`, ''];
+          riders.forEach((r, idx) => {
+            lines.push(`${idx + 1}. *${r.name}* (Chat ID: \`${r.telegram_chat_id}\`)`);
+          });
+          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { fetchImpl });
+        }
+        return { handled: true };
+      }
+
+      if (command === '/start' || command === '/help' || command === '/menu') {
+        const text = [
+          '🛠️ *أوامر جروب الإدارة التفاعلي في وصلة*:',
+          '• `/stats` - ملخص العمليات والطلبات اليومية',
+          '• `/pending` - عرض الطلبات المعلقة بانتظار الاعتماد',
+          '• `/riders` - قائمة المندوبين النشطين المرتبطين',
+        ].join('\n');
+        await sendTelegramMessage(botToken, chatId, text, { fetchImpl });
+        return { handled: true };
+      }
+
+      await sendTelegramMessage(botToken, chatId, 'ℹ️ هذه المحادثة هي (جروب الإدارة). الأوامر المتاحة هنا: /stats و /pending و /riders.\nلاستعلامات المندوب الفردية (مثل /orders أو /review)، يرجى إرسالها في المحادثة الخاصة للبوت.', { fetchImpl });
       return { handled: true };
     }
+    return { handled: true };
   }
 
   const rateLimit = await checkRateLimit(adminClient, {
