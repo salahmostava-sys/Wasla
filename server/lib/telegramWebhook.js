@@ -512,16 +512,19 @@ export async function processTelegramUpdate(options) {
 
       if (command === '/start' || command === '/help' || command === '/menu') {
         const text = [
-          '🛠️ *أوامر جروب الإدارة التفاعلي في وصلة*:',
-          '• `/stats` - ملخص العمليات والطلبات اليومية',
-          '• `/pending` - عرض الطلبات المعلقة بانتظار الاعتماد',
-          '• `/riders` - قائمة المندوبين النشطين المرتبطين',
+          '👑 *لوحة تحكم وتوجيه جروب الإدارة (Wasla Admin Operations Hub)*:',
+          '',
+          '• `/stats` — 📊 ملخص العمليات والإنجاز اليومي',
+          '• `/pending` — ⏳ عرض واعتماد طلبات المندوبين المعلقة',
+          '• `/riders` — 🛵 قائمة المندوبين النشطين المرتبطين',
+          '• `/inspect @bot` — 🔎 فحص وتدقيق بيانات أي بوت تليجرام',
+          '• `/id` — 🆔 استخراج المعرف الرقمي لهذا الجروب',
         ].join('\n');
         await sendTelegramMessage(botToken, chatId, text, { fetchImpl });
         return { handled: true };
       }
 
-      await sendTelegramMessage(botToken, chatId, 'ℹ️ هذه المحادثة هي (جروب الإدارة). الأوامر المتاحة هنا: /stats و /pending و /riders.\nلاستعلامات المندوب الفردية (مثل /orders أو /review)، يرجى إرسالها في المحادثة الخاصة للبوت.', { fetchImpl });
+      // Ignore unrecognised commands in Admin Group silently without polluting the chat
       return { handled: true };
     }
     return { handled: true };
