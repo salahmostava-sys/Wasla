@@ -440,14 +440,23 @@ async function rankingReply(adminClient, employeeId, today) {
 }
 
 async function notifyIbanAdmin(context, employee, action, requestId) {
+  const replyMarkup = requestId ? {
+    inline_keyboard: [
+      [
+        { text: '✅ موافقة', callback_data: `req:approve:${requestId}` },
+        { text: '❌ رفض', callback_data: `req:reject:${requestId}` },
+      ],
+    ],
+  } : undefined;
+
   await context.sendMessage(context.settings.admin_group_id, [
     '🏦 طلب تحديث آيبان جديد',
     `المندوب: ${employee.name}`,
     `الآيبان الجديد: ${action.newIban}`,
     `رقم الطلب: ${requestId ?? 'مسجل'}`,
     '',
-    '⚠️ يُرجى مراجعة الطلب والموافقة من لوحة الإدارة قبل تطبيق التغيير.',
-  ].join('\n'));
+    '⚠️ يُرجى مراجعة الطلب والموافقة من لوحة الإدارة أو اتخاذ القرار من الأزرار أدناه.',
+  ].join('\n'), replyMarkup ? { replyMarkup } : {});
 }
 
 async function submitIban(context, employee, action, message) {
@@ -493,6 +502,15 @@ async function notifyFaultAdmin(context, notification) {
   if (!context.settings.admin_group_id) return;
   const { employee, assignment, action, requestId } = notification;
   const plate = assignment.vehicles?.plate_number_en || assignment.vehicles?.plate_number;
+  const replyMarkup = requestId ? {
+    inline_keyboard: [
+      [
+        { text: '✅ تم المعالجة', callback_data: `req:approve:${requestId}` },
+        { text: '❌ رفض/تجاهل', callback_data: `req:reject:${requestId}` },
+      ],
+    ],
+  } : undefined;
+
   await context.callBot('sendPhoto', {
     chat_id: context.settings.admin_group_id,
     photo: action.photoFileId,
@@ -503,6 +521,7 @@ async function notifyFaultAdmin(context, notification) {
       `الوصف: ${action.description.slice(0, 700)}`,
       `رقم الطلب: ${requestId ?? 'مسجل'}`,
     ].join('\n'),
+    ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
   });
 }
 
@@ -531,13 +550,22 @@ async function submitFault(context, employee, action, message) {
 }
 
 async function notifyAttendanceCorrectionAdmin(context, employee, action, requestId) {
+  const replyMarkup = requestId ? {
+    inline_keyboard: [
+      [
+        { text: '✅ موافقة (تعديل الحضور)', callback_data: `req:approve:${requestId}` },
+        { text: '❌ رفض الطلب', callback_data: `req:reject:${requestId}` },
+      ],
+    ],
+  } : undefined;
+
   await context.sendMessage(context.settings.admin_group_id, [
     '✍️ طلب تصحيح حضور جديد',
     `المندوب: ${employee.name}`,
     `التاريخ: ${formatDate(action.requestedDate)}`,
     `السبب: ${action.description}`,
     `رقم الطلب: ${requestId ?? 'مسجل'}`,
-  ].join('\n'));
+  ].join('\n'), replyMarkup ? { replyMarkup } : {});
 }
 
 async function submitAttendanceFix(context, employee, action, message) {
@@ -824,3 +852,103 @@ export async function sendProactiveRiderAlerts(options) {
 export const telegramRiderInternals = {
   expiryLine,
 };
+
+export async function resolveRiderRequest(adminClient, { requestId, decision, resolvedByAdminName }) {
+  const { data: req, error } = await adminClient
+    .from('telegram_rider_requests')
+    .select('*, employees(id, name, telegram_chat_id)')
+    .eq('id', requestId)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (!req) return { success: false, reason: 'not_found' };
+  if (req.status !== 'pending') {
+    return { success: false, reason: 'already_resolved', status: req.status };
+  }
+
+  const newStatus = decision === 'approve' ? 'resolved' : 'rejected';
+  const now = new Date().toISOString();
+
+  if (decision === 'approve') {
+    if (req.request_type === 'iban_update' && req.new_iban) {
+      const { error: ibanErr } = await adminClient
+        .from('employees')
+        .update({ iban: req.new_iban })
+        .eq('id', req.employee_id);
+      if (ibanErr) throw new Error(ibanErr.message);
+    } else if (req.request_type === 'attendance_correction' && req.requested_date) {
+      const { error: attErr } = await adminClient
+        .from('attendance')
+        .upsert(
+          {
+            employee_id: req.employee_id,
+            date: req.requested_date,
+            status: 'present',
+            note: `تصحيح بواسطة الإدارة (${resolvedByAdminName || 'تليجرام'})`,
+          },
+          { onConflict: 'employee_id,date' },
+        );
+      if (attErr) throw new Error(attErr.message);
+    }
+  }
+
+  const { error: updateErr } = await adminClient
+    .from('telegram_rider_requests')
+    .update({
+      status: newStatus,
+      resolution_note: `تم القرار (${decision === 'approve' ? 'موافقة' : 'رفض'}) بواسطة ${resolvedByAdminName || 'الإدارة'}`,
+      resolved_at: now,
+    })
+    .eq('id', requestId);
+
+  if (updateErr) throw new Error(updateErr.message);
+
+  return {
+    success: true,
+    status: newStatus,
+    request: req,
+    employeeName: req.employees?.name ?? 'المندوب',
+    riderChatId: req.telegram_chat_id || req.employees?.telegram_chat_id,
+  };
+}
+
+export async function getPendingRequestsSummary(adminClient) {
+  const { data, error } = await adminClient
+    .from('telegram_rider_requests')
+    .select('id, request_type, description, requested_date, created_at, employees(name)')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+export async function getOperationsDailyStats(adminClient, todayDate) {
+  const today = todayDate ?? riyadhDate();
+  const [{ count: dailyOrdersCount }, { count: activeRidersCount }, { count: pendingRequestsCount }] = await Promise.all([
+    adminClient.from('daily_orders').select('*', { count: 'exact', head: true }).eq('date', today),
+    adminClient.from('employees').select('*', { count: 'exact', head: true }).eq('status', 'active'),
+    adminClient.from('telegram_rider_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+  ]);
+
+  return {
+    date: today,
+    dailyOrders: dailyOrdersCount ?? 0,
+    activeRiders: activeRidersCount ?? 0,
+    pendingRequests: pendingRequestsCount ?? 0,
+  };
+}
+
+export async function getRidersStatusOverview(adminClient) {
+  const { data: riders, error } = await adminClient
+    .from('employees')
+    .select('id, name, telegram_chat_id, telegram_notifications_enabled, status')
+    .eq('status', 'active')
+    .not('telegram_chat_id', 'is', null)
+    .limit(20);
+
+  if (error) throw new Error(error.message);
+  return riders || [];
+}
+
