@@ -1,4 +1,5 @@
 import { supabase } from './supabase/client';
+import { handleSupabaseError } from '@services/serviceError';
 
 export interface SalarySlipTemplate {
   id?: string;
@@ -19,7 +20,7 @@ export const salarySlipTemplateService = {
       .select('*')
       .order('created_at', { ascending: false });
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'salarySlipTemplateService.getAll');
     return (data || []) as unknown as SalarySlipTemplate[];
   },
 
@@ -31,7 +32,7 @@ export const salarySlipTemplateService = {
       .eq('is_default', true)
       .maybeSingle();
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'salarySlipTemplateService.getDefault');
     return data as unknown as SalarySlipTemplate | null;
   },
 
@@ -46,7 +47,7 @@ export const salarySlipTemplateService = {
         .from('salary_slip_templates')
         .update({ is_default: false })
         .eq('is_default', true);
-      if (clearError) throw clearError;
+      if (clearError) handleSupabaseError(clearError, 'salarySlipTemplateService.create.clearDefault');
     }
 
     const { data, error } = await supabase
@@ -55,7 +56,7 @@ export const salarySlipTemplateService = {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'salarySlipTemplateService.create');
     return data as unknown as SalarySlipTemplate;
   },
 
@@ -66,7 +67,7 @@ export const salarySlipTemplateService = {
         .from('salary_slip_templates')
         .update({ is_default: false })
         .eq('is_default', true);
-      if (clearError) throw clearError;
+      if (clearError) handleSupabaseError(clearError, 'salarySlipTemplateService.update.clearDefault');
     }
 
     const { data, error } = await supabase
@@ -76,7 +77,7 @@ export const salarySlipTemplateService = {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'salarySlipTemplateService.update');
     return data as unknown as SalarySlipTemplate;
   },
 
@@ -87,7 +88,7 @@ export const salarySlipTemplateService = {
       .delete()
       .eq('id', id);
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'salarySlipTemplateService.delete');
   },
 
   /** Set a template as default. */
@@ -99,13 +100,13 @@ export const salarySlipTemplateService = {
       .from('salary_slip_templates')
       .update({ is_default: false })
       .neq('id', id);
-    if (clearError) throw clearError;
+    if (clearError) handleSupabaseError(clearError, 'salarySlipTemplateService.setDefault.clearOthers');
 
     const { error } = await supabase
       .from('salary_slip_templates')
       .update({ is_default: true })
       .eq('id', id);
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'salarySlipTemplateService.setDefault');
   }
 };

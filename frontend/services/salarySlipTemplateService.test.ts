@@ -52,6 +52,7 @@ vi.mock('@services/supabase/client', () => ({
 
 
 import { salarySlipTemplateService, type SalarySlipTemplate } from './salarySlipTemplateService';
+import { ServiceError } from '@services/serviceError';
 
 const TABLE = 'salary_slip_templates';
 
@@ -119,11 +120,16 @@ describe('salarySlipTemplateService', () => {
       expect(result).toEqual([{ id: 'tpl-9', selected_columns: null }]);
     });
 
-    it('rethrows the postgrest error object unchanged', async () => {
+    it('wraps a permission error as a ServiceError with the sanitized Arabic message', async () => {
       const error = { message: 'permission denied for table', code: '42501' };
       tableResults[TABLE] = { data: null, error };
 
-      await expect(salarySlipTemplateService.getAll()).rejects.toBe(error);
+      const thrown = await salarySlipTemplateService.getAll().then(() => null).catch((e: unknown) => e);
+
+      expect(thrown).toBeInstanceOf(ServiceError);
+      expect((thrown as ServiceError).message).toBe('عذراً، لا تملك الصلاحيات الكافية لتنفيذ هذه العملية.');
+      // The original Postgrest error (with `code`) survives as `cause`.
+      expect((thrown as ServiceError).cause).toBe(error);
     });
   });
 
@@ -184,12 +190,18 @@ describe('salarySlipTemplateService', () => {
       ]);
     });
 
-    it('throws when the insert fails', async () => {
-      tableResults[TABLE] = { data: null, error: new Error('duplicate key value') };
+    it('throws the sanitized Arabic message when the insert fails on a duplicate key', async () => {
+      const dbError = new Error('duplicate key value');
+      tableResults[TABLE] = { data: null, error: dbError };
 
-      await expect(salarySlipTemplateService.create(newTemplatePayload(false))).rejects.toThrow(
-        'duplicate key value'
-      );
+      const thrown = await salarySlipTemplateService
+        .create(newTemplatePayload(false))
+        .then(() => null)
+        .catch((e: unknown) => e);
+
+      expect(thrown).toBeInstanceOf(ServiceError);
+      expect((thrown as ServiceError).message).toBe('هذا السجل موجود مسبقاً.');
+      expect((thrown as ServiceError).cause).toBe(dbError);
     });
 
     it('leaves the previous default cleared when the insert of the replacement fails', async () => {
