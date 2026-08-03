@@ -290,7 +290,7 @@ export default function TelegramSettingsContent() {
       <TelegramBotInspectorModal open={inspectorOpen} onOpenChange={setInspectorOpen} />
 
       {/* Main Tabs Architecture */}
-      <Tabs defaultValue="overview" value={activeTab} onChange={setActiveTab} className="space-y-6">
+      <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="bg-slate-100 dark:bg-slate-900 p-1.5 rounded-xl border flex flex-wrap gap-1">
           <TabsTrigger value="overview" className="gap-2 font-bold px-4 py-2 text-xs">
             <LayoutDashboard className="h-4 w-4" />
