@@ -293,3 +293,38 @@ test('processTelegramUpdate responds to /id in any group with the chat id', asyn
   assert.ok(sendMsg.body.text.includes('-100999888'));
 });
 
+test('processTelegramUpdate silently ignores non-admin commands in admin group without sending messages', async () => {
+  const calls = [];
+  const fakeFetch = async (url, opts) => {
+    calls.push({ url, body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+
+  const update = {
+    update_id: 104,
+    message: {
+      message_id: 63,
+      chat: { id: -100123456789, type: 'supergroup' },
+      text: '/violations@Muhimmatbot',
+    },
+  };
+
+  const settings = {
+    enabled: true,
+    bot_token: 'TEST_BOT_TOKEN',
+    admin_group_id: '-100123456789',
+  };
+
+  const outcome = await processTelegramUpdate({
+    adminClient: {},
+    settings,
+    update,
+    fetchImpl: fakeFetch,
+  });
+
+  assert.equal(outcome.handled, true);
+  const sendMsg = calls.find((c) => c.url.includes('sendMessage'));
+  assert.equal(sendMsg, undefined);
+});
+
+
