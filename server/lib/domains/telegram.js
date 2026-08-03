@@ -35,6 +35,7 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   get_telegram_dashboard_stats: ['settings', 'can_view'],
   get_rider_requests: ['settings', 'can_view'],
   resolve_rider_request: ['settings', 'can_edit'],
+  inspect_telegram_bot: ['settings', 'can_view'],
 };
 
 // States the day explicitly instead of saying "today". Sending is on demand and
@@ -55,7 +56,11 @@ class TelegramRequestError extends Error {
 }
 
 async function assertTelegramPermission(callerClient, userId, action) {
-  const [permissionKey, permissionField] = TELEGRAM_PERMISSION_BY_ACTION[action];
+  const spec = TELEGRAM_PERMISSION_BY_ACTION[action];
+  if (!spec) {
+    throw new TelegramRequestError('Unknown or unpermitted Telegram action', 403);
+  }
+  const [permissionKey, permissionField] = spec;
   const { data: permission, error } = await callerClient
     .from('user_permissions')
     .select('can_view, can_edit')
@@ -806,21 +811,31 @@ async function executeTelegramAction(adminClient, settings, request) {
     return getTelegramDashboardStats(adminClient, settings);
   }
   if (request.action === 'inspect_telegram_bot') {
+    if (!settings?.bot_token) {
+      throw new TelegramRequestError('Telegram bot token is not configured', 503);
+    }
     const cleanTarget = (request.bot_username || '').replace(/^@/u, '').trim();
     if (!cleanTarget) throw new TelegramRequestError('Bot username is required', 400);
 
-    const { callTelegramBot } = await import('../telegramWebhook.js');
-    const res = await callTelegramBot(settings?.bot_token, 'getChat', { chat_id: `@${cleanTarget}` });
-    if (!res?.ok || !res?.result) {
+    const { callTelegramBot, TelegramWebhookError } = await import('../telegramWebhook.js');
+    let chat;
+    try {
+      chat = await callTelegramBot(settings.bot_token, 'getChat', { chat_id: `@${cleanTarget}` });
+    } catch (error) {
+      if (error instanceof TelegramWebhookError) {
+        throw new TelegramRequestError(`Could not find Telegram bot or chat @${cleanTarget}`, 404);
+      }
+      throw error;
+    }
+    if (!chat) {
       throw new TelegramRequestError(`Could not find Telegram bot or chat @${cleanTarget}`, 404);
     }
-    const result = res.result;
     return {
-      id: result.id,
-      username: result.username || cleanTarget,
-      first_name: result.first_name || result.title || cleanTarget,
-      type: result.type,
-      description: result.description || result.bio || null,
+      id: chat.id,
+      username: chat.username || cleanTarget,
+      first_name: chat.first_name || chat.title || cleanTarget,
+      type: chat.type,
+      description: chat.description || chat.bio || null,
       active: true,
     };
   }
