@@ -20,17 +20,6 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <script>
-      window.addEventListener('error', function (e) {
-        var msg = (e && e.message) || '';
-        if (msg.indexOf('Failed to load module script') !== -1 || msg.indexOf('MIME type') !== -1 || msg.indexOf('Loading chunk') !== -1) {
-          if (!sessionStorage.getItem('wasla_reload_once')) {
-            sessionStorage.setItem('wasla_reload_once', '1');
-            window.location.reload();
-          }
-        }
-      }, true);
-    </script>
   </head>
 
   <body>
