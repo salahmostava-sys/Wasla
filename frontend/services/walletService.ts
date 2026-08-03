@@ -1,4 +1,5 @@
 import { supabase } from '@services/supabase/client';
+import { handleSupabaseError } from '@services/serviceError';
 
 export interface WalletBalance {
   employee_id: string;
@@ -28,7 +29,7 @@ const walletService = {
       .select('*')
       .eq('employee_status', 'active');
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'walletService.getWalletBalances');
     return data as WalletBalance[];
   },
 
@@ -42,7 +43,7 @@ const walletService = {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'walletService.addTransaction');
     return data as WalletTransaction;
   },
 
@@ -56,7 +57,7 @@ const walletService = {
       .eq('employee_id', employeeId)
       .order('created_at', { ascending: false });
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'walletService.getEmployeeHistory');
     return data as WalletTransaction[];
   },
   /**
@@ -68,7 +69,7 @@ const walletService = {
       .delete()
       .eq('id', id);
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'walletService.deleteTransaction');
   },
 
   /**
@@ -80,7 +81,7 @@ const walletService = {
       .delete()
       .eq('employee_id', employeeId);
 
-    if (error) throw error;
+    if (error) handleSupabaseError(error, 'walletService.clearWallet');
   }
 };
 

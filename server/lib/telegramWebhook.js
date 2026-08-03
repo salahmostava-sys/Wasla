@@ -339,10 +339,17 @@ export async function processTelegramUpdate(options) {
   const adminGroupId = settings.admin_group_id ? String(settings.admin_group_id) : null;
   const isAdminGroup = adminGroupId && String(chatId) === adminGroupId;
 
-  if (!isAdminGroup && message.chat.type !== 'private') return { ignored: true };
-
   const telegramUsername = callbackQuery?.from?.username ?? update.message?.from?.username ?? null;
   const botToken = settings.bot_token;
+
+  // Allow /id or /chatid command in any group/chat to easily discover the Chat ID
+  const textCommand = message.text?.trim().split(/\s+/u)[0]?.split('@')[0]?.toLowerCase();
+  if (textCommand === '/id' || textCommand === '/chatid' || textCommand === '/myid') {
+    await sendTelegramMessage(botToken, chatId, `🆔 *معرف هذه المجموعة/المحادثة (Chat ID)*:\n\`${chatId}\``, { fetchImpl });
+    return { handled: true };
+  }
+
+  if (!isAdminGroup && message.chat.type !== 'private') return { ignored: true };
   if (!settings.enabled) {
     if (callbackQuery) {
       await callTelegramBot(botToken, 'answerCallbackQuery', {

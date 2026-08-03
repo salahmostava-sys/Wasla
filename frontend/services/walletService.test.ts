@@ -18,6 +18,7 @@ vi.mock('@services/supabase/client', () => ({
 
 
 import walletService, { type WalletTransaction } from './walletService';
+import { ServiceError } from '@services/serviceError';
 
 type RecordedCall = { method: string; args: unknown[] };
 
@@ -107,13 +108,16 @@ describe('walletService', () => {
       expect(argsFor(calls, 'eq')).toEqual([['employee_status', 'active']]);
     });
 
-    it('rejects with the untouched Supabase error object', async () => {
+    it('wraps a permission error as a ServiceError with the sanitized Arabic message', async () => {
       const dbError = Object.assign(new Error('permission denied for view'), { code: '42501' });
       tableResults.employee_wallet_balances = { data: null, error: dbError };
 
-      // The error is rethrown by identity, not wrapped, so callers can still
-      // read Postgrest fields such as `code`.
-      await expect(walletService.getWalletBalances()).rejects.toBe(dbError);
+      const thrown = await walletService.getWalletBalances().then(() => null).catch((e: unknown) => e);
+
+      expect(thrown).toBeInstanceOf(ServiceError);
+      expect((thrown as ServiceError).message).toBe('عذراً، لا تملك الصلاحيات الكافية لتنفيذ هذه العملية.');
+      // The original Postgrest error (with `code`) survives as `cause`.
+      expect((thrown as ServiceError).cause).toBe(dbError);
     });
 
     it('resolves to null rather than an empty array when Supabase returns null data', async () => {
@@ -177,21 +181,26 @@ describe('walletService', () => {
       expect(created.amount).toBe(-500);
     });
 
-    it('rejects with the insert error and never returns a partial row', async () => {
+    it('wraps a duplicate-key error and never returns a partial row', async () => {
       const dbError = Object.assign(new Error('duplicate key value violates unique constraint'), {
         code: '23505',
       });
       tableResults.employee_wallet_transactions = { data: null, error: dbError };
 
-      await expect(
-        walletService.addTransaction({
+      const thrown = await walletService
+        .addTransaction({
           employee_id: 'emp-1',
           transaction_type: 'deposit',
           amount: 100,
           transaction_date: '2026-03-01',
           notes: null,
-        }),
-      ).rejects.toBe(dbError);
+        })
+        .then(() => null)
+        .catch((e: unknown) => e);
+
+      expect(thrown).toBeInstanceOf(ServiceError);
+      expect((thrown as ServiceError).message).toBe('هذا السجل موجود مسبقاً.');
+      expect((thrown as ServiceError).cause).toBe(dbError);
     });
   });
 
@@ -222,11 +231,15 @@ describe('walletService', () => {
       await expect(walletService.getEmployeeHistory('emp-new')).resolves.toEqual([]);
     });
 
-    it('rejects with the query error', async () => {
+    it('wraps a statement-timeout error with the sanitized Arabic message', async () => {
       const dbError = new Error('statement timeout');
       tableResults.employee_wallet_transactions = { data: null, error: dbError };
 
-      await expect(walletService.getEmployeeHistory('emp-1')).rejects.toBe(dbError);
+      const thrown = await walletService.getEmployeeHistory('emp-1').then(() => null).catch((e: unknown) => e);
+
+      expect(thrown).toBeInstanceOf(ServiceError);
+      expect((thrown as ServiceError).message).toBe('انتهى وقت الاتصال بالخادم، يرجى المحاولة لاحقاً.');
+      expect((thrown as ServiceError).cause).toBe(dbError);
     });
   });
 
@@ -249,13 +262,19 @@ describe('walletService', () => {
       await expect(walletService.deleteTransaction('missing')).resolves.toBeUndefined();
     });
 
-    it('rejects with the delete error', async () => {
+    it('wraps a foreign-key error with the sanitized Arabic message', async () => {
       const dbError = Object.assign(new Error('update or delete violates foreign key constraint'), {
         code: '23503',
       });
       tableResults.employee_wallet_transactions = { data: null, error: dbError };
 
-      await expect(walletService.deleteTransaction('tx-1')).rejects.toBe(dbError);
+      const thrown = await walletService.deleteTransaction('tx-1').then(() => null).catch((e: unknown) => e);
+
+      expect(thrown).toBeInstanceOf(ServiceError);
+      expect((thrown as ServiceError).message).toBe(
+        'لا يمكن إتمام العملية لارتباط هذا السجل ببيانات أخرى في النظام.',
+      );
+      expect((thrown as ServiceError).cause).toBe(dbError);
     });
   });
 
@@ -273,11 +292,15 @@ describe('walletService', () => {
       expect(argsFor(calls, 'eq')).toEqual([['employee_id', 'emp-9']]);
     });
 
-    it('rejects with the delete error', async () => {
+    it('wraps a permission error with the sanitized Arabic message', async () => {
       const dbError = new Error('permission denied for table employee_wallet_transactions');
       tableResults.employee_wallet_transactions = { data: null, error: dbError };
 
-      await expect(walletService.clearWallet('emp-9')).rejects.toBe(dbError);
+      const thrown = await walletService.clearWallet('emp-9').then(() => null).catch((e: unknown) => e);
+
+      expect(thrown).toBeInstanceOf(ServiceError);
+      expect((thrown as ServiceError).message).toBe('عذراً، لا تملك الصلاحيات الكافية لتنفيذ هذه العملية.');
+      expect((thrown as ServiceError).cause).toBe(dbError);
     });
   });
 });
