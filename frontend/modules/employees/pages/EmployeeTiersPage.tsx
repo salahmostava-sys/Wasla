@@ -26,17 +26,11 @@ import { printHtmlTable } from '@shared/lib/printTable';
 import { logError } from '@shared/lib/logger';
 import { TableActions } from '@shared/components/table/TableActions';
 import {
-  EMPLOYEE_TIER_IO_COLUMNS,
   EMPLOYEE_TIER_TEMPLATE_HEADERS,
-  findEmployeeIdByName,
-  isTierMatrixRowEmpty,
-  mapPlatformNamesToIds,
-  parseTierDeliveryStatus,
-  parseTierRenewalDate,
-  splitTierPlatformNames,
 } from '@shared/lib/employeeTierExcel';
 
 import { loadXlsx } from '@shared/lib/xlsx';
+import { toCellText } from '@shared/lib/text';
 
 import {
   Employee,
@@ -44,7 +38,6 @@ import {
   TierRow,
   TierSortField,
   SortDir,
-  TierCreatePayload,
   STATUS_DELIVERED,
   STATUS_NOT_DELIVERED,
   statusLabel,
@@ -54,119 +47,12 @@ import {
   EmployeeSelect,
   ThSort,
 } from '@modules/employees/components/tiers/TierComponents';
-
-const getTierFieldValue = (tier: TierRow, field: TierSortField): unknown => {
-  return (tier as Record<string, unknown>)[field];
-};
-
-function toSafeText(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return '';
-  }
-}
-
-/** Parses sheet matrix rows into validated tier payloads (Sonar: lowers cognitive complexity of import). */
-function collectTierImportValidatedRows(
-  matrix: unknown[][],
-  apps: AppRow[],
-  employees: Employee[],
-): { validatedRows: Array<{ rowIndex: number; payload: TierCreatePayload }>; rowErrors: string[] } {
-  const validatedRows: Array<{ rowIndex: number; payload: TierCreatePayload }> = [];
-  const rowErrors: string[] = [];
-  for (let i = 1; i < matrix.length; i++) {
-    const line = matrix[i];
-    const values = Array.isArray(line) ? line : [];
-    if (isTierMatrixRowEmpty(values)) continue;
-    const row: Record<string, unknown> = {};
-    EMPLOYEE_TIER_IO_COLUMNS.forEach((col, idx) => {
-      row[col.key] = values[idx];
-    });
-    const employeeName = toSafeText(row.employee_name).trim();
-    const packageType = toSafeText(row.package_type).trim();
-    if (!employeeName || !packageType) {
-      rowErrors.push(`سطر ${i + 1}: اسم المندوب ونوع الباقة مطلوبان`);
-      continue;
-    }
-    const empId = findEmployeeIdByName(employees, employeeName);
-    if (!empId) {
-      rowErrors.push(`سطر ${i + 1}: لم يُعثر على مندوب «${employeeName}»`);
-      continue;
-    }
-    const renewal = parseTierRenewalDate(row.renewal_date);
-    const delivery = parseTierDeliveryStatus(row.delivery_status);
-    const platformNames = splitTierPlatformNames(row.platforms);
-    const appIds = mapPlatformNamesToIds(platformNames, apps);
-    const simRaw = row.sim_number;
-    const simText = toSafeText(simRaw).trim();
-    const simStr = simText === '' ? null : simText;
-    validatedRows.push({
-      rowIndex: i,
-      payload: {
-        sim_number: simStr,
-        employee_id: empId,
-        package_type: packageType,
-        renewal_date: renewal,
-        delivery_status: delivery,
-        app_ids: appIds,
-        start_date: new Date().toISOString().slice(0, 10),
-      },
-    });
-  }
-  return { validatedRows, rowErrors };
-}
-
-function tierRowsMatchFilters(
-  tier: TierRow,
-  search: string,
-  statusFilter: string,
-  empMap: Record<string, Employee>,
-): boolean {
-  const name = empMap[tier.employee_id]?.name ?? '';
-  const matchSearch = !search || (tier.sim_number ?? '').includes(search) || name.includes(search);
-  const matchStatus = statusFilter === 'all' || tier.delivery_status === statusFilter;
-  return matchSearch && matchStatus;
-}
-
-function compareTierRowsForSort(
-  a: TierRow,
-  b: TierRow,
-  sortField: TierSortField,
-  sortDir: 'asc' | 'desc',
-  empMap: Record<string, Employee>,
-): number {
-  const va = sortField === 'employee_name'
-    ? (empMap[a.employee_id]?.name ?? '')
-    : toSafeText(getTierFieldValue(a, sortField));
-  const vb = sortField === 'employee_name'
-    ? (empMap[b.employee_id]?.name ?? '')
-    : toSafeText(getTierFieldValue(b, sortField));
-  if (va < vb) return sortDir === 'asc' ? -1 : 1;
-  if (va > vb) return sortDir === 'asc' ? 1 : -1;
-  return 0;
-}
-
-function mergeTierImportFailures(
-  results: PromiseSettledResult<unknown>[],
-  validatedRows: Array<{ rowIndex: number; payload: TierCreatePayload }>,
-  rowErrors: string[],
-): number {
-  let success = 0;
-  results.forEach((result, idx) => {
-    if (result.status === 'fulfilled') {
-      success++;
-    } else {
-      const { rowIndex } = validatedRows[idx];
-      logError('[EmployeeTiers] import row failed', result.reason, { level: 'warn' });
-      rowErrors.push(`سطر ${rowIndex + 1}: ${getErrorMessage(result.reason, 'فشل الحفظ')}`);
-    }
-  });
-  return success;
-}
+import {
+  collectTierImportValidatedRows,
+  compareTierRowsForSort,
+  mergeTierImportFailures,
+  tierRowsMatchFilters,
+} from '@modules/employees/lib/tierImport';
 
 /* ═══════════════════════════════════════════════════════════════
    MAIN COMPONENT
@@ -529,7 +415,7 @@ const EmployeeTiers = () => {
         toast({ title: 'الملف فارغ أو لا يحتوي بيانات', variant: 'destructive' });
         return;
       }
-      const actualHeaders = (matrix[0] || []).map((h) => toSafeText(h).trim());
+      const actualHeaders = (matrix[0] || []).map((h) => toCellText(h).trim());
       const headersMatch =
         actualHeaders.length === EMPLOYEE_TIER_TEMPLATE_HEADERS.length &&
         actualHeaders.every((h, i) => h === EMPLOYEE_TIER_TEMPLATE_HEADERS[i]);
