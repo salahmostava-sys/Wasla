@@ -1,7 +1,6 @@
 import { BaseInput } from '@shared/components/ui/base-input';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Shield,
@@ -44,329 +43,38 @@ import { userPermissionService } from '@services/userPermissionService';
 import { auditService } from '@services/auditService';
 import { useAuth } from '@app/providers/AuthContext';
 import { useLanguage } from '@app/providers/LanguageContext';
-import type { AppLanguage } from '@app/i18n/language';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
-import { usePermissions, DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/hooks/usePermissions';
+import { usePermissions, type AppRole, type PagePermission } from '@shared/hooks/usePermissions';
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { cn } from '@shared/lib/utils';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { Input } from '@shared/components/ui/input';
-
-type ProfileRow = {
-  id: string;
-  name: string | null;
-  email: string | null;
-  is_active: boolean | null;
-};
-
-type UserRow = {
-  id: string;
-  name: string;
-  email: string | null;
-  isActive: boolean;
-  role: AppRole;
-};
-
-const EMPTY_USER_ROWS: UserRow[] = [];
-
-const ROLES: AppRole[] = ['admin', 'hr', 'finance', 'operations', 'viewer'];
-
-const ROLE_LABEL_KEYS: Record<AppRole, string> = {
-  admin: 'admin',
-  hr: 'hr_role',
-  finance: 'finance_role',
-  operations: 'operations_role',
-  viewer: 'viewer',
-};
-
-const EMPTY_NEW_USER_FORM = {
-  name: '',
-  email: '',
-  password: '',
-  role: 'viewer' as AppRole,
-};
-
-type PermissionField = keyof PagePermission;
-
-const PERMISSION_COLUMNS: { field: PermissionField; labelKey: string }[] = [
-  { field: 'can_view', labelKey: 'view' },
-  { field: 'can_edit', labelKey: 'edit' },
-  { field: 'can_delete', labelKey: 'delete' },
-  { field: 'can_approve', labelKey: 'approve' },
-];
-
-function isPermissionFieldApplicable(pageKey: string, field: PermissionField): boolean {
-  return field !== 'can_approve' || pageKey === 'salaries';
-}
-
-function getSearchClasses(isRTL: boolean) {
-  return {
-    icon: cn(
-      'absolute top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground',
-      isRTL ? 'right-3' : 'left-3',
-    ),
-    input: isRTL ? 'pr-9' : 'pl-9',
-  };
-}
-
-function getDirection(isRTL: boolean): 'rtl' | 'ltr' {
-  return isRTL ? 'rtl' : 'ltr';
-}
-
-function getPermissionPageLabel(
-  entry: (typeof PERMISSION_PAGE_ENTRIES)[number],
-  lang: AppLanguage,
-) {
-  return lang === 'ar' ? entry.labelAr : entry.labelEn;
-}
-
-function buildRoleChangeMessage(
-  t: TFunction,
-  target: { user: UserRow; newRole: AppRole } | null,
-): string {
-  if (!target) return '';
-  return t('changeRoleConfirm', {
-    role: t(ROLE_LABEL_KEYS[target.newRole]),
-    name: target.user.name || t('unnamedUser'),
-  });
-}
-
-function buildApplyDefaultsMessage(t: TFunction, user: UserRow | null): string {
-  if (!user) return '';
-  return t('applyRoleDefaultsConfirm', {
-    role: t(ROLE_LABEL_KEYS[user.role]),
-    name: user.name || t('unnamedUser'),
-  });
-}
-
-function UserStatusBadge({ isActive, t }: Readonly<{ isActive: boolean; t: TFunction }>) {
-  return (
-    <span className={cn(
-      'inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium',
-      isActive ? 'bg-green-500/10 text-green-700' : 'bg-destructive/10 text-destructive',
-    )}>
-      <span className={cn('h-2 w-2 rounded-full', isActive ? 'bg-green-500' : 'bg-destructive')} />
-      {isActive ? t('active') : t('inactive')}
-    </span>
-  );
-}
-
-function mergeMatrix(
-  role: AppRole,
-  dbRows: {
-    permission_key: string;
-    can_view: boolean;
-    can_edit: boolean;
-    can_delete: boolean;
-    can_approve: boolean;
-  }[]
-): Record<string, PagePermission> {
-  const defaults = DEFAULT_PERMISSIONS[role] || DEFAULT_PERMISSIONS.viewer;
-  const dbMap = Object.fromEntries(dbRows.map((r) => [r.permission_key, r]));
-  const out: Record<string, PagePermission> = {};
-  for (const { key } of PERMISSION_PAGE_ENTRIES) {
-    const row = dbMap[key];
-    const def = defaults[key] ?? {
-      can_view: false,
-      can_edit: false,
-      can_delete: false,
-      can_approve: false,
-    };
-    out[key] = row
-      ? {
-          can_view: row.can_view,
-          can_edit: row.can_edit,
-          can_delete: row.can_delete,
-          can_approve: key === 'salaries' && row.can_approve,
-        }
-      : { ...def, can_approve: key === 'salaries' && Boolean(def.can_approve) };
-  }
-  return out;
-}
-
-function getPermissionUpserts(matrix: Record<string, PagePermission>, userId: string) {
-  return PERMISSION_PAGE_ENTRIES.map(({ key }) => {
-    const cur = matrix[key];
-    if (!cur) return Promise.resolve();
-    return userPermissionService.upsertPermission(userId, key, cur);
-  });
-}
-
-function getDefaultPermissionUpserts(userId: string, role: AppRole) {
-  const defaults = DEFAULT_PERMISSIONS[role] || DEFAULT_PERMISSIONS.viewer;
-  return PERMISSION_PAGE_ENTRIES.map(({ key }) =>
-    userPermissionService.upsertPermission(
-      userId,
-      key,
-      defaults[key] ?? {
-        can_view: false,
-        can_edit: false,
-        can_delete: false,
-        can_approve: false,
-      },
-    )
-  );
-}
-
-function validateUserForm(t: TFunction, name: string, email: string, password?: string): string | null {
-  if (!name) return t('nameRequired');
-  if (!email?.includes('@')) return t('invalidEmail');
-  if (password !== undefined && password.length < 8) return t('passwordMinimum');
-  return null;
-}
-
-async function handleUserDeletion(params: {
-  target: UserRow | null;
-  currentUserId: string | null;
-  authService: typeof import('@services/authService').authService;
-  setDeletingUserId: (id: string | null) => void;
-  setPermUserId: (id: string | null) => void;
-  setDeleteTarget: (target: null) => void;
-  refetchUsersData: () => Promise<unknown>;
-  toast: (props: { title: string; description?: string; variant?: 'default' | 'destructive' }) => void;
-  permUserId: string | null;
-  t: TFunction;
-}) {
-  const { target, currentUserId, authService, setDeletingUserId, setPermUserId, setDeleteTarget, refetchUsersData, toast, permUserId, t } = params;
-  if (!target) return;
-  if (target.id === currentUserId) {
-    toast({
-      title: t('notAllowed'),
-      description: t('cannotDeleteCurrentUser'),
-      variant: 'destructive',
-    });
-    return;
-  }
-
-  setDeletingUserId(target.id);
-  try {
-    await authService.deleteManagedUser(target.id);
-    await auditService.logAdminAction({
-      action: 'users.delete',
-      table_name: 'auth.users',
-      record_id: target.id,
-      meta: { name: target.name, email: target.email, role: target.role },
-    });
-    toast({ title: t('userDeleted') });
-    if (permUserId === target.id) {
-      setPermUserId(null);
-    }
-    setDeleteTarget(null);
-    await refetchUsersData();
-  } catch (err: unknown) {
-    const message = getErrorMessage(err, t('userDeleteFailed'));
-    toast({
-      title: t('userDeleteFailed'),
-      description: message,
-      variant: 'destructive',
-    });
-  } finally {
-    setDeletingUserId(null);
-  }
-}
+import {
+  EMPTY_NEW_USER_FORM,
+  EMPTY_USER_ROWS,
+  PERMISSION_COLUMNS,
+  ROLES,
+  ROLE_LABEL_KEYS,
+  buildApplyDefaultsMessage,
+  buildRoleChangeMessage,
+  getDefaultPermissionUpserts,
+  getDirection,
+  getPermissionPageLabel,
+  getPermissionUpserts,
+  getSearchClasses,
+  handleUserDeletion,
+  isPermissionFieldApplicable,
+  mergeMatrix,
+  validateUserForm,
+  type ProfileRow,
+  type UserRow,
+} from '@modules/settings/lib/usersAndPermissions';
+import { UserStatusBadge } from '@modules/settings/components/UserStatusBadge';
+import { CreateUserDialog } from '@modules/settings/components/CreateUserDialog';
 
 interface UsersAndPermissionsProps {
   embedded?: boolean;
-}
-
-function CreateUserDialog({
-  open,
-  setOpen,
-  creatingUser,
-  newUserForm,
-  updateNewUserField,
-  resetNewUserForm,
-  createUser
-}: Readonly<{
-  open: boolean;
-  setOpen: (o: boolean) => void;
-  creatingUser: boolean;
-  newUserForm: typeof EMPTY_NEW_USER_FORM;
-  updateNewUserField: <K extends keyof typeof EMPTY_NEW_USER_FORM>(key: K, value: (typeof EMPTY_NEW_USER_FORM)[K]) => void;
-  resetNewUserForm: () => void;
-  createUser: () => void;
-}>) {
-  const { t } = useTranslation();
-  const { isRTL } = useLanguage();
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(isOpen) => {
-        setOpen(isOpen);
-        if (!isOpen && !creatingUser) resetNewUserForm();
-      }}
-    >
-      <DialogContent className="sm:max-w-md" dir={isRTL ? 'rtl' : 'ltr'}>
-        <DialogHeader>
-          <DialogTitle>{t('addUserTitle')}</DialogTitle>
-          <DialogDescription>
-            {t('addUserDescription')}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          <BaseInput label={t('userName')} id="new-user-name"
-              value={newUserForm.name}
-              onChange={(event) => updateNewUserField('name', event.target.value)}
-              placeholder={t('userNamePlaceholder')}
-              disabled={creatingUser} />
-
-          <BaseInput label={t('email')} id="new-user-email"
-              type="email"
-              value={newUserForm.email}
-              onChange={(event) => updateNewUserField('email', event.target.value)}
-              placeholder="user@example.com"
-              disabled={creatingUser} />
-
-          <BaseInput label={t('password')} id="new-user-password"
-              type="password"
-              value={newUserForm.password}
-              onChange={(event) => updateNewUserField('password', event.target.value)}
-              placeholder={t('passwordMinimumPlaceholder')}
-              disabled={creatingUser} />
-
-          <div className="space-y-2">
-            <Label>{t('role')}</Label>
-            <Select
-              value={newUserForm.role}
-              onValueChange={(value) => updateNewUserField('role', value as AppRole)}
-              disabled={creatingUser}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t('selectRole')} />
-              </SelectTrigger>
-              <SelectContent>
-                {ROLES.map((role) => (
-                  <SelectItem key={role} value={role}>
-                    {t(ROLE_LABEL_KEYS[role])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <DialogFooter className="gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setOpen(false);
-              resetNewUserForm();
-            }}
-            disabled={creatingUser}
-          >
-            {t('cancel')}
-          </Button>
-          <Button type="button" onClick={() => { createUser(); }} disabled={creatingUser}>
-            {creatingUser ? t('creatingUser') : t('createUser')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
 }
 
 const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsProps>) => {
