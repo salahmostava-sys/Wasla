@@ -47,6 +47,23 @@ describe('employeeService', () => {
       const rows = await employeeService.getAll();
       expect(rows).toEqual([{ id: 'e1', name: 'Ahmed', employee_apps: [{ apps: { id: 'app1', name: 'App 1' } }], platform_apps: [{ id: 'app1', name: 'App 1' }] }]);
     });
+
+    it('orders by name and a unique tiebreaker, not just name', async () => {
+      // Regression: two employees can share a name; id breaks the tie so
+      // paging is deterministic instead of silently dropping or duplicating
+      // an employee row across the page boundary.
+      const orderCalls: unknown[][] = [];
+      const builder: Record<string, ReturnType<typeof vi.fn>> = {
+        select: vi.fn(() => builder),
+        order: vi.fn((...args: unknown[]) => { orderCalls.push(args); return builder; }),
+        range: vi.fn(() => Promise.resolve({ data: [], error: null })),
+      };
+      fromMock.mockImplementationOnce(() => builder as never);
+
+      await employeeService.getAll();
+
+      expect(orderCalls).toEqual([['name', { ascending: true }], ['id', { ascending: true }]]);
+    });
   });
 
   describe('getPaged', () => {

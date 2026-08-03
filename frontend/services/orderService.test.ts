@@ -261,6 +261,28 @@ describe('orderService', () => {
       expect(res).toHaveLength(1);
     });
 
+    it('orders getSalaryContextOrdersByMonth by a unique column, not just employee_id', async () => {
+      // Regression: employee_id alone is not unique (many rows per employee
+      // per month), so pagination could skip or duplicate an order-count row
+      // that feeds directly into net salary.
+      tableResults['daily_orders'] = { data: [], error: null };
+      await orderService.getSalaryContextOrdersByMonth('2026-03');
+      const builder = fromMock.mock.results[fromMock.mock.results.length - 1].value;
+      expect(builder.order).toHaveBeenNthCalledWith(1, 'employee_id');
+      expect(builder.order).toHaveBeenNthCalledWith(2, 'id');
+    });
+
+    it('orders getMonthlyOrders by date, employee_id and a unique tiebreaker', async () => {
+      // Regression: an employee working several apps the same day ties on
+      // (date, employee_id); id breaks the tie so paging stays deterministic.
+      tableResults['daily_orders'] = { data: [], error: null };
+      await orderService.getMonthlyOrders('2026-03-01', '2026-03-31');
+      const builder = fromMock.mock.results[fromMock.mock.results.length - 1].value;
+      expect(builder.order).toHaveBeenNthCalledWith(1, 'date');
+      expect(builder.order).toHaveBeenNthCalledWith(2, 'employee_id');
+      expect(builder.order).toHaveBeenNthCalledWith(3, 'id');
+    });
+
     it('getByMonth', async () => {
       tableResults['daily_orders'] = { data: [{ id: 1 }], error: null };
       const res = await orderService.getByMonth('2026-03', { employeeId: 'emp1' });
@@ -277,6 +299,17 @@ describe('orderService', () => {
       tableResults['employees'] = { data: [{ id: 'emp1' }], error: null };
       const res = await orderService.getBaseEmployees();
       expect(res).toHaveLength(1);
+    });
+
+    it('orders getBaseEmployees by name and a unique tiebreaker', async () => {
+      // Regression: two employees can share a name; id breaks the tie so
+      // paging is deterministic instead of silently dropping a rider from
+      // the Telegram notification send.
+      tableResults['employees'] = { data: [], error: null };
+      await orderService.getBaseEmployees();
+      const builder = fromMock.mock.results[fromMock.mock.results.length - 1].value;
+      expect(builder.order).toHaveBeenNthCalledWith(1, 'name');
+      expect(builder.order).toHaveBeenNthCalledWith(2, 'id');
     });
 
     it('delete', async () => {

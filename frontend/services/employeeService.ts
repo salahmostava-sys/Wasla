@@ -109,6 +109,10 @@ export const employeeService = {
         .from('employees')
         .select('*, employee_apps(app_id, apps(id, name, brand_color))')
         .order('name', { ascending: true })
+        // Two employees can share a name; `id` breaks the tie so paging is
+        // deterministic instead of silently dropping or duplicating an
+        // employee row across the page boundary.
+        .order('id', { ascending: true })
         .range(offset, offset + PAGE_SIZE - 1);
       if (error) throw toServiceError(error, 'employeeService.getAll');
 

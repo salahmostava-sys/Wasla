@@ -152,8 +152,12 @@ export const orderService = {
         .lte('date', monthEnd)
         .order('date')
         .order('employee_id')
+        // A row is per (employee_id, app_id, date), so an employee working
+        // several apps the same day ties on both columns above; `id` breaks
+        // the tie so paging is deterministic.
+        .order('id')
         .range(offset, offset + limit - 1);
-      
+
       return { data, error };
     });
   },
@@ -210,6 +214,11 @@ export const orderService = {
         .gte('date', from)
         .lte('date', to)
         .order('employee_id')
+        // A single employee has many rows this month (one per app per day),
+        // so employee_id alone ties constantly; `id` breaks the tie so paging
+        // is deterministic instead of silently dropping an order-count row
+        // that feeds directly into net salary.
+        .order('id')
         .range(offset, offset + PAGE_SIZE - 1);
       if (error) throw toServiceError(error, 'orderService.getSalaryContextOrdersByMonth');
       const rows = (data ?? []) as OrderSalaryContextRow[];
@@ -530,6 +539,10 @@ export const orderService = {
         // the chat-id filter silently matched nothing and no message could ever go out.
         .select('id, name, city, salary_type, status, sponsorship_status, probation_end_date, telegram_chat_id, telegram_notifications_enabled')
         .order('name')
+        // Two employees can share a name; `id` breaks the tie so paging is
+        // deterministic instead of silently dropping a rider from the
+        // Telegram notification send.
+        .order('id')
         .range(offset, offset + PAGE_SIZE - 1);
         
       if (error) throw toServiceError(error, 'orderService.getBaseEmployees');
