@@ -71,6 +71,7 @@ async function assertTelegramPermission(callerClient, userId, action) {
 function publicTelegramSettings(settings) {
   return {
     admin_group_id: settings?.admin_group_id ?? null,
+    admin_personal_chat_id: settings?.admin_personal_chat_id ?? null,
     rider_message_template: settings?.rider_message_template ?? DEFAULT_RIDER_TEMPLATE,
     enabled: settings?.enabled ?? true,
     bot_token_configured: Boolean(settings?.bot_token),
@@ -80,6 +81,7 @@ function publicTelegramSettings(settings) {
 async function updateTelegramSettings(adminClient, currentSettings, request) {
   const updates = {
     admin_group_id: request.admin_group_id,
+    admin_personal_chat_id: request.admin_personal_chat_id ?? null,
     rider_message_template: request.rider_message_template,
     enabled: request.enabled,
     updated_at: new Date().toISOString(),
@@ -787,6 +789,25 @@ async function executeTelegramAction(adminClient, settings, request) {
   if (request.action === 'get_audience') return readTelegramAudience(adminClient);
   if (request.action === 'get_telegram_dashboard_stats') {
     return getTelegramDashboardStats(adminClient, settings);
+  }
+  if (request.action === 'inspect_telegram_bot') {
+    const cleanTarget = (request.bot_username || '').replace(/^@/u, '').trim();
+    if (!cleanTarget) throw new TelegramRequestError('Bot username is required', 400);
+
+    const { callTelegramBot } = await import('../telegramWebhook.js');
+    const res = await callTelegramBot(settings?.bot_token, 'getChat', { chat_id: `@${cleanTarget}` });
+    if (!res?.ok || !res?.result) {
+      throw new TelegramRequestError(`Could not find Telegram bot or chat @${cleanTarget}`, 404);
+    }
+    const result = res.result;
+    return {
+      id: result.id,
+      username: result.username || cleanTarget,
+      first_name: result.first_name || result.title || cleanTarget,
+      type: result.type,
+      description: result.description || result.bio || null,
+      active: true,
+    };
   }
   if (request.action === 'get_rider_requests') {
     return getRiderRequests(adminClient, request.status);

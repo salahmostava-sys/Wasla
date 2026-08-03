@@ -4,8 +4,18 @@ export interface TelegramSettings {
   bot_token: string;
   bot_token_configured: boolean;
   admin_group_id: string | number | null;
+  admin_personal_chat_id?: string | number | null;
   rider_message_template: string;
   enabled: boolean;
+}
+
+export interface TelegramBotInspectionResult {
+  id: number | string;
+  username: string;
+  first_name: string;
+  type: string;
+  description: string | null;
+  active: boolean;
 }
 
 /**
@@ -139,9 +149,6 @@ export interface TelegramBroadcastResult {
 
 type PublicTelegramSettings = Omit<TelegramSettings, 'bot_token'>;
 
-// Must stay identical to DEFAULT_RIDER_TEMPLATE in server/lib/handlers.js.
-// States the day explicitly rather than "today": sending is on demand, so the
-// message may go out the same evening the orders were entered or a day later.
 export const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات — يوم {DATE}*
 تم تسجيل *{DAILY_ORDERS} طلب* في حسابك.
 📈 إجمالي طلبات الشهر: *{MONTH_TOTAL} طلب*
@@ -153,6 +160,7 @@ function editableTelegramSettings(settings: PublicTelegramSettings): TelegramSet
     bot_token: '',
     bot_token_configured: settings.bot_token_configured,
     admin_group_id: settings.admin_group_id,
+    admin_personal_chat_id: settings.admin_personal_chat_id ?? '',
     rider_message_template: settings.rider_message_template,
     enabled: settings.enabled,
   };
@@ -171,6 +179,7 @@ export async function updateTelegramSettings(
   const request: Record<string, unknown> = {
     action: 'update_settings',
     admin_group_id: settings.admin_group_id === '' ? null : settings.admin_group_id,
+    admin_personal_chat_id: settings.admin_personal_chat_id === '' ? null : settings.admin_personal_chat_id,
     rider_message_template: settings.rider_message_template,
     enabled: settings.enabled,
   };
@@ -179,6 +188,13 @@ export async function updateTelegramSettings(
 
   const savedSettings = await callServerFunction<PublicTelegramSettings>('telegram', request);
   return editableTelegramSettings(savedSettings);
+}
+
+export function inspectTelegramBot(botUsername: string): Promise<TelegramBotInspectionResult> {
+  return callServerFunction<TelegramBotInspectionResult>('telegram', {
+    action: 'inspect_telegram_bot',
+    bot_username: botUsername,
+  });
 }
 
 export function formatRiderMessage(

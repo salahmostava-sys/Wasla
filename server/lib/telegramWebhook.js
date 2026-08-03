@@ -349,6 +349,32 @@ export async function processTelegramUpdate(options) {
     return { handled: true };
   }
 
+  // Allow /inspect command to inspect any bot or chat info
+  if (textCommand === '/inspect') {
+    const parts = message.text.trim().split(/\s+/u);
+    const target = parts[1]?.replace(/^@/u, '') || 'BotFather';
+    try {
+      const res = await callTelegramBot(botToken, 'getChat', { chat_id: `@${target}` }, fetchImpl);
+      if (res?.ok && res?.result) {
+        const botInfo = res.result;
+        const text = [
+          `🔎 *نتيجة فحص واستعلام البوت (${botInfo.title || botInfo.first_name || target})*:`,
+          `🤖 *اسم البوت*: ${botInfo.first_name || ''} ${botInfo.last_name || ''}`.trim(),
+          `👤 *اسم المستخدم*: @${botInfo.username || target}`,
+          `🆔 *معرف البوت (ID)*: \`${botInfo.id}\``,
+          `📝 *الوصف*: ${botInfo.description || botInfo.bio || 'لا يوجد وصف عام معلن'}`,
+          `⚡ *حالة النشاط*: ✅ البوت متصل ومسجل في التليجرام`,
+        ].join('\n');
+        await sendTelegramMessage(botToken, chatId, text, { fetchImpl });
+      } else {
+        await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على البوت أو المحادثة \`@${target}\`. تأكد من اسم المستخدم.`, { fetchImpl });
+      }
+    } catch {
+      await sendTelegramMessage(botToken, chatId, `⚠️ تعذر استعلام بيانات البوت \`@${target}\`.`, { fetchImpl });
+    }
+    return { handled: true };
+  }
+
   if (!isAdminGroup && message.chat.type !== 'private') return { ignored: true };
   if (!settings.enabled) {
     if (callbackQuery) {

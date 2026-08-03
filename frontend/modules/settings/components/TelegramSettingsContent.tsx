@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2 } from 'lucide-react';
+import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2, Search, UserCheck } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Textarea } from '@shared/components/ui/textarea';
@@ -31,6 +31,7 @@ import { findBotTokenIssue } from '@modules/settings/lib/botTokenIssues';
 import TelegramAudiencePanel from '@modules/settings/components/TelegramAudiencePanel';
 import TelegramDashboardOverview from '@modules/settings/components/TelegramDashboardOverview';
 import TelegramRequestsTable from '@modules/settings/components/TelegramRequestsTable';
+import TelegramBotInspectorModal from '@modules/settings/components/TelegramBotInspectorModal';
 
 const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 
@@ -44,6 +45,7 @@ export default function TelegramSettingsContent() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [configuringMenu, setConfiguringMenu] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
 
   const [stats, setStats] = useState<TelegramDashboardStats | null>(null);
   const [loadingStats, setLoadingStats] = useState(false);
@@ -260,18 +262,32 @@ export default function TelegramSettingsContent() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-xl border border-border/80 shadow-sm">
-          <Switch
-            id="telegram-enabled"
-            checked={settings.enabled}
-            onCheckedChange={(val) => setSettings((prev) => ({ ...prev, enabled: val }))}
-            disabled={!canEdit}
-          />
-          <Label htmlFor="telegram-enabled" className="text-xs font-bold cursor-pointer">
-            {settings.enabled ? 'خدمة الإشعارات مفعّلة' : 'الخدمة معطلة'}
-          </Label>
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={() => setInspectorOpen(true)}
+            variant="outline"
+            size="sm"
+            className="gap-1.5 text-xs font-bold bg-card shadow-sm"
+          >
+            <Search className="h-4 w-4 text-primary" />
+            فحص واستعلام بوت
+          </Button>
+
+          <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-xl border border-border/80 shadow-sm">
+            <Switch
+              id="telegram-enabled"
+              checked={settings.enabled}
+              onCheckedChange={(val) => setSettings((prev) => ({ ...prev, enabled: val }))}
+              disabled={!canEdit}
+            />
+            <Label htmlFor="telegram-enabled" className="text-xs font-bold cursor-pointer">
+              {settings.enabled ? 'خدمة الإشعارات مفعّلة' : 'الخدمة معطلة'}
+            </Label>
+          </div>
         </div>
       </div>
+
+      <TelegramBotInspectorModal open={inspectorOpen} onOpenChange={setInspectorOpen} />
 
       {/* Main Tabs Architecture */}
       <Tabs defaultValue="overview" value={activeTab} onChange={setActiveTab} className="space-y-6">
@@ -372,6 +388,23 @@ export default function TelegramSettingsContent() {
                 />
                 <p className="text-[11px] text-muted-foreground">
                   معرّف الجروب الخاص بالمشرفين والإدارة لتلقي الإشعارات الفورية وحسم الطلبات.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs font-bold flex items-center gap-1">
+                  <UserCheck className="h-3.5 w-3.5 text-primary" />
+                  المعرف الشخصي للمدير التنفيذي (Super-Admin Personal Chat ID)
+                </Label>
+                <Input
+                  value={settings.admin_personal_chat_id || ''}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, admin_personal_chat_id: e.target.value }))}
+                  placeholder="مثال: 987654321"
+                  className="text-xs font-mono bg-muted/20"
+                  disabled={!canEdit}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  معرّف محادثتك الشخصية الخاصة مع البوت لتلقي الإشعارات الفردية والسرية الفورية لك بصفتك المدير.
                 </p>
               </div>
 

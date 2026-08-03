@@ -1,7 +1,7 @@
 export async function readTelegramSettings(adminClient) {
   const { data: settings, error } = await adminClient
     .from('telegram_settings')
-    .select('id, bot_token, admin_group_id, rider_message_template, enabled')
+    .select('id, bot_token, admin_group_id, admin_personal_chat_id, rider_message_template, enabled')
     .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle();

@@ -154,10 +154,12 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('get_settings') }).strict(),
   z.object({ action: z.literal('get_audience') }).strict(),
   z.object({ action: z.literal('configure_rider_menu') }).strict(),
+  z.object({ action: z.literal('inspect_telegram_bot') }).strict(),
   z.object({
     action: z.literal('update_settings'),
     bot_token: z.string().trim().min(20).max(200).optional(),
     admin_group_id: telegramChatIdSchema.nullable(),
+    admin_personal_chat_id: telegramChatIdSchema.nullable().optional(),
     rider_message_template: z.string().min(1).max(4096),
     enabled: z.boolean(),
   }).strict(),
