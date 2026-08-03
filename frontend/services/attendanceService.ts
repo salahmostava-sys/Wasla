@@ -52,6 +52,10 @@ const attendanceService = {
       const { data, error } = await supabase
         .from('employee_apps')
         .select('employee_id, app_id')
+        // `id` is a unique tiebreaker so paging is deterministic — without it,
+        // Postgres gives no stable row order for OFFSET/LIMIT and a row can be
+        // skipped by both pages instead of returned once.
+        .order('id')
         .range(appLinksOffset, appLinksOffset + PAGE_SIZE - 1);
       
       if (error) handleSupabaseError(error, 'attendanceService.getDailyAttendanceBase.employeeApps');

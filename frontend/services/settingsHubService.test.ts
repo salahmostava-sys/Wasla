@@ -351,11 +351,33 @@ describe('settingsHubService', () => {
         call += 1;
         const p: any = Promise.resolve(mockObj);
         p.select = vi.fn().mockReturnValue(p);
+        p.order = vi.fn().mockReturnValue(p);
         p.range = vi.fn().mockReturnValue(p);
         return p;
       });
       const result = await settingsHubService.exportTableRows('employees');
       expect(result).toHaveLength(1001);
+    });
+
+    it('orders by a unique column before ranging over each page', async () => {
+      // Regression: this paginated with .range() and NO ORDER BY at all, so
+      // Postgres had no stable row order between two page queries and a
+      // backup/restore export could silently duplicate or skip rows.
+      const orderCalls: unknown[][] = [];
+      const rangeCalls: unknown[][] = [];
+      fromMock.mockImplementation((_table: string) => {
+        const mockObj = { data: [{ id: 1 }], error: null };
+        const p: any = Promise.resolve(mockObj);
+        p.select = vi.fn().mockReturnValue(p);
+        p.order = vi.fn((...args: unknown[]) => { orderCalls.push(args); return p; });
+        p.range = vi.fn((...args: unknown[]) => { rangeCalls.push(args); return p; });
+        return p;
+      });
+
+      await settingsHubService.exportTableRows('employees');
+
+      expect(orderCalls).toEqual([['id']]);
+      expect(rangeCalls).toEqual([[0, 999]]);
     });
 
     it('throws for disallowed tables', async () => {

@@ -69,6 +69,28 @@ describe('attendanceService', () => {
       expect(res.employees).toEqual([{ id: 'fallback' }]);
     });
 
+    it('orders employee_apps by a unique column before ranging over it', async () => {
+      // Regression: this paginated with .range() and NO ORDER BY at all, so
+      // Postgres had no stable row order between two page queries and a row
+      // could be skipped by both pages instead of returned once.
+      tableResults.employees = { data: [], error: null };
+      tableResults.apps = { data: [], error: null };
+      const orderCalls: unknown[][] = [];
+      const employeeAppsBuilder = {
+        select: vi.fn().mockReturnThis(),
+        order: vi.fn((...args: unknown[]) => { orderCalls.push(args); return employeeAppsBuilder; }),
+        range: vi.fn().mockResolvedValue({ data: [], error: null }),
+      };
+      fromMock.mockImplementation((table: string) => {
+        if (table === 'employee_apps') return employeeAppsBuilder;
+        return createQueryBuilder(tableResults[table] ?? { data: null, error: null });
+      });
+
+      await attendanceService.getDailyAttendanceBase();
+
+      expect(orderCalls).toEqual([['id']]);
+    });
+
     it('throws if fallback fails', async () => {
       const errorBuilder = {
         select: vi.fn().mockReturnThis(),

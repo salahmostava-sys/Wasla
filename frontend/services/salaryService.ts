@@ -541,6 +541,10 @@ export const salaryService = {
         .from('salary_records')
         .select(selectStr)
         .eq('month_year', monthYear)
+        // `id` is a unique tiebreaker so paging is deterministic — without it,
+        // Postgres gives no stable row order for OFFSET/LIMIT and an approved
+        // record can be skipped by both pages, reappearing as "pending".
+        .order('id')
         .range(offset, offset + PAGE_SIZE - 1);
       if (error) handleSupabaseError(error, 'salaryService.getMonthRecordsForSalaryContext');
       const rows = useFallback

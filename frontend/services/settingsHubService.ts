@@ -303,6 +303,10 @@ export const settingsHubService = {
       const { data, error } = await supabase
         .from(table as never)
         .select('*')
+        // `id` is a unique tiebreaker: without an ORDER BY, Postgres gives no
+        // stable row order for OFFSET/LIMIT, so two pages of the same export
+        // could overlap or skip rows and silently produce a corrupt backup.
+        .order('id')
         .range(from, to);
       if (error) throw toServiceError(error, 'settingsHubService.exportTableRows');
       if (!data || data.length === 0) break;

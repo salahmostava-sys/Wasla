@@ -129,6 +129,23 @@ describe('employeeActivityService', () => {
       expect([...res.employeeIds].sort()).toEqual(['e1', 'e2', 'e3', 'e4', 'e5']);
     });
 
+    it('orders every source by a unique column before ranging over it', async () => {
+      // Regression: each source paginated with .range() and NO ORDER BY at all,
+      // so Postgres had no stable row order between two page queries and a
+      // row could be skipped by both pages instead of counted once.
+      tableResults.daily_orders = { data: idRows(['e1']), error: null };
+      tableResults.daily_shifts = { data: idRows(['e2']), error: null };
+      tableResults.attendance = { data: idRows(['e3']), error: null };
+      tableResults.salary_records = { data: idRows(['e4']), error: null };
+
+      await employeeActivityService.getMonthlyActiveEmployeeIds('2026-04');
+
+      for (const table of ['daily_orders', 'daily_shifts', 'attendance', 'salary_records']) {
+        const orderCalls = queryCalls.filter((c) => c.table === table && c.method === 'order');
+        expect(orderCalls).toEqual([{ table, method: 'order', args: ['id'] }]);
+      }
+    });
+
     it('restricts orderEmployeeIds to daily_orders only', async () => {
       tableResults.daily_orders = { data: idRows(['e1']), error: null };
       tableResults.daily_shifts = { data: idRows(['e2']), error: null };

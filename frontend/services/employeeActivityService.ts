@@ -46,11 +46,14 @@ export const employeeActivityService = {
       return allRows;
     };
 
+    // Every page is ordered by `id` (each table's primary key) so paging is
+    // deterministic — without it, Postgres gives no stable row order for
+    // OFFSET/LIMIT and a row can be skipped by both pages instead of counted once.
     const [ordersData, shiftsData, attendanceData, salariesData] = await Promise.all([
-      fetchAllIds('daily_orders', async (offset, limit) => await supabase.from('daily_orders').select('employee_id').gte('date', start).lte('date', end).range(offset, offset + limit - 1)),
-      fetchAllIds('daily_shifts', async (offset, limit) => await supabase.from('daily_shifts').select('employee_id').gte('date', start).lte('date', end).range(offset, offset + limit - 1)),
-      fetchAllIds('attendance', async (offset, limit) => await supabase.from('attendance').select('employee_id').gte('date', start).lte('date', end).range(offset, offset + limit - 1)),
-      fetchAllIds('salary_records', async (offset, limit) => await supabase.from('salary_records').select('employee_id').eq('month_year', monthKey).range(offset, offset + limit - 1)),
+      fetchAllIds('daily_orders', async (offset, limit) => await supabase.from('daily_orders').select('employee_id').gte('date', start).lte('date', end).order('id').range(offset, offset + limit - 1)),
+      fetchAllIds('daily_shifts', async (offset, limit) => await supabase.from('daily_shifts').select('employee_id').gte('date', start).lte('date', end).order('id').range(offset, offset + limit - 1)),
+      fetchAllIds('attendance', async (offset, limit) => await supabase.from('attendance').select('employee_id').gte('date', start).lte('date', end).order('id').range(offset, offset + limit - 1)),
+      fetchAllIds('salary_records', async (offset, limit) => await supabase.from('salary_records').select('employee_id').eq('month_year', monthKey).order('id').range(offset, offset + limit - 1)),
     ]);
 
     const employeeIds = new Set<string>();

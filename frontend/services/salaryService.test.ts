@@ -291,6 +291,7 @@ describe('salaryService', () => {
         return {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
           range: vi.fn().mockImplementation((_offset) => {
             rangeCallCount++;
             const data = rangeCallCount <= 2 ? [{ id: '1' }] : [];
@@ -301,6 +302,25 @@ describe('salaryService', () => {
       const res = await salaryService.getMonthRecordsForSalaryContext('2026-03');
       // page 0 (detect) -> page 1 (has data) -> page 2 (no data)
       expect(res).toHaveLength(1);
+    });
+
+    it('orders by a unique column before ranging over the paginated fetch', async () => {
+      // Regression: this paginated with .range() and NO ORDER BY at all, so an
+      // approved record could be skipped by both pages and reappear as pending.
+      const orderCalls: unknown[][] = [];
+      const builder: Record<string, ReturnType<typeof vi.fn>> = {
+        select: vi.fn(() => builder),
+        eq: vi.fn(() => builder),
+        order: vi.fn((...args: unknown[]) => { orderCalls.push(args); return builder; }),
+        range: vi.fn(() => Promise.resolve({ data: [], error: null })),
+      };
+      fromMock.mockImplementation(() => builder);
+
+      await salaryService.getMonthRecordsForSalaryContext('2026-03');
+
+      // The column-detection probe discards its row and needs no order; only
+      // the real paginated fetch (one page, since it returns no data) does.
+      expect(orderCalls).toEqual([['id']]);
     });
   });
 
