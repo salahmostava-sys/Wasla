@@ -892,11 +892,11 @@ export async function telegramHandler(req, res) {
     return res.json(await executeTelegramAction(adminClient, settings, request));
   } catch (error) {
     const message = getErrorMessage(error);
-    const status = error instanceof TelegramRequestError || error instanceof TelegramWebhookError
+    const status = (typeof error?.status === 'number' && error.status >= 400 && error.status < 600)
       ? error.status
-      : 500;
+      : (error instanceof TelegramRequestError || error instanceof TelegramWebhookError ? error.status : 500);
     logError('Telegram request failed', { request_id: requestId, status, error: message });
-    return res.status(status).json({ error: status === 500 ? 'Internal server error' : message });
+    return res.status(status).json({ error: message || 'Internal server error' });
   }
 }
 
