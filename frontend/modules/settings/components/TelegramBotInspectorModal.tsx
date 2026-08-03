@@ -67,10 +67,10 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="أدخل اسم البوت (مثال: BotFather أو Muhimmatbot)"
-                className="pe-9 text-sm"
+                className="ps-9 pe-3 text-sm"
                 onKeyDown={(e) => e.key === 'Enter' && handleInspect()}
               />
-              <Bot className="absolute top-2.5 start-2.5 h-4 w-4 text-muted-foreground" />
+              <Bot className="pointer-events-none absolute top-2.5 start-2.5 h-4 w-4 text-muted-foreground" />
             </div>
             <Button onClick={handleInspect} disabled={loading} className="gap-1.5 font-bold">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
