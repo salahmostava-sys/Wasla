@@ -268,3 +268,59 @@ export function previewRiderDailyBatch(
     notification_date: params.notificationDate,
   });
 }
+
+export interface TelegramDashboardStats {
+  bot_enabled: boolean;
+  bot_configured: boolean;
+  admin_group_configured: boolean;
+  total_active_employees: number;
+  linked_telegram_employees: number;
+  pending_rider_requests: number;
+  monthly_notifications_sent: number;
+}
+
+export interface TelegramRiderRequestItem {
+  id: string;
+  employee_id: string;
+  vehicle_id: string | null;
+  request_type: 'attendance_correction' | 'vehicle_fault' | 'iban_update';
+  status: 'pending' | 'resolved' | 'rejected' | 'cancelled';
+  requested_date: string | null;
+  description: string;
+  new_iban: string | null;
+  telegram_chat_id: string;
+  telegram_message_id: number;
+  telegram_photo_file_id: string | null;
+  resolution_note: string | null;
+  created_at: string;
+  employees?: {
+    name: string;
+    phone_number: string | null;
+    telegram_username: string | null;
+  } | null;
+  vehicles?: {
+    plate_number: string;
+    plate_number_en: string | null;
+  } | null;
+}
+
+export function getTelegramDashboardStats(): Promise<TelegramDashboardStats> {
+  return callServerFunction<TelegramDashboardStats>('telegram', {
+    action: 'get_telegram_dashboard_stats',
+  });
+}
+
+export function getTelegramRiderRequests(status: 'all' | 'pending' | 'resolved' | 'rejected' = 'all'): Promise<TelegramRiderRequestItem[]> {
+  return callServerFunction<TelegramRiderRequestItem[]>('telegram', {
+    action: 'get_rider_requests',
+    status,
+  });
+}
+
+export function resolveTelegramRiderRequest(requestId: string, decision: 'approve' | 'reject'): Promise<{ success: boolean; status: string }> {
+  return callServerFunction<{ success: boolean; status: string }>('telegram', {
+    action: 'resolve_rider_request',
+    request_id: requestId,
+    decision,
+  });
+}

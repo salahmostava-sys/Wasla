@@ -32,6 +32,9 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   employee_test: ['employees', 'can_edit'],
   rider_daily_preview: ['orders', 'can_edit'],
   rider_daily_batch: ['orders', 'can_edit'],
+  get_telegram_dashboard_stats: ['settings', 'can_view'],
+  get_rider_requests: ['settings', 'can_view'],
+  resolve_rider_request: ['settings', 'can_edit'],
 };
 
 // States the day explicitly instead of saying "today". Sending is on demand and
@@ -736,9 +739,66 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
   };
 }
 
+async function getTelegramDashboardStats(adminClient, settings) {
+  const now = new Date();
+  const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+
+  const [
+    { count: totalEmployees },
+    { count: linkedEmployees },
+    { count: pendingRequests },
+    { count: monthlyLogs },
+  ] = await Promise.all([
+    adminClient.from('employees').select('*', { count: 'exact', head: true }).eq('status', 'active'),
+    adminClient.from('employees').select('*', { count: 'exact', head: true }).eq('status', 'active').not('telegram_chat_id', 'is', null),
+    adminClient.from('telegram_rider_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+    adminClient.from('telegram_notification_logs').select('*', { count: 'exact', head: true }).gte('created_at', firstDayOfMonth),
+  ]);
+
+  return {
+    bot_enabled: settings?.enabled ?? false,
+    bot_configured: Boolean(settings?.bot_token),
+    admin_group_configured: Boolean(settings?.admin_group_id),
+    total_active_employees: totalEmployees ?? 0,
+    linked_telegram_employees: linkedEmployees ?? 0,
+    pending_rider_requests: pendingRequests ?? 0,
+    monthly_notifications_sent: monthlyLogs ?? 0,
+  };
+}
+
+async function getRiderRequests(adminClient, statusFilter) {
+  let query = adminClient
+    .from('telegram_rider_requests')
+    .select('*, employees(name, phone_number, telegram_username), vehicles(plate_number, plate_number_en)')
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (statusFilter && statusFilter !== 'all') {
+    query = query.eq('status', statusFilter);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
 async function executeTelegramAction(adminClient, settings, request) {
   if (request.action === 'get_settings') return publicTelegramSettings(settings);
   if (request.action === 'get_audience') return readTelegramAudience(adminClient);
+  if (request.action === 'get_telegram_dashboard_stats') {
+    return getTelegramDashboardStats(adminClient, settings);
+  }
+  if (request.action === 'get_rider_requests') {
+    return getRiderRequests(adminClient, request.status);
+  }
+  if (request.action === 'resolve_rider_request') {
+    const { resolveRiderRequest } = await import('../telegramRiderSelfService.js');
+    return resolveRiderRequest(adminClient, {
+      requestId: request.request_id,
+      decision: request.decision,
+      resolvedByAdminName: 'لوحة التحكم',
+    });
+  }
   if (request.action === 'configure_rider_menu') {
     return configureTelegramRiderMenu({
       botToken: settings?.bot_token,

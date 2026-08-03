@@ -192,6 +192,16 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
     // Admin-triggered correction: supersedes an existing send for that day.
     force: z.boolean().optional(),
   }).strict(),
+  z.object({ action: z.literal('get_telegram_dashboard_stats') }).strict(),
+  z.object({
+    action: z.literal('get_rider_requests'),
+    status: z.enum(['all', 'pending', 'resolved', 'rejected', 'cancelled']).optional(),
+  }).strict(),
+  z.object({
+    action: z.literal('resolve_rider_request'),
+    request_id: uuidSchema,
+    decision: z.enum(['approve', 'reject']),
+  }).strict(),
 ]);
 
 const telegramWebhookChatSchema = z.object({

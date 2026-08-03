@@ -1,10 +1,12 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Textarea } from '@shared/components/ui/textarea';
 import { Switch } from '@shared/components/ui/switch';
 import { Label } from '@shared/components/ui/label';
+import { Badge } from '@shared/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@shared/components/ui/tabs';
 import { useToast } from '@shared/hooks/use-toast';
 import {
   getTelegramSettings,
@@ -13,7 +15,9 @@ import {
   DEFAULT_RIDER_TEMPLATE,
   sendTelegramSettingsTest,
   configureTelegramRiderMenu,
+  getTelegramDashboardStats,
   type TelegramSettings,
+  type TelegramDashboardStats,
 } from '@services/telegramService';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { getErrorMessage } from '@services/serviceError';
@@ -25,6 +29,8 @@ import {
 } from '@modules/settings/lib/riderTemplateIssues';
 import { findBotTokenIssue } from '@modules/settings/lib/botTokenIssues';
 import TelegramAudiencePanel from '@modules/settings/components/TelegramAudiencePanel';
+import TelegramDashboardOverview from '@modules/settings/components/TelegramDashboardOverview';
+import TelegramRequestsTable from '@modules/settings/components/TelegramRequestsTable';
 
 const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 
@@ -33,10 +39,14 @@ export default function TelegramSettingsContent() {
   const { permissions } = usePermissions('settings');
   const canEdit = permissions.can_edit;
 
+  const [activeTab, setActiveTab] = useState<string>('overview');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [configuringMenu, setConfiguringMenu] = useState(false);
+
+  const [stats, setStats] = useState<TelegramDashboardStats | null>(null);
+  const [loadingStats, setLoadingStats] = useState(false);
 
   const [settings, setSettings] = useState<TelegramSettings>({
     bot_token: '',
@@ -48,11 +58,26 @@ export default function TelegramSettingsContent() {
 
   const [testChatId, setTestChatId] = useState('');
 
+  const fetchStats = async () => {
+    setLoadingStats(true);
+    try {
+      const data = await getTelegramDashboardStats();
+      setStats(data);
+    } catch {
+      // Ignore non-critical stats error
+    } finally {
+      setLoadingStats(false);
+    }
+  };
+
   useEffect(() => {
     let active = true;
-    getTelegramSettings()
-      .then((loadedSettings) => {
-        if (active) setSettings(loadedSettings);
+    Promise.all([getTelegramSettings(), getTelegramDashboardStats()])
+      .then(([loadedSettings, loadedStats]) => {
+        if (active) {
+          setSettings(loadedSettings);
+          setStats(loadedStats);
+        }
       })
       .catch((error) => {
         if (active) {
@@ -81,6 +106,7 @@ export default function TelegramSettingsContent() {
         title: 'تم حفظ الإعدادات',
         description: 'تم تحديث إعدادات وقالب التليجرام بنجاح.',
       });
+      fetchStats();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'تعذر حفظ الإعدادات، يرجى المحاولة مرة أخرى.';
       toast({
@@ -136,6 +162,7 @@ export default function TelegramSettingsContent() {
         title: 'تم إرسال التجربة بنجاح',
         description: `وصلت الرسالة لتليجرام بنجاح (رقم الرسالة: #${res.messageId})`,
       });
+      fetchStats();
     } catch (error) {
       toast({
         title: 'فشل الإرسال',
@@ -183,16 +210,11 @@ export default function TelegramSettingsContent() {
     }
   };
 
-  // Live, as the admin types — the alternative is finding out from a rider.
   const templateIssues = useMemo(
     () => findRiderTemplateIssues(settings.rider_message_template),
     [settings.rider_message_template],
   );
   const botTokenIssue = useMemo(() => findBotTokenIssue(settings.bot_token), [settings.bot_token]);
-
-  // A broken template only matters while notifications are going out. Blocking the
-  // save unconditionally also blocked switching them OFF — so the fault held its
-  // own kill switch hostage, exactly when an operator most needs to reach it.
   const templateBlocksSave = templateIssues.length > 0 && settings.enabled;
 
   const insertPlaceholder = (tag: string) => {
@@ -215,263 +237,299 @@ export default function TelegramSettingsContent() {
     return (
       <div className="flex items-center justify-center py-12 text-sm text-muted-foreground gap-2">
         <Loader2 className="animate-spin size-5 text-primary" />
-        <span>جارٍ تحميل إعدادات التليجرام...</span>
+        <span>جارٍ تحميل داشبورد التليجرام...</span>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-4xl" dir="rtl">
+    <div className="space-y-6 max-w-6xl" dir="rtl">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 rounded-2xl border border-primary/20 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
-            <Bot size={24} />
+      <div className="bg-gradient-to-r from-indigo-900/10 via-primary/5 to-transparent p-5 rounded-2xl border border-primary/20 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div className="flex items-center gap-3.5">
+          <div className="p-3 bg-primary text-white rounded-xl shadow-md">
+            <Bot size={26} />
           </div>
           <div>
-            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-              <span>تكامل إشعارات التليجرام (Telegram Integration)</span>
+            <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+              <span>داشبورد التليجرام المتكامل (Telegram Operations Hub)</span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              إرسال إشعارات الطلبات الفردية للمندوبين والتحكم في القالب وقرارات تليجرام.
+              مركز العمليات اللحظية لإدارة الإشعارات، البث الجماعي، واعتماد طلبات المندوبين التفاعلية.
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 bg-card px-3 py-1.5 rounded-xl border border-border/60">
+
+        <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-xl border border-border/80 shadow-sm">
           <Switch
             id="telegram-enabled"
             checked={settings.enabled}
             onCheckedChange={(val) => setSettings((prev) => ({ ...prev, enabled: val }))}
             disabled={!canEdit}
           />
-          <Label htmlFor="telegram-enabled" className="text-xs font-semibold cursor-pointer">
+          <Label htmlFor="telegram-enabled" className="text-xs font-bold cursor-pointer">
             {settings.enabled ? 'خدمة الإشعارات مفعّلة' : 'الخدمة معطلة'}
           </Label>
         </div>
       </div>
 
-      <TelegramAudiencePanel
-        canEdit={canEdit}
-        canSend={settings.bot_token_configured && !settings.bot_token.trim() && settings.enabled}
-      />
+      {/* Main Tabs Architecture */}
+      <Tabs defaultValue="overview" value={activeTab} onChange={setActiveTab} className="space-y-6">
+        <TabsList className="bg-slate-100 dark:bg-slate-900 p-1.5 rounded-xl border flex flex-wrap gap-1">
+          <TabsTrigger value="overview" className="gap-2 font-bold px-4 py-2 text-xs">
+            <LayoutDashboard className="h-4 w-4" />
+            <span>ملخص العمليات</span>
+          </TabsTrigger>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Settings Form */}
-        <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-4">
-          <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
-            <Bot size={16} className="text-primary" />
-            <span>بيانات تليجرام وبوت النظام</span>
-          </h3>
-
-          <div className="space-y-2">
-            <Label className="text-xs font-bold">توكن البوت (Bot Token)</Label>
-            <Input
-              type="password"
-              // A bare type=password field made Chrome treat this settings form as a
-              // login form: it autofilled the admin's saved credential here and their
-              // email into the page's search box. An autofilled password long enough
-              // to pass validation would have been stored as the bot token.
-              // autoComplete="new-password" is the signal Chrome actually honours.
-              autoComplete="new-password"
-              name="telegram-bot-token"
-              value={settings.bot_token}
-              onChange={(e) => setSettings((prev) => ({ ...prev, bot_token: e.target.value }))}
-              placeholder={settings.bot_token_configured ? 'التوكن محفوظ بأمان — أدخل قيمة فقط لاستبداله' : 'مثال: 123456789:ABCdefGHIjklMNOpqrsTUVwxyZ'}
-              className={cn(
-                'text-xs font-mono bg-muted/20',
-                botTokenIssue && 'border-destructive focus-visible:ring-destructive',
-              )}
-              disabled={!canEdit}
-              aria-invalid={Boolean(botTokenIssue)}
-            />
-            {botTokenIssue && (
-              <p role="alert" className="flex items-start gap-1.5 text-[11px] text-destructive">
-                <AlertTriangle size={12} className="mt-0.5 shrink-0" />
-                <span>{botTokenIssue}</span>
-              </p>
+          <TabsTrigger value="requests" className="gap-2 font-bold px-4 py-2 text-xs relative">
+            <ClipboardList className="h-4 w-4" />
+            <span>طلبات المندوبين</span>
+            {(stats?.pending_rider_requests ?? 0) > 0 && (
+              <Badge className="bg-amber-500 text-white text-[10px] px-1.5 py-0 h-4 min-w-[16px] justify-center rounded-full animate-bounce">
+                {stats?.pending_rider_requests}
+              </Badge>
             )}
-            {settings.bot_token_configured && !botTokenIssue && (
-              <p className="text-[11px] text-success">تم إعداد التوكن ولن يُعرض مرة أخرى في المتصفح.</p>
-            )}
-            <p className="text-[11px] text-muted-foreground">
-              يمكنك الحصول عليه مجاناً عبر البحث عن @BotFather في تليجرام وإنشاء بوت جديد.
-            </p>
-          </div>
+          </TabsTrigger>
 
-          <div className="space-y-2">
-            <Label className="text-xs font-bold">معرّف جروب الإدارة (Admin Group Chat ID)</Label>
-            <Input
-              value={settings.admin_group_id || ''}
-              onChange={(e) => setSettings((prev) => ({ ...prev, admin_group_id: e.target.value }))}
-              placeholder="مثال: -100123456789"
-              className="text-xs font-mono bg-muted/20"
-              disabled={!canEdit}
-            />
-            <p className="text-[11px] text-muted-foreground">
-              معرّف الجروب الخاص بالمشرفين والإدارة لتشغيل محرك الاستعلامات والتقارير المجمعة.
-            </p>
-          </div>
+          <TabsTrigger value="broadcast" className="gap-2 font-bold px-4 py-2 text-xs">
+            <Radio className="h-4 w-4" />
+            <span>البث الجماعي والجمهور</span>
+          </TabsTrigger>
 
-          {/* Template Editor */}
-          <div className="space-y-2 pt-2 border-t border-border/40">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs font-bold flex items-center gap-1.5">
-                <MessageSquare size={14} className="text-primary" />
-                <span>قالب رسالة الطلبات الموجهة للمندوب</span>
-              </Label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-6 text-[10px] text-muted-foreground hover:text-foreground"
-                onClick={() => setSettings((prev) => ({ ...prev, rider_message_template: DEFAULT_RIDER_TEMPLATE }))}
-                disabled={!canEdit}
-              >
-                استعادة القالب الافتراضي
-              </Button>
-            </div>
+          <TabsTrigger value="settings" className="gap-2 font-bold px-4 py-2 text-xs">
+            <Settings2 className="h-4 w-4" />
+            <span>إعدادات البوت والقوالب</span>
+          </TabsTrigger>
+        </TabsList>
 
-            <Textarea
-              value={settings.rider_message_template}
-              onChange={(e) => setSettings((prev) => ({ ...prev, rider_message_template: e.target.value }))}
-              rows={6}
-              className={cn(
-                'bg-muted/20',
-                templateIssues.length > 0 && 'border-destructive focus-within:ring-destructive',
-              )}
-              inputClassName="text-xs font-sans leading-relaxed resize-y"
-              disabled={!canEdit}
-              aria-invalid={templateIssues.length > 0}
-              aria-describedby={templateIssues.length > 0 ? TEMPLATE_ISSUES_ID : undefined}
-            />
+        {/* Tab 1: Overview */}
+        <TabsContent value="overview" className="space-y-6">
+          <TelegramDashboardOverview
+            stats={stats}
+            loading={loadingStats}
+            onNavigateRequests={() => setActiveTab('requests')}
+          />
+        </TabsContent>
 
-            {templateIssues.length > 0 && (
-              <div
-                id={TEMPLATE_ISSUES_ID}
-                role="alert"
-                className="rounded-lg border border-destructive/40 bg-destructive/5 p-2.5 space-y-1"
-              >
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-destructive">
-                  <AlertTriangle size={12} />
-                  في القالب {templateIssues.length === 1 ? 'مشكلة' : `${templateIssues.length} مشاكل`}
-                  {templateBlocksSave
-                    ? ' لازم تتصلح قبل الحفظ:'
-                    : ' — الإشعارات موقوفة فينفع تحفظ، بس صلّحها قبل ما تشغّلها:'}
-                </p>
-                <ul className="space-y-0.5 ps-4 list-disc">
-                  {templateIssues.map((issue) => (
-                    <li key={describeTemplateIssue(issue)} className="text-[11px] leading-relaxed text-destructive">
-                      {describeTemplateIssue(issue)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+        {/* Tab 2: Rider Requests */}
+        <TabsContent value="requests" className="space-y-6">
+          <TelegramRequestsTable canEdit={canEdit} onRequestResolved={fetchStats} />
+        </TabsContent>
 
-            {/* Placeholder Quick Insert Chips */}
-            <div className="space-y-1.5 pt-1">
-              <p className="text-[11px] font-semibold text-muted-foreground">إدراج المتغيرات التلقائية:</p>
-              <div className="flex flex-wrap gap-1">
-                {RIDER_TEMPLATE_PLACEHOLDERS.map(({ tag, label }) => (
-                  <Button variant="ghost"
-                    key={tag}
-                    type="button"
-                    onClick={() => insertPlaceholder(tag)}
-                    disabled={!canEdit}
-                    className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                  >
-                    + {label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </div>
+        {/* Tab 3: Broadcast & Audience */}
+        <TabsContent value="broadcast" className="space-y-6">
+          <TelegramAudiencePanel
+            canEdit={canEdit}
+            canSend={settings.bot_token_configured && !settings.bot_token.trim() && settings.enabled}
+          />
+        </TabsContent>
 
-          <div className="pt-2">
-            <Button
-              onClick={handleSave}
-              // A template with unbalanced markers or a misspelled placeholder
-              // reaches riders looking broken. Blocking the save is cheaper than
-              // discovering it from a rider's screenshot.
-              disabled={saving || !canEdit || templateBlocksSave || Boolean(botTokenIssue)}
-              className="w-full gap-2 font-bold h-9 text-xs"
-            >
-              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-              <span>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات والقالب'}</span>
-            </Button>
-          </div>
-        </div>
+        {/* Tab 4: Settings & Templates */}
+        <TabsContent value="settings" className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Settings Form */}
+            <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-4">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
+                <Bot size={16} className="text-primary" />
+                <span>بيانات تليجرام وبوت النظام</span>
+              </h3>
 
-        {/* Live Preview Card */}
-        <div className="space-y-4">
-          <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
-              <Sparkles size={16} className="text-amber-500" />
-              <span>معاينة حية للرسالة (Live Telegram Preview)</span>
-            </h3>
-
-            <div className="bg-[#17212b] text-white p-4 rounded-xl shadow-inner font-sans text-xs whitespace-pre-wrap leading-relaxed border border-sky-900/40 min-h-[160px]">
-              {samplePreview}
-            </div>
-
-            <p className="text-[11px] text-muted-foreground">
-              هكذا ستظهر الرسالة تماماً في حساب التليجرام الخاص بالمندوب عند الضغط على زر الإرسال.
-            </p>
-          </div>
-
-          {/* Test Sender */}
-          <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
-              <Send size={16} className="text-primary" />
-              <span>اختبار الإرسال المباشر</span>
-            </h3>
-
-            <div className="space-y-2">
-              <Label className="text-xs font-semibold">معرّف المحادثة للاختبار (Chat ID)</Label>
-              <div className="flex gap-2">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold">توكن البوت (Bot Token)</Label>
                 <Input
-                  value={testChatId}
-                  onChange={(e) => setTestChatId(e.target.value)}
-                  placeholder="أدخل Chat ID أو اتركه فارغاً لجروب الإدارة"
-                  className="text-xs bg-muted/20 flex-1"
+                  type="password"
+                  autoComplete="new-password"
+                  name="telegram-bot-token"
+                  value={settings.bot_token}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, bot_token: e.target.value }))}
+                  placeholder={settings.bot_token_configured ? 'التوكن محفوظ بأمان — أدخل قيمة فقط لاستبداله' : 'مثال: 123456789:ABCdefGHIjklMNOpqrsTUVwxyZ'}
+                  className={cn(
+                    'text-xs font-mono bg-muted/20',
+                    botTokenIssue && 'border-destructive focus-visible:ring-destructive',
+                  )}
+                  disabled={!canEdit}
+                  aria-invalid={Boolean(botTokenIssue)}
                 />
+                {botTokenIssue && (
+                  <p role="alert" className="flex items-start gap-1.5 text-[11px] text-destructive">
+                    <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                    <span>{botTokenIssue}</span>
+                  </p>
+                )}
+                {settings.bot_token_configured && !botTokenIssue && (
+                  <p className="text-[11px] text-emerald-600 font-semibold">تم إعداد التوكن ولن يُعرض مرة أخرى في المتصفح.</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs font-bold">معرّف جروب الإدارة (Admin Group Chat ID)</Label>
+                <Input
+                  value={settings.admin_group_id || ''}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, admin_group_id: e.target.value }))}
+                  placeholder="مثال: -100123456789"
+                  className="text-xs font-mono bg-muted/20"
+                  disabled={!canEdit}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  معرّف الجروب الخاص بالمشرفين والإدارة لتلقي الإشعارات الفورية وحسم الطلبات.
+                </p>
+              </div>
+
+              {/* Template Editor */}
+              <div className="space-y-2 pt-2 border-t border-border/40">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-bold flex items-center gap-1.5">
+                    <MessageSquare size={14} className="text-primary" />
+                    <span>قالب رسالة الطلبات الموجهة للمندوب</span>
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 text-[10px] text-muted-foreground hover:text-foreground"
+                    onClick={() => setSettings((prev) => ({ ...prev, rider_message_template: DEFAULT_RIDER_TEMPLATE }))}
+                    disabled={!canEdit}
+                  >
+                    استعادة القالب الافتراضي
+                  </Button>
+                </div>
+
+                <Textarea
+                  value={settings.rider_message_template}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, rider_message_template: e.target.value }))}
+                  rows={6}
+                  className={cn(
+                    'bg-muted/20',
+                    templateIssues.length > 0 && 'border-destructive focus-within:ring-destructive',
+                  )}
+                  inputClassName="text-xs font-sans leading-relaxed resize-y"
+                  disabled={!canEdit}
+                  aria-invalid={templateIssues.length > 0}
+                  aria-describedby={templateIssues.length > 0 ? TEMPLATE_ISSUES_ID : undefined}
+                />
+
+                {templateIssues.length > 0 && (
+                  <div
+                    id={TEMPLATE_ISSUES_ID}
+                    role="alert"
+                    className="rounded-lg border border-destructive/40 bg-destructive/5 p-2.5 space-y-1"
+                  >
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold text-destructive">
+                      <AlertTriangle size={12} />
+                      في القالب {templateIssues.length === 1 ? 'مشكلة' : `${templateIssues.length} مشاكل`}
+                    </p>
+                    <ul className="space-y-0.5 ps-4 list-disc">
+                      {templateIssues.map((issue) => (
+                        <li key={describeTemplateIssue(issue)} className="text-[11px] leading-relaxed text-destructive">
+                          {describeTemplateIssue(issue)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Placeholder Quick Insert Chips */}
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-[11px] font-semibold text-muted-foreground">إدراج المتغيرات التلقائية:</p>
+                  <div className="flex flex-wrap gap-1">
+                    {RIDER_TEMPLATE_PLACEHOLDERS.map(({ tag, label }) => (
+                      <Button variant="ghost"
+                        key={tag}
+                        type="button"
+                        onClick={() => insertPlaceholder(tag)}
+                        disabled={!canEdit}
+                        className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                      >
+                        + {label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2">
                 <Button
-                  onClick={handleSendTest}
-                  disabled={testing || !canEdit}
-                  variant="secondary"
-                  size="sm"
-                  className="gap-1.5 h-9 text-xs font-bold shrink-0"
+                  onClick={handleSave}
+                  disabled={saving || !canEdit || templateBlocksSave || Boolean(botTokenIssue)}
+                  className="w-full gap-2 font-bold h-9 text-xs"
                 >
-                  {testing ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
-                  <span>{testing ? 'جارٍ الإرسال...' : 'إرسال تجربة'}</span>
+                  {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                  <span>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات والقالب'}</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Live Preview & Actions Card */}
+            <div className="space-y-4">
+              <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
+                  <Sparkles size={16} className="text-amber-500" />
+                  <span>معاينة حية للرسالة (Live Telegram Preview)</span>
+                </h3>
+
+                <div className="bg-[#17212b] text-white p-4 rounded-xl shadow-inner font-sans text-xs whitespace-pre-wrap leading-relaxed border border-sky-900/40 min-h-[160px]">
+                  {samplePreview}
+                </div>
+
+                <p className="text-[11px] text-muted-foreground">
+                  هكذا ستظهر الرسالة تماماً في حساب التليجرام الخاص بالمندوب عند الضغط على زر الإرسال.
+                </p>
+              </div>
+
+              {/* Test Sender */}
+              <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
+                  <Send size={16} className="text-primary" />
+                  <span>اختبار الإرسال المباشر</span>
+                </h3>
+
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold">معرّف المحادثة للاختبار (Chat ID)</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      value={testChatId}
+                      onChange={(e) => setTestChatId(e.target.value)}
+                      placeholder="أدخل Chat ID أو اتركه فارغاً لجروب الإدارة"
+                      className="text-xs bg-muted/20 flex-1"
+                    />
+                    <Button
+                      onClick={handleSendTest}
+                      disabled={testing || !canEdit}
+                      variant="secondary"
+                      size="sm"
+                      className="gap-1.5 h-9 text-xs font-bold shrink-0"
+                    >
+                      {testing ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
+                      <span>{testing ? 'جارٍ الإرسال...' : 'إرسال تجربة'}</span>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
+                  <ListChecks size={16} className="text-primary" />
+                  <span>قائمة خدمات المندوب</span>
+                </h3>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  تضيف داخل البوت قائمة لمعرفة طلبات آخر يوم مسجّل، وطلبات تاريخ محدد، وإجمالي الشهر، والتارجت والمتبقي.
+                </p>
+                <Button
+                  onClick={handleConfigureRiderMenu}
+                  disabled={configuringMenu || !canEdit}
+                  variant="secondary"
+                  className="w-full gap-2 h-9 text-xs font-bold"
+                >
+                  {configuringMenu
+                    ? <Loader2 size={14} className="animate-spin" />
+                    : <ListChecks size={14} />}
+                  <span>{configuringMenu ? 'جارٍ التفعيل...' : 'تفعيل أو تحديث قائمة المندوبين'}</span>
                 </Button>
               </div>
             </div>
           </div>
-
-          <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
-              <ListChecks size={16} className="text-primary" />
-              <span>قائمة خدمات المندوب</span>
-            </h3>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              تضيف داخل البوت قائمة لمعرفة طلبات آخر يوم مسجّل، وطلبات تاريخ محدد، وإجمالي الشهر، والتارجت والمتبقي.
-            </p>
-            <Button
-              onClick={handleConfigureRiderMenu}
-              disabled={configuringMenu || !canEdit}
-              variant="secondary"
-              className="w-full gap-2 h-9 text-xs font-bold"
-            >
-              {configuringMenu
-                ? <Loader2 size={14} className="animate-spin" />
-                : <ListChecks size={14} />}
-              <span>{configuringMenu ? 'جارٍ التفعيل...' : 'تفعيل أو تحديث قائمة المندوبين'}</span>
-            </Button>
-          </div>
-        </div>
-      </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
