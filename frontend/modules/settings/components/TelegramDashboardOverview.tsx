@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bot, Users, Clock, Send, CheckCircle2, AlertTriangle, ShieldCheck, Zap } from 'lucide-react';
+import { Bot, Users, Clock, Send, ShieldCheck, Zap } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/card';
 import type { TelegramDashboardStats } from '@services/telegramService';
 

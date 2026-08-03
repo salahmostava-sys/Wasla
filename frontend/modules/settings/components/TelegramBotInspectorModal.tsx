@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Bot, CheckCircle2, AlertTriangle, ExternalLink, Loader2, ShieldCheck } from 'lucide-react';
+import { Search, Bot, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@shared/components/ui/dialog';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';

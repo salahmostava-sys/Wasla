@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   CheckCircle2,
   XCircle,
@@ -7,10 +7,7 @@ import {
   CreditCard,
   Wrench,
   Calendar,
-  AlertCircle,
   RefreshCw,
-  Eye,
-  Filter,
   Check,
   X,
   Loader2,
@@ -19,7 +16,6 @@ import { Button } from '@shared/components/ui/button';
 import { Badge } from '@shared/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@shared/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@shared/components/ui/dialog';
 import { useToast } from '@shared/hooks/use-toast';
 import {
   getTelegramRiderRequests,
@@ -40,9 +36,8 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved }: Pr
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'resolved' | 'rejected'>('pending');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [requests, setRequests] = useState<TelegramRiderRequestItem[]>([]);
-  const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | null>(null);
 
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getTelegramRiderRequests(statusFilter);
@@ -56,11 +51,11 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved }: Pr
     } finally {
       setLoading(false);
     }
-  };
+  }, [statusFilter, toast]);
 
   useEffect(() => {
     fetchRequests();
-  }, [statusFilter]);
+  }, [fetchRequests]);
 
   const handleResolve = async (id: string, decision: 'approve' | 'reject') => {
     if (!canEdit) return;
@@ -153,7 +148,7 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved }: Pr
 
         {/* Filters and Refresh */}
         <div className="flex items-center gap-2 flex-wrap">
-          <Select value={statusFilter} onValueChange={(val: any) => setStatusFilter(val)}>
+          <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val as 'all' | 'pending' | 'resolved' | 'rejected')}>
             <SelectTrigger className="w-[140px] text-sm">
               <SelectValue placeholder="الحالة" />
             </SelectTrigger>
