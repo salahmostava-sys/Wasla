@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, Printer, UploadCloud, FileSpreadsheet } from 'lucide-react';
+import { Loader2, Printer, UploadCloud, FileSpreadsheet, ChevronDown } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { exportFuelToExcel } from '@modules/fuel/lib/fuelExcelExport';
@@ -11,6 +11,13 @@ import { FuelMetricTable } from '@modules/fuel/components/FuelMetricTable';
 import { FuelImportDialog } from '@modules/fuel/components/FuelImportDialog';
 import { Card, CardContent } from '@shared/components/ui/card';
 import { Button } from '@shared/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '@shared/components/ui/dropdown-menu';
 import type { DailyRow, MonthlyRow } from '@modules/fuel/types/fuel.types';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useTranslation } from 'react-i18next';
@@ -326,17 +333,34 @@ export default function FuelPage() {
         selectedYear={selectedYear}
         toolbarEnd={
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs font-semibold hover:border-emerald-500/50 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20" onClick={handleExportExcel}>
-              <FileSpreadsheet size={14} className="text-emerald-600 dark:text-emerald-400" /> تصدير Excel
-            </Button>
-            <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={handlePrintFullReport}>
-              <Printer size={14} /> طباعة التقرير الكامل
-            </Button>
-            {pageTab !== 'summary' && permissions.can_edit && (
-              <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setImportOpen(true)}>
-                <UploadCloud size={14} /> {t('uploadFullFile')}
-              </Button>
-            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs font-semibold">
+                  <FileSpreadsheet size={14} className="text-primary" />
+                  <span>خيارات التقرير والرفع</span>
+                  <ChevronDown size={12} className="text-muted-foreground me-0.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem onClick={handleExportExcel} className="gap-2 text-xs font-medium cursor-pointer">
+                  <FileSpreadsheet size={14} className="text-emerald-600 dark:text-emerald-400" />
+                  <span>تصدير Excel</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handlePrintFullReport} className="gap-2 text-xs font-medium cursor-pointer">
+                  <Printer size={14} className="text-blue-600 dark:text-blue-400" />
+                  <span>طباعة التقرير الكامل</span>
+                </DropdownMenuItem>
+                {pageTab !== 'summary' && permissions.can_edit && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setImportOpen(true)} className="gap-2 text-xs font-medium cursor-pointer">
+                      <UploadCloud size={14} className="text-amber-600 dark:text-amber-400" />
+                      <span>{t('uploadFullFile')}</span>
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <FuelFiltersToolbar
               search={search}
               setSearch={setSearch}
