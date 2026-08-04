@@ -223,7 +223,11 @@ export function matchEmployeeNames(importedNames, employees, options = {}) {
  * Returns a discriminated result instead of throwing/toasting, so callers with
  * no UI (the bot) and callers with one (the dialog) can both use it:
  *   - `{ ok: false, code: 'empty_file' | 'header_mismatch' | 'no_rows', detail? }`
- *   - `{ ok: true, unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors }`
+ *   - `{ ok: true, unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors, nameRows }`
+ *
+ * `plateResolvedCells` entries carry `row`/`plate` and `matrixByName`'s keys are
+ * looked up in `nameRows` so a caller can report "row N is fine" per successfully
+ * resolved row, not just per error.
  */
 export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assignmentHistory = [] }) {
   if (!matrix || matrix.length < 2) {
@@ -245,6 +249,8 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
   const plateResolvedCells = [];
   const matrixByName = new Map();
   const importedNames = [];
+  /** First spreadsheet row a name appeared on — lets callers show a per-row "this line is fine" summary. */
+  const nameRows = new Map();
   let hasAnyRow = false;
 
   matrix.slice(1).forEach((rawRow, idx) => {
@@ -282,12 +288,13 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
           plateDayErrors.push({ row: idx + 2, plate: String(line[1] ?? '').trim(), day });
           return;
         }
-        plateResolvedCells.push({ employeeId, date, value: val });
+        plateResolvedCells.push({ employeeId, date, value: val, row: idx + 2, plate: String(line[1] ?? '').trim() });
       });
       return;
     }
 
     importedNames.push(name);
+    if (!nameRows.has(name)) nameRows.set(name, idx + 2);
     const cells = [];
     dayArr.forEach((day, colIdx) => {
       const raw = line[colIdx + 2];
@@ -312,7 +319,7 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
 
   const { matched, unmatched } = matchEmployeeNames(importedNames, employees);
 
-  return { ok: true, unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors };
+  return { ok: true, unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors, nameRows };
 }
 
 /** Builds an employee_id::date -> {km,fuel} lookup from already-loaded daily rows, used to merge the untouched metric so we never zero it out during a single-metric import. */

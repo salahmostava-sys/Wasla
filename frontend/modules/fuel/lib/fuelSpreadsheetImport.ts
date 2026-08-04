@@ -97,7 +97,7 @@ export type FuelImportRowPayload = {
 export type FuelPlateDayError = { row: number; plate: string; day: number };
 
 /** A cell fully resolved to an employee id at parse time — a plate row can resolve to a different employee per day. */
-export type PlateResolvedCell = { employeeId: string; date: string; value: number };
+export type PlateResolvedCell = { employeeId: string; date: string; value: number; row: number; plate: string };
 
 export type ParsedFuelImport = {
   rows: FuelImportRowPayload[];
@@ -108,6 +108,8 @@ export type ParsedFuelImport = {
   /** A plate-identified day with no rider assigned to that plate on that date. Excluded from import; shown to the user. */
   plateDayErrors: FuelPlateDayError[];
   errors: string[];
+  /** First spreadsheet row a matched/unmatched name appeared on — lets the dialog report "row N is fine" per row, not just per error. */
+  nameRows: Map<string, number>;
 };
 
 /** Parses an uploaded workbook into per-employee/day cell values, without resolving unmatched names yet. */
@@ -152,8 +154,8 @@ export async function parseFuelImportFile(params: {
     return null;
   }
 
-  const { unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors } = result;
-  return { rows: [], unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors };
+  const { unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors, nameRows } = result;
+  return { rows: [], unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors, nameRows };
 }
 
 export async function runFuelImportUpload(params: {

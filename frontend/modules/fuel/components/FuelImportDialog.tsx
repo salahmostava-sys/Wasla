@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { UploadCloud, Download, TriangleAlert } from 'lucide-react';
+import { UploadCloud, Download, TriangleAlert, CheckCircle } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -51,6 +51,35 @@ function buildIssueMessages(errors: string[], plateDayErrors: FuelPlateDayError[
   return [...plateMessages, ...errors];
 }
 
+/** Rows the parser resolved successfully — shown alongside the problem list so the admin can see the full picture before deciding to continue or cancel. */
+function buildCorrectMessages(state: {
+  matrixByName: Map<string, { day: number; value: number }[]>;
+  matched: Map<string, { id: string; name: string; similarity: number }>;
+  nameRows: Map<string, number>;
+  plateResolvedCells: PlateResolvedCell[];
+}): string[] {
+  const rows: { row: number; message: string }[] = [];
+
+  state.matched.forEach((info, importedName) => {
+    const row = state.nameRows.get(importedName);
+    if (row === undefined) return;
+    const dayCount = state.matrixByName.get(importedName)?.length ?? 0;
+    rows.push({ row, message: `صف ${row}: ${info.name} — سيتم استيراد ${dayCount} يوم` });
+  });
+
+  const plateRowCounts = new Map<number, { plate: string; count: number }>();
+  state.plateResolvedCells.forEach((cell) => {
+    const existing = plateRowCounts.get(cell.row);
+    if (existing) existing.count += 1;
+    else plateRowCounts.set(cell.row, { plate: cell.plate, count: 1 });
+  });
+  plateRowCounts.forEach(({ plate, count }, row) => {
+    rows.push({ row, message: `صف ${row}: لوحة «${plate}» — سيتم استيراد ${count} يوم` });
+  });
+
+  return rows.sort((a, b) => a.row - b.row).map((r) => r.message);
+}
+
 export function FuelImportDialog({
   open,
   onOpenChange,
@@ -69,16 +98,19 @@ export function FuelImportDialog({
   const [busy, setBusy] = useState(false);
   const [pendingUnmatched, setPendingUnmatched] = useState<UnmatchedEmployeeName[] | null>(null);
   const [pendingIssues, setPendingIssues] = useState<string[] | null>(null);
+  const [pendingCorrect, setPendingCorrect] = useState<string[] | null>(null);
   const [pendingState, setPendingState] = useState<{
     matrixByName: Map<string, { day: number; value: number }[]>;
     matched: Map<string, { id: string; name: string; similarity: number }>;
     plateResolvedCells: PlateResolvedCell[];
     unmatched: UnmatchedEmployeeName[];
+    nameRows: Map<string, number>;
   } | null>(null);
 
   const resetState = () => {
     setPendingUnmatched(null);
     setPendingIssues(null);
+    setPendingCorrect(null);
     setPendingState(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -137,10 +169,12 @@ export function FuelImportDialog({
         matched: parsed.matched,
         plateResolvedCells: parsed.plateResolvedCells,
         unmatched: parsed.unmatched,
+        nameRows: parsed.nameRows,
       };
       const issues = buildIssueMessages(parsed.errors, parsed.plateDayErrors);
       if (issues.length > 0) {
         setPendingIssues(issues);
+        setPendingCorrect(buildCorrectMessages(state));
         setPendingState(state);
         leftPending = true;
         return;
@@ -203,7 +237,7 @@ export function FuelImportDialog({
       </Dialog>
 
       <Dialog open={!!pendingIssues} onOpenChange={(v) => { if (!v) resetState(); }}>
-        <DialogContent className="sm:max-w-lg" dir="rtl">
+        <DialogContent className="sm:max-w-xl" dir="rtl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-warning">
               <TriangleAlert size={18} /> بعض الأسطر بها مشكلة
@@ -213,11 +247,24 @@ export function FuelImportDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <ul className="max-h-64 overflow-y-auto space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+          <ul className="max-h-40 overflow-y-auto space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
             {pendingIssues?.map((issue) => (
               <li key={issue} className="text-foreground">{issue}</li>
             ))}
           </ul>
+
+          {pendingCorrect && pendingCorrect.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <p className="flex items-center gap-2 text-sm font-medium text-success">
+                <CheckCircle size={16} /> الأسطر الصحيحة ({pendingCorrect.length})
+              </p>
+              <ul className="max-h-40 overflow-y-auto space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+                {pendingCorrect.map((line) => (
+                  <li key={line} className="text-foreground">{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={resetState}>إلغاء</Button>

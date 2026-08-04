@@ -142,9 +142,9 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
 
     expect(parsed!.plateDayErrors).toEqual([]);
     expect(parsed!.plateResolvedCells).toEqual([
-      { employeeId: 'e1', date: '2026-07-01', value: 10 },
-      { employeeId: 'e2', date: '2026-07-02', value: 20 },
-      { employeeId: 'e2', date: '2026-07-03', value: 30 },
+      { employeeId: 'e1', date: '2026-07-01', value: 10, row: 2, plate: 'ABC 123' },
+      { employeeId: 'e2', date: '2026-07-02', value: 20, row: 2, plate: 'ABC 123' },
+      { employeeId: 'e2', date: '2026-07-03', value: 30, row: 2, plate: 'ABC 123' },
     ]);
   });
 
@@ -152,12 +152,12 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
     const parsed = await parse([['Misspelled Name Nobody Has', 'ABC 123', 10, '', '']]);
 
     expect(parsed!.unmatched).toEqual([]);
-    expect(parsed!.plateResolvedCells).toEqual([{ employeeId: 'e1', date: '2026-07-01', value: 10 }]);
+    expect(parsed!.plateResolvedCells).toEqual([{ employeeId: 'e1', date: '2026-07-01', value: 10, row: 2, plate: 'ABC 123' }]);
   });
 
   it('normalises plate case/whitespace before matching', async () => {
     const parsed = await parse([['', ' abc 123 ', 10, '', '']]);
-    expect(parsed!.plateResolvedCells).toEqual([{ employeeId: 'e1', date: '2026-07-01', value: 10 }]);
+    expect(parsed!.plateResolvedCells).toEqual([{ employeeId: 'e1', date: '2026-07-01', value: 10, row: 2, plate: 'abc 123' }]);
   });
 
   it('reports a day with no assignment coverage as a plate-day error, excluding only that day', async () => {
@@ -170,8 +170,8 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
 
     expect(parsed!.plateDayErrors).toEqual([{ row: 2, plate: 'ABC 123', day: 2 }]);
     expect(parsed!.plateResolvedCells).toEqual([
-      { employeeId: 'e1', date: '2026-07-01', value: 10 },
-      { employeeId: 'e2', date: '2026-07-03', value: 30 },
+      { employeeId: 'e1', date: '2026-07-01', value: 10, row: 2, plate: 'ABC 123' },
+      { employeeId: 'e2', date: '2026-07-03', value: 30, row: 2, plate: 'ABC 123' },
     ]);
   });
 
@@ -260,7 +260,7 @@ describe('buildFuelImportRows — merging name rows and plate-resolved cells', (
     const rows = buildFuelImportRows({
       matrixByName: new Map(),
       nameMapping: new Map(),
-      plateResolvedCells: [{ employeeId: 'e1', date: '2026-07-01', value: 10 }],
+      plateResolvedCells: [{ employeeId: 'e1', date: '2026-07-01', value: 10, row: 2, plate: 'ABC 123' }],
       metric: 'fuel',
       year: YEAR,
       month: MONTH,

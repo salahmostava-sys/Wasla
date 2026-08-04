@@ -166,6 +166,19 @@ describe('FuelImportDialog', () => {
     );
   });
 
+  it('lists the correctly-resolved rows alongside the problem rows so nothing is hidden', async () => {
+    renderDialog();
+
+    await uploadFile([
+      ['Ahmed Ali', '', 10, '', ''],     // valid, resolved by name
+      ['', 'NOT-A-PLATE', 10, '', ''],   // bad plate, excluded
+    ]);
+
+    expect(await screen.findByText('بعض الأسطر بها مشكلة')).toBeInTheDocument();
+    expect(screen.getByText(/الأسطر الصحيحة \(1\)/)).toBeInTheDocument();
+    expect(screen.getByText(/صف 2: Ahmed Ali — سيتم استيراد 1 يوم/)).toBeInTheDocument();
+  });
+
   it('flags only the specific gap day, not the whole plate row, when assignment history has a coverage gap', async () => {
     renderDialog({
       assignmentHistory: [

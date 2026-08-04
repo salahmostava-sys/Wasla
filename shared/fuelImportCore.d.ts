@@ -56,7 +56,7 @@ export function matchEmployeeNames(
   unmatched: UnmatchedEmployeeName[];
 };
 
-export type PlateResolvedCell = { employeeId: string; date: string; value: number };
+export type PlateResolvedCell = { employeeId: string; date: string; value: number; row: number; plate: string };
 
 export type FuelPlateDayError = { row: number; plate: string; day: number };
 
@@ -81,6 +81,7 @@ export type ParseFuelMatrixResult =
       plateResolvedCells: PlateResolvedCell[];
       plateDayErrors: FuelPlateDayError[];
       errors: string[];
+      nameRows: Map<string, number>;
     };
 
 export function parseFuelMatrix(params: ParseFuelMatrixParams): ParseFuelMatrixResult;
