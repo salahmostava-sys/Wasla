@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Loader2, Printer, UploadCloud, FileSpreadsheet } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { exportFuelToExcel } from '@modules/fuel/lib/fuelExcelExport';
 import { useFuelPage } from '@modules/fuel/hooks/useFuelPage';
