@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { Loader2, Printer, UploadCloud } from 'lucide-react';
+import { Loader2, Printer, UploadCloud, FileSpreadsheet } from 'lucide-react';
+import { toast } from 'sonner';
+import { logError } from '@shared/lib/logger';
+import { exportFuelToExcel } from '@modules/fuel/lib/fuelExcelExport';
 import { useFuelPage } from '@modules/fuel/hooks/useFuelPage';
 import { FuelPageHeader } from '@modules/fuel/components/FuelPageHeader';
 import { FuelFiltersToolbar, FuelPlatformTabs } from '@modules/fuel/components/FuelFilters';
@@ -283,6 +286,23 @@ export default function FuelPage() {
     }
   };
 
+  /** Exports full monthly fuel & km consumption data to Excel (.xlsx). */
+  const handleExportExcel = async () => {
+    try {
+      await exportFuelToExcel({
+        monthYear,
+        monthly: filteredMonthly,
+        daily: filteredDaily,
+        dailyOrderRows,
+        riders: ridersForTab,
+      });
+      toast.success('تم تصدير ملف Excel بنجاح');
+    } catch (error) {
+      logError('[FuelPage] exportExcel error', error, { level: 'error' });
+      toast.error('حدث خطأ أثناء تصدير ملف Excel');
+    }
+  };
+
   /** Prints one report covering the summary, fuel and km tabs together, not just the tab currently open. */
   const handlePrintFullReport = () => {
     const { title, bodyHtml } = buildFuelPrintDocument({
@@ -306,6 +326,9 @@ export default function FuelPage() {
         selectedYear={selectedYear}
         toolbarEnd={
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs font-semibold hover:border-emerald-500/50 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20" onClick={handleExportExcel}>
+              <FileSpreadsheet size={14} className="text-emerald-600 dark:text-emerald-400" /> تصدير Excel
+            </Button>
             <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={handlePrintFullReport}>
               <Printer size={14} /> طباعة التقرير الكامل
             </Button>
