@@ -16,6 +16,7 @@ import {
   sendProactiveRiderAlerts,
 } from './telegramRiderSelfService.js';
 import { validateTelegramWebhookUpdate } from './requestValidation.js';
+import { handleAdminFuelDocumentUpload, handleAdminImportCommand } from './telegramFuelImport.js';
 
 const require = createRequire(import.meta.url);
 const {
@@ -72,7 +73,7 @@ async function readTelegramResponse(response) {
   }
 }
 
-async function callTelegramBot(botToken, method, payload, fetchImpl = fetch) {
+export async function callTelegramBot(botToken, method, payload, fetchImpl = fetch) {
   let response;
   try {
     response = await fetchImpl(`${TELEGRAM_API_BASE}/bot${botToken}/${method}`, {
@@ -147,7 +148,7 @@ export async function configureTelegramRiderMenu(options) {
   return { success: true, webhook_url: webhookUrl, commands: RIDER_COMMANDS.map(({ command }) => command) };
 }
 
-async function sendTelegramMessage(botToken, chatId, text, options = {}) {
+export async function sendTelegramMessage(botToken, chatId, text, options = {}) {
   return callTelegramBot(botToken, 'sendMessage', {
     chat_id: chatId,
     text,
@@ -333,7 +334,7 @@ export async function processTelegramUpdate(options) {
   const callbackQuery = update.callback_query;
   const message = callbackQuery?.message ?? update.message;
   if (!message) return { ignored: true };
-  if (!callbackQuery && !message.text && !message.caption && !message.photo?.length) return { ignored: true };
+  if (!callbackQuery && !message.text && !message.caption && !message.photo?.length && !message.document) return { ignored: true };
 
   const chatId = message.chat.id;
   const adminGroupId = settings.admin_group_id ? String(settings.admin_group_id) : null;
@@ -462,10 +463,17 @@ export async function processTelegramUpdate(options) {
     }
   }
 
-  // Process Admin Group Commands (/pending, /stats, /riders, /help)
+  // Process Admin Group Commands (/pending, /stats, /riders, /help, /import_km, /import_fuel)
   if (isAdminGroup) {
+    if (message.document) {
+      return handleAdminFuelDocumentUpload({ adminClient, botToken, chatId, fetchImpl }, message);
+    }
     if (message.text?.startsWith('/')) {
       const command = message.text.trim().split(/\s+/u)[0]?.split('@')[0]?.toLowerCase();
+      if (command === '/import_km' || command === '/import_fuel') {
+        return handleAdminImportCommand({ adminClient, botToken, chatId, fetchImpl }, message.text);
+      }
+
       if (command === '/pending') {
         const pending = await getPendingRequestsSummary(adminClient);
         if (!pending.length) {
@@ -517,6 +525,8 @@ export async function processTelegramUpdate(options) {
           '• `/stats` — 📊 ملخص العمليات والإنجاز اليومي',
           '• `/pending` — ⏳ عرض واعتماد طلبات المندوبين المعلقة',
           '• `/riders` — 🛵 قائمة المندوبين النشطين المرتبطين',
+          '• `/import_km <YYYY-MM|YYYY-MM-DD>` — 📥 استيراد ملف كيلومترات (ارفع الإكسيل بعد الأمر)',
+          '• `/import_fuel <YYYY-MM|YYYY-MM-DD>` — 📥 استيراد ملف بنزين (ارفع الإكسيل بعد الأمر)',
           '• `/inspect @bot` — 🔎 فحص وتدقيق بيانات أي بوت تليجرام',
           '• `/id` — 🆔 استخراج المعرف الرقمي لهذا الجروب',
         ].join('\n');
