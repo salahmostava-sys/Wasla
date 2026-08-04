@@ -165,7 +165,7 @@ export default function NotificationCenter() {
   }
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative inline-flex items-center" ref={dropdownRef}>
 
       {/* ── Bell button ─────────────────────────────────────── */}
       <Button
@@ -173,24 +173,24 @@ export default function NotificationCenter() {
         variant="ghost"
         size="icon"
         onClick={() => setOpen(v => !v)}
-        className="relative h-9 w-9 flex items-center justify-center border border-border/60 bg-card/80 hover:bg-muted transition-colors text-muted-foreground hover:text-foreground rounded-2xl"
+        className="h-9 w-9 flex items-center justify-center border border-border/60 bg-card/80 hover:bg-muted transition-colors text-muted-foreground hover:text-foreground rounded-2xl"
         title={isRTL ? 'الإشعارات' : 'Notifications'}
       >
         <Bell size={17} className={cn(unread > 0 && 'text-foreground')} />
-
-        {/* Badge */}
-        {unread > 0 && (
-          <span
-            className={cn(
-              'absolute -top-1 -end-1 h-4 min-w-4 px-0.5 flex items-center justify-center rounded-full text-white text-[9px] font-bold leading-none',
-              badgeBg,
-              hasUrgent && 'animate-pulse',
-            )}
-          >
-            {unread > 9 ? '9+' : unread}
-          </span>
-        )}
       </Button>
+
+      {/* Badge — placed on outer container so HeroUI button overflow-hidden never clips it */}
+      {unread > 0 && (
+        <span
+          className={cn(
+            'absolute -top-1 -end-1 h-4 min-w-4 px-1 flex items-center justify-center rounded-full text-white text-[9px] font-bold leading-none pointer-events-none z-10 shadow-sm ring-2 ring-background',
+            badgeBg,
+            hasUrgent && 'animate-pulse',
+          )}
+        >
+          {unread > 9 ? '9+' : unread}
+        </span>
+      )}
 
       {/* ── Dropdown ─────────────────────────────────────────── */}
       {open && (
