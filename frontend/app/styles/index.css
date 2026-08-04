@@ -286,6 +286,8 @@
     font-size: var(--text-md);
     line-height: var(--text-line);
     text-rendering: optimizeLegibility;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
   }
 
   button,
