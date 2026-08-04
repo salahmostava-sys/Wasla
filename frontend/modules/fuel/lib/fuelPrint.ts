@@ -48,7 +48,7 @@ function groupOrdersByEmployeeDay(orders: OrderRow[]): Map<string, Map<number, n
   return byEmpDay;
 }
 
-const CELL = '—';
+const CELL = '·';
 
 function buildSummarySectionHtml(params: {
   days: number[];
@@ -81,8 +81,8 @@ function buildSummarySectionHtml(params: {
   return `
     <table class="fuel-print-table">
       <thead>
-        <tr><th rowspan="2" class="name">المندوب</th>${headCells}<th colspan="4">الإجمالي</th></tr>
-        <tr>${subHeadCells}<th class="sub">بنزين</th><th class="sub">طلبات</th><th class="sub">كم</th><th class="sub">معدل الاستهلاك</th></tr>
+        <tr><th rowspan="2" class="name">المندوب</th>${headCells}<th colspan="4" class="total-group-head">الإجمالي</th></tr>
+        <tr>${subHeadCells}<th class="total-sub">بنزين</th><th class="total-sub">طلبات</th><th class="total-sub">كم</th><th class="total-sub">معدل الاستهلاك</th></tr>
       </thead>
       <tbody>${bodyRows}</tbody>
     </table>`;
@@ -117,28 +117,212 @@ function buildMetricSectionHtml(params: {
   return `
     <table class="fuel-print-table">
       <thead>
-        <tr><th class="name">المندوب</th>${headCells}<th>الإجمالي (${unit})</th></tr>
+        <tr><th class="name">المندوب</th>${headCells}<th class="total-group-head">الإجمالي (${unit})</th></tr>
       </thead>
       <tbody>${bodyRows}</tbody>
     </table>`;
 }
 
 export const FUEL_PRINT_CSS = `
-  @page { size: landscape; margin: 10mm; }
-  * { box-sizing: border-box; }
-  body { font-family: 'Droid Arabic Kufi', 'Tajawal', Arial, sans-serif; direction: rtl; color: #061735; font-size: 10px; }
-  h1 { font-size: 16px; text-align: center; margin-bottom: 4px; }
-  p.sub { text-align: center; color: #475569; margin-bottom: 16px; font-size: 11px; }
-  h2.section-title { font-size: 13px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #1f54ad; color: #1f54ad; page-break-before: always; }
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+  @page { size: landscape; margin: 8mm 8mm 10mm 8mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    direction: rtl;
+    color: #0F172A;
+    background: #FFFFFF;
+    font-size: 9.5px;
+    line-height: 1.4;
+  }
+
+  /* Header Container */
+  .print-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 2px solid #E2E8F0;
+  }
+  .brand-logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1E3A8A;
+    color: #FFFFFF;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .header-titles {
+    text-align: right;
+  }
+  .header-titles h1 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 2px;
+  }
+  .header-titles p {
+    font-size: 10px;
+    color: #64748B;
+  }
+  .header-meta {
+    text-align: left;
+    font-size: 9.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    display: inline-block;
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10.5px;
+    margin-bottom: 3px;
+  }
+
+  /* Executive KPI Cards Grid */
+  .print-kpi-grid {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+    page-break-inside: avoid;
+  }
+  .kpi-card {
+    flex: 1;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+  }
+  .kpi-card.highlight {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+  }
+  .kpi-label {
+    font-size: 9px;
+    font-weight: 600;
+    color: #64748B;
+    margin-bottom: 3px;
+  }
+  .kpi-card.highlight .kpi-label {
+    color: #1E40AF;
+  }
+  .kpi-value {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #0F172A;
+  }
+  .kpi-value.text-orange { color: #C2410C; }
+  .kpi-value.text-blue { color: #1D4ED8; }
+  .kpi-value.text-primary { color: #1E3A8A; }
+
+  /* Section Titles */
+  h2.section-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    margin: 14px 0 8px;
+    padding: 4px 10px;
+    background: #F1F5F9;
+    border-right: 4px solid #1D4ED8;
+    border-radius: 0 6px 6px 0;
+    color: #0F172A;
+    page-break-before: always;
+  }
   h2.section-title:first-of-type { page-break-before: auto; }
-  table.fuel-print-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-  table.fuel-print-table th, table.fuel-print-table td { border: 1px solid #cbd5e1; padding: 3px 4px; text-align: center; white-space: nowrap; }
-  table.fuel-print-table th { background: #f1f5f9; font-weight: 700; }
-  table.fuel-print-table th.sub { background: #f8fafc; font-weight: 600; font-size: 9px; }
-  table.fuel-print-table td.name, table.fuel-print-table th.name { text-align: right; font-weight: 600; white-space: nowrap; }
-  table.fuel-print-table td.total { font-weight: 700; background: #eff6ff; color: #1f54ad; }
-  p.empty { text-align: center; color: #64748b; padding: 20px; }
-  @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+  /* Tables */
+  table.fuel-print-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-bottom: 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  table.fuel-print-table th, table.fuel-print-table td {
+    border-bottom: 1px solid #E2E8F0;
+    border-left: 1px solid #E2E8F0;
+    padding: 3.5px 4px;
+    text-align: center;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  table.fuel-print-table th:last-child, table.fuel-print-table td:last-child {
+    border-left: none;
+  }
+  table.fuel-print-table tr:last-child td {
+    border-bottom: none;
+  }
+  table.fuel-print-table th {
+    background: #0F172A;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 9.5px;
+    padding: 5px 4px;
+  }
+  table.fuel-print-table th.sub {
+    background: #F1F5F9;
+    color: #334155;
+    font-weight: 600;
+    font-size: 8.5px;
+    border-bottom: 2px solid #CBD5E1;
+  }
+  table.fuel-print-table th.total-group-head {
+    background: #1E3A8A;
+    color: #FFFFFF;
+  }
+  table.fuel-print-table th.total-sub {
+    background: #DBEAFE;
+    color: #1E40AF;
+    font-weight: 700;
+    font-size: 8.5px;
+    border-bottom: 2px solid #93C5FD;
+  }
+  table.fuel-print-table td.name, table.fuel-print-table th.name {
+    text-align: right;
+    font-weight: 600;
+    white-space: nowrap;
+    padding-right: 8px;
+    background: #FFFFFF;
+  }
+  table.fuel-print-table tr:nth-child(even) td {
+    background: #F8FAFC;
+  }
+  table.fuel-print-table tr:nth-child(even) td.name {
+    background: #F8FAFC;
+  }
+  table.fuel-print-table td.total {
+    font-weight: 700;
+    background: #EFF6FF !important;
+    color: #1D4ED8;
+    border-left-color: #BFDBFE;
+  }
+  p.empty { text-align: center; color: #64748B; padding: 20px; font-size: 11px; }
+
+  .print-footer {
+    margin-top: 14px;
+    padding-top: 8px;
+    border-top: 1px dashed #CBD5E1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8.5px;
+    color: #94A3B8;
+  }
+
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
 `;
 
 /** Builds one print document covering the summary, fuel and km tabs for a month, in that order. */
@@ -148,10 +332,59 @@ export function buildFuelPrintDocument(params: FuelPrintParams): { title: string
   const fuelByEmpDay = groupDailyByEmployeeDay(daily);
   const ordersByEmpDay = groupOrdersByEmployeeDay(dailyOrderRows);
 
+  let totalFuel = 0;
+  let totalOrders = 0;
+  let totalKm = 0;
+
+  monthly.forEach((row) => {
+    totalFuel += row.fuel_cost;
+    totalOrders += row.orders_count;
+    totalKm += row.km_total;
+  });
+
+  const avgCostPerOrder = totalOrders > 0 ? totalFuel / totalOrders : 0;
+  const nowFormatted = new Date().toLocaleString('ar-SA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
   const title = `تقرير استهلاك المناديب — ${monthYear}`;
   const bodyHtml = `
-    <h1>${escapeHtml(title)}</h1>
-    <p class="sub">تم إخراج التقرير في ${escapeHtml(new Date().toLocaleString('ar-SA'))}</p>
+    <div class="print-header">
+      <div class="header-titles">
+        <h1>تقرير استهلاك المناديب وتكلفة الوقود</h1>
+        <p>نظام وصلة لإدارة الأسطول والعمليات التشغيلية</p>
+      </div>
+      <div class="header-meta">
+        <span class="meta-badge">شهر ${escapeHtml(monthYear)}</span>
+        <div>تاريخ التصدير: ${escapeHtml(nowFormatted)}</div>
+      </div>
+      <div class="brand-logo-badge">
+        <span>وصلة | WASLA</span>
+      </div>
+    </div>
+
+    <div class="print-kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">إجمالي الوقود</span>
+        <span class="kpi-value text-orange">${totalFuel.toLocaleString('en-US')} ر.س</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">إجمالي الطلبات</span>
+        <span class="kpi-value text-blue">${totalOrders.toLocaleString('en-US')} طلب</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">إجمالي المسافة</span>
+        <span class="kpi-value text-primary">${totalKm.toLocaleString('en-US')} كم</span>
+      </div>
+      <div class="kpi-card highlight">
+        <span class="kpi-label">معدل الاستهلاك (وقود/طلب)</span>
+        <span class="kpi-value text-primary">${avgCostPerOrder > 0 ? `${avgCostPerOrder.toFixed(2)} ر.س / طلب` : '—'}</span>
+      </div>
+    </div>
 
     <h2 class="section-title">الملخص</h2>
     ${buildSummarySectionHtml({ days, monthly, fuelByEmpDay, ordersByEmpDay })}
@@ -161,6 +394,11 @@ export function buildFuelPrintDocument(params: FuelPrintParams): { title: string
 
     <h2 class="section-title">الكيلومترات</h2>
     ${buildMetricSectionHtml({ metric: 'km', days, riders, fuelByEmpDay })}
+
+    <div class="print-footer">
+      <span>تقرير رسمي صادر من منصة وصلة (Wasla Fleet Platform)</span>
+      <span>صفحة 1 من 1</span>
+    </div>
   `;
 
   return { title, bodyHtml };
