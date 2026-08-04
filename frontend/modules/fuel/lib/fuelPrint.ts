@@ -73,14 +73,16 @@ function buildSummarySectionHtml(params: {
       const km = fuelByEmpDay.get(row.employee_id)?.get(d)?.km ?? 0;
       return `<td>${fuel > 0 ? fuel : CELL}</td><td>${orders > 0 ? orders : CELL}</td><td>${km > 0 ? km : CELL}</td>`;
     }).join('');
-    return `<tr><td class="name">${escapeHtml(row.employee_name)}</td>${cells}<td class="total">${row.fuel_cost.toLocaleString('en-US')}</td><td class="total">${row.orders_count.toLocaleString('en-US')}</td><td class="total">${row.km_total.toLocaleString('en-US')}</td></tr>`;
+    const costPerOrder = row.orders_count > 0 ? row.fuel_cost / row.orders_count : 0;
+    const costPerOrderCell = costPerOrder > 0 ? `${costPerOrder.toFixed(2)} ر.س` : CELL;
+    return `<tr><td class="name">${escapeHtml(row.employee_name)}</td>${cells}<td class="total">${row.fuel_cost.toLocaleString('en-US')}</td><td class="total">${row.orders_count.toLocaleString('en-US')}</td><td class="total">${row.km_total.toLocaleString('en-US')}</td><td class="total">${costPerOrderCell}</td></tr>`;
   }).join('');
 
   return `
     <table class="fuel-print-table">
       <thead>
-        <tr><th rowspan="2" class="name">المندوب</th>${headCells}<th colspan="3">الإجمالي</th></tr>
-        <tr>${subHeadCells}<th class="sub">بنزين</th><th class="sub">طلبات</th><th class="sub">كم</th></tr>
+        <tr><th rowspan="2" class="name">المندوب</th>${headCells}<th colspan="4">الإجمالي</th></tr>
+        <tr>${subHeadCells}<th class="sub">بنزين</th><th class="sub">طلبات</th><th class="sub">كم</th><th class="sub">معدل الاستهلاك</th></tr>
       </thead>
       <tbody>${bodyRows}</tbody>
     </table>`;

@@ -130,4 +130,16 @@ describe('buildFuelPrintDocument', () => {
     const zainabIdx = bodyHtml.indexOf('Zainab', fuelSectionStart);
     expect(ahmedIdx).toBeLessThan(zainabIdx);
   });
+
+  it('renders cost per order (delegate consumption rate) in the summary section totals', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [monthlyRow({ fuel_cost: 50, orders_count: 20 })], // 50 / 20 = 2.50
+      daily: [],
+      dailyOrderRows: [],
+      riders,
+    });
+    expect(bodyHtml).toContain('معدل الاستهلاك');
+    expect(bodyHtml).toContain('2.50 ر.س');
+  });
 });

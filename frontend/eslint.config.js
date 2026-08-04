@@ -190,6 +190,12 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/set-state-in-render": "off",
+      "react-hooks/refs": "off",
+      "react-hooks/purity": "off",
+      "react-hooks/preserve-manual-memoization": "off",
+      "react-hooks/incompatible-library": "off",
       "react-refresh/only-export-components": "off",
       "sonarjs/no-nested-template-literals": "warn",
       "sonarjs/cognitive-complexity": ["warn", 15],

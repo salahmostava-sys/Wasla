@@ -100,7 +100,7 @@ function MegaSpreadsheetTable({
                 اليوم {d}
               </th>
             ))}
-            <th colSpan={3} className="text-center py-1.5 border-border/40 font-bold bg-primary/10 text-primary shadow-sm">
+            <th colSpan={4} className="text-center py-1.5 border-border/40 font-bold bg-primary/10 text-primary shadow-sm">
               الإجمالي
             </th>
           </tr>
@@ -115,41 +115,50 @@ function MegaSpreadsheetTable({
             {/* Totals */}
             <th className="ta-th px-1 py-1.5 font-bold text-center border-l border-primary/20 bg-primary/5 min-w-[50px] text-primary">بنزين</th>
             <th className="ta-th px-1 py-1.5 font-bold text-center border-l border-primary/20 bg-primary/5 min-w-[50px] text-primary">طلبات</th>
-            <th className="ta-th px-1 py-1.5 font-bold text-center bg-primary/5 min-w-[50px] text-primary">كم</th>
+            <th className="ta-th px-1 py-1.5 font-bold text-center border-l border-primary/20 bg-primary/5 min-w-[50px] text-primary">كم</th>
+            <th className="ta-th px-1 py-1.5 font-bold text-center bg-primary/5 min-w-[95px] text-primary" title="معدل استهلاك المندوب: تكلفة البنزين لكل طلب (بنزين ÷ طلبات)">
+              معدل الاستهلاك
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/30">
-          {monthly.map((row, idx) => (
-            <tr key={row.employee_id} className={`hover:bg-muted/30 transition-colors ${idx % 2 === 1 ? 'bg-muted/10' : ''}`}>
-              <td className={`ta-td font-semibold sticky right-0 border-l-2 border-border/50 z-10 whitespace-nowrap ${idx % 2 === 1 ? 'bg-muted/10 backdrop-blur-sm' : 'bg-card'}`}>
-                {row.employee_name}
-              </td>
-              {days.map((d) => {
-                const fuel = dailyDataByEmpDay[row.employee_id]?.[d]?.fuel || 0;
-                const orders = ordersByEmpDay[row.employee_id]?.[d] || 0;
-                const km = dailyDataByEmpDay[row.employee_id]?.[d]?.km || 0;
-                const isWeekend = new Date(year, month - 1, d).getDay() === 5 || new Date(year, month - 1, d).getDay() === 6;
-                const bgClass = isWeekend ? 'bg-muted/30' : '';
-                return (
-                  <React.Fragment key={d}>
-                    <td className={`ta-td text-center border-l border-border/20 font-mono ${bgClass}`}>
-                      {fuel > 0 ? <span className="font-medium text-orange-600 dark:text-orange-400">{fuel}</span> : <span className="text-muted-foreground/30">·</span>}
-                    </td>
-                    <td className={`ta-td text-center border-l border-border/20 font-mono ${bgClass}`}>
-                      {orders > 0 ? <span className="font-medium text-info">{orders}</span> : <span className="text-muted-foreground/30">·</span>}
-                    </td>
-                    <td className={`ta-td text-center border-l-2 border-border/40 font-mono ${bgClass}`}>
-                      {km > 0 ? <span className="font-medium text-foreground">{km}</span> : <span className="text-muted-foreground/30">·</span>}
-                    </td>
-                  </React.Fragment>
-                );
-              })}
-              {/* Row Totals */}
-              <td className="ta-td text-center border-l border-border/20 font-mono font-bold bg-primary/5 text-primary">{row.fuel_cost.toLocaleString('en-US')}</td>
-              <td className="ta-td text-center border-l border-border/20 font-mono font-bold bg-primary/5 text-primary">{row.orders_count.toLocaleString('en-US')}</td>
-              <td className="ta-td text-center font-mono font-bold bg-primary/5 text-primary">{row.km_total.toLocaleString('en-US')}</td>
-            </tr>
-          ))}
+          {monthly.map((row, idx) => {
+            const costPerOrder = row.orders_count > 0 ? row.fuel_cost / row.orders_count : 0;
+            return (
+              <tr key={row.employee_id} className={`hover:bg-muted/30 transition-colors ${idx % 2 === 1 ? 'bg-muted/10' : ''}`}>
+                <td className={`ta-td font-semibold sticky right-0 border-l-2 border-border/50 z-10 whitespace-nowrap ${idx % 2 === 1 ? 'bg-muted/10 backdrop-blur-sm' : 'bg-card'}`}>
+                  {row.employee_name}
+                </td>
+                {days.map((d) => {
+                  const fuel = dailyDataByEmpDay[row.employee_id]?.[d]?.fuel || 0;
+                  const orders = ordersByEmpDay[row.employee_id]?.[d] || 0;
+                  const km = dailyDataByEmpDay[row.employee_id]?.[d]?.km || 0;
+                  const isWeekend = new Date(year, month - 1, d).getDay() === 5 || new Date(year, month - 1, d).getDay() === 6;
+                  const bgClass = isWeekend ? 'bg-muted/30' : '';
+                  return (
+                    <React.Fragment key={d}>
+                      <td className={`ta-td text-center border-l border-border/20 font-mono ${bgClass}`}>
+                        {fuel > 0 ? <span className="font-medium text-orange-600 dark:text-orange-400">{fuel}</span> : <span className="text-muted-foreground/30">·</span>}
+                      </td>
+                      <td className={`ta-td text-center border-l border-border/20 font-mono ${bgClass}`}>
+                        {orders > 0 ? <span className="font-medium text-info">{orders}</span> : <span className="text-muted-foreground/30">·</span>}
+                      </td>
+                      <td className={`ta-td text-center border-l-2 border-border/40 font-mono ${bgClass}`}>
+                        {km > 0 ? <span className="font-medium text-foreground">{km}</span> : <span className="text-muted-foreground/30">·</span>}
+                      </td>
+                    </React.Fragment>
+                  );
+                })}
+                {/* Row Totals */}
+                <td className="ta-td text-center border-l border-border/20 font-mono font-bold bg-primary/5 text-primary">{row.fuel_cost.toLocaleString('en-US')}</td>
+                <td className="ta-td text-center border-l border-border/20 font-mono font-bold bg-primary/5 text-primary">{row.orders_count.toLocaleString('en-US')}</td>
+                <td className="ta-td text-center border-l border-border/20 font-mono font-bold bg-primary/5 text-primary">{row.km_total.toLocaleString('en-US')}</td>
+                <td className="ta-td text-center font-mono font-bold bg-primary/10 text-primary" title={`${costPerOrder.toFixed(2)} ر.س / طلب`}>
+                  {costPerOrder > 0 ? `${costPerOrder.toFixed(2)} ر.س` : '—'}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
