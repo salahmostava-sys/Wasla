@@ -16,23 +16,28 @@ export function buildFuelIoHeaders(dayArr) {
   return ['اسم المندوب', PLATE_COLUMN_HEADER, ...dayArr.map((d) => `اليوم ${d}`)];
 }
 
-/** Normalises a plate string for lookup: trims and uppercases (plates carry Latin letters). */
+/** Normalises a plate string for lookup: trims, collapses whitespace, and uppercases. */
 export function normalizePlate(value) {
-  return String(value ?? '').trim().toUpperCase();
+  return String(value ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
 /**
  * Resolves which rider held a given plate on a given day, from the month's
  * full assignment history (not just the current assignment) — a rider who
  * swapped through several motorcycles in one month gets each day attributed
- * to whoever actually had that specific motorcycle that day.
+ * to whoever actually held that specific motorcycle that day.
  */
 export function resolveEmployeeForPlateOnDate(plate, date, history) {
-  const candidates = (history ?? []).filter(
-    (row) => normalizePlate(row.plate_number) === plate
+  const normTarget = normalizePlate(plate);
+  const compactTarget = normTarget.replace(/\s+/g, '');
+  if (!compactTarget) return null;
+  const candidates = (history ?? []).filter((row) => {
+    const normRow = normalizePlate(row.plate_number);
+    const compactRow = normRow.replace(/\s+/g, '');
+    return (normRow === normTarget || compactRow === compactTarget)
       && row.start_date <= date
-      && (row.end_date === null || row.end_date >= date),
-  );
+      && (row.end_date === null || row.end_date >= date);
+  });
   if (candidates.length === 0) return null;
   // Overlapping assignments for the same plate shouldn't normally happen, but
   // if the data is ever inconsistent, the most recently started one wins.
@@ -98,83 +103,59 @@ function normalizeText(text) {
     .toLowerCase()
     .replaceAll(/[​-‏‪-‮﻿ ]/g, '') // zero-width + non-breaking spaces
     .replaceAll(/\s+/g, ' ') // collapse whitespace
-    .replaceAll(/[أإآٱ]/g, 'ا') // unify alef variants
-    .replaceAll(/[ىئي]/g, 'ي') // unify ya variants
-    .replaceAll('ة', 'ه') // unify taa marbuta -> ha
-    .replaceAll('ؤ', 'و') // unify hamza-on-waw -> waw
-    .replaceAll(/[َُِّْـ]/g, '') // strip tashkeel
-    .replaceAll(/[^؀-ۿa-zA-Z0-9\s]/g, ''); // strip symbols
+    .replaceAll(/[\u064B-\u065F\u0670]/g, '') // diacritics
+    .replaceAll(/[أإآآٱ]/g, 'ا')
+    .replaceAll(/ة/g, 'ه')
+    .replaceAll(/ى/g, 'ي')
+    .replaceAll(/ؤ/g, 'و')
+    .replaceAll(/ئ/g, 'ي')
+    .replaceAll(/ء/g, '')
+    .replaceAll(/گ/g, 'ك')
+    .replaceAll(/پ/g, 'ب')
+    .replaceAll(/چ/g, 'ج')
+    .replaceAll(/ژ/g, 'ز')
+    .replaceAll(/[-_.,/\\()]/g, ' ')
+    .trim();
 }
 
-function scoreWordOverlap(searchWords, candidateWords) {
-  let matchedWords = 0;
-  for (const searchWord of searchWords) {
-    for (const candidateWord of candidateWords) {
-      if (searchWord === candidateWord) {
-        matchedWords++;
-        break;
-      }
-      if (candidateWord.startsWith(searchWord) && searchWord.length >= 3) {
-        matchedWords += 0.8;
-        break;
-      }
-      if (candidateWord.includes(searchWord) && searchWord.length >= 3) {
-        matchedWords += 0.6;
-        break;
-      }
-    }
-  }
-  return matchedWords;
-}
-
-/** Advanced similarity supporting partial/word-level Arabic name matches. */
-function advancedSimilarity(searchName, candidateName) {
-  const normalizedSearch = normalizeText(searchName);
-  const normalizedCandidate = normalizeText(candidateName);
-
-  if (normalizedSearch === normalizedCandidate) {
-    return 100;
-  }
-
-  if (normalizedCandidate.includes(normalizedSearch)) {
-    const ratio = normalizedSearch.length / normalizedCandidate.length;
-    return 85 + (ratio * 15); // 85-100%
-  }
-
-  const searchWords = normalizedSearch.split(' ').filter(Boolean);
-  const candidateWords = normalizedCandidate.split(' ').filter(Boolean);
-  const matchedWords = scoreWordOverlap(searchWords, candidateWords);
-
-  if (matchedWords > 0) {
-    const wordMatchRatio = matchedWords / searchWords.length;
-    return 60 + (wordMatchRatio * 25); // 60-85%
-  }
-
-  const levenshteinSim = similarityPercentage(normalizedSearch, normalizedCandidate);
-
-  const firstSearchWord = searchWords[0] || '';
-  const firstCandidateWord = candidateWords[0] || '';
-  const firstWordSim = similarityPercentage(firstSearchWord, firstCandidateWord);
-
-  return Math.max(levenshteinSim, firstWordSim * 0.8);
-}
-
-/** Finds the best match for a name within a list of candidates. */
+/** Finds the best candidate match for searchName among a list of candidates. */
 export function findBestMatch(searchName, candidates, options = {}) {
   const {
     autoMatchThreshold = DEFAULT_AUTO_MATCH_THRESHOLD,
     suggestionThreshold = DEFAULT_SUGGESTION_THRESHOLD,
     maxSuggestions = DEFAULT_MAX_SUGGESTIONS,
   } = options;
-  const matches = candidates.map((candidate) => ({
-    ...candidate,
-    similarity: advancedSimilarity(searchName, candidate.name),
-  }));
 
-  matches.sort((a, b) => b.similarity - a.similarity);
+  const normalizedSearch = normalizeText(searchName);
+  if (!normalizedSearch) {
+    return { match: null, similarity: 0, suggestions: [] };
+  }
 
-  const bestMatch = matches[0];
-  const suggestions = matches.filter((m) => m.similarity >= suggestionThreshold).slice(0, maxSuggestions);
+  let bestMatch = null;
+  const scoredCandidates = [];
+
+  for (const candidate of candidates) {
+    const normalizedCandidate = normalizeText(candidate.name);
+    if (!normalizedCandidate) continue;
+
+    let sim = similarityPercentage(normalizedSearch, normalizedCandidate);
+    if (normalizedSearch === normalizedCandidate) {
+      sim = 100;
+    }
+
+    const item = { id: candidate.id, name: candidate.name, similarity: Math.round(sim * 10) / 10 };
+    scoredCandidates.push(item);
+
+    if (!bestMatch || item.similarity > bestMatch.similarity) {
+      bestMatch = item;
+    }
+  }
+
+  scoredCandidates.sort((a, b) => b.similarity - a.similarity);
+
+  const suggestions = scoredCandidates
+    .filter((c) => c.similarity >= suggestionThreshold)
+    .slice(0, maxSuggestions);
 
   return {
     match: bestMatch && bestMatch.similarity >= autoMatchThreshold ? bestMatch : null,
@@ -219,28 +200,66 @@ export function matchEmployeeNames(importedNames, employees, options = {}) {
  * Parses an already-loaded spreadsheet matrix (e.g. from
  * `XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' })`) into per-employee/
  * day cell values, without resolving unmatched names to a UI.
- *
- * Returns a discriminated result instead of throwing/toasting, so callers with
- * no UI (the bot) and callers with one (the dialog) can both use it:
- *   - `{ ok: false, code: 'empty_file' | 'header_mismatch' | 'no_rows', detail? }`
- *   - `{ ok: true, unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors, nameRows }`
- *
- * `plateResolvedCells` entries carry `row`/`plate` and `matrixByName`'s keys are
- * looked up in `nameRows` so a caller can report "row N is fine" per successfully
- * resolved row, not just per error.
  */
 export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assignmentHistory = [] }) {
   if (!matrix || matrix.length < 2) {
     return { ok: false, code: 'empty_file' };
   }
 
-  const expectedHeaders = buildFuelIoHeaders(dayArr);
-  const actualHeaders = (matrix[0] || []).map((h) => String(h ?? '').trim());
-  if (actualHeaders.length !== expectedHeaders.length) {
+  const rawHeaders = (matrix[0] || []).map((h) => String(h ?? '').trim());
+
+  let nameColIdx = -1;
+  let plateColIdx = -1;
+  const dayColMap = [];
+
+  rawHeaders.forEach((h, idx) => {
+    const cleanH = h.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
+    if (nameColIdx === -1 && (cleanH === 'اسم المندوب' || cleanH === 'اسم السائق' || cleanH === 'الاسم' || cleanH === 'name')) {
+      nameColIdx = idx;
+      return;
+    }
+    if (plateColIdx === -1 && (cleanH === 'رقم اللوحة' || cleanH === 'لوحة' || cleanH === 'اللوحة' || cleanH === 'plate')) {
+      plateColIdx = idx;
+      return;
+    }
+    const dayMatch = cleanH.match(/^(?:اليوم|يوم|day|d)?\s*(\d{1,2})$/ui);
+    if (dayMatch) {
+      const d = parseInt(dayMatch[1], 10);
+      if (d >= 1 && d <= 31) {
+        dayColMap.push({ colIdx: idx, day: d });
+      }
+    }
+  });
+
+  const hasExplicitNameOrPlate = nameColIdx !== -1 || plateColIdx !== -1;
+
+  // Fallback for position heuristics if explicit headers were not matched:
+  if (!hasExplicitNameOrPlate) {
+    const headerZero = rawHeaders[0]?.normalize('NFKC') ?? '';
+    if (dayColMap.length > 0 && dayColMap[0].colIdx === 2) {
+      nameColIdx = 0;
+      plateColIdx = 1;
+    } else if (/لوح/ui.test(headerZero)) {
+      plateColIdx = 0;
+    } else if (/(اسم|سائق|مندوب)/ui.test(headerZero)) {
+      nameColIdx = 0;
+    }
+  }
+
+  if (dayColMap.length === 0 && (nameColIdx !== -1 || plateColIdx !== -1)) {
+    (dayArr || []).forEach((day, i) => {
+      const targetIdx = (nameColIdx !== -1 && plateColIdx !== -1) ? i + 2 : i + 1;
+      if (targetIdx < rawHeaders.length) {
+        dayColMap.push({ colIdx: targetIdx, day });
+      }
+    });
+  }
+
+  if (dayColMap.length === 0 || (nameColIdx === -1 && plateColIdx === -1)) {
     return {
       ok: false,
       code: 'header_mismatch',
-      detail: { expected: expectedHeaders.length, actual: actualHeaders.length },
+      detail: { expected: (dayArr || []).length + 2, actual: rawHeaders.length },
     };
   }
 
@@ -249,25 +268,21 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
   const plateResolvedCells = [];
   const matrixByName = new Map();
   const importedNames = [];
-  /** First spreadsheet row a name appeared on — lets callers show a per-row "this line is fine" summary. */
   const nameRows = new Map();
   let hasAnyRow = false;
 
   matrix.slice(1).forEach((rawRow, idx) => {
     const line = Array.isArray(rawRow) ? rawRow : [];
-    const name = String(line[0] ?? '').trim();
-    const plate = normalizePlate(line[1]);
+    const name = nameColIdx !== -1 ? String(line[nameColIdx] ?? '').trim() : '';
+    const plateRaw = plateColIdx !== -1 ? String(line[plateColIdx] ?? '').trim() : '';
+    const plate = normalizePlate(plateRaw);
+
     if (!name && !plate) return;
     hasAnyRow = true;
 
-    // A plate identifies the row by whoever actually held that specific
-    // motorcycle each day, resolved from the month's assignment history — not
-    // by name. This is authoritative per day: a day whose plate fails to
-    // resolve is reported as an error rather than silently falling back to
-    // the (possibly absent or unrelated) name column for that day.
     if (plate) {
-      dayArr.forEach((day, colIdx) => {
-        const raw = line[colIdx + 2];
+      dayColMap.forEach(({ colIdx, day }) => {
+        const raw = line[colIdx];
         if (raw === '' || raw === null || raw === undefined) return;
         const val = parseNumericCell(raw);
         if (Number.isNaN(val)) {
@@ -281,36 +296,43 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
         const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         let employeeId = resolveEmployeeForPlateOnDate(plate, date, assignmentHistory);
         if (!employeeId && assignmentHistory.length === 0) {
-          const emp = employees.find((e) => e.vehicle?.plate_number && normalizePlate(e.vehicle.plate_number) === plate);
+          const compactPlate = plate.replace(/\s+/g, '');
+          const emp = employees.find((e) => {
+            if (!e.vehicle?.plate_number) return false;
+            const normP = normalizePlate(e.vehicle.plate_number);
+            return normP === plate || normP.replace(/\s+/g, '') === compactPlate;
+          });
           if (emp) employeeId = emp.id;
         }
         if (!employeeId) {
-          plateDayErrors.push({ row: idx + 2, plate: String(line[1] ?? '').trim(), day });
+          plateDayErrors.push({ row: idx + 2, plate: plateRaw || plate, day });
           return;
         }
-        plateResolvedCells.push({ employeeId, date, value: val, row: idx + 2, plate: String(line[1] ?? '').trim() });
+        plateResolvedCells.push({ employeeId, date, value: val, row: idx + 2, plate: plateRaw || plate });
       });
       return;
     }
 
-    importedNames.push(name);
-    if (!nameRows.has(name)) nameRows.set(name, idx + 2);
-    const cells = [];
-    dayArr.forEach((day, colIdx) => {
-      const raw = line[colIdx + 2];
-      if (raw === '' || raw === null || raw === undefined) return;
-      const val = parseNumericCell(raw);
-      if (Number.isNaN(val)) {
-        errors.push(`صف ${idx + 2}, اليوم ${day}: قيمة غير صحيحة "${String(raw)}"`);
-        return;
-      }
-      if (val < 0) {
-        errors.push(`صف ${idx + 2}, اليوم ${day}: القيمة لا يمكن أن تكون سالبة`);
-        return;
-      }
-      cells.push({ day, value: val });
-    });
-    matrixByName.set(name, [...(matrixByName.get(name) ?? []), ...cells]);
+    if (name) {
+      importedNames.push(name);
+      if (!nameRows.has(name)) nameRows.set(name, idx + 2);
+      const cells = [];
+      dayColMap.forEach(({ colIdx, day }) => {
+        const raw = line[colIdx];
+        if (raw === '' || raw === null || raw === undefined) return;
+        const val = parseNumericCell(raw);
+        if (Number.isNaN(val)) {
+          errors.push(`صف ${idx + 2}, اليوم ${day}: قيمة غير صحيحة "${String(raw)}"`);
+          return;
+        }
+        if (val < 0) {
+          errors.push(`صف ${idx + 2}, اليوم ${day}: القيمة لا يمكن أن تكون سالبة`);
+          return;
+        }
+        cells.push({ day, value: val });
+      });
+      matrixByName.set(name, [...(matrixByName.get(name) ?? []), ...cells]);
+    }
   });
 
   if (!hasAnyRow) {

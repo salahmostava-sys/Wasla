@@ -316,10 +316,10 @@ test('a header-mismatch workbook is rejected and still consumes the pending row'
     vehicle_mileage_daily: [],
   });
 
-  // Wrong number of columns for a full-month (31-day) upload.
+  // Non-matrix headers (no day columns or name/plate columns).
   const fileBuffer = buildWorkbookBuffer([
-    ['اسم المندوب', 'رقم اللوحة', 'اليوم 1'],
-    ['أحمد محمد', '', 10],
+    ['العنوان', 'ملاحظات', 'التاريخ'],
+    ['بيانات غير صحيحة', 'اختبار', '2026-07-01'],
   ]);
   const telegram = createTelegramFetch({ fileBuffer });
 
