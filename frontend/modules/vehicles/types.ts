@@ -22,12 +22,12 @@ export type Vehicle = {
 };
 
 export const statusLabels: Record<VehicleStatus, string> = {
-  active: 'نشطة',
+  active: 'متاح',
+  breakdown: 'عاطل',
   maintenance: 'صيانة',
-  breakdown: 'خربان',
+  ended: 'تشليح',
   rental: 'إيجار',
-  ended: 'منتهي',
-  inactive: 'غير نشطة',
+  inactive: 'غير نشط',
 };
 
 export const typeLabels: Record<Vehicle['type'], string> = {
@@ -35,4 +35,4 @@ export const typeLabels: Record<Vehicle['type'], string> = {
   car: 'سيارة',
 };
 
-export const ALL_STATUSES: VehicleStatus[] = ['active', 'maintenance', 'breakdown', 'rental', 'inactive', 'ended'];
+export const ALL_STATUSES: VehicleStatus[] = ['active', 'breakdown', 'maintenance', 'ended', 'rental'];

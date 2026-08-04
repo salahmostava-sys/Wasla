@@ -87,12 +87,12 @@ const VEHICLE_STATUS_BADGE_CLASSES: Record<VehicleStatus, string> = {
 };
 
 const vehicleStatusLabel = (status: VehicleStatus) => ({
-  active: 'متاحة',
+  active: 'متاح',
+  breakdown: 'عاطل',
   maintenance: 'صيانة',
-  breakdown: 'عطل',
+  ended: 'تشليح',
   rental: 'إيجار',
-  inactive: 'غير نشطة',
-  ended: 'منتهية',
+  inactive: 'غير نشط',
 }[status]);
 
 const VEHICLE_STATUS_ICONS: Record<VehicleStatus, LucideIcon> = {
