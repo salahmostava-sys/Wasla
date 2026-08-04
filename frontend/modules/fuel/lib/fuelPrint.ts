@@ -125,15 +125,20 @@ function buildMetricSectionHtml(params: {
 
 export const FUEL_PRINT_CSS = `
   @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
-  @page { size: landscape; margin: 8mm 8mm 10mm 8mm; }
+  @page {
+    size: A4 landscape !important;
+    margin: 6mm 8mm 8mm 8mm;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
+  html, body {
+    width: 100%;
     font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     direction: rtl;
     color: #0F172A;
     background: #FFFFFF;
-    font-size: 9.5px;
-    line-height: 1.4;
+    font-size: 9px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Header Container */
@@ -321,7 +326,15 @@ export const FUEL_PRINT_CSS = `
   }
 
   @media print {
-    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page {
+      size: A4 landscape !important;
+      margin: 6mm 8mm 8mm 8mm;
+    }
+    html, body {
+      width: 100%;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
   }
 `;
 
