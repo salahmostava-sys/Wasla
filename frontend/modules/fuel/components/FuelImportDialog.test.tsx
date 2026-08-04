@@ -177,10 +177,6 @@ describe('FuelImportDialog', () => {
 
     await uploadFile([['', 'ABC 123', 10, 20, 30]]);
 
-    await waitFor(() => {});
-    // eslint-disable-next-line no-console
-    console.log('DEBUG BODY:', document.body.textContent);
-
     const issue = await screen.findByText(/اليوم 2/);
     expect(issue).toBeInTheDocument();
     expect(screen.queryByText(/اليوم 1/)).not.toBeInTheDocument();

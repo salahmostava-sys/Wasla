@@ -9,6 +9,7 @@ export function useFuel() {
     getActiveApps: appService.getActiveApps,
     getActiveEmployeeAppLinks: employeeService.getActiveEmployeeAppLinks,
     getActiveVehicleAssignments: fuelService.getActiveVehicleAssignments,
+    getVehicleAssignmentHistory: fuelService.getVehicleAssignmentHistory,
     getDailyMileageByMonth: fuelService.getDailyMileageByMonth,
     upsertDailyMileage: fuelService.upsertDailyMileage,
     deleteDailyMileage: fuelService.deleteDailyMileage,

@@ -186,6 +186,7 @@ export default function FuelPage() {
     apps,
     employees,
     ridersForTab,
+    assignmentHistory,
     monthYear,
     loading,
     filteredMonthly, filteredDaily,
@@ -324,6 +325,7 @@ export default function FuelPage() {
         employees={employees}
         templateEmployees={ridersForTab}
         dailyRows={dailyRows}
+        assignmentHistory={assignmentHistory}
         bulkUpsertDailyMileage={bulkUpsertDailyMileage}
         onImported={() => page.refetch()}
       />

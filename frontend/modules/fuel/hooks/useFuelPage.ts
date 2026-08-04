@@ -138,6 +138,27 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     staleTime: 30_000,
   });
 
+  /**
+   * Every vehicle assignment overlapping this month, not just the currently-
+   * active one — used to attribute an imported plate-identified reading to
+   * whoever actually held that motorcycle on the specific day it covers.
+   */
+  const { data: assignmentHistory = [] } = useQuery({
+    queryKey: ['fuel', uid, 'assignment-history', monthYear],
+    enabled,
+    queryFn: async () => {
+      const rows = await fuelApi.getVehicleAssignmentHistory(monthStart, monthEnd);
+      return (rows ?? []).map(r => ({
+        employee_id: r.employee_id,
+        start_date: r.start_date,
+        end_date: r.end_date,
+        plate_number: r.vehicles?.plate_number ?? '',
+      })).filter(r => r.plate_number);
+    },
+    retry: defaultQueryRetry,
+    staleTime: 60_000,
+  });
+
   const monthOrdersMap = useMemo(() => buildOrdersMap(dailyOrderRows), [dailyOrderRows]);
 
   const activeEmployeeIdsInMonth = useMemo(() => {
@@ -378,6 +399,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     apps,
     monthYear,
     ridersForTab,
+    assignmentHistory,
     loading,
     filteredMonthly,
     filteredDaily,
