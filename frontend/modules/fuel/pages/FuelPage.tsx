@@ -160,6 +160,60 @@ function MegaSpreadsheetTable({
             );
           })}
         </tbody>
+        <tfoot className="sticky bottom-0 z-30 font-bold">
+          <tr className="bg-primary/10 border-t-2 border-primary/40 text-primary shadow-lg">
+            <td className="ta-td text-start font-bold sticky right-0 bg-primary/15 backdrop-blur-md z-30 border-l-2 border-primary/50 whitespace-nowrap">
+              الإجمالي الكلي
+            </td>
+            {days.map((d) => {
+              let dayFuel = 0;
+              let dayOrders = 0;
+              let dayKm = 0;
+              monthly.forEach((r) => {
+                dayFuel += dailyDataByEmpDay[r.employee_id]?.[d]?.fuel || 0;
+                dayOrders += ordersByEmpDay[r.employee_id]?.[d] || 0;
+                dayKm += dailyDataByEmpDay[r.employee_id]?.[d]?.km || 0;
+              });
+              const isWeekend = new Date(year, month - 1, d).getDay() === 5 || new Date(year, month - 1, d).getDay() === 6;
+              const bgClass = isWeekend ? 'bg-primary/20' : 'bg-primary/10';
+              return (
+                <React.Fragment key={`tot-${d}`}>
+                  <td className={`ta-td text-center border-l border-primary/20 font-mono ${bgClass}`}>
+                    {dayFuel > 0 ? <span className="font-bold text-orange-600 dark:text-orange-400">{dayFuel.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/40">·</span>}
+                  </td>
+                  <td className={`ta-td text-center border-l border-primary/20 font-mono ${bgClass}`}>
+                    {dayOrders > 0 ? <span className="font-bold text-info">{dayOrders.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/40">·</span>}
+                  </td>
+                  <td className={`ta-td text-center border-l-2 border-primary/40 font-mono ${bgClass}`}>
+                    {dayKm > 0 ? <span className="font-bold text-foreground">{dayKm.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/40">·</span>}
+                  </td>
+                </React.Fragment>
+              );
+            })}
+            {/* Grand Totals */}
+            {(() => {
+              let grandFuel = 0;
+              let grandOrders = 0;
+              let grandKm = 0;
+              monthly.forEach((r) => {
+                grandFuel += r.fuel_cost;
+                grandOrders += r.orders_count;
+                grandKm += r.km_total;
+              });
+              const grandCostPerOrder = grandOrders > 0 ? grandFuel / grandOrders : 0;
+              return (
+                <React.Fragment>
+                  <td className="ta-td text-center border-l border-primary/30 font-mono font-extrabold bg-primary/20 text-primary">{grandFuel.toLocaleString('en-US')}</td>
+                  <td className="ta-td text-center border-l border-primary/30 font-mono font-extrabold bg-primary/20 text-primary">{grandOrders.toLocaleString('en-US')}</td>
+                  <td className="ta-td text-center border-l border-primary/30 font-mono font-extrabold bg-primary/20 text-primary">{grandKm.toLocaleString('en-US')}</td>
+                  <td className="ta-td text-center font-mono font-extrabold bg-primary/25 text-primary" title={`متوسط استهلاك المناديب: ${grandCostPerOrder.toFixed(2)} ر.س / طلب`}>
+                    {grandCostPerOrder > 0 ? `${grandCostPerOrder.toFixed(2)} ر.س` : '—'}
+                  </td>
+                </React.Fragment>
+              );
+            })()}
+          </tr>
+        </tfoot>
       </table>
     </div>
   );

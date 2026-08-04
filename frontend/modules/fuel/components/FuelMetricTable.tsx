@@ -137,6 +137,24 @@ export function FuelMetricTable({ metric, employees, dailyRows, year, month, sea
             );
           })}
         </tbody>
+        <tfoot className="sticky bottom-0 z-30 font-bold">
+          <tr className="bg-primary/10 border-t-2 border-primary/40 text-primary shadow-lg">
+            <td className="ta-td text-start font-bold sticky right-0 bg-primary/15 backdrop-blur-md z-30 border-l-2 border-primary/50 whitespace-nowrap">
+              الإجمالي الكلي
+            </td>
+            {days.map((d) => {
+              const daySum = sorted.reduce((sum, emp) => sum + (byEmpDay[emp.id]?.[d] || 0), 0);
+              return (
+                <td key={`tot-${d}`} className="ta-td text-center border-l border-primary/20 font-mono font-bold bg-primary/10">
+                  {daySum > 0 ? daySum.toLocaleString('en-US') : <span className="text-muted-foreground/40">·</span>}
+                </td>
+              );
+            })}
+            <td className="ta-td text-center font-mono font-extrabold bg-primary/20 text-primary">
+              {days.reduce((sum, d) => sum + sorted.reduce((s, emp) => s + (byEmpDay[emp.id]?.[d] || 0), 0), 0).toLocaleString('en-US')}
+            </td>
+          </tr>
+        </tfoot>
       </table>
     </div>
   );

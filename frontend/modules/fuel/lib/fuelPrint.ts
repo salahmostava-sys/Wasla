@@ -78,6 +78,32 @@ function buildSummarySectionHtml(params: {
     return `<tr><td class="name">${escapeHtml(row.employee_name)}</td>${cells}<td class="total">${row.fuel_cost.toLocaleString('en-US')}</td><td class="total">${row.orders_count.toLocaleString('en-US')}</td><td class="total">${row.km_total.toLocaleString('en-US')}</td><td class="total">${costPerOrderCell}</td></tr>`;
   }).join('');
 
+  // Daily totals across all riders
+  const totalCells = days.map((d) => {
+    let dayFuel = 0;
+    let dayOrders = 0;
+    let dayKm = 0;
+    monthly.forEach((row) => {
+      dayFuel += fuelByEmpDay.get(row.employee_id)?.get(d)?.fuel ?? 0;
+      dayOrders += ordersByEmpDay.get(row.employee_id)?.get(d) ?? 0;
+      dayKm += fuelByEmpDay.get(row.employee_id)?.get(d)?.km ?? 0;
+    });
+    return `<td>${dayFuel > 0 ? dayFuel : CELL}</td><td>${dayOrders > 0 ? dayOrders : CELL}</td><td>${dayKm > 0 ? dayKm : CELL}</td>`;
+  }).join('');
+
+  let grandFuel = 0;
+  let grandOrders = 0;
+  let grandKm = 0;
+  monthly.forEach((row) => {
+    grandFuel += row.fuel_cost;
+    grandOrders += row.orders_count;
+    grandKm += row.km_total;
+  });
+  const grandCostPerOrder = grandOrders > 0 ? grandFuel / grandOrders : 0;
+  const grandCostCell = grandCostPerOrder > 0 ? `${grandCostPerOrder.toFixed(2)} ر.س` : CELL;
+
+  const footerRow = `<tr class="grand-total"><td class="name">الإجمالي الكلي</td>${totalCells}<td class="total">${grandFuel.toLocaleString('en-US')}</td><td class="total">${grandOrders.toLocaleString('en-US')}</td><td class="total">${grandKm.toLocaleString('en-US')}</td><td class="total">${grandCostCell}</td></tr>`;
+
   return `
     <table class="fuel-print-table">
       <thead>
@@ -85,6 +111,7 @@ function buildSummarySectionHtml(params: {
         <tr>${subHeadCells}<th class="total-sub">بنزين</th><th class="total-sub">طلبات</th><th class="total-sub">كم</th><th class="total-sub">معدل الاستهلاك</th></tr>
       </thead>
       <tbody>${bodyRows}</tbody>
+      <tfoot>${footerRow}</tfoot>
     </table>`;
 }
 
@@ -114,12 +141,26 @@ function buildMetricSectionHtml(params: {
     return `<tr><td class="name">${escapeHtml(rider.name)}</td>${cells}<td class="total">${total.toLocaleString('en-US')}</td></tr>`;
   }).join('');
 
+  let totalSum = 0;
+  const totalMetricCells = days.map((d) => {
+    let daySum = 0;
+    sorted.forEach((rider) => {
+      const entry = fuelByEmpDay.get(rider.id)?.get(d);
+      daySum += (metric === 'km' ? entry?.km : entry?.fuel) ?? 0;
+    });
+    totalSum += daySum;
+    return `<td>${daySum > 0 ? daySum : CELL}</td>`;
+  }).join('');
+
+  const footerRow = `<tr class="grand-total"><td class="name">الإجمالي الكلي</td>${totalMetricCells}<td class="total">${totalSum.toLocaleString('en-US')}</td></tr>`;
+
   return `
     <table class="fuel-print-table">
       <thead>
         <tr><th class="name">المندوب</th>${headCells}<th class="total-group-head">الإجمالي (${unit})</th></tr>
       </thead>
       <tbody>${bodyRows}</tbody>
+      <tfoot>${footerRow}</tfoot>
     </table>`;
 }
 
