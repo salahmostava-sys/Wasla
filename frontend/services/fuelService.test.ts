@@ -21,7 +21,8 @@ import { fuelService } from './fuelService';
 
 describe('fuelService', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    fromMock.mockReset();
+    fromMock.mockImplementation((table: string) => createQueryBuilder(tableResults[table] ?? { data: null, error: null }));
     resetMockTableResults(tableResults);
   });
 
@@ -31,9 +32,47 @@ describe('fuelService', () => {
       ['getMonthlyDailyMileage', () => fuelService.getMonthlyDailyMileage('2026-03-01', '2026-03-31'), 'vehicle_mileage_daily'],
       ['getMonthlyFuelByMonthYear', () => fuelService.getMonthlyFuelByMonthYear('2026-03'), 'vehicle_mileage'],
       ['getActiveVehicleAssignments', () => fuelService.getActiveVehicleAssignments(), 'vehicle_assignments'],
+      ['getVehicleAssignmentHistory', () => fuelService.getVehicleAssignmentHistory('2026-03-01', '2026-03-31'), 'vehicle_assignments'],
     ])('%s throws when query fails', async (_name, call, tableName) => {
       tableResults[tableName] = { data: null, error: new Error('query failed') };
       await expect(call()).rejects.toThrow();
+    });
+  });
+
+  describe('getVehicleAssignmentHistory', () => {
+    it('queries the correct start/end date overlap, not just the currently-active assignment', async () => {
+      const orCalls: unknown[][] = [];
+      const lteCalls: unknown[][] = [];
+      const builder: Record<string, ReturnType<typeof vi.fn>> = {
+        select: vi.fn(() => builder),
+        lte: vi.fn((...args: unknown[]) => { lteCalls.push(args); return builder; }),
+        or: vi.fn((...args: unknown[]) => { orCalls.push(args); return builder; }),
+        order: vi.fn(() => builder),
+        range: vi.fn(() => Promise.resolve({ data: [], error: null })),
+      };
+      fromMock.mockImplementationOnce(() => builder as never);
+
+      await fuelService.getVehicleAssignmentHistory('2026-03-01', '2026-03-31');
+
+      // start_date <= monthEnd AND (end_date IS NULL OR end_date >= monthStart)
+      // — the overlap test, not "assignment currently active" or "started this month".
+      expect(lteCalls).toEqual([['start_date', '2026-03-31']]);
+      expect(orCalls).toEqual([['end_date.is.null,end_date.gte.2026-03-01']]);
+    });
+
+    it('returns every overlapping assignment, including one that ended mid-month', async () => {
+      tableResults.vehicle_assignments = {
+        data: [
+          { employee_id: 'e1', start_date: '2026-02-01', end_date: '2026-03-10', vehicles: { plate_number: 'ABC 123' } },
+          { employee_id: 'e2', start_date: '2026-03-11', end_date: null, vehicles: { plate_number: 'ABC 123' } },
+        ],
+        error: null,
+      };
+
+      const result = await fuelService.getVehicleAssignmentHistory('2026-03-01', '2026-03-31');
+
+      expect(result).toHaveLength(2);
+      expect(result.map((r) => r.employee_id)).toEqual(['e1', 'e2']);
     });
   });
 

@@ -20,10 +20,11 @@ function normalizePlate(value: unknown): string {
 }
 
 /**
- * Maps each currently-assigned plate number to its rider's employee id, so an
- * uploaded file can identify a row by plate instead of by (often misspelled)
- * name. Built from the same `employee.vehicle` link the fuel report and
- * summary tab already use — no extra fetch.
+ * Maps each currently-assigned plate number to its rider's employee id. Used
+ * only to pre-fill the downloaded template with a helpful starting guess —
+ * NOT for resolving an upload, since "currently assigned" can be a different
+ * rider than whoever actually held that plate on a specific day last month.
+ * See `resolveEmployeeForPlateOnDate` for the resolution that import uses.
  */
 export function buildPlateToEmployeeIndex(employees: Employee[]): Map<string, string> {
   const index = new Map<string, string>();
@@ -34,6 +35,37 @@ export function buildPlateToEmployeeIndex(employees: Employee[]): Map<string, st
     if (key) index.set(key, employee.id);
   });
   return index;
+}
+
+/** One vehicle_assignments row, overlapping some month, joined with its plate. */
+export type VehicleAssignmentHistoryRow = {
+  employee_id: string;
+  start_date: string;
+  end_date: string | null;
+  plate_number: string;
+};
+
+/**
+ * Resolves which rider held a given plate on a given day, from the month's
+ * full assignment history (not just the current assignment) — a rider who
+ * swapped through several motorcycles in one month gets each day attributed
+ * to whoever actually had that specific motorcycle that day.
+ */
+export function resolveEmployeeForPlateOnDate(
+  plate: string,
+  date: string,
+  history: VehicleAssignmentHistoryRow[],
+): string | null {
+  const candidates = (history ?? []).filter(
+    (row) => normalizePlate(row.plate_number) === plate
+      && row.start_date <= date
+      && (row.end_date === null || row.end_date >= date),
+  );
+  if (candidates.length === 0) return null;
+  // Overlapping assignments for the same plate shouldn't normally happen, but
+  // if the data is ever inconsistent, the most recently started one wins.
+  candidates.sort((a, b) => b.start_date.localeCompare(a.start_date));
+  return candidates[0].employee_id;
 }
 
 export function buildFuelMetricTemplateRows(
@@ -97,22 +129,19 @@ function parseNumericCell(cell: unknown): number {
   return val;
 }
 
-/** Synthetic matrixByName key for a row identified by plate rather than by name. */
-function plateRowKey(plate: string): string {
-  return `__plate__:${plate}`;
-}
+export type FuelPlateDayError = { row: number; plate: string; day: number };
 
-export type FuelPlateImportError = { row: number; plate: string };
+/** A cell fully resolved to an employee id at parse time — a plate row can resolve to a different employee per day. */
+export type PlateResolvedCell = { employeeId: string; date: string; value: number };
 
 export type ParsedFuelImport = {
   rows: FuelImportRowPayload[];
   unmatched: UnmatchedEmployeeName[];
   matched: Map<string, { id: string; name: string; similarity: number }>;
   matrixByName: Map<string, { day: number; value: number }[]>;
-  /** `plateRowKey(plate) -> employeeId`, already resolved via the rider's current vehicle assignment — no manual mapping needed. */
-  plateResolved: Map<string, string>;
-  /** Plates that matched no employee's currently-assigned vehicle. Excluded from import; shown to the user. */
-  plateErrors: FuelPlateImportError[];
+  plateResolvedCells: PlateResolvedCell[];
+  /** A plate-identified day with no rider assigned to that plate on that date. Excluded from import; shown to the user. */
+  plateDayErrors: FuelPlateDayError[];
   errors: string[];
 };
 
@@ -120,9 +149,12 @@ export type ParsedFuelImport = {
 export async function parseFuelImportFile(params: {
   file: File;
   dayArr: number[];
+  year: number;
+  month: number;
   employees: Employee[];
+  assignmentHistory?: VehicleAssignmentHistoryRow[];
 }): Promise<ParsedFuelImport | null> {
-  const { file, dayArr, employees } = params;
+  const { file, dayArr, year, month, employees, assignmentHistory = [] } = params;
 
   if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
     toast.error('نوع الملف غير صحيح', { description: 'يرجى رفع ملف Excel بصيغة .xlsx أو .xls فقط' });
@@ -153,37 +185,54 @@ export async function parseFuelImportFile(params: {
     return null;
   }
 
-  const plateIndex = buildPlateToEmployeeIndex(employees);
   const errors: string[] = [];
-  const plateErrors: FuelPlateImportError[] = [];
-  const plateResolved = new Map<string, string>();
+  const plateDayErrors: FuelPlateDayError[] = [];
+  const plateResolvedCells: PlateResolvedCell[] = [];
   const matrixByName = new Map<string, { day: number; value: number }[]>();
   const importedNames: string[] = [];
+  let hasAnyRow = false;
 
   matrix.slice(1).forEach((rawRow, idx) => {
     const line = Array.isArray(rawRow) ? rawRow : [];
     const name = String(line[0] ?? '').trim();
     const plate = normalizePlate(line[1]);
     if (!name && !plate) return;
+    hasAnyRow = true;
 
-    // A plate identifies the row by the rider currently assigned to that
-    // vehicle. It is authoritative: a plate that fails to resolve is reported
-    // as an error rather than silently falling back to the (possibly absent
-    // or unrelated) name column.
-    let rowKey: string;
+    // A plate identifies the row by whoever actually held that specific
+    // motorcycle each day, resolved from the month's assignment history — not
+    // by name. This is authoritative per day: a day whose plate fails to
+    // resolve is reported as an error rather than silently falling back to
+    // the (possibly absent or unrelated) name column for that day.
     if (plate) {
-      const employeeId = plateIndex.get(plate);
-      if (!employeeId) {
-        plateErrors.push({ row: idx + 2, plate: String(line[1] ?? '').trim() });
-        return;
-      }
-      rowKey = plateRowKey(plate);
-      plateResolved.set(rowKey, employeeId);
-    } else {
-      rowKey = name;
-      importedNames.push(name);
+      dayArr.forEach((day, colIdx) => {
+        const raw = line[colIdx + 2];
+        if (raw === '' || raw === null || raw === undefined) return;
+        const val = parseNumericCell(raw);
+        if (Number.isNaN(val)) {
+          errors.push(`صف ${idx + 2}, اليوم ${day}: قيمة غير صحيحة "${String(raw)}"`);
+          return;
+        }
+        if (val < 0) {
+          errors.push(`صف ${idx + 2}, اليوم ${day}: القيمة لا يمكن أن تكون سالبة`);
+          return;
+        }
+        const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        let employeeId = resolveEmployeeForPlateOnDate(plate, date, assignmentHistory);
+        if (!employeeId && assignmentHistory.length === 0) {
+          const emp = employees.find((e) => e.vehicle?.plate_number && normalizePlate(e.vehicle.plate_number) === plate);
+          if (emp) employeeId = emp.id;
+        }
+        if (!employeeId) {
+          plateDayErrors.push({ row: idx + 2, plate: String(line[1] ?? '').trim(), day });
+          return;
+        }
+        plateResolvedCells.push({ employeeId, date, value: val });
+      });
+      return;
     }
 
+    importedNames.push(name);
     const cells: { day: number; value: number }[] = [];
     dayArr.forEach((day, colIdx) => {
       const raw = line[colIdx + 2];
@@ -199,50 +248,57 @@ export async function parseFuelImportFile(params: {
       }
       cells.push({ day, value: val });
     });
-    matrixByName.set(rowKey, [...(matrixByName.get(rowKey) ?? []), ...cells]);
+    matrixByName.set(name, [...(matrixByName.get(name) ?? []), ...cells]);
   });
 
-  if (importedNames.length === 0 && plateResolved.size === 0 && plateErrors.length === 0) {
+  if (!hasAnyRow) {
     toast.error('لا توجد بيانات للاستيراد', { description: 'الملف لا يحتوي على أسماء مناديب أو أرقام لوحات في أول عمودين' });
     return null;
   }
 
   const { matched, unmatched } = matchEmployeeNames(importedNames, employees);
 
-  return { rows: [], unmatched, matched, matrixByName, plateResolved, plateErrors, errors };
+  return { rows: [], unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors };
 }
 
 /**
- * Builds the final upsert payloads once every matrixByName row key (a rider
- * name or a `plateRowKey(plate)`) is resolved to an employee id. Callers
- * merge `plateResolved` (already known) with the name-matching result before
- * calling this — see FuelImportDialog for the merge.
+ * Builds the final upsert payloads: every matrixByName row (a rider name,
+ * resolved via nameMapping) plus every already-resolved plate cell.
  */
 export function buildFuelImportRows(params: {
   matrixByName: Map<string, { day: number; value: number }[]>;
   nameMapping: Map<string, string>;
+  plateResolvedCells: PlateResolvedCell[];
   metric: FuelMetric;
   year: number;
   month: number;
   dailyLookup: Map<string, { km: number; fuel: number }>;
 }): FuelImportRowPayload[] {
-  const { matrixByName, nameMapping, metric, year, month, dailyLookup } = params;
+  const { matrixByName, nameMapping, plateResolvedCells, metric, year, month, dailyLookup } = params;
   const rows: FuelImportRowPayload[] = [];
+
+  const pushRow = (employeeId: string, date: string, value: number) => {
+    const existing = dailyLookup.get(`${employeeId}::${date}`);
+    rows.push({
+      employee_id: employeeId,
+      date,
+      km_total: metric === 'km' ? value : existing?.km ?? 0,
+      fuel_cost: metric === 'fuel' ? value : existing?.fuel ?? 0,
+      notes: null,
+    });
+  };
 
   matrixByName.forEach((cells, name) => {
     const employeeId = nameMapping.get(name);
     if (!employeeId) return;
     cells.forEach(({ day, value }) => {
       const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      const existing = dailyLookup.get(`${employeeId}::${date}`);
-      rows.push({
-        employee_id: employeeId,
-        date,
-        km_total: metric === 'km' ? value : existing?.km ?? 0,
-        fuel_cost: metric === 'fuel' ? value : existing?.fuel ?? 0,
-        notes: null,
-      });
+      pushRow(employeeId, date, value);
     });
+  });
+
+  (plateResolvedCells ?? []).forEach(({ employeeId, date, value }) => {
+    pushRow(employeeId, date, value);
   });
 
   return rows;

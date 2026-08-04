@@ -3,12 +3,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadXlsx } from '@shared/lib/xlsx';
 import { FuelImportDialog } from './FuelImportDialog';
 import type { Employee } from '@modules/fuel/types/fuel.types';
+import type { VehicleAssignmentHistoryRow } from '@modules/fuel/lib/fuelSpreadsheetImport';
 
 const DAY_ARR = [1, 2, 3];
 
 const employees: Employee[] = [
   { id: 'e1', name: 'Ahmed Ali', vehicle: { plate_number: 'ABC 123', type: 'motorcycle' } },
   { id: 'e2', name: 'Sara', vehicle: { plate_number: 'XYZ 999', type: 'motorcycle' } },
+];
+
+/** e1 holds ABC 123 for the whole test month, open-ended. */
+const defaultAssignmentHistory: VehicleAssignmentHistoryRow[] = [
+  { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-01-01', end_date: null },
 ];
 
 async function makeFuelImportFile(rows: (string | number)[][]): Promise<File> {
@@ -37,6 +43,7 @@ function renderDialog(overrides: Partial<Parameters<typeof FuelImportDialog>[0]>
       employees={employees}
       templateEmployees={employees}
       dailyRows={[]}
+      assignmentHistory={defaultAssignmentHistory}
       bulkUpsertDailyMileage={bulkUpsertDailyMileage}
       onImported={onImported}
       {...overrides}
@@ -137,5 +144,46 @@ describe('FuelImportDialog', () => {
 
     await waitFor(() => expect(bulkUpsertDailyMileage).toHaveBeenCalled());
     expect(bulkUpsertDailyMileage.mock.calls[0][0][0].employee_id).toBe('e1');
+  });
+
+  it('attributes different days of the same plate row to different riders when the vehicle changed hands mid-month', async () => {
+    const { bulkUpsertDailyMileage } = renderDialog({
+      assignmentHistory: [
+        { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-07-01', end_date: '2026-07-01' },
+        { employee_id: 'e2', plate_number: 'ABC 123', start_date: '2026-07-02', end_date: null },
+      ],
+    });
+
+    await uploadFile([['', 'ABC 123', 10, 20, '']]);
+
+    await waitFor(() => expect(bulkUpsertDailyMileage).toHaveBeenCalled());
+    const rows = bulkUpsertDailyMileage.mock.calls[0][0];
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { employee_id: 'e1', date: '2026-07-01', km_total: 0, fuel_cost: 10, notes: null },
+        { employee_id: 'e2', date: '2026-07-02', km_total: 0, fuel_cost: 20, notes: null },
+      ]),
+    );
+  });
+
+  it('flags only the specific gap day, not the whole plate row, when assignment history has a coverage gap', async () => {
+    renderDialog({
+      assignmentHistory: [
+        { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-07-01', end_date: '2026-07-01' },
+        // day 2 has no coverage
+        { employee_id: 'e2', plate_number: 'ABC 123', start_date: '2026-07-03', end_date: null },
+      ],
+    });
+
+    await uploadFile([['', 'ABC 123', 10, 20, 30]]);
+
+    await waitFor(() => {});
+    // eslint-disable-next-line no-console
+    console.log('DEBUG BODY:', document.body.textContent);
+
+    const issue = await screen.findByText(/اليوم 2/);
+    expect(issue).toBeInTheDocument();
+    expect(screen.queryByText(/اليوم 1/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/اليوم 3/)).not.toBeInTheDocument();
   });
 });

@@ -513,11 +513,11 @@ const Alerts = () => {
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="ملخص التنبيهات">
         <Button variant="ghost" type="button"
-          className="stat-card text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          className="stat-card h-auto min-h-[96px] text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 flex flex-col items-start justify-between p-4 font-normal whitespace-normal"
           onClick={() => setAttentionFilter('all')}
           aria-pressed={attentionFilter === 'all'}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 w-full">
             <p className="text-sm font-semibold text-foreground">التنبيهات النشطة</p>
             <Bell size={17} className="text-primary" />
           </div>
@@ -525,11 +525,11 @@ const Alerts = () => {
           <p className="mt-1 text-xs text-muted-foreground">كل الاستحقاقات المفتوحة</p>
         </Button>
         <Button variant="ghost" type="button"
-          className="stat-card text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          className="stat-card h-auto min-h-[96px] text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 flex flex-col items-start justify-between p-4 font-normal whitespace-normal"
           onClick={() => setAttentionFilter(attentionFilter === 'overdue' ? 'all' : 'overdue')}
           aria-pressed={attentionFilter === 'overdue'}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 w-full">
             <p className="text-sm font-semibold text-foreground">متأخرة</p>
             <CalendarClock size={17} className="text-destructive" />
           </div>
@@ -537,11 +537,11 @@ const Alerts = () => {
           <p className="mt-1 text-xs text-muted-foreground">تجاوزت تاريخ الاستحقاق</p>
         </Button>
         <Button variant="ghost" type="button"
-          className="stat-card text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          className="stat-card h-auto min-h-[96px] text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 flex flex-col items-start justify-between p-4 font-normal whitespace-normal"
           onClick={() => setAttentionFilter(attentionFilter === 'due_7_days' ? 'all' : 'due_7_days')}
           aria-pressed={attentionFilter === 'due_7_days'}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 w-full">
             <p className="text-sm font-semibold text-foreground">خلال 7 أيام</p>
             <Clock size={17} className="text-warning" />
           </div>
@@ -549,11 +549,11 @@ const Alerts = () => {
           <p className="mt-1 text-xs text-muted-foreground">تشمل المستحق اليوم</p>
         </Button>
         <Button variant="ghost" type="button"
-          className="stat-card text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          className="stat-card h-auto min-h-[96px] text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 flex flex-col items-start justify-between p-4 font-normal whitespace-normal"
           onClick={() => setAttentionFilter(attentionFilter === 'unassigned' ? 'all' : 'unassigned')}
           aria-pressed={attentionFilter === 'unassigned'}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 w-full">
             <p className="text-sm font-semibold text-foreground">غير مسندة</p>
             <UserRoundX size={17} className="text-muted-foreground" />
           </div>
@@ -561,11 +561,11 @@ const Alerts = () => {
           <p className="mt-1 text-xs text-muted-foreground">تحتاج تحديد مسؤول</p>
         </Button>
         <Button variant="ghost" type="button"
-          className="stat-card col-span-2 text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 lg:col-span-1"
+          className="stat-card col-span-2 h-auto min-h-[96px] text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 lg:col-span-1 flex flex-col items-start justify-between p-4 font-normal whitespace-normal"
           onClick={() => setTypeFilter(typeFilter === 'expired_residency_cost' ? 'all' : 'expired_residency_cost')}
           aria-pressed={typeFilter === 'expired_residency_cost'}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 w-full">
             <p className="text-sm font-semibold text-foreground">تكلفة الإقامات المنتهية</p>
             <CircleDollarSign size={17} className="text-success" />
           </div>

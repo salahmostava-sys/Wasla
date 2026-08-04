@@ -410,23 +410,24 @@ function KpiCard({
   const c = COLOR_MAP[color];
   if (onClick) {
     return (
-      <Button variant="ghost"
+      <Button
+        variant="ghost"
         type="button"
         onClick={onClick}
-        className={`w-full text-start rounded-lg p-3 flex flex-col gap-1.5 ${c.bg} cursor-pointer hover:opacity-85 transition-opacity`}
+        className={`w-full h-auto min-h-[84px] text-start rounded-xl p-3.5 flex flex-col items-start justify-between gap-1.5 whitespace-normal font-normal ${c.bg} cursor-pointer hover:opacity-85 transition-opacity border border-transparent hover:border-border/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50`}
       >
         <div className={`${c.icon}`}>{icon}</div>
         <div className={`text-2xl font-bold tabular-nums ${c.val}`}>{value}</div>
-        <div className="text-xs text-muted-foreground leading-tight">{label}</div>
+        <div className="text-xs text-muted-foreground leading-snug">{label}</div>
       </Button>
     );
   }
 
   return (
-    <div className={`rounded-lg p-3 flex flex-col gap-1.5 ${c.bg}`}>
+    <div className={`rounded-xl min-h-[84px] p-3.5 flex flex-col items-start justify-between gap-1.5 ${c.bg}`}>
       <div className={`${c.icon}`}>{icon}</div>
       <div className={`text-2xl font-bold tabular-nums ${c.val}`}>{value}</div>
-      <div className="text-xs text-muted-foreground leading-tight">{label}</div>
+      <div className="text-xs text-muted-foreground leading-snug">{label}</div>
     </div>
   );
 }
@@ -443,21 +444,22 @@ function AlertCard({ label, value, severity, onClick }: Readonly<{ label: string
   
   if (!isEmpty && onClick) {
     return (
-      <Button variant="ghost"
+      <Button
+        variant="ghost"
         type="button"
         onClick={onClick}
-        className={`w-full text-start rounded-lg border p-3 flex flex-col gap-1 ${s.bg} ${s.border} cursor-pointer hover:opacity-85 transition-opacity`}
+        className={`w-full h-auto min-h-[84px] text-start rounded-xl border p-3.5 flex flex-col items-start justify-between gap-1 whitespace-normal font-normal ${s.bg} ${s.border} cursor-pointer hover:opacity-85 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50`}
       >
         <div className={`text-2xl font-bold tabular-nums ${s.val}`}>{value}</div>
-        <div className={`text-xs leading-tight ${s.label}`}>{label}</div>
+        <div className={`text-xs leading-snug ${s.label}`}>{label}</div>
       </Button>
     );
   }
 
   return (
-    <div className={`rounded-lg border p-3 flex flex-col gap-1 ${isEmpty ? 'bg-muted/20 border-border opacity-60' : s.bg + ' ' + s.border}`}>
+    <div className={`rounded-xl border min-h-[84px] p-3.5 flex flex-col items-start justify-between gap-1 ${isEmpty ? 'bg-muted/20 border-border opacity-60' : s.bg + ' ' + s.border}`}>
       <div className={`text-2xl font-bold tabular-nums ${isEmpty ? 'text-muted-foreground' : s.val}`}>{value}</div>
-      <div className={`text-xs leading-tight ${isEmpty ? 'text-muted-foreground' : s.label}`}>{label}</div>
+      <div className={`text-xs leading-snug ${isEmpty ? 'text-muted-foreground' : s.label}`}>{label}</div>
     </div>
   );
 }
@@ -468,10 +470,11 @@ function BarRow({ label, value, max, total, color, onClick }: Readonly<{ label: 
 
   if (onClick) {
     return (
-      <Button variant="ghost"
+      <Button
+        variant="ghost"
         type="button"
         onClick={onClick}
-        className="w-full flex items-center gap-3 p-1 rounded-lg cursor-pointer hover:bg-muted/40 transition-colors"
+        className="w-full h-auto flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-muted/40 transition-colors text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 font-normal whitespace-normal"
       >
         <div className="w-28 text-xs text-muted-foreground truncate text-start shrink-0">{label}</div>
         <div className="flex-1 h-5 bg-muted rounded-full overflow-hidden">

@@ -65,6 +65,29 @@ export const fuelService = {
     });
   },
 
+  /**
+   * Every vehicle assignment overlapping the given month, not just the
+   * currently-active one — a rider can hold several vehicles within one
+   * month, and a vehicle can pass through several riders. Used to attribute
+   * an imported fuel/km reading identified by plate number to whoever was
+   * actually assigned to that plate on that specific day.
+   */
+  getVehicleAssignmentHistory: async (monthStart: string, monthEnd: string) => {
+    type Row = { employee_id: string; start_date: string; end_date: string | null; vehicles: { plate_number: string } | null };
+    return await fetchAllPages<Row>(async (offset, limit) => {
+      const { data, error } = await supabase
+        .from('vehicle_assignments')
+        .select('employee_id, start_date, end_date, vehicles(plate_number)')
+        .lte('start_date', monthEnd)
+        .or(`end_date.is.null,end_date.gte.${monthStart}`)
+        .order('start_date')
+        .order('employee_id')
+        .range(offset, offset + limit - 1);
+      if (error) handleSupabaseError(error, 'fuelService.getVehicleAssignmentHistory');
+      return { data, error };
+    });
+  },
+
   getDailyMileageByMonth: async (monthStart: string, monthEnd: string) => {
     // select * returns many fields, using Record<string, unknown> as a base to avoid any
     return await fetchAllPages<Record<string, unknown>>(async (offset, limit) => {

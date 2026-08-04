@@ -4,6 +4,8 @@ import {
   buildFuelImportRows,
   buildPlateToEmployeeIndex,
   parseFuelImportFile,
+  resolveEmployeeForPlateOnDate,
+  type VehicleAssignmentHistoryRow,
 } from './fuelSpreadsheetImport';
 import type { Employee } from '@modules/fuel/types/fuel.types';
 
@@ -58,6 +60,47 @@ describe('buildPlateToEmployeeIndex', () => {
   });
 });
 
+describe('resolveEmployeeForPlateOnDate', () => {
+  const history: VehicleAssignmentHistoryRow[] = [
+    { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-07-01', end_date: '2026-07-10' },
+    { employee_id: 'e2', plate_number: 'ABC 123', start_date: '2026-07-11', end_date: null },
+  ];
+
+  it('resolves the rider assigned to the plate on a given date, not just the latest one', () => {
+    expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-05', history)).toBe('e1');
+    expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-20', history)).toBe('e2');
+  });
+
+  it('treats a null end_date as still ongoing', () => {
+    expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-12-31', history)).toBe('e2');
+  });
+
+  it('is inclusive of the exact start_date and end_date boundaries', () => {
+    expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-01', history)).toBe('e1');
+    expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-10', history)).toBe('e1');
+    expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-11', history)).toBe('e2');
+  });
+
+  it('returns null for a date with no coverage — the gap between two assignments', () => {
+    const gappy: VehicleAssignmentHistoryRow[] = [
+      { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-07-01', end_date: '2026-07-05' },
+      { employee_id: 'e2', plate_number: 'ABC 123', start_date: '2026-07-10', end_date: null },
+    ];
+    expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-07', gappy)).toBeNull();
+  });
+
+  it('returns null for a plate absent from the history entirely', () => {
+    expect(resolveEmployeeForPlateOnDate('NOT-A-PLATE', '2026-07-05', history)).toBeNull();
+  });
+
+  it('is case/whitespace-insensitive on the stored plate the same way the caller normalises the input', () => {
+    const mixedCase: VehicleAssignmentHistoryRow[] = [
+      { employee_id: 'e1', plate_number: 'abc 123', start_date: '2026-07-01', end_date: null },
+    ];
+    expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-05', mixedCase)).toBe('e1');
+  });
+});
+
 /** Builds a minimal .xlsx File matching the fuel import header shape. */
 async function makeFuelImportFile(rows: (string | number)[][], dayCount = 3): Promise<File> {
   const { loadXlsx } = await import('@shared/lib/xlsx');
@@ -71,6 +114,8 @@ async function makeFuelImportFile(rows: (string | number)[][], dayCount = 3): Pr
 }
 
 const DAY_ARR = [1, 2, 3];
+const YEAR = 2026;
+const MONTH = 7;
 
 const employees: Employee[] = [
   { id: 'e1', name: 'Ahmed Ali', vehicle: { plate_number: 'ABC 123', type: 'motorcycle' } },
@@ -78,78 +123,94 @@ const employees: Employee[] = [
   { id: 'e3', name: 'Khaled' },
 ];
 
-describe('parseFuelImportFile — plate resolution', () => {
-  it('resolves a row by plate number without needing the name to match anything', async () => {
-    const file = await makeFuelImportFile([
-      ['Misspelled Name Nobody Has', 'ABC 123', 10, 20, ''],
-    ]);
-    const parsed = await parseFuelImportFile({ file, dayArr: DAY_ARR, employees });
+/** e1 holds ABC 123 for the first half of July; e2 takes over for the rest. */
+const midMonthSwapHistory: VehicleAssignmentHistoryRow[] = [
+  { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-07-01', end_date: '2026-07-01' },
+  { employee_id: 'e2', plate_number: 'ABC 123', start_date: '2026-07-02', end_date: null },
+];
 
-    expect(parsed).not.toBeNull();
-    expect(parsed!.plateErrors).toEqual([]);
+function parse(rows: (string | number)[][], assignmentHistory = midMonthSwapHistory) {
+  return makeFuelImportFile(rows).then((file) =>
+    parseFuelImportFile({ file, dayArr: DAY_ARR, year: YEAR, month: MONTH, employees, assignmentHistory }),
+  );
+}
+
+describe('parseFuelImportFile — per-day plate resolution', () => {
+  it('resolves each day to whoever held the plate that specific day, not one employee for the whole row', async () => {
+    // Day 1 belongs to e1, days 2-3 belong to e2 (see midMonthSwapHistory).
+    const parsed = await parse([['', 'ABC 123', 10, 20, 30]]);
+
+    expect(parsed!.plateDayErrors).toEqual([]);
+    expect(parsed!.plateResolvedCells).toEqual([
+      { employeeId: 'e1', date: '2026-07-01', value: 10 },
+      { employeeId: 'e2', date: '2026-07-02', value: 20 },
+      { employeeId: 'e2', date: '2026-07-03', value: 30 },
+    ]);
+  });
+
+  it('does not need the name column to match anything', async () => {
+    const parsed = await parse([['Misspelled Name Nobody Has', 'ABC 123', 10, '', '']]);
+
     expect(parsed!.unmatched).toEqual([]);
-    expect([...parsed!.plateResolved.values()]).toEqual(['e1']);
+    expect(parsed!.plateResolvedCells).toEqual([{ employeeId: 'e1', date: '2026-07-01', value: 10 }]);
   });
 
   it('normalises plate case/whitespace before matching', async () => {
-    const file = await makeFuelImportFile([
-      ['', ' abc 123 ', 10, '', ''],
-    ]);
-    const parsed = await parseFuelImportFile({ file, dayArr: DAY_ARR, employees });
-
-    expect(parsed!.plateErrors).toEqual([]);
-    expect([...parsed!.plateResolved.values()]).toEqual(['e1']);
+    const parsed = await parse([['', ' abc 123 ', 10, '', '']]);
+    expect(parsed!.plateResolvedCells).toEqual([{ employeeId: 'e1', date: '2026-07-01', value: 10 }]);
   });
 
-  it('reports an unresolved plate as a plate error, not a silent skip or a name-match fallback', async () => {
-    const file = await makeFuelImportFile([
-      ['Khaled', 'NOT-A-REAL-PLATE', 10, '', ''],
-    ]);
-    const parsed = await parseFuelImportFile({ file, dayArr: DAY_ARR, employees });
+  it('reports a day with no assignment coverage as a plate-day error, excluding only that day', async () => {
+    const gappyHistory: VehicleAssignmentHistoryRow[] = [
+      { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-07-01', end_date: '2026-07-01' },
+      // day 2 has no coverage at all
+      { employee_id: 'e2', plate_number: 'ABC 123', start_date: '2026-07-03', end_date: null },
+    ];
+    const parsed = await parse([['', 'ABC 123', 10, 20, 30]], gappyHistory);
 
-    expect(parsed!.plateErrors).toEqual([{ row: 2, plate: 'NOT-A-REAL-PLATE' }]);
-    // Must not fall back to fuzzy-matching "Khaled" once a plate was given and failed.
+    expect(parsed!.plateDayErrors).toEqual([{ row: 2, plate: 'ABC 123', day: 2 }]);
+    expect(parsed!.plateResolvedCells).toEqual([
+      { employeeId: 'e1', date: '2026-07-01', value: 10 },
+      { employeeId: 'e2', date: '2026-07-03', value: 30 },
+    ]);
+  });
+
+  it('reports every day as a plate-day error for a plate with no assignment history at all', async () => {
+    const parsed = await parse([['', 'NOT-A-REAL-PLATE', 10, 20, '']]);
+
+    expect(parsed!.plateDayErrors).toEqual([
+      { row: 2, plate: 'NOT-A-REAL-PLATE', day: 1 },
+      { row: 2, plate: 'NOT-A-REAL-PLATE', day: 2 },
+    ]);
+    expect(parsed!.plateResolvedCells).toEqual([]);
+  });
+
+  it('does not fall back to fuzzy name-matching once a plate is given, even when the name would have matched', async () => {
+    const parsed = await parse([['Khaled', 'NOT-A-REAL-PLATE', 10, '', '']]);
     expect(parsed!.unmatched).toEqual([]);
-    expect(parsed!.plateResolved.size).toBe(0);
-  });
-
-  it('prioritises the plate over the name when both are present and the plate resolves', async () => {
-    const file = await makeFuelImportFile([
-      ['Sara', 'ABC 123', 10, '', ''], // name says Sara, plate says Ahmed's motorcycle
-    ]);
-    const parsed = await parseFuelImportFile({ file, dayArr: DAY_ARR, employees });
-
-    expect([...parsed!.plateResolved.values()]).toEqual(['e1']);
     expect(parsed!.matched.size).toBe(0);
   });
 
   it('falls back to name matching when the plate column is blank', async () => {
-    const file = await makeFuelImportFile([
-      ['Ahmed Ali', '', 10, '', ''],
-    ]);
-    const parsed = await parseFuelImportFile({ file, dayArr: DAY_ARR, employees });
+    const parsed = await parse([['Ahmed Ali', '', 10, '', '']]);
 
-    expect(parsed!.plateResolved.size).toBe(0);
+    expect(parsed!.plateResolvedCells).toEqual([]);
     expect(parsed!.matched.get('Ahmed Ali')?.id).toBe('e1');
   });
 
   it('skips a row that is entirely blank (no name, no plate) without an error, alongside a valid row', async () => {
-    const file = await makeFuelImportFile([
+    const parsed = await parse([
       ['', '', '', '', ''],
       ['', 'ABC 123', 10, '', ''],
     ]);
-    const parsed = await parseFuelImportFile({ file, dayArr: DAY_ARR, employees });
 
-    expect(parsed!.plateErrors).toEqual([]);
+    expect(parsed!.plateDayErrors).toEqual([]);
     expect(parsed!.errors).toEqual([]);
-    expect(parsed!.plateResolved.size).toBe(1);
+    expect(parsed!.plateResolvedCells).toHaveLength(1);
   });
 
   it('still validates numeric cells for a plate-resolved row', async () => {
-    const file = await makeFuelImportFile([
-      ['', 'ABC 123', 'not-a-number', -5, ''],
-    ]);
-    const parsed = await parseFuelImportFile({ file, dayArr: DAY_ARR, employees });
+    const parsed = await parse([['', 'ABC 123', 'not-a-number', -5, '']]);
 
     expect(parsed!.errors).toEqual([
       'صف 2, اليوم 1: قيمة غير صحيحة "not-a-number"',
@@ -158,36 +219,54 @@ describe('parseFuelImportFile — plate resolution', () => {
   });
 
   it('reports the row number using the same 1-indexed-plus-header convention as the name path', async () => {
-    const file = await makeFuelImportFile([
+    const parsed = await parse([
       ['Ahmed Ali', '', 10, '', ''], // row 2, valid
       ['', 'BAD-PLATE', 10, '', ''], // row 3, bad plate
     ]);
-    const parsed = await parseFuelImportFile({ file, dayArr: DAY_ARR, employees });
 
-    expect(parsed!.plateErrors).toEqual([{ row: 3, plate: 'BAD-PLATE' }]);
+    expect(parsed!.plateDayErrors).toEqual([{ row: 3, plate: 'BAD-PLATE', day: 1 }]);
   });
 });
 
-describe('buildFuelImportRows — consuming a plate-resolved matrixByName', () => {
-  it('builds the correct payload for a plate-resolved row key merged into nameMapping', async () => {
-    const file = await makeFuelImportFile([
-      ['', 'ABC 123', 10, 20, ''],
+describe('buildFuelImportRows — merging name rows and plate-resolved cells', () => {
+  it('includes both a name-resolved row and a plate-resolved cell in the output', async () => {
+    const parsed = await parse([
+      ['Sara', '', 5, '', ''],
+      ['', 'ABC 123', 10, '', ''],
     ]);
-    const parsed = await parseFuelImportFile({ file, dayArr: DAY_ARR, employees });
-    const finalMapping = new Map<string, string>(parsed!.plateResolved);
+    const finalMapping = new Map<string, string>();
+    parsed!.matched.forEach((m, name) => finalMapping.set(name, m.id));
 
     const rows = buildFuelImportRows({
       matrixByName: parsed!.matrixByName,
       nameMapping: finalMapping,
+      plateResolvedCells: parsed!.plateResolvedCells,
       metric: 'fuel',
-      year: 2026,
-      month: 7,
+      year: YEAR,
+      month: MONTH,
       dailyLookup: new Map(),
     });
 
-    expect(rows).toEqual([
-      { employee_id: 'e1', date: '2026-07-01', km_total: 0, fuel_cost: 10, notes: null },
-      { employee_id: 'e1', date: '2026-07-02', km_total: 0, fuel_cost: 20, notes: null },
-    ]);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { employee_id: 'e2', date: '2026-07-01', km_total: 0, fuel_cost: 5, notes: null },
+        { employee_id: 'e1', date: '2026-07-01', km_total: 0, fuel_cost: 10, notes: null },
+      ]),
+    );
+    expect(rows).toHaveLength(2);
+  });
+
+  it('merges a plate-resolved cell with the existing daily lookup so the other metric is preserved', () => {
+    const rows = buildFuelImportRows({
+      matrixByName: new Map(),
+      nameMapping: new Map(),
+      plateResolvedCells: [{ employeeId: 'e1', date: '2026-07-01', value: 10 }],
+      metric: 'fuel',
+      year: YEAR,
+      month: MONTH,
+      dailyLookup: new Map([['e1::2026-07-01', { km: 42, fuel: 0 }]]),
+    });
+
+    expect(rows).toEqual([{ employee_id: 'e1', date: '2026-07-01', km_total: 42, fuel_cost: 10, notes: null }]);
   });
 });

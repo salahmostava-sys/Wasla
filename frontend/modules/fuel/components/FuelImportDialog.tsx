@@ -20,7 +20,9 @@ import {
   runFuelImportUpload,
   type FuelImportRowPayload,
   type FuelMetric,
-  type FuelPlateImportError,
+  type FuelPlateDayError,
+  type PlateResolvedCell,
+  type VehicleAssignmentHistoryRow,
 } from '@modules/fuel/lib/fuelSpreadsheetImport';
 
 type Props = Readonly<{
@@ -33,18 +35,18 @@ type Props = Readonly<{
   employees: Employee[];
   templateEmployees: Employee[];
   dailyRows: DailyRow[];
+  /** Every vehicle_assignments row overlapping this month, for per-day plate resolution. */
+  assignmentHistory: VehicleAssignmentHistoryRow[];
   bulkUpsertDailyMileage: (rows: FuelImportRowPayload[], chunkSize?: number) => Promise<{ saved: number; failed: { row: FuelImportRowPayload; error: string }[] }>;
   onImported: () => void;
 }>;
 
 const METRIC_LABEL: Record<FuelMetric, string> = { km: 'الكيلومترات', fuel: 'البنزين' };
 
-/** Rows the parser could not use at all — shown to the user before continuing, per row so nothing is silently dropped. */
-function buildIssueMessages(errors: string[], plateErrors: FuelPlateImportError[]): string[] {
-  const plateMessages = plateErrors.map(({ row, plate }) =>
-    plate
-      ? `صف ${row}: رقم اللوحة «${plate}» لا يخص أي مركبة معيّنة لمندوب حالياً`
-      : `صف ${row}: رقم اللوحة فارغ أو غير صالح`,
+/** Rows/cells the parser could not use at all — shown to the user before continuing, so nothing is silently dropped. */
+function buildIssueMessages(errors: string[], plateDayErrors: FuelPlateDayError[]): string[] {
+  const plateMessages = plateDayErrors.map(({ row, plate, day }) =>
+    `صف ${row}, اليوم ${day}: لا يوجد مندوب معيَّن على المركبة رقم «${plate}» في هذا التاريخ`,
   );
   return [...plateMessages, ...errors];
 }
@@ -59,6 +61,7 @@ export function FuelImportDialog({
   employees,
   templateEmployees,
   dailyRows,
+  assignmentHistory,
   bulkUpsertDailyMileage,
   onImported,
 }: Props) {
@@ -69,7 +72,7 @@ export function FuelImportDialog({
   const [pendingState, setPendingState] = useState<{
     matrixByName: Map<string, { day: number; value: number }[]>;
     matched: Map<string, { id: string; name: string; similarity: number }>;
-    plateResolved: Map<string, string>;
+    plateResolvedCells: PlateResolvedCell[];
     unmatched: UnmatchedEmployeeName[];
   } | null>(null);
 
@@ -87,7 +90,7 @@ export function FuelImportDialog({
       setPendingState(state);
       return;
     }
-    const finalMapping = new Map<string, string>(state.plateResolved);
+    const finalMapping = new Map<string, string>();
     state.matched.forEach((m, name) => finalMapping.set(name, m.id));
     await finalizeImport(finalMapping, state);
   };
@@ -102,6 +105,7 @@ export function FuelImportDialog({
       const rows = buildFuelImportRows({
         matrixByName: state.matrixByName,
         nameMapping,
+        plateResolvedCells: state.plateResolvedCells,
         metric,
         year,
         month,
@@ -125,16 +129,16 @@ export function FuelImportDialog({
     // apply until the next render.
     let leftPending = false;
     try {
-      const parsed = await parseFuelImportFile({ file, dayArr, employees });
+      const parsed = await parseFuelImportFile({ file, dayArr, year, month, employees, assignmentHistory });
       if (!parsed) return;
 
       const state = {
         matrixByName: parsed.matrixByName,
         matched: parsed.matched,
-        plateResolved: parsed.plateResolved,
+        plateResolvedCells: parsed.plateResolvedCells,
         unmatched: parsed.unmatched,
       };
-      const issues = buildIssueMessages(parsed.errors, parsed.plateErrors);
+      const issues = buildIssueMessages(parsed.errors, parsed.plateDayErrors);
       if (issues.length > 0) {
         setPendingIssues(issues);
         setPendingState(state);
@@ -160,8 +164,8 @@ export function FuelImportDialog({
             <DialogTitle>رفع ملف {METRIC_LABEL[metric]} لكل المناديب</DialogTitle>
             <DialogDescription>
               القالب يحتوي على أسماء المناديب ورقم لوحة كل واحد، ثم عمود لكل يوم في الشهر.
-              يمكنك التعرّف على الصف بالاسم أو برقم اللوحة — إذا كانت اللوحة مسجّلة حالياً على مندوب،
-              يقرأها النظام تلقائياً بدون الحاجة لمطابقة الاسم.
+              يمكنك التعرّف على الصف بالاسم أو برقم اللوحة — لو حدّدت اللوحة، يقرأ النظام مين كان
+              معيَّن على هذه المركبة في كل يوم بالتحديد (حتى لو تغيّر المندوب المسؤول عنها خلال الشهر).
             </DialogDescription>
           </DialogHeader>
 
@@ -236,7 +240,7 @@ export function FuelImportDialog({
         unmatched={pendingUnmatched ?? []}
         onConfirm={(mapping) => {
           if (!pendingState) return;
-          const finalMapping = new Map<string, string>(pendingState.plateResolved);
+          const finalMapping = new Map<string, string>();
           pendingState.matched.forEach((m, name) => finalMapping.set(name, m.id));
           mapping.forEach((id, name) => finalMapping.set(name, id));
           finalizeImport(finalMapping, pendingState);
