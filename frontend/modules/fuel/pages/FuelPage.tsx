@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, UploadCloud } from 'lucide-react';
+import { Loader2, Printer, UploadCloud } from 'lucide-react';
 import { useFuelPage } from '@modules/fuel/hooks/useFuelPage';
 import { FuelPageHeader } from '@modules/fuel/components/FuelPageHeader';
 import { FuelFiltersToolbar, FuelPlatformTabs } from '@modules/fuel/components/FuelFilters';
@@ -13,6 +13,8 @@ import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { PageAccessDeniedState } from '@shared/components/PageAccessState';
+import { buildFuelPrintDocument, FUEL_PRINT_CSS } from '@modules/fuel/lib/fuelPrint';
+import { printHtmlDocument } from '@shared/lib/printing';
 
 type PageTab = 'summary' | 'fuel' | 'km';
 
@@ -217,6 +219,18 @@ export default function FuelPage() {
     }
   };
 
+  /** Prints one report covering the summary, fuel and km tabs together, not just the tab currently open. */
+  const handlePrintFullReport = () => {
+    const { title, bodyHtml } = buildFuelPrintDocument({
+      monthYear,
+      monthly: filteredMonthly,
+      daily: filteredDaily,
+      dailyOrderRows,
+      riders: ridersForTab,
+    });
+    printHtmlDocument({ title, bodyHtml, css: FUEL_PRINT_CSS });
+  };
+
   return (
     <div className="flex flex-col gap-4 w-full max-w-[1600px]" dir={isRTL ? 'rtl' : 'ltr'}>
       <FuelPageHeader
@@ -228,6 +242,9 @@ export default function FuelPage() {
         selectedYear={selectedYear}
         toolbarEnd={
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={handlePrintFullReport}>
+              <Printer size={14} /> طباعة التقرير الكامل
+            </Button>
             {pageTab !== 'summary' && permissions.can_edit && (
               <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setImportOpen(true)}>
                 <UploadCloud size={14} /> {t('uploadFullFile')}
