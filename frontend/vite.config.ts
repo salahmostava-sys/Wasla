@@ -56,6 +56,7 @@ export default defineConfig({
       "@services": path.resolve(__dirname, "./services"),
       "@modules": path.resolve(__dirname, "./modules"),
       "@shared": path.resolve(__dirname, "./shared"),
+      "@core": path.resolve(__dirname, "../shared"),
     },
   },
   build: {

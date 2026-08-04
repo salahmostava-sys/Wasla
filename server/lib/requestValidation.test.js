@@ -267,6 +267,43 @@ test('telegram webhook validation accepts fault photos and bounded violation cal
   }).ok, false);
 });
 
+test('telegram webhook validation accepts document uploads and bounds their fields', () => {
+  assert.equal(validateTelegramWebhookUpdate({
+    update_id: 47,
+    message: {
+      message_id: 13,
+      chat: { id: -100123, type: 'supergroup' },
+      document: {
+        file_id: 'file-id-1',
+        file_unique_id: 'unique-1',
+        file_name: 'fuel-2026-07.xlsx',
+        mime_type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        file_size: 20480,
+      },
+    },
+  }).ok, true);
+
+  // A document with no caption and no text still validates -- this is exactly
+  // the case that used to be silently dropped before the ignore-check fix.
+  assert.equal(validateTelegramWebhookUpdate({
+    update_id: 48,
+    message: {
+      message_id: 14,
+      chat: { id: -100123, type: 'supergroup' },
+      document: { file_id: 'file-id-2' },
+    },
+  }).ok, true);
+
+  assert.equal(validateTelegramWebhookUpdate({
+    update_id: 49,
+    message: {
+      message_id: 15,
+      chat: { id: -100123, type: 'supergroup' },
+      document: { file_id: 'file-id-3', file_size: -1 },
+    },
+  }).ok, false);
+});
+
 test('ai-chat rejects a client-supplied system message (prompt injection)', () => {
   // A client 'system' message is appended AFTER the server's own system prompt in
   // aiChatHandler, and a later system message generally wins — which would let a

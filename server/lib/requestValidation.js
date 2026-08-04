@@ -223,6 +223,13 @@ const telegramWebhookMessageSchema = z.object({
     file_id: z.string().min(1).max(512),
     file_unique_id: z.string().max(512).optional(),
   }).passthrough()).max(20).optional(),
+  document: z.object({
+    file_id: z.string().min(1).max(512),
+    file_unique_id: z.string().max(512).optional(),
+    file_name: z.string().max(512).optional(),
+    mime_type: z.string().max(256).optional(),
+    file_size: z.number().int().nonnegative().optional(),
+  }).passthrough().optional(),
 }).passthrough();
 
 const telegramWebhookUpdateSchema = z.object({
