@@ -132,6 +132,11 @@ export function resolveTelegramWebhookOrigin() {
   );
 }
 
+const ADMIN_GROUP_COMMANDS = [
+  { command: 'import_fuel', description: 'بدء رفع وتحديث ملف البنزين (اكسل)' },
+  { command: 'import_km', description: 'بدء رفع وتحديث ملف الكيلومترات (اكسل)' },
+];
+
 export async function configureTelegramRiderMenu(options) {
   const { botToken, webhookOrigin, fetchImpl = fetch, serviceRoleKey } = options;
   if (!botToken) throw new TelegramWebhookError('Telegram bot token is not configured', 503);
@@ -143,9 +148,25 @@ export async function configureTelegramRiderMenu(options) {
     allowed_updates: ['message', 'callback_query'],
     max_connections: 20,
   }, fetchImpl);
-  await callTelegramBot(botToken, 'setMyCommands', { commands: RIDER_COMMANDS }, fetchImpl);
 
-  return { success: true, webhook_url: webhookUrl, commands: RIDER_COMMANDS.map(({ command }) => command) };
+  // 1. Private chats (Riders): show rider commands ONLY
+  await callTelegramBot(botToken, 'setMyCommands', {
+    commands: RIDER_COMMANDS,
+    scope: { type: 'all_private_chats' },
+  }, fetchImpl);
+
+  // 2. Group chats (Admin Group): show admin commands ONLY (/import_fuel, /import_km)
+  await callTelegramBot(botToken, 'setMyCommands', {
+    commands: ADMIN_GROUP_COMMANDS,
+    scope: { type: 'all_group_chats' },
+  }, fetchImpl);
+
+  return {
+    success: true,
+    webhook_url: webhookUrl,
+    commands: RIDER_COMMANDS.map(({ command }) => command),
+    admin_commands: ADMIN_GROUP_COMMANDS.map(({ command }) => command),
+  };
 }
 
 export async function sendTelegramMessage(botToken, chatId, text, options = {}) {

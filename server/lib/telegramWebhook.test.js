@@ -204,7 +204,11 @@ test('menu activation registers the secured webhook and bot commands', async () 
   assert.ok(telegram.calls[0].body.secret_token);
   assert.deepEqual(telegram.calls[0].body.allowed_updates, ['message', 'callback_query']);
   assert.match(telegram.calls[1].url, /setMyCommands$/u);
+  assert.deepEqual(telegram.calls[1].body.scope, { type: 'all_private_chats' });
   assert.deepEqual(telegram.calls[1].body.commands.map(({ command }) => command), expectedCommands);
+  assert.match(telegram.calls[2].url, /setMyCommands$/u);
+  assert.deepEqual(telegram.calls[2].body.scope, { type: 'all_group_chats' });
+  assert.deepEqual(telegram.calls[2].body.commands.map(({ command }) => command), ['import_fuel', 'import_km']);
   assert.deepEqual(result.commands, expectedCommands);
 });
 
