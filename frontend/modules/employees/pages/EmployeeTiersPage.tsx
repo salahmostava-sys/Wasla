@@ -545,8 +545,8 @@ const EmployeeTiers = () => {
       {/* Toolbar */}
       <div className="flex items-center gap-2 flex-wrap w-full min-w-0">
         <div className="relative flex-1 min-w-[200px] max-w-md">
-          <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="بحث بالاسم أو رقم الشريحة..." className="pr-9 h-9 w-full" value={search} onChange={e => setSearch(e.target.value)} />
+          <Search size={14} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Input placeholder="بحث بالاسم أو رقم الشريحة..." className="ps-8 pe-3 h-9 w-full" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <div className="flex gap-1">
           {selectedIds.size > 0 && (

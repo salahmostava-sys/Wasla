@@ -39,8 +39,8 @@ export const AdvanceFilters = ({
       {!showWrittenOff && (
     <div className="flex items-center gap-3 flex-wrap">
       <div className="relative flex-1 max-w-sm">
-        <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <Input placeholder="بحث بالاسم أو رقم الإقامة..." className="pr-9" value={search} onChange={e => setSearch(e.target.value)} />
+        <Search size={16} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <Input placeholder="بحث بالاسم أو رقم الإقامة..." className="ps-8 pe-3" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
       <div className="flex gap-2">
         {[{ v: 'all', l: 'الكل' }, { v: 'active', l: 'نشط' }, { v: 'has_debt', l: 'عليه متبقي' }, { v: 'completed', l: 'منتهي' }].map(s => (

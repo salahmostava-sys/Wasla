@@ -1,0 +1,141 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { loadXlsx } from '@shared/lib/xlsx';
+import { FuelImportDialog } from './FuelImportDialog';
+import type { Employee } from '@modules/fuel/types/fuel.types';
+
+const DAY_ARR = [1, 2, 3];
+
+const employees: Employee[] = [
+  { id: 'e1', name: 'Ahmed Ali', vehicle: { plate_number: 'ABC 123', type: 'motorcycle' } },
+  { id: 'e2', name: 'Sara', vehicle: { plate_number: 'XYZ 999', type: 'motorcycle' } },
+];
+
+async function makeFuelImportFile(rows: (string | number)[][]): Promise<File> {
+  const XLSX = await loadXlsx();
+  const header = ['اسم المندوب', 'رقم اللوحة', ...DAY_ARR.map((d) => `اليوم ${d}`)];
+  const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'sheet1');
+  const buffer = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  return new File([buffer], 'import.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function renderDialog(overrides: Partial<Parameters<typeof FuelImportDialog>[0]> = {}) {
+  const bulkUpsertDailyMileage = vi.fn().mockResolvedValue({ saved: 1, failed: [] });
+  const onImported = vi.fn();
+  const onOpenChange = vi.fn();
+
+  render(
+    <FuelImportDialog
+      open
+      onOpenChange={onOpenChange}
+      metric="fuel"
+      dayArr={DAY_ARR}
+      year={2026}
+      month={7}
+      employees={employees}
+      templateEmployees={employees}
+      dailyRows={[]}
+      bulkUpsertDailyMileage={bulkUpsertDailyMileage}
+      onImported={onImported}
+      {...overrides}
+    />,
+  );
+
+  return { bulkUpsertDailyMileage, onImported, onOpenChange };
+}
+
+async function uploadFile(rows: (string | number)[][]) {
+  const file = await makeFuelImportFile(rows);
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  await fireEvent.change(input, { target: { files: [file] } });
+}
+
+describe('FuelImportDialog', () => {
+  it('imports a plate-resolved row with no review needed when everything matches', async () => {
+    const { bulkUpsertDailyMileage, onImported } = renderDialog();
+
+    await uploadFile([['', 'ABC 123', 10, '', '']]);
+
+    await waitFor(() => expect(bulkUpsertDailyMileage).toHaveBeenCalled());
+    expect(bulkUpsertDailyMileage.mock.calls[0][0]).toEqual([
+      { employee_id: 'e1', date: '2026-07-01', km_total: 0, fuel_cost: 10, notes: null },
+    ]);
+    await waitFor(() => expect(onImported).toHaveBeenCalled());
+  });
+
+  it('shows an unresolved plate as a reviewable issue instead of silently dropping it', async () => {
+    renderDialog();
+
+    await uploadFile([['', 'NOT-A-PLATE', 10, '', '']]);
+
+    expect(await screen.findByText('بعض الأسطر بها مشكلة')).toBeInTheDocument();
+    expect(screen.getByText(/NOT-A-PLATE/)).toBeInTheDocument();
+  });
+
+  it('imports the remaining valid rows after the user acknowledges the issues', async () => {
+    const { bulkUpsertDailyMileage } = renderDialog();
+
+    await uploadFile([
+      ['', 'ABC 123', 10, '', ''],       // valid
+      ['', 'NOT-A-PLATE', 10, '', ''],   // bad plate, excluded
+    ]);
+
+    const continueButton = await screen.findByRole('button', { name: 'الاستمرار واستيراد باقي الملف' });
+    fireEvent.click(continueButton);
+
+    await waitFor(() => expect(bulkUpsertDailyMileage).toHaveBeenCalled());
+    expect(bulkUpsertDailyMileage.mock.calls[0][0]).toEqual([
+      { employee_id: 'e1', date: '2026-07-01', km_total: 0, fuel_cost: 10, notes: null },
+    ]);
+  });
+
+  it('imports nothing when the user cancels out of the issues review', async () => {
+    const { bulkUpsertDailyMileage } = renderDialog();
+
+    await uploadFile([['', 'NOT-A-PLATE', 10, '', '']]);
+    await screen.findByText('بعض الأسطر بها مشكلة');
+
+    fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
+
+    expect(bulkUpsertDailyMileage).not.toHaveBeenCalled();
+  });
+
+  it('surfaces a numeric-value error the same way as a plate error, instead of discarding it silently', async () => {
+    renderDialog();
+
+    await uploadFile([['', 'ABC 123', 'not-a-number', '', '']]);
+
+    expect(await screen.findByText('بعض الأسطر بها مشكلة')).toBeInTheDocument();
+    expect(screen.getByText(/قيمة غير صحيحة/)).toBeInTheDocument();
+  });
+
+  it('keeps the upload button disabled until the import actually finishes, not just until parsing finishes', async () => {
+    let resolveUpload!: (v: { saved: number; failed: never[] }) => void;
+    const bulkUpsertDailyMileage = vi.fn(() => new Promise((resolve) => { resolveUpload = resolve; }));
+    renderDialog({ bulkUpsertDailyMileage: bulkUpsertDailyMileage as never });
+
+    await uploadFile([['', 'ABC 123', 10, '', '']]);
+
+    // Regression: the upload call is in flight (not yet resolved) but the
+    // button must still read busy, not have already reset as if nothing were
+    // happening — otherwise a second click could fire a second upload while
+    // the first is still running.
+    await waitFor(() => expect(bulkUpsertDailyMileage).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'جاري المعالجة...' })).toBeDisabled();
+
+    resolveUpload({ saved: 1, failed: [] });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'اختيار ملف ورفعه' })).not.toBeDisabled());
+  });
+
+  it('resolves a plate over a mismatched name in the same row', async () => {
+    const { bulkUpsertDailyMileage } = renderDialog();
+
+    // Name column says Sara, but the plate belongs to Ahmed's motorcycle.
+    await uploadFile([['Sara', 'ABC 123', 10, '', '']]);
+
+    await waitFor(() => expect(bulkUpsertDailyMileage).toHaveBeenCalled());
+    expect(bulkUpsertDailyMileage.mock.calls[0][0][0].employee_id).toBe('e1');
+  });
+});

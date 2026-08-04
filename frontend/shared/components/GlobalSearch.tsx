@@ -125,7 +125,7 @@ export default function GlobalSearch() {
           onFocus={() => setOpen(true)}
           placeholder={t('globalSearchPlaceholder')}
           className="h-auto flex-1 min-w-0 border-0 bg-transparent p-0 shadow-none focus-within:ring-0"
-          inputClassName="text-sm text-foreground placeholder:text-muted-foreground"
+          inputClassName="text-sm text-foreground placeholder:text-muted-foreground truncate"
           dir={isRTL ? 'rtl' : 'ltr'}
         />
         {query && (

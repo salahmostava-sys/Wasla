@@ -186,7 +186,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
                 {pageTitle}
               </span>
             </div>
-            <div className="w-full max-w-xl lg:max-w-2xl mx-auto flex-1">
+            <div className="w-full max-w-xl lg:max-w-2xl mx-auto flex-1 min-w-0">
               <GlobalSearch />
             </div>
           </div>

@@ -133,16 +133,16 @@ describe('parseFuelImportFile — plate resolution', () => {
     expect(parsed!.matched.get('Ahmed Ali')?.id).toBe('e1');
   });
 
-  it('skips a row that is entirely blank (no name, no plate) without an error', async () => {
+  it('skips a row that is entirely blank (no name, no plate) without an error, alongside a valid row', async () => {
     const file = await makeFuelImportFile([
       ['', '', '', '', ''],
+      ['', 'ABC 123', 10, '', ''],
     ]);
     const parsed = await parseFuelImportFile({ file, dayArr: DAY_ARR, employees });
 
     expect(parsed!.plateErrors).toEqual([]);
     expect(parsed!.errors).toEqual([]);
-    expect(parsed!.plateResolved.size).toBe(0);
-    expect(parsed!.matched.size).toBe(0);
+    expect(parsed!.plateResolved.size).toBe(1);
   });
 
   it('still validates numeric cells for a plate-resolved row', async () => {

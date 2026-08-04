@@ -124,7 +124,7 @@ export function PerformanceDetailedTable({
   ];
 
   return (
-    <div className="bg-card -2xl shadow-card overflow-hidden rounded-2xl">
+    <div className="bg-card shadow-card overflow-hidden rounded-2xl">
       {/* Header */}
       <div className="px-5 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div>
@@ -136,12 +136,12 @@ export function PerformanceDetailedTable({
         <div className="flex items-center gap-2 w-full md:w-auto">
           {/* Search */}
           <div className="relative flex-1 md:w-52">
-            <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search size={14} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث بالاسم..."
-              className="h-9 w-full rounded-xl border-border/50 bg-muted/40 ps-3 pe-9 text-xs"
+              className="h-9 w-full rounded-xl border-border/50 bg-muted/40 ps-8 pe-3 text-xs"
               dir="rtl"
             />
           </div>

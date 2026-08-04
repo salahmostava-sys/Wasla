@@ -579,8 +579,8 @@ const Alerts = () => {
       <section className="bg-card border border-border/50 p-3 space-y-3 rounded-lg" aria-label="فلاتر التنبيهات">
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-7">
           <div className="relative sm:col-span-2 xl:col-span-2">
-            <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="بحث بالاسم أو السجل أو التاريخ..." className="pr-9" value={search} onChange={e => setSearch(e.target.value)} />
+            <Search size={16} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Input placeholder="بحث بالاسم أو السجل أو التاريخ..." className="ps-8 pe-3" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <Select value={typeFilter} onValueChange={(value) => { if (isAlertTypeFilter(value)) setTypeFilter(value); }}>
             <SelectTrigger aria-label="نوع التنبيه"><SelectValue placeholder="نوع التنبيه" /></SelectTrigger>
