@@ -7,14 +7,38 @@ import type { Employee, DailyRow } from '@modules/fuel/types/fuel.types';
 
 export type FuelMetric = 'km' | 'fuel';
 
+const PLATE_COLUMN_HEADER = 'رقم اللوحة';
+
 /** Builds the strict header row for the fuel/km bulk-import template & validation. */
 function buildFuelIoHeaders(dayArr: number[]): string[] {
-  return ['اسم المندوب', ...dayArr.map((d) => `اليوم ${d}`)];
+  return ['اسم المندوب', PLATE_COLUMN_HEADER, ...dayArr.map((d) => `اليوم ${d}`)];
+}
+
+/** Normalises a plate string for lookup: trims and uppercases (plates carry Latin letters). */
+function normalizePlate(value: unknown): string {
+  return String(value ?? '').trim().toUpperCase();
+}
+
+/**
+ * Maps each currently-assigned plate number to its rider's employee id, so an
+ * uploaded file can identify a row by plate instead of by (often misspelled)
+ * name. Built from the same `employee.vehicle` link the fuel report and
+ * summary tab already use — no extra fetch.
+ */
+export function buildPlateToEmployeeIndex(employees: Employee[]): Map<string, string> {
+  const index = new Map<string, string>();
+  employees.forEach((employee) => {
+    const plate = employee.vehicle?.plate_number;
+    if (!plate) return;
+    const key = normalizePlate(plate);
+    if (key) index.set(key, employee.id);
+  });
+  return index;
 }
 
 export function buildFuelMetricTemplateRows(
   dayArr: number[],
-  employees: Pick<Employee, 'id' | 'name'>[],
+  employees: Pick<Employee, 'id' | 'name' | 'vehicle'>[],
   metric: FuelMetric,
   dailyRows: DailyRow[],
 ): Array<Array<string | number>> {
@@ -26,6 +50,9 @@ export function buildFuelMetricTemplateRows(
   });
   const employeeRows = employees.map((employee) => [
     employee.name,
+    // Pre-filled as a hint so the ops team can upload by plate unchanged, or
+    // overwrite this column with a GPS/fuel-card export that only has plates.
+    employee.vehicle?.plate_number ?? '',
     ...dayArr.map((day) => valuesByEmployeeDay.get(`${employee.id}::${day}`) || ''),
   ]);
   return [buildFuelIoHeaders(dayArr), ...employeeRows];
@@ -70,11 +97,22 @@ function parseNumericCell(cell: unknown): number {
   return val;
 }
 
+/** Synthetic matrixByName key for a row identified by plate rather than by name. */
+function plateRowKey(plate: string): string {
+  return `__plate__:${plate}`;
+}
+
+export type FuelPlateImportError = { row: number; plate: string };
+
 export type ParsedFuelImport = {
   rows: FuelImportRowPayload[];
   unmatched: UnmatchedEmployeeName[];
   matched: Map<string, { id: string; name: string; similarity: number }>;
   matrixByName: Map<string, { day: number; value: number }[]>;
+  /** `plateRowKey(plate) -> employeeId`, already resolved via the rider's current vehicle assignment — no manual mapping needed. */
+  plateResolved: Map<string, string>;
+  /** Plates that matched no employee's currently-assigned vehicle. Excluded from import; shown to the user. */
+  plateErrors: FuelPlateImportError[];
   errors: string[];
 };
 
@@ -115,19 +153,40 @@ export async function parseFuelImportFile(params: {
     return null;
   }
 
+  const plateIndex = buildPlateToEmployeeIndex(employees);
   const errors: string[] = [];
+  const plateErrors: FuelPlateImportError[] = [];
+  const plateResolved = new Map<string, string>();
   const matrixByName = new Map<string, { day: number; value: number }[]>();
   const importedNames: string[] = [];
 
   matrix.slice(1).forEach((rawRow, idx) => {
     const line = Array.isArray(rawRow) ? rawRow : [];
     const name = String(line[0] ?? '').trim();
-    if (!name) return;
-    importedNames.push(name);
+    const plate = normalizePlate(line[1]);
+    if (!name && !plate) return;
+
+    // A plate identifies the row by the rider currently assigned to that
+    // vehicle. It is authoritative: a plate that fails to resolve is reported
+    // as an error rather than silently falling back to the (possibly absent
+    // or unrelated) name column.
+    let rowKey: string;
+    if (plate) {
+      const employeeId = plateIndex.get(plate);
+      if (!employeeId) {
+        plateErrors.push({ row: idx + 2, plate: String(line[1] ?? '').trim() });
+        return;
+      }
+      rowKey = plateRowKey(plate);
+      plateResolved.set(rowKey, employeeId);
+    } else {
+      rowKey = name;
+      importedNames.push(name);
+    }
 
     const cells: { day: number; value: number }[] = [];
     dayArr.forEach((day, colIdx) => {
-      const raw = line[colIdx + 1];
+      const raw = line[colIdx + 2];
       if (raw === '' || raw === null || raw === undefined) return;
       const val = parseNumericCell(raw);
       if (Number.isNaN(val)) {
@@ -140,20 +199,25 @@ export async function parseFuelImportFile(params: {
       }
       cells.push({ day, value: val });
     });
-    matrixByName.set(name, [...(matrixByName.get(name) ?? []), ...cells]);
+    matrixByName.set(rowKey, [...(matrixByName.get(rowKey) ?? []), ...cells]);
   });
 
-  if (importedNames.length === 0) {
-    toast.error('لا توجد بيانات للاستيراد', { description: 'الملف لا يحتوي على أسماء مناديب في العمود الأول' });
+  if (importedNames.length === 0 && plateResolved.size === 0 && plateErrors.length === 0) {
+    toast.error('لا توجد بيانات للاستيراد', { description: 'الملف لا يحتوي على أسماء مناديب أو أرقام لوحات في أول عمودين' });
     return null;
   }
 
   const { matched, unmatched } = matchEmployeeNames(importedNames, employees);
 
-  return { rows: [], unmatched, matched, matrixByName, errors };
+  return { rows: [], unmatched, matched, matrixByName, plateResolved, plateErrors, errors };
 }
 
-/** Builds the final upsert payloads once every imported name is resolved to an employee id. */
+/**
+ * Builds the final upsert payloads once every matrixByName row key (a rider
+ * name or a `plateRowKey(plate)`) is resolved to an employee id. Callers
+ * merge `plateResolved` (already known) with the name-matching result before
+ * calling this — see FuelImportDialog for the merge.
+ */
 export function buildFuelImportRows(params: {
   matrixByName: Map<string, { day: number; value: number }[]>;
   nameMapping: Map<string, string>;

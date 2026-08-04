@@ -16,7 +16,7 @@ import test from 'node:test';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const LIB_PATH = require.resolve('./_lib.js');
+const LIB_PATH = require.resolve('../../../api/_lib.js');
 
 /** Minimal res double capturing what setCors did. */
 function makeRes() {

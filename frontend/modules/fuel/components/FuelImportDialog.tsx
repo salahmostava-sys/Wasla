@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { UploadCloud, Download } from 'lucide-react';
+import { UploadCloud, Download, TriangleAlert } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -20,6 +20,7 @@ import {
   runFuelImportUpload,
   type FuelImportRowPayload,
   type FuelMetric,
+  type FuelPlateImportError,
 } from '@modules/fuel/lib/fuelSpreadsheetImport';
 
 type Props = Readonly<{
@@ -38,6 +39,16 @@ type Props = Readonly<{
 
 const METRIC_LABEL: Record<FuelMetric, string> = { km: 'الكيلومترات', fuel: 'البنزين' };
 
+/** Rows the parser could not use at all — shown to the user before continuing, per row so nothing is silently dropped. */
+function buildIssueMessages(errors: string[], plateErrors: FuelPlateImportError[]): string[] {
+  const plateMessages = plateErrors.map(({ row, plate }) =>
+    plate
+      ? `صف ${row}: رقم اللوحة «${plate}» لا يخص أي مركبة معيّنة لمندوب حالياً`
+      : `صف ${row}: رقم اللوحة فارغ أو غير صالح`,
+  );
+  return [...plateMessages, ...errors];
+}
+
 export function FuelImportDialog({
   open,
   onOpenChange,
@@ -54,24 +65,42 @@ export function FuelImportDialog({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [pendingUnmatched, setPendingUnmatched] = useState<UnmatchedEmployeeName[] | null>(null);
+  const [pendingIssues, setPendingIssues] = useState<string[] | null>(null);
   const [pendingState, setPendingState] = useState<{
     matrixByName: Map<string, { day: number; value: number }[]>;
     matched: Map<string, { id: string; name: string; similarity: number }>;
+    plateResolved: Map<string, string>;
+    unmatched: UnmatchedEmployeeName[];
   } | null>(null);
 
   const resetState = () => {
     setPendingUnmatched(null);
+    setPendingIssues(null);
     setPendingState(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const finalizeImport = async (nameMapping: Map<string, string>) => {
-    if (!pendingState) return;
+  /** Runs after issues (if any) are acknowledged: resolves unmatched names next, or finalizes straight away. */
+  const proceedAfterIssues = async (state: NonNullable<typeof pendingState>) => {
+    if (state.unmatched.length > 0) {
+      setPendingUnmatched(state.unmatched);
+      setPendingState(state);
+      return;
+    }
+    const finalMapping = new Map<string, string>(state.plateResolved);
+    state.matched.forEach((m, name) => finalMapping.set(name, m.id));
+    await finalizeImport(finalMapping, state);
+  };
+
+  const finalizeImport = async (
+    nameMapping: Map<string, string>,
+    state: NonNullable<typeof pendingState>,
+  ) => {
     setBusy(true);
     try {
       const dailyLookup = buildDailyLookup(dailyRows);
       const rows = buildFuelImportRows({
-        matrixByName: pendingState.matrixByName,
+        matrixByName: state.matrixByName,
         nameMapping,
         metric,
         year,
@@ -89,42 +118,50 @@ export function FuelImportDialog({
 
   const handleFileSelected = async (file: File) => {
     setBusy(true);
+    // Tracks locally whether this run left something pending (issues to review,
+    // or names to map), so the `finally` block below doesn't wipe out state
+    // that was just set — `pendingIssues`/`pendingUnmatched` in this closure
+    // still hold their value from before this render, since setState doesn't
+    // apply until the next render.
+    let leftPending = false;
     try {
       const parsed = await parseFuelImportFile({ file, dayArr, employees });
       if (!parsed) return;
-      if (parsed.unmatched.length > 0) {
-        setPendingUnmatched(parsed.unmatched);
-        setPendingState({ matrixByName: parsed.matrixByName, matched: parsed.matched });
+
+      const state = {
+        matrixByName: parsed.matrixByName,
+        matched: parsed.matched,
+        plateResolved: parsed.plateResolved,
+        unmatched: parsed.unmatched,
+      };
+      const issues = buildIssueMessages(parsed.errors, parsed.plateErrors);
+      if (issues.length > 0) {
+        setPendingIssues(issues);
+        setPendingState(state);
+        leftPending = true;
         return;
       }
-      const finalMapping = new Map<string, string>();
-      parsed.matched.forEach((m, name) => finalMapping.set(name, m.id));
-      const dailyLookup = buildDailyLookup(dailyRows);
-      const rows = buildFuelImportRows({
-        matrixByName: parsed.matrixByName,
-        nameMapping: finalMapping,
-        metric,
-        year,
-        month,
-        dailyLookup,
-      });
-      await runFuelImportUpload({ rows, bulkUpsertDailyMileage });
-      onImported();
-      onOpenChange(false);
+      if (state.unmatched.length > 0) leftPending = true;
+      await proceedAfterIssues(state);
     } finally {
       setBusy(false);
-      resetState();
+      if (!leftPending) resetState();
     }
   };
 
   return (
     <>
-      <Dialog open={open && !pendingUnmatched} onOpenChange={(v) => { if (!v) { resetState(); } onOpenChange(v); }}>
+      <Dialog
+        open={open && !pendingUnmatched && !pendingIssues}
+        onOpenChange={(v) => { if (!v) { resetState(); } onOpenChange(v); }}
+      >
         <DialogContent className="sm:max-w-md" dir="rtl">
           <DialogHeader>
             <DialogTitle>رفع ملف {METRIC_LABEL[metric]} لكل المناديب</DialogTitle>
             <DialogDescription>
-              القالب يحتوي على أسماء المناديب جاهزة، ثم عمود لكل يوم في الشهر. أدخل القيم المطلوبة وارفع الملف مباشرة.
+              القالب يحتوي على أسماء المناديب ورقم لوحة كل واحد، ثم عمود لكل يوم في الشهر.
+              يمكنك التعرّف على الصف بالاسم أو برقم اللوحة — إذا كانت اللوحة مسجّلة حالياً على مندوب،
+              يقرأها النظام تلقائياً بدون الحاجة لمطابقة الاسم.
             </DialogDescription>
           </DialogHeader>
 
@@ -161,15 +198,48 @@ export function FuelImportDialog({
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!pendingIssues} onOpenChange={(v) => { if (!v) resetState(); }}>
+        <DialogContent className="sm:max-w-lg" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-warning">
+              <TriangleAlert size={18} /> بعض الأسطر بها مشكلة
+            </DialogTitle>
+            <DialogDescription>
+              الأسطر التالية لن تُستورد. راجعها ثم اختر الاستمرار لاستيراد باقي الملف صحيحاً، أو الإلغاء لتصحيح الملف وإعادة رفعه.
+            </DialogDescription>
+          </DialogHeader>
+
+          <ul className="max-h-64 overflow-y-auto space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+            {pendingIssues?.map((issue) => (
+              <li key={issue} className="text-foreground">{issue}</li>
+            ))}
+          </ul>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={resetState}>إلغاء</Button>
+            <Button
+              onClick={() => {
+                if (!pendingState) return;
+                const state = pendingState;
+                setPendingIssues(null);
+                proceedAfterIssues(state).catch(() => {});
+              }}
+            >
+              الاستمرار واستيراد باقي الملف
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <NameMappingDialog
         open={!!pendingUnmatched}
         unmatched={pendingUnmatched ?? []}
         onConfirm={(mapping) => {
           if (!pendingState) return;
-          const finalMapping = new Map<string, string>();
+          const finalMapping = new Map<string, string>(pendingState.plateResolved);
           pendingState.matched.forEach((m, name) => finalMapping.set(name, m.id));
           mapping.forEach((id, name) => finalMapping.set(name, id));
-          finalizeImport(finalMapping);
+          finalizeImport(finalMapping, pendingState);
         }}
         onCancel={() => resetState()}
       />

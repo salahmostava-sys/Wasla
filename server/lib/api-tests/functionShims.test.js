@@ -14,7 +14,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const API_DIR = path.dirname(fileURLToPath(import.meta.url));
+const API_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../api');
 
 const shimFiles = readdirSync(API_DIR).filter(
   (file) => file.endsWith('.js') && !file.endsWith('.test.js') && !file.startsWith('_'),
@@ -80,7 +80,7 @@ test('local Express serves exactly the same routes as the deployed shims', () =>
 });
 
 test('every api shim imports a handler path that exists on disk', async () => {
-  const handlers = await import('../server/lib/handlers.js');
+  const handlers = await import('../handlers.js');
 
   for (const file of shimFiles) {
     const source = readFileSync(path.join(API_DIR, file), 'utf8');

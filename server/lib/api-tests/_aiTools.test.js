@@ -16,7 +16,7 @@ const {
   canAccessTool,
   buildNamePattern,
   callGroqChat,
-} = require('./_aiTools.js');
+} = require('../../../api/_aiTools.js');
 
 /**
  * Minimal Supabase query-builder double. Records the column list handed to

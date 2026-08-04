@@ -59,7 +59,7 @@ export default defineConfig({
     },
   },
   build: {
-    sourcemap: true, // Required for Sentry source maps
+    sourcemap: 'hidden', // Generates maps for Sentry upload without exposing sourceMappingURL in public bundles
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
