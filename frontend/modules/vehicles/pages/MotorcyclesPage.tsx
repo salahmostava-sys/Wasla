@@ -9,6 +9,7 @@ import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@shared/components/ui/alert-dialog';
+import { Switch } from '@shared/components/ui/switch';
 import { vehicleService, VEHICLES_QUERY_MAX_ROWS } from '@services/vehicleService';
 import { useToast } from '@shared/hooks/use-toast';
 import { format } from 'date-fns';
@@ -708,11 +709,10 @@ const Motorcycles = () => {
                           </div>
                         </td>
                         <td className="ta-td">
-                          <div className="flex min-w-28 items-center justify-center gap-1.5">
-                            <Select
-                              value={v.has_fuel_chip ? 'present' : 'absent'}
-                              onValueChange={(chipStatus) => {
-                                const hasFuelChip = chipStatus === 'present';
+                          <div className="flex min-w-32 items-center justify-center gap-2">
+                            <Switch
+                              checked={v.has_fuel_chip}
+                              onCheckedChange={(hasFuelChip) => {
                                 handleQuickVehicleUpdate(
                                   v,
                                   { has_fuel_chip: hasFuelChip },
@@ -720,23 +720,20 @@ const Motorcycles = () => {
                                 );
                               }}
                               disabled={!permissions.can_edit || updatingVehicleId === v.id}
+                              aria-label={`تغيير حالة شريحة المركبة ${v.plate_number}`}
+                              size="sm"
+                              color="success"
+                            />
+                            <span
+                              className={`inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-full border transition-colors ${
+                                v.has_fuel_chip
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300'
+                                  : 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
+                              }`}
                             >
-                              <SelectTrigger
-                                className={`relative mx-auto h-8 w-28 justify-center px-6 text-center text-xs font-bold shadow-none disabled:opacity-100 [&>svg]:absolute [&>svg]:left-2 [&>svg]:h-3 [&>svg]:w-3 ${
-                                  v.has_fuel_chip
-                                    ? 'border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200'
-                                    : 'border-zinc-300 bg-zinc-100 text-foreground dark:border-zinc-700 dark:bg-zinc-800'
-                                }`}
-                                aria-label={`تغيير حالة شريحة المركبة ${v.plate_number}`}
-                              >
-                                <span>{v.has_fuel_chip ? 'موجودة' : 'غير موجودة'}</span>
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="present">موجودة</SelectItem>
-                                <SelectItem value="absent">غير موجودة</SelectItem>
-                              </SelectContent>
-                            </Select>
-                            {updatingVehicleId === v.id && <Loader2 size={13} className="animate-spin text-primary" />}
+                              {v.has_fuel_chip ? 'موجودة' : 'غير موجودة'}
+                            </span>
+                            {updatingVehicleId === v.id && <Loader2 size={13} className="animate-spin text-primary ms-1" />}
                           </div>
                         </td>
                         <td className="ta-td">
