@@ -788,15 +788,13 @@ async function getTelegramDashboardStats(adminClient, settings) {
 async function getRiderRequests(adminClient, statusFilter) {
   let query = adminClient
     .from('telegram_rider_requests')
-    .select('*, employees(name, phone_number, telegram_username), vehicles(plate_number, plate_number_en)')
-    .order('created_at', { ascending: false })
-    .limit(50);
+    .select('*, employees(name, phone_number, telegram_username), vehicles(plate_number, plate_number_en)');
 
   if (statusFilter && statusFilter !== 'all') {
     query = query.eq('status', statusFilter);
   }
 
-  const { data, error } = await query;
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(50);
   if (error) {
     logError('getRiderRequests failed', { error: error.message });
     return [];
