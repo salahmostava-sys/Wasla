@@ -155,14 +155,12 @@ export async function exportFuelToExcel(params: FuelExcelParams): Promise<void> 
   grandKmRow[TOTAL_KM_HEADER] = grandKm;
   kmSheetRows.push(grandKmRow);
 
-  /* ── Create Workbook & Append Sheets ─────────────────────────────────── */
+  /* ── Create Workbook & Append Sheets (Fuel & KM only) ────────────────── */
   const wb = XLSX.utils.book_new();
 
-  const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
   const wsFuel = XLSX.utils.json_to_sheet(fuelSheetRows);
   const wsKm = XLSX.utils.json_to_sheet(kmSheetRows);
 
-  XLSX.utils.book_append_sheet(wb, wsSummary, 'الملخص');
   XLSX.utils.book_append_sheet(wb, wsFuel, 'البنزين');
   XLSX.utils.book_append_sheet(wb, wsKm, 'الكيلومترات');
 

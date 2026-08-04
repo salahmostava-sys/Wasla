@@ -29,7 +29,7 @@ const monthlyRow = (overrides: Partial<MonthlyRow> = {}): MonthlyRow => ({
 });
 
 describe('exportFuelToExcel', () => {
-  it('creates workbook with Summary, Fuel, and KM sheets and calls writeFile', async () => {
+  it('creates workbook with Fuel and KM sheets and calls writeFile', async () => {
     await exportFuelToExcel({
       monthYear: '2026-07',
       monthly: [monthlyRow()],
@@ -39,8 +39,8 @@ describe('exportFuelToExcel', () => {
     });
 
     expect(mockBookNew).toHaveBeenCalled();
-    expect(mockJsonToSheet).toHaveBeenCalledTimes(3);
-    expect(mockBookAppendSheet).toHaveBeenCalledTimes(3);
+    expect(mockJsonToSheet).toHaveBeenCalledTimes(2);
+    expect(mockBookAppendSheet).toHaveBeenCalledTimes(2);
     expect(mockWriteFile).toHaveBeenCalledWith(expect.anything(), 'استهلاك_المناديب_2026-07.xlsx');
   });
 });
