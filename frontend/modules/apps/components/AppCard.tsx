@@ -131,13 +131,13 @@ export const AppCard = ({
               value={app.work_type || 'orders'}
               onValueChange={(v) => onWorkTypeChange(app, v as WorkType)}
             >
-              <SelectTrigger className="h-6 w-auto min-w-[80px] border border-border bg-card text-foreground text-[10px] font-semibold px-2 py-0 gap-1 rounded-full hover:bg-muted focus:ring-0 focus:ring-offset-0">
+              <SelectTrigger className="h-7 w-auto min-w-[96px] border border-border bg-card text-foreground text-xs font-semibold px-2.5 py-0.5 gap-1.5 rounded-full hover:bg-muted focus:ring-0 focus:ring-offset-0 whitespace-nowrap">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="orders" className="flex items-center gap-1.5"><Package size={12} aria-hidden /> {t('workTypeOrders')}</SelectItem>
-                <SelectItem value="shift" className="flex items-center gap-1.5"><Clock size={12} aria-hidden /> {t('workTypeShift')}</SelectItem>
-                <SelectItem value="hybrid" className="flex items-center gap-1.5"><RefreshCw size={12} aria-hidden /> {t('workTypeHybrid')}</SelectItem>
+                <SelectItem value="orders" className="flex flex-row items-center gap-2 text-right justify-start"><Package size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeOrders')}</span></SelectItem>
+                <SelectItem value="shift" className="flex flex-row items-center gap-2 text-right justify-start"><Clock size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeShift')}</span></SelectItem>
+                <SelectItem value="hybrid" className="flex flex-row items-center gap-2 text-right justify-start"><RefreshCw size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeHybrid')}</span></SelectItem>
               </SelectContent>
             </Select>
             </div>

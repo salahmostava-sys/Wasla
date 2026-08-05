@@ -188,8 +188,9 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
         base: "contents",
         mainWrapper: "contents",
         trigger: cn(TRIGGER_CHROME, triggerClassName),
-        value: "text-start",
-        popoverContent: cn("rounded-md border bg-popover p-1 text-popover-foreground", content?.className),
+        value: "text-start font-medium flex flex-row items-center gap-1.5 whitespace-nowrap",
+        innerWrapper: "flex flex-row items-center gap-1.5 w-full",
+        popoverContent: cn("min-w-[8rem] rounded-md border bg-popover p-1 text-popover-foreground", content?.className),
       }}
       {...triggerRest}
     >
@@ -198,7 +199,13 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
           key={item.value}
           textValue={item.textValue ?? textFromNode(item.children)}
           isDisabled={item.disabled}
-          className={item.className}
+          className={cn("flex flex-row items-center gap-2 text-right justify-start", item.className)}
+          classNames={{
+            base: "flex flex-row items-center gap-2 text-right justify-start cursor-pointer",
+            wrapper: "flex flex-row items-center gap-2 text-right justify-start w-full",
+            title: "flex flex-row items-center gap-2 text-right justify-start w-full",
+            selectedIcon: "shrink-0 ms-auto",
+          }}
         >
           {item.children}
         </HeroSelectItem>
