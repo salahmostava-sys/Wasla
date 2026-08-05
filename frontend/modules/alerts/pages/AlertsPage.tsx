@@ -191,17 +191,29 @@ const Alerts = () => {
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleResolve = async () => {
     if (!resolveDialog) return;
+    const targetAlert = resolveDialog;
     try {
-      await alertsService.saveWorkflow(getWorkflowTarget(resolveDialog), {
+      await alertsService.saveWorkflow(getWorkflowTarget(targetAlert), {
         status: 'resolved',
-        assignedTo: resolveDialog.assignedTo ?? user?.id ?? null,
-        estimatedCost: getAlertCost(resolveDialog),
-        resolutionNote: resolveNote.trim() || resolveDialog.resolutionNote || null,
-        dueDate: resolveDialog.dueDate,
+        assignedTo: targetAlert.assignedTo ?? user?.id ?? null,
+        estimatedCost: getAlertCost(targetAlert),
+        resolutionNote: resolveNote.trim() || targetAlert.resolutionNote || null,
+        dueDate: targetAlert.dueDate,
         actorId: user?.id ?? null,
       });
+
+      // Optimistically set resolved = true in query cache so alert disappears instantly
+      queryClient.setQueriesData<Alert[]>({ queryKey: ['alerts'] }, (oldData) => {
+        if (!Array.isArray(oldData)) return oldData;
+        return oldData.map((item) =>
+          item.id === targetAlert.id || (item.sourceKey && item.sourceKey === targetAlert.sourceKey)
+            ? { ...item, resolved: true, workflowStatus: 'resolved' }
+            : item
+        );
+      });
+
       await queryClient.invalidateQueries({ queryKey: ['alerts'] });
-      toast({ title: 'تم الحسم', description: `تم حسم تنبيه: ${resolveDialog.entityName}` });
+      toast({ title: 'تم الحسم', description: `تم حسم تنبيه: ${targetAlert.entityName}` });
       setResolveDialog(null);
       setResolveNote('');
     } catch (error) {
@@ -211,6 +223,7 @@ const Alerts = () => {
 
   const handleDefer = async () => {
     if (!deferDialog) return;
+    const targetAlert = deferDialog;
     const days = Number.parseInt(deferDays, 10);
     if (!Number.isInteger(days) || days < 1 || days > 365) {
       toast({ title: 'مدة التأجيل غير صحيحة', description: 'أدخل عدداً من 1 إلى 365 يوماً.', variant: 'destructive' });
@@ -219,14 +232,24 @@ const Alerts = () => {
     const dueDate = format(addDays(new Date(), days), 'yyyy-MM-dd');
 
     try {
-      await alertsService.saveWorkflow(getWorkflowTarget(deferDialog), {
+      await alertsService.saveWorkflow(getWorkflowTarget(targetAlert), {
         status: 'snoozed',
-        assignedTo: deferDialog.assignedTo ?? null,
-        estimatedCost: getAlertCost(deferDialog),
-        resolutionNote: deferDialog.resolutionNote ?? null,
+        assignedTo: targetAlert.assignedTo ?? null,
+        estimatedCost: getAlertCost(targetAlert),
+        resolutionNote: targetAlert.resolutionNote ?? null,
         dueDate,
         actorId: user?.id ?? null,
       });
+
+      queryClient.setQueriesData<Alert[]>({ queryKey: ['alerts'] }, (oldData) => {
+        if (!Array.isArray(oldData)) return oldData;
+        return oldData.map((item) =>
+          item.id === targetAlert.id || (item.sourceKey && item.sourceKey === targetAlert.sourceKey)
+            ? { ...item, workflowStatus: 'snoozed', snoozedUntil: dueDate }
+            : item
+        );
+      });
+
       await queryClient.invalidateQueries({ queryKey: ['alerts'] });
       toast({ title: 'تم التأجيل', description: `تم تأجيل التنبيه ${days} يوم` });
       setDeferDialog(null);
@@ -247,6 +270,24 @@ const Alerts = () => {
         dueDate: alert.dueDate,
         actorId: user?.id ?? null,
       });
+
+      const isResolved = form.status === 'resolved';
+      queryClient.setQueriesData<Alert[]>({ queryKey: ['alerts'] }, (oldData) => {
+        if (!Array.isArray(oldData)) return oldData;
+        return oldData.map((item) =>
+          item.id === alert.id || (item.sourceKey && item.sourceKey === alert.sourceKey)
+            ? {
+                ...item,
+                workflowStatus: form.status,
+                assignedTo: form.assignedTo,
+                estimatedCost: form.estimatedCost,
+                resolutionNote: form.note,
+                resolved: isResolved,
+              }
+            : item
+        );
+      });
+
       await queryClient.invalidateQueries({ queryKey: ['alerts'] });
       setWorkflowDialog(null);
       toast({ title: 'تم حفظ متابعة التنبيه' });
