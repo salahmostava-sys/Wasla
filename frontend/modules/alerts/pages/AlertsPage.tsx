@@ -100,19 +100,6 @@ function daysLeftClass(daysLeft: number): string {
   return 'text-muted-foreground';
 }
 
-/** يستخدم شهر/سنة اليوم كمرجع فقط لعرض منتقي تاريخ أصلي — الفلتر الفعلي يعتمد على رقم اليوم وحده. */
-const dueDayReferenceMonth = () => {
-  const today = new Date();
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-};
-
-const dueDayToIsoDate = (day: string): string => (day ? `${dueDayReferenceMonth()}-${day.padStart(2, '0')}` : '');
-
-const isoDateToDueDay = (iso: string): string => {
-  const match = /^\d{4}-\d{2}-(\d{2})$/.exec(iso);
-  return match ? String(Number(match[1])) : '';
-};
-
 const severityStyles: Record<string, string> = { urgent: 'badge-urgent', warning: 'badge-warning', info: 'badge-info' };
 const severityLabels: Record<string, string> = { urgent: 'عاجل', warning: 'تحذير', info: 'معلومات' };
 
@@ -138,8 +125,8 @@ const Alerts = () => {
   const [attentionFilter, setAttentionFilter] = usePersistentState('list:alerts:attention:v1', 'all', isAlertAttentionFilter);
   const [crFilter, setCrFilter] = usePersistentState('list:alerts:commercial-record:v1', 'all', (value): value is string => typeof value === 'string');
   const [search, setSearch] = usePersistentState('list:alerts:search:v1', '', (value): value is string => typeof value === 'string');
-  const [dueDayFrom, setDueDayFrom] = usePersistentState('list:alerts:due-day-from:v1', '', (value): value is string => typeof value === 'string');
-  const [dueDayTo, setDueDayTo] = usePersistentState('list:alerts:due-day-to:v1', '', (value): value is string => typeof value === 'string');
+  const [dueDateFrom, setDueDateFrom] = usePersistentState('list:alerts:due-date-from:v1', '', (value): value is string => typeof value === 'string');
+  const [dueDateTo, setDueDateTo] = usePersistentState('list:alerts:due-date-to:v1', '', (value): value is string => typeof value === 'string');
   const [resolveDialog, setResolveDialog] = useState<Alert | null>(null);
   const [deferDialog, setDeferDialog] = useState<Alert | null>(null);
   const [deferDays, setDeferDays] = useState('7');
@@ -152,7 +139,7 @@ const Alerts = () => {
   const { permissions } = usePermissions('alerts');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const alertsQuery = useAlerts();
+  const alertsQuery = useAlerts({ minHorizonDate: dueDateTo || undefined });
   const assigneesQuery = useQuery({
     queryKey: ['alerts', 'assignable-users'],
     queryFn: alertsService.fetchAssignableUsers,
@@ -180,9 +167,9 @@ const Alerts = () => {
     attention: attentionFilter,
     commercialRecord: crFilter,
     search,
-    dueDayFrom,
-    dueDayTo,
-  }), [attentionFilter, crFilter, dueDayFrom, dueDayTo, search, severityFilter, typeFilter, workflowFilter]);
+    dueDateFrom,
+    dueDateTo,
+  }), [attentionFilter, crFilter, dueDateFrom, dueDateTo, search, severityFilter, typeFilter, workflowFilter]);
   const filtered = useMemo(() => filterAlerts(activeAlerts, filters), [activeAlerts, filters]);
   const visibleAlerts = useMemo(() => [...filtered].sort(compareAlerts), [filtered]);
   const hasActiveFilters = hasActiveAlertFilters(filters);
@@ -201,8 +188,8 @@ const Alerts = () => {
     setWorkflowFilter('all');
     setAttentionFilter('all');
     setCrFilter('all');
-    setDueDayFrom('');
-    setDueDayTo('');
+    setDueDateFrom('');
+    setDueDateTo('');
   };
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -733,24 +720,24 @@ const Alerts = () => {
               </SelectContent>
             </Select>
           )}
-          <div className="space-y-1" title="فلترة التنبيهات حسب يوم استحقاقها من الشهر (بغض النظر عن الشهر/السنة المختارة) — مفيد لمواءمتها مع موعد استلام الدخل الشهري">
-            <span className="block text-[11px] font-medium text-muted-foreground">يوم الاستحقاق في الشهر</span>
+          <div className="space-y-1" title="فلترة التنبيهات حسب فترة تاريخية فعلية — مثلاً: من 1 أغسطس إلى 15 سبتمبر، لمعرفة ما قد ينتهي خلالها">
+            <span className="block text-[11px] font-medium text-muted-foreground">فترة الاستحقاق</span>
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-muted-foreground shrink-0">من</span>
               <Input
                 type="date"
-                aria-label="من يوم الشهر"
+                aria-label="من تاريخ الاستحقاق"
                 className="w-[136px] px-2 text-xs"
-                value={dueDayToIsoDate(dueDayFrom)}
-                onChange={(e) => setDueDayFrom(isoDateToDueDay(e.target.value))}
+                value={dueDateFrom}
+                onChange={(e) => setDueDateFrom(e.target.value)}
               />
               <span className="text-xs text-muted-foreground shrink-0">إلى</span>
               <Input
                 type="date"
-                aria-label="إلى يوم الشهر"
+                aria-label="إلى تاريخ الاستحقاق"
                 className="w-[136px] px-2 text-xs"
-                value={dueDayToIsoDate(dueDayTo)}
-                onChange={(e) => setDueDayTo(isoDateToDueDay(e.target.value))}
+                value={dueDateTo}
+                onChange={(e) => setDueDateTo(e.target.value)}
               />
             </div>
           </div>

@@ -73,6 +73,35 @@ describe('useAlerts', () => {
     expect(buildAlertsFromResponses).toHaveBeenCalledOnce();
   });
 
+  it('extends the fetch horizon when the alerts page requests a later due-date filter', async () => {
+    vi.mocked(alertsService.fetchAlertsDataWithTimeout).mockResolvedValue([
+      { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null },
+      { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null },
+    ] as unknown as Awaited<ReturnType<typeof alertsService.fetchAlertsDataWithTimeout>>);
+    vi.mocked(buildAlertsFromResponses).mockReturnValue([]);
+
+    const farFutureDate = '2030-01-01';
+    const { result } = renderHook(() => useAlerts({ minHorizonDate: farFutureDate }), { wrapper: createQueryClientWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(alertsService.fetchAlertsDataWithTimeout).toHaveBeenCalledWith(farFutureDate, expect.any(Number));
+  });
+
+  it('keeps the default settings-based horizon when the requested due date is closer than it', async () => {
+    vi.mocked(alertsService.fetchAlertsDataWithTimeout).mockResolvedValue([
+      { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null },
+      { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null },
+    ] as unknown as Awaited<ReturnType<typeof alertsService.fetchAlertsDataWithTimeout>>);
+    vi.mocked(buildAlertsFromResponses).mockReturnValue([]);
+
+    const nearDate = '2000-01-01';
+    const { result } = renderHook(() => useAlerts({ minHorizonDate: nearDate }), { wrapper: createQueryClientWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const [calledHorizon] = vi.mocked(alertsService.fetchAlertsDataWithTimeout).mock.calls[0];
+    expect(calledHorizon > nearDate).toBe(true);
+  });
+
   it('returns error when alerts service fails', async () => {
     vi.mocked(alertsService.fetchAlertsDataWithTimeout).mockRejectedValue(new Error('timeout'));
 

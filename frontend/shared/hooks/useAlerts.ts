@@ -44,20 +44,26 @@ export const useAlertSummary = () => {
   });
 };
 
-export const useAlerts = (options: { enabled?: boolean } = {}) => {
+export const useAlerts = (options: { enabled?: boolean; minHorizonDate?: string } = {}) => {
   const { settings } = useSystemSettings();
   const { enabled: authEnabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const iqamaAlertDays = settings?.iqama_alert_days ?? 90;
   const queryEnabled = authEnabled && (options.enabled ?? true);
+  const minHorizonDate = options.minHorizonDate;
 
   const query = useQuery({
-    queryKey: ['alerts', uid, 'page-data', iqamaAlertDays],
+    queryKey: ['alerts', uid, 'page-data', iqamaAlertDays, minHorizonDate ?? null],
     enabled: queryEnabled,
     queryFn: async () => {
       const today = new Date();
-      /** كل التنبيهات الزمنية ضمن N يومًا من اليوم (يُضبط من إعدادات المشروع: أيام تنبيه الإقامة/المنصات) */
-      const expiryHorizon = format(addDays(today, iqamaAlertDays), ISO_DATE_FORMAT);
+      /**
+       * كل التنبيهات الزمنية ضمن N يومًا من اليوم (يُضبط من إعدادات المشروع: أيام تنبيه الإقامة/المنصات) —
+       * يُمدَّد تلقائياً إذا طلبت صفحة التنبيهات تاريخاً أبعد (فلتر فترة الاستحقاق) حتى لا يُستبعد ما يقع
+       * خارج هذا المدى الافتراضي من الاستعلام نفسه.
+       */
+      const defaultHorizon = format(addDays(today, iqamaAlertDays), ISO_DATE_FORMAT);
+      const expiryHorizon = minHorizonDate && minHorizonDate > defaultHorizon ? minHorizonDate : defaultHorizon;
       const [employeesRes, vehiclesRes, platformAccountsRes, dbAlertsRes, sparePartsRes, abscondedRes, commercialRecordsRes, rentalVehiclesRes] =
         await alertsService.fetchAlertsDataWithTimeout(expiryHorizon, FETCH_ALERTS_TIMEOUT_MS);
       // Supabase responses are { data, error } — buildAlertsFromResponses reads only .data

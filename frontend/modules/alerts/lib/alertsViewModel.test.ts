@@ -20,8 +20,8 @@ const defaultFilters: AlertFilters = {
   attention: 'all',
   commercialRecord: 'all',
   search: '',
-  dueDayFrom: '',
-  dueDayTo: '',
+  dueDateFrom: '',
+  dueDateTo: '',
 };
 
 const createAlert = (overrides: Partial<Alert> = {}): Alert => ({
@@ -97,25 +97,30 @@ describe('alerts view model', () => {
     expect(isAlertAttentionFilter('due_7_days')).toBe(true);
     expect(hasActiveAlertFilters(defaultFilters)).toBe(false);
     expect(hasActiveAlertFilters({ ...defaultFilters, search: 'أحمد' })).toBe(true);
-    expect(hasActiveAlertFilters({ ...defaultFilters, dueDayFrom: '1', dueDayTo: '14' })).toBe(true);
+    expect(hasActiveAlertFilters({ ...defaultFilters, dueDateFrom: '2026-08-01', dueDateTo: '2026-09-15' })).toBe(true);
   });
 
-  it('filters alerts by day-of-month due range, aligned with the monthly payday cycle', () => {
-    const dueDay10 = createAlert({ id: 'day-10', dueDate: '2026-07-10' });
-    const dueDay20 = createAlert({ id: 'day-20', dueDate: '2026-07-20' });
+  it('filters alerts by a calendar due-date range spanning multiple months', () => {
+    const withinRange = createAlert({ id: 'within', type: 'residency', dueDate: '2026-08-20' });
+    const beforeRange = createAlert({ id: 'before', type: 'residency', dueDate: '2026-07-15' });
+    const afterRange = createAlert({ id: 'after', type: 'residency', dueDate: '2026-09-20' });
+    const onBoundary = createAlert({ id: 'boundary', type: 'residency', dueDate: '2026-09-15' });
 
-    expect(filterAlerts([dueDay10, dueDay20], { ...defaultFilters, dueDayFrom: '1', dueDayTo: '14' }))
-      .toEqual([dueDay10]);
-    expect(filterAlerts([dueDay10, dueDay20], { ...defaultFilters, dueDayFrom: '15', dueDayTo: '31' }))
-      .toEqual([dueDay20]);
+    const filtered = filterAlerts(
+      [withinRange, beforeRange, afterRange, onBoundary],
+      { ...defaultFilters, dueDateFrom: '2026-08-01', dueDateTo: '2026-09-15' },
+    );
+
+    expect(filtered.map((alert) => alert.id)).toEqual(['within', 'boundary']);
   });
 
-  it('treats a day range that wraps past month-end as spanning both ends', () => {
-    const dueDay28 = createAlert({ id: 'day-28', dueDate: '2026-07-28' });
-    const dueDay3 = createAlert({ id: 'day-3', dueDate: '2026-08-03' });
-    const dueDay15 = createAlert({ id: 'day-15', dueDate: '2026-07-15' });
+  it('treats an open-ended range as bounded only on the given side', () => {
+    const early = createAlert({ id: 'early', dueDate: '2026-07-01' });
+    const late = createAlert({ id: 'late', dueDate: '2026-12-01' });
 
-    const filtered = filterAlerts([dueDay28, dueDay3, dueDay15], { ...defaultFilters, dueDayFrom: '25', dueDayTo: '5' });
-    expect(filtered.map((alert) => alert.id)).toEqual(['day-28', 'day-3']);
+    expect(filterAlerts([early, late], { ...defaultFilters, dueDateFrom: '2026-08-01', dueDateTo: '' }))
+      .toEqual([late]);
+    expect(filterAlerts([early, late], { ...defaultFilters, dueDateFrom: '', dueDateTo: '2026-08-01' }))
+      .toEqual([early]);
   });
 });
