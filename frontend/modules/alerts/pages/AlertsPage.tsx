@@ -512,67 +512,126 @@ const Alerts = () => {
       )}
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="ملخص التنبيهات">
-        <Button variant="ghost" type="button"
-          className="stat-card h-auto min-h-[96px] text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 flex flex-col items-start justify-between p-4 font-normal whitespace-normal"
+        {/* Card 1: التنبيهات النشطة */}
+        <Button
+          variant="ghost"
+          type="button"
+          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus:outline-none flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+            attentionFilter === 'all'
+              ? 'border-primary ring-2 ring-primary/20 bg-primary/5 dark:bg-primary/10'
+              : 'border-border/60 hover:border-border'
+          }`}
           onClick={() => setAttentionFilter('all')}
           aria-pressed={attentionFilter === 'all'}
         >
           <div className="flex items-center justify-between gap-2 w-full">
-            <p className="text-sm font-semibold text-foreground">التنبيهات النشطة</p>
-            <Bell size={17} className="text-primary" />
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">التنبيهات النشطة</span>
+            <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+              <Bell size={16} />
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{activeAlertsCount.toLocaleString('en-US')}</p>
-          <p className="mt-1 text-xs text-muted-foreground">كل الاستحقاقات المفتوحة</p>
+          <div>
+            <p className="mt-2 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{activeAlertsCount.toLocaleString('en-US')}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">كل الاستحقاقات المفتوحة</p>
+          </div>
         </Button>
-        <Button variant="ghost" type="button"
-          className="stat-card h-auto min-h-[96px] text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 flex flex-col items-start justify-between p-4 font-normal whitespace-normal"
+
+        {/* Card 2: متأخرة */}
+        <Button
+          variant="ghost"
+          type="button"
+          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus:outline-none flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+            attentionFilter === 'overdue'
+              ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/50 dark:bg-rose-950/20'
+              : 'border-border/60 hover:border-border'
+          }`}
           onClick={() => setAttentionFilter(attentionFilter === 'overdue' ? 'all' : 'overdue')}
           aria-pressed={attentionFilter === 'overdue'}
         >
           <div className="flex items-center justify-between gap-2 w-full">
-            <p className="text-sm font-semibold text-foreground">متأخرة</p>
-            <CalendarClock size={17} className="text-destructive" />
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">متأخرة</span>
+            <div className="p-1.5 rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+              <CalendarClock size={16} />
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-destructive">{overdueCount.toLocaleString('en-US')}</p>
-          <p className="mt-1 text-xs text-muted-foreground">تجاوزت تاريخ الاستحقاق</p>
+          <div>
+            <p className="mt-2 text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400">{overdueCount.toLocaleString('en-US')}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">تجاوزت تاريخ الاستحقاق</p>
+          </div>
         </Button>
-        <Button variant="ghost" type="button"
-          className="stat-card h-auto min-h-[96px] text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 flex flex-col items-start justify-between p-4 font-normal whitespace-normal"
+
+        {/* Card 3: خلال 7 أيام */}
+        <Button
+          variant="ghost"
+          type="button"
+          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus:outline-none flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+            attentionFilter === 'due_7_days'
+              ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/50 dark:bg-amber-950/20'
+              : 'border-border/60 hover:border-border'
+          }`}
           onClick={() => setAttentionFilter(attentionFilter === 'due_7_days' ? 'all' : 'due_7_days')}
           aria-pressed={attentionFilter === 'due_7_days'}
         >
           <div className="flex items-center justify-between gap-2 w-full">
-            <p className="text-sm font-semibold text-foreground">خلال 7 أيام</p>
-            <Clock size={17} className="text-warning" />
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">خلال 7 أيام</span>
+            <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
+              <Clock size={16} />
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-warning">{dueWithinWeekCount.toLocaleString('en-US')}</p>
-          <p className="mt-1 text-xs text-muted-foreground">تشمل المستحق اليوم</p>
+          <div>
+            <p className="mt-2 text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">{dueWithinWeekCount.toLocaleString('en-US')}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">تشمل المستحق اليوم</p>
+          </div>
         </Button>
-        <Button variant="ghost" type="button"
-          className="stat-card h-auto min-h-[96px] text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 flex flex-col items-start justify-between p-4 font-normal whitespace-normal"
+
+        {/* Card 4: غير مسندة */}
+        <Button
+          variant="ghost"
+          type="button"
+          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus:outline-none flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+            attentionFilter === 'unassigned'
+              ? 'border-slate-500 ring-2 ring-slate-500/20 bg-slate-100/50 dark:bg-slate-800/50'
+              : 'border-border/60 hover:border-border'
+          }`}
           onClick={() => setAttentionFilter(attentionFilter === 'unassigned' ? 'all' : 'unassigned')}
           aria-pressed={attentionFilter === 'unassigned'}
         >
           <div className="flex items-center justify-between gap-2 w-full">
-            <p className="text-sm font-semibold text-foreground">غير مسندة</p>
-            <UserRoundX size={17} className="text-muted-foreground" />
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">غير مسندة</span>
+            <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <UserRoundX size={16} />
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{unassignedCount.toLocaleString('en-US')}</p>
-          <p className="mt-1 text-xs text-muted-foreground">تحتاج تحديد مسؤول</p>
+          <div>
+            <p className="mt-2 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{unassignedCount.toLocaleString('en-US')}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">تحتاج تحديد مسؤول</p>
+          </div>
         </Button>
-        <Button variant="ghost" type="button"
-          className="stat-card col-span-2 h-auto min-h-[96px] text-start w-full cursor-pointer hover:shadow-card-hover transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 lg:col-span-1 flex flex-col items-start justify-between p-4 font-normal whitespace-normal"
+
+        {/* Card 5: تكلفة الإقامات المنتهية */}
+        <Button
+          variant="ghost"
+          type="button"
+          className={`col-span-2 lg:col-span-1 h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus:outline-none flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+            typeFilter === 'expired_residency_cost'
+              ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20'
+              : 'border-border/60 hover:border-border'
+          }`}
           onClick={() => setTypeFilter(typeFilter === 'expired_residency_cost' ? 'all' : 'expired_residency_cost')}
           aria-pressed={typeFilter === 'expired_residency_cost'}
         >
           <div className="flex items-center justify-between gap-2 w-full">
-            <p className="text-sm font-semibold text-foreground">تكلفة الإقامات المنتهية</p>
-            <CircleDollarSign size={17} className="text-success" />
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">تكلفة الإقامات المنتهية</span>
+            <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+              <CircleDollarSign size={16} />
+            </div>
           </div>
-          <p className="mt-2 text-xl font-bold tabular-nums text-success">{formatAlertCost(expiredResidencyCost)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            حسب السجل والدورية · {missingResidencyCostCount.toLocaleString('en-US')} بدون تكلفة محددة
-          </p>
+          <div>
+            <p className="mt-2 text-xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">{formatAlertCost(expiredResidencyCost)}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              حسب السجل · {missingResidencyCostCount.toLocaleString('en-US')} بدون تكلفة
+            </p>
+          </div>
         </Button>
       </section>
 
