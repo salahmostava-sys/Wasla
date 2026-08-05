@@ -228,3 +228,41 @@ export const calculateAlertStats = (alerts: Alert[]): AlertStats => {
       .filter((alert) => alert.residencyRenewalCost === null).length,
   };
 };
+
+export type ResidencyRenewalCostSummary = {
+  cost: number;
+  missingCostCount: number;
+};
+
+/**
+ * تكلفة تجديد كل الإقامات ضمن نطاق معيّن (منتهية بالفعل أو ستستحق قريباً) — بلا اشتراط
+ * daysLeft < 0 كما فى calculateAlertStats. تُستخدم حين يُفعّل المستخدم فلتر فترة تاريخية
+ * ليشوف إجمالي التكلفة المتوقعة خلالها (مثلاً: "من 1 أغسطس إلى 15 سبتمبر")، بعكس بطاقة
+ * "تكلفة الإقامات المنتهية" الافتراضية التي تبقى مقصورة على المتأخر فعلياً فقط.
+ */
+export const calculateResidencyRenewalCost = (alerts: Alert[]): ResidencyRenewalCostSummary => {
+  const residencyAlerts = alerts.filter((alert) => alert.type === 'residency');
+  return {
+    cost: residencyAlerts.reduce((total, alert) => total + (alert.residencyRenewalCost ?? 0), 0),
+    missingCostCount: residencyAlerts.filter((alert) => alert.residencyRenewalCost === null).length,
+  };
+};
+
+export type ResidencyCostCardViewModel = {
+  title: string;
+  cost: number;
+  missingCostCount: number;
+};
+
+/** يقرر ماذا تعرض بطاقة تكلفة الإقامات: المتأخر فعلاً افتراضياً، أو كل التكلفة ضمن الفترة إذا فُعِّل فلتر تاريخ. */
+export const getResidencyCostCardViewModel = (
+  hasDueDateRangeFilter: boolean,
+  expiredStats: { expiredResidencyCost: number; expiredResidencyMissingCostCount: number },
+  inRangeCost: ResidencyRenewalCostSummary,
+): ResidencyCostCardViewModel => (hasDueDateRangeFilter
+  ? { title: 'تكلفة تجديد الإقامات خلال الفترة', cost: inRangeCost.cost, missingCostCount: inRangeCost.missingCostCount }
+  : {
+    title: 'تكلفة الإقامات المنتهية',
+    cost: expiredStats.expiredResidencyCost,
+    missingCostCount: expiredStats.expiredResidencyMissingCostCount,
+  });

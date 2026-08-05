@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import {
   calculateAlertStats,
+  calculateResidencyRenewalCost,
   compareAlerts,
   filterAlerts,
   getCommercialRecords,
+  getResidencyCostCardViewModel,
   getStatsFilters,
   hasActiveAlertFilters,
   isAlertAttentionFilter,
@@ -152,5 +154,32 @@ describe('alerts view model', () => {
 
     // The list itself still applies the full filters, including the cards' own toggles.
     expect(filterAlerts([withinRange, outsideRange], filters).map((alert) => alert.id)).toEqual(['within']);
+  });
+
+  it('includes not-yet-due residencies in the renewal cost total, unlike the strictly-overdue expired stat', () => {
+    const alreadyOverdue = createAlert({ id: 'overdue', type: 'residency', daysLeft: -5, residencyRenewalCost: 1_000 });
+    const dueNextMonth = createAlert({ id: 'upcoming', type: 'residency', daysLeft: 20, residencyRenewalCost: 3_000 });
+    const alerts = [alreadyOverdue, dueNextMonth];
+
+    // The default "expired" stat still excludes what hasn't come due yet.
+    expect(calculateAlertStats(alerts).expiredResidencyCost).toBe(1_000);
+    // The renewal-cost total (used once a due-date range is active) counts both.
+    expect(calculateResidencyRenewalCost(alerts)).toEqual({ cost: 4_000, missingCostCount: 0 });
+  });
+
+  it('switches the residency cost card between the expired-only and in-range totals based on whether a date range is set', () => {
+    const expiredStats = { expiredResidencyCost: 1_000, expiredResidencyMissingCostCount: 1 };
+    const inRangeCost = { cost: 4_000, missingCostCount: 0 };
+
+    expect(getResidencyCostCardViewModel(false, expiredStats, inRangeCost)).toEqual({
+      title: 'تكلفة الإقامات المنتهية',
+      cost: 1_000,
+      missingCostCount: 1,
+    });
+    expect(getResidencyCostCardViewModel(true, expiredStats, inRangeCost)).toEqual({
+      title: 'تكلفة تجديد الإقامات خلال الفترة',
+      cost: 4_000,
+      missingCostCount: 0,
+    });
   });
 });

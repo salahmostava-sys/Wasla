@@ -55,6 +55,8 @@ import {
   ALERT_TYPE_FILTERS,
   alertTypeLabels,
   calculateAlertStats,
+  calculateResidencyRenewalCost,
+  getResidencyCostCardViewModel,
   canOpenAlertEntity,
   compareAlerts,
   filterAlerts,
@@ -182,8 +184,18 @@ const Alerts = () => {
     dueWithinWeekCount,
     unassignedCount,
     expiredResidencyCost,
-    expiredResidencyMissingCostCount: missingResidencyCostCount,
+    expiredResidencyMissingCostCount,
   } = useMemo(() => calculateAlertStats(statsSource), [statsSource]);
+  const hasDueDateRangeFilter = Boolean(dueDateFrom || dueDateTo);
+  const residencyRenewalCost = useMemo(() => calculateResidencyRenewalCost(statsSource), [statsSource]);
+  const residencyCostCard = useMemo(
+    () => getResidencyCostCardViewModel(
+      hasDueDateRangeFilter,
+      { expiredResidencyCost, expiredResidencyMissingCostCount },
+      residencyRenewalCost,
+    ),
+    [hasDueDateRangeFilter, expiredResidencyCost, expiredResidencyMissingCostCount, residencyRenewalCost],
+  );
   const resetFilters = () => {
     setSearch('');
     setTypeFilter('all');
@@ -684,15 +696,15 @@ const Alerts = () => {
           aria-pressed={typeFilter === 'expired_residency_cost'}
         >
           <div className="flex items-center justify-between gap-2 w-full">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">تكلفة الإقامات المنتهية</span>
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{residencyCostCard.title}</span>
             <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
               <CircleDollarSign size={16} />
             </div>
           </div>
           <div>
-            <p className="mt-2 text-xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">{formatAlertCost(expiredResidencyCost)}</p>
+            <p className="mt-2 text-xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">{formatAlertCost(residencyCostCard.cost)}</p>
             <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              حسب السجل · {missingResidencyCostCount.toLocaleString('en-US')} بدون تكلفة
+              حسب السجل · {residencyCostCard.missingCostCount.toLocaleString('en-US')} بدون تكلفة
             </p>
           </div>
         </Button>
