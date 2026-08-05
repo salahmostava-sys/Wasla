@@ -351,7 +351,9 @@ const pushAbscondedSummaryAlerts = (
       .map((va) => va.vehicles)
       .filter((v): v is NonNullable<typeof v> => Boolean(v))
       .map((v) => `${vehicleTypeLabelAr(v.type)} ${v.plate_number}`);
-    const custody = custodyParts.length ? custodyParts.join("، ") : "لا عهدة مركبة مفتوحة";
+    // موظف هروب بلا عهدة مركبة مفتوحة لا يحتاج متابعة — لا شيء لاسترجاعه منه.
+    if (!custodyParts.length) continue;
+    const custody = custodyParts.join("، ");
 
     const platformNames = (emp.employee_apps ?? [])
       .filter((ea) => (ea.status ?? "").toLowerCase() === "active")

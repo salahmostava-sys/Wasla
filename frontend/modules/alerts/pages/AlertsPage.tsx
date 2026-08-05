@@ -128,6 +128,8 @@ const Alerts = () => {
   const [attentionFilter, setAttentionFilter] = usePersistentState('list:alerts:attention:v1', 'all', isAlertAttentionFilter);
   const [crFilter, setCrFilter] = usePersistentState('list:alerts:commercial-record:v1', 'all', (value): value is string => typeof value === 'string');
   const [search, setSearch] = usePersistentState('list:alerts:search:v1', '', (value): value is string => typeof value === 'string');
+  const [dueDayFrom, setDueDayFrom] = usePersistentState('list:alerts:due-day-from:v1', '', (value): value is string => typeof value === 'string');
+  const [dueDayTo, setDueDayTo] = usePersistentState('list:alerts:due-day-to:v1', '', (value): value is string => typeof value === 'string');
   const [resolveDialog, setResolveDialog] = useState<Alert | null>(null);
   const [deferDialog, setDeferDialog] = useState<Alert | null>(null);
   const [deferDays, setDeferDays] = useState('7');
@@ -168,7 +170,9 @@ const Alerts = () => {
     attention: attentionFilter,
     commercialRecord: crFilter,
     search,
-  }), [attentionFilter, crFilter, search, severityFilter, typeFilter, workflowFilter]);
+    dueDayFrom,
+    dueDayTo,
+  }), [attentionFilter, crFilter, dueDayFrom, dueDayTo, search, severityFilter, typeFilter, workflowFilter]);
   const filtered = useMemo(() => filterAlerts(activeAlerts, filters), [activeAlerts, filters]);
   const visibleAlerts = useMemo(() => [...filtered].sort(compareAlerts), [filtered]);
   const hasActiveFilters = hasActiveAlertFilters(filters);
@@ -187,6 +191,8 @@ const Alerts = () => {
     setWorkflowFilter('all');
     setAttentionFilter('all');
     setCrFilter('all');
+    setDueDayFrom('');
+    setDueDayTo('');
   };
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -717,6 +723,31 @@ const Alerts = () => {
               </SelectContent>
             </Select>
           )}
+          <div className="flex items-center gap-1.5 sm:col-span-2" title="فلترة التنبيهات حسب يوم استحقاقها من الشهر — مفيد لمواءمتها مع موعد استلام الدخل الشهري">
+            <Input
+              type="number"
+              min={1}
+              max={31}
+              inputMode="numeric"
+              placeholder="من يوم"
+              aria-label="من يوم الشهر"
+              className="text-center"
+              value={dueDayFrom}
+              onChange={(e) => setDueDayFrom(e.target.value)}
+            />
+            <span className="text-xs text-muted-foreground shrink-0">إلى</span>
+            <Input
+              type="number"
+              min={1}
+              max={31}
+              inputMode="numeric"
+              placeholder="يوم"
+              aria-label="إلى يوم الشهر"
+              className="text-center"
+              value={dueDayTo}
+              onChange={(e) => setDueDayTo(e.target.value)}
+            />
+          </div>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-border/40 pt-2">
           <span className="text-xs font-medium text-foreground">

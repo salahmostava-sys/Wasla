@@ -52,6 +52,9 @@ export type AlertFilters = {
   attention: AlertAttentionFilter;
   commercialRecord: string;
   search: string;
+  /** يوم بداية/نهاية الشهر (1-31) لإظهار التنبيهات المستحقة ضمن هذا النطاق فقط — فارغ يعني بلا حد. */
+  dueDayFrom: string;
+  dueDayTo: string;
 };
 
 export type AlertStats = {
@@ -160,12 +163,35 @@ const matchesAttentionFilter = (alert: Alert, filter: AlertAttentionFilter): boo
   || (filter === 'due_7_days' && alert.daysLeft >= 0 && alert.daysLeft <= 7)
   || (filter === 'unassigned' && !alert.assignedTo);
 
+const parseDueDay = (value: string): number | null => {
+  const day = Number(value);
+  return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
+};
+
+/**
+ * يفلتر حسب يوم الاستحقاق من الشهر (بغض النظر عن الشهر/السنة) — مفيد لمواءمة التنبيهات
+ * مع دورة الدخل الشهري (مثلاً: "من يوم 1 إلى يوم 14" لمعرفة ما يستحق قبل الراتب).
+ * نطاق يلتف حول نهاية الشهر (from > to) يُعامل كـ "من..آخر الشهر" + "أول الشهر..to".
+ */
+const matchesDueDayRangeFilter = (alert: Alert, fromRaw: string, toRaw: string): boolean => {
+  const from = parseDueDay(fromRaw);
+  const to = parseDueDay(toRaw);
+  if (from === null && to === null) return true;
+  const day = Number(alert.dueDate.slice(8, 10));
+  if (!Number.isInteger(day)) return true;
+  const effectiveFrom = from ?? 1;
+  const effectiveTo = to ?? 31;
+  if (effectiveFrom <= effectiveTo) return day >= effectiveFrom && day <= effectiveTo;
+  return day >= effectiveFrom || day <= effectiveTo;
+};
+
 export const filterAlerts = (alerts: Alert[], filters: AlertFilters): Alert[] => alerts.filter((alert) =>
   matchesTypeFilter(alert, filters.type)
   && (filters.severity === 'all' || alert.severity === filters.severity)
   && (filters.workflow === 'all' || getWorkflowStatus(alert) === filters.workflow)
   && matchesAttentionFilter(alert, filters.attention)
   && (filters.commercialRecord === 'all' || alert.commercialRecordName === filters.commercialRecord)
+  && matchesDueDayRangeFilter(alert, filters.dueDayFrom, filters.dueDayTo)
   && matchesAlertSearch(alert, filters.search));
 
 export const getCommercialRecords = (alerts: Alert[]): string[] => [...new Set(
@@ -180,7 +206,9 @@ export const hasActiveAlertFilters = (filters: AlertFilters): boolean => Boolean
   || filters.severity !== 'all'
   || filters.workflow !== 'all'
   || filters.attention !== 'all'
-  || filters.commercialRecord !== 'all',
+  || filters.commercialRecord !== 'all'
+  || filters.dueDayFrom.trim()
+  || filters.dueDayTo.trim(),
 );
 
 export const calculateAlertStats = (alerts: Alert[]): AlertStats => {

@@ -381,6 +381,65 @@ describe('buildAlertsFromResponses', () => {
     });
   });
 
+  it('does not create an absconded alert when the employee has no open vehicle custody', () => {
+    const alerts = buildAlertsFromResponses(
+      {
+        employeesRes: { data: [] },
+        vehiclesRes: { data: [] },
+        platformAccountsRes: { data: [] },
+        dbAlertsRes: { data: [] },
+        sparePartsRes: { data: [] },
+        abscondedRes: {
+          data: [{
+            id: 'emp-absconded-clean',
+            name: 'هارب بلا عهدة',
+            sponsorship_status: 'absconded',
+            vehicle_assignments: [],
+            employee_apps: [],
+          }],
+        },
+        commercialRecordsRes: { data: [] },
+        rentalVehiclesRes: { data: [] },
+      },
+      '2026-07-31',
+      new Date(2026, 6, 15),
+    );
+
+    expect(alerts).toEqual([]);
+  });
+
+  it('creates an absconded alert when the employee still has an open vehicle custody', () => {
+    const alerts = buildAlertsFromResponses(
+      {
+        employeesRes: { data: [] },
+        vehiclesRes: { data: [] },
+        platformAccountsRes: { data: [] },
+        dbAlertsRes: { data: [] },
+        sparePartsRes: { data: [] },
+        abscondedRes: {
+          data: [{
+            id: 'emp-absconded-custody',
+            name: 'هارب معه دباب',
+            sponsorship_status: 'absconded',
+            vehicle_assignments: [{ end_date: null, vehicles: { plate_number: 'ABC 123', type: 'motorcycle' } }],
+            employee_apps: [],
+          }],
+        },
+        commercialRecordsRes: { data: [] },
+        rentalVehiclesRes: { data: [] },
+      },
+      '2026-07-31',
+      new Date(2026, 6, 15),
+    );
+
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      id: 'absconded-emp-absconded-custody',
+      type: 'employee_absconded',
+      description: expect.stringContaining('دباب ABC 123'),
+    });
+  });
+
   it.each([
     { status: 'inactive', sponsorshipStatus: 'sponsored' },
     { status: 'active', sponsorshipStatus: 'absconded' },
