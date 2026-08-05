@@ -2,13 +2,13 @@ import { useState, useEffect, Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '@app/providers/LanguageContext';
 import {
-  Search, RefreshCw, X, Activity, FolderOpen, Download,
+  Search, RefreshCw, X, Activity,
   ChevronDown, ChevronUp, Eye, User, Settings,
 } from 'lucide-react';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { Badge } from '@shared/components/ui/badge';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { loadXlsx } from '@shared/lib/xlsx';
@@ -225,19 +225,7 @@ export default function ActivityLogContent() {
           <Button variant="outline" size="sm" className="gap-2 h-8" onClick={() => refetchLogs().catch(() => {})}>
             <RefreshCw size={13} /> تحديث
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2 h-8">
-                <FolderOpen size={13} /> ملفات
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleExport} className="flex items-center gap-2">
-                <Download size={14} className="text-muted-foreground" />
-                <span>تصدير Excel</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <FileActionsMenu onExport={handleExport} />
         </div>
       </div>
 

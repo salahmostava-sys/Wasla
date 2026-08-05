@@ -1,9 +1,10 @@
 import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { Search, Car, Banknote, Wrench, Calendar, Download, Printer, CheckSquare, Square, FileText, ChevronDown, X } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
+import { Search, Car, Banknote, Wrench, Calendar, Printer, CheckSquare, Square, FileText, ChevronDown, X } from 'lucide-react';
+import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
 import { Input } from '@shared/components/ui/input';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
@@ -631,30 +632,22 @@ export function VehicleReportsTab() {
           {filteredGroups.length.toLocaleString('en-US')} من {vehicleGroups.length.toLocaleString('en-US')}
         </span>
 
-        <div className="flex gap-2 flex-wrap xl:flex-nowrap xl:ms-auto">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button className="h-10 rounded-xl whitespace-nowrap" disabled={logsQ.isLoading || filteredGroups.length === 0}>
-                <Printer size={16} className="ml-2" />
-                معاينة و PDF
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem onClick={() => printReport('combined')} className="py-3 cursor-pointer">
-                <FileText size={16} className="ml-2 text-muted-foreground" />
+        <FileActionsMenu
+          onExport={exportToExcel}
+          disabled={logsQ.isLoading || filteredGroups.length === 0}
+          extraMenuItems={
+            <>
+              <DropdownMenuItem onClick={() => printReport('combined')} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                <FileText size={14} className="text-muted-foreground shrink-0" />
                 <span>طباعة مجمعة للمركبات</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => printReport('separated')} className="py-3 cursor-pointer">
-                <Printer size={16} className="ml-2 text-muted-foreground" />
+              <DropdownMenuItem onClick={() => printReport('separated')} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                <Printer size={14} className="text-muted-foreground shrink-0" />
                 <span>طباعة ملف لكل دباب منفصل</span>
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button variant="outline" className="h-10 rounded-xl whitespace-nowrap" onClick={exportToExcel} disabled={logsQ.isLoading || filteredGroups.length === 0}>
-            <Download size={16} className="ml-2" />
-            Excel
-          </Button>
-        </div>
+            </>
+          }
+        />
       </div>
 
       {renderLogsList()}

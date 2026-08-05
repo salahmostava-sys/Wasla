@@ -40,6 +40,7 @@ import { printHtmlDocument } from '@shared/lib/printing';
 import { addDays, format } from 'date-fns';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { loadXlsx } from '@shared/lib/xlsx';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { useAlerts } from '@shared/hooks/useAlerts';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import { alertsService } from '@services/alertsService';
@@ -271,7 +272,6 @@ const Alerts = () => {
         actorId: user?.id ?? null,
       });
 
-      const isResolved = form.status === 'resolved';
       queryClient.setQueriesData<Alert[]>({ queryKey: ['alerts'] }, (oldData) => {
         if (!Array.isArray(oldData)) return oldData;
         return oldData.map((item) =>
@@ -282,7 +282,7 @@ const Alerts = () => {
                 assignedTo: form.assignedTo,
                 estimatedCost: form.estimatedCost,
                 resolutionNote: form.note,
-                resolved: isResolved,
+                resolved: false,
               }
             : item
         );
@@ -508,36 +508,29 @@ const Alerts = () => {
             {alertsQuery.isFetching && !alertsQuery.isLoading && (
               <span className="text-xs text-muted-foreground animate-pulse">جارٍ التحديث…</span>
             )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-1.5 h-9"><Download size={14} /> البيانات ▾</Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleExport} className="flex items-center gap-2">
-                  <Download size={14} className="text-muted-foreground" />
-                  <span>تصدير Excel (مرتب حسب الأولوية)</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => void copyWorkflowSummary()} className="flex items-center gap-2">
-                  <ClipboardCopy size={14} className="text-muted-foreground" />
-                  <span>نسخ ملخص المتابعة</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleDownloadTemplate} className="flex items-center gap-2">
-                  <FileSpreadsheet size={14} className="text-muted-foreground" />
-                  <span>تحميل القالب</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handlePrint} className="flex items-center gap-2">
-                  <Printer size={14} className="text-muted-foreground" />
-                  <span>طباعة التقرير</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => alertsQuery.refetch().catch(() => {})} className="flex items-center gap-2">
-                  <RefreshCw size={14} className="text-muted-foreground" />
-                  <span>تحديث الآن</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <FileActionsMenu
+              onExport={handleExport}
+              onDownloadTemplate={handleDownloadTemplate}
+              onPrint={handlePrint}
+              labels={{
+                export: 'تصدير Excel (مرتب حسب الأولوية)',
+                template: 'تحميل القالب',
+                print: 'طباعة التقرير',
+              }}
+              triggerText="البيانات"
+              extraMenuItems={
+                <>
+                  <DropdownMenuItem onClick={() => void copyWorkflowSummary()} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                    <ClipboardCopy size={14} className="text-muted-foreground shrink-0" />
+                    <span>نسخ ملخص المتابعة</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => alertsQuery.refetch().catch(() => {})} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                    <RefreshCw size={14} className="text-muted-foreground shrink-0" />
+                    <span>تحديث الآن</span>
+                  </DropdownMenuItem>
+                </>
+              }
+            />
           </div>
         </div>
       </div>

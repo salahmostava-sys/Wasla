@@ -169,28 +169,25 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     return ids;
   }, [monthOrdersMap]);
 
+  // نعرض فقط المناديب الذين لديهم طلبات فعلية في الشهر المحدد — الهاربون/منتهو الخدمة
+  // والمسميات الوظيفية غير المندوبين يُستبعدون دائماً حتى لو كان لديهم طلبات.
   const ridersForTab = useMemo(() => {
     const employeesById = new Map<string, Employee>();
-
-    employees.forEach((employee) => {
-      if (isAdministrativeJobTitle(employee.job_title)) return;
-      if (!employeeIdsOnPlatform || employeeIdsOnPlatform.has(employee.id)) {
-        employeesById.set(employee.id, employee);
-      }
-    });
 
     Object.entries(monthOrdersMap).forEach(([employeeId, orders]) => {
       if (orders <= 0) return;
       if (employeeIdsOnPlatform && !employeeIdsOnPlatform.has(employeeId)) return;
       const employee = fuelBaseData?.employees.find((candidate) => candidate.id === employeeId);
-      if (employee && !isAdministrativeJobTitle(employee.job_title)) {
+      if (
+        employee &&
+        !isAdministrativeJobTitle(employee.job_title) &&
+        isEmployeeVisibleInMonth(employee, activeEmployeeIdsInMonth)
+      ) {
         employeesById.set(employeeId, employee);
       }
     });
 
-    let visibleEmployees = Array.from(employeesById.values()).filter((employee) =>
-      isEmployeeVisibleInMonth(employee, activeEmployeeIdsInMonth)
-    );
+    let visibleEmployees = Array.from(employeesById.values());
 
     if (search.trim()) {
       const normalizedSearch = search.toLowerCase();
@@ -199,7 +196,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
       );
     }
     return visibleEmployees.sort((first, second) => first.name.localeCompare(second.name, 'ar'));
-  }, [employees, employeeIdsOnPlatform, monthOrdersMap, activeEmployeeIdsInMonth, search, fuelBaseData]);
+  }, [employeeIdsOnPlatform, monthOrdersMap, activeEmployeeIdsInMonth, search, fuelBaseData]);
 
   useEffect(() => {
     setNewEntry(ne => ({ ...ne, date: defaultEntryDate }));
@@ -235,7 +232,6 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
       aggMap,
       monthOrdersMap,
       fuelBaseData?.vehicleMap ?? {},
-      employees,
       allEmployees,
       employeeIdsOnPlatform,
     );

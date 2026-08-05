@@ -4,6 +4,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CreditCard, FolderOpen, UserPlus, AlertTriangle, Download, FileSpreadsheet, Upload, Printer } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
 import { advanceService } from '@services/advanceService';
 import { useToast } from '@shared/hooks/use-toast';
@@ -163,31 +164,15 @@ const Advances = () => {
           <h1 className="page-title flex items-center gap-2"><CreditCard size={20} /> السلف</h1>
         </div>
         <div className="flex gap-2">
-          <input ref={importRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleImportAdvances} />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5 h-9"><FolderOpen size={14} /> ملفات</Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleExport} className="flex items-center gap-2">
-                <Download size={14} className="text-muted-foreground" />
-                <span>تصدير Excel</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleTemplate} className="flex items-center gap-2">
-                <FileSpreadsheet size={14} className="text-muted-foreground" />
-                <span>تحميل قالب الاستيراد</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => importRef.current?.click()} className="flex items-center gap-2">
-                <Upload size={14} className="text-muted-foreground" />
-                <span>استيراد Excel</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handlePrintTable} className="flex items-center gap-2">
-                <Printer size={14} className="text-muted-foreground" />
-                <span>طباعة الجدول</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <FileActionsMenu
+            onExport={handleExport}
+            onDownloadTemplate={handleTemplate}
+            onImportFile={async (file) => {
+              const fakeEvent = { target: { files: [file], value: '' } } as unknown as React.ChangeEvent<HTMLInputElement>;
+              await handleImportAdvances(fakeEvent);
+            }}
+            onPrint={handlePrintTable}
+          />
           {permissions.can_edit && !showWrittenOff && (
             <Button
               size="sm"

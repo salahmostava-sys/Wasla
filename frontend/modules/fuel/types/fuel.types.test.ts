@@ -65,7 +65,6 @@ describe('fuel row derivation', () => {
         },
       },
       employees,
-      employees,
       platformEmployeeIds,
     );
 

@@ -28,6 +28,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@shared/components/ui/dropdown-menu';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { cn } from '@shared/lib/utils';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
@@ -248,37 +249,21 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
       )}
 
       <div className="flex items-center gap-1.5 ms-auto shrink-0">
-        <input ref={importRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={onImportChange} />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="gap-1 min-h-11 text-xs px-3">
-              <FolderOpen size={13} /> ملفات
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={onExport} className="gap-2">
-              <Download size={14} /> تصدير Excel
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onTemplate} className="gap-2">
-              <FileSpreadsheet size={14} /> تحميل قالب الاستيراد
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onPickImport} className="gap-2">
-              <Upload size={14} /> استيراد Excel
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onPrint} className="gap-2">
-              <Printer size={14} /> طباعة الجدول
-            </DropdownMenuItem>
-            {canEdit && !isMonthLocked && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onBulkDelete} className="text-destructive focus:text-destructive gap-2">
-                  <Trash2 size={14} /> حذف جماعي
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <FileActionsMenu
+          onExport={onExport}
+          onDownloadTemplate={onTemplate}
+          onImportFile={() => onPickImport()}
+          onPrint={onPrint}
+          hideImport={!canEdit || isMonthLocked}
+          extraMenuItems={
+            canEdit && !isMonthLocked ? (
+              <DropdownMenuItem onClick={onBulkDelete} className="flex flex-row items-center gap-2 text-right justify-start text-destructive focus:text-destructive cursor-pointer">
+                <Trash2 size={14} className="shrink-0" />
+                <span>حذف جماعي</span>
+              </DropdownMenuItem>
+            ) : null
+          }
+        />
 
         {onOpenTelegramSend && (
           <Button

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Loader2, Printer, UploadCloud, FileSpreadsheet, ChevronDown } from 'lucide-react';
+import { Loader2, UploadCloud } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { exportFuelToExcel } from '@modules/fuel/lib/fuelExcelExport';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { useFuelPage } from '@modules/fuel/hooks/useFuelPage';
 import { FuelPageHeader } from '@modules/fuel/components/FuelPageHeader';
 import { FuelFiltersToolbar, FuelPlatformTabs } from '@modules/fuel/components/FuelFilters';
@@ -11,13 +12,7 @@ import { FuelMetricTable } from '@modules/fuel/components/FuelMetricTable';
 import { FuelImportDialog } from '@modules/fuel/components/FuelImportDialog';
 import { Card, CardContent } from '@shared/components/ui/card';
 import { Button } from '@shared/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from '@shared/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
 import type { DailyRow, MonthlyRow } from '@modules/fuel/types/fuel.types';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useTranslation } from 'react-i18next';
@@ -333,34 +328,23 @@ export default function FuelPage() {
         selectedYear={selectedYear}
         toolbarEnd={
           <div className="flex items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs font-semibold">
-                  <FileSpreadsheet size={14} className="text-primary" />
-                  <span>خيارات التقرير والرفع</span>
-                  <ChevronDown size={12} className="text-muted-foreground me-0.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuItem onClick={handleExportExcel} className="gap-2 text-xs font-medium cursor-pointer">
-                  <FileSpreadsheet size={14} className="text-emerald-600 dark:text-emerald-400" />
-                  <span>تصدير Excel</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handlePrintFullReport} className="gap-2 text-xs font-medium cursor-pointer">
-                  <Printer size={14} className="text-blue-600 dark:text-blue-400" />
-                  <span>طباعة التقرير الكامل</span>
-                </DropdownMenuItem>
-                {pageTab !== 'summary' && permissions.can_edit && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setImportOpen(true)} className="gap-2 text-xs font-medium cursor-pointer">
-                      <UploadCloud size={14} className="text-amber-600 dark:text-amber-400" />
-                      <span>{t('uploadFullFile')}</span>
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <FileActionsMenu
+              onExport={handleExportExcel}
+              onPrint={handlePrintFullReport}
+              labels={{
+                export: 'تصدير Excel',
+                print: 'طباعة التقرير الكامل',
+              }}
+              hideImport={pageTab === 'summary' || !permissions.can_edit}
+              extraMenuItems={
+                pageTab !== 'summary' && permissions.can_edit ? (
+                  <DropdownMenuItem onClick={() => setImportOpen(true)} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                    <UploadCloud size={14} className="text-muted-foreground shrink-0" />
+                    <span>{t('uploadFullFile')}</span>
+                  </DropdownMenuItem>
+                ) : null
+              }
+            />
             <FuelFiltersToolbar
               search={search}
               setSearch={setSearch}

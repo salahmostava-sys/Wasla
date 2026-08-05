@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@shared/components/ui/button';
 import { CalendarDays, Download, FileSpreadsheet, FolderOpen, Loader2, Printer, Upload } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import MonthlyRecord from '@modules/attendance/components/MonthlyRecord';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
@@ -219,28 +220,22 @@ const Attendance = () => {
             <span>{t('periodLabel', { month: monthLabel, year: selectedYear })}</span>
           </div>
 
-          <input ref={importRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleImportAttendance} disabled={importing} />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5 h-8">
-                <FolderOpen size={14} />
-                {t('files')}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleExportAttendance}>
-                <Download size={14} /> {t('exportMonthlySummary')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleAttendanceTemplate}>
-                <FileSpreadsheet size={14} /> {t('downloadTemplate')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => importRef.current?.click()} disabled={importing}>
-                {importing ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {t('importExcel')}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handlePrintTable}><Printer size={14} /> {t('printTable')}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <FileActionsMenu
+            onExport={handleExportAttendance}
+            onDownloadTemplate={handleAttendanceTemplate}
+            onImportFile={async (file) => {
+              const fakeEvent = { target: { files: [file], value: '' } } as unknown as React.ChangeEvent<HTMLInputElement>;
+              await handleImportAttendance(fakeEvent);
+            }}
+            onPrint={handlePrintTable}
+            labels={{
+              export: t('exportMonthlySummary'),
+              template: t('downloadTemplate'),
+              import: t('importExcel'),
+              print: t('printTable'),
+            }}
+            loading={importing}
+          />
         </div>
       </div>
 

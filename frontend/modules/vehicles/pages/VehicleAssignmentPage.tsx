@@ -3,6 +3,7 @@ import { formatStandardDateTime } from '@shared/lib/formatters';
 import { useState, useEffect, useRef } from 'react';
 import { Search, Plus, RotateCcw, ClipboardList, CheckCircle, Clock, FolderOpen, AlertCircle, Trash2, Download, FileSpreadsheet, Printer, Bike, Car, KeyRound, type LucideIcon } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -439,42 +440,27 @@ const VehicleAssignment = () => {
               <Plus size={16} /> تسجيل تسليم جديد
             </Button>
           )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5 h-9"><FolderOpen size={14} /> ملفات</Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={async () => {
-                const rows = filtered.map(a => ({
-                  'المركبة': a.vehicles?.plate_number ?? '',
-                  'النوع': a.vehicles?.type === 'motorcycle' ? 'دباب' : 'سيارة',
-                  'المندوب': a.employees?.name ?? '',
-                  'تاريخ الاستلام': a.start_at ? format(new Date(a.start_at), 'yyyy-MM-dd HH:mm') : '',
-                  'تاريخ الإعادة': a.returned_at ? format(new Date(a.returned_at), 'yyyy-MM-dd HH:mm') : '',
-                  'الحالة': a.returned_at ? 'تم الإعادة' : 'قيد الاستخدام',
-                  'السبب': a.reason ?? '',
-                  'ملاحظات': a.notes ?? '',
-                }));
-                const XLSX = await loadXlsx();
-                const ws = XLSX.utils.json_to_sheet(rows);
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, 'سجل تسليم المركبات');
-                XLSX.writeFile(wb, `سجل_تسليم_المركبات_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
-              }} className="flex items-center gap-2">
-                <Download size={14} className="text-muted-foreground" />
-                <span>تصدير Excel</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleTemplate} className="flex items-center gap-2">
-                <FileSpreadsheet size={14} className="text-muted-foreground" />
-                <span>تحميل قالب الاستيراد</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handlePrint} className="flex items-center gap-2">
-                <Printer size={14} className="text-muted-foreground" />
-                <span>طباعة الجدول</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <FileActionsMenu
+            onExport={async () => {
+              const rows = filtered.map(a => ({
+                'المركبة': a.vehicles?.plate_number ?? '',
+                'النوع': a.vehicles?.type === 'motorcycle' ? 'دباب' : 'سيارة',
+                'المندوب': a.employees?.name ?? '',
+                'تاريخ الاستلام': a.start_at ? format(new Date(a.start_at), 'yyyy-MM-dd HH:mm') : '',
+                'تاريخ الإعادة': a.returned_at ? format(new Date(a.returned_at), 'yyyy-MM-dd HH:mm') : '',
+                'الحالة': a.returned_at ? 'تم الإعادة' : 'قيد الاستخدام',
+                'السبب': a.reason ?? '',
+                'ملاحظات': a.notes ?? '',
+              }));
+              const XLSX = await loadXlsx();
+              const ws = XLSX.utils.json_to_sheet(rows);
+              const wb = XLSX.utils.book_new();
+              XLSX.utils.book_append_sheet(wb, ws, 'سجل تسليم المركبات');
+              XLSX.writeFile(wb, `سجل_تسليم_المركبات_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+            }}
+            onDownloadTemplate={handleTemplate}
+            onPrint={handlePrint}
+          />
         </div>
       </div>
 

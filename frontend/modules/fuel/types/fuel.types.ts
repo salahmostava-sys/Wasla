@@ -110,32 +110,25 @@ export const buildMonthlyRows = (
   aggMap: Record<string, MonthlyAgg>,
   ordersMap: Record<string, number>,
   vehicleMap: Record<string, { plate_number: string; type: string; brand?: string | null; model?: string | null }>,
-  baseEmployees: Employee[],
   allEmployees: Employee[],
   employeeIdsOnPlatform: Set<string> | null
 ): MonthlyRow[] => {
   const employeeById = buildEmployeeIndex(allEmployees);
-  const isAdminEmployeeId = (id: string): boolean => isAdministrativeJobTitle(employeeById[id]?.job_title);
-  // موظف منتهي الخدمة/بلاغ هروب يُستبعد من جدول الشهر حتى لو كان له سجل كيلومترات/بنزين
-  // متبقٍّ من قبل انتهاء خدمته، إلا إذا كان له طلبات فعلية في هذا الشهر تحديداً.
-  const isHiddenExcludedEmployeeId = (id: string): boolean => {
+  // يظهر في جدول الشهر فقط المندوب النشط (مش هارب/منتهي خدمة/مسمى وظيفي إداري) الذي
+  // لديه طلبات فعلية في الشهر المحدد — من ليس له طلبات لا يظهر مهما كانت حالته.
+  const isVisibleEmployeeId = (id: string): boolean => {
     const emp = employeeById[id];
-    if (!emp || !isEmployeeExcluded(emp)) return false;
-    return (ordersMap[id] || 0) <= 0;
+    if (!emp) return false;
+    if (isAdministrativeJobTitle(emp.job_title)) return false;
+    if (isEmployeeExcluded(emp)) return false;
+    return true;
   };
-  const allEmployeeIds = new Set<string>([
-    ...baseEmployees
-      .filter(e => !isAdministrativeJobTitle(e.job_title))
-      .filter(e => !employeeIdsOnPlatform || employeeIdsOnPlatform.has(e.id))
-      .map(e => e.id),
-    ...Object.keys(aggMap).filter((id) => !isAdminEmployeeId(id) && !isHiddenExcludedEmployeeId(id)),
-    ...Object.keys(ordersMap).filter((id) =>
-      (ordersMap[id] || 0) > 0
-      && !isAdminEmployeeId(id)
-      && (!employeeIdsOnPlatform || employeeIdsOnPlatform.has(id))
-    ),
-  ]);
-  return Array.from(allEmployeeIds).map((employeeId) => {
+  const visibleEmployeeIds = Object.keys(ordersMap).filter((id) =>
+    (ordersMap[id] || 0) > 0
+    && isVisibleEmployeeId(id)
+    && (!employeeIdsOnPlatform || employeeIdsOnPlatform.has(id))
+  );
+  return visibleEmployeeIds.map((employeeId) => {
     const agg = aggMap[employeeId];
     const employee = employeeById[employeeId];
     return {

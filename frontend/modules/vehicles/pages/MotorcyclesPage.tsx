@@ -17,6 +17,7 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { useMotorcyclesData } from '@shared/hooks/useMotorcyclesData';
 import { usePersistentState } from '@shared/hooks/usePersistentState';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { MOTORCYCLE_IO_COLUMNS } from '@shared/constants/excelSchemas';
 import { logError } from '@shared/lib/logger';
@@ -512,35 +513,13 @@ const Motorcycles = () => {
           <h1 className="page-title">بيانات الدبابات</h1>
         </div>
         <div className="flex gap-2">
-          <input ref={importRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleImport} />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5 h-9"
-                onMouseEnter={prefetchXlsx}
-                onFocus={prefetchXlsx}
-              ><FolderOpen size={14} /> ملفات</Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => { handleExport(); }} className="gap-2">
-                <Download size={14} /> تصدير Excel
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { handleTemplate(); }} className="gap-2">
-                <FileSpreadsheet size={14} /> تحميل قالب الاستيراد
-              </DropdownMenuItem>
-              {permissions.can_edit && (
-                <DropdownMenuItem onClick={() => { prefetchXlsx(); importRef.current?.click(); }} className="gap-2">
-                  <Upload size={14} /> استيراد Excel
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handlePrint} className="gap-2">
-                <Printer size={14} /> طباعة الجدول
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <FileActionsMenu
+            onExport={handleExport}
+            onDownloadTemplate={handleTemplate}
+            onImportFile={permissions.can_edit ? (file) => processMotorcyclesFile(file, refetchVehicles, setFileIoHint, toast) : undefined}
+            onPrint={handlePrint}
+            hideImport={!permissions.can_edit}
+          />
           {permissions.can_edit && (
             <Button
               className="gap-2"

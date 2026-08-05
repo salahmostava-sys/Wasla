@@ -4,6 +4,7 @@ import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { Search, FolderOpen, LayoutGrid, Table2, FileText, Archive, CheckCircle, Download, FileSpreadsheet, Upload, Printer, Building2 } from 'lucide-react';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 
 interface SalaryActionsBarProps {
@@ -105,49 +106,34 @@ export function SalaryActionsBar({
             <CheckCircle size={14} /> اعتماد الكل ({pendingCount})
           </Button>
         )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button 
-              size="sm" 
-              variant="outline" 
-              className="gap-1.5 h-9"
-              onMouseEnter={() => {
-                loadXlsx();
-                loadJsPdf();
-              }}
-            >
-              <FolderOpen size={14} /> ملفات
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={runExportExcel} disabled={salaryActionLoading} className="gap-2">
-              <Download size={14} /> تصدير Excel
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={downloadSalaryTemplate} disabled={salaryActionLoading} className="gap-2">
-              <FileSpreadsheet size={14} /> تحميل قالب الاستيراد
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={openSalaryToolbarImport} disabled={salaryActionLoading || !canEdit} className="gap-2">
-              <Upload size={14} /> استيراد Excel
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={runPrintTable} disabled={salaryActionLoading} className="gap-2">
-              <Printer size={14} /> طباعة الجدول
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={startBatchZipExport}
-              disabled={batchQueue.length > 0}
-              className="gap-2"
-            >
-              <Archive size={14} />
-              <span>{batchQueue.length > 0 ? `جارٍ التصدير ${batchIndex}/${batchQueue.length}...` : 'تحميل ZIP كل الكشوف'}</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={exportMergedPDF} className="gap-2">
-              <FileText size={14} /> PDF مدمج للكل
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={openWpsDialog} className="gap-2">
-              <Building2 size={14} /> حماية الأجور (WPS / مُدد)
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <FileActionsMenu
+          onExport={runExportExcel}
+          onDownloadTemplate={downloadSalaryTemplate}
+          onImportFile={canEdit ? () => openSalaryToolbarImport() : undefined}
+          onPrint={runPrintTable}
+          loading={salaryActionLoading}
+          hideImport={!canEdit}
+          extraMenuItems={
+            <>
+              <DropdownMenuItem
+                onClick={startBatchZipExport}
+                disabled={batchQueue.length > 0}
+                className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer"
+              >
+                <Archive size={14} className="text-muted-foreground shrink-0" />
+                <span>{batchQueue.length > 0 ? `جارٍ التصدير ${batchIndex}/${batchQueue.length}...` : 'تحميل ZIP كل الكشوف'}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={exportMergedPDF} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                <FileText size={14} className="text-muted-foreground shrink-0" />
+                <span>PDF مدمج للكل</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={openWpsDialog} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                <Building2 size={14} className="text-muted-foreground shrink-0" />
+                <span>حماية الأجور (WPS / مُدد)</span>
+              </DropdownMenuItem>
+            </>
+          }
+        />
 
         <div className="flex items-center bg-muted/40 p-0.5 rounded-xl border border-border/50">
           <Button

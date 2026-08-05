@@ -13,19 +13,19 @@ import { cn } from '@shared/lib/utils';
 import { useToast } from '@shared/hooks/use-toast';
 import { logError } from '@shared/lib/logger';
 
-type FileActionLabels = Readonly<{
+export type FileActionLabels = Readonly<{
   export: string;
   template: string;
   import: string;
   print: string;
 }>;
 
-type FileActionsMenuProps = Readonly<{
-  onExport: () => void | Promise<void>;
-  onDownloadTemplate: () => void | Promise<void>;
-  onPrint: () => void | Promise<void>;
-  onImportFile: (file: File) => void | Promise<void>;
-  importMaxBytes: number;
+export type FileActionsMenuProps = Readonly<{
+  onExport?: () => void | Promise<void>;
+  onDownloadTemplate?: () => void | Promise<void>;
+  onPrint?: () => void | Promise<void>;
+  onImportFile?: (file: File) => void | Promise<void>;
+  importMaxBytes?: number;
   loading?: boolean;
   disabled?: boolean;
   hideImport?: boolean;
@@ -35,6 +35,8 @@ type FileActionsMenuProps = Readonly<{
   invalidSizeMessage?: string;
   invalidFormatMessage?: string;
   logPrefix?: string;
+  triggerText?: string;
+  extraMenuItems?: React.ReactNode;
 }>;
 
 const DEFAULT_LABELS: FileActionLabels = {
@@ -44,21 +46,25 @@ const DEFAULT_LABELS: FileActionLabels = {
   print: 'طباعة الجدول',
 };
 
+const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
+
 export function FileActionsMenu({
   onExport,
   onDownloadTemplate,
   onPrint,
   onImportFile,
-  importMaxBytes,
+  importMaxBytes = DEFAULT_MAX_BYTES,
   loading = false,
   disabled = false,
   hideImport = false,
   className,
   labels: customLabels,
-  ariaLabel = 'إجراءات الملفات',
+  ariaLabel = 'إجراءات الملفات والبيانات',
   invalidSizeMessage,
   invalidFormatMessage = 'صيغة الملف غير مدعومة — استخدم xlsx أو xls',
   logPrefix = '[FileActionsMenu]',
+  triggerText = 'ملفات',
+  extraMenuItems,
 }: FileActionsMenuProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -94,6 +100,8 @@ export function FileActionsMenu({
       return;
     }
 
+    if (!onImportFile) return;
+
     try {
       await onImportFile(file);
     } catch (err) {
@@ -106,8 +114,8 @@ export function FileActionsMenu({
     }
   };
 
-  const run = async (fn: () => void | Promise<void>) => {
-    if (busy) return;
+  const run = async (fn?: () => void | Promise<void>) => {
+    if (busy || !fn) return;
     try {
       await fn();
     } catch (err) {
@@ -120,15 +128,19 @@ export function FileActionsMenu({
     }
   };
 
+  const showImportItem = !hideImport && Boolean(onImportFile);
+
   return (
     <div className={cn('relative inline-flex items-center gap-2', className)}>
-      <input
-        ref={fileRef}
-        type="file"
-        accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-        className="hidden"
-        onChange={handleFileChange}
-      />
+      {onImportFile && (
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+          className="hidden"
+          onChange={handleFileChange}
+        />
+      )}
 
       {loading && (
         <span className="flex items-center gap-2 text-sm text-primary font-medium px-1" aria-live="polite">
@@ -146,29 +158,38 @@ export function FileActionsMenu({
             className="gap-1.5 h-9"
             aria-label={ariaLabel}
           >
-            <FolderOpen size={14} /> ملفات
+            <FolderOpen size={14} /> {triggerText}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => { run(onExport); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
-            <Download size={14} className="text-muted-foreground shrink-0" />
-            <span>{labels.export}</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => { run(onDownloadTemplate); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
-            <FileSpreadsheet size={14} className="text-muted-foreground shrink-0" />
-            <span>{labels.template}</span>
-          </DropdownMenuItem>
-          {!hideImport && (
+          {onExport && (
+            <DropdownMenuItem onClick={() => { run(onExport); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+              <Download size={14} className="text-muted-foreground shrink-0" />
+              <span>{labels.export}</span>
+            </DropdownMenuItem>
+          )}
+          {onDownloadTemplate && (
+            <DropdownMenuItem onClick={() => { run(onDownloadTemplate); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+              <FileSpreadsheet size={14} className="text-muted-foreground shrink-0" />
+              <span>{labels.template}</span>
+            </DropdownMenuItem>
+          )}
+          {showImportItem && (
             <DropdownMenuItem onClick={handleImportPick} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
               <Upload size={14} className="text-muted-foreground shrink-0" />
               <span>{labels.import}</span>
             </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => { run(onPrint); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
-            <Printer size={14} className="text-muted-foreground shrink-0" />
-            <span>{labels.print}</span>
-          </DropdownMenuItem>
+          {extraMenuItems}
+          {onPrint && (
+            <>
+              {(onExport || onDownloadTemplate || showImportItem || extraMenuItems) && <DropdownMenuSeparator />}
+              <DropdownMenuItem onClick={() => { run(onPrint); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                <Printer size={14} className="text-muted-foreground shrink-0" />
+                <span>{labels.print}</span>
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
