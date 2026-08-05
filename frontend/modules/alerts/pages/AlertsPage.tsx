@@ -100,12 +100,17 @@ function daysLeftClass(daysLeft: number): string {
   return 'text-muted-foreground';
 }
 
-const sanitizeDueDayDigits = (raw: string): string => raw.replace(/\D/g, '').slice(0, 2);
+/** يستخدم شهر/سنة اليوم كمرجع فقط لعرض منتقي تاريخ أصلي — الفلتر الفعلي يعتمد على رقم اليوم وحده. */
+const dueDayReferenceMonth = () => {
+  const today = new Date();
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+};
 
-const clampDueDay = (raw: string): string => {
-  const digits = sanitizeDueDayDigits(raw);
-  if (!digits) return '';
-  return String(Math.min(31, Math.max(1, Number(digits))));
+const dueDayToIsoDate = (day: string): string => (day ? `${dueDayReferenceMonth()}-${day.padStart(2, '0')}` : '');
+
+const isoDateToDueDay = (iso: string): string => {
+  const match = /^\d{4}-\d{2}-(\d{2})$/.exec(iso);
+  return match ? String(Number(match[1])) : '';
 };
 
 const severityStyles: Record<string, string> = { urgent: 'badge-urgent', warning: 'badge-warning', info: 'badge-info' };
@@ -728,36 +733,24 @@ const Alerts = () => {
               </SelectContent>
             </Select>
           )}
-          <div className="space-y-1" title="فلترة التنبيهات حسب يوم استحقاقها من الشهر — مفيد لمواءمتها مع موعد استلام الدخل الشهري">
+          <div className="space-y-1" title="فلترة التنبيهات حسب يوم استحقاقها من الشهر (بغض النظر عن الشهر/السنة المختارة) — مفيد لمواءمتها مع موعد استلام الدخل الشهري">
             <span className="block text-[11px] font-medium text-muted-foreground">يوم الاستحقاق في الشهر</span>
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-muted-foreground shrink-0">من</span>
               <Input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                autoComplete="off"
-                maxLength={2}
-                placeholder="1"
+                type="date"
                 aria-label="من يوم الشهر"
-                className="w-12 px-1 text-center"
-                value={dueDayFrom}
-                onChange={(e) => setDueDayFrom(sanitizeDueDayDigits(e.target.value))}
-                onBlur={(e) => setDueDayFrom(clampDueDay(e.target.value))}
+                className="w-[136px] px-2 text-xs"
+                value={dueDayToIsoDate(dueDayFrom)}
+                onChange={(e) => setDueDayFrom(isoDateToDueDay(e.target.value))}
               />
               <span className="text-xs text-muted-foreground shrink-0">إلى</span>
               <Input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                autoComplete="off"
-                maxLength={2}
-                placeholder="31"
+                type="date"
                 aria-label="إلى يوم الشهر"
-                className="w-12 px-1 text-center"
-                value={dueDayTo}
-                onChange={(e) => setDueDayTo(sanitizeDueDayDigits(e.target.value))}
-                onBlur={(e) => setDueDayTo(clampDueDay(e.target.value))}
+                className="w-[136px] px-2 text-xs"
+                value={dueDayToIsoDate(dueDayTo)}
+                onChange={(e) => setDueDayTo(isoDateToDueDay(e.target.value))}
               />
             </div>
           </div>
