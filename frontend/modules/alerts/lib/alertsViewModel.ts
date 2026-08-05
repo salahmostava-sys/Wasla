@@ -203,6 +203,18 @@ export const hasActiveAlertFilters = (filters: AlertFilters): boolean => Boolean
   || filters.dueDateTo.trim(),
 );
 
+/**
+ * فلاتر بطاقات الملخص (نشطة/متأخرة/خلال 7 أيام/غير مسندة/تكلفة الإقامات) — تلك البطاقات
+ * أزرار تبديل تضبط type/attention بنفسها، فتُستبعد من حساب أرقامها حتى لا تُصفِّر بطاقة
+ * نفسها عند تفعيلها، بينما تبقى بقية الفلاتر (الفترة، البحث، السجل...) فعّالة لتعكس فعلاً
+ * ما يقع ضمنها — مثلاً تكلفة الإقامات المنتهية خلال فترة تاريخية محددة.
+ */
+export const getStatsFilters = (filters: AlertFilters): AlertFilters => ({
+  ...filters,
+  type: 'all',
+  attention: 'all',
+});
+
 export const calculateAlertStats = (alerts: Alert[]): AlertStats => {
   const expiredResidencyAlerts = alerts.filter((alert) => alert.type === 'residency' && alert.daysLeft < 0);
   return {

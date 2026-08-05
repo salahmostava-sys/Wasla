@@ -5,6 +5,7 @@ import {
   compareAlerts,
   filterAlerts,
   getCommercialRecords,
+  getStatsFilters,
   hasActiveAlertFilters,
   isAlertAttentionFilter,
   isAlertSeverityFilter,
@@ -122,5 +123,34 @@ describe('alerts view model', () => {
       .toEqual([late]);
     expect(filterAlerts([early, late], { ...defaultFilters, dueDateFrom: '', dueDateTo: '2026-08-01' }))
       .toEqual([early]);
+  });
+
+  it('scopes summary-card stats to the due-date range without being zeroed by the cards\' own type/attention toggles', () => {
+    const withinRange = createAlert({
+      id: 'within', type: 'residency', dueDate: '2026-08-20', daysLeft: -3, residencyRenewalCost: 2_400,
+    });
+    const outsideRange = createAlert({
+      id: 'outside', type: 'residency', dueDate: '2026-11-01', daysLeft: -1, residencyRenewalCost: 9_999,
+    });
+
+    const filters: AlertFilters = {
+      ...defaultFilters,
+      dueDateFrom: '2026-08-01',
+      dueDateTo: '2026-09-15',
+      type: 'expired_residency_cost',
+      attention: 'overdue',
+    };
+
+    const statsFilters = getStatsFilters(filters);
+    expect(statsFilters.type).toBe('all');
+    expect(statsFilters.attention).toBe('all');
+    expect(statsFilters.dueDateFrom).toBe('2026-08-01');
+    expect(statsFilters.dueDateTo).toBe('2026-09-15');
+
+    const statsSource = filterAlerts([withinRange, outsideRange], statsFilters);
+    expect(calculateAlertStats(statsSource).expiredResidencyCost).toBe(2_400);
+
+    // The list itself still applies the full filters, including the cards' own toggles.
+    expect(filterAlerts([withinRange, outsideRange], filters).map((alert) => alert.id)).toEqual(['within']);
   });
 });

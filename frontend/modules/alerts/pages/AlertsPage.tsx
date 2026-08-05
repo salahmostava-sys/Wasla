@@ -64,6 +64,7 @@ import {
   getAlertDueLabel,
   getAlertTypeFilterLabel,
   getCommercialRecords,
+  getStatsFilters,
   getWorkflowStatus,
   getWorkflowTarget,
   hasActiveAlertFilters,
@@ -173,6 +174,8 @@ const Alerts = () => {
   const filtered = useMemo(() => filterAlerts(activeAlerts, filters), [activeAlerts, filters]);
   const visibleAlerts = useMemo(() => [...filtered].sort(compareAlerts), [filtered]);
   const hasActiveFilters = hasActiveAlertFilters(filters);
+  const statsFilters = useMemo<AlertFilters>(() => getStatsFilters(filters), [filters]);
+  const statsSource = useMemo(() => filterAlerts(activeAlerts, statsFilters), [activeAlerts, statsFilters]);
   const {
     activeCount: activeAlertsCount,
     overdueCount,
@@ -180,7 +183,7 @@ const Alerts = () => {
     unassignedCount,
     expiredResidencyCost,
     expiredResidencyMissingCostCount: missingResidencyCostCount,
-  } = useMemo(() => calculateAlertStats(activeAlerts), [activeAlerts]);
+  } = useMemo(() => calculateAlertStats(statsSource), [statsSource]);
   const resetFilters = () => {
     setSearch('');
     setTypeFilter('all');
