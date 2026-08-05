@@ -724,12 +724,16 @@ const Alerts = () => {
             <span className="block text-[11px] font-medium text-muted-foreground">فترة الاستحقاق</span>
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-muted-foreground shrink-0">من</span>
+              {/* onInput مضاف لأن بعض إصدارات Chromium/Edge تُطلق change فقط (لا input) عند
+                  الاختيار من تقويم type=date عبر الفأرة، وonChange فى React مبني على input —
+                  فيضل الحقل "ما يتغيرش" رغم اختيار المستخدم يوم فعلي من التقويم. */}
               <Input
                 type="date"
                 aria-label="من تاريخ الاستحقاق"
                 className="w-[136px] px-2 text-xs"
                 value={dueDateFrom}
                 onChange={(e) => setDueDateFrom(e.target.value)}
+                onInput={(e) => setDueDateFrom((e.target as HTMLInputElement).value)}
               />
               <span className="text-xs text-muted-foreground shrink-0">إلى</span>
               <Input
@@ -738,6 +742,7 @@ const Alerts = () => {
                 className="w-[136px] px-2 text-xs"
                 value={dueDateTo}
                 onChange={(e) => setDueDateTo(e.target.value)}
+                onInput={(e) => setDueDateTo((e.target as HTMLInputElement).value)}
               />
             </div>
           </div>
