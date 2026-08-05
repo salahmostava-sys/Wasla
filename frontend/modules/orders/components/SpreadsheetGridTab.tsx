@@ -35,11 +35,9 @@ export const SpreadsheetGridTab = React.memo(() => {
         platformOrderTotals={g.platformOrderTotals}
         onPrevMonth={g.prevMonth}
         onNextMonth={g.nextMonth}
-        importRef={g.importRef}
-        onImportChange={g.handleImport}
         onExport={g.exportExcel}
         onTemplate={g.handleTemplate}
-        onPickImport={() => g.importRef.current?.click()}
+        onImportFile={g.handleImportFile}
         onPrint={g.handlePrint}
         onSave={g.handleSave}
         onLockMonth={g.handleLockMonth}

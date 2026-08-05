@@ -124,11 +124,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
 
         {/* ── Application header ───────────────────────────── */}
         <header
-          className="min-h-[60px] lg:min-h-[62px] flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-5 py-2 sticky top-0 z-40"
-          style={{
-            background: 'var(--ds-surface-lowest)',
-            borderBottom: '1px solid var(--ds-outline-variant)',
-          }}
+          className="min-h-[60px] lg:min-h-[62px] flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-5 py-2 sticky top-0 z-40 bg-card/95 backdrop-blur-md shadow-sm border-b border-border/70"
         >
 
           {/* Mobile brand + sidebar toggle (avoid desktop logo duplication with sidebar) */}
@@ -165,7 +161,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
           </div>
 
           {/* مسار الصفحة + بحث */}
-          <div className="order-last sm:order-none w-full sm:w-auto flex-1 flex items-center justify-center gap-2 lg:gap-3 min-w-0 basis-full sm:basis-auto px-0 sm:px-2">
+          <div className="order-last sm:order-none w-full sm:w-auto flex-1 flex items-center justify-center gap-2 lg:gap-3 min-w-0 basis-full sm:basis-auto px-0 sm:px-2 pt-1 sm:pt-0 pb-1 sm:pb-0">
             <div
               className="hidden lg:flex h-9 items-center gap-1.5 text-[11px] min-w-0 max-w-[220px] lg:max-w-[260px] px-3 rounded-xl bg-muted border border-border/50 shrink-0"
               style={{ color: 'var(--ds-on-surface-variant)' }}

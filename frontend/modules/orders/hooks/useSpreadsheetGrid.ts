@@ -32,7 +32,6 @@ export function useSpreadsheetGrid() {
   const year = Number(yearStr);
   const month = Number(monthStr);
   const [search, setSearch] = useUrlParamState('search');
-  const importRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
 
   const [data, setData] = useState<DailyData>({});
@@ -248,12 +247,9 @@ export function useSpreadsheetGrid() {
       empMonthTotal,
     });
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleImportFile = (file: File) => {
     setPendingImportFile(file);
     setShowImportDialog(true);
-    e.target.value = '';
   };
 
   const persistSpreadsheetData = useCallback(
@@ -437,7 +433,6 @@ export function useSpreadsheetGrid() {
     month,
     search,
     setSearch,
-    importRef,
     tableRef,
     saving,
     expandedEmp,
@@ -470,7 +465,7 @@ export function useSpreadsheetGrid() {
     handleCellClick,
     handlePopoverApply,
     exportExcel,
-    handleImport,
+    handleImportFile,
     handleImportConfirm,
     handleImportCancel,
     showImportDialog,

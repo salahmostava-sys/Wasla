@@ -107,11 +107,10 @@ export default function GlobalSearch() {
   };
 
   return (
-    <div className="relative" ref={containerRef}>
+    <div className="relative w-full" ref={containerRef}>
       <div className={cn(
-        'flex items-center gap-2 h-9 px-3 rounded-full border border-border/70 bg-card/90 text-sm transition-all shadow-sm',
+        'flex items-center gap-2 h-9 px-3 rounded-full border border-border/80 bg-card text-sm transition-all shadow-sm w-full',
         'focus-within:ring-2 focus-within:ring-ring/30 focus-within:border-primary/50',
-        open ? 'w-full sm:w-56' : 'w-full sm:w-40 md:w-52'
       )}>
         <Search size={15} className="text-muted-foreground flex-shrink-0" aria-hidden />
         <Input
@@ -125,7 +124,7 @@ export default function GlobalSearch() {
           onFocus={() => setOpen(true)}
           placeholder={t('globalSearchPlaceholder')}
           className="h-auto flex-1 min-w-0 border-0 bg-transparent p-0 shadow-none focus-within:ring-0"
-          inputClassName="text-sm text-foreground placeholder:text-muted-foreground truncate"
+          inputClassName="text-xs sm:text-sm text-foreground placeholder:text-muted-foreground truncate"
           dir={isRTL ? 'rtl' : 'ltr'}
         />
         {query && (
@@ -158,14 +157,12 @@ export default function GlobalSearch() {
                 <li key={r.id}>
                   <Button type="button" variant="ghost"
                     onClick={() => handleSelect(r)}
-                    className="h-auto w-full justify-start gap-3 rounded-none px-4 py-2.5 text-start font-normal"
+                    className="w-full text-start px-3 py-2 text-xs flex items-center gap-2 hover:bg-muted/70 rounded-none h-auto justify-start"
                   >
-                    <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
-                      {typeIcon(r.type)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{r.label}</p>
-                      {r.sub && <p className="text-xs text-muted-foreground truncate">{r.sub}</p>}
+                    <span className="shrink-0">{typeIcon(r.type)}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-foreground truncate">{r.label}</p>
+                      {r.sub && <p className="text-[11px] text-muted-foreground truncate">{r.sub}</p>}
                     </div>
                   </Button>
                 </li>

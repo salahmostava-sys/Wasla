@@ -72,11 +72,9 @@ type Props = Readonly<{
   platformOrderTotals: Record<string, number>;
   onPrevMonth: () => void;
   onNextMonth: () => void;
-  importRef: React.RefObject<HTMLInputElement>;
-  onImportChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onExport: () => void;
   onTemplate: () => void;
-  onPickImport: () => void;
+  onImportFile: (file: File) => void;
   onPrint: () => void;
   onSave: () => void;
   onLockMonth: () => void;
@@ -106,11 +104,9 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
     platformOrderTotals,
     onPrevMonth,
     onNextMonth,
-    importRef,
-    onImportChange,
     onExport,
     onTemplate,
-    onPickImport,
+    onImportFile,
     onPrint,
     onSave,
     onLockMonth,
@@ -252,7 +248,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
         <FileActionsMenu
           onExport={onExport}
           onDownloadTemplate={onTemplate}
-          onImportFile={() => onPickImport()}
+          onImportFile={onImportFile}
           onPrint={onPrint}
           hideImport={!canEdit || isMonthLocked}
           extraMenuItems={

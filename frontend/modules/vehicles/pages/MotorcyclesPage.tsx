@@ -2,12 +2,11 @@ import { formatStandardDateTime, formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, useCallback, type Dispatch, type SetStateAction } from 'react';
-import { Search, Plus, FolderOpen, Edit, Trash2, Bike, FileText, Car, Loader2, X, Download, FileSpreadsheet, Upload, Printer, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, Fuel, type LucideIcon } from 'lucide-react';
+import { Search, Plus, Edit, Trash2, Bike, FileText, Car, Loader2, X, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, Fuel, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@shared/components/ui/alert-dialog';
 import { Switch } from '@shared/components/ui/switch';
 import { vehicleService, VEHICLES_QUERY_MAX_ROWS } from '@services/vehicleService';
@@ -72,11 +71,6 @@ const LazyVehicleDetailsModal = lazy(() =>
   loadVehicleDetailsModal().then((module) => ({ default: module.VehicleDetailsModal })),
 );
 
-
-
-const prefetchXlsx = () => {
-  loadXlsx();
-};
 
 const VEHICLE_STATUS_BADGE_CLASSES: Record<VehicleStatus, string> = {
   active: 'border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200',
@@ -322,7 +316,6 @@ const Motorcycles = () => {
   const [detailsVehicle, setDetailsVehicle] = useState<Vehicle | null>(null);
   const [updatingVehicleId, setUpdatingVehicleId] = useState<string | null>(null);
 
-  const importRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const closeForm = () => {
     setShowForm(false);
@@ -337,14 +330,6 @@ const Motorcycles = () => {
     prefetchVehicleFormModal();
     setEditVehicle(vehicle);
     setShowForm(true);
-  };
-
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setFileIoHint(null);
-    runMotorcycleXlsxImportFile(file, toast, setFileIoHint, refetchVehicles).catch(() => {});
-    e.target.value = '';
   };
 
   // Local state mirrors React Query — kept because filtered/stats derive from `data` and
@@ -516,7 +501,10 @@ const Motorcycles = () => {
           <FileActionsMenu
             onExport={handleExport}
             onDownloadTemplate={handleTemplate}
-            onImportFile={permissions.can_edit ? (file) => processMotorcyclesFile(file, refetchVehicles, setFileIoHint, toast) : undefined}
+            onImportFile={permissions.can_edit ? (file) => {
+              setFileIoHint(null);
+              runMotorcycleXlsxImportFile(file, toast, setFileIoHint, refetchVehicles).catch(() => {});
+            } : undefined}
             onPrint={handlePrint}
             hideImport={!permissions.can_edit}
           />
