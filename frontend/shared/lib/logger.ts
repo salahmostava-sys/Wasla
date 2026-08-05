@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react';
 import { sanitizeForLog, sanitizeObjectForLog, sanitizeError } from './security/sanitize';
+import { isLikelyStaleChunkError, isLikelyStaleChunkReason } from './chunkLoadRecovery';
 
 type LogLevel = 'error' | 'warn';
 type LogMeta = {
@@ -55,6 +56,10 @@ function sendToMonitoring(entry: LogMeta) {
 }
 
 function track(level: LogLevel, message: string, error?: unknown, options?: { meta?: unknown }) {
+  if (isLikelyStaleChunkReason(error) || isLikelyStaleChunkError(message)) {
+    return;
+  }
+
   const safeMessage = sanitizeForLog(message);
   const sanitizedError = sanitizeError(error);
   const payload = options?.meta === undefined 
@@ -118,6 +123,7 @@ export function installGlobalErrorMonitoring() {
   monitoringInstalled = true;
 
   globalThis.addEventListener('error', (event) => {
+    if (isLikelyStaleChunkReason(event.error) || isLikelyStaleChunkError(event.message)) return;
     const safeMessage = sanitizeForLog(event.error?.message ?? event.message);
     logger.error('[global] uncaught error', event.error ?? safeMessage, {
       meta: { 
@@ -129,6 +135,7 @@ export function installGlobalErrorMonitoring() {
   });
 
   globalThis.addEventListener('unhandledrejection', (event) => {
+    if (isLikelyStaleChunkReason(event.reason)) return;
     logger.error('[global] unhandled rejection', event.reason);
   });
 }

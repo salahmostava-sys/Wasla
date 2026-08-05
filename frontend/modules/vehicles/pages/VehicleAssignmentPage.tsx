@@ -1,13 +1,12 @@
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Plus, RotateCcw, ClipboardList, CheckCircle, Clock, FolderOpen, AlertCircle, Trash2, Download, FileSpreadsheet, Printer, Bike, Car, KeyRound, type LucideIcon } from 'lucide-react';
+import { Search, Plus, RotateCcw, ClipboardList, CheckCircle, Clock, AlertCircle, Trash2, Bike, Car, KeyRound, type LucideIcon } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { vehicleService, VEHICLES_QUERY_MAX_ROWS } from '@services/vehicleService';
 import { useToast } from '@shared/hooks/use-toast';
 import { loadXlsx } from '@shared/lib/xlsx';

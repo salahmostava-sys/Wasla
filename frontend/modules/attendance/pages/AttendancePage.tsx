@@ -1,9 +1,7 @@
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button } from '@shared/components/ui/button';
-import { CalendarDays, Download, FileSpreadsheet, FolderOpen, Loader2, Printer, Upload } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
+import { CalendarDays } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import MonthlyRecord from '@modules/attendance/components/MonthlyRecord';
 import { useLanguage } from '@app/providers/LanguageContext';
@@ -23,7 +21,6 @@ const Attendance = () => {
   const { isRTL, lang } = useLanguage();
   const { t } = useTranslation();
   const { selectedMonth: globalMonth } = useTemporalContext();
-  const importRef = useRef<HTMLInputElement>(null);
   const monthlyTableRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const [importing, setImporting] = useState(false);

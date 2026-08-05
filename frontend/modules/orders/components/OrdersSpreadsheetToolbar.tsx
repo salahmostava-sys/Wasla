@@ -2,12 +2,7 @@ import type React from 'react';
 import {
   Search,
   Save,
-  FolderOpen,
   Loader2,
-  Download,
-  FileSpreadsheet,
-  Upload,
-  Printer,
   Trash2,
   Send,
   Package,
@@ -25,7 +20,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@shared/components/ui/dropdown-menu';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';

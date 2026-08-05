@@ -29,8 +29,6 @@ if (missingEnv.length > 0) {
 if (import.meta.env.VITE_SENTRY_DSN) {
   Sentry.init({
     dsn: import.meta.env.VITE_SENTRY_DSN,
-    // Setting this option to true will send default PII data to Sentry.
-    // For example, automatic IP address collection on events
     sendDefaultPii: false,
     integrations: [
       Sentry.browserTracingIntegration(),
@@ -39,6 +37,13 @@ if (import.meta.env.VITE_SENTRY_DSN) {
     environment: import.meta.env.MODE,
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1,
+    beforeSend(event, hint) {
+      const error = hint?.originalException;
+      if (error && isLikelyStaleChunkReason(error)) {
+        return null;
+      }
+      return event;
+    },
   });
 
   // Replay is substantially larger than error/performance monitoring. Loading it
@@ -46,8 +51,6 @@ if (import.meta.env.VITE_SENTRY_DSN) {
   void Sentry.lazyLoadIntegration('replayIntegration')
     .then((createReplay) => {
       Sentry.addIntegration(createReplay({
-        // This app renders employee, salary, and banking data in the DOM.
-        // Keep Replay masked by default unless a future screen is explicitly unmasked.
         maskAllText: true,
         maskAllInputs: true,
         blockAllMedia: true,
@@ -84,6 +87,7 @@ globalThis.addEventListener("vite:preloadError", () => {
 globalThis.addEventListener("unhandledrejection", (event) => {
   if (isLikelyStaleChunkReason(event.reason)) {
     event.preventDefault();
+    event.stopImmediatePropagation();
     reloadOnceForStaleChunk();
   }
 });
@@ -94,6 +98,7 @@ globalThis.addEventListener(
     const msg = event.message || "";
     if (msg && isLikelyStaleChunkReason(msg)) {
       event.preventDefault();
+      event.stopImmediatePropagation();
       reloadOnceForStaleChunk();
     }
   },

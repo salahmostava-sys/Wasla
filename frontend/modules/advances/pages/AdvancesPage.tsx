@@ -2,8 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CreditCard, FolderOpen, UserPlus, AlertTriangle, Download, FileSpreadsheet, Upload, Printer } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
+import { CreditCard, UserPlus, AlertTriangle } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
 import { advanceService } from '@services/advanceService';
@@ -84,7 +83,6 @@ const Advances = () => {
   const [deletingEmployeeAdvances, setDeletingEmployeeAdvances] = useState(false);
 
   const {
-    importRef,
     tableRef,
     sortField,
     sortDir,

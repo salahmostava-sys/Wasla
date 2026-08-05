@@ -8,14 +8,11 @@ import {
   CircleDollarSign,
   ClipboardCopy,
   Clock,
-  Download,
   ExternalLink,
   Search,
   UserRoundCog,
   UserRoundX,
   X,
-  FileSpreadsheet,
-  Printer,
   RefreshCw,
   IdCard,
   ShieldCheck,
@@ -30,7 +27,7 @@ import {
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
 import { Textarea } from '@shared/components/ui/textarea';
 import { Label } from '@shared/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -102,6 +99,14 @@ function daysLeftClass(daysLeft: number): string {
   if (daysLeft <= 30) return 'text-warning';
   return 'text-muted-foreground';
 }
+
+const sanitizeDueDayDigits = (raw: string): string => raw.replace(/\D/g, '').slice(0, 2);
+
+const clampDueDay = (raw: string): string => {
+  const digits = sanitizeDueDayDigits(raw);
+  if (!digits) return '';
+  return String(Math.min(31, Math.max(1, Number(digits))));
+};
 
 const severityStyles: Record<string, string> = { urgent: 'badge-urgent', warning: 'badge-warning', info: 'badge-info' };
 const severityLabels: Record<string, string> = { urgent: 'عاجل', warning: 'تحذير', info: 'معلومات' };
@@ -723,30 +728,38 @@ const Alerts = () => {
               </SelectContent>
             </Select>
           )}
-          <div className="flex items-center gap-1.5 sm:col-span-2" title="فلترة التنبيهات حسب يوم استحقاقها من الشهر — مفيد لمواءمتها مع موعد استلام الدخل الشهري">
-            <Input
-              type="number"
-              min={1}
-              max={31}
-              inputMode="numeric"
-              placeholder="من يوم"
-              aria-label="من يوم الشهر"
-              className="text-center"
-              value={dueDayFrom}
-              onChange={(e) => setDueDayFrom(e.target.value)}
-            />
-            <span className="text-xs text-muted-foreground shrink-0">إلى</span>
-            <Input
-              type="number"
-              min={1}
-              max={31}
-              inputMode="numeric"
-              placeholder="يوم"
-              aria-label="إلى يوم الشهر"
-              className="text-center"
-              value={dueDayTo}
-              onChange={(e) => setDueDayTo(e.target.value)}
-            />
+          <div className="space-y-1" title="فلترة التنبيهات حسب يوم استحقاقها من الشهر — مفيد لمواءمتها مع موعد استلام الدخل الشهري">
+            <span className="block text-[11px] font-medium text-muted-foreground">يوم الاستحقاق في الشهر</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-muted-foreground shrink-0">من</span>
+              <Input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                maxLength={2}
+                placeholder="1"
+                aria-label="من يوم الشهر"
+                className="w-12 px-1 text-center"
+                value={dueDayFrom}
+                onChange={(e) => setDueDayFrom(sanitizeDueDayDigits(e.target.value))}
+                onBlur={(e) => setDueDayFrom(clampDueDay(e.target.value))}
+              />
+              <span className="text-xs text-muted-foreground shrink-0">إلى</span>
+              <Input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                maxLength={2}
+                placeholder="31"
+                aria-label="إلى يوم الشهر"
+                className="w-12 px-1 text-center"
+                value={dueDayTo}
+                onChange={(e) => setDueDayTo(sanitizeDueDayDigits(e.target.value))}
+                onBlur={(e) => setDueDayTo(clampDueDay(e.target.value))}
+              />
+            </div>
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-border/40 pt-2">

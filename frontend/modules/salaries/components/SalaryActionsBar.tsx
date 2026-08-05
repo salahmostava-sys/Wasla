@@ -2,8 +2,8 @@ import type React from 'react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
-import { Search, FolderOpen, LayoutGrid, Table2, FileText, Archive, CheckCircle, Download, FileSpreadsheet, Upload, Printer, Building2 } from 'lucide-react';
+import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
+import { Search, LayoutGrid, Table2, FileText, Archive, CheckCircle, Building2 } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 
@@ -51,15 +51,12 @@ export function SalaryActionsBar({
   onSalaryToolbarImportChange,
   runExportExcel,
   downloadSalaryTemplate,
-  openSalaryToolbarImport,
   runPrintTable,
   startBatchZipExport,
   batchQueue,
   batchIndex,
   exportMergedPDF,
   openWpsDialog,
-  loadXlsx,
-  loadJsPdf,
 }: Readonly<SalaryActionsBarProps>) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card">
@@ -109,7 +106,10 @@ export function SalaryActionsBar({
         <FileActionsMenu
           onExport={runExportExcel}
           onDownloadTemplate={downloadSalaryTemplate}
-          onImportFile={canEdit ? () => openSalaryToolbarImport() : undefined}
+          onImportFile={canEdit ? (file) => {
+            const fakeEvent = { target: { files: [file], value: '' } } as unknown as React.ChangeEvent<HTMLInputElement>;
+            onSalaryToolbarImportChange(fakeEvent);
+          } : undefined}
           onPrint={runPrintTable}
           loading={salaryActionLoading}
           hideImport={!canEdit}
