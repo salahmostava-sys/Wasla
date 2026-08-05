@@ -118,6 +118,60 @@ function normalizeText(text) {
     .trim();
 }
 
+function scoreWordOverlap(searchWords, candidateWords) {
+  let matchedWords = 0;
+  for (const searchWord of searchWords) {
+    for (const candidateWord of candidateWords) {
+      if (searchWord === candidateWord) {
+        matchedWords++;
+        break;
+      }
+      if (candidateWord.startsWith(searchWord) && searchWord.length >= 3) {
+        matchedWords += 0.8;
+        break;
+      }
+      if (candidateWord.includes(searchWord) && searchWord.length >= 3) {
+        matchedWords += 0.6;
+        break;
+      }
+    }
+  }
+  return matchedWords;
+}
+
+/**
+ * Layered similarity so a partial name (one word, e.g. just a first name)
+ * still scores highly against a fuller name, instead of only comparing raw
+ * edit distance across the whole normalized string.
+ */
+function advancedSimilarity(normalizedSearch, normalizedCandidate) {
+  if (normalizedSearch === normalizedCandidate) {
+    return 100;
+  }
+
+  if (normalizedCandidate.includes(normalizedSearch)) {
+    const ratio = normalizedSearch.length / normalizedCandidate.length;
+    return 85 + (ratio * 15); // 85-100%
+  }
+
+  const searchWords = normalizedSearch.split(' ').filter(Boolean);
+  const candidateWords = normalizedCandidate.split(' ').filter(Boolean);
+  const matchedWords = scoreWordOverlap(searchWords, candidateWords);
+
+  if (matchedWords > 0) {
+    const wordMatchRatio = matchedWords / searchWords.length;
+    return 60 + (wordMatchRatio * 25); // 60-85%
+  }
+
+  const levenshteinSim = similarityPercentage(normalizedSearch, normalizedCandidate);
+
+  const firstSearchWord = searchWords[0] || '';
+  const firstCandidateWord = candidateWords[0] || '';
+  const firstWordSim = similarityPercentage(firstSearchWord, firstCandidateWord);
+
+  return Math.max(levenshteinSim, firstWordSim * 0.8);
+}
+
 /** Finds the best candidate match for searchName among a list of candidates. */
 export function findBestMatch(searchName, candidates, options = {}) {
   const {
@@ -138,10 +192,7 @@ export function findBestMatch(searchName, candidates, options = {}) {
     const normalizedCandidate = normalizeText(candidate.name);
     if (!normalizedCandidate) continue;
 
-    let sim = similarityPercentage(normalizedSearch, normalizedCandidate);
-    if (normalizedSearch === normalizedCandidate) {
-      sim = 100;
-    }
+    const sim = advancedSimilarity(normalizedSearch, normalizedCandidate);
 
     const item = { id: candidate.id, name: candidate.name, similarity: Math.round(sim * 10) / 10 };
     scoredCandidates.push(item);

@@ -150,23 +150,23 @@ export function FileActionsMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => { run(onExport); }} className="flex items-center gap-2">
-            <Download size={14} className="text-muted-foreground" />
+          <DropdownMenuItem onClick={() => { run(onExport); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+            <Download size={14} className="text-muted-foreground shrink-0" />
             <span>{labels.export}</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => { run(onDownloadTemplate); }} className="flex items-center gap-2">
-            <FileSpreadsheet size={14} className="text-muted-foreground" />
+          <DropdownMenuItem onClick={() => { run(onDownloadTemplate); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+            <FileSpreadsheet size={14} className="text-muted-foreground shrink-0" />
             <span>{labels.template}</span>
           </DropdownMenuItem>
           {!hideImport && (
-            <DropdownMenuItem onClick={handleImportPick} className="flex items-center gap-2">
-              <Upload size={14} className="text-muted-foreground" />
+            <DropdownMenuItem onClick={handleImportPick} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+              <Upload size={14} className="text-muted-foreground shrink-0" />
               <span>{labels.import}</span>
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => { run(onPrint); }} className="flex items-center gap-2">
-            <Printer size={14} className="text-muted-foreground" />
+          <DropdownMenuItem onClick={() => { run(onPrint); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+            <Printer size={14} className="text-muted-foreground shrink-0" />
             <span>{labels.print}</span>
           </DropdownMenuItem>
         </DropdownMenuContent>

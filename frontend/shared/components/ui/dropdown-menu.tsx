@@ -206,7 +206,16 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
   const renderItem = (entry: Entry) => {
     if (entry.kind === "checkbox") {
       return (
-        <HeroDropdownItem key={entry.key} isDisabled={entry.props.disabled} className={entry.props.className}>
+        <HeroDropdownItem
+          key={entry.key}
+          isDisabled={entry.props.disabled}
+          className={cn("flex flex-row items-center gap-2 text-right justify-start", entry.props.className)}
+          classNames={{
+            base: "flex flex-row items-center gap-2 text-right justify-start",
+            wrapper: "flex flex-row items-center gap-2 text-right justify-start",
+            title: "flex flex-row items-center gap-2 text-right justify-start",
+          }}
+        >
           {entry.props.children}
         </HeroDropdownItem>
       );
@@ -217,7 +226,12 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
           key={entry.key}
           href={entry.props.href}
           isDisabled={entry.props.disabled}
-          className={entry.props.className}
+          className={cn("flex flex-row items-center gap-2 text-right justify-start", entry.props.className)}
+          classNames={{
+            base: "flex flex-row items-center gap-2 text-right justify-start",
+            wrapper: "flex flex-row items-center gap-2 text-right justify-start",
+            title: "flex flex-row items-center gap-2 text-right justify-start",
+          }}
           onPress={entry.props.onClick}
         >
           {entry.props.children}
@@ -252,7 +266,9 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
           });
         }}
         itemClasses={{
-          base: "rounded-sm px-2 py-1.5 text-sm data-[hover=true]:bg-accent data-[hover=true]:text-accent-foreground",
+          base: "rounded-sm px-2 py-1.5 text-sm data-[hover=true]:bg-accent data-[hover=true]:text-accent-foreground flex flex-row items-center gap-2 text-right justify-start",
+          wrapper: "flex flex-row items-center gap-2 text-right justify-start",
+          title: "flex flex-row items-center gap-2 text-right justify-start",
         }}
       >
         {groups.length === 1 && groups[0].title === undefined && !groups[0].showDivider
