@@ -90,6 +90,27 @@ function buildIssueMessages(errors: string[], plateDayErrors: FuelPlateDayError[
   return [...buildPlateIssueMessages(plateDayErrors), ...errors];
 }
 
+/**
+ * Days attributed to a plate's first known holder because they precede every recorded
+ * handover. These *will* be imported, so they are surfaced for confirmation rather than
+ * as errors — they decide who carries the fuel cost, which is not something to apply silently.
+ */
+function buildAssumedMessages(plateResolvedCells: PlateResolvedCell[]): string[] {
+  const grouped = new Map<string, { plate: string; from: string; days: number[] }>();
+  plateResolvedCells.forEach(({ plate, date, assumedFromStart }) => {
+    if (!assumedFromStart) return;
+    const key = `${plate}::${assumedFromStart}`;
+    const day = Number(date.slice(8, 10));
+    const existing = grouped.get(key);
+    if (existing) existing.days.push(day);
+    else grouped.set(key, { plate, from: assumedFromStart, days: [day] });
+  });
+
+  return [...grouped.values()].map(({ plate, from, days }) => (
+    `لوحة «${plate}» — ${days.length} يوم (${summarizeDays(days)}) تسبق تاريخ الاستلام المسجّل (${from})، وحُسبت على أول مندوب مسجّل لهذه المركبة.`
+  ));
+}
+
 /** Rows the parser resolved successfully — shown alongside the problem list so the admin can see the full picture before deciding to continue or cancel. */
 function buildCorrectMessages(state: {
   matrixByName: Map<string, { day: number; value: number }[]>;
@@ -138,6 +159,7 @@ export function FuelImportDialog({
   const [pendingUnmatched, setPendingUnmatched] = useState<UnmatchedEmployeeName[] | null>(null);
   const [pendingIssues, setPendingIssues] = useState<string[] | null>(null);
   const [pendingCorrect, setPendingCorrect] = useState<string[] | null>(null);
+  const [pendingAssumed, setPendingAssumed] = useState<string[] | null>(null);
   const [pendingState, setPendingState] = useState<{
     matrixByName: Map<string, { day: number; value: number }[]>;
     matched: Map<string, { id: string; name: string; similarity: number }>;
@@ -150,6 +172,7 @@ export function FuelImportDialog({
     setPendingUnmatched(null);
     setPendingIssues(null);
     setPendingCorrect(null);
+    setPendingAssumed(null);
     setPendingState(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -211,8 +234,12 @@ export function FuelImportDialog({
         nameRows: parsed.nameRows,
       };
       const issues = buildIssueMessages(parsed.errors, parsed.plateDayErrors);
-      if (issues.length > 0) {
+      const assumed = buildAssumedMessages(parsed.plateResolvedCells);
+      // Inferred attributions pause for review even with no errors: they will be imported
+      // and they decide who carries the cost, so they must never apply unseen.
+      if (issues.length > 0 || assumed.length > 0) {
         setPendingIssues(issues);
+        setPendingAssumed(assumed);
         setPendingCorrect(buildCorrectMessages(state));
         setPendingState(state);
         leftPending = true;
@@ -225,6 +252,10 @@ export function FuelImportDialog({
       if (!leftPending) resetState();
     }
   };
+
+  // `pendingIssues` may be an empty array when the only thing to review is an inferred
+  // attribution, so the review dialog's wording keys off whether anything is actually blocked.
+  const hasBlockingIssues = (pendingIssues?.length ?? 0) > 0;
 
   return (
     <>
@@ -279,18 +310,38 @@ export function FuelImportDialog({
         <DialogContent className="sm:max-w-xl" dir="rtl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-warning">
-              <TriangleAlert size={18} /> بعض الأسطر بها مشكلة
+              <TriangleAlert size={18} /> {hasBlockingIssues ? 'بعض الأسطر بها مشكلة' : 'مراجعة قبل الاستيراد'}
             </DialogTitle>
             <DialogDescription>
-              الأسطر التالية لن تُستورد. راجعها ثم اختر الاستمرار لاستيراد باقي الملف صحيحاً، أو الإلغاء لتصحيح الملف وإعادة رفعه.
+              {hasBlockingIssues
+                ? 'الأسطر التالية لن تُستورد. راجعها ثم اختر الاستمرار لاستيراد باقي الملف صحيحاً، أو الإلغاء لتصحيح الملف وإعادة رفعه.'
+                : 'كل الأسطر ستُستورد، لكن بعض الأيام حُسبت بالاستنتاج. راجعها ثم اختر الاستمرار.'}
             </DialogDescription>
           </DialogHeader>
 
-          <ul className="max-h-40 overflow-y-auto space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
-            {pendingIssues?.map((issue) => (
-              <li key={issue} className="text-foreground">{issue}</li>
-            ))}
-          </ul>
+          {hasBlockingIssues && (
+            <ul className="max-h-40 overflow-y-auto space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+              {pendingIssues?.map((issue) => (
+                <li key={issue} className="text-foreground">{issue}</li>
+              ))}
+            </ul>
+          )}
+
+          {pendingAssumed && pendingAssumed.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <p className="flex items-center gap-2 text-sm font-medium text-warning">
+                <TriangleAlert size={16} /> أيام قبل تاريخ الاستلام المسجّل — ستُستورد بالاستنتاج ({pendingAssumed.length})
+              </p>
+              <ul className="max-h-40 overflow-y-auto space-y-1.5 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm">
+                {pendingAssumed.map((line) => (
+                  <li key={line} className="text-foreground">{line}</li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground">
+                لو المندوب المسؤول فعلاً كان مختلفاً في هذه الأيام، صحّح تاريخ الاستلام من صفحة سجل تسليم المركبات ثم أعد الرفع.
+              </p>
+            </div>
+          )}
 
           {pendingCorrect && pendingCorrect.length > 0 && (
             <div className="flex flex-col gap-1.5">
@@ -315,7 +366,7 @@ export function FuelImportDialog({
                 proceedAfterIssues(state).catch(() => {});
               }}
             >
-              الاستمرار واستيراد باقي الملف
+              {hasBlockingIssues ? 'الاستمرار واستيراد باقي الملف' : 'الاستمرار والاستيراد'}
             </Button>
           </DialogFooter>
         </DialogContent>

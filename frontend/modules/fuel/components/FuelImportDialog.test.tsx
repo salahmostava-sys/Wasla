@@ -209,6 +209,33 @@ describe('FuelImportDialog', () => {
     expect(issue).toHaveTextContent('صفحة المركبات');
   });
 
+  it('pauses for confirmation when days are attributed by inference, even with no errors, then imports them', async () => {
+    // Handover recorded on the 3rd, but the file has fuel for days 1-3.
+    const { bulkUpsertDailyMileage } = renderDialog({
+      assignmentHistory: [
+        { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-07-03', end_date: null },
+      ],
+    });
+
+    await uploadFile([['', 'ABC 123', 10, 20, 30]]);
+
+    // Nothing is blocked, so the dialog frames it as a review rather than an error.
+    expect(await screen.findByText('مراجعة قبل الاستيراد')).toBeInTheDocument();
+    const assumed = screen.getByText(/لوحة «ABC 123» — 2 يوم/);
+    expect(assumed).toHaveTextContent('(1-2)');
+    expect(assumed).toHaveTextContent('2026-07-03');
+
+    fireEvent.click(screen.getByRole('button', { name: 'الاستمرار والاستيراد' }));
+
+    // All three days import, the inferred two included.
+    await waitFor(() => expect(bulkUpsertDailyMileage).toHaveBeenCalled());
+    expect(bulkUpsertDailyMileage.mock.calls[0][0]).toEqual([
+      { employee_id: 'e1', date: '2026-07-01', km_total: 0, fuel_cost: 10, notes: null },
+      { employee_id: 'e1', date: '2026-07-02', km_total: 0, fuel_cost: 20, notes: null },
+      { employee_id: 'e1', date: '2026-07-03', km_total: 0, fuel_cost: 30, notes: null },
+    ]);
+  });
+
   it('collapses every failing day of one plate into a single line with a day range', async () => {
     renderDialog();
 

@@ -8,6 +8,7 @@ import {
   buildFuelIoHeaders,
   normalizePlate,
   resolveEmployeeForPlateOnDate,
+  inferFirstHolderBeforeRecords,
   parseFuelMatrix,
   buildFuelImportRows,
   buildDailyLookup,
@@ -20,7 +21,7 @@ export type FuelMetric = 'km' | 'fuel';
 // (`server/lib/telegramFuelImport.js`) can reuse it byte-for-byte. This module
 // keeps only the browser-only glue: `File`/`XLSX.read` loading and `toast`
 // error reporting.
-export { resolveEmployeeForPlateOnDate, buildFuelImportRows, buildDailyLookup };
+export { resolveEmployeeForPlateOnDate, inferFirstHolderBeforeRecords, buildFuelImportRows, buildDailyLookup };
 
 /**
  * Maps each currently-assigned plate number to its rider's employee id. Used
@@ -117,7 +118,20 @@ export type FuelPlateDayError = {
 };
 
 /** A cell fully resolved to an employee id at parse time — a plate row can resolve to a different employee per day. */
-export type PlateResolvedCell = { employeeId: string; date: string; value: number; row: number; plate: string };
+export type PlateResolvedCell = {
+  employeeId: string;
+  date: string;
+  value: number;
+  row: number;
+  plate: string;
+  /**
+   * Set only when the day precedes every recorded handover and was therefore
+   * attributed to the plate's first known holder by inference rather than by a
+   * record. Holds that first handover's start date. Surfaced for review because
+   * it decides who carries the fuel cost.
+   */
+  assumedFromStart?: string;
+};
 
 export type ParsedFuelImport = {
   rows: FuelImportRowPayload[];

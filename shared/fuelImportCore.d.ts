@@ -29,6 +29,8 @@ export type VehicleAssignmentHistoryRow = {
   start_date: string;
   end_date: string | null;
   plate_number: string;
+  /** English plate form — a fleet/fuel-card export usually identifies plates this way. */
+  plate_number_en?: string | null;
 };
 
 export function resolveEmployeeForPlateOnDate(
@@ -36,6 +38,17 @@ export function resolveEmployeeForPlateOnDate(
   date: string,
   history: VehicleAssignmentHistoryRow[],
 ): string | null;
+
+export function findAssignmentsForPlate(
+  plate: string,
+  history: VehicleAssignmentHistoryRow[],
+): VehicleAssignmentHistoryRow[];
+
+export function inferFirstHolderBeforeRecords(
+  plate: string,
+  date: string,
+  history: VehicleAssignmentHistoryRow[],
+): { employeeId: string; assignmentStart: string } | null;
 
 export function findBestMatch(
   searchName: string,
@@ -56,9 +69,23 @@ export function matchEmployeeNames(
   unmatched: UnmatchedEmployeeName[];
 };
 
-export type PlateResolvedCell = { employeeId: string; date: string; value: number; row: number; plate: string };
+export type PlateResolvedCell = {
+  employeeId: string;
+  date: string;
+  value: number;
+  row: number;
+  plate: string;
+  /** Present only when the day precedes every recorded handover and was inferred; holds that first handover's start date. */
+  assumedFromStart?: string;
+};
 
-export type FuelPlateDayError = { row: number; plate: string; day: number };
+export type FuelPlateDayError = {
+  row: number;
+  plate: string;
+  day: number;
+  reason?: 'unknown_plate' | 'unassigned_on_date';
+  coverage?: { start: string; end: string | null }[];
+};
 
 export type ParseFuelMatrixEmployee = { id: string; name: string; vehicle?: { plate_number?: string | null } | null };
 

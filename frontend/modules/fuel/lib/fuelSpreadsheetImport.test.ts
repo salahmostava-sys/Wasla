@@ -256,7 +256,7 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
     ]);
   });
 
-  it('flags a plate stored only under plate_number_en but handed over on other dates as a date gap, not an unknown plate', async () => {
+  it('attributes days preceding the first recorded handover to that first holder, flagged as inferred', async () => {
     const englishPlateHistory: VehicleAssignmentHistoryRow[] = [
       {
         employee_id: 'e1',
@@ -266,14 +266,31 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
         end_date: null,
       },
     ];
-    // Days 1-2 fall before the handover started, so they cannot resolve — but the plate
-    // itself is recognised via its English field, which is what the admin needs to know.
+    // Handover records typically get entered long after the riders actually started using
+    // the bikes, so days 1-2 have no covering record. They belong to e1 — the only rider
+    // the records name — and carry `assumedFromStart` to mark them as inferred, not recorded.
+    // The plate is recognised through its English field, which the import file uses.
     const parsed = await parse([['', 'abc123', 10, 20, '']], englishPlateHistory);
 
-    expect(parsed!.plateDayErrors).toEqual([
-      { row: 2, plate: 'abc123', day: 1, reason: 'unassigned_on_date', coverage: [{ start: '2026-07-20', end: null }] },
-      { row: 2, plate: 'abc123', day: 2, reason: 'unassigned_on_date', coverage: [{ start: '2026-07-20', end: null }] },
+    expect(parsed!.plateDayErrors).toEqual([]);
+    expect(parsed!.plateResolvedCells).toEqual([
+      { employeeId: 'e1', date: '2026-07-01', value: 10, row: 2, plate: 'abc123', assumedFromStart: '2026-07-20' },
+      { employeeId: 'e1', date: '2026-07-02', value: 20, row: 2, plate: 'abc123', assumedFromStart: '2026-07-20' },
     ]);
+  });
+
+  it('does not infer a holder for a gap between two handovers, where another rider could plausibly have held it', async () => {
+    const gappyHistory: VehicleAssignmentHistoryRow[] = [
+      { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-07-01', end_date: '2026-07-01' },
+      { employee_id: 'e2', plate_number: 'ABC 123', start_date: '2026-07-03', end_date: null },
+    ];
+    const parsed = await parse([['', 'ABC 123', 10, 20, 30]], gappyHistory);
+
+    // Day 2 sits *between* records rather than before them all, so it stays an error.
+    expect(parsed!.plateDayErrors.map((e) => ({ day: e.day, reason: e.reason }))).toEqual([
+      { day: 2, reason: 'unassigned_on_date' },
+    ]);
+    expect(parsed!.plateResolvedCells.some((c) => c.assumedFromStart)).toBe(false);
   });
 });
 

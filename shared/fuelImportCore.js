@@ -62,6 +62,35 @@ export function findAssignmentsForPlate(plate, history) {
   ));
 }
 
+/**
+ * For a day that precedes every recorded handover of a plate, returns that
+ * plate's *first* known holder — the only rider the records give any basis to
+ * attribute it to.
+ *
+ * Why this exists: handover records are usually entered when the system is set
+ * up, long after the riders actually started using the motorcycles. Fuel dated
+ * before that entry has no covering record, yet the fuel was certainly burnt by
+ * whoever the records first show holding the bike. Excluding those days instead
+ * would silently drop real consumption.
+ *
+ * Deliberately narrow — it only fires *before the first* handover, never for a
+ * gap between two handovers. A mid-history gap means some other rider plausibly
+ * held the bike in between, so guessing there could bill the wrong person.
+ * Returns null when the plate is unknown, or when the date falls on/after the
+ * first handover (in which case a real assignment either covers it or the gap
+ * is genuinely ambiguous).
+ */
+export function inferFirstHolderBeforeRecords(plate, date, history) {
+  const assignments = findAssignmentsForPlate(plate, history);
+  if (assignments.length === 0) return null;
+  const earliest = assignments.reduce(
+    (first, row) => (row.start_date < first.start_date ? row : first),
+    assignments[0],
+  );
+  if (date >= earliest.start_date) return null;
+  return { employeeId: earliest.employee_id, assignmentStart: earliest.start_date };
+}
+
 function parseNumericCell(cell) {
   if (cell === '' || cell === null || cell === undefined) return Number.NaN;
   return Number(cell);
@@ -381,6 +410,17 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
           });
           if (emp) employeeId = emp.id;
         }
+        // A day preceding every recorded handover is attributed to the plate's first known
+        // holder rather than dropped — see inferFirstHolderBeforeRecords. Flagged on the cell
+        // so the UI can list these separately; they are an inference, not a record.
+        let assumedFromStart;
+        if (!employeeId) {
+          const inferred = inferFirstHolderBeforeRecords(plate, date, assignmentHistory);
+          if (inferred) {
+            employeeId = inferred.employeeId;
+            assumedFromStart = inferred.assignmentStart;
+          }
+        }
         if (!employeeId) {
           // Distinguish "this plate is nowhere in the handover records" (usually a plate
           // written in a different format than the one stored) from "the plate is on
@@ -396,7 +436,11 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
           });
           return;
         }
-        plateResolvedCells.push({ employeeId, date, value: val, row: idx + 2, plate: plateRaw || plate });
+        const cell = { employeeId, date, value: val, row: idx + 2, plate: plateRaw || plate };
+        // Only present on inferred cells, so an exact-match assertion on a normally
+        // resolved cell stays unchanged.
+        if (assumedFromStart) cell.assumedFromStart = assumedFromStart;
+        plateResolvedCells.push(cell);
       });
       return;
     }
