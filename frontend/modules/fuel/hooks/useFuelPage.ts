@@ -153,7 +153,8 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
         start_date: r.start_date,
         end_date: r.end_date,
         plate_number: r.vehicles?.plate_number ?? '',
-      })).filter(r => r.plate_number);
+        plate_number_en: r.vehicles?.plate_number_en ?? null,
+      })).filter(r => r.plate_number || r.plate_number_en);
     },
     retry: defaultQueryRetry,
     staleTime: 60_000,

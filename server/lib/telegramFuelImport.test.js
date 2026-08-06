@@ -305,6 +305,46 @@ test('full happy path: a single-day km upload matches by name and by plate, then
   assert.match(sendMsg.body.text, /تم الحفظ: 2/u);
 });
 
+test('resolves a plate-identified row via plate_number_en when the stored plate_number is Arabic-only', async () => {
+  const expiresAt = new Date(Date.now() + 60_000).toISOString();
+  const employees = [
+    { id: 'emp-mahmoud', name: 'محمود علي', sponsorship_status: 'active', status: 'active', job_title: 'مندوب' },
+  ];
+  const assignments = [
+    {
+      employee_id: 'emp-mahmoud',
+      start_date: '2026-07-01',
+      end_date: null,
+      vehicles: { plate_number: 'م ح ٣٤٥', plate_number_en: 'ABC123' },
+    },
+  ];
+  const adminClient = createFakeAdminClient({
+    telegram_pending_fuel_imports: [{
+      telegram_chat_id: ADMIN_GROUP_ID, metric: 'km', year: 2026, month: 7, day: 15, expires_at: expiresAt,
+    }],
+    employees,
+    vehicle_assignments: assignments,
+    vehicle_mileage_daily: [],
+  });
+
+  const rows = [buildFuelIoHeaders([15]), ['', 'abc123', 17]];
+  const fileBuffer = buildWorkbookBuffer(rows);
+  const telegram = createTelegramFetch({ fileBuffer });
+
+  const outcome = await processTelegramUpdate({
+    adminClient,
+    settings,
+    update: adminUpdate({ document: { file_id: 'f1', file_name: 'fuel_day15.xlsx' } }),
+    fetchImpl: telegram.fetchImpl,
+  });
+
+  assert.equal(outcome.handled, true);
+  const savedRows = adminClient.state.vehicle_mileage_daily;
+  assert.equal(savedRows.length, 1);
+  assert.equal(savedRows[0].employee_id, 'emp-mahmoud');
+  assert.equal(savedRows[0].km_total, 17);
+});
+
 test('a header-mismatch workbook is rejected and still consumes the pending row', async () => {
   const expiresAt = new Date(Date.now() + 60_000).toISOString();
   const adminClient = createFakeAdminClient({

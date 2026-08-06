@@ -99,6 +99,21 @@ describe('resolveEmployeeForPlateOnDate', () => {
     ];
     expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-05', mixedCase)).toBe('e1');
   });
+
+  it('matches against the English plate (plate_number_en) when the Arabic plate_number does not match — a GPS/fuel-card export identifies plates in English', () => {
+    const arabicOnlyStored: VehicleAssignmentHistoryRow[] = [
+      { employee_id: 'e1', plate_number: 'أ ب ج ١٢٣', plate_number_en: 'ABC 123', start_date: '2026-07-01', end_date: null },
+    ];
+    expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-05', arabicOnlyStored)).toBe('e1');
+    expect(resolveEmployeeForPlateOnDate('abc123', '2026-07-05', arabicOnlyStored)).toBe('e1');
+  });
+
+  it('still resolves via the Arabic plate_number when plate_number_en is absent', () => {
+    const noEnglishPlate: VehicleAssignmentHistoryRow[] = [
+      { employee_id: 'e1', plate_number: 'ABC 123', plate_number_en: null, start_date: '2026-07-01', end_date: null },
+    ];
+    expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-05', noEnglishPlate)).toBe('e1');
+  });
 });
 
 /** Builds a minimal .xlsx File matching the fuel import header shape. */

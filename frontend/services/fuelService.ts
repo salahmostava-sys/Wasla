@@ -73,11 +73,11 @@ export const fuelService = {
    * actually assigned to that plate on that specific day.
    */
   getVehicleAssignmentHistory: async (monthStart: string, monthEnd: string) => {
-    type Row = { employee_id: string; start_date: string; end_date: string | null; vehicles: { plate_number: string } | null };
+    type Row = { employee_id: string; start_date: string; end_date: string | null; vehicles: { plate_number: string; plate_number_en: string | null } | null };
     return await fetchAllPages<Row>(async (offset, limit) => {
       const { data, error } = await supabase
         .from('vehicle_assignments')
-        .select('employee_id, start_date, end_date, vehicles(plate_number)')
+        .select('employee_id, start_date, end_date, vehicles(plate_number, plate_number_en)')
         .lte('start_date', monthEnd)
         .or(`end_date.is.null,end_date.gte.${monthStart}`)
         .order('start_date')

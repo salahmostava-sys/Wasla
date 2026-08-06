@@ -211,12 +211,16 @@ async function readActiveEmployeesWithVehicle(adminClient) {
     }));
 }
 
-/** Every vehicle assignment overlapping the given month — see fuelService.getVehicleAssignmentHistory for why "overlapping", not just "currently active". */
+/**
+ * Every vehicle assignment overlapping the given month — see fuelService.getVehicleAssignmentHistory
+ * for why "overlapping", not just "currently active". Carries both the Arabic and English plate —
+ * an admin uploading a GPS/fuel-card export via Telegram typically identifies plates in English.
+ */
 async function readVehicleAssignmentHistory(adminClient, monthStart, monthEnd) {
   const rows = await paginate(async (from, to) => {
     const { data, error } = await adminClient
       .from('vehicle_assignments')
-      .select('employee_id, start_date, end_date, vehicles(plate_number)')
+      .select('employee_id, start_date, end_date, vehicles(plate_number, plate_number_en)')
       .lte('start_date', monthEnd)
       .or(`end_date.is.null,end_date.gte.${monthStart}`)
       .order('start_date')
@@ -231,6 +235,7 @@ async function readVehicleAssignmentHistory(adminClient, monthStart, monthEnd) {
     start_date: row.start_date,
     end_date: row.end_date,
     plate_number: row.vehicles?.plate_number ?? '',
+    plate_number_en: row.vehicles?.plate_number_en ?? null,
   }));
 }
 

@@ -40,12 +40,18 @@ export function buildPlateToEmployeeIndex(employees: Employee[]): Map<string, st
   return index;
 }
 
-/** One vehicle_assignments row, overlapping some month, joined with its plate. */
+/**
+ * One vehicle_assignments row, overlapping some month, joined with its plate.
+ * Carries both the Arabic and English plate representations — a fleet-tracker
+ * export (GPS/fuel-card) typically identifies plates in the English format,
+ * while the vehicle's primary `plate_number` in this system is Arabic.
+ */
 export type VehicleAssignmentHistoryRow = {
   employee_id: string;
   start_date: string;
   end_date: string | null;
   plate_number: string;
+  plate_number_en?: string | null;
 };
 
 export function buildFuelMetricTemplateRows(

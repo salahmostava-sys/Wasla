@@ -21,20 +21,33 @@ export function normalizePlate(value) {
   return String(value ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
+/** Whether a stored plate field (Arabic or English) matches the imported plate, ignoring case/whitespace differences. */
+function plateFieldMatches(fieldValue, normTarget, compactTarget) {
+  if (!fieldValue) return false;
+  const normRow = normalizePlate(fieldValue);
+  const compactRow = normRow.replace(/\s+/g, '');
+  return normRow === normTarget || compactRow === compactTarget;
+}
+
 /**
  * Resolves which rider held a given plate on a given day, from the month's
  * full assignment history (not just the current assignment) — a rider who
  * swapped through several motorcycles in one month gets each day attributed
  * to whoever actually held that specific motorcycle that day.
+ *
+ * Matches against either the Arabic `plate_number` (this system's primary
+ * field) or the English `plate_number_en` — a GPS/fuel-card export typically
+ * identifies plates in the English format, which would never match a
+ * comparison limited to the Arabic field alone.
  */
 export function resolveEmployeeForPlateOnDate(plate, date, history) {
   const normTarget = normalizePlate(plate);
   const compactTarget = normTarget.replace(/\s+/g, '');
   if (!compactTarget) return null;
   const candidates = (history ?? []).filter((row) => {
-    const normRow = normalizePlate(row.plate_number);
-    const compactRow = normRow.replace(/\s+/g, '');
-    return (normRow === normTarget || compactRow === compactTarget)
+    const platesMatch = plateFieldMatches(row.plate_number, normTarget, compactTarget)
+      || plateFieldMatches(row.plate_number_en, normTarget, compactTarget);
+    return platesMatch
       && row.start_date <= date
       && (row.end_date === null || row.end_date >= date);
   });
@@ -351,6 +364,11 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
         const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         let employeeId = resolveEmployeeForPlateOnDate(plate, date, assignmentHistory);
         if (!employeeId && assignmentHistory.length === 0) {
+          // Fallback only used when there's no assignment history at all for the month —
+          // matches the currently-assigned employee's plate. Only the Arabic plate_number
+          // is available on `employees[].vehicle` here, so an English-plate import (e.g. a
+          // GPS/fuel-card export) won't resolve through this path; it still resolves
+          // correctly above once real assignment_history rows exist for the month.
           const compactPlate = plate.replace(/\s+/g, '');
           const emp = employees.find((e) => {
             if (!e.vehicle?.plate_number) return false;
