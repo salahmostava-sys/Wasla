@@ -228,6 +228,57 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
   });
 });
 
+/**
+ * Matches a "plate x day-of-month" fleet-tracker export: a single PLATE column,
+ * a numbered column per day (no "اليوم" prefix, no rider-name column at all), and
+ * a trailing Total column — the shape a GPS/fuel-card system exports, not our own template.
+ */
+async function makePlateMatrixFile(headerDays: number[], rows: (string | number)[][]): Promise<File> {
+  const { loadXlsx } = await import('@shared/lib/xlsx');
+  const XLSX = await loadXlsx();
+  const header = ['PLATE', ...headerDays.map(String), 'Total'];
+  const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'sheet1');
+  const buffer = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  return new File([buffer], 'import.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+describe('parseFuelImportFile — plate-x-day-of-month exports (no name column)', () => {
+  it('recognises a bare "PLATE" header and numbered day columns with a trailing Total column', async () => {
+    const headerDays = [1, 2, 3];
+    const file = await makePlateMatrixFile(headerDays, [['ABC 123', 15, 15, 0, 45]]);
+    const parsed = await parseFuelImportFile({
+      file, dayArr: DAY_ARR, year: YEAR, month: MONTH, employees, assignmentHistory: midMonthSwapHistory,
+    });
+
+    expect(parsed!.plateResolvedCells).toEqual([
+      { employeeId: 'e1', date: '2026-07-01', value: 15, row: 2, plate: 'ABC 123' },
+      { employeeId: 'e2', date: '2026-07-02', value: 15, row: 2, plate: 'ABC 123' },
+      { employeeId: 'e2', date: '2026-07-03', value: 0, row: 2, plate: 'ABC 123' },
+    ]);
+  });
+
+  it('ignores a day column beyond the target month\'s length instead of building an invalid date', async () => {
+    // September has 30 days, but the export always has a "31" column filled with 0 — a day
+    // that doesn't exist this month must never reach a "2026-09-31" row, even as a zero.
+    const septemberDayArr = Array.from({ length: 30 }, (_, i) => i + 1);
+    const file = await makePlateMatrixFile([1, 30, 31], [['ABC 123', 15, 15, 0]]);
+    const parsed = await parseFuelImportFile({
+      file, dayArr: septemberDayArr, year: 2026, month: 9, employees, assignmentHistory: [
+        { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-09-01', end_date: null },
+      ],
+    });
+
+    expect(parsed!.plateDayErrors).toEqual([]);
+    expect(parsed!.plateResolvedCells).toEqual([
+      { employeeId: 'e1', date: '2026-09-01', value: 15, row: 2, plate: 'ABC 123' },
+      { employeeId: 'e1', date: '2026-09-30', value: 15, row: 2, plate: 'ABC 123' },
+    ]);
+    expect(parsed!.plateResolvedCells.some((cell) => cell.date === '2026-09-31')).toBe(false);
+  });
+});
+
 describe('buildFuelImportRows — merging name rows and plate-resolved cells', () => {
   it('includes both a name-resolved row and a plate-resolved cell in the output', async () => {
     const parsed = await parse([

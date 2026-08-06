@@ -258,6 +258,10 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
   }
 
   const rawHeaders = (matrix[0] || []).map((h) => String(h ?? '').trim());
+  // يوم موجود بعنوان العمود لكنه أكبر من عدد أيام الشهر المستهدف (مثال: عمود "31" في تقرير
+  // شهر بـ30 يوماً) يُتجاهل بصمت — تضمينه كان يصنع تاريخاً غير صالح (مثل 2026-09-31) لأي
+  // قيمة فيه، حتى لو كانت صفراً.
+  const validDaysThisMonth = new Set(dayArr || []);
 
   let nameColIdx = -1;
   let plateColIdx = -1;
@@ -276,7 +280,7 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
     const dayMatch = cleanH.match(/^(?:اليوم|يوم|day|d)?\s*(\d{1,2})$/ui);
     if (dayMatch) {
       const d = parseInt(dayMatch[1], 10);
-      if (d >= 1 && d <= 31) {
+      if (validDaysThisMonth.has(d)) {
         dayColMap.push({ colIdx: idx, day: d });
       }
     }
