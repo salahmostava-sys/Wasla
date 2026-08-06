@@ -190,9 +190,34 @@ describe('FuelImportDialog', () => {
 
     await uploadFile([['', 'ABC 123', 10, 20, 30]]);
 
-    const issue = await screen.findByText(/اليوم 2/);
-    expect(issue).toBeInTheDocument();
-    expect(screen.queryByText(/اليوم 1/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/اليوم 3/)).not.toBeInTheDocument();
+    // Only the single uncovered day is excluded, and the message names the recorded
+    // handover periods so the admin can see why that day fell outside them.
+    const issue = await screen.findByText(/لوحة «ABC 123» — مسجّلة/);
+    expect(issue).toHaveTextContent('1 يوم (2)');
+    expect(issue).toHaveTextContent('2026-07-01 ← 2026-07-01');
+    expect(issue).toHaveTextContent('2026-07-03 ← حتى الآن');
+  });
+
+  it('reports an unrecognised plate as a plate-format problem, not as a missing handover', async () => {
+    renderDialog();
+
+    await uploadFile([['', 'NOT-A-PLATE', 10, 20, 30]]);
+
+    const issue = await screen.findByText(/لوحة «NOT-A-PLATE»/);
+    expect(issue).toHaveTextContent('غير موجودة في سجل تسليم المركبات');
+    // Points at the actual fix — matching the stored plate format — rather than at dates.
+    expect(issue).toHaveTextContent('صفحة المركبات');
+  });
+
+  it('collapses every failing day of one plate into a single line with a day range', async () => {
+    renderDialog();
+
+    // All three days fail for the same plate: one line reading "3 يوم (1-3)", not three lines.
+    await uploadFile([['', 'NOT-A-PLATE', 10, 20, 30]]);
+
+    await screen.findByText('بعض الأسطر بها مشكلة');
+    const issues = screen.getAllByText(/لوحة «NOT-A-PLATE»/);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toHaveTextContent('3 يوم (1-3)');
   });
 });

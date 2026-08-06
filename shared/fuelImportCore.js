@@ -41,21 +41,25 @@ function plateFieldMatches(fieldValue, normTarget, compactTarget) {
  * comparison limited to the Arabic field alone.
  */
 export function resolveEmployeeForPlateOnDate(plate, date, history) {
-  const normTarget = normalizePlate(plate);
-  const compactTarget = normTarget.replace(/\s+/g, '');
-  if (!compactTarget) return null;
-  const candidates = (history ?? []).filter((row) => {
-    const platesMatch = plateFieldMatches(row.plate_number, normTarget, compactTarget)
-      || plateFieldMatches(row.plate_number_en, normTarget, compactTarget);
-    return platesMatch
-      && row.start_date <= date
-      && (row.end_date === null || row.end_date >= date);
-  });
+  const candidates = findAssignmentsForPlate(plate, history).filter((row) => (
+    row.start_date <= date && (row.end_date === null || row.end_date >= date)
+  ));
   if (candidates.length === 0) return null;
   // Overlapping assignments for the same plate shouldn't normally happen, but
   // if the data is ever inconsistent, the most recently started one wins.
   candidates.sort((a, b) => b.start_date.localeCompare(a.start_date));
   return candidates[0].employee_id;
+}
+
+/** Every assignment row for a plate regardless of date — the basis for telling "unknown plate" apart from "known plate, wrong dates". */
+export function findAssignmentsForPlate(plate, history) {
+  const normTarget = normalizePlate(plate);
+  const compactTarget = normTarget.replace(/\s+/g, '');
+  if (!compactTarget) return [];
+  return (history ?? []).filter((row) => (
+    plateFieldMatches(row.plate_number, normTarget, compactTarget)
+    || plateFieldMatches(row.plate_number_en, normTarget, compactTarget)
+  ));
 }
 
 function parseNumericCell(cell) {
@@ -378,7 +382,18 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
           if (emp) employeeId = emp.id;
         }
         if (!employeeId) {
-          plateDayErrors.push({ row: idx + 2, plate: plateRaw || plate, day });
+          // Distinguish "this plate is nowhere in the handover records" (usually a plate
+          // written in a different format than the one stored) from "the plate is on
+          // record but its handover period doesn't cover this day" — the two need
+          // completely different fixes, so the report must not conflate them.
+          const plateAssignments = findAssignmentsForPlate(plate, assignmentHistory);
+          plateDayErrors.push({
+            row: idx + 2,
+            plate: plateRaw || plate,
+            day,
+            reason: plateAssignments.length > 0 ? 'unassigned_on_date' : 'unknown_plate',
+            coverage: plateAssignments.map((a) => ({ start: a.start_date, end: a.end_date })),
+          });
           return;
         }
         plateResolvedCells.push({ employeeId, date, value: val, row: idx + 2, plate: plateRaw || plate });

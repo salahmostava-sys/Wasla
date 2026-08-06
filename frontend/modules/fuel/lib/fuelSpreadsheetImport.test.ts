@@ -183,7 +183,18 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
     ];
     const parsed = await parse([['', 'ABC 123', 10, 20, 30]], gappyHistory);
 
-    expect(parsed!.plateDayErrors).toEqual([{ row: 2, plate: 'ABC 123', day: 2 }]);
+    // The plate IS on record, so the gap is reported as a date-coverage problem and the
+    // recorded handover periods come along to show the admin what the records actually say.
+    expect(parsed!.plateDayErrors).toEqual([{
+      row: 2,
+      plate: 'ABC 123',
+      day: 2,
+      reason: 'unassigned_on_date',
+      coverage: [
+        { start: '2026-07-01', end: '2026-07-01' },
+        { start: '2026-07-03', end: null },
+      ],
+    }]);
     expect(parsed!.plateResolvedCells).toEqual([
       { employeeId: 'e1', date: '2026-07-01', value: 10, row: 2, plate: 'ABC 123' },
       { employeeId: 'e2', date: '2026-07-03', value: 30, row: 2, plate: 'ABC 123' },
@@ -193,9 +204,10 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
   it('reports every day as a plate-day error for a plate with no assignment history at all', async () => {
     const parsed = await parse([['', 'NOT-A-REAL-PLATE', 10, 20, '']]);
 
+    // Absent from the records entirely — flagged as an unrecognised plate, not a date gap.
     expect(parsed!.plateDayErrors).toEqual([
-      { row: 2, plate: 'NOT-A-REAL-PLATE', day: 1 },
-      { row: 2, plate: 'NOT-A-REAL-PLATE', day: 2 },
+      { row: 2, plate: 'NOT-A-REAL-PLATE', day: 1, reason: 'unknown_plate', coverage: [] },
+      { row: 2, plate: 'NOT-A-REAL-PLATE', day: 2, reason: 'unknown_plate', coverage: [] },
     ]);
     expect(parsed!.plateResolvedCells).toEqual([]);
   });
@@ -239,7 +251,29 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
       ['', 'BAD-PLATE', 10, '', ''], // row 3, bad plate
     ]);
 
-    expect(parsed!.plateDayErrors).toEqual([{ row: 3, plate: 'BAD-PLATE', day: 1 }]);
+    expect(parsed!.plateDayErrors).toEqual([
+      { row: 3, plate: 'BAD-PLATE', day: 1, reason: 'unknown_plate', coverage: [] },
+    ]);
+  });
+
+  it('flags a plate stored only under plate_number_en but handed over on other dates as a date gap, not an unknown plate', async () => {
+    const englishPlateHistory: VehicleAssignmentHistoryRow[] = [
+      {
+        employee_id: 'e1',
+        plate_number: 'أ ب ج ١٢٣',
+        plate_number_en: 'ABC 123',
+        start_date: '2026-07-20',
+        end_date: null,
+      },
+    ];
+    // Days 1-2 fall before the handover started, so they cannot resolve — but the plate
+    // itself is recognised via its English field, which is what the admin needs to know.
+    const parsed = await parse([['', 'abc123', 10, 20, '']], englishPlateHistory);
+
+    expect(parsed!.plateDayErrors).toEqual([
+      { row: 2, plate: 'abc123', day: 1, reason: 'unassigned_on_date', coverage: [{ start: '2026-07-20', end: null }] },
+      { row: 2, plate: 'abc123', day: 2, reason: 'unassigned_on_date', coverage: [{ start: '2026-07-20', end: null }] },
+    ]);
   });
 });
 

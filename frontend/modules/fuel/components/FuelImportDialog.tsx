@@ -43,12 +43,51 @@ type Props = Readonly<{
 
 const METRIC_LABEL: Record<FuelMetric, string> = { km: 'الكيلومترات', fuel: 'البنزين' };
 
+/** "1، 2، 3، 4، 5" → "1-5", so a plate failing all 31 days reads as one range instead of 31 numbers. */
+function summarizeDays(days: number[]): string {
+  const sorted = [...new Set(days)].sort((a, b) => a - b);
+  const parts: string[] = [];
+  let rangeStart = sorted[0];
+  for (let i = 0; i < sorted.length; i++) {
+    const isLast = i === sorted.length - 1;
+    if (isLast || sorted[i + 1] !== sorted[i] + 1) {
+      parts.push(rangeStart === sorted[i] ? `${rangeStart}` : `${rangeStart}-${sorted[i]}`);
+      if (!isLast) rangeStart = sorted[i + 1];
+    }
+  }
+  return parts.join('، ');
+}
+
+const formatCoverage = (coverage: NonNullable<FuelPlateDayError['coverage']>): string =>
+  coverage.map(({ start, end }) => `${start} ← ${end ?? 'حتى الآن'}`).join('، ');
+
+/**
+ * One line per plate instead of one per plate/day — a fleet export covering 49 plates ×
+ * 31 days produced ~1500 near-identical lines, which buried the actual cause. Each line
+ * also names *why* it failed, since an unrecognised plate number and a plate whose
+ * handover period misses those days need completely different fixes.
+ */
+function buildPlateIssueMessages(plateDayErrors: FuelPlateDayError[]): string[] {
+  const grouped = new Map<string, { plate: string; reason: string; days: number[]; coverage: NonNullable<FuelPlateDayError['coverage']> }>();
+  plateDayErrors.forEach(({ plate, day, reason = 'unassigned_on_date', coverage = [] }) => {
+    const key = `${plate}::${reason}`;
+    const existing = grouped.get(key);
+    if (existing) existing.days.push(day);
+    else grouped.set(key, { plate, reason, days: [day], coverage });
+  });
+
+  return [...grouped.values()].map(({ plate, reason, days, coverage }) => {
+    const daysLabel = `${days.length} يوم (${summarizeDays(days)})`;
+    if (reason === 'unknown_plate') {
+      return `لوحة «${plate}» — غير موجودة في سجل تسليم المركبات لهذا الشهر، فلم تُستورد ${daysLabel}. تأكد أن رقم اللوحة مكتوب بنفس صيغته المسجّلة في صفحة المركبات (عربي أو إنجليزي).`;
+    }
+    return `لوحة «${plate}» — مسجّلة في تسليم المركبات لكن بدون مندوب في هذه الأيام، فلم تُستورد ${daysLabel}. فترات التسليم المسجّلة: ${formatCoverage(coverage)}.`;
+  });
+}
+
 /** Rows/cells the parser could not use at all — shown to the user before continuing, so nothing is silently dropped. */
 function buildIssueMessages(errors: string[], plateDayErrors: FuelPlateDayError[]): string[] {
-  const plateMessages = plateDayErrors.map(({ row, plate, day }) =>
-    `صف ${row}, اليوم ${day}: لا يوجد مندوب معيَّن على المركبة رقم «${plate}» في هذا التاريخ`,
-  );
-  return [...plateMessages, ...errors];
+  return [...buildPlateIssueMessages(plateDayErrors), ...errors];
 }
 
 /** Rows the parser resolved successfully — shown alongside the problem list so the admin can see the full picture before deciding to continue or cancel. */

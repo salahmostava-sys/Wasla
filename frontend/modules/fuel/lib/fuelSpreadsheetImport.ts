@@ -100,7 +100,21 @@ export type FuelImportRowPayload = {
   notes: string | null;
 };
 
-export type FuelPlateDayError = { row: number; plate: string; day: number };
+/**
+ * A plate-identified day that could not be attributed to a rider.
+ * `reason` separates the two very different causes: the plate is absent from the
+ * month's handover records entirely (`unknown_plate` — usually written in a
+ * different format than the one stored), versus the plate being on record but
+ * with no handover period covering that day (`unassigned_on_date`).
+ */
+export type FuelPlateDayError = {
+  row: number;
+  plate: string;
+  day: number;
+  reason?: 'unknown_plate' | 'unassigned_on_date';
+  /** Handover periods on record for this plate — empty for `unknown_plate`. */
+  coverage?: { start: string; end: string | null }[];
+};
 
 /** A cell fully resolved to an employee id at parse time — a plate row can resolve to a different employee per day. */
 export type PlateResolvedCell = { employeeId: string; date: string; value: number; row: number; plate: string };
