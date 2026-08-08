@@ -282,8 +282,8 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
   const { t } = useTranslation();
 
   return (
-    <div className="relative group">
-      <div className="absolute inset-y-0 inset-inline-start-0 ps-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
+    <div className="relative group" dir="ltr">
+      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
         <span className="material-symbols-outlined text-xl" aria-hidden>lock</span>
       </div>
       <Input
@@ -295,16 +295,16 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
         onKeyUp={e => setCapsLock(e.getModifierState('CapsLock'))}
         placeholder="••••••••"
         required
-        dir="auto"
+        dir="ltr"
         autoComplete="current-password"
         aria-invalid={!!loginError}
-        className="block h-12 w-full ps-12 pe-12 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
+        className="block h-12 w-full pl-12 pr-12 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50 text-left"
         inputClassName={!showPw ? 'tracking-[0.12em]' : 'tracking-normal'}
       />
       <Button variant="ghost"
         type="button"
         onClick={() => setShowPw(v => !v)}
-        className="absolute inset-y-0 inset-inline-end-0 pe-3 h-full min-w-11 flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200"
+        className="absolute inset-y-0 right-0 pr-3 h-full min-w-11 flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200"
         aria-label={showPw ? t('hidePassword') : t('showPassword')}
       >
         {showPw ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -349,14 +349,20 @@ function LoginFormSection(props: LoginFormSectionProps) {
     projectSubtitle,
   } = props;
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.language === 'ar';
 
   return (
     <section className="w-full lg:w-[48%] flex flex-col justify-between items-center px-6 py-8 sm:px-10 lg:px-12 xl:px-16 bg-background relative min-h-screen lg:min-h-0">
 
-      <div className="w-full flex justify-end gap-2">
-        <ThemeToggle className="h-11 w-11" />
-        <LanguageToggle className="h-11 w-11" />
+      <div className="w-full flex justify-between items-center">
+        <div className="hidden lg:block text-xs font-semibold text-muted-foreground/60 tracking-wider uppercase">
+          {projectName}
+        </div>
+        <div className="flex gap-2">
+          <ThemeToggle className="h-10 w-10" />
+          <LanguageToggle className="h-10 w-10" />
+        </div>
       </div>
 
       <div className="lg:hidden flex flex-col items-center mb-6 pt-2">
@@ -382,16 +388,16 @@ function LoginFormSection(props: LoginFormSectionProps) {
       <div className="w-full max-w-[420px] my-auto py-4">
 
         <div className="mb-8">
-          <h2 className="text-2xl font-extrabold text-foreground mb-2">{t('login')}</h2>
-          <p className="text-sm text-muted-foreground">{t('welcomeBack')}</p>
+          <h2 className="text-2xl font-extrabold text-foreground mb-2 text-start">{t('login')}</h2>
+          <p className="text-sm text-muted-foreground text-start">{t('welcomeBack')}</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
 
           <div className="space-y-2">
-            <label htmlFor="login-email" className="block text-sm font-medium text-muted-foreground">{t('email')}</label>
-            <div className="relative group">
-              <div className="absolute inset-y-0 inset-inline-start-0 ps-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
+            <label htmlFor="login-email" className="block text-sm font-medium text-muted-foreground text-start">{t('email')}</label>
+            <div className="relative group" dir="ltr">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
                 <span className="material-symbols-outlined text-xl" aria-hidden>mail</span>
               </div>
               <Input
@@ -402,16 +408,16 @@ function LoginFormSection(props: LoginFormSectionProps) {
                 onChange={e => setEmail(e.target.value)}
                 placeholder="name@company.com"
                 required
-                dir="auto"
+                dir="ltr"
                 autoComplete="email"
                 aria-invalid={!!loginError}
-                className="block h-12 w-full ps-12 pe-4 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
+                className="block h-12 w-full pl-12 pr-4 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50 text-left"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="login-password" className="block text-sm font-medium text-muted-foreground">{t('password')}</label>
+            <label htmlFor="login-password" className="block text-sm font-medium text-muted-foreground text-start">{t('password')}</label>
             <PasswordField
               password={password}
               setPassword={setPassword}
@@ -453,7 +459,10 @@ function LoginFormSection(props: LoginFormSectionProps) {
               {loading ? (
                 <><Loader2 size={18} className="animate-spin" /><span>{t('loginVerifying')}</span></>
               ) : (
-                <><span>{t('login')}</span><span className="material-symbols-outlined text-xl" aria-hidden>login</span></>
+                <>
+                  <span>{t('login')}</span>
+                  <span className={`material-symbols-outlined text-xl transition-transform ${isRtl ? 'rotate-180' : ''}`} aria-hidden>login</span>
+                </>
               )}
             </Button>
           </div>
