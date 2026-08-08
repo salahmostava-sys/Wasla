@@ -1,7 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TierRow } from '@modules/employees/types/tier.types';
-import { useTierRowEditor } from './useTierRowEditor';
+import {
+  areAllVisibleTiersSelected,
+  toggleVisibleTierSelection,
+  useTierRowEditor,
+} from './useTierRowEditor';
 
 const mocks = vi.hoisted(() => ({
   updateTier: vi.fn(),
@@ -85,5 +89,19 @@ describe('useTierRowEditor', () => {
     expect(confirmDelete).toHaveBeenCalledWith('هل أنت متأكد من مسح 2 شريحة؟');
     expect(mocks.deleteTiers).toHaveBeenCalledWith(expect.arrayContaining(['tier-1', 'tier-2']));
     expect(result.current.selectedIds.size).toBe(0);
+  });
+});
+
+describe('visible tier selection', () => {
+  it('requires every visible row to be selected regardless of hidden selections', () => {
+    expect(areAllVisibleTiersSelected(['tier-1', 'tier-2'], new Set(['hidden', 'tier-1']))).toBe(false);
+    expect(areAllVisibleTiersSelected(['tier-1', 'tier-2'], new Set(['hidden', 'tier-1', 'tier-2']))).toBe(true);
+  });
+
+  it('changes only visible rows and preserves hidden selections', () => {
+    const selected = new Set(['hidden', 'tier-1']);
+
+    expect([...toggleVisibleTierSelection(selected, ['tier-1', 'tier-2'], false)]).toEqual(['hidden']);
+    expect([...toggleVisibleTierSelection(selected, ['tier-1', 'tier-2'], true)]).toEqual(['hidden', 'tier-1', 'tier-2']);
   });
 });

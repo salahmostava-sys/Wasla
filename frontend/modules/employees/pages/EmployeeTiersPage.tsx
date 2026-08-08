@@ -37,7 +37,11 @@ import {
 } from '@modules/employees/lib/tierImport';
 import { useEmployeeTierPageData } from '@modules/employees/hooks/useEmployeeTierPageData';
 import { useTierTableView } from '@modules/employees/hooks/useTierTableView';
-import { useTierRowEditor } from '@modules/employees/hooks/useTierRowEditor';
+import {
+  areAllVisibleTiersSelected,
+  toggleVisibleTierSelection,
+  useTierRowEditor,
+} from '@modules/employees/hooks/useTierRowEditor';
 import {
   AbscondedTierAlertDialog,
   TierPageHeader,
@@ -388,8 +392,12 @@ const EmployeeTiers = () => {
                     <div className="flex items-center justify-center gap-2">
                       <Checkbox
                         aria-label="تحديد كل الصفوف"
-                        checked={filtered.length > 0 && selectedIds.size === filtered.length}
-                        onCheckedChange={checked => setSelectedIds(checked ? new Set(filtered.map(tier => tier.id)) : new Set())}
+                        checked={areAllVisibleTiersSelected(filtered.map(tier => tier.id), selectedIds)}
+                        onCheckedChange={checked => setSelectedIds(toggleVisibleTierSelection(
+                          selectedIds,
+                          filtered.map(tier => tier.id),
+                          checked === true,
+                        ))}
                       />
                       <span>إجراءات</span>
                     </div>

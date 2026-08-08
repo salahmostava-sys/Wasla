@@ -26,6 +26,26 @@ interface UseTierRowEditorOptions {
   confirmDelete?: (message: string) => boolean;
 }
 
+export function areAllVisibleTiersSelected(
+  visibleIds: readonly string[],
+  selectedIds: ReadonlySet<string>,
+) {
+  return visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
+}
+
+export function toggleVisibleTierSelection(
+  selectedIds: ReadonlySet<string>,
+  visibleIds: readonly string[],
+  checked: boolean,
+) {
+  const next = new Set(selectedIds);
+  visibleIds.forEach((id) => {
+    if (checked) next.add(id);
+    else next.delete(id);
+  });
+  return next;
+}
+
 export function useTierRowEditor({
   canEdit,
   canDelete,
