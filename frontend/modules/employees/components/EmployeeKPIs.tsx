@@ -1,9 +1,9 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import { differenceInDays, differenceInYears, parseISO, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { Users, UserCheck, UserX, UserMinus, ShieldCheck, ShieldOff, Car, AlertTriangle, CalendarClock, MapPin, Globe2, TrendingUp } from 'lucide-react';
 import type { Employee } from '@modules/employees/lib/employeeUtils';
 import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
+import { buildEmployeeKpiStats } from '@modules/employees/lib/employeeKpiViewModel';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { useTranslation } from 'react-i18next';
@@ -14,20 +14,6 @@ interface Props {
   allEmployees: Employee[];
   onSelectEmployee?: (id: string) => void;
 }
-
-const today = new Date();
-
-const daysDiff = (dateStr?: string | null): number | null => {
-  if (!dateStr) return null;
-  try { return differenceInDays(parseISO(dateStr), today); } catch { return null; }
-};
-
-const isExcluded = (e: Employee) => {
-  if (e.status === 'ended' || e.status === 'inactive') return true;
-  if (e.sponsorship_status === 'absconded' || e.sponsorship_status === 'terminated') return true;
-  return false;
-};
-
 export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>) {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
@@ -49,125 +35,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
     });
   };
 
-  const stats = useMemo(() => {
-    // 1. General raw counts (must keep all employees for basic summary tabs status overview)
-    const activeRaw   = allEmployees.filter(e => e.status === 'active');
-    const inactive = allEmployees.filter(e => e.status === 'inactive');
-    const ended    = allEmployees.filter(e => e.status === 'ended');
-
-    const sponsoredRaw    = allEmployees.filter(e => e.sponsorship_status === 'sponsored');
-    const notSponsoredRaw = allEmployees.filter(e => e.sponsorship_status === 'not_sponsored');
-    const absconded    = allEmployees.filter(e => e.sponsorship_status === 'absconded');
-    const terminated   = allEmployees.filter(e => e.sponsorship_status === 'terminated');
-
-    // 2. Active & non-excluded employees list (use this for all other stats, alerts and distributions)
-    const active = allEmployees.filter(e => !isExcluded(e));
-
-    const sponsored    = active.filter(e => e.sponsorship_status === 'sponsored');
-    const notSponsored = active.filter(e => e.sponsorship_status === 'not_sponsored');
-
-    const hasLicense = active.filter(e => e.license_status === 'has_license');
-    const noLicense  = active.filter(e => e.license_status === 'no_license');
-    const applied    = active.filter(e => e.license_status === 'applied');
-
-    const residencyExpired   = active.filter(e => { const d = daysDiff(e.residency_expiry); return d !== null && d < 0; });
-    const residencyExpiring30 = active.filter(e => { const d = daysDiff(e.residency_expiry); return d !== null && d >= 0 && d <= 30; });
-    const residencyExpiring60 = active.filter(e => { const d = daysDiff(e.residency_expiry); return d !== null && d > 30 && d <= 60; });
-
-    const insuranceExpired    = active.filter(e => { const d = daysDiff(e.health_insurance_expiry); return d !== null && d < 0; });
-    const insuranceExpiring30 = active.filter(e => { const d = daysDiff(e.health_insurance_expiry); return d !== null && d >= 0 && d <= 30; });
-
-    const licenseExpired    = active.filter(e => { const d = daysDiff(e.license_expiry); return d !== null && d < 0; });
-    const licenseExpiring30 = active.filter(e => { const d = daysDiff(e.license_expiry); return d !== null && d >= 0 && d <= 30; });
-
-    const probationExpiring7  = active.filter(e => { const d = daysDiff(e.probation_end_date); return d !== null && d >= 0 && d <= 7; });
-    const probationExpiring30 = active.filter(e => { const d = daysDiff(e.probation_end_date); return d !== null && d >= 0 && d <= 30; });
-
-    const monthStart = startOfMonth(today);
-    const monthEnd   = endOfMonth(today);
-    const newThisMonth = active.filter(e => {
-      if (!e.join_date) return false;
-      try { return isWithinInterval(parseISO(e.join_date), { start: monthStart, end: monthEnd }); } catch { return false; }
-    });
-
-    const ages = active.map(e => {
-      if (!e.birth_date) return null;
-      try { return differenceInYears(today, parseISO(e.birth_date)); } catch { return null; }
-    }).filter((a): a is number => a !== null && a > 10 && a < 80);
-    const avgAge = ages.length ? Math.round(ages.reduce((s, a) => s + a, 0) / ages.length) : null;
-
-    const cityCount: Record<string, number> = {};
-    active.forEach(e => {
-      getEmployeeCities(e).forEach(c => { cityCount[c] = (cityCount[c] ?? 0) + 1; });
-    });
-
-    const natCount: Record<string, number> = {};
-    active.forEach(e => {
-      if (e.nationality) natCount[e.nationality] = (natCount[e.nationality] ?? 0) + 1;
-    });
-
-    const jobCount: Record<string, number> = {};
-    active.forEach(e => {
-      if (e.job_title) jobCount[e.job_title] = (jobCount[e.job_title] ?? 0) + 1;
-    });
-
-    return {
-      lists: {
-        all: allEmployees,
-        activeRaw: activeRaw,
-        active: active,
-        inactive,
-        ended,
-        sponsoredRaw,
-        notSponsoredRaw,
-        sponsored,
-        notSponsored,
-        absconded,
-        terminated,
-        hasLicense,
-        noLicense,
-        applied,
-        residencyExpired,
-        residencyExpiring30,
-        residencyExpiring60,
-        insuranceExpired,
-        insuranceExpiring30,
-        licenseExpired,
-        licenseExpiring30,
-        probationExpiring7,
-        probationExpiring30,
-        newThisMonth,
-      },
-      total: allEmployees.length, 
-      active: activeRaw.length, 
-      inactive: inactive.length, 
-      ended: ended.length,
-      sponsoredRawCount: sponsoredRaw.length,
-      notSponsoredRawCount: notSponsoredRaw.length,
-      sponsored: sponsored.length, 
-      notSponsored: notSponsored.length,
-      absconded: absconded.length, 
-      terminated: terminated.length,
-      hasLicense: hasLicense.length, 
-      noLicense: noLicense.length, 
-      applied: applied.length,
-      residencyExpired: residencyExpired.length, 
-      residencyExpiring30: residencyExpiring30.length, 
-      residencyExpiring60: residencyExpiring60.length,
-      insuranceExpired: insuranceExpired.length, 
-      insuranceExpiring30: insuranceExpiring30.length,
-      licenseExpired: licenseExpired.length, 
-      licenseExpiring30: licenseExpiring30.length,
-      probationExpiring7: probationExpiring7.length, 
-      probationExpiring30: probationExpiring30.length,
-      newThisMonth: newThisMonth.length,
-      avgAge,
-      cityCount, 
-      natCount, 
-      jobCount,
-      activeCount: active.length,
-    };
-  }, [allEmployees]);
+  const stats = useMemo(() => buildEmployeeKpiStats(allEmployees), [allEmployees]);
 
   const cityMax = useMemo(() => Math.max(1, ...Object.values(stats.cityCount)), [stats.cityCount]);
   const natMax  = useMemo(() => Math.max(1, ...Object.values(stats.natCount)),  [stats.natCount]);
