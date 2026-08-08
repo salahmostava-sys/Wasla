@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Inbox } from 'lucide-react';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 import { cn } from '@shared/lib/utils';
 
 const SKELETON_ROW_KEYS = ['sk-row-1', 'sk-row-2', 'sk-row-3', 'sk-row-4', 'sk-row-5'] as const;
@@ -41,6 +41,8 @@ export interface BaseTableProps<T> {
   emptyMessage?: string;
   className?: string;
   isLoading?: boolean;
+  errorMessage?: string;
+  onRetry?: () => void;
   rowKey?: (item: T, index: number) => string;
 }
 
@@ -69,6 +71,8 @@ export function BaseTable<T>({
   emptyMessage = 'لا توجد سجلات لعرضها', 
   className = '', 
   isLoading = false,
+  errorMessage,
+  onRetry,
   rowKey
 }: Readonly<BaseTableProps<T>>) {
   if (isLoading) {
@@ -92,14 +96,22 @@ export function BaseTable<T>({
     );
   }
 
+  if (errorMessage) {
+    return (
+      <TableStatusPanel
+        status="error"
+        title="تعذر تحميل البيانات"
+        description={errorMessage}
+        actionLabel={onRetry ? 'إعادة المحاولة' : undefined}
+        onAction={onRetry}
+        className={className}
+      />
+    );
+  }
+
   if (!data || data.length === 0) {
     return (
-      <div className="ds-section flex min-h-48 w-full flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground" role="status">
-        <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-          <Inbox className="w-6 h-6 opacity-60" />
-        </div>
-        <p className="text-sm">{emptyMessage}</p>
-      </div>
+      <TableStatusPanel status="empty" title={emptyMessage} className={cn('ds-section', className)} />
     );
   }
 

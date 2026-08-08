@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { BaseTable } from './base-table';
 
 describe('BaseTable component', () => {
@@ -19,6 +19,24 @@ describe('BaseTable component', () => {
   it('renders empty message when data is empty', () => {
     render(<BaseTable ariaLabel="الموظفون" data={[]} columns={columns} emptyMessage="لا توجد بيانات متاحة" />);
     expect(screen.getByText('لا توجد بيانات متاحة')).toBeDefined();
+  });
+
+  it('renders the shared error state and retries without exposing stale rows', () => {
+    const onRetry = vi.fn();
+    render(
+      <BaseTable
+        ariaLabel="الموظفون"
+        data={[{ id: '1', name: 'أحمد', role: 'مندوب' }]}
+        columns={columns}
+        errorMessage="انقطع الاتصال بالخادم"
+        onRetry={onRetry}
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('انقطع الاتصال بالخادم');
+    expect(screen.queryByText('أحمد')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 
   it('renders table headers and rows when data is provided', () => {
