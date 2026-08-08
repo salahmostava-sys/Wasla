@@ -15,6 +15,7 @@ import {
   type VehicleRentalAlertRow,
 } from '@shared/lib/alertsBuilder';
 import { defaultQueryRetry } from '@shared/lib/query';
+import { alertQueryKeys } from '@shared/lib/queryKeys/alerts';
 
 const FETCH_ALERTS_TIMEOUT_MS = 45_000;
 const ALERTS_REFRESH_INTERVAL_MS = 5 * 60_000;
@@ -27,7 +28,7 @@ export const useAlertSummary = () => {
   const iqamaAlertDays = settings?.iqama_alert_days ?? 90;
 
   return useQuery({
-    queryKey: ['alerts', uid, 'summary', iqamaAlertDays] as const,
+    queryKey: alertQueryKeys.summary(uid, iqamaAlertDays),
     enabled,
     staleTime: ALERTS_REFRESH_INTERVAL_MS,
     refetchInterval: ALERTS_REFRESH_INTERVAL_MS,
@@ -53,7 +54,7 @@ export const useAlerts = (options: { enabled?: boolean; minHorizonDate?: string 
   const minHorizonDate = options.minHorizonDate;
 
   const query = useQuery({
-    queryKey: ['alerts', uid, 'page-data', iqamaAlertDays, minHorizonDate ?? null],
+    queryKey: alertQueryKeys.pageData(uid, iqamaAlertDays, minHorizonDate),
     enabled: queryEnabled,
     queryFn: async () => {
       const today = new Date();

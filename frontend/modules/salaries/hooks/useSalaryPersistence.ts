@@ -19,6 +19,7 @@ import type {
 import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 import { useSafeAction } from '@shared/hooks/useSafeAction';
 import { logError } from '@shared/lib/logger';
+import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
 
 import { toast as sonnerToast } from '@shared/components/ui/sonner';
 
@@ -578,7 +579,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
           await employeeService.updateEmployee(row.employeeId, { city: nextCity });
           // FIX C4: correct query key; was 'base-context', now 'context' to match useSalaryData.
           await queryClient.invalidateQueries({
-            queryKey: ['salaries', uid, 'context', selectedMonth],
+            queryKey: salaryQueryKeys.context(uid, selectedMonth),
           });
           toast.success('تم تحديث الفرع');
         },

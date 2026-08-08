@@ -39,6 +39,7 @@ import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { loadXlsx } from '@shared/lib/xlsx';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { useAlerts } from '@shared/hooks/useAlerts';
+import { alertQueryKeys, invalidateAlertData, updateCachedAlertPages } from '@shared/lib/queryKeys/alerts';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import { alertsService } from '@services/alertsService';
 import { getErrorMessage } from '@services/serviceError';
@@ -144,7 +145,7 @@ const Alerts = () => {
   const navigate = useNavigate();
   const alertsQuery = useAlerts({ minHorizonDate: dueDateTo || undefined });
   const assigneesQuery = useQuery({
-    queryKey: ['alerts', 'assignable-users'],
+    queryKey: alertQueryKeys.assignableUsers(alertsQuery.uid),
     queryFn: alertsService.fetchAssignableUsers,
     enabled: permissions.can_edit,
     staleTime: 5 * 60_000,
@@ -222,8 +223,8 @@ const Alerts = () => {
       });
 
       // Optimistically set resolved = true in query cache so alert disappears instantly
-      queryClient.setQueriesData<Alert[]>({ queryKey: ['alerts'] }, (oldData) => {
-        if (!Array.isArray(oldData)) return oldData;
+      updateCachedAlertPages(queryClient, alertsQuery.uid, (oldData) => {
+        if (!oldData) return oldData;
         return oldData.map((item) =>
           item.id === targetAlert.id || (item.sourceKey && item.sourceKey === targetAlert.sourceKey)
             ? { ...item, resolved: true, workflowStatus: 'resolved' }
@@ -231,7 +232,7 @@ const Alerts = () => {
         );
       });
 
-      await queryClient.invalidateQueries({ queryKey: ['alerts'] });
+      await invalidateAlertData(queryClient, alertsQuery.uid);
       toast({ title: 'تم الحسم', description: `تم حسم تنبيه: ${targetAlert.entityName}` });
       setResolveDialog(null);
       setResolveNote('');
@@ -260,8 +261,8 @@ const Alerts = () => {
         actorId: user?.id ?? null,
       });
 
-      queryClient.setQueriesData<Alert[]>({ queryKey: ['alerts'] }, (oldData) => {
-        if (!Array.isArray(oldData)) return oldData;
+      updateCachedAlertPages(queryClient, alertsQuery.uid, (oldData) => {
+        if (!oldData) return oldData;
         return oldData.map((item) =>
           item.id === targetAlert.id || (item.sourceKey && item.sourceKey === targetAlert.sourceKey)
             ? { ...item, workflowStatus: 'snoozed', snoozedUntil: dueDate }
@@ -269,7 +270,7 @@ const Alerts = () => {
         );
       });
 
-      await queryClient.invalidateQueries({ queryKey: ['alerts'] });
+      await invalidateAlertData(queryClient, alertsQuery.uid);
       toast({ title: 'تم التأجيل', description: `تم تأجيل التنبيه ${days} يوم` });
       setDeferDialog(null);
       setDeferDays('7');
@@ -290,8 +291,8 @@ const Alerts = () => {
         actorId: user?.id ?? null,
       });
 
-      queryClient.setQueriesData<Alert[]>({ queryKey: ['alerts'] }, (oldData) => {
-        if (!Array.isArray(oldData)) return oldData;
+      updateCachedAlertPages(queryClient, alertsQuery.uid, (oldData) => {
+        if (!oldData) return oldData;
         return oldData.map((item) =>
           item.id === alert.id || (item.sourceKey && item.sourceKey === alert.sourceKey)
             ? {
@@ -306,7 +307,7 @@ const Alerts = () => {
         );
       });
 
-      await queryClient.invalidateQueries({ queryKey: ['alerts'] });
+      await invalidateAlertData(queryClient, alertsQuery.uid);
       setWorkflowDialog(null);
       toast({ title: 'تم حفظ متابعة التنبيه' });
     } catch (error) {

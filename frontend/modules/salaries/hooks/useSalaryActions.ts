@@ -23,6 +23,7 @@ import { useSalaryIO } from '@modules/salaries/hooks/useSalaryIO';
 import { useSalaryPrint } from '@modules/salaries/hooks/useSalaryPrint';
 import { useSalaryPersistence } from '@modules/salaries/hooks/useSalaryPersistence';
 import { allocateSalaryByPlatformOrders } from '@modules/salaries/lib/salaryDomain';
+import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
 
 // ─── Params (kept identical to the original for backward-compat) ─────────────
 
@@ -271,7 +272,7 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
     if (previewInvalidateTimer.current) clearTimeout(previewInvalidateTimer.current);
     previewInvalidateTimer.current = setTimeout(() => {
       queryClient.invalidateQueries({
-        queryKey: ['salaries', uid, 'preview', selectedMonth],
+        queryKey: salaryQueryKeys.preview(uid, selectedMonth),
       });
     }, 3_000);
   };

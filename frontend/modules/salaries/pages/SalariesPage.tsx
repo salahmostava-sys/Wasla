@@ -31,6 +31,7 @@ import { WpsExportDialog } from '@modules/salaries/components/WpsExportDialog';
 import { useSalaryDraft } from '@modules/salaries/hooks/useSalaryDraft';
 
 import { months } from '@modules/salaries/lib/salaryMonths';
+import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
 import { loadJsPdf, loadXlsx } from '@modules/salaries/lib/salaryPdfLoaders';
 import type { SalaryRow, SchemeData, SortDir } from '@modules/salaries/types/salary.types';
 import type JSZip from 'jszip';
@@ -287,7 +288,7 @@ const Salaries = () => {
               type="button"
               className="flex-shrink-0 text-xs font-medium text-destructive hover:underline px-3 py-1.5 rounded-lg border border-destructive/30 hover:bg-destructive/10 transition-colors"
               onClick={() => {
-                queryClient.invalidateQueries({ queryKey: ['salaries', uid, 'context', selectedMonth] });
+                queryClient.invalidateQueries({ queryKey: salaryQueryKeys.context(uid, selectedMonth) });
               }}
             >
               إعادة المحاولة
@@ -341,7 +342,7 @@ const Salaries = () => {
               className="flex-shrink-0 text-xs font-medium text-destructive hover:underline px-3 py-1.5 rounded-lg border border-destructive/30 hover:bg-destructive/10 transition-colors"
               onClick={() => {
                 queryClient.invalidateQueries({
-                  queryKey: ['salaries', uid, 'preview', selectedMonth],
+                  queryKey: salaryQueryKeys.preview(uid, selectedMonth),
                 });
               }}
             >

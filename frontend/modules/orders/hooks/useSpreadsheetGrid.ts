@@ -19,6 +19,7 @@ import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTempla
 import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/orders/lib/dateMonth';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
+import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
 
 export function useSpreadsheetGrid() {
   const queryClient = useQueryClient();
@@ -75,7 +76,7 @@ export function useSpreadsheetGrid() {
         queryKey: ['orders', uid, 'summary', 'month-raw', year, month],
       }),
       queryClient.invalidateQueries({ queryKey: ['employees', uid, 'active-ids', monthKey] }),
-      queryClient.invalidateQueries({ queryKey: ['salaries', uid, 'base-context', monthKey] }),
+      queryClient.invalidateQueries({ queryKey: salaryQueryKeys.context(uid, monthKey) }),
       queryClient.invalidateQueries({ queryKey: ['performance-dashboard', uid, monthKey] }),
       queryClient.invalidateQueries({ queryKey: importHistoryQueryKey }),
     ]);

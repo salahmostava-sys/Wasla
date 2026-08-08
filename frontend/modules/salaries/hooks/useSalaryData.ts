@@ -31,6 +31,7 @@ import { prepareSalaryState } from '@modules/salaries/lib/salaryDomain';
 import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
 import { useRealtimePostgresChanges } from '@shared/hooks/useRealtimePostgresChanges';
 import type { SalaryBaseContextData, PreparedSalaryState } from '@modules/salaries/types/salary.types';
+import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
 
 interface UseSalaryDataParams {
   selectedMonth: string;
@@ -79,11 +80,11 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
 
   // ── Query keys ────────────────────────────────────────────────────────────
   const phase1Key = useMemo(
-    () => ['salaries', uid, 'context', selectedMonth] as const,
+    () => salaryQueryKeys.context(uid, selectedMonth),
     [uid, selectedMonth],
   );
   const phase2Key = useMemo(
-    () => ['salaries', uid, 'preview', selectedMonth] as const,
+    () => salaryQueryKeys.preview(uid, selectedMonth),
     [uid, selectedMonth],
   );
 
@@ -137,8 +138,14 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
   // prepareSalaryState is CPU-heavy — we avoid extra runs by tracking
   // phase2.dataUpdatedAt instead of depending on the previewData array itself.
   const fullDataKey = useMemo(
-    () => ['salaries', uid, 'full-data', selectedMonth, phase1.dataUpdatedAt, phase2.dataUpdatedAt] as const,
-    [uid, selectedMonth, phase1.dataUpdatedAt, phase2.dataUpdatedAt],
+    () => salaryQueryKeys.fullData({
+      uid,
+      month: selectedMonth,
+      contextUpdatedAt: phase1.dataUpdatedAt,
+      previewUpdatedAt: phase2.dataUpdatedAt,
+      activeEmployeeIds: activeEmployeeIdsInMonth,
+    }),
+    [uid, selectedMonth, phase1.dataUpdatedAt, phase2.dataUpdatedAt, activeEmployeeIdsInMonth],
   );
 
   const fullDataQuery = useQuery<PreparedSalaryState, Error>({

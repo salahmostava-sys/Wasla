@@ -16,6 +16,7 @@ import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { computeSalaryRow } from '@modules/salaries/hooks/useSalaryTable';
 import { runSafe } from '@shared/lib/logger';
 import { useSafeAction } from '@shared/hooks/useSafeAction';
+import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
 
 // ─── Params ──────────────────────────────────────────────────────────────────
 
@@ -125,7 +126,7 @@ export function useSalaryIO(params: UseSalaryIOParams) {
           });
           // FIX C3: correct query key — was 'base-context', now 'context' to match useSalaryData
           await queryClient.invalidateQueries({
-            queryKey: ['salaries', uid, 'context', selectedMonth],
+            queryKey: salaryQueryKeys.context(uid, selectedMonth),
           });
           toast.success(`تم استيراد ${parsed.length} سجل بنجاح`);
         });

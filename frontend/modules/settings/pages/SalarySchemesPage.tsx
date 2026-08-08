@@ -13,6 +13,7 @@ import { salarySchemeService } from '@services/salarySchemeService';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { getErrorMessage } from '@services/serviceError';
+import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
 
 import {
   Tier,
@@ -131,7 +132,7 @@ const SalarySchemes = () => {
   const invalidateRelatedQueries = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['salary-schemes', uid] }),
-      queryClient.invalidateQueries({ queryKey: ['salaries', uid] }),
+      queryClient.invalidateQueries({ queryKey: salaryQueryKeys.all(uid) }),
       queryClient.invalidateQueries({ queryKey: ['apps'] }),
     ]);
   };

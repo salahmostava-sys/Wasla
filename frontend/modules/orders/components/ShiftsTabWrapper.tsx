@@ -10,6 +10,7 @@ import { isShiftCapableApp } from '@shared/lib/workType';
 import { ShiftsTab, type ShiftRow } from '@modules/orders/components/ShiftsTab';
 import { shiftMonth } from '@modules/orders/lib/dateMonth';
 import { getErrorMessage } from '@services/serviceError';
+import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
 
 function toShiftDate(value: unknown): string {
   return typeof value === 'string' ? value : '';
@@ -109,8 +110,8 @@ export function ShiftsTabWrapper() {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ['shifts'] }),
           queryClient.invalidateQueries({ queryKey: ['employees', uid, 'active-ids', globalMonth] }),
-          queryClient.invalidateQueries({ queryKey: ['salaries', uid, 'context', globalMonth] }),
-          queryClient.invalidateQueries({ queryKey: ['salaries', uid, 'preview', globalMonth] }),
+          queryClient.invalidateQueries({ queryKey: salaryQueryKeys.context(uid, globalMonth) }),
+          queryClient.invalidateQueries({ queryKey: salaryQueryKeys.preview(uid, globalMonth) }),
         ]);
         toast.success('تم حفظ بيانات الدوام بنجاح');
       } catch (error) {

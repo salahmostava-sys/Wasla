@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import * as maintenanceService from '@services/maintenanceService';
+import { alertQueryKeys } from '@shared/lib/queryKeys/alerts';
 
 export function useMaintenanceLogs() {
   const { enabled, userId } = useAuthQueryGate();
@@ -32,6 +33,7 @@ export function useInvalidateMaintenanceQueries() {
   return useCallback(() => {
     qc.invalidateQueries({ queryKey: ['maintenance_logs', uid] }).catch(() => {});
     qc.invalidateQueries({ queryKey: ['spare_parts', uid] }).catch(() => {});
-    qc.invalidateQueries({ queryKey: ['alerts', uid] }).catch(() => {});
+    qc.invalidateQueries({ queryKey: alertQueryKeys.pageDataRoot(uid) }).catch(() => {});
+    qc.invalidateQueries({ queryKey: alertQueryKeys.summaries(uid) }).catch(() => {});
   }, [qc, uid]);
 }
