@@ -111,6 +111,7 @@ export const SortIcon = ({ field, sortField, sortDir }: { field: string; sortFie
 
 export const ThSort = ({ field, label, className, sortField, sortDir, onSort }: { field: string; label: string; className?: string; sortField: string | null; sortDir: SortDir; onSort: (field: string) => void }) => (
   <th
+    scope="col"
     className={`px-3 py-2.5 text-xs font-semibold text-muted-foreground whitespace-nowrap select-none border-b border-border/50 text-center ${className ?? ''}`}
   >
     <Button variant="ghost"
