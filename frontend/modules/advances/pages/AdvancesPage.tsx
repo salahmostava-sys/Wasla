@@ -18,6 +18,7 @@ import { useAdvanceTable } from '@modules/advances/hooks/useAdvanceTable';
 import { AdvanceFilters } from '@modules/advances/components/AdvanceFilters';
 import { AdvanceTable } from '@modules/advances/components/AdvanceTable';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 const loadAdvanceDialogs = () => import('@modules/advances/components/AddAdvanceModal');
 
 const EditAdvanceModal = lazy(() =>
@@ -152,16 +153,12 @@ const Advances = () => {
 
   return (
     <div className="space-y-4" dir="rtl">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <nav className="page-breadcrumb">
-            <span>الرئيسية</span>
-            <span className="page-breadcrumb-sep">/</span>
-            <span>السلف</span>
-          </nav>
-          <h1 className="page-title flex items-center gap-2"><CreditCard size={20} /> السلف</h1>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        breadcrumbs={['الرئيسية', 'السلف']}
+        breadcrumbLabel="مسار الصفحة"
+        title={<><CreditCard size={20} aria-hidden /> السلف</>}
+        actions={(
+          <>
           <FileActionsMenu
             onExport={handleExport}
             onDownloadTemplate={handleTemplate}
@@ -185,8 +182,9 @@ const Advances = () => {
               <UserPlus size={14} /> مندوب جديد
             </Button>
           )}
-        </div>
-      </div>
+          </>
+        )}
+      />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[

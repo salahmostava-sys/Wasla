@@ -12,6 +12,7 @@ import { logError } from '@shared/lib/logger';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import i18n from '@app/i18n';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 
 /* ── Simple error boundary for page-level errors ── */
 class OrdersErrorBoundary extends Component<
@@ -94,16 +95,12 @@ const OrdersPage = () => {
   return (
     <OrdersErrorBoundary>
       <div className="flex flex-col gap-3 w-full" dir={isRTL ? 'rtl' : 'ltr'}>
-        <div className="flex-shrink-0">
-          <nav className="page-breadcrumb">
-            <span>{t('home')}</span>
-            <span className="page-breadcrumb-sep">/</span>
-            <span>{t('dailyOrders')}</span>
-          </nav>
-          <h1 className="page-title flex items-center gap-2">
-            <Package size={18} /> {t('dailyOrders')}
-          </h1>
-        </div>
+        <PageHeader
+          className="flex-shrink-0"
+          breadcrumbs={[t('home'), t('dailyOrders')]}
+          breadcrumbLabel={t('currentPagePath')}
+          title={<><Package size={18} aria-hidden /> {t('dailyOrders')}</>}
+        />
 
         <Tabs value={tab} onValueChange={onTabChange} dir={isRTL ? 'rtl' : 'ltr'} className="w-full">
           <ResponsiveTabBar

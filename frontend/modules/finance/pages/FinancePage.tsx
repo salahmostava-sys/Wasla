@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/
 import { TreasuryTab } from '../components/TreasuryTab';
 import { TreasurySettingsTab } from '../components/TreasurySettingsTab';
 import { TreasuryCategorySummaryTab } from '../components/TreasuryCategorySummaryTab';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 
 /* ── Smart Recommendations sub-component ─────────────────────── */
 function PlatformProfitCard({ p }: Readonly<{ p: { name: string; revenue: number; salary: number; orders: number } }>) {
@@ -318,16 +319,13 @@ export default function FinancePage() {
 
   return (
     <div className="space-y-5" dir="rtl">
-      {/* ── Header ─────────────────────────────────────── */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <nav className="flex items-center gap-1 text-xs text-muted-foreground/80 mb-1">
-            <span>الرئيسية</span><span>/</span><span className="font-medium">المصاريف والإيرادات</span>
-          </nav>
-          <h1 className="text-xl font-black text-foreground">المصاريف والإيرادات</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">{monthLabel} — {balance >= 0 ? 'ربح' : 'خسارة'}</p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
+      <PageHeader
+        breadcrumbs={['الرئيسية', 'المصاريف والإيرادات']}
+        breadcrumbLabel="مسار الصفحة"
+        title="المصاريف والإيرادات"
+        description={`${monthLabel} — ${balance >= 0 ? 'ربح' : 'خسارة'}`}
+        actions={(
+          <>
           <div className="inline-flex items-center rounded-xl bg-muted/40 px-3 py-1.5 border border-border/50 text-[11px] font-bold text-muted-foreground">
             <Calendar size={13} className="me-1.5 text-primary/70" />{monthLabel}
           </div>
@@ -337,8 +335,9 @@ export default function FinancePage() {
           <Button variant="outline" size="sm" onClick={handleCarryOver} disabled={carryingOver || expenseItems.length === 0} className="gap-1.5 h-8 text-xs">
             <Copy size={13} /> ترحيل المصاريف للشهر التالي
           </Button>
-        </div>
-      </div>
+          </>
+        )}
+      />
 
       <Tabs defaultValue="monthly" className="w-full">
         <div className="w-full overflow-x-auto pb-2 scrollbar-hide">

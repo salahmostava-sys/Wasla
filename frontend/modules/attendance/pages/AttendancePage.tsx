@@ -8,6 +8,7 @@ import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
 import { loadXlsx } from '@shared/lib/xlsx';
 import { printHtmlTable } from '@shared/lib/printTable';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 import attendanceService from '@services/attendanceService';
 import { useToast } from '@shared/hooks/use-toast';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
@@ -201,17 +202,12 @@ const Attendance = () => {
 
   return (
     <div className="space-y-3" dir={isRTL ? 'rtl' : 'ltr'}>
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <nav className="page-breadcrumb">
-            <span>{t('home')}</span>
-            <span className="page-breadcrumb-sep">/</span>
-            <span>{t('attendance')}</span>
-          </nav>
-          <h1 className="page-title">{t('attendance')}</h1>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        breadcrumbs={[t('home'), t('attendance')]}
+        breadcrumbLabel={t('currentPagePath')}
+        title={t('attendance')}
+        actions={(
+          <>
           <div className="inline-flex items-center rounded-xl bg-muted/40 p-1 px-3 border border-border/50 text-[11px] font-bold text-muted-foreground ms-1">
             <CalendarDays size={13} className="me-1.5 text-primary/70" />
             <span>{t('periodLabel', { month: monthLabel, year: selectedYear })}</span>
@@ -233,8 +229,9 @@ const Attendance = () => {
             }}
             loading={importing}
           />
-        </div>
-      </div>
+          </>
+        )}
+      />
 
       <div className="space-y-2">
         <div ref={monthlyTableRef}>
