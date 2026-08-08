@@ -3,7 +3,10 @@ const EMPLOYEE_LOCAL_PHONE_DIGITS = 10;
 export const EMPLOYEE_INTL_PHONE_DIGITS = 12;
 
 function digitsOnly(value: string | null | undefined): string {
-  return String(value ?? '').replaceAll(/\D/g, '');
+  return String(value ?? '')
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replaceAll(/\D/g, '');
 }
 
 export function clampEmployeePhoneInput(value: string | null | undefined): string {

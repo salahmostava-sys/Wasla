@@ -18,7 +18,7 @@ Date: 2026-08-08
 - [x] **Separate employee overlay UI**: Move commercial-record, delete, and status-date dialogs out of the page and fix date-field labelling. _Creates: `EmployeePageDialogs`._
 - [x] **Separate employee table state**: Move filters, sorting, visible columns, pagination, and derived rows into a tested hook while preserving persisted preferences. _Creates: `useEmployeeTableView`._
 - [x] **Split employee import orchestration**: Isolate upload progress, parsing/report state, and query invalidation from the page; replace substring-based broad cache invalidation with explicit query-key ownership. _Modifies: employee actions/import hooks and query keys._
-- [ ] **Modernize employee detail surfaces**: Split the 772-line profile and 529-line add flow by domain section, standardize forms and responsive tabs, and retain permission gates. _Modifies: `EmployeeProfile`, `AddEmployeeModal`; reuses form/tabs/dialog primitives._
+- [x] **Modernize employee detail surfaces**: Split the 772-line profile and 529-line add flow by domain section, standardize forms and responsive tabs, and retain permission gates. _Modifies: `EmployeeProfile`, `AddEmployeeModal`; reuses form/tabs/dialog primitives._
 - [ ] **Modernize tiers and KPIs**: Separate calculations from rendering, replace repeated cards where lists or comparisons scan better, and verify chart/table accessibility. _Modifies: `EmployeeTiersPage`, `EmployeeKPIs`._
 
 ## Vehicles and assignments

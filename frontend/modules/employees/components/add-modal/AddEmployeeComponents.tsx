@@ -13,9 +13,9 @@ export const SectionTitle = ({ title }: { title: string }) => (
   </div>
 );
 
-export const F = ({ label, required, error, children }: { label: string; required?: boolean; error?: string; children: React.ReactNode }) => (
+export const F = ({ label, htmlFor, required, error, children }: { label: string; htmlFor?: string; required?: boolean; error?: string; children: React.ReactNode }) => (
   <div>
-    <Label className="text-sm mb-1.5 block text-foreground/80">
+    <Label htmlFor={htmlFor} className="text-sm mb-1.5 block text-foreground/80">
       {label} {required && <span className="text-destructive">*</span>}
     </Label>
     {children}

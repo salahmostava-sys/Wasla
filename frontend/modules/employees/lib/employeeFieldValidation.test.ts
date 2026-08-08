@@ -21,6 +21,11 @@ describe('employeeFieldValidation', () => {
       expect(clampEmployeePhoneInput('050 123 4567')).toBe('0501234567');
     });
 
+    it('should normalize Arabic and Persian digits', () => {
+      expect(clampEmployeePhoneInput('٠٥٠ ١٢٣ ٤٥٦٧')).toBe('0501234567');
+      expect(clampEmployeePhoneInput('۰۵۰ ۱۲۳ ۴۵۶۷')).toBe('0501234567');
+    });
+
     it('should handle null and undefined', () => {
       expect(clampEmployeePhoneInput(null)).toBe('');
       expect(clampEmployeePhoneInput(undefined)).toBe('');
@@ -74,6 +79,10 @@ describe('employeeFieldValidation', () => {
     it('should remove non-digits', () => {
       expect(clampEmployeeNationalIdInput('1234-567890')).toBe('1234567890');
       expect(clampEmployeeNationalIdInput('1234 567 890')).toBe('1234567890');
+    });
+
+    it('should normalize Arabic digits before clamping', () => {
+      expect(clampEmployeeNationalIdInput('١٢٣٤٥٦٧٨٩٠١٢')).toBe('1234567890');
     });
 
     it('should handle null and undefined', () => {

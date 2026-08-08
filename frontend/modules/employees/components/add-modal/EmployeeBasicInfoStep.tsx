@@ -1,0 +1,263 @@
+import { useCallback, useState } from 'react';
+import { CircleCheck, CircleX, Info, Languages, X } from 'lucide-react';
+import { useFormContext, useWatch, type FieldPath, type FieldPathValue } from 'react-hook-form';
+import { Button } from '@shared/components/ui/button';
+import { Input } from '@shared/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import { useCommercialRecords } from '@shared/hooks/useCommercialRecords';
+import { normalizeArabicDigits } from '@shared/lib/formatters';
+import { getSaudiBankColor, getSaudiBankName, isValidIBAN } from '@shared/lib/banks';
+import {
+  DEFAULT_EMPLOYEE_CITY_OPTIONS,
+  cityLabel,
+  normalizeEmployeeCities,
+  normalizeEmployeeCityValue,
+} from '@modules/employees/lib/employeeCity';
+import {
+  clampEmployeeNationalIdInput,
+  clampEmployeePhoneInput,
+  EMPLOYEE_INTL_PHONE_DIGITS,
+  EMPLOYEE_NATIONAL_ID_DIGITS,
+} from '@modules/employees/lib/employeeFieldValidation';
+import type { EmployeeFormValues } from './addEmployee.schema';
+import { F, SectionTitle } from './AddEmployeeComponents';
+
+const JOB_TITLES = ['مندوب توصيل', 'سائق', 'محاسب', 'مشرف', 'موظف إداري', 'مدير'];
+const NATIONALITIES = [
+  'سعودي', 'يمني', 'باكستاني', 'مصري', 'سوداني', 'بنغالي', 'هندي',
+  'فلبيني', 'فلسطيني', 'سوري', 'أردني', 'إثيوبي', 'نيبالي', 'أخرى',
+];
+
+export function EmployeeBasicInfoStep() {
+  const [citySelectValue, setCitySelectValue] = useState('');
+  const { setValue, getValues, control, formState } = useFormContext<EmployeeFormValues>();
+  const form = useWatch({ control });
+  const errors = formState.errors;
+  const selectedCities = form.cities ?? [];
+  const { recordNames: commercialRecordNames } = useCommercialRecords();
+  const availableCityOptions = DEFAULT_EMPLOYEE_CITY_OPTIONS.filter((city) => !selectedCities.includes(city));
+
+  const setField = useCallback(<K extends FieldPath<EmployeeFormValues>>(
+    key: K,
+    value: FieldPathValue<EmployeeFormValues, K>,
+  ) => {
+    setValue(key, value, { shouldDirty: true });
+  }, [setValue]);
+
+  const upsertCity = useCallback((value: string) => {
+    const normalized = normalizeEmployeeCityValue(value);
+    if (!normalized) return;
+    setField('cities', normalizeEmployeeCities([...(getValues('cities') || []), normalized]));
+    setCitySelectValue('');
+  }, [getValues, setField]);
+
+  const removeCity = useCallback((value: string) => {
+    const normalized = normalizeEmployeeCityValue(value);
+    if (!normalized) return;
+    setField('cities', normalizeEmployeeCities(
+      (getValues('cities') || []).filter((city) => city !== normalized),
+    ));
+  }, [getValues, setField]);
+
+  const bankAccountNumber = form.bank_account_number ?? '';
+  const bankName = bankAccountNumber && isValidIBAN(bankAccountNumber)
+    ? getSaudiBankName(bankAccountNumber)
+    : null;
+
+  return (
+    <section className="grid grid-cols-1 gap-5 sm:grid-cols-2" aria-labelledby="employee-basic-step-heading">
+      <div id="employee-basic-step-heading" className="sm:col-span-2">
+        <SectionTitle title="── البيانات الأساسية ──" />
+      </div>
+      <F label="الاسم الكامل" htmlFor="employee-name" required error={errors.name?.message}>
+        <Input id="employee-name" value={form.name ?? ''} onChange={(event) => setField('name', event.target.value)} />
+      </F>
+      <F label="الاسم (إنجليزي)" htmlFor="employee-name-en">
+        <Input id="employee-name-en" value={form.name_en ?? ''} onChange={(event) => setField('name_en', event.target.value)} dir="ltr" />
+      </F>
+      <F label="المسمى الوظيفي" htmlFor="employee-job-title">
+        <Input
+          id="employee-job-title"
+          value={form.job_title ?? ''}
+          onChange={(event) => setField('job_title', event.target.value)}
+          placeholder="مثال: مندوب توصيل، محاسب، مشرف..."
+        />
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {JOB_TITLES.map((jobTitle) => (
+            <Button
+              variant="ghost"
+              key={jobTitle}
+              type="button"
+              onClick={() => setField('job_title', jobTitle)}
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                form.job_title === jobTitle
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border bg-muted/40 text-muted-foreground hover:border-primary/40 hover:text-foreground'
+              }`}
+            >
+              {jobTitle}
+            </Button>
+          ))}
+        </div>
+      </F>
+      <F label="رقم الهاتف" htmlFor="employee-phone" required error={errors.phone?.message}>
+        <Input
+          id="employee-phone"
+          value={form.phone ?? ''}
+          onChange={(event) => setField('phone', clampEmployeePhoneInput(event.target.value))}
+          dir="ltr"
+          inputMode="numeric"
+          maxLength={EMPLOYEE_INTL_PHONE_DIGITS}
+        />
+      </F>
+      <F label="البريد الإلكتروني" htmlFor="employee-email">
+        <Input id="employee-email" type="email" value={form.email ?? ''} onChange={(event) => setField('email', event.target.value)} dir="ltr" />
+      </F>
+      <F label="رقم الهوية الوطنية" htmlFor="employee-national-id" required error={errors.national_id?.message}>
+        <Input
+          id="employee-national-id"
+          value={form.national_id ?? ''}
+          onChange={(event) => setField('national_id', clampEmployeeNationalIdInput(event.target.value))}
+          dir="ltr"
+          inputMode="numeric"
+          maxLength={EMPLOYEE_NATIONAL_ID_DIGITS}
+        />
+      </F>
+      <F label="معرّف التليجرام (Telegram Chat ID)" htmlFor="employee-telegram-id">
+        <Input
+          id="employee-telegram-id"
+          value={form.telegram_chat_id ?? ''}
+          onChange={(event) => setField('telegram_chat_id', event.target.value.replace(/\D/g, ''))}
+          dir="ltr"
+          inputMode="numeric"
+          placeholder="مثال: 6325368626"
+        />
+        <span className="mt-1 flex items-start gap-1 text-[11px] text-muted-foreground">
+          <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
+          <span>يُستخدم لإرسال الإشعارات والتقارير اليومية للمندوب عبر التليجرام. يمكن الحصول عليه بالرسالة إلى @userinfobot</span>
+        </span>
+      </F>
+      <F label="الجنسية">
+        <Select value={form.nationality ?? ''} onValueChange={(value) => setField('nationality', value)}>
+          <SelectTrigger aria-label="الجنسية"><SelectValue placeholder="اختر الجنسية" /></SelectTrigger>
+          <SelectContent>
+            {NATIONALITIES.map((nationality) => (
+              <SelectItem key={nationality} value={nationality}>{nationality}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </F>
+      <F label="السجل التجاري" htmlFor="employee-commercial-record">
+        <div className="space-y-2">
+          <Input
+            id="employee-commercial-record"
+            list="employee-commercial-records"
+            value={form.commercial_record ?? ''}
+            onChange={(event) => setField('commercial_record', event.target.value)}
+            placeholder="أدخل أو اختر السجل التجاري"
+          />
+          <datalist id="employee-commercial-records">
+            {commercialRecordNames.map((name) => <option key={name} value={name} />)}
+          </datalist>
+          {commercialRecordNames.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {commercialRecordNames.slice(0, 8).map((name) => (
+                <Button
+                  variant="ghost"
+                  key={name}
+                  type="button"
+                  onClick={() => setField('commercial_record', name)}
+                  className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+                    form.commercial_record === name
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-muted/40 text-muted-foreground hover:border-primary/40'
+                  }`}
+                >
+                  {name}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+      </F>
+      <F label="رقم الحساب البنكي (IBAN)" htmlFor="employee-iban">
+        <div className="space-y-1.5">
+          <div className="relative">
+            <Input
+              id="employee-iban"
+              value={bankAccountNumber}
+              onChange={(event) => setField('bank_account_number', event.target.value.replace(/\s+/g, '').toUpperCase())}
+              dir="ltr"
+              placeholder="SA0000000000000000000000"
+              className="pr-8"
+            />
+            {bankAccountNumber && (
+              <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                {isValidIBAN(bankAccountNumber)
+                  ? <CircleCheck className="text-success" size={16} aria-label="رقم آيبان صحيح" />
+                  : <CircleX className="text-destructive" size={16} aria-label="رقم آيبان غير صحيح" />}
+              </div>
+            )}
+          </div>
+          {bankName && <div className={`mt-1 text-[12px] font-medium ${getSaudiBankColor(bankAccountNumber)}`}>{bankName}</div>}
+        </div>
+      </F>
+      <F label="المدن">
+        <div className="space-y-3">
+          <Select value={citySelectValue || undefined} onValueChange={upsertCity}>
+            <SelectTrigger className="w-full" aria-label="إضافة مدينة"><SelectValue placeholder="اختر مدينة" /></SelectTrigger>
+            <SelectContent>
+              {availableCityOptions.length > 0
+                ? availableCityOptions.map((city) => <SelectItem key={city} value={city}>{cityLabel(city)}</SelectItem>)
+                : <div className="px-2 py-1.5 text-sm text-muted-foreground">تمت إضافة كل المدن الأساسية</div>}
+            </SelectContent>
+          </Select>
+          <div className="flex flex-wrap gap-2">
+            {selectedCities.length === 0 && <span className="text-xs text-muted-foreground">لا توجد مدن مضافة</span>}
+            {selectedCities.map((city) => (
+              <Button
+                variant="ghost"
+                key={city}
+                type="button"
+                onClick={() => removeCity(city)}
+                aria-label={`حذف مدينة ${cityLabel(city, city)}`}
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-foreground"
+              >
+                {cityLabel(city, city)} <X size={12} aria-hidden />
+              </Button>
+            ))}
+          </div>
+        </div>
+      </F>
+      <F label="تاريخ الانضمام" htmlFor="employee-join-date">
+        <Input id="employee-join-date" type="date" value={form.join_date ?? ''} onChange={(event) => setField('join_date', normalizeArabicDigits(event.target.value))} />
+      </F>
+      <F label="تاريخ الميلاد" htmlFor="employee-birth-date">
+        <Input id="employee-birth-date" type="date" value={form.birth_date ?? ''} onChange={(event) => setField('birth_date', normalizeArabicDigits(event.target.value))} />
+      </F>
+      <F label="لغة كشف الراتب">
+        <div className="mt-1 flex gap-2">
+          {([
+            { value: 'ar', code: 'AR', label: 'العربية' },
+            { value: 'en', code: 'EN', label: 'English' },
+          ] as const).map((language) => (
+            <Button
+              variant="ghost"
+              key={language.value}
+              type="button"
+              onClick={() => setField('preferred_language', language.value)}
+              aria-pressed={form.preferred_language === language.value}
+              className={`flex flex-1 items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
+                form.preferred_language === language.value
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border text-muted-foreground hover:border-primary/50'
+              }`}
+            >
+              <Languages size={14} aria-hidden /> <span className="font-mono text-[10px]">{language.code}</span> {language.label}
+            </Button>
+          ))}
+        </div>
+      </F>
+    </section>
+  );
+}
