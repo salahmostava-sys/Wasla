@@ -1,7 +1,7 @@
 import { formatStandardDateTime, formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, useCallback, type Dispatch, type SetStateAction } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, useCallback, type Dispatch, type SetStateAction } from 'react';
 import { Search, Plus, Edit, Trash2, Bike, FileText, Car, Loader2, X, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, Fuel, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Input } from '@shared/components/ui/input';
@@ -15,7 +15,6 @@ import { format } from 'date-fns';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { useMotorcyclesData } from '@shared/hooks/useMotorcyclesData';
-import { usePersistentState } from '@shared/hooks/usePersistentState';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { MOTORCYCLE_IO_COLUMNS } from '@shared/constants/excelSchemas';
@@ -33,18 +32,10 @@ import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
 import { ColumnFilterPopover, ColumnTextFilter } from '@shared/components/table/ColumnFilterPopover';
 import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
 import {
-  EMPTY_VEHICLE_COLUMN_FILTERS,
-  VEHICLE_COLUMNS_STORAGE_KEY,
-  VEHICLE_SEARCH_STORAGE_KEY,
-  VEHICLE_STATUS_STORAGE_KEY,
-  VEHICLE_TYPE_STORAGE_KEY,
   isActiveVehicleColumnFilter,
-  isVehicleColumnFilters,
-  isVehicleStatusFilter,
-  isVehicleTypeFilter,
-  matchesVehicleColumnFilters,
   type VehicleColumnFilters,
 } from '@modules/vehicles/lib/vehicleFilters';
+import { useMotorcycleTableView } from '@modules/vehicles/hooks/useMotorcycleTableView';
 import {
   buildMotorcycleImportColumnMap,
   buildMotorcycleRowsFromMatrix,
@@ -289,26 +280,20 @@ const Motorcycles = () => {
     error: vehiclesError,
     refetch: refetchVehicles,
   } = useMotorcyclesData();
-  const [search, setSearch] = usePersistentState(
-    VEHICLE_SEARCH_STORAGE_KEY,
-    '',
-    (value): value is string => typeof value === 'string',
-  );
-  const [statusFilter, setStatusFilter] = usePersistentState(
-    VEHICLE_STATUS_STORAGE_KEY,
-    'all',
-    isVehicleStatusFilter,
-  );
-  const [typeFilter, setTypeFilter] = usePersistentState(
-    VEHICLE_TYPE_STORAGE_KEY,
-    'all',
-    isVehicleTypeFilter,
-  );
-  const [columnFilters, setColumnFilters] = usePersistentState<VehicleColumnFilters>(
-    VEHICLE_COLUMNS_STORAGE_KEY,
-    EMPTY_VEHICLE_COLUMN_FILTERS,
-    isVehicleColumnFilters,
-  );
+  const {
+    search,
+    setSearch,
+    statusFilter,
+    setStatusFilter,
+    typeFilter,
+    setTypeFilter,
+    columnFilters,
+    updateColumnFilter,
+    filteredRows: filtered,
+    stats,
+    hasActiveFilters,
+    resetFilters: resetTableFilters,
+  } = useMotorcycleTableView(data);
   const [showForm, setShowForm] = useState(false);
   const [editVehicle, setEditVehicle] = useState<Vehicle | null>(null);
   const [fileIoHint, setFileIoHint] = useState<{ kind: 'ok' | 'err'; message: string } | null>(null);
@@ -333,8 +318,6 @@ const Motorcycles = () => {
     setShowForm(true);
   };
 
-  // Local state mirrors React Query — kept because filtered/stats derive from `data` and
-  // removing it would require restructuring the component to use vehiclesData directly.
   useEffect(() => {
     setData(vehiclesData);
   }, [vehiclesData]);
@@ -347,50 +330,6 @@ const Motorcycles = () => {
         : 'حدث خطأ غير متوقع أثناء تحميل المركبات';
     toast({ title: 'خطأ في التحميل', description: message, variant: 'destructive' });
   }, [vehiclesError, toast]);
-
-  const filtered = useMemo(() => data.filter((vehicle) => {
-    const query = search.toLocaleLowerCase();
-    const matchesSearch = !query
-      || vehicle.plate_number.toLocaleLowerCase().includes(query)
-      || (vehicle.brand ?? '').toLocaleLowerCase().includes(query)
-      || (vehicle.model ?? '').toLocaleLowerCase().includes(query);
-    const matchesStatus = statusFilter === 'all' || vehicle.status === statusFilter;
-    const matchesType = typeFilter === 'all' || vehicle.type === typeFilter;
-    return matchesSearch
-      && matchesStatus
-      && matchesType
-      && matchesVehicleColumnFilters(vehicle, columnFilters);
-  }), [columnFilters, data, search, statusFilter, typeFilter]);
-
-  const updateColumnFilter = (key: keyof VehicleColumnFilters, value: string) => {
-    setColumnFilters((current) => ({ ...current, [key]: value }));
-  };
-  const hasActiveColumnFilters = Object.values(columnFilters).some(
-    (value) => value !== '' && value !== 'all',
-  );
-  const hasActiveFilters = Boolean(
-    search.trim()
-      || statusFilter !== 'all'
-      || typeFilter !== 'all'
-      || hasActiveColumnFilters,
-  );
-  const resetTableFilters = () => {
-    setSearch('');
-    setStatusFilter('all');
-    setTypeFilter('all');
-    setColumnFilters(EMPTY_VEHICLE_COLUMN_FILTERS);
-  };
-
-  // Summary stats
-  const stats = {
-    total: data.length,
-    active: data.filter(v => v.status === 'active').length,
-    maintenance: data.filter(v => v.status === 'maintenance').length,
-    breakdown: data.filter(v => v.status === 'breakdown').length,
-    rental: data.filter(v => v.status === 'rental').length,
-    inactive: data.filter(v => v.status === 'inactive').length,
-    ended: data.filter(v => v.status === 'ended').length,
-  };
 
   const exportCell = (v: Vehicle, key: (typeof MOTORCYCLE_IO_COLUMNS)[number]['key']): string | number => {
     switch (key) {
