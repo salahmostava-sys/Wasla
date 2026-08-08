@@ -27,37 +27,37 @@ export function formatViolationFormDateDisplay(form: ViolationForm): string {
   return format(parseISO(form.violation_date_only), 'dd/MM/yyyy', { locale: ar });
 }
 
-export function searchResultAssignButtonLabel(row: ResultRow, assigningEmployeeId: string | null): string {
-  if (assigningEmployeeId === row.employee_id) return '...';
-  if (row.status === 'recorded') return 'مسجّلة ✓';
-  return 'تأكيد ✓';
+export function searchResultAssignButtonLabel(row: ResultRow, assigningEmployeeId: string | null, t?: (k: string) => string): string {
+  if (assigningEmployeeId === row.employee_id) return '…';
+  if (row.status === 'recorded') return t ? `${t('recorded')} ✓` : 'مسجّلة ✓';
+  return t ? `${t('confirm')} ✓` : 'تأكيد ✓';
 }
 
-export function violationApprovalStatusLabel(status: string): string {
-  if (status === 'pending') return 'قيد المراجعة';
-  if (status === 'approved') return 'موافَق';
-  if (status === 'rejected') return 'مرفوض';
+export function violationApprovalStatusLabel(status: string, t?: (k: string) => string): string {
+  if (status === 'pending') return t ? t('pending') : 'قيد المراجعة';
+  if (status === 'approved') return t ? t('approved') : 'موافَق';
+  if (status === 'rejected') return t ? t('rejected') : 'مرفوض';
   return status;
 }
 
-export function convertToAdvanceTitle(convertedAdv: boolean): string {
-  if (convertedAdv) return 'تم تحويل هذه المخالفة لسلفة';
-  return 'تحويل لسلفة';
+export function convertToAdvanceTitle(convertedAdv: boolean, t?: (k: string) => string): string {
+  if (convertedAdv) return t ? t('convertedToAdvanceDetail') : 'تم تحويل هذه المخالفة لسلفة';
+  return t ? t('convertToAdvance') : 'تحويل لسلفة';
 }
 
-export function convertToAdvanceButtonLabel(convertingId: string | null, violationId: string, convertedAdv: boolean): string {
-  if (convertingId === violationId) return '...';
-  if (convertedAdv) return 'تم التحويل لسلفة ✓';
-  return 'تحويل لسلفة';
+export function convertToAdvanceButtonLabel(convertingId: string | null, violationId: string, convertedAdv: boolean, t?: (k: string) => string): string {
+  if (convertingId === violationId) return '…';
+  if (convertedAdv) return t ? `${t('convertedToAdvance')} ✓` : 'تم التحويل لسلفة ✓';
+  return t ? t('convertToAdvance') : 'تحويل لسلفة';
 }
 
-export function deleteViolationButtonLabel(deletingId: string | null, violationId: string): string {
-  return deletingId === violationId ? '...' : 'حذف';
+export function deleteViolationButtonLabel(deletingId: string | null, violationId: string, t?: (k: string) => string): string {
+  return deletingId === violationId ? '...' : (t ? t('delete') : 'حذف');
 }
 
-export function savedViolationsCountLabel(loading: boolean, count: number): string {
-  if (loading) return 'جارٍ التحميل...';
-  return `${count} سجل`;
+export function savedViolationsCountLabel(loading: boolean, count: number, t?: (k: string, opts?: any) => string): string {
+  if (loading) return t ? t('loading') : 'جارٍ التحميل...';
+  return t ? t('recordsCount', { count }) : `${count} سجل`;
 }
 
 export function violationApprovalBadgeClasses(status: string): string {

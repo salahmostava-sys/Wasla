@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { BadgeCheck, Clock3, CreditCard, FileWarning, ListChecks, ArrowRight, UploadCloud } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
 import { useViolationTable } from '@modules/violations/hooks/useViolationTable';
 import ViolationSearchTab from '@modules/violations/components/ViolationSearchTab';
@@ -10,48 +12,50 @@ import { ViolationImportDialog } from '@modules/violations/components/ViolationI
 import { savedViolationsCountLabel } from '@modules/violations/lib/violationUtils';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 
-const VIOLATION_STAT_ITEMS = [
-  { key: 'total', label: 'إجمالي المخالفات', icon: ListChecks, tone: 'text-primary bg-primary/10' },
-  { key: 'pending', label: 'قيد المراجعة', icon: Clock3, tone: 'text-warning bg-warning/10' },
-  { key: 'approved', label: 'تمت الموافقة', icon: BadgeCheck, tone: 'text-success bg-success/10' },
-  { key: 'converted', label: 'محوّلة إلى سلفة', icon: CreditCard, tone: 'text-violet-700 bg-violet-100 dark:text-violet-300 dark:bg-violet-950/40' },
-] as const;
-
 const ViolationResolverPage = () => {
+  const { t } = useTranslation();
+  const { isRTL } = useLanguage();
   const v = useViolationTable();
   const [importOpen, setImportOpen] = useState(false);
 
+  const statItems = useMemo(() => [
+    { key: 'total' as const, label: t('totalViolations'), icon: ListChecks, tone: 'text-primary bg-primary/10' },
+    { key: 'pending' as const, label: t('pending'), icon: Clock3, tone: 'text-warning bg-warning/10' },
+    { key: 'approved' as const, label: t('approved'), icon: BadgeCheck, tone: 'text-success bg-success/10' },
+    { key: 'converted' as const, label: t('convertedToAdvance'), icon: CreditCard, tone: 'text-violet-700 bg-violet-100 dark:text-violet-300 dark:bg-violet-950/40' },
+  ], [t]);
+
   if (v.violationsError && !v.violationsLoading) {
     return (
-      <div className="space-y-5" dir="rtl">
+      <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
         <QueryErrorRetry
           error={v.violationsError}
           onRetry={() => v.refetchViolations().catch(() => {})}
-          title="تعذر تحميل بيانات المخالفات"
+          title={t('unableToLoadViolations')}
         />
       </div>
     );
   }
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex items-center gap-3">
         <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg bg-destructive/10">
           <FileWarning className="text-destructive" size={22} />
         </div>
         <div>
           <nav className="page-breadcrumb">
-            <span>العمليات</span>
+            <span>{t('operations')}</span>
             <span className="page-breadcrumb-sep">/</span>
-            <span className="text-foreground font-medium">استعلام المخالفات</span>
+            <span className="text-foreground font-medium">{t('violationQuery')}</span>
           </nav>
-          <h1 className="page-title">استعلام المخالفات</h1>
+          <h1 className="page-title">{t('violationQuery')}</h1>
         </div>
       </div>
 
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {VIOLATION_STAT_ITEMS.map(({ key, label, icon: Icon, tone }) => (
+          {statItems.map(({ key, label, icon: Icon, tone }) => (
             <div key={key} className="flex min-h-24 items-center justify-between rounded-lg border border-border/70 bg-card px-4 py-3 shadow-sm">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">{label}</p>
@@ -66,7 +70,7 @@ const ViolationResolverPage = () => {
 
         <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-3">
           <Button variant={v.activeTab === 'search' ? 'default' : 'outline'} className="h-10" onClick={() => v.setActiveTab('search')}>
-            الاستعلام
+            {t('violationQuery')}
           </Button>
           <Button
             variant={v.activeTab === 'saved' ? 'default' : 'outline'}
@@ -76,10 +80,10 @@ const ViolationResolverPage = () => {
               v.fetchViolations();
             }}
           >
-            المخالفات المرحلة
+            {t('stagedViolations')}
           </Button>
           <span className="hidden text-sm text-muted-foreground lg:inline">
-            بعد التأكيد من الاستعلام تُحفظ تلقائياً؛ يمكنك حذف أو «ترحيل للمرحلة» من الجدول ثم المراجعة في التبويب الثاني.
+            {t('queryTabHint')}
           </span>
         </div>
 
@@ -116,20 +120,20 @@ const ViolationResolverPage = () => {
           <div className="px-5 py-3 border-b border-border/50 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-foreground">
-                المخالفات المرحلة (المؤكَّدة والمحفوظة)
+                {t('stagedViolationsTitle')}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                كل ما تم تأكيده من جدول الاستعلام يُسجَّل هنا؛ يمكن تعديلها أو حذفها أو تحويلها لسلفة. إن رحّلت من الاستعلام بزر «ترحيل للمرحلة» سيُفلتر الجدول باسم المندوب للمراجعة.
+                {t('stagedViolationsDesc')}
               </p>
             </div>
             <div className="flex items-center gap-2">
               {v.perms.can_edit && (
                 <Button type="button" variant="outline" size="sm" className="h-8 text-xs gap-1" onClick={() => setImportOpen(true)}>
-                  <UploadCloud size={13} aria-hidden /> استيراد ملف المخالفات
+                  <UploadCloud size={13} aria-hidden /> {t('importViolationsFile')}
                 </Button>
               )}
               <Button type="button" variant="outline" size="sm" className="h-8 text-xs gap-1" onClick={() => v.setActiveTab('search')}>
-                <ArrowRight size={13} aria-hidden /> رجوع للاستعلام
+                <ArrowRight size={13} aria-hidden /> {t('backToQuery')}
               </Button>
               <span className="text-xs text-muted-foreground">{savedViolationsCountLabel(v.violationsLoading, v.violations.length)}</span>
             </div>
