@@ -91,6 +91,55 @@ export function inferFirstHolderBeforeRecords(plate, date, history) {
   return { employeeId: earliest.employee_id, assignmentStart: earliest.start_date };
 }
 
+/**
+ * Reads one day cell, returning its number or `null` when there is nothing usable
+ * (blank, non-numeric, or negative — the latter two also record an error).
+ * Callers must test `=== null`, since `0` is a legitimate reading.
+ */
+function readDayCell(line, colIdx, day, rowNumber, errors) {
+  const raw = line[colIdx];
+  if (raw === '' || raw === null || raw === undefined) return null;
+  const value = parseNumericCell(raw);
+  if (Number.isNaN(value)) {
+    errors.push(`صف ${rowNumber}, اليوم ${day}: قيمة غير صحيحة "${String(raw)}"`);
+    return null;
+  }
+  if (value < 0) {
+    errors.push(`صف ${rowNumber}, اليوم ${day}: القيمة لا يمكن أن تكون سالبة`);
+    return null;
+  }
+  return value;
+}
+
+/**
+ * Attributes one plate/date to a rider, in order of confidence: a handover record
+ * covering that exact date, then the currently-assigned rider when the month has no
+ * handover records at all, then the plate's first known holder for days preceding all
+ * records. Returns null when none apply.
+ */
+function resolvePlateEmployee({ plate, date, assignmentHistory, employees }) {
+  const recorded = resolveEmployeeForPlateOnDate(plate, date, assignmentHistory);
+  if (recorded) return { employeeId: recorded };
+
+  if (assignmentHistory.length === 0) {
+    // Only the Arabic plate_number is available on `employees[].vehicle`, so an
+    // English-plate import won't resolve here; it resolves above once the month has
+    // real handover records.
+    const compactPlate = plate.replace(/\s+/g, '');
+    const current = employees.find((e) => {
+      if (!e.vehicle?.plate_number) return false;
+      const stored = normalizePlate(e.vehicle.plate_number);
+      return stored === plate || stored.replace(/\s+/g, '') === compactPlate;
+    });
+    if (current) return { employeeId: current.id };
+  }
+
+  const inferred = inferFirstHolderBeforeRecords(plate, date, assignmentHistory);
+  if (inferred) return { employeeId: inferred.employeeId, assumedFromStart: inferred.assignmentStart };
+
+  return null;
+}
+
 function parseNumericCell(cell) {
   if (cell === '' || cell === null || cell === undefined) return Number.NaN;
   return Number(cell);
@@ -381,89 +430,56 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
     if (!name && !plate) return;
     hasAnyRow = true;
 
-    if (plate) {
-      dayColMap.forEach(({ colIdx, day }) => {
-        const raw = line[colIdx];
-        if (raw === '' || raw === null || raw === undefined) return;
-        const val = parseNumericCell(raw);
-        if (Number.isNaN(val)) {
-          errors.push(`صف ${idx + 2}, اليوم ${day}: قيمة غير صحيحة "${String(raw)}"`);
-          return;
-        }
-        if (val < 0) {
-          errors.push(`صف ${idx + 2}, اليوم ${day}: القيمة لا يمكن أن تكون سالبة`);
-          return;
-        }
-        const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        let employeeId = resolveEmployeeForPlateOnDate(plate, date, assignmentHistory);
-        if (!employeeId && assignmentHistory.length === 0) {
-          // Fallback only used when there's no assignment history at all for the month —
-          // matches the currently-assigned employee's plate. Only the Arabic plate_number
-          // is available on `employees[].vehicle` here, so an English-plate import (e.g. a
-          // GPS/fuel-card export) won't resolve through this path; it still resolves
-          // correctly above once real assignment_history rows exist for the month.
-          const compactPlate = plate.replace(/\s+/g, '');
-          const emp = employees.find((e) => {
-            if (!e.vehicle?.plate_number) return false;
-            const normP = normalizePlate(e.vehicle.plate_number);
-            return normP === plate || normP.replace(/\s+/g, '') === compactPlate;
-          });
-          if (emp) employeeId = emp.id;
-        }
-        // A day preceding every recorded handover is attributed to the plate's first known
-        // holder rather than dropped — see inferFirstHolderBeforeRecords. Flagged on the cell
-        // so the UI can list these separately; they are an inference, not a record.
-        let assumedFromStart;
-        if (!employeeId) {
-          const inferred = inferFirstHolderBeforeRecords(plate, date, assignmentHistory);
-          if (inferred) {
-            employeeId = inferred.employeeId;
-            assumedFromStart = inferred.assignmentStart;
-          }
-        }
-        if (!employeeId) {
-          // Distinguish "this plate is nowhere in the handover records" (usually a plate
-          // written in a different format than the one stored) from "the plate is on
-          // record but its handover period doesn't cover this day" — the two need
-          // completely different fixes, so the report must not conflate them.
-          const plateAssignments = findAssignmentsForPlate(plate, assignmentHistory);
-          plateDayErrors.push({
-            row: idx + 2,
-            plate: plateRaw || plate,
-            day,
-            reason: plateAssignments.length > 0 ? 'unassigned_on_date' : 'unknown_plate',
-            coverage: plateAssignments.map((a) => ({ start: a.start_date, end: a.end_date })),
-          });
-          return;
-        }
-        const cell = { employeeId, date, value: val, row: idx + 2, plate: plateRaw || plate };
-        // Only present on inferred cells, so an exact-match assertion on a normally
-        // resolved cell stays unchanged.
-        if (assumedFromStart) cell.assumedFromStart = assumedFromStart;
-        plateResolvedCells.push(cell);
-      });
-      return;
-    }
+    const rowNumber = idx + 2;
+    // Cells this row hands to name-matching: every cell when there is no plate, plus any
+    // day a plate could not account for. That is what makes the two identifiers
+    // complementary — "upload by plate OR by rider name" — instead of the plate column
+    // silently discarding days it cannot resolve even when the name beside it is valid.
+    const cellsForName = [];
 
-    if (name) {
-      importedNames.push(name);
-      if (!nameRows.has(name)) nameRows.set(name, idx + 2);
-      const cells = [];
-      dayColMap.forEach(({ colIdx, day }) => {
-        const raw = line[colIdx];
-        if (raw === '' || raw === null || raw === undefined) return;
-        const val = parseNumericCell(raw);
-        if (Number.isNaN(val)) {
-          errors.push(`صف ${idx + 2}, اليوم ${day}: قيمة غير صحيحة "${String(raw)}"`);
-          return;
-        }
-        if (val < 0) {
-          errors.push(`صف ${idx + 2}, اليوم ${day}: القيمة لا يمكن أن تكون سالبة`);
-          return;
-        }
-        cells.push({ day, value: val });
+    dayColMap.forEach(({ colIdx, day }) => {
+      const value = readDayCell(line, colIdx, day, rowNumber, errors);
+      if (value === null) return;
+
+      if (!plate) {
+        cellsForName.push({ day, value });
+        return;
+      }
+
+      const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const resolved = resolvePlateEmployee({ plate, date, assignmentHistory, employees });
+
+      if (resolved) {
+        const cell = { employeeId: resolved.employeeId, date, value, row: rowNumber, plate: plateRaw || plate };
+        // Only set on inferred cells, so assertions on a normally resolved cell are unaffected.
+        if (resolved.assumedFromStart) cell.assumedFromStart = resolved.assumedFromStart;
+        plateResolvedCells.push(cell);
+        return;
+      }
+
+      if (name) {
+        cellsForName.push({ day, value });
+        return;
+      }
+
+      // Nothing left to try. Distinguish "this plate is nowhere in the handover records"
+      // (usually a plate written in a different format than the one stored) from "the plate
+      // is on record but its handover period doesn't cover this day" — the two need
+      // completely different fixes, so the report must not conflate them.
+      const plateAssignments = findAssignmentsForPlate(plate, assignmentHistory);
+      plateDayErrors.push({
+        row: rowNumber,
+        plate: plateRaw || plate,
+        day,
+        reason: plateAssignments.length > 0 ? 'unassigned_on_date' : 'unknown_plate',
+        coverage: plateAssignments.map((a) => ({ start: a.start_date, end: a.end_date })),
       });
-      matrixByName.set(name, [...(matrixByName.get(name) ?? []), ...cells]);
+    });
+
+    if (name && cellsForName.length > 0) {
+      importedNames.push(name);
+      if (!nameRows.has(name)) nameRows.set(name, rowNumber);
+      matrixByName.set(name, [...(matrixByName.get(name) ?? []), ...cellsForName]);
     }
   });
 

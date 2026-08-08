@@ -212,10 +212,48 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
     expect(parsed!.plateResolvedCells).toEqual([]);
   });
 
-  it('does not fall back to fuzzy name-matching once a plate is given, even when the name would have matched', async () => {
+  it('falls back to the rider name when the plate cannot be resolved, so either identifier is enough', async () => {
     const parsed = await parse([['Khaled', 'NOT-A-REAL-PLATE', 10, '', '']]);
-    expect(parsed!.unmatched).toEqual([]);
-    expect(parsed!.matched.size).toBe(0);
+
+    // The plate is unusable, but the name beside it identifies the rider — the day is
+    // imported instead of discarded, and nothing is reported as a problem.
+    expect(parsed!.matched.get('Khaled')?.id).toBe('e3');
+    expect(parsed!.plateDayErrors).toEqual([]);
+    expect(parsed!.plateResolvedCells).toEqual([]);
+  });
+
+  it('prefers the plate over the name for days the plate does resolve, using the name only for the rest', async () => {
+    // ABC 123 is held by e1 on day 1 and e2 on days 2-3 (midMonthSwapHistory); the name
+    // column names a third rider. Days the plate accounts for must stay with the plate's
+    // riders, and only an unresolvable day may fall through to the name.
+    const parsed = await parse([['Khaled', 'ABC 123', 10, 20, 30]]);
+
+    expect(parsed!.plateResolvedCells).toEqual([
+      { employeeId: 'e1', date: '2026-07-01', value: 10, row: 2, plate: 'ABC 123' },
+      { employeeId: 'e2', date: '2026-07-02', value: 20, row: 2, plate: 'ABC 123' },
+      { employeeId: 'e2', date: '2026-07-03', value: 30, row: 2, plate: 'ABC 123' },
+    ]);
+    // Nothing was left over, so the name contributes no cells at all.
+    expect(parsed!.matrixByName.size).toBe(0);
+  });
+
+  it('splits one row between the plate and the name when the plate covers only some days', async () => {
+    const partialHistory: VehicleAssignmentHistoryRow[] = [
+      // Covers day 3 only; days 1-2 precede it, and inference is blocked because a second
+      // record exists that starts even earlier for a different plate.
+      { employee_id: 'e2', plate_number: 'ABC 123', start_date: '2026-07-03', end_date: '2026-07-03' },
+      { employee_id: 'e1', plate_number: 'ABC 123', start_date: '2026-07-04', end_date: null },
+    ];
+    const parsed = await parse([['Ahmed Ali', 'ABC 123', 10, 20, 30]], partialHistory);
+
+    // Day 3 resolves from the record; days 1-2 precede every record for this plate, so they
+    // go to its first known holder (e2) rather than to the name.
+    expect(parsed!.plateDayErrors).toEqual([]);
+    expect(parsed!.plateResolvedCells.map((c) => ({ id: c.employeeId, date: c.date }))).toEqual([
+      { id: 'e2', date: '2026-07-01' },
+      { id: 'e2', date: '2026-07-02' },
+      { id: 'e2', date: '2026-07-03' },
+    ]);
   });
 
   it('falls back to name matching when the plate column is blank', async () => {
