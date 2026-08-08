@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { vehicleService, VEHICLES_QUERY_MAX_ROWS } from '@services/vehicleService';
 import { useToast } from '@shared/hooks/use-toast';
 import { loadXlsx } from '@shared/lib/xlsx';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { format } from 'date-fns';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { Skeleton } from '@shared/components/ui/skeleton';
@@ -562,20 +563,15 @@ const VehicleAssignment = () => {
 
   return (
     <div className="space-y-4" dir="rtl">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <nav className="page-breadcrumb">
-            <span>العمليات</span>
-            <span className="page-breadcrumb-sep">/</span>
-            <span className="text-foreground font-medium">سجل تسليم المركبات</span>
-          </nav>
-          <h1 className="page-title">سجل تسليم المركبات</h1>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        breadcrumbs={['العمليات', 'سجل تسليم المركبات']}
+        breadcrumbLabel="مسار الصفحة"
+        title="سجل تسليم المركبات"
+        actions={(
+          <>
           {permissions.can_edit && (
             <Button className="gap-2" onClick={() => setShowAssignModal(true)}>
-              <Plus size={16} /> تسجيل تسليم جديد
+              <Plus size={16} aria-hidden="true" /> تسجيل تسليم جديد
             </Button>
           )}
           {permissions.can_edit && filtered.length > 0 && (
@@ -585,7 +581,7 @@ const VehicleAssignment = () => {
               onClick={() => setBulkStartDateOpen(true)}
               title="تعديل تاريخ الاستلام لكل السجلات الظاهرة"
             >
-              <Calendar size={16} /> تعديل تاريخ الاستلام ({filtered.length})
+              <Calendar size={16} aria-hidden="true" /> تعديل تاريخ الاستلام ({filtered.length})
             </Button>
           )}
           <FileActionsMenu
@@ -609,8 +605,9 @@ const VehicleAssignment = () => {
             onDownloadTemplate={handleTemplate}
             onPrint={handlePrint}
           />
-        </div>
-      </div>
+          </>
+        )}
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

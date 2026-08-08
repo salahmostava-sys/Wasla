@@ -12,8 +12,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@shared/components/ui/button';
 import {
   Building2,
-  ChevronLeft,
-  ChevronRight,
   FileText,
   History,
   Settings2,
@@ -26,6 +24,7 @@ import {
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { cn } from '@shared/lib/utils';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 
 type TabKey = 'general' | 'company' | 'schemes' | 'payslip' | 'users' | 'activity' | 'profile' | 'telegram';
 
@@ -135,30 +134,22 @@ export default function SettingsHub() {
   };
 
   const title = TAB_TITLES[active];
-  const SeparatorIcon = isRTL ? ChevronLeft : ChevronRight;
   const ActiveContent = tabComponents[active];
 
   return (
     <div className="flex flex-col gap-0 animate-fade-in" dir={isRTL ? 'rtl' : 'ltr'}>
-      <div className="mb-5">
-        <div className="flex items-center gap-1 text-xs mb-1" style={{ color: 'var(--ds-on-surface-variant)' }}>
-          <span>{isRTL ? 'الإعدادات' : 'Settings'}</span>
-          <SeparatorIcon size={12} className="opacity-40" />
-          <span className="font-semibold" style={{ color: 'var(--ds-on-surface)' }}>
-            {isRTL ? title.ar : title.en}
-          </span>
-        </div>
-
-        <h1 className="text-2xl font-bold" style={{ color: 'var(--ds-on-surface)' }}>
-          {isRTL ? 'إعدادات النظام المتقدمة' : 'Advanced System Settings'}
-        </h1>
-
-        <p className="text-sm mt-1" style={{ color: 'var(--ds-on-surface-variant)' }}>
-          {isRTL
-            ? 'تحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.'
-            : 'Control your organization identity, employee permissions, and integrations from one place.'}
-        </p>
-      </div>
+      <PageHeader
+        className="mb-5"
+        breadcrumbs={[
+          isRTL ? 'الإعدادات' : 'Settings',
+          isRTL ? title.ar : title.en,
+        ]}
+        breadcrumbLabel={isRTL ? 'مسار الصفحة' : 'Current page path'}
+        title={isRTL ? 'إعدادات النظام المتقدمة' : 'Advanced System Settings'}
+        description={isRTL
+          ? 'تحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.'
+          : 'Control your organization identity, employee permissions, and integrations from one place.'}
+      />
 
       <div className="mb-3 w-full md:hidden">
         <Select value={active} onValueChange={(selectedTab) => switchTab(selectedTab as TabKey)}>

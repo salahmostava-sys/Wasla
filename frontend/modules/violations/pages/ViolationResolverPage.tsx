@@ -18,6 +18,7 @@ import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
 import { downloadAoaWorkbook, downloadJsonWorkbook } from '@shared/lib/xlsx';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { formatStandardDateTime } from '@shared/lib/formatters';
 import { toast } from '@shared/components/ui/sonner';
@@ -97,19 +98,18 @@ const ViolationResolverPage = () => {
 
   return (
     <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg bg-destructive/10">
-          <FileWarning className="text-destructive" size={22} />
-        </div>
-        <div>
-          <nav className="page-breadcrumb">
-            <span>{t('operations')}</span>
-            <span className="page-breadcrumb-sep">/</span>
-            <span className="text-foreground font-medium">{t('violationQuery')}</span>
-          </nav>
-          <h1 className="page-title">{t('violationQuery')}</h1>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumbs={[t('operations'), t('violationQuery')]}
+        breadcrumbLabel={t('currentPagePath')}
+        title={(
+          <>
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-destructive/10">
+              <FileWarning className="text-destructive" size={22} aria-hidden="true" />
+            </span>
+            {t('violationQuery')}
+          </>
+        )}
+      />
 
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
