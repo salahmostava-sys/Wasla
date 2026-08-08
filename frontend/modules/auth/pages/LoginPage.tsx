@@ -280,8 +280,8 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
   const { t } = useTranslation();
 
   return (
-    <div className="relative group">
-      <div className="absolute inset-y-0 inset-inline-start-0 ps-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
+    <div className="relative group" dir="ltr">
+      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
         <span className="material-symbols-outlined text-xl" aria-hidden>lock</span>
       </div>
       <Input
@@ -296,20 +296,20 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
         dir="ltr"
         autoComplete="current-password"
         aria-invalid={!!loginError}
-        className="block h-12 w-full ps-14 pe-14 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
+        className="block h-12 w-full pl-12 pr-12 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
         inputClassName={!showPw ? 'tracking-[0.12em]' : 'tracking-normal'}
         style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'left', direction: 'ltr' }} // NOSONAR
       />
       <Button variant="ghost"
         type="button"
         onClick={() => setShowPw(v => !v)}
-        className="absolute inset-y-0 inset-inline-end-0 pe-3 h-full min-w-11 flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200"
+        className="absolute inset-y-0 right-0 pr-3 h-full min-w-11 flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200"
         aria-label={showPw ? t('hidePassword') : t('showPassword')}
       >
         {showPw ? <EyeOff size={20} /> : <Eye size={20} />}
       </Button>
       {capsLock && (
-        <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 px-1 animate-slide-up mt-2">
+        <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 px-1 animate-slide-up mt-2" dir="auto">
           <span className="material-symbols-outlined text-sm" aria-hidden>warning</span>
           <span className="text-xs">{t('capsLockWarning')}</span>
         </div>
@@ -389,8 +389,8 @@ function LoginFormSection(props: LoginFormSectionProps) {
 
           <div className="space-y-2">
             <label htmlFor="login-email" className="block text-sm font-medium text-muted-foreground">{t('email')}</label>
-            <div className="relative group">
-              <div className="absolute inset-y-0 inset-inline-start-0 ps-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
+            <div className="relative group" dir="ltr">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
                 <span className="material-symbols-outlined text-xl" aria-hidden>mail</span>
               </div>
               <Input
@@ -404,7 +404,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
                 dir="ltr"
                 autoComplete="email"
                 aria-invalid={!!loginError}
-                className="block h-12 w-full ps-12 pe-4 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
+                className="block h-12 w-full pl-12 pr-4 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
           </div>
