@@ -6,7 +6,6 @@ import { useTreasury } from '../hooks/useTreasury';
 import type { TreasuryTransaction, TreasuryTransactionType } from '../types/treasury';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -14,6 +13,13 @@ import {
 import { Landmark, Wallet, Banknote, ArrowLeftRight, Paperclip, ArrowUpRight, ArrowDownRight, Trash2, Edit, Loader2, Download, TrendingUp, X, SlidersHorizontal, Check } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { storageService } from '@services/storageService';
+import {
+  changeTransactionType,
+  createEmptyTransactionForm,
+  TreasuryAddTransactionForm,
+  type TreasuryTransactionForm,
+} from './TreasuryAddTransactionForm';
+import { TreasurySelect } from './TreasurySelect';
 
 function treasuryTxTypeLabel(type: TreasuryTransactionType): string {
   if (type === 'income') return 'إيراد';
@@ -31,82 +37,6 @@ function getTransactionTypeStyle(type: TreasuryTransactionType): string {
   if (type === 'income') return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400';
   if (type === 'expense') return 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400';
   return 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400';
-}
-
-const EMPTY_SELECT_KEY = '__treasury_empty__';
-
-type TreasurySelectOption = Readonly<{ value: string; label: string }>;
-
-type TreasuryTransactionForm = {
-  type: TreasuryTransactionType;
-  accountId: string;
-  categoryId: string;
-  transferToId: string;
-  appId: string;
-  amount: string;
-  description: string;
-  date: string;
-};
-
-function createEmptyTransactionForm(): TreasuryTransactionForm {
-  return {
-    type: 'expense',
-    accountId: '',
-    categoryId: '',
-    transferToId: '',
-    appId: '',
-    amount: '',
-    description: '',
-    date: format(new Date(), 'yyyy-MM-dd'),
-  };
-}
-
-function changeTransactionType(
-  form: TreasuryTransactionForm,
-  type: TreasuryTransactionType,
-): TreasuryTransactionForm {
-  return {
-    ...form,
-    type,
-    categoryId: type === 'transfer' ? '' : form.categoryId,
-    transferToId: type === 'transfer' ? form.transferToId : '',
-    appId: type === 'income' ? form.appId : '',
-  };
-}
-
-function TreasurySelect({
-  value,
-  onValueChange,
-  options,
-  placeholder,
-  emptyLabel,
-  className = 'h-9 w-full text-xs',
-  id,
-}: Readonly<{
-  value: string;
-  onValueChange: (value: string) => void;
-  options: readonly TreasurySelectOption[];
-  placeholder: string;
-  emptyLabel?: string;
-  className?: string;
-  id?: string;
-}>) {
-  return (
-    <Select
-      value={value === '' && emptyLabel ? EMPTY_SELECT_KEY : value}
-      onValueChange={nextValue => onValueChange(nextValue === EMPTY_SELECT_KEY ? '' : nextValue)}
-    >
-      <SelectTrigger id={id} className={className}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent dir="rtl">
-        {emptyLabel ? <SelectItem value={EMPTY_SELECT_KEY}>{emptyLabel}</SelectItem> : null}
-        {options.map(option => (
-          <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
 }
 
 export function TreasuryTab() {
@@ -267,9 +197,6 @@ export function TreasuryTab() {
     }).sort((a, b) => b.amount - a.amount);
   }, [transactions, apps]);
 
-  // ── Category Type for add form ─────────────────────────────────
-  const categoryTypeForForm = addForm.type === 'income' ? 'income' : 'expense';
-
   // ── Edit Row Renderer ──────────────────────────────────────────
   const renderEditRow = (t: TreasuryTransaction) => {
     const editCatType = editForm.type === 'income' ? 'income' : 'expense';
@@ -400,96 +327,22 @@ export function TreasuryTab() {
 
       {/* ── Add Transaction Modal ─────────────────────── */}
       {isAddingRow && (
-        <div className="bg-card border-2 border-primary/30 rounded-xl p-5 shadow-md">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-bold text-sm flex items-center gap-2">
-              <span className="w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-bold">+</span>{' '}
-              تسجيل عملية جديدة
-            </h3>
-            <Button variant="ghost" size="icon" aria-label="إلغاء" className="h-7 w-7" onClick={() => { setIsAddingRow(false); setFile(null); setAddForm(createEmptyTransactionForm()); }}>
-              <X size={14} />
-            </Button>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            {/* Date */}
-            <div className="flex flex-col gap-1">
-              <div className="text-[11px] font-semibold text-muted-foreground">التاريخ</div>
-              <Input type="date" value={addForm.date} onChange={e => setAddForm(form => ({ ...form, date: e.target.value }))} className="h-9 text-xs" />
-            </div>
-            {/* Type */}
-            <div className="flex flex-col gap-1">
-              <div className="text-[11px] font-semibold text-muted-foreground">نوع العملية</div>
-              <TreasurySelect value={addForm.type} onValueChange={value => {
-                setAddForm(form => changeTransactionType(form, value as TreasuryTransactionType));
-              }} placeholder="نوع العملية" options={[
-                { value: 'expense', label: 'مصروف' },
-                { value: 'income', label: 'إيراد' },
-                { value: 'transfer', label: 'تحويل داخلي' },
-              ]} />
-            </div>
-            {/* Account */}
-            <div className="flex flex-col gap-1">
-              <div className="text-[11px] font-semibold text-muted-foreground">{addForm.type === 'transfer' ? 'من حساب' : 'الحساب'}</div>
-              <TreasurySelect value={addForm.accountId} onValueChange={accountId => setAddForm(form => ({ ...form, accountId }))} placeholder="اختر الحساب..."
-                emptyLabel="اختر الحساب..." options={accounts.map(account => ({ value: account.id, label: account.name }))} />
-            </div>
-            {/* Category or Transfer To */}
-            {addForm.type === 'transfer' ? (
-              <div className="flex flex-col gap-1">
-                <div className="text-[11px] font-semibold text-muted-foreground">إلى حساب</div>
-                <TreasurySelect value={addForm.transferToId} onValueChange={transferToId => setAddForm(form => ({ ...form, transferToId }))} placeholder="اختر الحساب..."
-                  emptyLabel="اختر الحساب..." options={accounts.filter(account => account.id !== addForm.accountId).map(account => ({ value: account.id, label: account.name }))} />
-              </div>
-            ) : (
-              <div className="flex flex-col gap-1">
-                <div className="text-[11px] font-semibold text-muted-foreground">البند</div>
-                <TreasurySelect value={addForm.categoryId} onValueChange={categoryId => setAddForm(form => ({ ...form, categoryId }))} placeholder="اختر البند..."
-                  emptyLabel="اختر البند..." options={categories.filter(category => category.type === categoryTypeForForm).map(category => ({ value: category.id, label: category.name }))} />
-              </div>
-            )}
-            {/* App (only for income) */}
-            {addForm.type === 'income' && (
-              <div className="flex flex-col gap-1">
-                <div className="text-[11px] font-semibold text-muted-foreground">المنصة / الشركة <span className="text-muted-foreground/60">(اختياري)</span></div>
-                <TreasurySelect value={addForm.appId} onValueChange={appId => setAddForm(form => ({ ...form, appId }))} placeholder="بدون منصة"
-                  emptyLabel="بدون منصة" options={apps.map(app => ({ value: app.id, label: app.name }))} />
-              </div>
-            )}
-            {/* Amount */}
-            <div className="flex flex-col gap-1">
-              <div className="text-[11px] font-semibold text-muted-foreground">المبلغ (ر.س)</div>
-              <Input type="number" min="0" placeholder="0.00" value={addForm.amount} onChange={e => setAddForm(form => ({ ...form, amount: e.target.value }))} className="h-9 text-xs" />
-            </div>
-            {/* Description */}
-            <div className="flex flex-col gap-1 md:col-span-2">
-              <div className="text-[11px] font-semibold text-muted-foreground">البيان / الوصف</div>
-              <Input value={addForm.description} onChange={e => setAddForm(form => ({ ...form, description: e.target.value }))} placeholder="وصف العملية..." className="h-9 text-xs" />
-            </div>
-            {/* File */}
-            <div className="flex flex-col gap-1">
-              <div className="text-[11px] font-semibold text-muted-foreground">مرفق</div>
-              <label className="flex items-center gap-2 h-9 px-3 border border-input rounded-lg cursor-pointer hover:bg-muted transition-colors text-xs text-muted-foreground">
-                <Paperclip size={13} className={file ? 'text-primary' : ''} />
-                <span className="truncate">{file ? file.name : 'إرفاق ملف...'}</span>
-                <input type="file" className="hidden" onChange={e => setFile(e.target.files?.[0] || null)} accept="image/*,.pdf" />
-              </label>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 justify-end mt-4 pt-4 border-t border-border/50">
-            <Button variant="outline" size="sm" onClick={() => { setIsAddingRow(false); setFile(null); setAddForm(createEmptyTransactionForm()); }}>
-              إلغاء
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleAddTransaction}
-              disabled={isCreatingTransaction || !addForm.accountId || !addForm.amount || Number(addForm.amount) <= 0}
-              className="gap-1"
-            >
-              {isCreatingTransaction ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-              حفظ العملية
-            </Button>
-          </div>
-        </div>
+        <TreasuryAddTransactionForm
+          form={addForm}
+          file={file}
+          accounts={accounts}
+          categories={categories}
+          apps={apps}
+          isSubmitting={isCreatingTransaction}
+          onFormChange={setAddForm}
+          onFileChange={setFile}
+          onCancel={() => {
+            setIsAddingRow(false);
+            setFile(null);
+            setAddForm(createEmptyTransactionForm());
+          }}
+          onSubmit={handleAddTransaction}
+        />
       )}
 
       {/* ── Ledger Table ─────────────────────────────── */}
