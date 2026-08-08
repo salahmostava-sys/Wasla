@@ -1,9 +1,7 @@
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useState, useEffect, useRef } from 'react';
-import {
-  Loader2, Layers, Check, X,
-} from 'lucide-react';
+import { Loader2, Check, X } from 'lucide-react';
 import { getErrorMessage } from '@services/serviceError';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -45,6 +43,8 @@ import {
 import {
   AbscondedTierAlertDialog,
   TierPageHeader,
+  TierEmptyState,
+  TierLoadingState,
   TierStats,
   TierToolbar,
   type AbscondedTierAlert,
@@ -359,9 +359,7 @@ const EmployeeTiers = () => {
       {/* Table — يملأ المساحة المتبقية من ارتفاع الصفحة */}
       <div className="flex-1 flex flex-col min-h-0 w-full bg-card border border-border/50 shadow-sm rounded-2xl">
         {loading ? (
-          <div className="flex-1 min-h-[12rem] flex items-center justify-center text-muted-foreground gap-2">
-            <Loader2 size={18} className="animate-spin" /> جارٍ التحميل...
-          </div>
+          <TierLoadingState />
         ) : (
           <div className="flex-1 min-h-0 overflow-x-auto w-full">
             {/*
@@ -472,17 +470,7 @@ const EmployeeTiers = () => {
                 {filtered.length === 0 && !addingRow ? (
                   <tr>
                     <td colSpan={7} className="p-0 align-middle">
-                      <div className="min-h-[min(48vh,26rem)] flex flex-col items-center justify-center gap-2 py-16 text-center text-muted-foreground">
-                        <Layers size={32} className="opacity-20" />
-                        <p className="text-sm">
-                          {hasActiveFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد شرائح — أضف شريحة جديدة'}
-                        </p>
-                        {hasActiveFilters && (
-                          <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
-                            مسح الفلاتر
-                          </Button>
-                        )}
-                      </div>
+                      <TierEmptyState hasActiveFilters={hasActiveFilters} onResetFilters={resetFilters} />
                     </td>
                   </tr>
                 ) : (

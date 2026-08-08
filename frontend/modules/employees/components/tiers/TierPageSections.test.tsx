@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TierRow } from '@modules/employees/types/tier.types';
-import { TierStats, TierToolbar } from './TierPageSections';
+import { TierEmptyState, TierStats, TierToolbar } from './TierPageSections';
 
 function tier(id: string, overrides: Partial<TierRow> = {}): TierRow {
   return {
@@ -19,6 +19,20 @@ function tier(id: string, overrides: Partial<TierRow> = {}): TierRow {
 }
 
 describe('tier page sections', () => {
+  it('offers filter reset only when filters caused the empty result', () => {
+    const onResetFilters = vi.fn();
+    const { rerender } = render(
+      <TierEmptyState hasActiveFilters onResetFilters={onResetFilters} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
+    expect(onResetFilters).toHaveBeenCalledOnce();
+
+    rerender(<TierEmptyState hasActiveFilters={false} onResetFilters={onResetFilters} />);
+    expect(screen.getByText('لا توجد شرائح مسجلة')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'مسح الفلاتر' })).not.toBeInTheDocument();
+  });
+
   it('summarizes inventory and renewal states with numeric typography', () => {
     render(
       <TierStats

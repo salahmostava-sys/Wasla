@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,6 +45,37 @@ export interface AbscondedTierAlert {
   vehiclePlate: string;
   tierIds: string[];
   employeeId: string;
+}
+
+export function TierEmptyState({
+  hasActiveFilters,
+  onResetFilters,
+}: Readonly<{ hasActiveFilters: boolean; onResetFilters: () => void }>) {
+  if (hasActiveFilters) {
+    return (
+      <TableStatusPanel
+        status="empty"
+        title="لا توجد نتائج مطابقة"
+        description="غيّر كلمات البحث أو امسح الفلاتر لعرض كل الشرائح."
+        actionLabel="مسح الفلاتر"
+        onAction={onResetFilters}
+        className="min-h-[min(48vh,26rem)]"
+      />
+    );
+  }
+
+  return (
+    <TableStatusPanel
+      status="empty"
+      title="لا توجد شرائح مسجلة"
+      description="أضف شريحة جديدة لبدء إدارة التوزيع والمنصات."
+      className="min-h-[min(48vh,26rem)]"
+    />
+  );
+}
+
+export function TierLoadingState() {
+  return <TableStatusPanel status="loading" title="جارٍ تحميل بيانات الشرائح" className="flex-1" />;
 }
 
 export function TierPageHeader({
