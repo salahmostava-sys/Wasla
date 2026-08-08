@@ -10,7 +10,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@shared/components/ui/alert-dialog';
-import { Landmark, Wallet, Banknote, ArrowLeftRight, Paperclip, ArrowUpRight, ArrowDownRight, Trash2, Edit, Loader2, Download, TrendingUp, X, SlidersHorizontal } from 'lucide-react';
+import { Landmark, Wallet, Banknote, ArrowLeftRight, Paperclip, ArrowUpRight, ArrowDownRight, Trash2, Edit, Loader2, Download, TrendingUp, SlidersHorizontal } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { storageService } from '@services/storageService';
 import {
@@ -19,7 +19,11 @@ import {
   type TreasuryTransactionForm,
 } from './TreasuryAddTransactionForm';
 import { TreasuryEditTransactionRow } from './TreasuryEditTransactionRow';
-import { TreasurySelect } from './TreasurySelect';
+import {
+  EMPTY_TREASURY_LEDGER_FILTERS,
+  TreasuryLedgerFilters,
+  type TreasuryLedgerFilterValues,
+} from './TreasuryLedgerFilters';
 
 function treasuryTxTypeLabel(type: TreasuryTransactionType): string {
   if (type === 'income') return 'إيراد';
@@ -61,31 +65,21 @@ export function TreasuryTab() {
   const [editForm, setEditForm] = useState<TreasuryTransactionForm>(createEmptyTransactionForm);
 
   // ── Column Filters ─────────────────────────────────────────────
-  const [filterType, setFilterType] = useState<TreasuryTransactionType | ''>('');
-  const [filterAccountId, setFilterAccountId] = useState('');
-  const [filterCategoryId, setFilterCategoryId] = useState('');
-  const [filterDesc, setFilterDesc] = useState('');
+  const [ledgerFilters, setLedgerFilters] = useState<TreasuryLedgerFilterValues>(EMPTY_TREASURY_LEDGER_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
 
-  const activeFilterCount = [filterType, filterAccountId, filterCategoryId, filterDesc].filter(Boolean).length;
-
-  const clearFilters = () => {
-    setFilterType('');
-    setFilterAccountId('');
-    setFilterCategoryId('');
-    setFilterDesc('');
-  };
+  const activeFilterCount = Object.values(ledgerFilters).filter(Boolean).length;
 
   // ── Filtered Transactions ──────────────────────────────────────
   const filtered = useMemo(() => {
     return transactions.filter(t => {
-      if (filterType && t.type !== filterType) return false;
-      if (filterAccountId && t.account_id !== filterAccountId) return false;
-      if (filterCategoryId && t.category_id !== filterCategoryId) return false;
-      if (filterDesc && !t.description?.toLowerCase().includes(filterDesc.toLowerCase())) return false;
+      if (ledgerFilters.type && t.type !== ledgerFilters.type) return false;
+      if (ledgerFilters.accountId && t.account_id !== ledgerFilters.accountId) return false;
+      if (ledgerFilters.categoryId && t.category_id !== ledgerFilters.categoryId) return false;
+      if (ledgerFilters.description && !t.description?.toLowerCase().includes(ledgerFilters.description.toLowerCase())) return false;
       return true;
     });
-  }, [transactions, filterType, filterAccountId, filterCategoryId, filterDesc]);
+  }, [transactions, ledgerFilters]);
 
   // ── Handlers ───────────────────────────────────────────────────
   const handleOpenEdit = (t: TreasuryTransaction) => {
@@ -302,50 +296,16 @@ export function TreasuryTab() {
         </div>
 
         {/* ── Filters Panel ─────────────────────────── */}
-        {showFilters && (
-          <div className="p-3 border-b border-border/50 bg-muted/10 flex flex-wrap gap-2 items-end">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="filter-type" className="text-[10px] font-semibold text-muted-foreground">نوع العملية</label>
-              <TreasurySelect id="filter-type" value={filterType} onValueChange={value => setFilterType(value as TreasuryTransactionType | '')}
-                placeholder="الكل" emptyLabel="الكل" className="h-7 min-w-[110px] text-xs" options={[
-                  { value: 'income', label: 'إيراد' },
-                  { value: 'expense', label: 'مصروف' },
-                  { value: 'transfer', label: 'تحويل' },
-                ]} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="filter-account" className="text-[10px] font-semibold text-muted-foreground">الحساب</label>
-              <TreasurySelect id="filter-account" value={filterAccountId} onValueChange={setFilterAccountId}
-                placeholder="الكل" emptyLabel="الكل" className="h-7 min-w-[130px] text-xs"
-                options={accounts.map(account => ({ value: account.id, label: account.name }))} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="filter-category" className="text-[10px] font-semibold text-muted-foreground">البند</label>
-              <TreasurySelect id="filter-category" value={filterCategoryId} onValueChange={setFilterCategoryId}
-                placeholder="الكل" emptyLabel="الكل" className="h-7 min-w-[130px] text-xs"
-                options={categories.map(category => ({ value: category.id, label: category.name }))} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="filter-desc" className="text-[10px] font-semibold text-muted-foreground">البيان</label>
-              <Input id="filter-desc" value={filterDesc} onChange={e => setFilterDesc(e.target.value)} placeholder="بحث في البيان..." className="h-7 text-xs w-36" />
-            </div>
-            {activeFilterCount > 0 && (
-              <Button variant="ghost" size="sm" className="h-7 text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-50 gap-1 mt-3.5 dark:hover:text-rose-300 dark:hover:bg-rose-950/40" onClick={clearFilters}>
-                <X size={11} /> مسح الفلاتر
-              </Button>
-            )}
-            {/* Summary */}
-            <div className="ms-auto mt-3.5 text-[11px] text-muted-foreground flex items-center gap-3">
-              <span className="text-emerald-600 font-bold">
-                إيرادات: {filtered.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0).toLocaleString('en-US')} ر.س
-              </span>
-              <span className="text-rose-500 font-bold">
-                مصاريف: {filtered.filter(t => t.type !== 'income').reduce((s, t) => s + t.amount, 0).toLocaleString('en-US')} ر.س
-              </span>
-              <span className="text-muted-foreground">({filtered.length} قيد)</span>
-            </div>
-          </div>
-        )}
+        {showFilters ? (
+          <TreasuryLedgerFilters
+            filters={ledgerFilters}
+            accounts={accounts}
+            categories={categories}
+            transactions={filtered}
+            onChange={setLedgerFilters}
+            onClear={() => setLedgerFilters(EMPTY_TREASURY_LEDGER_FILTERS)}
+          />
+        ) : null}
 
         <div className="overflow-x-auto">
           <table className="data-table w-full text-sm">
