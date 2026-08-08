@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, User, FileText, CreditCard, Clock, Package, DollarSign, Loader2, ChevronDown, ChevronUp, TrendingUp, Send, Phone, IdCard, StickyNote } from 'lucide-react';
+import { ArrowRight, User, FileText, CreditCard, Clock, Package, DollarSign, Loader2, ChevronDown, ChevronUp, TrendingUp, Send, Phone, IdCard } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { differenceInDays, parseISO } from 'date-fns';
@@ -24,11 +24,7 @@ import {
   SalaryRecord,
 } from './profile/employeeProfile.types';
 import {
-  advanceStatusLabel,
-  advanceStatusStyle,
   groupOrdersByMonth,
-  installmentStatusLabel,
-  installmentStatusStyle,
   monthLabel,
   residencyHeaderUrgencyClass,
   salaryTypeBadgeClass,
@@ -41,13 +37,14 @@ import { EmployeeProfileOverview } from './profile/EmployeeProfileOverview';
 import { EmployeeBasicDetails } from './profile/EmployeeBasicDetails';
 import { EmployeeDocuments } from './profile/EmployeeDocuments';
 import { EmployeeOperationsNav } from './profile/EmployeeOperationsNav';
+import { EmployeeAppsSection } from './profile/EmployeeAppsSection';
+import { EmployeeAdvancesSection } from './profile/EmployeeAdvancesSection';
 
 const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('overview');
-  const [expandedAdv, setExpandedAdv] = useState<string | null>(null);
   const [expandedMonth, setExpandedMonth] = useState<string | null>(null);
   const residencyDays = employee.residency_expiry
     ? differenceInDays(parseISO(employee.residency_expiry), new Date())
@@ -226,107 +223,12 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
           <EmployeeDocuments employee={employee} />
         </TabsContent>
 
-        {/* Tab: Apps */}
         <TabsContent value="apps">
-          <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
-            <h3 className="font-semibold text-foreground mb-5">التطبيقات المرتبطة</h3>
-            {loading && <p className="text-muted-foreground text-sm">جارٍ التحميل...</p>}
-            {!loading && employeeApps.length === 0 && (
-              <p className="text-muted-foreground text-sm">لا توجد تطبيقات مرتبطة</p>
-            )}
-            {!loading && employeeApps.length > 0 && (
-              <div className="space-y-3">
-                {employeeApps.map(ea => (
-                  <div key={ea.id} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-sm font-bold">
-                        {(ea.apps?.name || '?').charAt(0)}
-                      </div>
-                      <div>
-                        <span className="font-medium text-foreground">{ea.apps?.name || ea.app_id}</span>
-                        {ea.username && <p className="text-xs text-muted-foreground">{ea.username}</p>}
-                      </div>
-                    </div>
-                    <span className={ea.status === 'active' ? 'badge-success' : 'badge-warning'}>
-                      {ea.status === 'active' ? 'نشط' : 'موقوف'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <EmployeeAppsSection employeeApps={employeeApps} loading={loading} />
         </TabsContent>
 
-        {/* Tab: Advances */}
         <TabsContent value="advances">
-          <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
-            <h3 className="font-semibold text-foreground mb-5">السلف</h3>
-            {loading && <p className="text-muted-foreground text-sm">جارٍ التحميل...</p>}
-            {!loading && advances.length === 0 && (
-              <p className="text-muted-foreground text-sm">لا توجد سلف مسجلة</p>
-            )}
-            {!loading && advances.length > 0 && (
-              <div className="space-y-3">
-                {advances.map(adv => {
-                  const paid = (adv.advance_installments || []).filter(i => i.status === 'deducted').reduce((s, i) => s + i.amount, 0);
-                  const remaining = adv.amount - paid;
-                  const isExpanded = expandedAdv === adv.id;
-                  return (
-                    <div key={adv.id} className="border border-border/50 rounded-lg overflow-hidden">
-                      <Button variant="ghost"
-                        type="button"
-                        className="w-full p-4 bg-muted/20 hover:bg-muted/40 transition-colors text-start"
-                        onClick={() => setExpandedAdv(isExpanded ? null : adv.id)}
-                        aria-expanded={isExpanded}
-                      >
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <p className="font-medium text-foreground">{formatCurrency(adv.amount)}</p>
-                            <p className="text-sm text-muted-foreground">قسط شهري: {formatCurrency(adv.monthly_amount)} · تاريخ الصرف: {adv.disbursement_date}</p>
-                          </div>
-                          <span className={advanceStatusStyle[adv.status] || 'badge-info'}>
-                            {advanceStatusLabel[adv.status] || adv.status}
-                          </span>
-                        </div>
-                        <div className="mt-2 text-xs text-muted-foreground">
-                          مدفوع: {formatCurrency(paid)} — متبقي: {formatCurrency(remaining)}
-                        </div>
-                        {adv.note && <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><StickyNote size={11} aria-hidden /> {adv.note}</p>}
-                      </Button>
-                      {isExpanded && adv.advance_installments && adv.advance_installments.length > 0 && (
-                        <div className="overflow-x-auto">
-                          <table className="data-table data-table-compact w-full text-xs">
-                            <thead>
-                              <tr className="border-t border-border/30 bg-muted/10">
-                                <th className="ta-th p-2">الشهر</th>
-                                <th className="ta-th p-2">المبلغ</th>
-                                <th className="ta-th p-2">الحالة</th>
-                                <th className="ta-th p-2">تاريخ الخصم</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {adv.advance_installments.map(inst => (
-                                <tr key={inst.id} className="border-t border-border/20">
-                                  <td className="p-2">{inst.month_year}</td>
-                                  <td className="p-2">{formatCurrency(inst.amount)}</td>
-                                  <td className="p-2">
-                                    <span className={installmentStatusStyle[inst.status] ?? ''}>
-                                      {installmentStatusLabel[inst.status] || inst.status}
-                                    </span>
-                                  </td>
-                                  <td className="p-2 text-muted-foreground">{inst.deducted_at ? inst.deducted_at.slice(0, 10) : EMPTY_DATA_PLACEHOLDER}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <EmployeeAdvancesSection advances={advances} loading={loading} />
         </TabsContent>
 
         {/* Tab: Attendance */}
