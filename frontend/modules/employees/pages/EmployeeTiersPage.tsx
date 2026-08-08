@@ -1,6 +1,6 @@
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Plus, Trash2, Search, Loader2, AlertTriangle, CheckCircle2,
   Calendar, Layers, Check, X, Hash, Car,
@@ -13,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@shared/components/ui/alert-dialog';
 import { useToast } from '@shared/hooks/use-toast';
 import { usePermissions } from '@shared/hooks/usePermissions';
-import { usePersistentState } from '@shared/hooks/usePersistentState';
 import { differenceInDays, parseISO } from 'date-fns';
 import { employeeTierService } from '@services/employeeTierService';
 import { countUnassignedOrUnusedTierNumbers } from '@modules/employees/lib/tierInventory';
@@ -29,10 +28,7 @@ import { loadXlsx } from '@shared/lib/xlsx';
 import { toCellText } from '@shared/lib/text';
 
 import {
-  Employee,
   TierRow,
-  TierSortField,
-  SortDir,
   STATUS_DELIVERED,
   STATUS_NOT_DELIVERED,
   statusLabel,
@@ -44,22 +40,15 @@ import {
 } from '@modules/employees/components/tiers/TierComponents';
 import {
   collectTierImportValidatedRows,
-  compareTierRowsForSort,
   mergeTierImportFailures,
-  tierRowsMatchFilters,
 } from '@modules/employees/lib/tierImport';
 import { useEmployeeTierPageData } from '@modules/employees/hooks/useEmployeeTierPageData';
+import { useTierTableView } from '@modules/employees/hooks/useTierTableView';
 
 /* ═══════════════════════════════════════════════════════════════
    MAIN COMPONENT
 ═══════════════════════════════════════════════════════════════ */
 
-
-const TIER_SEARCH_STORAGE_KEY = 'table:employee-tiers:search:v1';
-const TIER_STATUS_STORAGE_KEY = 'table:employee-tiers:status:v1';
-
-const isTierStatusFilter = (value: unknown): value is string =>
-  value === 'all' || value === STATUS_DELIVERED || value === STATUS_NOT_DELIVERED;
 
 const EmployeeTiers = () => {
   const { toast } = useToast();
@@ -73,18 +62,19 @@ const EmployeeTiers = () => {
     loading,
     refetch: refetchTiersData,
   } = useEmployeeTierPageData();
-  const [search, setSearch] = usePersistentState(
-    TIER_SEARCH_STORAGE_KEY,
-    '',
-    (value): value is string => typeof value === 'string',
-  );
-  const [statusFilter, setStatusFilter] = usePersistentState(
-    TIER_STATUS_STORAGE_KEY,
-    'all',
-    isTierStatusFilter,
-  );
-  const [sortField, setSortField] = useState<string | null>(null);
-  const [sortDir, setSortDir]   = useState<SortDir>(null);
+  const {
+    search,
+    setSearch,
+    statusFilter,
+    setStatusFilter,
+    sortField,
+    sortDir,
+    handleSort,
+    employeeMap: empMap,
+    rows: filtered,
+    hasActiveFilters,
+    resetFilters,
+  } = useTierTableView(tiers, employees);
 
   // Inline editing state — keyed by tier id
   const [editRows, setEditRows] = useState<Record<string, Partial<TierRow>>>({});
@@ -263,36 +253,6 @@ const EmployeeTiers = () => {
     } finally {
       setBulkDeleting(false);
     }
-  };
-
-  /* ── Print / Export ── */
-  const handleSort = (field: string) => {
-    if (sortField === field) {
-      if (sortDir === 'asc') setSortDir('desc');
-      else if (sortDir === 'desc') { setSortField(null); setSortDir(null); }
-      else setSortDir('asc');
-    } else { setSortField(field); setSortDir('asc'); }
-  };
-
-  /* ── Filter + sort ── */
-  const empMap = useMemo(() => {
-    const m: Record<string, Employee> = {};
-    employees.forEach(e => { m[e.id] = e; });
-    return m;
-  }, [employees]);
-
-  const filtered = useMemo(() => {
-    let list = tiers.filter((r) => tierRowsMatchFilters(r, search, statusFilter, empMap));
-    if (sortField && sortDir) {
-      const field = sortField as TierSortField;
-      list = [...list].sort((a, b) => compareTierRowsForSort(a, b, field, sortDir, empMap));
-    }
-    return list;
-  }, [tiers, search, statusFilter, sortField, sortDir, empMap]);
-  const hasActiveFilters = Boolean(search.trim() || statusFilter !== 'all');
-  const resetFilters = () => {
-    setSearch('');
-    setStatusFilter('all');
   };
 
   const buildTierSpreadsheetRows = () => filtered.map((tier) => {
