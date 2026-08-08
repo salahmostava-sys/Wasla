@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
 import { Suspense, lazy, useEffect } from 'react';
-import { Search, Plus, Edit, Trash2, Bike, FileText, Car, Loader2, X, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, Fuel, type LucideIcon } from 'lucide-react';
+import { Edit, Trash2, Bike, FileText, Car, Loader2, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, Fuel, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
@@ -15,7 +15,6 @@ import { format } from 'date-fns';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { useMotorcyclesData } from '@shared/hooks/useMotorcyclesData';
-import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import {
   ALL_STATUSES,
   statusLabels,
@@ -24,7 +23,6 @@ import {
 } from '@modules/vehicles/types';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
 import { ColumnFilterPopover, ColumnTextFilter } from '@shared/components/table/ColumnFilterPopover';
-import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
 import {
   isActiveVehicleColumnFilter,
   type VehicleColumnFilters,
@@ -33,6 +31,12 @@ import { useMotorcycleTableView } from '@modules/vehicles/hooks/useMotorcycleTab
 import { useMotorcycleInventoryController } from '@modules/vehicles/hooks/useMotorcycleInventoryController';
 import { useMotorcycleFileActions } from '@modules/vehicles/hooks/useMotorcycleFileActions';
 import { MotorcycleInventorySummary } from '@modules/vehicles/components/MotorcycleInventorySummary';
+import {
+  MotorcycleFileFeedback,
+  MotorcycleFiltersToolbar,
+  MotorcyclePageHeader,
+  VehicleQueryLimitNotice,
+} from '@modules/vehicles/components/MotorcyclePageSections';
 
 const loadVehicleFormModal = () => import('@modules/vehicles/components/VehicleFormModal');
 
@@ -259,92 +263,32 @@ const Motorcycles = () => {
 
   return (
     <div className="ds-page vehicles-page space-y-4" dir="rtl">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <nav className="page-breadcrumb">
-            <span>العمليات</span>
-            <span className="page-breadcrumb-sep">/</span>
-            <span className="text-foreground font-medium">بيانات الدبابات</span>
-          </nav>
-          <h1 className="page-title">بيانات الدبابات</h1>
-        </div>
-        <div className="flex gap-2">
-          <FileActionsMenu
-            onExport={handleExport}
-            onDownloadTemplate={handleTemplate}
-            onImportFile={permissions.can_edit ? importMotorcycleFile : undefined}
-            onPrint={handlePrint}
-            hideImport={!permissions.can_edit}
-          />
-          {permissions.can_edit && (
-            <Button
-              className="gap-2"
-              onClick={openCreateForm}
-              onMouseEnter={prefetchVehicleFormModal}
-              onFocus={prefetchVehicleFormModal}
-            >
-              <Plus size={16} /> إضافة مركبة
-            </Button>
-          )}
-        </div>
-      </div>
+      <MotorcyclePageHeader
+        canEdit={permissions.can_edit}
+        onExport={handleExport}
+        onDownloadTemplate={handleTemplate}
+        onImportFile={importMotorcycleFile}
+        onPrint={handlePrint}
+        onAdd={openCreateForm}
+        onWarmForm={prefetchVehicleFormModal}
+      />
 
       <MotorcycleInventorySummary summary={stats} />
 
-      {/* Filters */}
-      <TableToolbar ariaLabel="أدوات جدول المركبات">
-        <TableToolbarPrimary className="relative sm:min-w-56">
-          <Search size={15} className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input aria-label="البحث في المركبات" placeholder="بحث برقم اللوحة، الماركة…" className="h-9 w-full ps-9" value={search} onChange={e => setSearch(e.target.value)} />
-        </TableToolbarPrimary>
-        <TableToolbarGroup>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-9 w-full sm:w-36"><SelectValue placeholder="حالة الدباب" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">جميع الحالات</SelectItem>
-              {ALL_STATUSES.map(s => <SelectItem key={s} value={s}>{vehicleStatusLabel(s)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="h-9 w-full sm:w-32"><SelectValue placeholder="نوع المركبة" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">الكل</SelectItem>
-              <SelectItem value="motorcycle">دباب</SelectItem>
-              <SelectItem value="car">سيارة</SelectItem>
-            </SelectContent>
-          </Select>
-          {hasActiveFilters && (
-            <Button type="button" variant="ghost" size="sm" className="h-9 gap-1.5 whitespace-nowrap" onClick={resetTableFilters}>
-              <X size={14} /> مسح الفلاتر
-            </Button>
-          )}
-        </TableToolbarGroup>
-        <TableToolbarSummary>
-          {filtered.length.toLocaleString('en-US')} من {data.length.toLocaleString('en-US')} مركبة
-        </TableToolbarSummary>
-      </TableToolbar>
-
-      {fileIoHint && (
-        <output
-          className={`rounded-xl border px-3 py-2.5 text-sm ${
-            fileIoHint.kind === 'err'
-              ? 'border-destructive/40 bg-destructive/10 text-destructive'
-              : 'border-success/40 bg-success/10 text-success'
-          }`}
-        >
-          {fileIoHint.kind === 'err'
-            ? <TriangleAlert size={13} className="inline me-1" aria-hidden />
-            : <CircleCheck size={13} className="inline me-1" aria-hidden />}
-          {fileIoHint.message}
-        </output>
-      )}
-
-      {data.length >= VEHICLES_QUERY_MAX_ROWS && (
-        <p className="text-xs text-amber-700 dark:text-amber-400/90 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
-          يُحمّل حتى {VEHICLES_QUERY_MAX_ROWS.toLocaleString('en-US')} مركبة في الصفحة. إذا كان لديك أكثر، قسّم الاستيراد أو راجع تقارير أخرى.
-        </p>
-      )}
+      <MotorcycleFiltersToolbar
+        search={search}
+        onSearchChange={setSearch}
+        status={statusFilter}
+        onStatusChange={setStatusFilter}
+        type={typeFilter}
+        onTypeChange={setTypeFilter}
+        hasActiveFilters={hasActiveFilters}
+        onReset={resetTableFilters}
+        visibleCount={filtered.length}
+        totalCount={data.length}
+      />
+      <MotorcycleFileFeedback hint={fileIoHint} />
+      <VehicleQueryLimitNotice count={data.length} limit={VEHICLES_QUERY_MAX_ROWS} />
 
             {/* Table & Row-based View */}
       <div className="ta-table-wrap">
