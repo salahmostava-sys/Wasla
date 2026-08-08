@@ -7,7 +7,7 @@ import { formatStandardDateTime } from '@shared/lib/formatters';
 import { logError } from '@shared/lib/logger';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { toCellText } from '@shared/lib/text';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, loadXlsx } from '@shared/lib/xlsx';
 import { useToast } from '@shared/hooks/use-toast';
 import {
   buildMotorcycleImportColumnMap,
@@ -79,19 +79,17 @@ export function useMotorcycleFileActions({
   const tableRef = useRef<HTMLTableElement>(null);
 
   const downloadTemplate = async () => {
-    const XLSX = await loadXlsx();
-    const worksheet = XLSX.utils.aoa_to_sheet([templateHeaders.slice(), ...buildMotorcycleIoRows(rows)]);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'vehicles');
-    XLSX.writeFile(workbook, 'template_vehicles.xlsx');
+    await downloadAoaWorkbook([templateHeaders.slice(), ...buildMotorcycleIoRows(rows)], {
+      sheetName: 'vehicles',
+      fileName: 'template_vehicles.xlsx',
+    });
   };
 
   const exportExcel = async () => {
-    const XLSX = await loadXlsx();
-    const worksheet = XLSX.utils.aoa_to_sheet([templateHeaders, ...buildMotorcycleIoRows(rows)]);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'المركبات');
-    XLSX.writeFile(workbook, `motorcycles_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+    await downloadAoaWorkbook([templateHeaders, ...buildMotorcycleIoRows(rows)], {
+      sheetName: 'المركبات',
+      fileName: `motorcycles_${format(new Date(), 'yyyy-MM-dd')}.xlsx`,
+    });
   };
 
   const printTable = () => {

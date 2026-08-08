@@ -17,7 +17,7 @@ import {
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { formatStandardDateTime } from '@shared/lib/formatters';
 import { toast } from '@shared/components/ui/sonner';
@@ -41,11 +41,10 @@ const ViolationResolverPage = () => {
         toast.error('لا توجد بيانات للتصدير');
         return;
       }
-      const XLSX = await loadXlsx();
-      const worksheet = XLSX.utils.json_to_sheet(rows);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'المخالفات');
-      XLSX.writeFile(workbook, `المخالفات_${formatStandardDateTime().slice(0, 10)}.xlsx`);
+      await downloadJsonWorkbook(rows, {
+        sheetName: 'المخالفات',
+        fileName: `المخالفات_${formatStandardDateTime().slice(0, 10)}.xlsx`,
+      });
     } catch (error) {
       logError('[Violations] export failed', error);
       toast.error('فشل التصدير', { description: getErrorMessage(error) });
@@ -55,11 +54,10 @@ const ViolationResolverPage = () => {
   /** A blank sheet with the columns the importer reads, so the ops team can fill one in by hand. */
   const handleViolationTemplate = async () => {
     try {
-      const XLSX = await loadXlsx();
-      const worksheet = XLSX.utils.aoa_to_sheet([VIOLATION_IMPORT_TEMPLATE_HEADERS]);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'قالب المخالفات');
-      XLSX.writeFile(workbook, 'قالب_استيراد_المخالفات.xlsx');
+      await downloadAoaWorkbook([VIOLATION_IMPORT_TEMPLATE_HEADERS], {
+        sheetName: 'قالب المخالفات',
+        fileName: 'قالب_استيراد_المخالفات.xlsx',
+      });
     } catch (error) {
       logError('[Violations] template failed', error);
       toast.error('فشل تحميل القالب', { description: getErrorMessage(error) });

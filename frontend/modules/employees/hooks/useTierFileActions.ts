@@ -6,7 +6,7 @@ import { formatStandardDateTime } from '@shared/lib/formatters';
 import { logError } from '@shared/lib/logger';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { toCellText } from '@shared/lib/text';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, loadXlsx } from '@shared/lib/xlsx';
 import { useToast } from '@shared/hooks/use-toast';
 import {
   collectTierImportValidatedRows,
@@ -63,14 +63,10 @@ export function useTierFileActions({
   const downloadTierTemplate = async () => {
     setFileActionsLoading(true);
     try {
-      const XLSX = await loadXlsx();
-      const ws = XLSX.utils.aoa_to_sheet([
+      await downloadAoaWorkbook([
         EMPLOYEE_TIER_TEMPLATE_HEADERS,
         ...buildTierSpreadsheetRows(tiers, apps, employeeMap),
-      ]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'شرائح');
-      XLSX.writeFile(wb, 'قالب_استيراد_شرائح_الشركة.xlsx');
+      ], { sheetName: 'شرائح', fileName: 'قالب_استيراد_شرائح_الشركة.xlsx' });
       toast({ title: 'تم تحميل القالب' });
     } catch (e) {
       logError('[EmployeeTiers] template download failed', e);
@@ -83,12 +79,11 @@ export function useTierFileActions({
   const exportTiersExcel = async () => {
     setFileActionsLoading(true);
     try {
-      const XLSX = await loadXlsx();
       const rows = buildTierSpreadsheetRows(tiers, apps, employeeMap);
-      const ws = XLSX.utils.aoa_to_sheet([EMPLOYEE_TIER_TEMPLATE_HEADERS, ...rows]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'شرائح');
-      XLSX.writeFile(wb, `شرائح_الشركة_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      await downloadAoaWorkbook([EMPLOYEE_TIER_TEMPLATE_HEADERS, ...rows], {
+        sheetName: 'شرائح',
+        fileName: `شرائح_الشركة_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      });
       toast({ title: 'تم تصدير Excel' });
     } catch (e) {
       logError('[EmployeeTiers] export failed', e);
