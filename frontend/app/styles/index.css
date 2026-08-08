@@ -444,10 +444,6 @@
     width: 100%;
   }
 
-  .app-content-shell .rounded-2xl {
-    border-radius: 0.875rem;
-  }
-
   .app-content-shell .shadow-card {
     box-shadow: var(--shadow-card);
   }

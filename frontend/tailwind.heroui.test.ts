@@ -163,6 +163,24 @@ describe('HeroUI Tailwind bridge', () => {
   });
 });
 
+describe('application design tokens', () => {
+  it('maps each named radius to a distinct scale step', () => {
+    const radius = (resolveConfig(baseConfig as any) as any).theme.borderRadius as Record<string, string>;
+    const applicationScale = ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'].map((step) => radius[step]);
+
+    expect(applicationScale).toEqual([
+      '0.375rem',
+      'var(--radius-sm)',
+      'var(--radius-md)',
+      'var(--radius-lg)',
+      'var(--radius-xl)',
+      'var(--radius-2xl)',
+      '2rem',
+    ]);
+    expect(new Set(applicationScale).size).toBe(applicationScale.length);
+  });
+});
+
 describe('HeroUI emitted CSS variables', () => {
   const compile = async () =>
     (
