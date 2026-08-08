@@ -10,7 +10,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@shared/components/ui/alert-dialog';
-import { Landmark, Wallet, Banknote, ArrowLeftRight, Paperclip, ArrowUpRight, ArrowDownRight, Trash2, Edit, Loader2, Download, TrendingUp, SlidersHorizontal } from 'lucide-react';
+import { Landmark, Wallet, Banknote, ArrowUpRight, ArrowDownRight, Trash2, Loader2, TrendingUp, SlidersHorizontal } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { storageService } from '@services/storageService';
 import {
@@ -24,6 +24,7 @@ import {
   TreasuryLedgerFilters,
   type TreasuryLedgerFilterValues,
 } from './TreasuryLedgerFilters';
+import { TreasuryLedgerTable } from './TreasuryLedgerTable';
 
 function treasuryTxTypeLabel(type: TreasuryTransactionType): string {
   if (type === 'income') return 'إيراد';
@@ -35,12 +36,6 @@ function treasuryTxTypeColorClass(type: TreasuryTransactionType): string {
   if (type === 'income') return 'text-emerald-600';
   if (type === 'expense') return 'text-rose-500';
   return 'text-blue-500';
-}
-
-function getTransactionTypeStyle(type: TreasuryTransactionType): string {
-  if (type === 'income') return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400';
-  if (type === 'expense') return 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400';
-  return 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400';
 }
 
 export function TreasuryTab() {
@@ -171,12 +166,6 @@ export function TreasuryTab() {
     return <Banknote size={20} className="text-emerald-500" />;
   };
 
-  const typeLabel = (t: TreasuryTransaction) => {
-    if (t.type === 'income') return 'إيراد';
-    if (t.type === 'expense') return 'مصروف';
-    return 'تحويل';
-  };
-
   // ── App Revenues ───────────────────────────────────────────────
   const appRevenues = useMemo(() => {
     const sums: Record<string, number> = {};
@@ -205,6 +194,31 @@ export function TreasuryTab() {
       onSubmit={handleConfirmEdit}
     />
   );
+
+  const viewAttachment = async (transaction: TreasuryTransaction) => {
+    if (!transaction.attachment_url) return;
+    try {
+      const url = await storageService.createSignedUrl('advance-attachments', transaction.attachment_url);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      toast.error('فشل فتح المرفق');
+    }
+  };
+
+  const downloadAttachment = async (transaction: TreasuryTransaction) => {
+    if (!transaction.attachment_url) return;
+    try {
+      const url = await storageService.createSignedDownloadUrl('advance-attachments', transaction.attachment_url);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = transaction.attachment_url.split('/').pop() || 'download';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } catch {
+      toast.error('فشل تحميل المرفق');
+    }
+  };
 
   return (
     <div className="space-y-6 mt-4">
@@ -307,101 +321,15 @@ export function TreasuryTab() {
           />
         ) : null}
 
-        <div className="overflow-x-auto">
-          <table className="data-table w-full text-sm">
-            <thead className="bg-muted/40 text-xs">
-              <tr>
-                <th className="ta-th w-10">م</th>
-                <th className="ta-th w-28">التاريخ</th>
-                <th className="ta-th">البيان</th>
-                <th className="ta-th w-36">الحساب</th>
-                <th className="ta-th w-24">النوع</th>
-                <th className="ta-th w-36">البند</th>
-                <th className="ta-th w-28">مدين (إيراد)</th>
-                <th className="ta-th w-28">دائن (مصروف)</th>
-                <th className="ta-th w-12">مرفق</th>
-                <th className="ta-th w-20">إجراءات</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={10} className="ta-td text-center text-muted-foreground py-8">لا توجد حركات في هذه الفترة</td></tr>
-              ) : (
-                filtered.map((t, i) => {
-                  if (editTarget?.id === t.id) return renderEditRow(t);
-
-                  return (
-                    <tr key={t.id} className="border-b border-border/30 hover:bg-muted/20">
-                      <td className="ta-td text-muted-foreground text-xs">{i + 1}</td>
-                      <td className="ta-td text-xs" dir="ltr">{t.transaction_date}</td>
-                      <td className="ta-td max-w-xs truncate" title={t.description || ''}>{t.description || '—'}</td>
-                      <td className="ta-td font-medium text-xs">
-                        {t.type === 'transfer' ? (
-                          <div className="flex items-center gap-1">
-                            <span className="text-rose-500 truncate max-w-[60px]">{t.account?.name}</span>
-                            <ArrowLeftRight size={10} className="text-muted-foreground flex-shrink-0" />
-                            <span className="text-emerald-600 truncate max-w-[60px]">{t.transfer_to_account?.name}</span>
-                          </div>
-                        ) : t.account?.name}
-                      </td>
-                      <td className="ta-td">
-                        <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-sm ${getTransactionTypeStyle(t.type)}`}>
-                          {typeLabel(t)}
-                        </span>
-                      </td>
-                      <td className="ta-td text-xs">
-                        <div>{t.category?.name || '—'}</div>
-                        {t.app?.name && (
-                          <div className="text-[10px] text-muted-foreground font-semibold bg-muted px-1.5 py-0.5 rounded-sm inline-block mt-0.5">
-                            {t.app.name}
-                          </div>
-                        )}
-                      </td>
-                      <td className="ta-td text-emerald-600 font-bold">
-                        {t.type === 'income' ? t.amount.toLocaleString('en-US') : '—'}
-                      </td>
-                      <td className="ta-td text-rose-500 font-bold">
-                        {t.type !== 'income' ? t.amount.toLocaleString('en-US') : '—'}
-                      </td>
-                      <td className="ta-td">
-                        {t.attachment_url ? (
-                          <div className="flex items-center justify-center gap-0.5">
-                            <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" aria-label="عرض المرفق" onClick={async () => {
-                              try { const url = await storageService.createSignedUrl('advance-attachments', t.attachment_url!); window.open(url, '_blank', 'noopener,noreferrer'); }
-                              catch { toast.error('فشل فتح المرفق'); }
-                            }}>
-                              <Paperclip size={13} />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" aria-label="تحميل المرفق" onClick={async () => {
-                              try {
-                                const url = await storageService.createSignedDownloadUrl('advance-attachments', t.attachment_url!);
-                                const a = document.createElement('a');
-                                a.href = url; a.download = t.attachment_url!.split('/').pop() || 'download';
-                                document.body.appendChild(a); a.click(); a.remove();
-                              } catch { toast.error('فشل تحميل المرفق'); }
-                            }}>
-                              <Download size={13} />
-                            </Button>
-                          </div>
-                        ) : '—'}
-                      </td>
-                      <td className="ta-td">
-                        <div className="flex items-center gap-0.5 justify-center">
-                          <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-primary hover:bg-primary/10" title="تعديل القيد" onClick={() => handleOpenEdit(t)}>
-                            <Edit size={12} />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive hover:bg-destructive/10" title={`حذف — ${typeLabel(t)} ${t.amount?.toLocaleString('en-US')} ر.س`} onClick={() => setDeleteTarget(t)}>
-                            <Trash2 size={12} className="text-destructive" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <TreasuryLedgerTable
+          transactions={filtered}
+          editingTransactionId={editTarget?.id ?? null}
+          editRow={editTarget ? renderEditRow(editTarget) : null}
+          onEdit={handleOpenEdit}
+          onDelete={setDeleteTarget}
+          onViewAttachment={viewAttachment}
+          onDownloadAttachment={downloadAttachment}
+        />
       </div>
 
       {/* ── Delete Confirmation ─────────────────────── */}
