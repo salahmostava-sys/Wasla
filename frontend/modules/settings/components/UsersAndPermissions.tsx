@@ -6,15 +6,9 @@ import {
   RefreshCw,
   AlertCircle,
   UserPlus,
-  Trash2,
-  Pencil,
-  Search,
-  ShieldAlert,
 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { Checkbox } from '@shared/components/ui/checkbox';
 import { Alert, AlertDescription, AlertTitle } from '@shared/components/ui/alert';
 import { getErrorMessage } from '@services/serviceError';
 import { useToast } from '@shared/hooks/use-toast';
@@ -27,18 +21,11 @@ import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGat
 import { usePermissions, type AppRole, type PagePermission } from '@shared/hooks/usePermissions';
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 import { defaultQueryRetry } from '@shared/lib/query';
-import { cn } from '@shared/lib/utils';
-import { ScrollArea } from '@shared/components/ui/scroll-area';
-import { Input } from '@shared/components/ui/input';
 import {
   EMPTY_NEW_USER_FORM,
   EMPTY_USER_ROWS,
-  PERMISSION_COLUMNS,
-  ROLES,
-  ROLE_LABEL_KEYS,
   getDefaultPermissionUpserts,
   getDirection,
-  getPermissionPageLabel,
   getPermissionUpserts,
   getSearchClasses,
   handleUserDeletion,
@@ -48,8 +35,9 @@ import {
   type ProfileRow,
   type UserRow,
 } from '@modules/settings/lib/usersAndPermissions';
-import { UserStatusBadge } from '@modules/settings/components/UserStatusBadge';
 import { CreateUserDialog } from '@modules/settings/components/CreateUserDialog';
+import { UsersManagementTab } from '@modules/settings/components/UsersManagementTab';
+import { PermissionsMatrixTab } from '@modules/settings/components/PermissionsMatrixTab';
 import { EditUserDialog, type EditUserForm } from '@modules/settings/components/EditUserDialog';
 import {
   ApplyRoleDefaultsDialog,
@@ -63,7 +51,7 @@ interface UsersAndPermissionsProps {
 
 const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsProps>) => {
   const { t } = useTranslation();
-  const { lang, isRTL } = useLanguage();
+  const { isRTL } = useLanguage();
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
@@ -485,214 +473,38 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
         </TabsList>
 
         <TabsContent value="users" className="space-y-4">
-          <div className="space-y-4">
-            <div className="relative max-w-md">
-              <Search className={searchClasses.icon} />
-              <Input
-                placeholder={t('searchUsersPlaceholder')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className={searchClasses.input}
-              />
-            </div>
-
-            <div className="rounded-2xl border bg-card overflow-hidden">
-              <ScrollArea orientation="horizontal" className="w-full">
-                <table className="data-table w-full min-w-[820px] text-sm">
-                  <thead className="bg-muted/40">
-                    <tr>
-                      <th className="ta-th text-start">{t('userName')}</th>
-                      <th className="ta-th text-start">{t('role')}</th>
-                      <th className="ta-th text-start">{t('email')}</th>
-                      <th className="ta-th text-start">{t('status')}</th>
-                      <th className="ta-th text-start">{t('actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredRows.length > 0 ? (
-                      filteredRows.map((row) => (
-                        <tr
-                          key={row.id}
-                          className={cn(
-                            "border-b last:border-0 hover:bg-muted/20",
-                            row.id === permUserId && "bg-primary/5"
-                          )}
-                        >
-                          <td className="ta-td font-semibold">{row.name || t('unnamedUser')}</td>
-                          <td className="ta-td">
-                            <Select
-                              value={row.role}
-                              onValueChange={(value) => {
-                                const nextRole = value as AppRole;
-                                if (nextRole === row.role) return;
-                                setRoleChangeTarget({ user: row, newRole: nextRole });
-                              }}
-                              disabled={!canEdit || savingId === row.id}
-                            >
-                              <SelectTrigger className="h-9 w-[170px]">
-                                <SelectValue placeholder={t('selectRole')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {ROLES.map((roleOption) => (
-                                  <SelectItem key={roleOption} value={roleOption}>
-                                    {t(ROLE_LABEL_KEYS[roleOption])}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </td>
-                          <td className="ta-td text-muted-foreground" dir="ltr">
-                            {row.email || t('noEmail')}
-                          </td>
-                          <td className="ta-td">
-                            <UserStatusBadge isActive={row.isActive} t={t} />
-                          </td>
-                          <td className="ta-td">
-                            <div className="flex flex-wrap items-center gap-2">
-                              {canEdit && (
-                                <Button variant="outline" size="sm" onClick={() => openEditModal(row)}>
-                                  <Pencil size={14} className="me-1" /> {t('edit')}
-                                </Button>
-                              )}
-                              {canDelete && row.id !== currentUserId && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => setDeleteTarget(row)}
-                                  className="text-destructive hover:text-destructive"
-                                >
-                                  <Trash2 size={14} className="me-1" /> {t('delete')}
-                                </Button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={5} className="ta-td py-10 text-center text-muted-foreground">
-                          {t('noSearchResults')}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </ScrollArea>
-            </div>
-          </div>
+          <UsersManagementTab
+            rows={filteredRows}
+            selectedUserId={permUserId}
+            currentUserId={currentUserId}
+            searchQuery={searchQuery}
+            searchClasses={searchClasses}
+            savingUserId={savingId}
+            canEdit={canEdit}
+            canDelete={canDelete}
+            onSearchChange={setSearchQuery}
+            onRoleChange={(userRow, newRole) => setRoleChangeTarget({ user: userRow, newRole })}
+            onEdit={openEditModal}
+            onDelete={setDeleteTarget}
+          />
         </TabsContent>
 
         <TabsContent value="permissions" className="space-y-4">
-          {selectedUser ? (
-            <div className="border bg-card rounded-2xl p-5 flex flex-col">
-              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b">
-                <div>
-                  <h3 className="text-lg font-bold">{selectedUser.name || t('unnamedUser')}</h3>
-                  <p className="text-sm text-muted-foreground">{t('accessCustomization')}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    value={selectedUser.id}
-                    onValueChange={(value) => setPermUserId(value)}
-                    disabled={rows.length === 0 || matrixLoading || savingMatrix}
-                  >
-                    <SelectTrigger className="w-[240px]">
-                      <SelectValue placeholder={t('selectUser')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {rows.map((row) => (
-                        <SelectItem key={row.id} value={row.id}>
-                          {row.name || t('unnamedUser')} - {t(ROLE_LABEL_KEYS[row.role])}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {canEdit && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setApplyDefaultsOpen(true)}
-                      disabled={savingMatrix || matrixLoading || applyingDefaults}
-                    >
-                      {t('applyRoleDefaults')}
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => { saveMatrix(); }}
-                    disabled={savingMatrix || matrixLoading || !canEdit}
-                  >
-                    {savingMatrix ? t('savingPermissions') : t('savePermissions')}
-                  </Button>
-                </div>
-              </div>
-
-              <div className="pt-4">
-                {matrixLoading ? (
-                  <div className="py-10 flex items-center justify-center text-sm text-muted-foreground">
-                    {t('permissionsLoading')}
-                  </div>
-                ) : (
-                  <div className="rounded-lg border overflow-x-auto">
-                    <table className="data-table data-table-compact w-full text-sm">
-                      <thead className="bg-muted/40">
-                        <tr>
-                          <th className="ta-th text-start w-[40%]">{t('page')}</th>
-                          {PERMISSION_COLUMNS.map(({ field, labelKey }) => (
-                            <th key={field} className="ta-th">
-                              <div className="flex flex-col items-center gap-1">
-                                <span>{t(labelKey)}</span>
-                                <Checkbox
-                                  checked={isColumnAllChecked(field)}
-                                  onCheckedChange={(checked) => setColumnAll(field, checked === true)}
-                                  disabled={!canEdit || matrixLoading}
-                                  aria-label={`${t('selectAll')} — ${t(labelKey)}`}
-                                  className="mx-auto"
-                                />
-                              </div>
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {PERMISSION_PAGE_ENTRIES.map((entry) => {
-                          const { key } = entry;
-                          const m = matrix[key];
-                          if (!m) return null;
-                          return (
-                            <tr key={key} className="border-b last:border-0 hover:bg-muted/20">
-                              <td className="ta-td font-medium py-1">{getPermissionPageLabel(entry, lang)}</td>
-                              {PERMISSION_COLUMNS.map(({ field }) => (
-                                <td key={field} className="ta-td py-1 text-center">
-                                  {isPermissionFieldApplicable(key, field) ? (
-                                    <Checkbox
-                                      checked={m[field]}
-                                      onCheckedChange={(checked) => setCell(key, field, checked === true)}
-                                      disabled={!canEdit}
-                                      className="mx-auto"
-                                    />
-                                  ) : (
-                                    <span className="text-muted-foreground">—</span>
-                                  )}
-                                </td>
-                              ))}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="border bg-card rounded-2xl p-5 flex flex-col items-center justify-center h-[300px] text-muted-foreground">
-              <ShieldAlert className="h-12 w-12 opacity-20 mb-3" />
-              <p>{t('noUsersForPermissions')}</p>
-            </div>
-          )}
+          <PermissionsMatrixTab
+            users={rows}
+            selectedUser={selectedUser}
+            matrix={matrix}
+            loading={matrixLoading}
+            saving={savingMatrix}
+            applyingDefaults={applyingDefaults}
+            canEdit={canEdit}
+            onSelectUser={setPermUserId}
+            onApplyDefaults={() => setApplyDefaultsOpen(true)}
+            onSave={saveMatrix}
+            onSetColumn={setColumnAll}
+            onSetCell={setCell}
+            isColumnChecked={isColumnAllChecked}
+          />
         </TabsContent>
       </Tabs>
 
