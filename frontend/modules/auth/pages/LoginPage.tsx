@@ -208,7 +208,7 @@ function LoginBrandingPanel({
             <span className="w-20 h-20 overflow-hidden bg-white ring-1 ring-white/35 shadow-card rounded-xl flex items-center justify-center shrink-0">
               <img
                 src={brandLogoSrc(settings.logo_url, settings.updated_at)}
-                alt=""
+                alt={projectName}
                 className="h-full w-full object-contain p-1"
                 width={80}
                 height={80}
@@ -217,7 +217,7 @@ function LoginBrandingPanel({
           ) : (
             <div className="w-20 h-20 bg-white/10 backdrop-blur-sm flex items-center justify-center ring-1 ring-white/20 shadow-card relative rounded-xl shrink-0">
               <span className="material-symbols-outlined text-5xl text-white" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden>local_shipping</span>
-              <span className={`absolute -top-1 ${isRtl ? '-right-1' : '-left-1'} w-3.5 h-3.5 bg-emerald-400 rounded-full ring-2 ring-white/30`} />
+              <span className="absolute -top-1 inset-inline-end-0 w-3.5 h-3.5 bg-emerald-400 rounded-full ring-2 ring-white/30" />
             </div>
           )}
           <div className="min-w-0">
@@ -245,10 +245,10 @@ function LoginBrandingPanel({
         ))}
       </div>
 
-      <p className={`relative z-10 text-white/80 text-sm mt-8 ${isRtl ? 'text-right' : 'text-left'}`}>
+      <p className="relative z-10 text-white/80 text-sm mt-8 text-start">
         {`© ${new Date().getFullYear()} ${projectName}`}
       </p>
-      <p className={`relative z-10 text-white/50 text-xs mt-1 ${isRtl ? 'text-right' : 'text-left'}`}>
+      <p className="relative z-10 text-white/50 text-xs mt-1 text-start">
         {`${t('poweredBy')} ${t('appName')}`}
       </p>
     </section>
@@ -278,12 +278,11 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
   password: string; setPassword: (v: string) => void; showPw: boolean; setShowPw: Dispatch<SetStateAction<boolean>>;
   capsLock: boolean; setCapsLock: (v: boolean) => void; loginError: string;
 }>) {
-  const { t, i18n } = useTranslation();
-  const isRtl = i18n.language === 'ar';
+  const { t } = useTranslation();
 
   return (
     <div className="relative group">
-      <div className={`absolute inset-y-0 ${isRtl ? 'right-0 pr-4' : 'left-0 pl-4'} flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200`}>
+      <div className="absolute inset-y-0 inset-inline-start-0 ps-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
         <span className="material-symbols-outlined text-xl" aria-hidden>lock</span>
       </div>
       <Input
@@ -298,20 +297,20 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
         dir="ltr"
         autoComplete="current-password"
         aria-invalid={!!loginError}
-        className={`block h-12 w-full ${isRtl ? 'pr-14 pl-14' : 'pl-14 pr-14'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
+        className="block h-12 w-full ps-14 pe-14 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
         inputClassName={!showPw ? 'tracking-[0.12em]' : 'tracking-normal'}
         style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'left', direction: 'ltr' }} // NOSONAR
       />
       <Button variant="ghost"
         type="button"
         onClick={() => setShowPw(v => !v)}
-        className={`absolute inset-y-0 ${isRtl ? 'left-0 pl-3' : 'right-0 pr-3'} h-full min-w-11 flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200`}
+        className="absolute inset-y-0 inset-inline-end-0 pe-3 h-full min-w-11 flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200"
         aria-label={showPw ? t('hidePassword') : t('showPassword')}
       >
         {showPw ? <EyeOff size={20} /> : <Eye size={20} />}
       </Button>
       {capsLock && (
-        <div className={`flex items-center gap-2 text-amber-600 dark:text-amber-400 px-1 animate-slide-up mt-2`}>
+        <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 px-1 animate-slide-up mt-2">
           <span className="material-symbols-outlined text-sm" aria-hidden>warning</span>
           <span className="text-xs">{t('capsLockWarning')}</span>
         </div>
@@ -350,13 +349,12 @@ function LoginFormSection(props: LoginFormSectionProps) {
     projectSubtitle,
   } = props;
 
-  const { t, i18n } = useTranslation();
-  const isRtl = i18n.language === 'ar';
+  const { t } = useTranslation();
 
   return (
     <section className="w-full lg:w-[48%] flex flex-col justify-center items-center px-6 py-8 sm:px-10 lg:px-12 xl:px-16 bg-background relative min-h-screen lg:min-h-0">
 
-      <div className={`absolute top-5 ${isRtl ? 'left-5' : 'right-5'} flex gap-2`}>
+      <div className="absolute top-5 inset-inline-end-5 flex gap-2">
         <ThemeToggle className="h-11 w-11" />
         <LanguageToggle className="h-11 w-11" />
       </div>
@@ -366,7 +364,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
           <span className="w-20 h-20 overflow-hidden shadow-card border border-border bg-card mb-3 rounded-xl flex items-center justify-center">
               <img
                 src={brandLogoSrc(settings.logo_url, settings.updated_at)}
-                alt=""
+                alt={projectName}
                 className="h-full w-full object-contain p-1"
                 width={80}
                 height={80}
@@ -393,7 +391,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
           <div className="space-y-2">
             <label htmlFor="login-email" className="block text-sm font-medium text-muted-foreground">{t('email')}</label>
             <div className="relative group">
-              <div className={`absolute inset-y-0 ${isRtl ? 'right-0 pr-4' : 'left-0 pl-4'} flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200`}>
+              <div className="absolute inset-y-0 inset-inline-start-0 ps-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
                 <span className="material-symbols-outlined text-xl" aria-hidden>mail</span>
               </div>
               <Input
@@ -407,7 +405,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
                 dir="ltr"
                 autoComplete="email"
                 aria-invalid={!!loginError}
-                className={`block h-12 w-full ${isRtl ? 'pr-12 pl-4' : 'pl-12 pr-4'} text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50`}
+                className="block h-12 w-full ps-12 pe-4 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
           </div>
@@ -517,7 +515,7 @@ const Login = () => {
       />
 
       {/* Security badge */}
-      <div className={`fixed bottom-5 ${isRtl ? 'left-5' : 'right-5'} hidden lg:flex items-center gap-2 bg-card py-2 px-3.5 border border-border rounded-lg`}>
+      <div className="fixed bottom-5 inset-inline-end-5 hidden lg:flex items-center gap-2 bg-card py-2 px-3.5 border border-border rounded-lg">
         <span className="material-symbols-outlined text-emerald-500 text-lg" aria-hidden>verified_user</span>
         <span className="text-xs font-semibold text-muted-foreground">{t('secureConnection')}</span>
       </div>
