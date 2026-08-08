@@ -1,6 +1,11 @@
 import { employeeTierService } from '@services/employeeTierService';
 
-export type Employee = { id: string; name: string; sponsorship_status: string | null; };
+export type Employee = {
+  id: string;
+  name: string;
+  sponsorship_status: string | null;
+  status?: string | null;
+};
 export type AppRow = { id: string; name: string; brand_color: string; text_color: string; };
 export type TierRow = {
   id: string;

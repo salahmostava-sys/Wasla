@@ -1,7 +1,6 @@
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus, Trash2, Search, Loader2, AlertTriangle, CheckCircle2,
   Calendar, Layers, Check, X, Hash, Car,
@@ -17,11 +16,7 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 import { usePersistentState } from '@shared/hooks/usePersistentState';
 import { differenceInDays, parseISO } from 'date-fns';
 import { employeeTierService } from '@services/employeeTierService';
-import { isEmployeeExcluded } from '@shared/lib/employeeVisibility';
 import { countUnassignedOrUnusedTierNumbers } from '@modules/employees/lib/tierInventory';
-
-import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
-import { defaultQueryRetry } from '@shared/lib/query';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { logError } from '@shared/lib/logger';
 import { TableActions } from '@shared/components/table/TableActions';
@@ -35,7 +30,6 @@ import { toCellText } from '@shared/lib/text';
 
 import {
   Employee,
-  AppRow,
   TierRow,
   TierSortField,
   SortDir,
@@ -54,6 +48,7 @@ import {
   mergeTierImportFailures,
   tierRowsMatchFilters,
 } from '@modules/employees/lib/tierImport';
+import { useEmployeeTierPageData } from '@modules/employees/hooks/useEmployeeTierPageData';
 
 /* ═══════════════════════════════════════════════════════════════
    MAIN COMPONENT
@@ -68,50 +63,16 @@ const isTierStatusFilter = (value: unknown): value is string =>
 
 const EmployeeTiers = () => {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const { enabled, userId } = useAuthQueryGate();
-  const uid = authQueryUserId(userId);
   const { permissions: perms } = usePermissions('employee_tiers');
   const [fileActionsLoading, setFileActionsLoading] = useState(false);
-
-  const [tiers, setTiers]       = useState<TierRow[]>([]);
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [apps, setApps]         = useState<AppRow[]>([]);
   const {
-    data: tiersData,
-    isLoading: loading,
-    error: tiersError,
+    tiers,
+    employees,
+    monitoredEmployees,
+    apps,
+    loading,
     refetch: refetchTiersData,
-  } = useQuery({
-    queryKey: ['employee-tiers', uid, 'page-data'],
-    enabled,
-    queryFn: async () => {
-      const [tiersRows, employeeRows, appsRows] = await Promise.all([
-        employeeTierService.getTiers(),
-        employeeTierService.getEmployees(),
-        employeeTierService.getActiveApps(),
-      ]);
-
-      return {
-        employees: (employeeRows || []).filter(e => !isEmployeeExcluded(e)),
-        apps: (appsRows || []),
-        tiers: ((tiersRows || []) as TierRow[]).map((t) => {
-          let parsedApps: string[] = [];
-          if (Array.isArray(t.app_ids)) {
-            parsedApps = t.app_ids;
-          } else if (t.app_ids) {
-            try { parsedApps = JSON.parse(t.app_ids); } catch { /* ignore */ }
-          }
-          return {
-            ...t,
-            app_ids: parsedApps,
-          };
-        }),
-      };
-    },
-    retry: defaultQueryRetry,
-    staleTime: 60_000,
-  });
+  } = useEmployeeTierPageData();
   const [search, setSearch] = usePersistentState(
     TIER_SEARCH_STORAGE_KEY,
     '',
@@ -151,26 +112,10 @@ const EmployeeTiers = () => {
   const processedAbscondedRef = useRef<Set<string>>(new Set());
   const [updatingAbsconded, setUpdatingAbsconded] = useState(false);
 
-  /* ── Fetch — local state mirrors React Query data.
-     Kept intentionally because inline editing (editRows, patchRow) and absconded checks
-     rely on mutable local arrays. Optimistic updates modify local state directly. ── */
-  useEffect(() => {
-    if (!tiersData) return;
-    setEmployees(tiersData.employees);
-    setApps(tiersData.apps);
-    setTiers(tiersData.tiers);
-  }, [tiersData]);
-
-  useEffect(() => {
-    if (!tiersError) return;
-    const message = getErrorMessage(tiersError, 'تعذر تحميل البيانات');
-    toast({ title: 'خطأ', description: message, variant: 'destructive' });
-  }, [tiersError, toast]);
-
   /* ── Watch for absconded employees and show confirmation alert ── */
   useEffect(() => {
     const checkAbsconded = async () => {
-      const abscondedEmpIds = employees
+      const abscondedEmpIds = monitoredEmployees
         .filter(e => e.sponsorship_status === 'absconded')
         .map(e => e.id);
 
@@ -187,7 +132,7 @@ const EmployeeTiers = () => {
       // Show alert for the first newly absconded employee only
       const firstAffected = affectedTiers[0];
       if (firstAffected && newlyAbsconded.includes(firstAffected.employee_id)) {
-        const emp = employees.find(e => e.id === firstAffected.employee_id);
+        const emp = monitoredEmployees.find(e => e.id === firstAffected.employee_id);
         const assignments = await employeeTierService.getActiveAssignmentWithVehicleByEmployee(firstAffected.employee_id);
 
         const firstAssignment = assignments?.[0] as { vehicles?: { plate_number?: string | null } } | undefined;
@@ -209,8 +154,8 @@ const EmployeeTiers = () => {
       }
     };
 
-    if (employees.length > 0 && tiers.length > 0) checkAbsconded();
-  }, [employees, tiers]);
+    if (monitoredEmployees.length > 0 && tiers.length > 0) checkAbsconded();
+  }, [monitoredEmployees, tiers]);
 
   /* ── Inline edit helpers ── */
   const getRow = (tier: TierRow) => editRows[tier.id] ? { ...tier, ...editRows[tier.id] } : tier;
@@ -434,7 +379,7 @@ const EmployeeTiers = () => {
         validatedRows.map(({ payload }) => employeeTierService.createTier(payload))
       );
       const success = mergeTierImportFailures(results, validatedRows, rowErrors);
-      await queryClient.invalidateQueries({ queryKey: ['employee-tiers', uid, 'page-data'] });
+      await refetchTiersData();
       toast({
         title: `تم استيراد ${success} شريحة`,
         description: rowErrors.length ? rowErrors.slice(0, 5).join(' · ') : undefined,
