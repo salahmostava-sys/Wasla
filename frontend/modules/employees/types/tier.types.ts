@@ -21,6 +21,13 @@ export type TierRow = {
 export type TierSortField = keyof TierRow | 'employee_name';
 export type SortDir = 'asc' | 'desc' | null;
 export type TierCreatePayload = Parameters<typeof employeeTierService.createTier>[0];
+export interface AbscondedTierAlert {
+  name: string;
+  simNumber: string;
+  vehiclePlate: string;
+  tierIds: string[];
+  employeeId: string;
+}
 
 export const STATUS_DELIVERED = 'delivered';
 export const STATUS_NOT_DELIVERED = 'not_delivered';

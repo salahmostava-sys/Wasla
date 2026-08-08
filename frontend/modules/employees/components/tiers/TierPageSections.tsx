@@ -36,16 +36,9 @@ import { countUnassignedOrUnusedTierNumbers } from '@modules/employees/lib/tierI
 import {
   STATUS_DELIVERED,
   STATUS_NOT_DELIVERED,
+  type AbscondedTierAlert,
   type TierRow,
 } from '@modules/employees/types/tier.types';
-
-export interface AbscondedTierAlert {
-  name: string;
-  simNumber: string;
-  vehiclePlate: string;
-  tierIds: string[];
-  employeeId: string;
-}
 
 export function TierEmptyState({
   hasActiveFilters,
