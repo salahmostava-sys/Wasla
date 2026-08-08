@@ -1,4 +1,3 @@
-import { BaseInput } from '@shared/components/ui/base-input';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,26 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { Alert, AlertDescription, AlertTitle } from '@shared/components/ui/alert';
-import { Label } from '@shared/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@shared/components/ui/dialog';
 import { getErrorMessage } from '@services/serviceError';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@shared/components/ui/alert-dialog';
 import { useToast } from '@shared/hooks/use-toast';
 import { authService } from '@services/authService';
 import { userPermissionService } from '@services/userPermissionService';
@@ -56,8 +36,6 @@ import {
   PERMISSION_COLUMNS,
   ROLES,
   ROLE_LABEL_KEYS,
-  buildApplyDefaultsMessage,
-  buildRoleChangeMessage,
   getDefaultPermissionUpserts,
   getDirection,
   getPermissionPageLabel,
@@ -72,6 +50,12 @@ import {
 } from '@modules/settings/lib/usersAndPermissions';
 import { UserStatusBadge } from '@modules/settings/components/UserStatusBadge';
 import { CreateUserDialog } from '@modules/settings/components/CreateUserDialog';
+import { EditUserDialog, type EditUserForm } from '@modules/settings/components/EditUserDialog';
+import {
+  ApplyRoleDefaultsDialog,
+  DeleteUserDialog,
+  RoleChangeDialog,
+} from '@modules/settings/components/UserPermissionConfirmDialogs';
 
 interface UsersAndPermissionsProps {
   embedded?: boolean;
@@ -131,7 +115,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
 
   const [editTarget, setEditTarget] = useState<UserRow | null>(null);
-  const [editUserForm, setEditUserForm] = useState({ name: '', email: '', password: '', role: 'viewer' as AppRole, isActive: true });
+  const [editUserForm, setEditUserForm] = useState<EditUserForm>({ name: '', email: '', password: '', role: 'viewer', isActive: true });
   const [editingUser, setEditingUser] = useState(false);
 
   const [roleChangeTarget, setRoleChangeTarget] = useState<{ user: UserRow; newRole: AppRole } | null>(null);
@@ -722,162 +706,37 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
         createUser={createUser}
       />
 
-      <Dialog
+      <EditUserDialog
         open={editTarget !== null}
-        onOpenChange={(open) => {
-          if (!open && !editingUser) setEditTarget(null);
-        }}
-      >
-        <DialogContent className="sm:max-w-md" dir={direction}>
-          <DialogHeader>
-            <DialogTitle>{t('editUserTitle')}</DialogTitle>
-            <DialogDescription>
-              {t('editUserDescription')}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            <BaseInput label={t('userName')} id="edit-user-name"
-                value={editUserForm.name}
-                onChange={(e) => setEditUserForm(p => ({ ...p, name: e.target.value }))}
-                placeholder={t('userNamePlaceholder')}
-                disabled={editingUser} />
-
-            <BaseInput label={t('email')} id="edit-user-email"
-                type="email"
-                value={editUserForm.email}
-                onChange={(e) => setEditUserForm(p => ({ ...p, email: e.target.value }))}
-                placeholder="example@muhimmat.com"
-                dir="ltr"
-                disabled={editingUser} />
-
-            <div className="space-y-2">
-              <Label>{t('role')}</Label>
-              <Select
-                value={editUserForm.role}
-                onValueChange={(value) => setEditUserForm((p) => ({ ...p, role: value as AppRole }))}
-                disabled={editingUser}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t('selectRole')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {ROLES.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {t(ROLE_LABEL_KEYS[role])}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <div className="flex items-center gap-2 pt-2 pb-2">
-              <Checkbox
-                id="edit-user-active"
-                checked={editUserForm.isActive}
-                onCheckedChange={(checked) => setEditUserForm(p => ({ ...p, isActive: !!checked }))}
-                disabled={editingUser}
-              />
-              <label htmlFor="edit-user-active" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                {t('activeUserHint')}
-              </label>
-            </div>
-
-            <BaseInput label={t('newPasswordOptional')} id="edit-user-password"
-                type="password"
-                value={editUserForm.password}
-                onChange={(e) => setEditUserForm(p => ({ ...p, password: e.target.value }))}
-                placeholder={t('leavePasswordEmpty')}
-                disabled={editingUser} />
-          </div>
-
-          <DialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setEditTarget(null)}
-              disabled={editingUser}
-            >
-              {t('cancel')}
-            </Button>
-            <Button type="button" onClick={() => { saveEditUser(); }} disabled={editingUser}>
-              {editingUser ? t('saving') : t('saveChanges')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog
-        open={deleteTarget !== null}
-        onOpenChange={(open) => {
-          if (!open && !deletingUserId) setDeleteTarget(null);
-        }}
-      >
-        <AlertDialogContent dir={direction}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('deleteUserTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget
-                ? t('deleteUserNamedDescription', { name: deleteTarget.name || t('unnamedUser') })
-                : t('deleteUserDescription')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deletingUserId !== null}>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => { deleteUser(); }}
-              disabled={deletingUserId !== null}
-            >
-              {deletingUserId ? t('deletingUser') : t('confirmDelete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog
-        open={roleChangeTarget !== null}
-        onOpenChange={(open) => {
-          if (!open && !applyingRole) setRoleChangeTarget(null);
-        }}
-      >
-        <AlertDialogContent dir={direction}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('changeRoleTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {buildRoleChangeMessage(t, roleChangeTarget)}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={applyingRole}>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { confirmRoleChange(); }} disabled={applyingRole}>
-              {applyingRole ? t('applyingRole') : t('applyRole')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog
+        direction={direction}
+        form={editUserForm}
+        saving={editingUser}
+        onClose={() => setEditTarget(null)}
+        onFormChange={setEditUserForm}
+        onSave={saveEditUser}
+      />
+      <DeleteUserDialog
+        target={deleteTarget}
+        direction={direction}
+        busy={deletingUserId !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={deleteUser}
+      />
+      <RoleChangeDialog
+        target={roleChangeTarget}
+        direction={direction}
+        busy={applyingRole}
+        onClose={() => setRoleChangeTarget(null)}
+        onConfirm={confirmRoleChange}
+      />
+      <ApplyRoleDefaultsDialog
         open={applyDefaultsOpen}
-        onOpenChange={(open) => {
-          if (!open && !applyingDefaults) setApplyDefaultsOpen(false);
-        }}
-      >
-        <AlertDialogContent dir={direction}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('applyRoleDefaultsTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {buildApplyDefaultsMessage(t, selectedUser)}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={applyingDefaults}>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { applyRoleDefaults(); }} disabled={applyingDefaults}>
-              {applyingDefaults ? t('applyingRole') : t('applyRole')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        user={selectedUser}
+        direction={direction}
+        busy={applyingDefaults}
+        onClose={() => setApplyDefaultsOpen(false)}
+        onConfirm={applyRoleDefaults}
+      />
     </div>
   );
 };
