@@ -1,18 +1,15 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, User, FileText, CreditCard, Clock, Package, DollarSign, Loader2, ChevronDown, ChevronUp, TrendingUp, Send, Phone, IdCard, Lock, StickyNote } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, User, FileText, CreditCard, Clock, Package, DollarSign, Loader2, ChevronDown, ChevronUp, TrendingUp, Send, Phone, IdCard, StickyNote } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { differenceInDays, parseISO } from 'date-fns';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useQueryErrorToast } from '@shared/hooks/useQueryErrorToast';
 import { useToast } from '@shared/hooks/use-toast';
-import { logError } from '@shared/lib/logger';
-import { employeeService } from '@services/employeeService';
 import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/types/employee.types';
 import { employeeProfileService } from '@services/employeeProfileService';
 import { EmployeePerformanceTab } from '@modules/employees/components/EmployeePerformanceTab';
@@ -29,33 +26,29 @@ import {
 import {
   advanceStatusLabel,
   advanceStatusStyle,
-  employeeCitySummary,
   groupOrdersByMonth,
   installmentStatusLabel,
   installmentStatusStyle,
   monthLabel,
-  NATIONALITIES,
   residencyHeaderUrgencyClass,
   salaryTypeBadgeClass,
   salaryTypeLabel,
   statusLabels,
   statusStyles,
 } from './profile/employeeProfile.utils';
-import { SecureDocThumb } from './profile/EmployeeProfileComponents';
+import { ProfileInfoField as InfoField } from './profile/EmployeeProfileComponents';
 import { EmployeeProfileOverview } from './profile/EmployeeProfileOverview';
+import { EmployeeBasicDetails } from './profile/EmployeeBasicDetails';
+import { EmployeeDocuments } from './profile/EmployeeDocuments';
+import { EmployeeOperationsNav } from './profile/EmployeeOperationsNav';
 
-// eslint-disable-next-line sonarjs/cognitive-complexity
 const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
-  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('overview');
   const [expandedAdv, setExpandedAdv] = useState<string | null>(null);
   const [expandedMonth, setExpandedMonth] = useState<string | null>(null);
-  const [editingNationality, setEditingNationality] = useState(false);
-  const [nationalityValue, setNationalityValue] = useState(employee.nationality ?? '');
-  const [savingNationality, setSavingNationality] = useState(false);
   const residencyDays = employee.residency_expiry
     ? differenceInDays(parseISO(employee.residency_expiry), new Date())
     : null;
@@ -80,18 +73,6 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
       toast({ title: 'خطأ في الاتصال', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setTestingTelegram(false);
-    }
-  };
-
-  const handleDeleteDocument = async (docType: 'personal_photo_url' | 'id_photo_url' | 'iqama_photo_url' | 'license_photo_url') => {
-    if (!confirm('هل أنت متأكد من رغبتك في حذف هذا المستند نهائياً؟')) return;
-    try {
-      await employeeService.deleteEmployeeDocument(employee.id, docType);
-      toast({ title: 'تم', description: 'تم حذف المستند بنجاح', variant: 'default' });
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-    } catch (e) {
-      logError('Failed to delete document', e);
-      toast({ title: 'خطأ', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -223,6 +204,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
             <TabsTrigger value="orders" className="gap-1.5"><TrendingUp size={14} /> الطلبات الشهرية</TabsTrigger>
             <TabsTrigger value="performance" className="gap-1.5"><TrendingUp size={14} /> الأداء</TabsTrigger>
           </TabsList>
+          <EmployeeOperationsNav employeeName={employee.name} activeTab={activeTab} />
         </div>
 
         <TabsContent value="overview">
@@ -236,209 +218,12 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
           />
         </TabsContent>
 
-        {/* Tab 1: Basic Data */}
         <TabsContent value="basic">
-          <div className="bg-card border border-border/60 shadow-xs p-6 rounded-2xl">
-            <h3 className="font-bold text-lg text-foreground mb-6">البيانات الأساسية</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-start">
-              <InfoField label="الاسم الكامل" value={employee.name} />
-              {employee.phone && <InfoField label="رقم الهاتف" value={employee.phone} dir="ltr" />}
-              {employee.national_id && <InfoField label="رقم الهوية" value={employee.national_id} dir="ltr" />}
-
-              {/* Nationality - Editable Card */}
-              <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
-                <p className="text-xs font-semibold text-muted-foreground mb-1">الجنسية</p>
-                {editingNationality ? (
-                  <div className="flex items-center gap-2">
-                    <Select
-                      value={nationalityValue}
-                      onValueChange={setNationalityValue}
-                      disabled={savingNationality}
-                      open={editingNationality}
-                      onOpenChange={(open) => {
-                        if (!open && !savingNationality) {
-                          setEditingNationality(false);
-                          setNationalityValue(employee.nationality ?? '');
-                        }
-                      }}
-                    >
-                      <SelectTrigger className="w-full max-w-[200px]">
-                        <SelectValue placeholder="اختر الجنسية" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {NATIONALITIES.map((nat) => (
-                          <SelectItem
-                            key={nat}
-                            value={nat}
-                            onSelect={async () => {
-                              setSavingNationality(true);
-                              try {
-                                await employeeService.updateEmployee(employee.id, { nationality: nat });
-                                await queryClient.invalidateQueries({ queryKey: ['employees'] });
-                                await queryClient.invalidateQueries({ queryKey: ['employee-profile'] });
-                                toast({ title: 'تم الحفظ', description: 'تم تحديث الجنسية بنجاح' });
-                                setEditingNationality(false);
-                              } catch (error) {
-                                toast({
-                                  title: 'خطأ',
-                                  description: getErrorMessage(error, 'فشل تحديث الجنسية'),
-                                  variant: 'destructive',
-                                });
-                              } finally {
-                                setSavingNationality(false);
-                              }
-                            }}
-                          >
-                            {nat}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {savingNationality && <Loader2 size={14} className="animate-spin text-primary" />}
-                  </div>
-                ) : (
-                  <Button variant="ghost"
-                    type="button"
-                    onClick={() => {
-                      setEditingNationality(true);
-                      setNationalityValue(employee.nationality ?? '');
-                    }}
-                    className="text-sm font-bold text-foreground hover:text-primary transition-colors text-start"
-                  >
-                    {employee.nationality || 'اضغط لاختيار الجنسية'}
-                  </Button>
-                )}
-              </div>
-
-              {employee.bank_account_number && <InfoField label="رقم الحساب البنكي" value={employee.bank_account_number} dir="ltr" />}
-              {employee.email && (
-                <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
-                  <p className="text-xs font-semibold text-muted-foreground mb-1">البريد الإلكتروني</p>
-                  <div className="text-start">
-                    <a href={`mailto:${employee.email}`} className="text-sm font-bold text-primary hover:underline break-all" dir="ltr">
-                      {employee.email}
-                    </a>
-                  </div>
-                </div>
-              )}
-              {(employee.birth_date || employee.dob) && (
-                <InfoField label="تاريخ الميلاد" value={(employee.birth_date || employee.dob) ?? ''} dir="ltr" />
-              )}
-
-              {/* Document Expiry Dates Cards */}
-              {employee.residency_expiry && (
-                <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
-                  <p className="text-xs font-semibold text-muted-foreground mb-1">تاريخ انتهاء الإقامة</p>
-                  <div className="flex items-center gap-2 flex-wrap text-start">
-                    <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2 py-0.5 rounded border border-border/60" dir="ltr">
-                      {employee.residency_expiry}
-                    </span>
-                    {residencyDays !== null && residencyDays < 60 && (
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${residencyDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
-                        {residencyDays < 0 ? `منتهي منذ ${Math.abs(residencyDays)} يوم` : `متبقي ${residencyDays} يوم`}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-              {employee.health_insurance_expiry && (() => {
-                const hiDays = differenceInDays(parseISO(employee.health_insurance_expiry), new Date());
-                return (
-                  <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
-                    <p className="text-xs font-semibold text-muted-foreground mb-1">تاريخ انتهاء التأمين الصحي</p>
-                    <div className="flex items-center gap-2 flex-wrap text-start">
-                      <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2 py-0.5 rounded border border-border/60" dir="ltr">
-                        {employee.health_insurance_expiry}
-                      </span>
-                      {hiDays < 60 && (
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${hiDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
-                          {hiDays < 0 ? `منتهي منذ ${Math.abs(hiDays)} يوم` : `متبقي ${hiDays} يوم`}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
-              {employee.license_expiry && (() => {
-                const licDays = differenceInDays(parseISO(employee.license_expiry), new Date());
-                return (
-                  <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
-                    <p className="text-xs font-semibold text-muted-foreground mb-1">تاريخ انتهاء رخصة القيادة</p>
-                    <div className="flex items-center gap-2 flex-wrap text-start">
-                      <span className="font-mono text-sm font-bold text-foreground bg-muted/60 dark:bg-muted/40 px-2 py-0.5 rounded border border-border/60" dir="ltr">
-                        {employee.license_expiry}
-                      </span>
-                      {licDays < 60 && (
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${licDays < 0 ? 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30' : 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30'}`}>
-                          {licDays < 0 ? `منتهي منذ ${Math.abs(licDays)} يوم` : `متبقي ${licDays} يوم`}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {(employee.city || employee.cities?.length) && <InfoField label="المدن" value={employeeCitySummary(employee)} />}
-              {employee.job_title && <InfoField label="المسمى الوظيفي" value={employee.job_title} />}
-              {employee.join_date && <InfoField label="تاريخ الانضمام" value={employee.join_date} dir="ltr" />}
-              {employee.probation_end_date && <InfoField label="انتهاء فترة التجربة" value={employee.probation_end_date} dir="ltr" />}
-              {employee.commercial_record && <InfoField label="السجل التجاري" value={employee.commercial_record} dir="ltr" />}
-              {employee.sponsorship_status && (
-                <InfoField label="حالة الكفالة" value={{
-                  sponsored: 'على الكفالة', not_sponsored: 'ليس على الكفالة',
-                  absconded: 'هروب', terminated: 'انتهاء الخدمة',
-                }[employee.sponsorship_status] || employee.sponsorship_status} />
-              )}
-              {employee.preferred_language && (
-                <InfoField label="لغة كشف الراتب" value={{
-                  ar: 'العربية', en: 'English',
-                }[employee.preferred_language] || employee.preferred_language} />
-              )}
-              <InfoField label="الحالة" value={statusLabels[employee.status] || employee.status} />
-            </div>
-          </div>
+          <EmployeeBasicDetails employee={employee} />
         </TabsContent>
 
-        {/* Tab 2: Documents — uses Signed URLs for private bucket */}
         <TabsContent value="docs">
-          <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
-            <h3 className="font-semibold text-foreground mb-5">الوثائق والملفات</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {employee.license_status && (
-                <InfoField label="حالة الرخصة" value={{
-                  has_license: 'لديه رخصة', no_license: 'ليس لديه رخصة', applied: 'تم التقديم',
-                }[employee.license_status] || employee.license_status} />
-              )}
-            </div>
-
-            {/* Secure document thumbnails — signed URLs only */}
-            <div className="mt-5 flex gap-4 flex-wrap">
-              <SecureDocThumb
-                storagePath={employee.personal_photo_url}
-                label="الصورة الشخصية"
-                onDelete={employee.personal_photo_url ? () => handleDeleteDocument('personal_photo_url') : undefined}
-              />
-              <SecureDocThumb
-                storagePath={employee.id_photo_url}
-                label="صورة الهوية"
-                onDelete={employee.id_photo_url ? () => handleDeleteDocument('id_photo_url') : undefined}
-              />
-              <SecureDocThumb
-                storagePath={employee.iqama_photo_url}
-                label="صورة الإقامة"
-                onDelete={employee.iqama_photo_url ? () => handleDeleteDocument('iqama_photo_url') : undefined}
-              />
-              <SecureDocThumb
-                storagePath={employee.license_photo_url}
-                label="صورة الرخصة"
-                onDelete={employee.license_photo_url ? () => handleDeleteDocument('license_photo_url') : undefined}
-              />
-            </div>
-
-            <p className="mt-3 text-[11px] text-muted-foreground flex items-center gap-1">
-              <Lock size={11} aria-hidden /> الوثائق محمية بروابط مؤقتة (5 دقائق)
-            </p>
-          </div>
+          <EmployeeDocuments employee={employee} />
         </TabsContent>
 
         {/* Tab: Apps */}
@@ -792,18 +577,5 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
     </div>
   );
 };
-
-const InfoField = ({ label, value, dir }: { label: string; value: React.ReactNode; dir?: string }) => (
-  <div className="bg-muted/20 border border-border/40 hover:border-border/80 transition-colors p-3.5 rounded-xl flex flex-col justify-center text-start">
-    <p className="text-xs font-semibold text-muted-foreground mb-1">{label}</p>
-    <div className="text-sm font-bold text-foreground text-start">
-      {dir === 'ltr' && typeof value === 'string' ? (
-        <span dir="ltr" className="inline-block font-mono font-bold text-foreground">{value}</span>
-      ) : (
-        value || EMPTY_DATA_PLACEHOLDER
-      )}
-    </div>
-  </div>
-);
 
 export default EmployeeProfile;

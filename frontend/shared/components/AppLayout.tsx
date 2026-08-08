@@ -1,18 +1,12 @@
-import { ReactNode, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ReactNode, useState, type CSSProperties } from 'react';
 import AppSidebar from './AppSidebar';
 import ErrorBoundary from './ErrorBoundary';
 import { useLanguage } from '@app/providers/LanguageContext';
-import { useAuth } from '@app/providers/AuthContext';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { useMobileSidebar, MobileSidebarProvider } from '@app/providers/MobileSidebarContext';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
-import { getRouteByPathname, getRouteTitle } from '@app/routesManifest';
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@shared/components/ui/dropdown-menu';
-import { Menu, ChevronLeft, ChevronRight, LogOut, Settings, User, ChevronDown, Sparkles } from 'lucide-react';
+import { Menu, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { ThemeToggle } from '@shared/components/ThemeToggle';
 import { LanguageToggle } from '@shared/components/LanguageToggle';
 import NotificationCenter from '@shared/components/NotificationCenter';
@@ -23,67 +17,33 @@ import GlobalMonthPicker from '@shared/components/Temporal/GlobalMonthPicker';
 import { GlobalPresenceAvatars } from '@shared/components/GlobalPresenceAvatars';
 import { Button } from '@shared/components/ui/button';
 import { useSidebarCollapsed } from '@shared/hooks/useSidebarCollapsed';
-import { useAppLayoutProfile } from '@shared/hooks/useAppLayoutProfile';
+import { AppUserMenu } from '@shared/components/AppUserMenu';
+import { useAppRouteFrame } from '@shared/hooks/useAppRouteFrame';
 
 interface AppLayoutProps {
   children: ReactNode;
 }
-
-const roleTranslationKeys: Record<string, string> = {
-  admin: 'admin', hr: 'hr_role', finance: 'finance_role',
-  operations: 'operations_role', viewer: 'viewer',
-};
-/** ألوان هادئة للدور في الهيدر (بدون أحمر يشبه الخطأ) */
-const roleBadgeClass: Record<string, string> = {
-  admin: 'text-primary bg-primary/12',
-  hr: 'text-blue-700 dark:text-blue-300 bg-blue-500/12',
-  finance: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/12',
-  operations: 'text-orange-700 dark:text-orange-300 bg-orange-500/12',
-  viewer: 'text-muted-foreground bg-muted',
-};
 
 const SIDEBAR_WIDTH_CLASS = 'lg:mr-[var(--app-sidebar-width)]';
 const SIDEBAR_WIDTH_CLASS_LTR = 'lg:ml-[var(--app-sidebar-width)]';
 const SIDEBAR_WIDTH_EXPANDED = '260px';
 const SIDEBAR_WIDTH_COLLAPSED = '64px';
 
-const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR: layout wiring for route/theme/sidebar states
+const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
   const { isRTL, lang } = useLanguage();
-  const { signOut, role, user } = useAuth();
-
   const { projectName, projectSubtitle, settings } = useSystemSettings();
   const { toggle } = useMobileSidebar();
   const { t } = useTranslation();
   const location = useLocation();
   const sidebarCollapsed = useSidebarCollapsed();
-  const {
-    displayEmail,
-    displayName,
-    initials,
-    avatarUrl: profileAvatarUrl,
-  } = useAppLayoutProfile(user?.id, user?.email);
-  const [pageKey, setPageKey] = useState(0);
-  const prevPathRef = useRef(location.pathname);
-
-  useEffect(() => {
-    if (prevPathRef.current !== location.pathname) {
-      prevPathRef.current = location.pathname;
-      setPageKey(k => k + 1);
-    }
-  }, [location.pathname]);
-
-  const manifestRoute = getRouteByPathname(location.pathname);
-  const pageTitle = manifestRoute ? getRouteTitle(manifestRoute, lang) : t('dashboard');
-  const isDashboardRoute = location.pathname === '/';
-
-  useEffect(() => {
-    document.title = `${projectName} | ${pageTitle}`;
-  }, [location.pathname, projectName, pageTitle]);
+  const { pageKey, pageTitle, isDashboardRoute } = useAppRouteFrame(
+    location.pathname,
+    lang,
+    projectName,
+    t('dashboard'),
+  );
 
   const Sep = isRTL ? ChevronLeft : ChevronRight;
-  const roleLabel = role ? t(roleTranslationKeys[role] || role) : '';
-  const roleBadgeCls = role ? roleBadgeClass[role] || 'text-muted-foreground bg-muted' : '';
-
   const sidebarOffsetCls = isRTL ? SIDEBAR_WIDTH_CLASS : SIDEBAR_WIDTH_CLASS_LTR;
   const sidebarWidth = sidebarCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED;
 
@@ -133,7 +93,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
                   {projectName}
                 </span>
                 {projectSubtitle ? (
-                  <span className="text-[10px] sm:text-[11px] text-muted-foreground/90 truncate max-w-[9rem] sm:max-w-[14rem]">
+                  <span className="text-xs text-muted-foreground truncate max-w-[9rem] sm:max-w-[14rem]">
                     {projectSubtitle}
                   </span>
                 ) : null}
@@ -144,7 +104,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
           {/* مسار الصفحة + بحث */}
           <div className="order-last sm:order-none w-full sm:w-auto flex-1 flex items-center justify-center gap-2 lg:gap-3 min-w-0 basis-full sm:basis-auto px-0 sm:px-2 pt-1 sm:pt-0 pb-1 sm:pb-0">
             <div
-              className="hidden lg:flex h-9 items-center gap-1.5 text-[11px] min-w-0 max-w-[220px] lg:max-w-[260px] px-3 rounded-xl bg-muted border border-border/50 shrink-0"
+              className="hidden lg:flex h-9 items-center gap-1.5 text-xs min-w-0 max-w-[220px] lg:max-w-[260px] px-3 rounded-xl bg-muted border border-border/50 shrink-0"
               style={{ color: 'var(--ds-on-surface-variant)' }}
               aria-label={t('currentPagePath')}
             >
@@ -182,96 +142,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
             <ThemeToggle />
             <LanguageToggle />
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className={cn(
-                    'flex min-h-11 items-center gap-2 py-1 ps-1.5 pe-2.5 rounded-xl transition-colors border shadow-sm',
-                    'border-border/70 bg-card/95 hover:bg-muted/70',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
-                  )}
-                >
-                  {profileAvatarUrl ? (
-                    <img
-                      src={profileAvatarUrl}
-                      alt={displayName}
-                      title={displayName}
-                      className="w-8 h-8 rounded-full object-cover flex-shrink-0 ring-2 ring-background"
-                      width={32}
-                      height={32}
-                    />
-                  ) : (
-                    <div
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 ring-2 ring-background"
-                      style={{ background: 'var(--ds-primary)' }}
-                      title={displayName}
-                    >
-                      {initials || 'A'}
-                    </div>
-                  )}
-                  <div
-                    className={cn(
-                      'hidden sm:flex flex-col justify-center min-w-0 max-w-[120px] lg:max-w-[160px]',
-                      'items-start text-start'
-                    )}
-                  >
-                    <span className="text-xs font-semibold truncate w-full" style={{ color: 'var(--ds-on-surface)' }}>
-                      {displayName || t('systemAdmin')}
-                    </span>
-                    {roleLabel && (
-                      <span className={cn('text-[10px] font-medium px-1.5 py-[3px] rounded-md mt-0.5 inline-block max-w-full truncate leading-none', roleBadgeCls)}>
-                        {roleLabel}
-                      </span>
-                    )}
-                  </div>
-                  <ChevronDown size={14} className="hidden sm:block flex-shrink-0 opacity-60" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56" sideOffset={6}>
-                <div className="px-3 py-2.5" style={{ borderBottom: '1px solid var(--ds-surface-container)' }}>
-                  <div className="flex items-center gap-2.5">
-                    {profileAvatarUrl ? (
-                      <img src={profileAvatarUrl} alt={displayName} className="w-10 h-10 rounded-full object-cover flex-shrink-0 ring-2 ring-border" width={40} height={40} />
-                    ) : (
-                      <div
-                        className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
-                        style={{ background: 'var(--ds-primary)' }}
-                      >
-                        {initials || 'A'}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold truncate" style={{ color: 'var(--ds-on-surface)' }}>
-                        {displayName}
-                      </p>
-                      <p className="text-[11px] truncate" style={{ color: 'var(--ds-on-surface-variant)' }}>
-                        {displayEmail}
-                      </p>
-                      {roleLabel && (
-                        <span className={cn('text-[10px] font-semibold px-1.5 py-0.5 rounded-md inline-block', roleBadgeCls)}>{roleLabel}</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                {/* `href` rather than a nested router `<Link>`: the menu item renders the
-                    anchor itself, and HeroUiProvider routes it client-side. */}
-                <DropdownMenuItem href="/profile" className="flex items-center gap-2 cursor-pointer">
-                  <User size={14} />
-                  <span>{t('profile')}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem href="/settings" className="flex items-center gap-2 cursor-pointer">
-                  <Settings size={14} />
-                  <span>{t('systemSettings')}</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="gap-2 cursor-pointer text-destructive focus:text-destructive" onClick={signOut}>
-                  <LogOut size={14} />
-                  <span>{t('logout')}</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <AppUserMenu />
           </div>
         </header>
 

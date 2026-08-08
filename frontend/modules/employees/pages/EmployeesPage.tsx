@@ -22,6 +22,8 @@ import { EmployeeDetailedTable } from '@modules/employees/components/EmployeeTab
 import { useEmployeeActions } from '@modules/employees/hooks/useEmployeeTable';
 import { useEmployeesData } from '@modules/employees/hooks/useEmployees';
 import { useEmployeeTableView } from '@modules/employees/hooks/useEmployeeTableView';
+import { useEmployeeImport } from '@modules/employees/hooks/useEmployeeImport';
+import { refreshQueriesAfterEmployeeImport } from '@modules/employees/lib/queryKeys';
 import Loading from '@shared/components/Loading';
 import {
   EmployeePageDialogs,
@@ -30,7 +32,6 @@ import {
 import { EmployeeKPIs } from '@modules/employees/components/EmployeeKPIs';
 import {
   type Employee,
-  type UploadReport, type UploadLiveStats,
 } from '@modules/employees/types/employee.types';
 
 const EmployeeProfile = lazy(() => import('@modules/employees/components/EmployeeProfile'));
@@ -76,13 +77,6 @@ const Employees = () => {
   const [deleteEmployee, setDeleteEmployee] = useState<Employee | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const uploadIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const [uploadReport, setUploadReport] = useState<UploadReport | null>(null);
-  const [uploadLiveStats, setUploadLiveStats] = useState<UploadLiveStats>({
-    processedNames: 0, totalNames: 0, currentName: '',
-  });
   const [statusDateDialog, setStatusDateDialog] = useState<EmployeeStatusDateDialog | null>(null);
   const [statusDate, setStatusDate] = useState<string>(todayISO());
   const [statusDateSaving, setStatusDateSaving] = useState(false);
@@ -99,19 +93,23 @@ const Employees = () => {
     runSafe(refetchEmployees(), '[EmployeesPage] refetch on mount failed');
   });
 
-  const syncSystemAfterEmployeeImport = useCallback(async () => {
-    const shouldRefresh = (value: string) =>
-      value.includes('employee') || value.includes('dashboard') || value.includes('order')
-      || value.includes('attendance') || value.includes('advance') || value.includes('salary')
-      || value.includes('fuel') || value.includes('vehicle') || value.includes('platform')
-      || value.includes('alert') || value.includes('tier') || value.includes('app');
-    const predicate = (query: { queryKey: readonly unknown[] }) => {
-      const keyText = query.queryKey.map((part) => String(part).toLowerCase()).join(' ');
-      return shouldRefresh(keyText);
-    };
-    await queryClient.invalidateQueries({ predicate });
-    await queryClient.refetchQueries({ predicate, type: 'active' });
-  }, [queryClient]);
+  const refreshDependentQueries = useCallback(
+    () => refreshQueriesAfterEmployeeImport(queryClient),
+    [queryClient],
+  );
+  const {
+    isUploading,
+    uploadProgress,
+    uploadReport,
+    uploadLiveStats,
+    setUploadReport,
+    runImportFile,
+  } = useEmployeeImport({
+    canEdit: permissions.can_edit,
+    toast,
+    refetchEmployees,
+    refreshDependentQueries,
+  });
 
   // Always use allEmployeesData to display all employees including absconded and terminated
   useEffect(() => {
@@ -141,27 +139,13 @@ const Employees = () => {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [refetchEmployees]);
 
-
-
-  useEffect(() => {
-    return () => {
-      if (uploadIntervalRef.current) {
-        clearInterval(uploadIntervalRef.current);
-        uploadIntervalRef.current = null;
-      }
-    };
-  }, []);
-
   const {
     handleSort, saveField, handleSaveStatusWithDate, handleDelete,
     setColFilter, runExportDetailed, runTemplateDownload, runPrintDetailed,
-    runImportFile,
   } = useEmployeeActions({
     data, setData, filtered, sortField, setSortField, sortDir, setSortDir,
-    toast, permissions, deleteEmployee, setDeleteEmployee, setDeleting,
-    setActionLoading, setIsUploading, setUploadProgress, setUploadReport,
-    setUploadLiveStats, uploadIntervalRef, refetchEmployees,
-    syncSystemAfterEmployeeImport,
+    toast, deleteEmployee, setDeleteEmployee, setDeleting,
+    setActionLoading,
     statusDateDialog, statusDate, setStatusDateSaving, setStatusDateDialog,
     tableRef, colFilters, setColFilters,
   });
@@ -286,7 +270,7 @@ const Employees = () => {
       {/* ── Table tab ── */}
       <TabsContent value="table" className="mt-0 space-y-4">
       <EmployeeActionsBar
-        actionLoading={actionLoading}
+        actionLoading={actionLoading || isUploading}
         permissions={permissions}
         onExport={runExportDetailed}
         onDownloadTemplate={runTemplateDownload}

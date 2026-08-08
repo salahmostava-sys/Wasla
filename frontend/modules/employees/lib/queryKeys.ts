@@ -1,0 +1,38 @@
+import type { QueryClient } from '@tanstack/react-query';
+
+/** Exact query-key roots whose projections depend on imported employee data. */
+export const EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS = [
+  'employees',
+  'employee',
+  'employee-profile',
+  'employee-performance',
+  'employee-tiers',
+  'active-apps',
+  'employee-apps',
+  'apps',
+  'orders',
+  'monthTargets',
+  'attendance',
+  'advances',
+  'salaries',
+  'fuel',
+  'vehicles',
+  'vehicle_report',
+  'alerts',
+  'dashboard',
+  'performance-dashboard',
+  'rider-predictions',
+] as const;
+
+export async function refreshQueriesAfterEmployeeImport(queryClient: QueryClient) {
+  await Promise.all(
+    EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS.map((root) =>
+      queryClient.invalidateQueries({ queryKey: [root] }),
+    ),
+  );
+  await Promise.all(
+    EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS.map((root) =>
+      queryClient.refetchQueries({ queryKey: [root], type: 'active' }),
+    ),
+  );
+}

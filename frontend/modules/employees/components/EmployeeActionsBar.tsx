@@ -9,6 +9,8 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuLabel,
 } from '@shared/components/ui/dropdown-menu';
 import { DataTableActions } from '@shared/components/table/DataTableActions';
+import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 import {
   ALL_COLUMNS,
   type ColKey, type UploadReport, type UploadLiveStats,
@@ -91,88 +93,78 @@ export function EmployeeActionsBar({
 
   return (
     <>
-      {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <nav className="page-breadcrumb">
-            <span>{t('humanResources')}</span>
-            <span className="page-breadcrumb-sep">/</span>
-            <span className="text-foreground font-medium">{t('employees')}</span>
-          </nav>
-          <h1 className="page-title">{t('employees')}</h1>
-        </div>
-        <div className="mb-1 grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-          <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
-            {/* Search */}
-            <div className="relative col-span-2 sm:col-auto">
-              <Search size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-              <Input
-                type="text"
-                aria-label={t('searchEmployee')}
-                placeholder={t('searchEmployee')}
-                value={colFilters.name ?? ''}
-                onChange={e => setColFilter('name', e.target.value)}
-                className="h-9 w-full rounded-lg border border-border bg-background ps-8 pe-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:w-48"
-              />
-            </div>
-
-            <DataTableActions
-              loading={actionLoading}
-              onExport={onExport}
-              onDownloadTemplate={onDownloadTemplate}
-              onPrint={onPrint}
-              onImportFile={onImportFile}
-              hideImport={!permissions.can_edit}
-              className="!w-full !justify-stretch [&_button]:w-full sm:!w-auto sm:!justify-start sm:[&_button]:w-auto"
-            />
-
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9 w-full gap-1.5 sm:w-auto">
-                  <Columns size={14} /> {t('columns')}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52 max-h-80 overflow-y-auto">
-                <DropdownMenuLabel>{t('showHideColumns')}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {ALL_COLUMNS.map(col => (
-                  /* The menu stays open across several toggles. That used to need an
-                     `onSelect` that called preventDefault; the adapter now keeps any menu
-                     with checkbox items open, so the handler is gone. */
-                  <DropdownMenuCheckboxItem
-                    key={col.key}
-                    checked={visibleCols.has(col.key)}
-                    onCheckedChange={checked => {
-                      setVisibleCols(prev => {
-                        if (!checked && prev.size <= 1) {
-                          return prev;
-                        }
-                        const next = new Set(prev);
-                        if (checked) next.add(col.key); else next.delete(col.key);
-                        return next;
-                      });
-                    }}
-                  >
-                    {t(col.labelKey)}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-          </div>
-
-          {permissions.can_edit && (
-            <>
-              <Button variant="outline" onClick={onManageCommercialRecords} className="h-9 w-full gap-2 sm:w-auto">
-                <Building2 size={15} /> {t('commercialRecords')}
-              </Button>
-              <Button onClick={onAddEmployee} className="h-9 w-full gap-2 sm:w-auto">
-              <Plus size={15} /> {t('addEmployeeAction')}
+      <PageHeader
+        title={t('employees')}
+        breadcrumbs={[t('humanResources'), t('employees')]}
+        breadcrumbLabel="مسار صفحة الموظفين"
+        actions={permissions.can_edit ? (
+          <>
+            <Button variant="outline" onClick={onManageCommercialRecords} className="h-9 gap-2">
+              <Building2 size={15} aria-hidden /> {t('commercialRecords')}
             </Button>
-            </>
-          )}
-        </div>
-      </div>
+            <Button onClick={onAddEmployee} className="h-9 gap-2">
+              <Plus size={15} aria-hidden /> {t('addEmployeeAction')}
+            </Button>
+          </>
+        ) : undefined}
+      />
+
+      <TableToolbar ariaLabel="أدوات جدول الموظفين">
+        <TableToolbarPrimary className="relative sm:max-w-sm">
+          <Search size={14} className="pointer-events-none absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            aria-label={t('searchEmployee')}
+            placeholder={t('searchEmployee')}
+            value={colFilters.name ?? ''}
+            onChange={e => setColFilter('name', e.target.value)}
+            className="h-9 w-full ps-8 pe-3"
+          />
+        </TableToolbarPrimary>
+
+        <TableToolbarGroup>
+          <DataTableActions
+            loading={actionLoading}
+            onExport={onExport}
+            onDownloadTemplate={onDownloadTemplate}
+            onPrint={onPrint}
+            onImportFile={onImportFile}
+            hideImport={!permissions.can_edit}
+          />
+
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-9 gap-1.5">
+                <Columns size={14} aria-hidden /> {t('columns')}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-h-80 w-52 overflow-y-auto">
+              <DropdownMenuLabel>{t('showHideColumns')}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {ALL_COLUMNS.map(col => (
+                <DropdownMenuCheckboxItem
+                  key={col.key}
+                  checked={visibleCols.has(col.key)}
+                  onCheckedChange={checked => {
+                    setVisibleCols(prev => {
+                      if (!checked && prev.size <= 1) return prev;
+                      const next = new Set(prev);
+                      if (checked) next.add(col.key); else next.delete(col.key);
+                      return next;
+                    });
+                  }}
+                >
+                  {t(col.labelKey)}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </TableToolbarGroup>
+
+        <TableToolbarSummary>
+          {t('resultsOfTotal', { filtered: filteredCount, total: totalCount })}
+        </TableToolbarSummary>
+      </TableToolbar>
 
       {(isUploading || uploadReport) && (
         <div className="fixed bottom-4 start-4 z-50 w-[min(92vw,420px)] border border-border/70 bg-card shadow-2xl p-3 space-y-2 rounded-2xl">
@@ -228,10 +220,6 @@ export function EmployeeActionsBar({
         </div>
       )}
 
-      {/* Result count */}
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground">{t('resultsOfTotal', { filtered: filteredCount, total: totalCount })}</span>
-      </div>
     </>
   );
 }

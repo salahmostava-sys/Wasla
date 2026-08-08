@@ -1,28 +1,54 @@
 import { Input } from '@shared/components/ui/input';
+import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import { RotateCcw, Search } from 'lucide-react';
+import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
+
+type ViolationStatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
+
 type ViolationFiltersProps = Readonly<{
   savedSearch: string;
   setSavedSearch: (v: string) => void;
-  savedStatusFilter: 'all' | 'pending' | 'approved' | 'rejected';
-  setSavedStatusFilter: (v: 'all' | 'pending' | 'approved' | 'rejected') => void;
+  savedStatusFilter: ViolationStatusFilter;
+  setSavedStatusFilter: (v: ViolationStatusFilter) => void;
+  resultLabel: string;
+  onReset: () => void;
 }>;
+
+function isViolationStatusFilter(value: string): value is ViolationStatusFilter {
+  return ['all', 'pending', 'approved', 'rejected'].includes(value);
+}
 
 export default function ViolationFilters({
   savedSearch,
   setSavedSearch,
   savedStatusFilter,
   setSavedStatusFilter,
+  resultLabel,
+  onReset,
 }: Readonly<ViolationFiltersProps>) {
+  const hasActiveFilters = Boolean(savedSearch.trim() || savedStatusFilter !== 'all');
+
   return (
-    <div className="px-5 py-3 border-b border-border/40 bg-muted/20">
-      <div className="flex items-center gap-2 flex-wrap">
+    <TableToolbar ariaLabel="أدوات جدول المخالفات" className="rounded-none border-x-0 border-t-0 shadow-none">
+      <TableToolbarPrimary className="relative sm:max-w-md">
+        <Search size={14} className="pointer-events-none absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input
+          type="search"
+          aria-label="البحث في المخالفات"
           value={savedSearch}
           onChange={(e) => setSavedSearch(e.target.value)}
           placeholder="بحث باسم الموظف أو تفاصيل المخالفة..."
-          className="h-9 flex-1 min-w-[200px]"
+          className="h-9 ps-8"
         />
-        <Select value={savedStatusFilter} onValueChange={(v) => setSavedStatusFilter(v as 'all' | 'pending' | 'approved' | 'rejected')}>
+      </TableToolbarPrimary>
+      <TableToolbarGroup>
+        <Select
+          value={savedStatusFilter}
+          onValueChange={(value) => {
+            if (isViolationStatusFilter(value)) setSavedStatusFilter(value);
+          }}
+        >
           <SelectTrigger className="h-9 w-40">
             <SelectValue placeholder="كل الحالات" />
           </SelectTrigger>
@@ -33,7 +59,13 @@ export default function ViolationFilters({
             <SelectItem value="rejected">مرفوض</SelectItem>
           </SelectContent>
         </Select>
-      </div>
-    </div>
+        {hasActiveFilters ? (
+          <Button type="button" variant="ghost" size="sm" className="h-9 gap-1.5" onClick={onReset}>
+            <RotateCcw size={14} aria-hidden /> مسح الفلاتر
+          </Button>
+        ) : null}
+      </TableToolbarGroup>
+      <TableToolbarSummary>{resultLabel}</TableToolbarSummary>
+    </TableToolbar>
   );
 }

@@ -214,7 +214,6 @@ const ViolationResolverPage = () => {
               <Button type="button" variant="outline" size="sm" className="h-8 text-xs gap-1" onClick={() => v.setActiveTab('search')}>
                 <ArrowRight size={13} aria-hidden /> {t('backToQuery')}
               </Button>
-              <span className="text-xs text-muted-foreground">{savedViolationsCountLabel(v.violationsLoading, v.violations.length)}</span>
             </div>
           </div>
 
@@ -223,6 +222,13 @@ const ViolationResolverPage = () => {
             setSavedSearch={v.setSavedSearch}
             savedStatusFilter={v.savedStatusFilter}
             setSavedStatusFilter={v.setSavedStatusFilter}
+            resultLabel={v.violationsLoading
+              ? savedViolationsCountLabel(true, v.violations.length)
+              : `${v.filteredSortedViolations.length.toLocaleString('en-US')} من ${v.violations.length.toLocaleString('en-US')} سجل`}
+            onReset={() => {
+              v.setSavedSearch('');
+              v.setSavedStatusFilter('all');
+            }}
           />
 
           <div ref={tableWrapperRef}>

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Inbox } from 'lucide-react';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
+import { cn } from '@shared/lib/utils';
 
 const SKELETON_ROW_KEYS = ['sk-row-1', 'sk-row-2', 'sk-row-3', 'sk-row-4', 'sk-row-5'] as const;
 
@@ -29,9 +31,11 @@ export interface TableColumn<T> {
   title: string;
   render?: (item: T, index: number) => ReactNode;
   className?: string;
+  numeric?: boolean;
 }
 
 export interface BaseTableProps<T> {
+  ariaLabel: string;
   data: T[];
   columns: TableColumn<T>[];
   emptyMessage?: string;
@@ -40,7 +44,26 @@ export interface BaseTableProps<T> {
   rowKey?: (item: T, index: number) => string;
 }
 
+function TableHeader<T>({ columns }: Readonly<Pick<BaseTableProps<T>, 'columns'>>) {
+  return (
+    <thead>
+      <tr>
+        {columns.map((column) => (
+          <th
+            key={String(column.key)}
+            scope="col"
+            className={cn('min-w-28 whitespace-normal', column.numeric && 'data-table-numeric', column.className)}
+          >
+            {column.title}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
 export function BaseTable<T>({ 
+  ariaLabel,
   data, 
   columns, 
   emptyMessage = 'لا توجد سجلات لعرضها', 
@@ -50,22 +73,14 @@ export function BaseTable<T>({
 }: Readonly<BaseTableProps<T>>) {
   if (isLoading) {
     return (
-      <div className={`data-table-wrapper ${className}`}>
-        <table className="data-table">
-          <thead>
-            <tr>
-              {columns.map((col, idx) => (
-                <th key={String(col.key) + idx} className={`min-w-28 whitespace-normal ${col.className || ''}`}>
-                  {col.title}
-                </th>
-              ))}
-            </tr>
-          </thead>
+      <TableScrollRegion ariaLabel={ariaLabel} className={cn('data-table-wrapper', className)}>
+        <table className="data-table" aria-label={ariaLabel} aria-busy="true">
+          <TableHeader columns={columns} />
           <tbody className="divide-y divide-border">
             {SKELETON_ROW_KEYS.map((key) => (
               <tr key={key}>
                 {columns.map((col, colIndex) => (
-                  <td key={String(col.key) + colIndex} className={col.className || ''}>
+                  <td key={String(col.key) + colIndex} className={cn(col.numeric && 'data-table-numeric', col.className)}>
                     <Skeleton className="h-4 w-full max-w-24 mx-auto rounded" />
                   </td>
                 ))}
@@ -73,13 +88,13 @@ export function BaseTable<T>({
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScrollRegion>
     );
   }
 
   if (!data || data.length === 0) {
     return (
-      <div className="ds-section flex min-h-48 w-full flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground">
+      <div className="ds-section flex min-h-48 w-full flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground" role="status">
         <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
           <Inbox className="w-6 h-6 opacity-60" />
         </div>
@@ -89,22 +104,14 @@ export function BaseTable<T>({
   }
 
   return (
-    <div className={`data-table-wrapper ${className}`}>
-      <table className="data-table">
-        <thead>
-          <tr>
-            {columns.map((col, idx) => (
-              <th key={String(col.key) + idx} className={`min-w-28 whitespace-normal ${col.className || ''}`}>
-                {col.title}
-              </th>
-            ))}
-          </tr>
-        </thead>
+    <TableScrollRegion ariaLabel={ariaLabel} className={cn('data-table-wrapper', className)}>
+      <table className="data-table" aria-label={ariaLabel} aria-busy="false">
+        <TableHeader columns={columns} />
         <tbody className="divide-y divide-border">
           {data.map((row, rowIndex) => (
             <tr key={rowKey ? rowKey(row, rowIndex) : String(((row as Record<string, unknown>).id as string | number | undefined) ?? rowIndex)} className="hover:bg-muted/30 transition-colors">
               {columns.map((col, colIndex) => (
-                <td key={String(col.key) + colIndex} className={col.className || ''}>
+                <td key={String(col.key) + colIndex} className={cn(col.numeric && 'data-table-numeric', col.className)}>
                   {col.render ? col.render(row, rowIndex) : String((row as Record<keyof T, unknown>)[col.key as keyof T] ?? '')}
                 </td>
               ))}
@@ -112,6 +119,6 @@ export function BaseTable<T>({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScrollRegion>
   );
 }

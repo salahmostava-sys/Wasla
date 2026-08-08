@@ -2,6 +2,7 @@ import { formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useState, useEffect, useRef } from 'react';
 import { Search, Plus, RotateCcw, ClipboardList, CheckCircle, Clock, AlertCircle, Trash2, Bike, Car, KeyRound, Calendar, type LucideIcon } from 'lucide-react';
+import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
 import { Input } from '@shared/components/ui/input';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
@@ -645,12 +646,12 @@ const VehicleAssignment = () => {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[180px]">
-          <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="بحث برقم اللوحة أو اسم المندوب..." className="pr-9 h-9" value={search} onChange={e => setSearch(e.target.value)} />
-        </div>
-        <div className="flex gap-1 bg-muted/50 rounded-lg p-1">
+      <TableToolbar ariaLabel="أدوات جدول تسليم المركبات">
+        <TableToolbarPrimary className="relative sm:min-w-56">
+          <Search size={15} className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input aria-label="البحث في سجلات التسليم" placeholder="بحث برقم اللوحة أو اسم المندوب..." className="h-9 ps-9" value={search} onChange={e => setSearch(e.target.value)} />
+        </TableToolbarPrimary>
+        <TableToolbarGroup className="gap-1 rounded-lg bg-muted/50 p-1">
           {[
             { key: 'all',      label: 'الكل' },
             { key: 'active',   label: 'قيد الاستخدام' },
@@ -664,16 +665,16 @@ const VehicleAssignment = () => {
               {opt.label}
             </Button>
           ))}
-        </div>
+        </TableToolbarGroup>
         {hasActiveFilters && (
           <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={resetFilters}>
             <RotateCcw size={14} /> مسح الفلاتر
           </Button>
         )}
-        <span className="text-xs font-medium text-foreground ms-auto">
+        <TableToolbarSummary>
           {filtered.length.toLocaleString('en-US')} من {assignments.length.toLocaleString('en-US')} سجل
-        </span>
-      </div>
+        </TableToolbarSummary>
+      </TableToolbar>
 
       {/* Table */}
       <div className="ta-table-wrap">

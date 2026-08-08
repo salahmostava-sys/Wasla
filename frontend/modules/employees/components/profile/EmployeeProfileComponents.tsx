@@ -71,3 +71,16 @@ export const SecureDocThumb = ({
     </div>
   );
 };
+
+export function ProfileInfoField({
+  label,
+  value,
+  dir,
+}: Readonly<{ label: string; value: ReactNode; dir?: string }>) {
+  return (
+    <div className="flex flex-col justify-center rounded-xl border border-border/40 bg-muted/20 p-3.5 text-start transition-colors hover:border-border/80">
+      <p className="mb-1 text-xs font-semibold text-muted-foreground">{label}</p>
+      <div className={`text-start text-sm font-bold text-foreground ${dir === 'ltr' ? 'font-mono' : ''}`} dir={dir}>{value || '—'}</div>
+    </div>
+  );
+}

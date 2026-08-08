@@ -12,11 +12,8 @@ import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
 import { cityLabel } from '@modules/employees/lib/employeeCity';
 import {
   employeeCitySummary,
-  processBulkImportRows,
   type Employee,
   type SortDir,
-  type UploadReport,
-  type UploadLiveStats,
 } from '@modules/employees/types/employee.types';
 
 import { loadXlsx } from '@shared/lib/xlsx';
@@ -57,18 +54,10 @@ export function useEmployeeActions(params: {
   sortDir: SortDir;
   setSortDir: React.Dispatch<React.SetStateAction<SortDir>>;
   toast: (opts: { title: string; description?: string; variant?: "default" | "destructive" }) => unknown;
-  permissions: { can_view: boolean; can_edit: boolean; can_delete: boolean };
   deleteEmployee: Employee | null;
   setDeleteEmployee: React.Dispatch<React.SetStateAction<Employee | null>>;
   setDeleting: React.Dispatch<React.SetStateAction<boolean>>;
   setActionLoading: React.Dispatch<React.SetStateAction<boolean>>;
-  setIsUploading: React.Dispatch<React.SetStateAction<boolean>>;
-  setUploadProgress: React.Dispatch<React.SetStateAction<number>>;
-  setUploadReport: React.Dispatch<React.SetStateAction<UploadReport | null>>;
-  setUploadLiveStats: React.Dispatch<React.SetStateAction<UploadLiveStats>>;
-  uploadIntervalRef: React.MutableRefObject<ReturnType<typeof setInterval> | null>;
-  refetchEmployees: () => Promise<unknown>;
-  syncSystemAfterEmployeeImport: () => Promise<void>;
   statusDateDialog: { emp: Employee; newStatus: string; label: string } | null;
   statusDate: string;
   setStatusDateSaving: React.Dispatch<React.SetStateAction<boolean>>;
@@ -80,10 +69,8 @@ export function useEmployeeActions(params: {
   const { t } = useTranslation();
   const {
     data, setData, filtered, sortField, setSortField, sortDir, setSortDir,
-    toast, permissions, deleteEmployee, setDeleteEmployee, setDeleting,
-    setActionLoading, setIsUploading, setUploadProgress, setUploadReport,
-    setUploadLiveStats, uploadIntervalRef, refetchEmployees,
-    syncSystemAfterEmployeeImport,
+    toast, deleteEmployee, setDeleteEmployee, setDeleting,
+    setActionLoading,
     statusDateDialog, statusDate, setStatusDateSaving, setStatusDateDialog,
     tableRef, setColFilters,
   } = params;
@@ -331,92 +318,6 @@ export function useEmployeeActions(params: {
     }
   };
 
-  const runImportFile = async (file: File) => {
-    if (!permissions.can_edit) {
-      toast({
-        title: t('notAllowed'),
-        description: t('employeeImportDenied'),
-        variant: 'destructive',
-      });
-      return;
-    }
-    setActionLoading(true);
-    setIsUploading(true);
-    setUploadProgress(0);
-    setUploadReport(null);
-    setUploadLiveStats({ processedNames: 0, totalNames: 0, currentName: '' });
-    if (uploadIntervalRef.current) {
-      clearInterval(uploadIntervalRef.current);
-      uploadIntervalRef.current = null;
-    }
-
-    try {
-      const buf = await file.arrayBuffer();
-      const { report, headerWarnings } = await processBulkImportRows(buf, setUploadProgress, setUploadLiveStats);
-      setUploadReport(report);
-      if (report.totalProcessed === 0) {
-        const firstIssue = report.errors[0]?.issue;
-        toast({
-          title: t('processingFailed'),
-          description: firstIssue || t('noValidFileData'),
-          variant: 'destructive',
-        });
-        setIsUploading(false);
-        setUploadProgress(0);
-        setUploadLiveStats({ processedNames: 0, totalNames: 0, currentName: '' });
-        return;
-      }
-      await refetchEmployees();
-      if (report.successfulRows > 0) {
-        await syncSystemAfterEmployeeImport();
-      }
-      await auditService.logAdminAction({
-        action: 'employees.import_arabic_template',
-        table_name: 'employees',
-        record_id: null,
-        meta: { processed: report.successfulRows, failed: report.failedRows, headerWarnings },
-      });
-      const hasFailures = report.failedRows > 0;
-      if (report.successfulRows === 0) {
-        const topIssues = report.errors.slice(0, 3).map((error) => t('rowIssue', { row: error.rowIndex, issue: error.issue }));
-        toast({
-          title: t('importFailed'),
-          description: topIssues.join(' • ') || t('noRowsImported'),
-          variant: 'destructive',
-        });
-      } else {
-        toast({
-          title: hasFailures ? t('processingCompletedWithErrors') : t('processingCompletedSuccessfully'),
-          description: hasFailures
-            ? t('processingSummaryWithFailures', { total: report.totalProcessed, success: report.successfulRows, failed: report.failedRows })
-            : t('processingSummarySuccess', { total: report.totalProcessed }),
-          variant: hasFailures ? 'destructive' : undefined,
-        });
-      }
-      setUploadProgress(100);
-      setTimeout(() => {
-        setIsUploading(false);
-        setUploadProgress(0);
-        setUploadLiveStats({ processedNames: 0, totalNames: 0, currentName: '' });
-      }, 900);
-    } catch (e: unknown) {
-      toast({
-        title: t('fileProcessingFailed'),
-        description: getErrorMessage(e, t('fileProcessingError')),
-        variant: 'destructive',
-      });
-      if (uploadIntervalRef.current) {
-        clearInterval(uploadIntervalRef.current);
-        uploadIntervalRef.current = null;
-      }
-      setIsUploading(false);
-      setUploadProgress(0);
-      setUploadLiveStats({ processedNames: 0, totalNames: 0, currentName: '' });
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
   const runFastExportWrapped = async () => {
     setActionLoading(true);
     try {
@@ -430,6 +331,6 @@ export function useEmployeeActions(params: {
     handleSort, saveField, handleSaveStatusWithDate, handleDelete,
     setColFilter, handleExport, handleFastExport, handleTemplate,
     handlePrint, runExportDetailed, runTemplateDownload, runPrintDetailed,
-    runImportFile, runFastExportWrapped,
+    runFastExportWrapped,
   };
 }

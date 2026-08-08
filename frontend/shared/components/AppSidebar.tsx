@@ -316,7 +316,7 @@ const AppSidebar = () => {
                   {projectName}
                 </span>
                 {projectSubtitle && (
-                  <span className="text-[11px] block truncate leading-tight mt-0.5 text-sidebar-muted">
+                  <span className="text-xs block truncate leading-tight mt-0.5 text-sidebar-muted">
                     {projectSubtitle}
                   </span>
                 )}

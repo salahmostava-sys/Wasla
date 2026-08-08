@@ -1,5 +1,5 @@
 import { BaseInput } from '@shared/components/ui/base-input';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Plus, X, Loader2, Package, Calendar } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Label } from '@shared/components/ui/label';
@@ -12,7 +12,20 @@ import { salarySchemeService } from '@services/salarySchemeService';
 import { appService } from '@services/appService';
 import { getErrorMessage } from '@services/serviceError';
 import { Scheme, Tier, SchemeType, AppItem } from '@modules/salaries/types/scheme.ui.types';
+import { checkSchemeCurve, toSchemeTierDrafts } from '@modules/salaries/lib/schemeCurveCheck';
 import { EXAMPLE_BAND_TIERS } from './SchemeSnapshotPinPanel';
+import { SchemeCurveReview } from './SchemeCurveReview';
+
+/** الشرائح ليس لها معرّف قبل الحفظ، فنمنحها معرّفاً محلياً يبقى ثابتاً أثناء التحرير. */
+type FormTier = Tier & { uid: string };
+
+let tierUidCounter = 0;
+const withUid = (tier: Tier): FormTier => {
+  tierUidCounter += 1;
+  return { ...tier, uid: `tier-${tierUidCounter}` };
+};
+
+const DEFAULT_TIER: Tier = { from: 1, to: 500, pricePerOrder: 5, tierType: 'total_multiplier' };
 
 interface SchemeFormModalProps {
   open: boolean;
@@ -36,7 +49,7 @@ export function SchemeFormModal({
   const [name, setName] = useState('');
   const [schemeType, setSchemeType] = useState<SchemeType>('order_based');
   const [monthlyAmount, setMonthlyAmount] = useState(2000);
-  const [formTiers, setFormTiers] = useState<Tier[]>([{ from: 1, to: 500, pricePerOrder: 5, tierType: 'total_multiplier' }]);
+  const [formTiers, setFormTiers] = useState<FormTier[]>([withUid(DEFAULT_TIER)]);
   const [hasTarget, setHasTarget] = useState(false);
   const [targetOrders, setTargetOrders] = useState(700);
   const [targetBonus, setTargetBonus] = useState(400);
@@ -50,9 +63,7 @@ export function SchemeFormModal({
         setSchemeType(editing.scheme_type || 'order_based');
         setMonthlyAmount(editing.monthly_amount || 2000);
         setFormTiers(
-          initialTiers.length
-            ? initialTiers.map((t) => ({ ...t }))
-            : [{ from: 1, to: 500, pricePerOrder: 5, tierType: 'total_multiplier' }]
+          initialTiers.length ? initialTiers.map(withUid) : [withUid(DEFAULT_TIER)]
         );
         setHasTarget(!!(editing.target_bonus && editing.target_orders));
         setTargetOrders(editing.target_orders || 700);
@@ -62,7 +73,7 @@ export function SchemeFormModal({
         setName('');
         setSchemeType('order_based');
         setMonthlyAmount(2000);
-        setFormTiers([{ from: 1, to: 500, pricePerOrder: 5, tierType: 'total_multiplier' }]);
+        setFormTiers([withUid(DEFAULT_TIER)]);
         setHasTarget(false);
         setTargetOrders(700);
         setTargetBonus(400);
@@ -73,11 +84,17 @@ export function SchemeFormModal({
 
   const addTier = () => setFormTiers(prev => [
     ...prev,
-    { from: (prev[prev.length - 1]?.to || 0) + 1, to: (prev[prev.length - 1]?.to || 0) + 500, pricePerOrder: 6, tierType: 'per_order_band' }
+    withUid({ from: (prev[prev.length - 1]?.to || 0) + 1, to: (prev[prev.length - 1]?.to || 0) + 500, pricePerOrder: 6, tierType: 'per_order_band' })
   ]);
   const removeTier = (i: number) => setFormTiers(prev => prev.filter((_, idx) => idx !== i));
   const updateTier = (i: number, field: keyof Tier, val: number | string) =>
     setFormTiers(prev => prev.map((t, idx) => idx === i ? { ...t, [field]: val } : t));
+
+  // نفس التحويل الذي يُحفظ به، حتى لا تعرض المراجعة منحنى يخالف ما سيُخزَّن.
+  const curveReport = useMemo(
+    () => checkSchemeCurve(formTiers, hasTarget ? targetOrders : null, hasTarget ? targetBonus : null),
+    [formTiers, hasTarget, targetOrders, targetBonus],
+  );
 
   const handleSave = async () => {
     if (!name) { toast({ title: 'خطأ', description: 'اسم السكيمة مطلوب', variant: 'destructive' }); return; }
@@ -102,15 +119,9 @@ export function SchemeFormModal({
 
       if (schemeId && schemeType === 'order_based') {
         await salarySchemeService.insertSchemeTiers(
-          formTiers.map((t, i) => ({
+          toSchemeTierDrafts(formTiers).map(draft => ({
+            ...draft,
             scheme_id: schemeId != null ? schemeId : '0', // NOSONAR
-            from_orders: t.from,
-            to_orders: t.to >= 9999 ? null : t.to,
-            price_per_order: t.pricePerOrder,
-            tier_order: i + 1,
-            tier_type: t.tierType,
-            incremental_threshold: t.tierType === 'base_plus_incremental' ? t.incrementalThreshold ?? t.from : null,
-            incremental_price: t.tierType === 'base_plus_incremental' ? t.incrementalPrice ?? 0 : null,
           }))
         );
       }
@@ -191,7 +202,7 @@ export function SchemeFormModal({
                       size="sm"
                       variant="secondary"
                       className="h-7 text-xs"
-                      onClick={() => setFormTiers(EXAMPLE_BAND_TIERS.map((row) => ({ ...row })))}
+                      onClick={() => setFormTiers(EXAMPLE_BAND_TIERS.map(withUid))}
                     >
                       مثال: 300×3 / 400×4 / 449×5 / ثابت 2500 / +زيادة
                     </Button>
@@ -204,7 +215,7 @@ export function SchemeFormModal({
                   للنموذج الذي وصفته (كل النطاق يُضرب ككتلة واحدة) استخدم «شريحة واحدة» وليس «تراكمي». النطاق 401–449 ثم 450–470 ثابت ثم فوق 470 بسعر زيادي كما في الزر «مثال».
                 </p>
                 {formTiers.map((t, i) => (
-                  <div key={`form-tier-${t.tierType}-${t.from}-${t.to}`} className="bg-muted/50 rounded-lg p-3 space-y-2">
+                  <div key={t.uid} className="bg-muted/50 rounded-lg p-3 space-y-2">
                     <div className="flex items-center gap-2">
                       <Select value={t.tierType} onValueChange={v => updateTier(i, 'tierType', v)}>
                         <SelectTrigger className="h-7 text-xs flex-1">
@@ -269,6 +280,8 @@ export function SchemeFormModal({
                   </div>
                 ))}
               </div>
+
+              <SchemeCurveReview report={curveReport} />
 
               <div className="space-y-3 border border-border/50 rounded-lg p-3">
                 <div className="flex items-center justify-between">

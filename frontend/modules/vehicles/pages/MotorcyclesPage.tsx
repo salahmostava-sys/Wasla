@@ -31,6 +31,7 @@ import type { VehicleReportRow } from '@services/vehicleReportService';
 import { getErrorMessage } from '@services/serviceError';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
 import { ColumnFilterPopover, ColumnTextFilter } from '@shared/components/table/ColumnFilterPopover';
+import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
 import {
   EMPTY_VEHICLE_COLUMN_FILTERS,
   VEHICLE_COLUMNS_STORAGE_KEY,
@@ -543,35 +544,37 @@ const Motorcycles = () => {
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(220px,1fr)_9rem_8rem_auto_auto]">
-        <div className="relative min-w-0">
+      <TableToolbar ariaLabel="أدوات جدول المركبات">
+        <TableToolbarPrimary className="relative sm:min-w-56">
           <Search size={15} className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input aria-label="البحث في المركبات" placeholder="بحث برقم اللوحة، الماركة…" className="h-11 w-full ps-9" value={search} onChange={e => setSearch(e.target.value)} />
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-11 w-full"><SelectValue placeholder="حالة الدباب" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">جميع الحالات</SelectItem>
-            {ALL_STATUSES.map(s => <SelectItem key={s} value={s}>{vehicleStatusLabel(s)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="h-11 w-full"><SelectValue placeholder="نوع المركبة" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">الكل</SelectItem>
-            <SelectItem value="motorcycle">دباب</SelectItem>
-            <SelectItem value="car">سيارة</SelectItem>
-          </SelectContent>
-        </Select>
-        {hasActiveFilters && (
-          <Button type="button" variant="outline" size="sm" className="h-11 gap-1.5 whitespace-nowrap" onClick={resetTableFilters}>
-            <X size={14} /> مسح الفلاتر
-          </Button>
-        )}
-        <span className="whitespace-nowrap text-xs font-medium text-foreground sm:text-end">
+          <Input aria-label="البحث في المركبات" placeholder="بحث برقم اللوحة، الماركة…" className="h-9 w-full ps-9" value={search} onChange={e => setSearch(e.target.value)} />
+        </TableToolbarPrimary>
+        <TableToolbarGroup>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="h-9 w-full sm:w-36"><SelectValue placeholder="حالة الدباب" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">جميع الحالات</SelectItem>
+              {ALL_STATUSES.map(s => <SelectItem key={s} value={s}>{vehicleStatusLabel(s)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="h-9 w-full sm:w-32"><SelectValue placeholder="نوع المركبة" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">الكل</SelectItem>
+              <SelectItem value="motorcycle">دباب</SelectItem>
+              <SelectItem value="car">سيارة</SelectItem>
+            </SelectContent>
+          </Select>
+          {hasActiveFilters && (
+            <Button type="button" variant="ghost" size="sm" className="h-9 gap-1.5 whitespace-nowrap" onClick={resetTableFilters}>
+              <X size={14} /> مسح الفلاتر
+            </Button>
+          )}
+        </TableToolbarGroup>
+        <TableToolbarSummary>
           {filtered.length.toLocaleString('en-US')} من {data.length.toLocaleString('en-US')} مركبة
-        </span>
-      </div>
+        </TableToolbarSummary>
+      </TableToolbar>
 
       {fileIoHint && (
         <output

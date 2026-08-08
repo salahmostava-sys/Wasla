@@ -521,11 +521,13 @@
     font-size: 0.875rem;
   }
 
-  .app-content-shell :is(.overflow-x-auto, .table-wrapper, .data-table-wrapper) {
+  .app-content-shell :is(.overflow-x-auto, .table-wrapper, .data-table-wrapper, .table-scroll-region) {
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+    scrollbar-gutter: stable;
   }
 
-  .app-content-shell :is(.overflow-x-auto, .table-wrapper, .data-table-wrapper) > table {
+  .app-content-shell :is(.overflow-x-auto, .table-wrapper, .data-table-wrapper, .table-scroll-region) > table {
     width: 100%;
   }
 
@@ -768,7 +770,8 @@
 
   /* ─── Data table (unified) ────────────────────────────────────── */
   .table-wrapper,
-  .data-table-wrapper {
+  .data-table-wrapper,
+  .table-scroll-region {
     position: relative;
     width: 100%;
     overflow-x: auto;
@@ -777,6 +780,13 @@
     background: var(--ds-surface-lowest);
     box-shadow: var(--shadow-card);
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .table-scroll-region:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 
   .data-table {
@@ -791,6 +801,10 @@
     @apply px-3 py-1.5 text-xs font-bold whitespace-nowrap text-center;
     background: var(--ds-table-header-bg) !important;
     color: var(--ds-table-header-text) !important;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    box-shadow: 0 1px 0 var(--ds-outline-variant);
   }
 
   .data-table tbody tr {
@@ -817,6 +831,14 @@
     line-height: 1.3;
   }
 
+  .data-table-numeric {
+    direction: ltr;
+    text-align: end !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+  }
+
   .dense-grid-table {
     width: 100%;
     border-collapse: separate;
@@ -834,6 +856,10 @@
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    box-shadow: 0 1px 0 var(--ds-outline-variant);
   }
 
   .dense-grid-table tbody td {

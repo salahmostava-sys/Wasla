@@ -1,8 +1,6 @@
 import { employeeService } from '@services/employeeService';
 import { useAuthedQuery } from '@shared/hooks/useAuthedQuery';
-
-/** TanStack Query key factory for the employees list. */
-const employeesQueryKey = (userId: string) => ['employees', userId] as const;
+import { employeeQueryKeys } from '@shared/lib/queryKeys/employees';
 
 const EMPLOYEES_FETCH_TIMEOUT_MS = 12_000;
 
@@ -15,7 +13,7 @@ const EMPLOYEES_FETCH_TIMEOUT_MS = 12_000;
  */
 export const useEmployees = () => {
   return useAuthedQuery({
-    buildQueryKey: employeesQueryKey,
+    buildQueryKey: employeeQueryKeys.list,
     queryFn: async () => {
       const timeoutPromise = new Promise<never>((_, reject) => {
         setTimeout(

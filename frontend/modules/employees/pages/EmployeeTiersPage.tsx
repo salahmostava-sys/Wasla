@@ -25,6 +25,7 @@ import { defaultQueryRetry } from '@shared/lib/query';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { logError } from '@shared/lib/logger';
 import { TableActions } from '@shared/components/table/TableActions';
+import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
 import {
   EMPLOYEE_TIER_TEMPLATE_HEADERS,
 } from '@shared/lib/employeeTierExcel';
@@ -543,15 +544,15 @@ const EmployeeTiers = () => {
       </div>
 
       {/* Toolbar */}
-      <div className="flex items-center gap-2 flex-wrap w-full min-w-0">
-        <div className="relative flex-1 min-w-[200px] max-w-md">
-          <Search size={14} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-          <Input placeholder="بحث بالاسم أو رقم الشريحة..." className="ps-8 pe-3 h-9 w-full" value={search} onChange={e => setSearch(e.target.value)} />
-        </div>
-        <div className="flex gap-1">
+      <TableToolbar ariaLabel="أدوات جدول شرائح الموظفين">
+        <TableToolbarPrimary className="relative sm:max-w-md">
+          <Search size={14} className="pointer-events-none absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label="البحث في شرائح الموظفين" placeholder="بحث بالاسم أو رقم الشريحة..." className="h-9 w-full ps-8 pe-3" value={search} onChange={e => setSearch(e.target.value)} />
+        </TableToolbarPrimary>
+        <TableToolbarGroup className="gap-1">
           {selectedIds.size > 0 && (
             <Button variant="destructive" size="sm" onClick={bulkDelete} disabled={bulkDeleting || !perms.can_delete} className="h-9 px-3 gap-1">
-              {bulkDeleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+              {bulkDeleting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Trash2 size={14} aria-hidden />}
               مسح ({selectedIds.size})
             </Button>
           )}
@@ -561,7 +562,7 @@ const EmployeeTiers = () => {
               {s.l}
             </Button>
           ))}
-        </div>
+        </TableToolbarGroup>
         <TableActions
           onDownloadTemplate={downloadTierTemplate}
           onImportFile={importTiersExcel}
@@ -570,17 +571,17 @@ const EmployeeTiers = () => {
           loading={fileActionsLoading}
           disabled={loading}
           hideImport={!perms.can_edit}
-          className="ms-auto shrink-0"
+          className="shrink-0"
         />
         {hasActiveFilters && (
           <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={resetFilters}>
-            <X size={14} /> مسح الفلاتر
+            <X size={14} aria-hidden /> مسح الفلاتر
           </Button>
         )}
-        <span className="text-xs font-medium text-foreground">
+        <TableToolbarSummary>
           {filtered.length.toLocaleString('en-US')} من {tiers.length.toLocaleString('en-US')} سجل
-        </span>
-      </div>
+        </TableToolbarSummary>
+      </TableToolbar>
 
       {/* Table — يملأ المساحة المتبقية من ارتفاع الصفحة */}
       <div className="flex-1 flex flex-col min-h-0 w-full bg-card border border-border/50 shadow-sm rounded-2xl">

@@ -64,6 +64,7 @@ const WalletPage = () => {
       key: 'balance',
       title: t('walletCashBalance'),
       className: 'text-start',
+      numeric: true,
       render: (item) => (
         <span className={`font-bold ${item.balance > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-green-600 dark:text-green-400'}`}>
           {t('walletBalanceCurrency', { amount: item.balance.toLocaleString('en-US') })}
@@ -128,6 +129,7 @@ const WalletPage = () => {
         <QueryErrorRetry error={walletError} onRetry={() => refetch()} title={t('walletLoadError')} />
       ) : (
         <BaseTable 
+          ariaLabel={t('wallet')}
           data={displayedBalances}
           columns={columns}
           isLoading={isLoading}
