@@ -987,6 +987,35 @@
     @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3;
   }
 
+  /* ─── High-End Visual Design Utilities (Awwwards-Tier) ────────── */
+  .high-end-kpi-card {
+    @apply relative overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-lg transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2;
+  }
+
+  .high-end-kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--card-accent-color, hsl(var(--primary)));
+  }
+
+  .ambient-glow-orb {
+    position: fixed;
+    pointer-events: none;
+    z-index: 0;
+    border-radius: 9999px;
+    filter: blur(80px);
+    opacity: 0.12;
+  }
+
+  .micro-glass-header {
+    backdrop-filter: blur(12px);
+    background-color: color-mix(in srgb, var(--ds-table-header-bg) 85%, transparent) !important;
+  }
+
   /* ─── DS card (additive) ──────────────────────────────────────── */
   .ds-card {
     background: var(--ds-surface-lowest);

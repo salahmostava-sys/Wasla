@@ -591,23 +591,24 @@ const Alerts = () => {
         <Button
           variant="ghost"
           type="button"
-          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+          style={{ '--card-accent-color': '#3b82f6' } as React.CSSProperties}
+          className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal ${
             attentionFilter === 'all'
-              ? 'border-primary ring-2 ring-primary/20 bg-primary/5 dark:bg-primary/10'
-              : 'border-border/60 hover:border-border'
+              ? 'border-primary ring-2 ring-primary/20 bg-primary/5'
+              : 'border-border/80 hover:border-primary/50'
           }`}
           onClick={() => setAttentionFilter('all')}
           aria-pressed={attentionFilter === 'all'}
         >
           <div className="flex items-center justify-between gap-2 w-full">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">التنبيهات النشطة</span>
-            <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+            <span className="text-xs font-bold text-foreground">التنبيهات النشطة</span>
+            <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
               <Bell size={16} />
             </div>
           </div>
           <div>
-            <p className="mt-2 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{activeAlertsCount.toLocaleString('en-US')}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">كل الاستحقاقات المفتوحة</p>
+            <p className="mt-2 text-2xl font-extrabold tabular-nums text-foreground">{activeAlertsCount.toLocaleString('en-US')}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">كل الاستحقاقات المفتوحة</p>
           </div>
         </Button>
 
@@ -615,23 +616,24 @@ const Alerts = () => {
         <Button
           variant="ghost"
           type="button"
-          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+          style={{ '--card-accent-color': '#ef4444' } as React.CSSProperties}
+          className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal ${
             attentionFilter === 'overdue'
-              ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/50 dark:bg-rose-950/20'
-              : 'border-border/60 hover:border-border'
+              ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-500/10'
+              : 'border-border/80 hover:border-rose-500/50'
           }`}
           onClick={() => setAttentionFilter(attentionFilter === 'overdue' ? 'all' : 'overdue')}
           aria-pressed={attentionFilter === 'overdue'}
         >
           <div className="flex items-center justify-between gap-2 w-full">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">متأخرة</span>
-            <div className="p-1.5 rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+            <span className="text-xs font-bold text-foreground">متأخرة</span>
+            <div className="p-2 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
               <CalendarClock size={16} />
             </div>
           </div>
           <div>
-            <p className="mt-2 text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400">{overdueCount.toLocaleString('en-US')}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">تجاوزت تاريخ الاستحقاق</p>
+            <p className="mt-2 text-2xl font-extrabold tabular-nums text-rose-500">{overdueCount.toLocaleString('en-US')}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">تجاوزت تاريخ الاستحقاق</p>
           </div>
         </Button>
 
@@ -639,23 +641,24 @@ const Alerts = () => {
         <Button
           variant="ghost"
           type="button"
-          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+          style={{ '--card-accent-color': '#f59e0b' } as React.CSSProperties}
+          className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal ${
             attentionFilter === 'due_7_days'
-              ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/50 dark:bg-amber-950/20'
-              : 'border-border/60 hover:border-border'
+              ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-500/10'
+              : 'border-border/80 hover:border-amber-500/50'
           }`}
           onClick={() => setAttentionFilter(attentionFilter === 'due_7_days' ? 'all' : 'due_7_days')}
           aria-pressed={attentionFilter === 'due_7_days'}
         >
           <div className="flex items-center justify-between gap-2 w-full">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">خلال 7 أيام</span>
-            <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
+            <span className="text-xs font-bold text-foreground">خلال 7 أيام</span>
+            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
               <Clock size={16} />
             </div>
           </div>
           <div>
-            <p className="mt-2 text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">{dueWithinWeekCount.toLocaleString('en-US')}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">تشمل المستحق اليوم</p>
+            <p className="mt-2 text-2xl font-extrabold tabular-nums text-amber-500">{dueWithinWeekCount.toLocaleString('en-US')}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">تشمل المستحق اليوم</p>
           </div>
         </Button>
 
@@ -663,23 +666,24 @@ const Alerts = () => {
         <Button
           variant="ghost"
           type="button"
-          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+          style={{ '--card-accent-color': '#64748b' } as React.CSSProperties}
+          className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal ${
             attentionFilter === 'unassigned'
-              ? 'border-slate-500 ring-2 ring-slate-500/20 bg-slate-100/50 dark:bg-slate-800/50'
-              : 'border-border/60 hover:border-border'
+              ? 'border-slate-500 ring-2 ring-slate-500/20 bg-slate-500/10'
+              : 'border-border/80 hover:border-slate-500/50'
           }`}
           onClick={() => setAttentionFilter(attentionFilter === 'unassigned' ? 'all' : 'unassigned')}
           aria-pressed={attentionFilter === 'unassigned'}
         >
           <div className="flex items-center justify-between gap-2 w-full">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">غير مسندة</span>
-            <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <span className="text-xs font-bold text-foreground">غير مسندة</span>
+            <div className="p-2 rounded-xl bg-muted text-muted-foreground border border-border/40">
               <UserRoundX size={16} />
             </div>
           </div>
           <div>
-            <p className="mt-2 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{unassignedCount.toLocaleString('en-US')}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">تحتاج تحديد مسؤول</p>
+            <p className="mt-2 text-2xl font-extrabold tabular-nums text-foreground">{unassignedCount.toLocaleString('en-US')}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">تحتاج تحديد مسؤول</p>
           </div>
         </Button>
 
