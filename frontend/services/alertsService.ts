@@ -1,4 +1,4 @@
-﻿import { supabase } from "./supabase/client";
+import { supabase } from "./supabase/client";
 import { throwIfError } from "./serviceError";
 
 type QueryError = { message?: string } | null;
@@ -224,19 +224,39 @@ export const alertsService = {
       resolved_by: isResolved ? workflow.actorId : null,
     };
 
-    const query = target.persistedId
-      ? supabase.from("alerts").update(payload).eq("id", target.persistedId)
-      : supabase.from("alerts").upsert({
-          ...payload,
-          source_key: target.sourceKey,
-          type: target.type,
-          entity_id: target.entityId,
-          entity_type: target.entityType,
-          message: target.message,
-        }, { onConflict: "source_key" });
+    let data: { id: string } | null = null;
 
-    const { data, error } = await query.select("id").maybeSingle();
-    throwIfError(error, "alertsService.saveWorkflow");
+    if (target.persistedId) {
+      const updateRes = await supabase
+        .from("alerts")
+        .update(payload)
+        .eq("id", target.persistedId)
+        .select("id")
+        .maybeSingle();
+      throwIfError(updateRes.error, "alertsService.saveWorkflow (update)");
+      data = updateRes.data;
+    }
+
+    if (!data?.id) {
+      const upsertRes = await supabase
+        .from("alerts")
+        .upsert(
+          {
+            ...payload,
+            source_key: target.sourceKey,
+            type: target.type,
+            entity_id: target.entityId,
+            entity_type: target.entityType,
+            message: target.message,
+          },
+          { onConflict: "source_key" },
+        )
+        .select("id")
+        .maybeSingle();
+      throwIfError(upsertRes.error, "alertsService.saveWorkflow (upsert)");
+      data = upsertRes.data;
+    }
+
     if (!data?.id) throw new Error("alertsService.saveWorkflow: alert not found");
     return { id: data.id };
   },
