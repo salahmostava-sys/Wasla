@@ -97,20 +97,14 @@ export function EmployeeActionsBar({
         title={t('employees')}
         breadcrumbs={[t('humanResources'), t('employees')]}
         breadcrumbLabel="مسار صفحة الموظفين"
-        actions={permissions.can_edit ? (
-          <>
-            <Button variant="outline" onClick={onManageCommercialRecords} className="h-9 gap-2">
-              <Building2 size={15} aria-hidden /> {t('commercialRecords')}
-            </Button>
-            <Button onClick={onAddEmployee} className="h-9 gap-2">
-              <Plus size={15} aria-hidden /> {t('addEmployeeAction')}
-            </Button>
-          </>
-        ) : undefined}
       />
 
-      <TableToolbar ariaLabel="أدوات جدول الموظفين">
-        <TableToolbarPrimary className="relative sm:max-w-sm">
+      <TableToolbar ariaLabel="أدوات جدول الموظفين" className="flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <TableToolbarSummary className="sm:ms-0">
+          {t('resultsOfTotal', { filtered: filteredCount, total: totalCount })}
+        </TableToolbarSummary>
+
+        <TableToolbarPrimary className="relative w-full sm:w-52 max-w-[200px] mx-auto">
           <Search size={14} className="pointer-events-none absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             type="search"
@@ -118,11 +112,11 @@ export function EmployeeActionsBar({
             placeholder={t('searchEmployee')}
             value={colFilters.name ?? ''}
             onChange={e => setColFilter('name', e.target.value)}
-            className="h-9 w-full ps-8 pe-3"
+            className="h-9 w-full ps-8 pe-3 text-xs"
           />
         </TableToolbarPrimary>
 
-        <TableToolbarGroup>
+        <TableToolbarGroup className="ms-auto flex flex-wrap items-center gap-2">
           <DataTableActions
             loading={actionLoading}
             onExport={onExport}
@@ -134,7 +128,7 @@ export function EmployeeActionsBar({
 
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-9 gap-1.5">
+              <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs font-semibold">
                 <Columns size={14} aria-hidden /> {t('columns')}
               </Button>
             </DropdownMenuTrigger>
@@ -159,11 +153,19 @@ export function EmployeeActionsBar({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-        </TableToolbarGroup>
 
-        <TableToolbarSummary>
-          {t('resultsOfTotal', { filtered: filteredCount, total: totalCount })}
-        </TableToolbarSummary>
+          {permissions.can_edit && (
+            <>
+              <Button variant="outline" size="sm" onClick={onManageCommercialRecords} className="h-9 gap-1.5 text-xs font-semibold">
+                <Building2 size={14} aria-hidden /> {t('commercialRecords')}
+              </Button>
+
+              <Button size="sm" onClick={onAddEmployee} className="h-9 gap-1.5 text-xs font-bold bg-primary text-primary-foreground shadow-sm hover:bg-primary/90">
+                <Plus size={14} aria-hidden /> {t('addEmployeeAction')}
+              </Button>
+            </>
+          )}
+        </TableToolbarGroup>
       </TableToolbar>
 
       {(isUploading || uploadReport) && (
