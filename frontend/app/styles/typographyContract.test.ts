@@ -1,0 +1,21 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const stylesDirectory = path.dirname(fileURLToPath(import.meta.url));
+const styles = readFileSync(path.join(stylesDirectory, 'index.css'), 'utf8');
+const tailwindConfig = readFileSync(path.join(stylesDirectory, '../../tailwind.config.js'), 'utf8');
+
+describe('typography contract', () => {
+  it('loads the real Tajawal semibold face instead of synthesizing bold', () => {
+    expect(styles).toContain('family=Tajawal:wght@300;400;500;600;700;800;900');
+  });
+
+  it('keeps Arabic copy in Tajawal and assigns IBM Plex to numeric data', () => {
+    expect(tailwindConfig).toContain("sans: ['Tajawal', '\"IBM Plex Sans Arabic\"', 'sans-serif']");
+    expect(tailwindConfig).toContain("numeric: ['\"IBM Plex Sans Arabic\"', 'ui-sans-serif', 'sans-serif']");
+    expect(styles).toMatch(/\.tabular-nums\s*\{[^}]*font-family:\s*var\(--font-numeric\)/s);
+    expect(styles).toMatch(/\.data-table-numeric\s*\{[^}]*font-family:\s*var\(--font-numeric\)/s);
+  });
+});
