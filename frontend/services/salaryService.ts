@@ -59,6 +59,11 @@ export interface SalaryApprovalResult {
   version: number;
 }
 
+export type SalaryApprovalSourceRecord = Omit<SalaryApprovalRecord, 'sheet_snapshot' | 'expected_version'> & {
+  version: number;
+  sheet_snapshot: unknown;
+};
+
 export type SalaryPreviewCalculationMethod =
   | 'orders'
   | 'shift'
@@ -620,6 +625,19 @@ export const salaryService = {
     });
     if (error) handleSupabaseError(error, 'salaryService.approveSalaryRecords');
     return data ?? [];
+  },
+
+  getApprovalSourceRecords: async (
+    employeeIds: string[],
+    monthYear: string,
+  ): Promise<SalaryApprovalSourceRecord[]> => {
+    const { data, error } = await supabase
+      .from('salary_records')
+      .select('employee_id, month_year, base_salary, allowances, attendance_deduction, advance_deduction, external_deduction, manual_deduction, net_salary, payment_method, sheet_snapshot, version')
+      .eq('month_year', monthYear)
+      .in('employee_id', employeeIds);
+    if (error) handleSupabaseError(error, 'salaryService.getApprovalSourceRecords');
+    return (data ?? []) as SalaryApprovalSourceRecord[];
   },
 
   /**

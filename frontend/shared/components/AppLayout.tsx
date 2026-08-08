@@ -19,11 +19,11 @@ import NotificationCenter from '@shared/components/NotificationCenter';
 import GlobalSearch from '@shared/components/GlobalSearch';
 import { cn } from '@shared/lib/utils';
 import { brandLogoSrc } from '@shared/lib/brandLogo';
-import { logError } from '@shared/lib/logger';
-import { profileService } from '@services/profileService';
 import GlobalMonthPicker from '@shared/components/Temporal/GlobalMonthPicker';
 import { GlobalPresenceAvatars } from '@shared/components/GlobalPresenceAvatars';
 import { Button } from '@shared/components/ui/button';
+import { useSidebarCollapsed } from '@shared/hooks/useSidebarCollapsed';
+import { useAppLayoutProfile } from '@shared/hooks/useAppLayoutProfile';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -55,19 +55,15 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
   const { toggle } = useMobileSidebar();
   const { t } = useTranslation();
   const location = useLocation();
-  const [profileName, setProfileName] = useState<string | null>(null);
-  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(
-    () => localStorage.getItem('sidebar_collapsed') === 'true'
-  );
+  const sidebarCollapsed = useSidebarCollapsed();
+  const {
+    displayEmail,
+    displayName,
+    initials,
+    avatarUrl: profileAvatarUrl,
+  } = useAppLayoutProfile(user?.id, user?.email);
   const [pageKey, setPageKey] = useState(0);
   const prevPathRef = useRef(location.pathname);
-
-  useEffect(() => {
-    const onStorage = () => setSidebarCollapsed(localStorage.getItem('sidebar_collapsed') === 'true');
-    globalThis.addEventListener('storage', onStorage);
-    return () => { globalThis.removeEventListener('storage', onStorage); };
-  }, []);
 
   useEffect(() => {
     if (prevPathRef.current !== location.pathname) {
@@ -84,22 +80,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => { // NOSONAR:
     document.title = `${projectName} | ${pageTitle}`;
   }, [location.pathname, projectName, pageTitle]);
 
-  useEffect(() => {
-    if (!user?.id) return;
-    profileService.getProfile(user.id)
-      .then((row) => {
-        if (row?.name) setProfileName(row.name);
-        if (row?.avatar_url) setProfileAvatarUrl(row.avatar_url);
-      })
-      .catch((e: unknown) => {
-        logError('[AppLayout] getProfile failed', e);
-      });
-  }, [user?.id]);
-
   const Sep = isRTL ? ChevronLeft : ChevronRight;
-  const displayEmail = user?.email ?? '';
-  const displayName = profileName || displayEmail.split('@')[0];
-  const initials = displayName.charAt(0).toUpperCase();
   const roleLabel = role ? t(roleTranslationKeys[role] || role) : '';
   const roleBadgeCls = role ? roleBadgeClass[role] || 'text-muted-foreground bg-muted' : '';
 

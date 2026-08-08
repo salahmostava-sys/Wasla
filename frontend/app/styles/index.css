@@ -925,7 +925,7 @@
   }
 
   .page-subtitle {
-    @apply text-xs;
+    @apply text-sm leading-5;
     color: var(--ds-on-surface-variant);
   }
 

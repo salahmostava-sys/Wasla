@@ -11,6 +11,7 @@ import { useUrlTab } from '@shared/hooks/useUrlTab';
 import { PageLoadingState, PageAccessDeniedState } from '@shared/components/PageAccessState';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 
 const MAINT_TABS = ['logs', 'inventory', 'vehicle-reports'] as const;
 type MaintTab = (typeof MAINT_TABS)[number];
@@ -35,19 +36,12 @@ const MaintenancePage = () => {
 
   return (
     <div className="flex flex-col gap-4 w-full max-w-[1600px]" dir={isRTL ? 'rtl' : 'ltr'}>
-      <div className="flex-shrink-0 space-y-1">
-        <nav className="page-breadcrumb">
-          <span>{t('home')}</span>
-          <span className="page-breadcrumb-sep">/</span>
-          <span>{t('maintenanceInventory')}</span>
-        </nav>
-        <h1 className="page-title flex items-center gap-2">
-          <Wrench size={18} /> {t('maintenanceInventory')}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {t('maintenanceDescription')}
-        </p>
-      </div>
+      <PageHeader
+        breadcrumbs={[t('home'), t('maintenanceInventory')]}
+        breadcrumbLabel={t('currentPagePath')}
+        title={<><Wrench size={18} aria-hidden />{t('maintenanceInventory')}</>}
+        description={t('maintenanceDescription')}
+      />
 
       <Card className="border-border/60 shadow-sm overflow-hidden">
         <CardContent className="p-3 sm:p-5 pt-4 sm:pt-5">

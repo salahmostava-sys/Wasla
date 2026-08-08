@@ -11,7 +11,11 @@ import {
 } from '@modules/salaries/lib/salaryDomain';
 
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
-import type { SalaryApprovalRecord, SalaryApprovalResult } from '@services/salaryService';
+import type {
+  SalaryApprovalRecord,
+  SalaryApprovalResult,
+  SalaryApprovalSourceRecord,
+} from '@services/salaryService';
 import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 import { useSafeAction } from '@shared/hooks/useSafeAction';
 import { logError } from '@shared/lib/logger';
@@ -44,6 +48,29 @@ export async function approveWithVersionConflictRetry(
     if (!isVersionConflictError(err)) throw err;
     return retryWithFreshVersion();
   }
+}
+
+export async function retryApprovalWithFreshRecords(
+  recalculate: () => Promise<unknown>,
+  reloadRecords: () => Promise<SalaryApprovalSourceRecord[]>,
+  approvalRecordFor: (record: SalaryApprovalSourceRecord) => SalaryApprovalRecord,
+  approve: (records: SalaryApprovalRecord[]) => Promise<SalaryApprovalResult[]>,
+): Promise<SalaryApprovalResult[]> {
+  await recalculate();
+  const freshRecords = await reloadRecords();
+  return approve(freshRecords.map(approvalRecordFor));
+}
+
+export function approvalRecordFromSource(
+  source: SalaryApprovalSourceRecord,
+  fallbackSnapshot: unknown,
+): SalaryApprovalRecord {
+  const { version, sheet_snapshot: savedSnapshot, ...approvalValues } = source;
+  return {
+    ...approvalValues,
+    sheet_snapshot: savedSnapshot ?? fallbackSnapshot,
+    expected_version: version,
+  };
 }
 
 
@@ -272,12 +299,12 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
             () => salaryDataService.approveSalaryRecords([
               buildApprovalRecord(row.dbId ? row.dbVersion : null),
             ]),
-            async () => {
-              const current = await salaryDataService.getRecordVersion(row.employeeId, selectedMonth);
-              return salaryDataService.approveSalaryRecords([
-                buildApprovalRecord(current?.version ?? null),
-              ]);
-            },
+            () => retryApprovalWithFreshRecords(
+              () => computeServerSalaryForPayment(row, selectedMonth),
+              () => salaryDataService.getApprovalSourceRecords([row.employeeId], selectedMonth),
+              (current) => approvalRecordFromSource(current, rowSnapshot),
+              (records) => salaryDataService.approveSalaryRecords(records),
+            ),
           ),
         { errorTitle: 'تعذّر حفظ الاعتماد' },
       );
@@ -478,18 +505,21 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       () =>
         approveWithVersionConflictRetry(
           () => salaryDataService.approveSalaryRecords(records),
-          async () => {
-            const freshVersions = await Promise.all(
-              payableRows.map(async (row) => {
-                const current = await salaryDataService.getRecordVersion(row.employeeId, selectedMonth);
-                return [row.employeeId, current?.version ?? null] as const;
-              }),
-            );
-            const versionByEmployeeId = new Map(freshVersions);
-            return salaryDataService.approveSalaryRecords(
-              payableRows.map((row) => buildApprovalRecord(row, versionByEmployeeId.get(row.employeeId) ?? null)),
-            );
-          },
+          () => retryApprovalWithFreshRecords(
+            () => salaryDataService.calculateSalaryForMonth(selectedMonth),
+            () => salaryDataService.getApprovalSourceRecords(
+              payableRows.map((row) => row.employeeId),
+              selectedMonth,
+            ),
+            (current) => {
+              const row = payableRows.find((candidate) => candidate.employeeId === current.employee_id);
+              return approvalRecordFromSource(
+                current,
+                row ? buildSalaryRowSnapshot(row) : {},
+              );
+            },
+            (freshRecords) => salaryDataService.approveSalaryRecords(freshRecords),
+          ),
         ),
       { errorTitle: 'خطأ أثناء الاعتماد' },
     );

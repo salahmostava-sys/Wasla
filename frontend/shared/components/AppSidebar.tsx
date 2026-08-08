@@ -23,6 +23,10 @@ import {
   type RouteGroup,
 } from '@app/routesManifest';
 import { Button } from '@shared/components/ui/button';
+import {
+  setSidebarCollapsedPreference,
+  useSidebarCollapsed,
+} from '@shared/hooks/useSidebarCollapsed';
 
 const SIDEBAR_SECTIONS_STORAGE_KEY = 'sidebar_nav_sections_open_v1';
 
@@ -180,16 +184,10 @@ const AppSidebar = () => {
   const { permissionsByPage } = usePermissionMap();
   const { projectName, projectSubtitle, settings } = useSystemSettings();
   const { isOpen, close } = useMobileSidebar();
-  const [collapsed, setCollapsed] = useState<boolean>(
-    () => localStorage.getItem('sidebar_collapsed') === 'true'
-  );
+  const collapsed = useSidebarCollapsed();
 
   const toggleCollapse = () => {
-    setCollapsed(prev => {
-      const next = !prev;
-      localStorage.setItem('sidebar_collapsed', String(next));
-      return next;
-    });
+    setSidebarCollapsedPreference(!collapsed);
   };
 
   const isActive = useCallback((path: string) => {

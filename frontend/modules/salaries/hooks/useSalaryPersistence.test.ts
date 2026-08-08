@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ServiceError } from '@services/serviceError';
-import { approveWithVersionConflictRetry, isVersionConflictError } from './useSalaryPersistence';
-import type { SalaryApprovalResult } from '@services/salaryService';
+import {
+  approveWithVersionConflictRetry,
+  approvalRecordFromSource,
+  isVersionConflictError,
+  retryApprovalWithFreshRecords,
+} from './useSalaryPersistence';
+import type { SalaryApprovalResult, SalaryApprovalSourceRecord } from '@services/salaryService';
 
 const versionConflictError = (code = 'PT409') =>
   new ServiceError('stale', { code, message: 'stale' });
@@ -63,5 +68,46 @@ describe('approveWithVersionConflictRetry', () => {
     await expect(approveWithVersionConflictRetry(attempt, retry)).rejects.toBe(secondError);
     expect(attempt).toHaveBeenCalledTimes(1);
     expect(retry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('retryApprovalWithFreshRecords', () => {
+  it('uses a recalculation that occurs between the conflicted attempt and retry', async () => {
+    const events: string[] = [];
+    const recalculatedRecord: SalaryApprovalSourceRecord = {
+      employee_id: 'emp-1',
+      month_year: '2026-03',
+      base_salary: 5300,
+      allowances: 250,
+      attendance_deduction: 100,
+      advance_deduction: 200,
+      external_deduction: 75,
+      manual_deduction: 25,
+      net_salary: 5150,
+      payment_method: 'bank',
+      sheet_snapshot: null,
+      version: 8,
+    };
+    const retryApproval = vi.fn().mockResolvedValue([
+      { employee_id: 'emp-1', id: 'row-1', version: 9 },
+    ]);
+
+    await approveWithVersionConflictRetry(
+      async () => { throw versionConflictError(); },
+      () => retryApprovalWithFreshRecords(
+        async () => { events.push('recalculate'); },
+        async () => { events.push('reload'); return [recalculatedRecord]; },
+        (record) => approvalRecordFromSource(record, { netSalary: 4900 }),
+        retryApproval,
+      ),
+    );
+
+    expect(events).toEqual(['recalculate', 'reload']);
+    expect(retryApproval).toHaveBeenCalledWith([expect.objectContaining({
+      base_salary: 5300,
+      net_salary: 5150,
+      expected_version: 8,
+    })]);
+    expect(retryApproval.mock.calls[0][0][0]).not.toHaveProperty('version');
   });
 });
