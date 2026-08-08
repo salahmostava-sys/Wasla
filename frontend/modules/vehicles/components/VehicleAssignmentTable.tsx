@@ -1,0 +1,166 @@
+import type { Ref } from 'react';
+import { Calendar, ClipboardList, Clock, RotateCcw, Trash2 } from 'lucide-react';
+import { format } from 'date-fns';
+import { Button } from '@shared/components/ui/button';
+import { Skeleton } from '@shared/components/ui/skeleton';
+import { calcDuration, type Assignment } from '@modules/vehicles/types/vehicleAssignment';
+
+type VehicleAssignmentTableProps = Readonly<{
+  assignments: Assignment[];
+  loading: boolean;
+  hasActiveFilters: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  tableRef: Ref<HTMLTableElement>;
+  onResetFilters: () => void;
+  onReturn: (assignment: Assignment) => void;
+  onEditStartDate: (assignment: Assignment) => void;
+  onDelete: (assignment: Assignment) => void;
+}>;
+
+type AssignmentRowsProps = Omit<VehicleAssignmentTableProps, 'tableRef'>;
+
+const SkeletonRow = () => (
+  <tr className="border-b border-border/30">
+    {Array.from({ length: 7 }, (_, index) => `assignment-skeleton-cell-${index}`).map((cellKey) => (
+      <td key={cellKey} className="ta-td"><Skeleton className="h-4 w-full" /></td>
+    ))}
+  </tr>
+);
+
+export function VehicleAssignmentTable({
+  assignments,
+  loading,
+  hasActiveFilters,
+  canEdit,
+  canDelete,
+  tableRef,
+  onResetFilters,
+  onReturn,
+  onEditStartDate,
+  onDelete,
+}: VehicleAssignmentTableProps) {
+  return (
+    <div className="ta-table-wrap">
+      <div className="overflow-x-auto">
+        <table ref={tableRef} className="data-table w-full min-w-[800px]">
+          <thead className="ta-thead">
+            <tr>
+              <th className="ta-th">المركبة</th>
+              <th className="ta-th">المندوب</th>
+              <th className="ta-th">تاريخ الاستلام</th>
+              <th className="ta-th">تاريخ الإعادة</th>
+              <th className="ta-th">مدة الاستخدام</th>
+              <th className="ta-th">الحالة</th>
+              <th className="ta-th">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <AssignmentRows
+              assignments={assignments}
+              loading={loading}
+              hasActiveFilters={hasActiveFilters}
+              canEdit={canEdit}
+              canDelete={canDelete}
+              onResetFilters={onResetFilters}
+              onReturn={onReturn}
+              onEditStartDate={onEditStartDate}
+              onDelete={onDelete}
+            />
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+}
+
+function AssignmentRows(props: AssignmentRowsProps) {
+  if (props.loading) {
+    return Array.from({ length: 5 }, (_, index) => `assignment-skeleton-row-${index}`)
+      .map((rowKey) => <SkeletonRow key={rowKey} />);
+  }
+  if (props.assignments.length === 0) {
+    return <EmptyAssignmentsRow hasActiveFilters={props.hasActiveFilters} onResetFilters={props.onResetFilters} />;
+  }
+  return props.assignments.map((assignment) => (
+    <AssignmentRow
+      key={assignment.id}
+      assignment={assignment}
+      canEdit={props.canEdit}
+      canDelete={props.canDelete}
+      onReturn={props.onReturn}
+      onEditStartDate={props.onEditStartDate}
+      onDelete={props.onDelete}
+    />
+  ));
+}
+
+function EmptyAssignmentsRow({ hasActiveFilters, onResetFilters }: Pick<AssignmentRowsProps, 'hasActiveFilters' | 'onResetFilters'>) {
+  return (
+    <tr>
+      <td colSpan={7} className="ta-td">
+        <div className="flex flex-col items-center gap-2 text-muted-foreground">
+          <ClipboardList size={40} className="opacity-30" aria-hidden="true" />
+          <p className="font-medium">{hasActiveFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد سجلات'}</p>
+          {hasActiveFilters && <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>مسح الفلاتر</Button>}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function AssignmentRow({ assignment, canEdit, canDelete, onReturn, onEditStartDate, onDelete }: Readonly<{
+  assignment: Assignment;
+  canEdit: boolean;
+  canDelete: boolean;
+  onReturn: (assignment: Assignment) => void;
+  onEditStartDate: (assignment: Assignment) => void;
+  onDelete: (assignment: Assignment) => void;
+}>) {
+  const isActive = !assignment.returned_at;
+  return (
+    <tr className={`border-b border-border/30 hover:bg-muted/20 transition-colors ${isActive ? 'bg-primary/2' : ''}`}>
+          <td className="ta-td"><span className="font-bold font-mono text-foreground whitespace-nowrap">{assignment.vehicles?.plate_number || '—'}</span></td>
+          <td className="ta-td"><span className="text-sm font-medium text-foreground whitespace-nowrap">{assignment.employees?.name || '—'}</span></td>
+          <td className="ta-td text-muted-foreground">{renderDate(assignment.start_at, assignment.start_date)}</td>
+          <td className="ta-td text-muted-foreground">
+            {assignment.returned_at
+              ? renderDate(assignment.returned_at)
+              : <span className="text-primary font-medium flex items-center gap-1"><Clock size={11} aria-hidden="true" /> جارٍ</span>}
+          </td>
+          <td className="ta-td text-muted-foreground">{calcDuration(assignment.start_at, assignment.returned_at)}</td>
+          <td className="ta-td">{isActive ? <span className="badge-warning">قيد الاستخدام</span> : <span className="badge-success">تم الإعادة</span>}</td>
+          <td className="ta-td">
+            <div className="flex items-center gap-1.5">
+              {isActive && canEdit && (
+                <Button size="sm" variant="outline" className="gap-1 h-7 text-xs" onClick={() => onReturn(assignment)}>
+                  <RotateCcw size={12} aria-hidden="true" /> تسجيل إعادة
+                </Button>
+              )}
+              {canEdit && (
+                <Button size="sm" variant="outline" className="gap-1 h-7 w-7 p-0" onClick={() => onEditStartDate(assignment)} title="تعديل تاريخ الاستلام" aria-label={`تعديل تاريخ استلام المركبة ${assignment.vehicles?.plate_number ?? ''}`}>
+                  <Calendar size={12} aria-hidden="true" />
+                </Button>
+              )}
+              {canDelete && (
+                <Button size="sm" variant="outline" className="gap-1 h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => onDelete(assignment)} title="حذف السجل">
+                  <Trash2 size={12} className="text-destructive" aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          </td>
+    </tr>
+  );
+}
+
+function renderDate(value: string | null, fallback = '—') {
+  if (!value) return fallback;
+  const date = new Date(value);
+  return (
+    <div>
+      <div>{format(date, 'yyyy/MM/dd')}</div>
+      <div className="text-muted-foreground/60">{format(date, 'HH:mm')}</div>
+    </div>
+  );
+}

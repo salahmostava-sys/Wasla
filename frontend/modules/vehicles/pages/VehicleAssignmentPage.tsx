@@ -1,7 +1,7 @@
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Plus, RotateCcw, ClipboardList, CheckCircle, Clock, Trash2, Bike, KeyRound, Calendar, type LucideIcon } from 'lucide-react';
+import { Search, Plus, RotateCcw, ClipboardList, CheckCircle, Bike, KeyRound, Calendar, type LucideIcon } from 'lucide-react';
 import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
 import { Input } from '@shared/components/ui/input';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
@@ -12,12 +12,12 @@ import { loadXlsx } from '@shared/lib/xlsx';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { format } from 'date-fns';
 import { usePermissions } from '@shared/hooks/usePermissions';
-import { Skeleton } from '@shared/components/ui/skeleton';
 import { useVehicleAssignmentData } from '@shared/hooks/useVehicleAssignmentData';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 
 import { AssignmentFormModal } from '@modules/vehicles/components/AssignmentFormModal';
+import { VehicleAssignmentTable } from '@modules/vehicles/components/VehicleAssignmentTable';
 import {
   BulkStartDateModal,
   DeleteAssignmentModal,
@@ -25,7 +25,6 @@ import {
   ReturnModal,
 } from '@modules/vehicles/components/AssignmentRecordModals';
 import {
-  calcDuration,
   isAssignmentStatusFilter,
   type Assignment,
   type AssignmentStatusFilter,
@@ -33,16 +32,6 @@ import {
   type Vehicle,
 } from '@modules/vehicles/types/vehicleAssignment';
 
-// ─── Skeleton Row ─────────────────────────────────────────────────────────────
-const SkeletonRow = () => (
-  <tr className="border-b border-border/30">
-    {['assignment-skeleton-cell-1', 'assignment-skeleton-cell-2', 'assignment-skeleton-cell-3', 'assignment-skeleton-cell-4', 'assignment-skeleton-cell-5', 'assignment-skeleton-cell-6', 'assignment-skeleton-cell-7'].map((cellKey) => (
-      <td key={cellKey} className="ta-td"><Skeleton className="h-4 w-full" /></td>
-    ))}
-  </tr>
-);
-
-// ─── Main Component ───────────────────────────────────────────────────────────
 const VehicleAssignment = () => {
   const { toast } = useToast();
   const { permissions } = usePermissions('vehicle_assignment');
@@ -258,127 +247,18 @@ const VehicleAssignment = () => {
         </TableToolbarSummary>
       </TableToolbar>
 
-      {/* Table */}
-      <div className="ta-table-wrap">
-        <div className="overflow-x-auto">
-          <table ref={tableRef} className="data-table w-full min-w-[800px]">
-            <thead className="ta-thead">
-              <tr>
-                <th className="ta-th">المركبة</th>
-                <th className="ta-th">المندوب</th>
-                <th className="ta-th">تاريخ الاستلام</th> {/* NOSONAR */}
-                <th className="ta-th">تاريخ الإعادة</th>
-                <th className="ta-th">مدة الاستخدام</th>
-                <th className="ta-th">الحالة</th>
-                <th className="ta-th">إجراءات</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(() => {
-                if (loading) {
-                  return Array.from({ length: 5 }, (_, i) => `assignment-skeleton-row-${i}`).map((key) => <SkeletonRow key={key} />);
-                }
-                if (filtered.length === 0) {
-                  return (
-                    <tr>
-                      <td colSpan={7} className="ta-td">
-                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                          <ClipboardList size={40} className="opacity-30" />
-                          <p className="font-medium">
-                            {hasActiveFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد سجلات'}
-                          </p>
-                          {hasActiveFilters && (
-                            <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
-                              مسح الفلاتر
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                }
-                return filtered.map(a => {
-                const isActive = !a.returned_at;
-                return (
-                  <tr key={a.id} className={`border-b border-border/30 hover:bg-muted/20 transition-colors ${isActive ? 'bg-primary/2' : ''}`}>
-                    <td className="ta-td">
-                      <span className="font-bold font-mono text-foreground whitespace-nowrap">
-                        {a.vehicles?.plate_number || '—'}
-                      </span>
-                    </td>
-                    <td className="ta-td">
-                      <span className="text-sm font-medium text-foreground whitespace-nowrap">{a.employees?.name || '—'}</span>
-                    </td>
-                    <td className="ta-td text-muted-foreground">
-                      {a.start_at ? (
-                        <div>
-                          <div>{format(new Date(a.start_at), 'yyyy/MM/dd')}</div>
-                          <div className="text-muted-foreground/60">{format(new Date(a.start_at), 'HH:mm')}</div>
-                        </div>
-                      ) : (a.start_date || '—')}
-                    </td>
-                    <td className="ta-td text-muted-foreground">
-                      {a.returned_at ? (
-                        <div>
-                          <div>{format(new Date(a.returned_at), 'yyyy/MM/dd')}</div>
-                          <div className="text-muted-foreground/60">{format(new Date(a.returned_at), 'HH:mm')}</div>
-                        </div>
-                      ) : <span className="text-primary font-medium flex items-center gap-1"><Clock size={11} /> جارٍ</span>}
-                    </td>
-                    <td className="ta-td text-muted-foreground">
-                      {calcDuration(a.start_at, a.returned_at)}
-                    </td>
-                    <td className="ta-td">
-                      {isActive
-                        ? <span className="badge-warning">قيد الاستخدام</span>
-                        : <span className="badge-success">تم الإعادة</span>
-                      }
-                    </td>
-                    <td className="ta-td">
-                      <div className="flex items-center gap-1.5">
-                        {isActive && permissions.can_edit && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="gap-1 h-7 text-xs"
-                            onClick={() => setReturnAssignment(a)}
-                          >
-                            <RotateCcw size={12} /> تسجيل إعادة
-                          </Button>
-                        )}
-                        {permissions.can_edit && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="gap-1 h-7 w-7 p-0"
-                            onClick={() => setEditStartDateTarget(a)}
-                            title="تعديل تاريخ الاستلام"
-                            aria-label={`تعديل تاريخ استلام المركبة ${a.vehicles?.plate_number ?? ''}`}
-                          >
-                            <Calendar size={12} />
-                          </Button>
-                        )}
-                        {permissions.can_delete && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="gap-1 h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() => setDeleteAssignmentTarget(a)}
-                            title="حذف السجل"
-                          >
-                            <Trash2 size={12} className="text-destructive" />
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-                });
-              })()}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <VehicleAssignmentTable
+        assignments={filtered}
+        loading={loading}
+        hasActiveFilters={hasActiveFilters}
+        canEdit={permissions.can_edit}
+        canDelete={permissions.can_delete}
+        tableRef={tableRef}
+        onResetFilters={resetFilters}
+        onReturn={setReturnAssignment}
+        onEditStartDate={setEditStartDateTarget}
+        onDelete={setDeleteAssignmentTarget}
+      />
 
       <AssignmentFormModal
         open={showAssignModal}
