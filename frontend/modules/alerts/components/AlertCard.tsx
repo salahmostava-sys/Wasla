@@ -1,0 +1,88 @@
+import {
+  Bell, Car, CheckCircle, ClipboardList, Clock, ExternalLink, HeartPulse,
+  Hourglass, IdCard, ShieldCheck, Smartphone, TriangleAlert, UserRoundCog,
+  type LucideIcon,
+} from 'lucide-react';
+import { Button } from '@shared/components/ui/button';
+import type { Alert } from '@shared/lib/alertsBuilder';
+import {
+  alertTypeLabels, canOpenAlertEntity, formatAlertCost, formatAlertDate,
+  getAlertCost, getAlertDueLabel, getWorkflowStatus, workflowLabels,
+} from '../lib/alertsViewModel';
+
+const severityStyles: Record<string, string> = { urgent: 'badge-urgent', warning: 'badge-warning', info: 'badge-info' };
+const severityLabels: Record<string, string> = { urgent: 'عاجل', warning: 'تحذير', info: 'معلومات' };
+const typeIcons: Record<string, LucideIcon> = {
+  residency: IdCard, insurance: ShieldCheck, authorization: ClipboardList, probation: Hourglass,
+  health_insurance: HeartPulse, driving_license: IdCard, platform_account: Smartphone,
+  employee_absconded: TriangleAlert, vehicle_rental: Car,
+};
+const workflowStyles = {
+  open: 'bg-muted text-foreground', in_progress: 'bg-info/15 text-info',
+  snoozed: 'bg-warning/15 text-warning', resolved: 'bg-success/15 text-success',
+} as const;
+
+function severityBorderClass(severity: string): string {
+  if (severity === 'urgent') return 'border-destructive/30';
+  if (severity === 'warning') return 'border-warning/30';
+  return 'border-border/50';
+}
+
+function severityBgClass(severity: string): string {
+  if (severity === 'urgent') return 'bg-destructive/10';
+  if (severity === 'warning') return 'bg-warning/10';
+  return 'bg-info/10';
+}
+
+function daysLeftClass(daysLeft: number): string {
+  if (daysLeft <= 7) return 'text-destructive';
+  if (daysLeft <= 30) return 'text-warning';
+  return 'text-muted-foreground';
+}
+
+export function AlertCard({ alert, canEdit, onOpen, onManage, onDefer, onResolve }: Readonly<{
+  alert: Alert;
+  canEdit: boolean;
+  onOpen: (alert: Alert) => void;
+  onManage: (alert: Alert) => void;
+  onDefer: (alert: Alert) => void;
+  onResolve: (alert: Alert) => void;
+}>) {
+  const workflowStatus = getWorkflowStatus(alert);
+  const alertCost = getAlertCost(alert);
+  const TypeIcon = typeIcons[alert.type] || Bell;
+  return (
+    <article className={`bg-card rounded-lg border shadow-card p-4 transition-shadow hover:shadow-card-hover ${severityBorderClass(alert.severity)}`}>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+        <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${severityBgClass(alert.severity)}`} aria-hidden="true"><TypeIcon size={18} /></div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">{alertTypeLabels[alert.type] || alert.type}</span>
+            <span className={severityStyles[alert.severity]}>{severityLabels[alert.severity]}</span>
+            <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${workflowStyles[workflowStatus]}`}>{workflowLabels[workflowStatus]}</span>
+          </div>
+          <h2 className="mt-1 text-base font-bold text-foreground">{alert.entityName}</h2>
+          {alert.description ? <p className="mt-1 text-sm text-foreground">{alert.description}</p> : null}
+          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-3 xl:grid-cols-6">
+            <div><dt className="text-muted-foreground">تاريخ الاستحقاق</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.dueDate)}</dd></div>
+            <div><dt className="text-muted-foreground">الحالة الزمنية</dt><dd className={`mt-0.5 font-bold tabular-nums ${daysLeftClass(alert.daysLeft)}`}>{getAlertDueLabel(alert.daysLeft)}</dd></div>
+            {alert.commercialRecordName ? <div><dt className="text-muted-foreground">السجل التجاري</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.commercialRecordName}</dd></div> : null}
+            {alert.renewalDurationLabel ? <div><dt className="text-muted-foreground">مدة التجديد المطلوبة</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.renewalDurationLabel}</dd></div> : null}
+            {alertCost !== null ? <div><dt className="text-muted-foreground">التكلفة المتوقعة</dt><dd className="mt-0.5 font-bold tabular-nums text-foreground">{formatAlertCost(alertCost)}</dd></div> : null}
+            {alert.type === 'residency' && alertCost === null ? <div><dt className="text-muted-foreground">التكلفة المتوقعة</dt><dd className="mt-0.5 font-bold text-warning">غير محددة في السجل التجاري</dd></div> : null}
+            <div><dt className="text-muted-foreground">المسؤول</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.assignedName || 'غير مسند'}</dd></div>
+            {alert.snoozedUntil ? <div><dt className="text-muted-foreground">مؤجل حتى</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.snoozedUntil)}</dd></div> : null}
+          </dl>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 lg:flex-shrink-0">
+          {canOpenAlertEntity(alert) ? <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => onOpen(alert)} title="فتح السجل المرتبط" aria-label="فتح السجل المرتبط"><ExternalLink size={14} /></Button> : null}
+          {canEdit ? <>
+            <Button size="sm" variant="outline" className="gap-1 text-xs h-8" onClick={() => onManage(alert)}><UserRoundCog size={12} /> إدارة</Button>
+            <Button size="sm" variant="outline" className="gap-1 text-xs h-8" onClick={() => onDefer(alert)}><Clock size={12} /> تأجيل</Button>
+            <Button size="sm" className="gap-1 text-xs h-8 bg-success hover:bg-success/90" onClick={() => onResolve(alert)}><CheckCircle size={12} /> حسم</Button>
+          </> : null}
+        </div>
+      </div>
+    </article>
+  );
+}

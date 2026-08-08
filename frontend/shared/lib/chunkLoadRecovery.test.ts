@@ -13,6 +13,7 @@ describe('chunkLoadRecovery utility', () => {
       expect(isLikelyStaleChunkError('ChunkLoadError: Loading chunk 5 failed')).toBe(true);
       expect(isLikelyStaleChunkError('Importing a module script failed')).toBe(true);
       expect(isLikelyStaleChunkError('Error loading dynamically imported module')).toBe(true);
+      expect(isLikelyStaleChunkError('Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/html"')).toBe(true);
     });
 
     it('returns false for unrelated errors', () => {

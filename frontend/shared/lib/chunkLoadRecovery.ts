@@ -31,7 +31,12 @@ export function isLikelyStaleChunkError(message: string): boolean {
     m.includes('chunkloaderror') ||
     m.includes('loading chunk') ||
     m.includes('importing a module script failed') ||
-    m.includes('error loading dynamically imported module')
+    m.includes('error loading dynamically imported module') ||
+    m.includes('failed to load module script') ||
+    m.includes('expected a javascript-or-wasm module script') ||
+    m.includes('mime type of "text/html"') ||
+    m.includes("mime type of 'text/html'") ||
+    m.includes('strict mime type checking')
   );
 }
 

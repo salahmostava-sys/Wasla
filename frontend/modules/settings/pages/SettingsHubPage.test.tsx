@@ -40,7 +40,7 @@ describe('SettingsHubPage layout', () => {
     // HeroUI's select trigger is a button advertising a listbox, where Radix's carried
     // `role="combobox"`. Both are valid ARIA for a select; the query follows the markup.
     expect(screen.getByRole('button', { name: /choose settings section|اختر قسم الإعدادات/i })).toBeInTheDocument();
-    const navigation = screen.getByRole('navigation');
+    const navigation = screen.getByRole('navigation', { name: /أقسام الإعدادات|Settings sections/i });
     const aside = navigation.closest('aside');
     expect(aside).toHaveClass('hidden', 'md:flex', 'md:sticky');
     expect(within(navigation).getAllByRole('button')).toHaveLength(8);
