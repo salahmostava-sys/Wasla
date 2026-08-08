@@ -5,9 +5,13 @@ import { sortArrowOrNeutral } from '@shared/lib/sortTableIndicators';
 import { ColumnFilterPopover, ColumnTextFilter } from '@shared/components/table/ColumnFilterPopover';
 import type { ViolationRecord, ViolationSortFieldKey } from '@modules/violations/types/violation.types';
 import { ViolationAdvanceStatusCell } from '@modules/violations/components/ViolationAdvanceStatusCell';
-import { parseViolationNote } from '@modules/violations/lib/violationNote';
 import {
-  violationApprovalStatusLabel,
+  EMPTY_VIOLATION_COLUMN_FILTERS,
+  VIOLATION_COLUMNS,
+  buildViolationCellText,
+  type ViolationColumnKey,
+} from '@modules/violations/lib/violationTableColumns';
+import {
   convertToAdvanceTitle,
   convertToAdvanceButtonLabel,
   deleteViolationButtonLabel,
@@ -29,69 +33,6 @@ type ViolationTableProps = Readonly<{
   convertingId: string | null;
 }>;
 
-/** Columns that can be filtered. Each maps to the text actually rendered in that cell. */
-type ColumnKey =
-  | 'number' | 'incident_date' | 'time' | 'city' | 'amount' | 'description'
-  | 'plate' | 'brand' | 'employee_name' | 'status' | 'advance' | 'notes';
-
-type ColumnDef = {
-  key: ColumnKey;
-  label: string;
-  /** Only set where the parent hook already knows how to sort by that field. */
-  sortField?: ViolationSortFieldKey;
-  className?: string;
-};
-
-/** Ordered to match the official violations report. */
-const COLUMNS: ColumnDef[] = [
-  { key: 'number', label: 'الرقم', className: 'min-w-[120px]' },
-  { key: 'incident_date', label: 'التاريخ', sortField: 'incident_date', className: 'min-w-[105px]' },
-  { key: 'time', label: 'الوقت', className: 'min-w-[70px]' },
-  { key: 'city', label: 'المدينة', className: 'min-w-[85px]' },
-  { key: 'amount', label: 'المبلغ', sortField: 'amount', className: 'min-w-[95px]' },
-  { key: 'description', label: 'الوصف', sortField: 'violation_details', className: 'min-w-[240px]' },
-  { key: 'plate', label: 'رقم اللوحة', className: 'min-w-[110px]' },
-  { key: 'brand', label: 'ماركة المركبة', className: 'min-w-[110px]' },
-  { key: 'employee_name', label: 'اسم المندوب', sortField: 'employee_name', className: 'min-w-[140px]' },
-  { key: 'status', label: 'الحالة', sortField: 'status', className: 'min-w-[105px]' },
-  { key: 'advance', label: 'حالة السلفة', sortField: 'advance_status', className: 'min-w-[125px]' },
-  { key: 'notes', label: 'ملاحظات', className: 'min-w-[130px]' },
-];
-
-const EMPTY_FILTERS: Record<ColumnKey, string> = {
-  number: '', incident_date: '', time: '', city: '', amount: '', description: '',
-  plate: '', brand: '', employee_name: '', status: '', advance: '', notes: '',
-};
-
-/**
- * The text each cell shows, so a column filter matches exactly what the user reads —
- * typing "موافَق" filters the status column even though the stored value is "approved".
- *
- * Imported rows carry the report fields as real columns; rows created through the manual
- * form (and everything predating those columns) only have them packed into the note, so
- * the plate/city/notes fall back to parsing it.
- */
-function buildCellText(v: ViolationRecord, convertedAdv: boolean): Record<ColumnKey, string> {
-  const parsed = parseViolationNote(v.violation_details);
-  const description = v.violation_description ?? '';
-  return {
-    number: v.violation_number ?? '',
-    incident_date: v.incident_date ?? '',
-    time: v.violation_time ?? '',
-    city: v.violation_city ?? parsed.city ?? '',
-    amount: v.amount?.toLocaleString('en-US') ?? '',
-    // Without an imported description the old free-text note is the closest thing to one.
-    description: description || parsed.remainder,
-    plate: v.violation_plate_number ?? parsed.plateNumber ?? '',
-    brand: v.violation_vehicle_brand ?? '',
-    employee_name: v.employee_name ?? '',
-    status: violationApprovalStatusLabel(v.status),
-    advance: convertedAdv ? 'محوّلة إلى سلفة' : 'غير محوّلة',
-    // Avoid printing the same text twice when it already filled the description column.
-    notes: description ? parsed.remainder : '',
-  };
-}
-
 export default function ViolationTable({
   violationsLoading,
   filteredSortedViolations,
@@ -106,12 +47,12 @@ export default function ViolationTable({
   deletingId,
   convertingId,
 }: Readonly<ViolationTableProps>) {
-  const [columnFilters, setColumnFilters] = useState<Record<ColumnKey, string>>(EMPTY_FILTERS);
+  const [columnFilters, setColumnFilters] = useState<Record<ViolationColumnKey, string>>(EMPTY_VIOLATION_COLUMN_FILTERS);
 
   const rows = useMemo(
     () => filteredSortedViolations.map((v) => {
       const convertedAdv = isViolationConvertedToAdvance(v);
-      return { violation: v, convertedAdv, cells: buildCellText(v, convertedAdv) };
+      return { violation: v, convertedAdv, cells: buildViolationCellText(v, convertedAdv) };
     }),
     [filteredSortedViolations, isViolationConvertedToAdvance],
   );
@@ -120,12 +61,12 @@ export default function ViolationTable({
     const active = Object.entries(columnFilters).filter(([, term]) => term.trim());
     if (active.length === 0) return rows;
     return rows.filter((row) => active.every(([key, term]) => (
-      row.cells[key as ColumnKey].toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())
+      row.cells[key as ViolationColumnKey].toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())
     )));
   }, [rows, columnFilters]);
 
   const hasActiveFilters = Object.values(columnFilters).some((term) => term.trim());
-  const setFilter = (key: ColumnKey, value: string) =>
+  const setFilter = (key: ViolationColumnKey, value: string) =>
     setColumnFilters((current) => ({ ...current, [key]: value }));
 
   if (violationsLoading) {
@@ -153,7 +94,7 @@ export default function ViolationTable({
             variant="ghost"
             size="sm"
             className="h-7 gap-1.5 text-xs"
-            onClick={() => setColumnFilters(EMPTY_FILTERS)}
+            onClick={() => setColumnFilters(EMPTY_VIOLATION_COLUMN_FILTERS)}
           >
             <FilterX size={13} /> مسح فلاتر الأعمدة
           </Button>
@@ -164,7 +105,7 @@ export default function ViolationTable({
         <table className="data-table data-table-compact w-full min-w-[1500px]">
           <thead className="sticky top-0 z-20">
             <tr>
-              {COLUMNS.map((col) => (
+              {VIOLATION_COLUMNS.map((col) => (
                 <th key={col.key} className={`${col.className ?? ''} border-s border-border/30`}>
                   <div className="flex items-center justify-center gap-0.5">
                     {col.sortField ? (
