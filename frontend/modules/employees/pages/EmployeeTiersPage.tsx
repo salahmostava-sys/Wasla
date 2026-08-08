@@ -2,24 +2,18 @@ import { formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useState, useEffect, useRef } from 'react';
 import {
-  Plus, Trash2, Search, Loader2, AlertTriangle, CheckCircle2,
-  Calendar, Layers, Check, X, Hash, Car,
+  Loader2, Layers, Check, X,
 } from 'lucide-react';
 import { getErrorMessage } from '@services/serviceError';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@shared/components/ui/alert-dialog';
 import { useToast } from '@shared/hooks/use-toast';
 import { usePermissions } from '@shared/hooks/usePermissions';
-import { differenceInDays, parseISO } from 'date-fns';
 import { employeeTierService } from '@services/employeeTierService';
-import { countUnassignedOrUnusedTierNumbers } from '@modules/employees/lib/tierInventory';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { logError } from '@shared/lib/logger';
-import { TableActions } from '@shared/components/table/TableActions';
-import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
 import {
   EMPLOYEE_TIER_TEMPLATE_HEADERS,
 } from '@shared/lib/employeeTierExcel';
@@ -44,6 +38,13 @@ import {
 } from '@modules/employees/lib/tierImport';
 import { useEmployeeTierPageData } from '@modules/employees/hooks/useEmployeeTierPageData';
 import { useTierTableView } from '@modules/employees/hooks/useTierTableView';
+import {
+  AbscondedTierAlertDialog,
+  TierPageHeader,
+  TierStats,
+  TierToolbar,
+  type AbscondedTierAlert,
+} from '@modules/employees/components/tiers/TierPageSections';
 
 /* ═══════════════════════════════════════════════════════════════
    MAIN COMPONENT
@@ -92,13 +93,7 @@ const EmployeeTiers = () => {
   const [bulkDeleting, setBulkDeleting] = useState(false);
 
   // Absconded alert
-  const [abscondedAlert, setAbscondedAlert] = useState<{
-    name: string;
-    simNumber: string;
-    vehiclePlate: string;
-    tierIds: string[];
-    employeeId: string;
-  } | null>(null);
+  const [abscondedAlert, setAbscondedAlert] = useState<AbscondedTierAlert | null>(null);
   const processedAbscondedRef = useRef<Set<string>>(new Set());
   const [updatingAbsconded, setUpdatingAbsconded] = useState(false);
 
@@ -399,94 +394,36 @@ const EmployeeTiers = () => {
     });
   };
 
-  /* ── Stats ── */
-  const total      = tiers.length;
-  const delivered  = tiers.filter(r => r.delivery_status === STATUS_DELIVERED).length;
-  const notDelivered = tiers.filter(r => r.delivery_status === STATUS_NOT_DELIVERED).length;
-  const unassignedOrUnusedNumbers = countUnassignedOrUnusedTierNumbers(tiers);
-  const renewingSoon = tiers.filter(r => {
-    const days = differenceInDays(parseISO(r.renewal_date), new Date());
-    return days >= 0 && days <= 30;
-  }).length;
-
-  /* ── Stats ── */
-
   /* ══════════════ RENDER ══════════════ */
   return (
     <div className="flex flex-col flex-1 min-h-0 w-full gap-5" dir="rtl">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <nav className="page-breadcrumb">
-            <span>العمليات</span>
-            <span className="page-breadcrumb-sep">/</span>
-            <span>شرائح الشركة</span>
-          </nav>
-          <h1 className="page-title flex items-center gap-2"><Layers size={20} /> شرائح الشركة</h1>
-        </div>
-        <Button className="gap-2" onClick={() => setAddingRow(true)} disabled={addingRow || !perms.can_edit}>
-          <Plus size={15} /> إضافة شريحة
-        </Button>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {[
-          { label: 'إجمالي الشرائح', val: total, icon: <Layers size={17} className="text-primary" />, bg: 'bg-primary/10', color: 'text-foreground' },
-          { label: 'مسلّمة', val: delivered, icon: <CheckCircle2 size={17} className="text-success" />, bg: 'bg-success/10', color: 'text-success' },
-          { label: 'غير مسلّمة', val: notDelivered, icon: <AlertTriangle size={17} className="text-muted-foreground" />, bg: 'bg-muted', color: 'text-muted-foreground' },
-          { label: 'بدون مندوب أو غير مستخدمة', val: unassignedOrUnusedNumbers, icon: <AlertTriangle size={17} className="text-warning" />, bg: 'bg-warning/10', color: 'text-warning' },
-          { label: 'تجديد قريب (≤30 يوم)', val: renewingSoon, icon: <Calendar size={17} className="text-warning" />, bg: 'bg-warning/10', color: 'text-warning' },
-        ].map(s => (
-          <div key={s.label} className="bg-card border border-border/50 p-4 flex items-center justify-between rounded-2xl">
-            <div>
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-              <p className={`text-2xl font-bold mt-0.5 ${s.color}`}>{s.val}</p>
-            </div>
-            <div className={`w-9 h-9 rounded-lg ${s.bg} flex items-center justify-center`}>{s.icon}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Toolbar */}
-      <TableToolbar ariaLabel="أدوات جدول شرائح الموظفين">
-        <TableToolbarPrimary className="relative sm:max-w-md">
-          <Search size={14} className="pointer-events-none absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input type="search" aria-label="البحث في شرائح الموظفين" placeholder="بحث بالاسم أو رقم الشريحة..." className="h-9 w-full ps-8 pe-3" value={search} onChange={e => setSearch(e.target.value)} />
-        </TableToolbarPrimary>
-        <TableToolbarGroup className="gap-1">
-          {selectedIds.size > 0 && (
-            <Button variant="destructive" size="sm" onClick={bulkDelete} disabled={bulkDeleting || !perms.can_delete} className="h-9 px-3 gap-1">
-              {bulkDeleting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Trash2 size={14} aria-hidden />}
-              مسح ({selectedIds.size})
-            </Button>
-          )}
-          {[{ v: 'all', l: 'الكل' }, { v: STATUS_DELIVERED, l: 'مسلّمة' }, { v: STATUS_NOT_DELIVERED, l: 'غير مسلّمة' }].map(s => (
-            <Button variant="ghost" type="button" key={s.v} onClick={() => setStatusFilter(s.v)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${statusFilter === s.v ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'}`}>
-              {s.l}
-            </Button>
-          ))}
-        </TableToolbarGroup>
-        <TableActions
-          onDownloadTemplate={downloadTierTemplate}
-          onImportFile={importTiersExcel}
-          onExport={exportTiersExcel}
-          onPrint={printTiersTable}
-          loading={fileActionsLoading}
-          disabled={loading}
-          hideImport={!perms.can_edit}
-          className="shrink-0"
-        />
-        {hasActiveFilters && (
-          <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={resetFilters}>
-            <X size={14} aria-hidden /> مسح الفلاتر
-          </Button>
-        )}
-        <TableToolbarSummary>
-          {filtered.length.toLocaleString('en-US')} من {tiers.length.toLocaleString('en-US')} سجل
-        </TableToolbarSummary>
-      </TableToolbar>
+      <TierPageHeader
+        addingRow={addingRow}
+        canEdit={perms.can_edit}
+        onAdd={() => setAddingRow(true)}
+      />
+      <TierStats tiers={tiers} />
+      <TierToolbar
+        search={search}
+        onSearchChange={setSearch}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        selectedCount={selectedIds.size}
+        onBulkDelete={bulkDelete}
+        bulkDeleting={bulkDeleting}
+        canDelete={perms.can_delete}
+        canEdit={perms.can_edit}
+        fileActionsLoading={fileActionsLoading}
+        loading={loading}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={resetFilters}
+        visibleCount={filtered.length}
+        totalCount={tiers.length}
+        onDownloadTemplate={downloadTierTemplate}
+        onImportFile={importTiersExcel}
+        onExport={exportTiersExcel}
+        onPrint={printTiersTable}
+      />
 
       {/* Table — يملأ المساحة المتبقية من ارتفاع الصفحة */}
       <div className="flex-1 flex flex-col min-h-0 w-full bg-card border border-border/50 shadow-sm rounded-2xl">
@@ -716,35 +653,13 @@ const EmployeeTiers = () => {
         )}
       </div>
 
-      {/* ── Absconded alert ── */}
-      <AlertDialog open={!!abscondedAlert} onOpenChange={() => setAbscondedAlert(null)}>
-        <AlertDialogContent dir="rtl">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle size={18} /> تنبيه — مندوب هروب
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm leading-relaxed space-y-1.5">
-              <p>المندوب <strong>{abscondedAlert?.name}</strong> تم تسجيله كـ <strong>هروب</strong>.</p>
-              <div className="bg-muted rounded-lg p-3 mt-2 space-y-1 text-foreground">
-                <p className="flex items-center gap-1.5"><Hash size={13} aria-hidden /> رقم الشريحة: <span className="font-mono font-semibold">{abscondedAlert?.simNumber}</span></p>
-                <p className="flex items-center gap-1.5"><Car size={13} aria-hidden /> رقم المركبة الأخيرة: <span className="font-semibold">{abscondedAlert?.vehiclePlate}</span></p>
-              </div>
-              <p className="text-muted-foreground text-xs mt-2">هل تريد تغيير حالة الشرائح المرتبطة إلى <strong>غير مسلّمة</strong>؟</p>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setAbscondedAlert(null)}>لاحقاً</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmAbsconded}
-              disabled={!perms.can_edit || updatingAbsconded}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
-            >
-              {updatingAbsconded ? <Loader2 size={14} className="animate-spin ml-1" /> : null}
-              تأكيد التغيير
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <AbscondedTierAlertDialog
+        alert={abscondedAlert}
+        canEdit={perms.can_edit}
+        updating={updatingAbsconded}
+        onCancel={() => setAbscondedAlert(null)}
+        onConfirm={handleConfirmAbsconded}
+      />
     </div>
   );
 };

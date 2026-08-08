@@ -1,0 +1,75 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { TierRow } from '@modules/employees/types/tier.types';
+import { TierStats, TierToolbar } from './TierPageSections';
+
+function tier(id: string, overrides: Partial<TierRow> = {}): TierRow {
+  return {
+    id,
+    sim_number: id,
+    employee_id: '',
+    package_type: '',
+    renewal_date: '2026-09-30',
+    delivery_status: 'delivered',
+    app_ids: [],
+    notes: null,
+    created_at: '2026-08-01T00:00:00Z',
+    ...overrides,
+  };
+}
+
+describe('tier page sections', () => {
+  it('summarizes inventory and renewal states with numeric typography', () => {
+    render(
+      <TierStats
+        referenceDate={new Date('2026-08-08T12:00:00Z')}
+        tiers={[
+          tier('one', { employee_id: 'employee-1', renewal_date: '2026-08-20' }),
+          tier('two', { delivery_status: 'not_delivered', renewal_date: '2026-12-01' }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('إجمالي الشرائح').nextElementSibling).toHaveTextContent('2');
+    expect(screen.getByText('تجديد قريب (≤30 يوم)').nextElementSibling).toHaveTextContent('1');
+    expect(screen.getAllByText('1').every((value) => value.classList.contains('font-mono'))).toBe(true);
+  });
+
+  it('exposes pressed filter state and forwards search changes', () => {
+    const onSearchChange = vi.fn();
+    const onStatusFilterChange = vi.fn();
+    render(
+      <TierToolbar
+        search=""
+        onSearchChange={onSearchChange}
+        statusFilter="delivered"
+        onStatusFilterChange={onStatusFilterChange}
+        selectedCount={0}
+        onBulkDelete={vi.fn()}
+        bulkDeleting={false}
+        canDelete
+        canEdit
+        fileActionsLoading={false}
+        loading={false}
+        hasActiveFilters
+        onResetFilters={vi.fn()}
+        visibleCount={2}
+        totalCount={3}
+        onDownloadTemplate={vi.fn()}
+        onImportFile={vi.fn()}
+        onExport={vi.fn()}
+        onPrint={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'البحث في شرائح الموظفين' }), {
+      target: { value: '050' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'غير مسلّمة' }));
+
+    expect(screen.getByRole('button', { name: 'مسلّمة' })).toHaveAttribute('aria-pressed', 'true');
+    expect(onSearchChange).toHaveBeenCalledWith('050');
+    expect(onStatusFilterChange).toHaveBeenCalledWith('not_delivered');
+    expect(screen.getByText('2 من 3 سجل')).toBeInTheDocument();
+  });
+});
