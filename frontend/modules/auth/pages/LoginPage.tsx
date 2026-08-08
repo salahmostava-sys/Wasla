@@ -191,9 +191,8 @@ function LoginBrandingPanel({
   projectName: string;
   projectSubtitle: string;
 }>) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const features = useFeatures(t);
-  const isRtl = i18n.language === 'ar';
 
   return (
     <section
