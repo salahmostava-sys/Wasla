@@ -196,59 +196,69 @@ function LoginBrandingPanel({
 
   return (
     <section
-      className="hidden lg:flex lg:w-[52%] relative flex-col justify-between overflow-hidden px-12 py-10 xl:px-16 xl:py-12"
+      className="hidden lg:flex lg:w-[52%] relative flex-col justify-between overflow-hidden px-12 py-10 xl:px-16 xl:py-12 select-none"
       style={{
-        background: 'var(--ds-primary)',
+        background: 'radial-gradient(circle at 15% 15%, rgba(255, 255, 255, 0.12) 0%, transparent 45%), radial-gradient(circle at 85% 85%, rgba(0, 0, 0, 0.22) 0%, transparent 50%), var(--ds-primary)',
       }}
     >
+      {/* Decorative ambient blurred lighting elements */}
+      <div className="absolute top-10 inset-inline-end-10 w-80 h-80 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-20 inset-inline-start-10 w-96 h-96 bg-black/20 rounded-full blur-3xl pointer-events-none" />
+
       <div className="relative z-10">
-        <div className="flex items-center gap-4 mb-7">
+        <div className="flex items-center gap-4 mb-6">
           {settings?.logo_url ? (
-            <span className="w-20 h-20 overflow-hidden bg-white ring-1 ring-white/35 shadow-card rounded-xl flex items-center justify-center shrink-0">
+            <span className="w-20 h-20 overflow-hidden bg-white/95 backdrop-blur-md ring-2 ring-white/40 shadow-xl rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-300 hover:scale-105">
               <img
                 src={brandLogoSrc(settings.logo_url, settings.updated_at)}
                 alt={projectName}
-                className="h-full w-full object-contain p-1"
+                className="h-full w-full object-contain p-1.5"
                 width={80}
                 height={80}
               />
             </span>
           ) : (
-            <div className="w-20 h-20 bg-white/10 backdrop-blur-sm flex items-center justify-center ring-1 ring-white/20 shadow-card relative rounded-xl shrink-0">
+            <div className="w-20 h-20 bg-white/15 backdrop-blur-md flex items-center justify-center ring-2 ring-white/30 shadow-xl relative rounded-2xl shrink-0 transition-transform duration-300 hover:scale-105">
               <span className="material-symbols-outlined text-5xl text-white" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden>local_shipping</span>
-              <span className="absolute -top-1 inset-inline-end-0 w-3.5 h-3.5 bg-emerald-400 rounded-full ring-2 ring-white/30" />
+              <span className="absolute -top-1 inset-inline-end-0 w-4 h-4 bg-emerald-400 rounded-full ring-2 ring-white/40 animate-pulse" />
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="text-2xl xl:text-3xl font-extrabold text-white leading-tight max-w-lg">{projectName}</h1>
-            <p className="text-white/90 text-sm mt-1 truncate max-w-md">{projectSubtitle}</p>
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-semibold mb-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span>{t('appName')}</span>
+            </div>
+            <h1 className="text-2xl xl:text-3xl font-black text-white leading-tight max-w-lg tracking-tight">{projectName}</h1>
+            <p className="text-white/90 text-sm mt-1 truncate max-w-md font-medium">{projectSubtitle}</p>
           </div>
         </div>
-        <p className="text-white/90 text-lg max-w-xl leading-8">
+        <p className="text-white/90 text-lg max-w-xl leading-relaxed font-normal">
           {t('systemSubtitleDesc')}
         </p>
       </div>
 
-      <div className="relative z-10 grid grid-cols-2 gap-3 my-6">
+      <div className="relative z-10 grid grid-cols-2 gap-3.5 my-6">
         {features.map((f) => (
           <div
             key={f.icon}
-            className="group min-h-[120px] bg-white/[0.08] hover:bg-white/[0.12] border border-white/15 hover:border-white/25 p-4 rounded-lg flex flex-col gap-2 transition-[background-color,border-color] duration-200 cursor-default"
+            className="group min-h-[124px] bg-white/[0.08] hover:bg-white/[0.14] backdrop-blur-md border border-white/15 hover:border-white/30 p-4 rounded-2xl flex flex-col gap-2.5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl shadow-black/10 cursor-default"
           >
-            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center group-hover:bg-white/15 transition-colors">
-              <span className="material-symbols-outlined text-white text-lg" aria-hidden>{f.icon}</span>
+            <div className="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center group-hover:bg-white/25 transition-colors shadow-inner">
+              <span className="material-symbols-outlined text-white text-xl" aria-hidden>{f.icon}</span>
             </div>
-            <h3 className="text-white font-bold text-base">{f.title}</h3>
-            <p className="text-white/90 text-sm leading-relaxed">{f.desc}</p>
+            <div>
+              <h3 className="text-white font-bold text-base leading-snug">{f.title}</h3>
+              <p className="text-white/85 text-xs mt-1 leading-relaxed">{f.desc}</p>
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="relative z-10 pt-2 border-t border-white/15">
-        <p className="text-white/80 text-sm text-start">
+      <div className="relative z-10 pt-3 border-t border-white/20 flex justify-between items-center text-white/80 text-xs">
+        <p className="text-start font-medium">
           {`© ${new Date().getFullYear()} ${projectName}`}
         </p>
-        <p className="text-white/50 text-xs mt-0.5 text-start">
+        <p className="text-start opacity-75 font-normal">
           {`${t('poweredBy')} ${t('appName')}`}
         </p>
       </div>
@@ -470,9 +480,13 @@ function LoginFormSection(props: LoginFormSectionProps) {
       </div>
 
       {/* Security badge in outer corner */}
-      <div className="hidden lg:flex items-center gap-2 bg-card/90 backdrop-blur-sm py-2 px-3.5 border border-border rounded-xl shadow-sm absolute bottom-5 start-6">
-        <span className="material-symbols-outlined text-emerald-500 text-lg" aria-hidden>verified_user</span>
-        <span className="text-xs font-semibold text-muted-foreground">{t('secureConnection')}</span>
+      <div className="hidden lg:flex items-center gap-2.5 bg-card/80 backdrop-blur-md py-2 px-4 border border-border/80 rounded-full shadow-sm hover:shadow-md transition-all duration-300 absolute bottom-6 start-6 select-none group">
+        <span className="relative flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+        </span>
+        <span className="material-symbols-outlined text-emerald-500 text-base" aria-hidden>verified_user</span>
+        <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">{t('secureConnection')}</span>
       </div>
 
       <div className="w-full flex flex-col items-center gap-1 pt-4 lg:hidden">
