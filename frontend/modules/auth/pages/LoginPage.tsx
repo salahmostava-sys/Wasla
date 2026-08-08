@@ -469,17 +469,17 @@ function LoginFormSection(props: LoginFormSectionProps) {
         </form>
       </div>
 
-      <div className="w-full flex flex-col items-center gap-2 pt-4">
-        {/* Security badge integrated into form footer */}
-        <div className="hidden lg:flex items-center gap-2 bg-card py-1.5 px-3.5 border border-border rounded-lg shadow-sm">
-          <span className="material-symbols-outlined text-emerald-500 text-lg" aria-hidden>verified_user</span>
-          <span className="text-xs font-semibold text-muted-foreground">{t('secureConnection')}</span>
-        </div>
+      {/* Security badge in outer corner */}
+      <div className="hidden lg:flex items-center gap-2 bg-card/90 backdrop-blur-sm py-2 px-3.5 border border-border rounded-xl shadow-sm absolute bottom-5 start-6">
+        <span className="material-symbols-outlined text-emerald-500 text-lg" aria-hidden>verified_user</span>
+        <span className="text-xs font-semibold text-muted-foreground">{t('secureConnection')}</span>
+      </div>
 
-        <p className="text-center text-xs text-muted-foreground lg:hidden">
+      <div className="w-full flex flex-col items-center gap-1 pt-4 lg:hidden">
+        <p className="text-center text-xs text-muted-foreground">
           {`© ${new Date().getFullYear()} ${projectName}`}
         </p>
-        <p className="text-center text-[11px] text-muted-foreground/70 lg:hidden">
+        <p className="text-center text-[11px] text-muted-foreground/70">
           {`${t('poweredBy')} ${t('appName')}`}
         </p>
       </div>
