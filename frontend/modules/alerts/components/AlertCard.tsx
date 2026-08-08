@@ -17,6 +17,11 @@ const typeIcons: Record<string, LucideIcon> = {
   health_insurance: HeartPulse, driving_license: IdCard, platform_account: Smartphone,
   employee_absconded: TriangleAlert, vehicle_rental: Car,
 };
+
+export function AlertTypeIcon({ type, size = 18 }: Readonly<{ type: string; size?: number }>) {
+  const TypeIcon = typeIcons[type] || Bell;
+  return <TypeIcon size={size} />;
+}
 const workflowStyles = {
   open: 'bg-muted text-foreground', in_progress: 'bg-info/15 text-info',
   snoozed: 'bg-warning/15 text-warning', resolved: 'bg-success/15 text-success',
@@ -50,11 +55,10 @@ export function AlertCard({ alert, canEdit, onOpen, onManage, onDefer, onResolve
 }>) {
   const workflowStatus = getWorkflowStatus(alert);
   const alertCost = getAlertCost(alert);
-  const TypeIcon = typeIcons[alert.type] || Bell;
   return (
     <article className={`bg-card rounded-lg border shadow-card p-4 transition-shadow hover:shadow-card-hover ${severityBorderClass(alert.severity)}`}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-        <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${severityBgClass(alert.severity)}`} aria-hidden="true"><TypeIcon size={18} /></div>
+        <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${severityBgClass(alert.severity)}`} aria-hidden="true"><AlertTypeIcon type={alert.type} /></div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-muted-foreground">{alertTypeLabels[alert.type] || alert.type}</span>
