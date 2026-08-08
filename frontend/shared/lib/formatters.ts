@@ -33,9 +33,11 @@ export function formatCurrency(amount: number | null | undefined, currencySymbol
     if (amount === null || amount === undefined || Number.isNaN(amount)) {
         return `0.00 ${currencySymbol}`;
     }
-    // Ensures two decimal places and adds the symbol. We place symbol after or before depending on standard,
-    // usually in Arabic "ر.س" comes after the number or before, let's use "amount ر.س".
-    return `${amount.toFixed(2)} ${currencySymbol}`;
+    const formattedAmount = new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(amount);
+    return `${formattedAmount} ${currencySymbol}`;
 }
 
 /**

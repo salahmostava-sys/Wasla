@@ -1,4 +1,4 @@
-import { formatCurrency } from '@shared/lib/formatters';
+import { formatCurrency, formatNumber } from '@shared/lib/formatters';
 
 import type React from 'react';
 import { useState, type Dispatch, type SetStateAction } from 'react';
@@ -34,21 +34,21 @@ function PlatformProfitCard({ p }: Readonly<{ p: { name: string; revenue: number
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div className="rounded-lg bg-background/70 px-3 py-2">
           <p className="text-sm font-medium text-muted-foreground">الإيرادات</p>
-          <p className="mt-1 text-lg font-bold text-emerald-600">{p.revenue > 0 ? p.revenue.toLocaleString('en-US') : '—'}</p>
+          <p className="mt-1 text-lg font-bold text-emerald-600">{p.revenue > 0 ? formatCurrency(p.revenue) : '—'}</p>
         </div>
         <div className="rounded-lg bg-background/70 px-3 py-2">
           <p className="text-sm font-medium text-muted-foreground">الرواتب</p>
-          <p className="mt-1 text-lg font-bold text-rose-500">{p.salary > 0 ? p.salary.toLocaleString('en-US') : '—'}</p>
+          <p className="mt-1 text-lg font-bold text-rose-500">{p.salary > 0 ? formatCurrency(p.salary) : '—'}</p>
         </div>
         <div className="rounded-lg bg-background/70 px-3 py-2">
           <p className="text-sm font-medium text-muted-foreground">الفرق</p>
           <p className={`mt-1 text-lg font-bold ${isProfitable ? 'text-emerald-600' : 'text-rose-500'}`}>
-            {profit > 0 ? '+' : ''}{profit.toLocaleString('en-US')}
+            {profit > 0 ? '+' : ''}{formatCurrency(profit)}
           </p>
         </div>
       </div>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
-        {p.orders.toLocaleString('en-US')} طلب
+        {formatNumber(p.orders)} طلب
         {p.revenue > 0 && p.orders > 0 && ` • متوسط الإيراد/طلب: ${formatCurrency((p.revenue / p.orders))}`}
         {p.salary > 0 && p.orders > 0 && ` • تكلفة الراتب/طلب: ${formatCurrency((p.salary / p.orders))}`}
       </p>
@@ -190,7 +190,7 @@ function TransactionTable(props: Readonly<TransactionTableProps>) {
                       className="h-7 text-sm text-center font-bold" />
                   ) : (
                     <Button variant="ghost" type="button" className="cursor-pointer hover:opacity-70" onClick={() => startEdit(t.id, 'amount', String(t.amount))}>
-                      {t.amount.toLocaleString('en-US')}
+                      {formatCurrency(t.amount)}
                     </Button>
                   )}
                 </td>
@@ -357,7 +357,7 @@ export default function FinancePage() {
           <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center"><TrendingUp size={22} className="text-emerald-600" /></div>
           <div>
             <p className="text-[11px] text-muted-foreground">الإيرادات</p>
-            <p className="text-2xl font-black text-emerald-600">{revenue.toLocaleString('en-US')}</p>
+            <p className="text-2xl font-black text-emerald-600">{formatCurrency(revenue)}</p>
             <p className="text-[10px] text-muted-foreground">{revenueItems.length} عملية</p>
           </div>
         </div>
@@ -365,7 +365,7 @@ export default function FinancePage() {
           <div className="w-12 h-12 rounded-xl bg-rose-100 dark:bg-rose-950/40 flex items-center justify-center"><TrendingDown size={22} className="text-rose-500" /></div>
           <div>
             <p className="text-[11px] text-muted-foreground">المصاريف</p>
-            <p className="text-2xl font-black text-rose-500">{expenses.toLocaleString('en-US')}</p>
+            <p className="text-2xl font-black text-rose-500">{formatCurrency(expenses)}</p>
             <p className="text-[10px] text-muted-foreground">{expenseItems.length} عملية</p>
           </div>
         </div>
@@ -376,7 +376,7 @@ export default function FinancePage() {
           <div>
             <p className="text-[11px] text-muted-foreground">الرصيد الحالي</p>
             <p className={`text-2xl font-black ${balance >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
-              {balance >= 0 ? '+' : ''}{balance.toLocaleString('en-US')}
+              {balance >= 0 ? '+' : ''}{formatCurrency(balance)}
             </p>
             <p className="text-[10px] font-semibold">{balance >= 0 ? 'كسبان' : 'خسران'}</p>
           </div>

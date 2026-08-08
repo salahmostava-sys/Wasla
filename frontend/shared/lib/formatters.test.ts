@@ -60,7 +60,7 @@ describe('formatters', () => {
 
   describe('formatCurrency', () => {
     it('should format positive amounts', () => {
-      expect(formatCurrency(1234.56)).toBe('1234.56 ر.س');
+      expect(formatCurrency(1234.56)).toBe('1,234.56 ر.س');
     });
 
     it('should pad to exactly two decimal places', () => {
@@ -78,7 +78,7 @@ describe('formatters', () => {
 
     it('should use custom currency symbol', () => {
       expect(formatCurrency(100, 'ر.س')).toBe('100.00 ر.س');
-      expect(formatCurrency(1500, 'ر.س')).toBe('1500.00 ر.س');
+      expect(formatCurrency(1500, 'ر.س')).toBe('1,500.00 ر.س');
     });
 
     it('should handle null', () => {

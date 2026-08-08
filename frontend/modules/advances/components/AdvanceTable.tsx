@@ -5,6 +5,7 @@ import { Button } from '@shared/components/ui/button';
 import type { FilterState } from '@shared/hooks/useAdvancedFilter';
 import type { Advance, AdvanceSortField, EmployeeSummary } from '@modules/advances/types/advance.types';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { formatCurrency } from '@shared/lib/formatters';
 
 const SortIcon = ({ field, sortField, sortDir }: Readonly<{ field: AdvanceSortField; sortField: AdvanceSortField | null; sortDir: 'asc' | 'desc' }>) => {
   if (sortField !== field) return <span className="inline-block w-2.5 ms-0.5" aria-hidden />;
@@ -138,16 +139,13 @@ export const AdvanceTable = ({
                   </td>
                   <td className="ta-td font-mono text-foreground" dir="ltr">{s.nationalId}</td>
                   <td className="ta-td">
-                    <span className="font-bold text-info text-sm">{s.totalDebt.toLocaleString('en-US')}</span>
-                    <span className="text-[10px] text-muted-foreground ms-0.5">ر.س</span>
+                    <span className="font-bold text-info text-sm">{formatCurrency(s.totalDebt)}</span>
                   </td>
                   <td className="ta-td">
-                    <span className="font-bold text-success text-sm">{s.totalPaid.toLocaleString('en-US')}</span>
-                    <span className="text-[10px] text-muted-foreground ms-0.5">ر.س</span>
+                    <span className="font-bold text-success text-sm">{formatCurrency(s.totalPaid)}</span>
                   </td>
                   <td className="ta-td">
-                    <span className={`font-bold text-sm ${s.remaining > 0 ? 'text-destructive' : 'text-success'}`}>{s.remaining.toLocaleString('en-US')}</span>
-                    <span className="text-[10px] text-muted-foreground ms-0.5">ر.س</span>
+                    <span className={`font-bold text-sm ${s.remaining > 0 ? 'text-destructive' : 'text-success'}`}>{formatCurrency(s.remaining)}</span>
                   </td>
                   {permissions.can_edit && (
                     <td className="ta-td" onClick={e => e.stopPropagation()}>
@@ -180,16 +178,13 @@ export const AdvanceTable = ({
               </td>
               <td className="ta-td text-muted-foreground">—</td>
               <td className="ta-td">
-                <span className="font-bold text-info text-sm">{grandTotals.totalDebt.toLocaleString('en-US')}</span>
-                <span className="text-[10px] text-muted-foreground ms-0.5">ر.س</span>
+                <span className="font-bold text-info text-sm">{formatCurrency(grandTotals.totalDebt)}</span>
               </td>
               <td className="ta-td">
-                <span className="font-bold text-success text-sm">{grandTotals.totalPaid.toLocaleString('en-US')}</span>
-                <span className="text-[10px] text-muted-foreground ms-0.5">ر.س</span>
+                <span className="font-bold text-success text-sm">{formatCurrency(grandTotals.totalPaid)}</span>
               </td>
               <td className="ta-td">
-                <span className="font-bold text-destructive text-sm">{grandTotals.remaining.toLocaleString('en-US')}</span>
-                <span className="text-[10px] text-muted-foreground ms-0.5">ر.س</span>
+                <span className="font-bold text-destructive text-sm">{formatCurrency(grandTotals.remaining)}</span>
               </td>
               {permissions.can_edit && <td />}
             </tr>

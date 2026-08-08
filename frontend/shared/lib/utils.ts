@@ -19,14 +19,6 @@ export function fmtNum(value: number | null | undefined, decimals?: number): str
 }
 
 /**
- * Format a currency value in SAR with English numerals.
- * @example fmtCurrency(1500) → "1,500"  (caller appends ر.س)
- */
-export function fmtCurrency(value: number | null | undefined): string {
-  return fmtNum(value, 0);
-}
-
-/**
  * Safely convert any value to a string, guarding against objects being
  * passed from Supabase JOIN relations (which would otherwise produce "[object Object]").
  *
