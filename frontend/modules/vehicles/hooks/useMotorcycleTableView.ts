@@ -45,6 +45,8 @@ export function summarizeMotorcycleRows(rows: VehicleReportRow[]) {
   };
 }
 
+export type MotorcycleSummary = ReturnType<typeof summarizeMotorcycleRows>;
+
 export function useMotorcycleTableView(rows: VehicleReportRow[]) {
   const [search, setSearch] = usePersistentState(
     VEHICLE_SEARCH_STORAGE_KEY,

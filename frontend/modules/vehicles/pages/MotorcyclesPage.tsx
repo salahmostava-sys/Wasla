@@ -32,6 +32,7 @@ import {
 import { useMotorcycleTableView } from '@modules/vehicles/hooks/useMotorcycleTableView';
 import { useMotorcycleInventoryController } from '@modules/vehicles/hooks/useMotorcycleInventoryController';
 import { useMotorcycleFileActions } from '@modules/vehicles/hooks/useMotorcycleFileActions';
+import { MotorcycleInventorySummary } from '@modules/vehicles/components/MotorcycleInventorySummary';
 
 const loadVehicleFormModal = () => import('@modules/vehicles/components/VehicleFormModal');
 
@@ -289,26 +290,7 @@ const Motorcycles = () => {
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
-        {[
-          { label: 'إجمالي المركبات', value: stats.total, icon: Bike, cls: 'text-foreground' },
-          { label: 'نشطة', value: stats.active, icon: CircleCheck, cls: 'text-success' },
-          { label: 'في الصيانة', value: stats.maintenance, icon: Wrench, cls: 'text-yellow-600' },
-          { label: 'أعطال', value: stats.breakdown, icon: TriangleAlert, cls: 'text-destructive' },
-          { label: 'إيجار', value: stats.rental, icon: BadgeDollarSign, cls: 'text-blue-600' },
-          { label: 'غير نشطة', value: stats.inactive, icon: PauseCircle, cls: 'text-muted-foreground' },
-          { label: 'منتهية', value: stats.ended, icon: CircleStop, cls: 'text-foreground' },
-        ].map(s => (
-          <div key={s.label} className="bg-card border border-border p-4 rounded-2xl">
-            <div className="flex items-center gap-2 mb-1">
-              <s.icon size={18} className={s.cls} aria-hidden="true" />
-              <span className="text-xs text-muted-foreground">{s.label}</span>
-            </div>
-            <p className={`text-2xl font-black ${s.cls}`}>{s.value}</p>
-          </div>
-        ))}
-      </div>
+      <MotorcycleInventorySummary summary={stats} />
 
       {/* Filters */}
       <TableToolbar ariaLabel="أدوات جدول المركبات">
