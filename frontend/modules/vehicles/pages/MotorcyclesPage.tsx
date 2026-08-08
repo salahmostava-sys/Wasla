@@ -1,7 +1,7 @@
-import { formatStandardDateTime, formatCurrency } from '@shared/lib/formatters';
+import { formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
-import { Suspense, lazy, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Search, Plus, Edit, Trash2, Bike, FileText, Car, Loader2, X, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, Fuel, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Input } from '@shared/components/ui/input';
@@ -9,24 +9,19 @@ import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@shared/components/ui/alert-dialog';
 import { Switch } from '@shared/components/ui/switch';
-import { vehicleService, VEHICLES_QUERY_MAX_ROWS } from '@services/vehicleService';
+import { VEHICLES_QUERY_MAX_ROWS } from '@services/vehicleService';
 import { useToast } from '@shared/hooks/use-toast';
 import { format } from 'date-fns';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { useMotorcyclesData } from '@shared/hooks/useMotorcyclesData';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
-import { printHtmlTable } from '@shared/lib/printTable';
-import { MOTORCYCLE_IO_COLUMNS } from '@shared/constants/excelSchemas';
-import { logError } from '@shared/lib/logger';
 import {
   ALL_STATUSES,
   statusLabels,
   typeLabels,
-  type Vehicle,
   type VehicleStatus,
 } from '@modules/vehicles/types';
-import { getErrorMessage } from '@services/serviceError';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
 import { ColumnFilterPopover, ColumnTextFilter } from '@shared/components/table/ColumnFilterPopover';
 import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
@@ -36,16 +31,7 @@ import {
 } from '@modules/vehicles/lib/vehicleFilters';
 import { useMotorcycleTableView } from '@modules/vehicles/hooks/useMotorcycleTableView';
 import { useMotorcycleInventoryController } from '@modules/vehicles/hooks/useMotorcycleInventoryController';
-import {
-  buildMotorcycleImportColumnMap,
-  buildMotorcycleRowsFromMatrix,
-  collectMotorcycleImportPayloads,
-  type MotorcycleImportPayload,
-} from '@modules/vehicles/lib/import';
-import { toCellText } from '@shared/lib/text';
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-import { loadXlsx } from '@shared/lib/xlsx';
+import { useMotorcycleFileActions } from '@modules/vehicles/hooks/useMotorcycleFileActions';
 
 const loadVehicleFormModal = () => import('@modules/vehicles/components/VehicleFormModal');
 
@@ -202,73 +188,6 @@ const formatNextRentalDueDate = (rentalStartDate: string | null | undefined) => 
   return dueDate ? format(dueDate, 'yyyy/MM/dd') : null;
 };
 
-const VEHICLE_TEMPLATE_HEADERS = MOTORCYCLE_IO_COLUMNS.map((c) => c.label);
-
-async function upsertMotorcyclePayloads(
-  payloads: MotorcycleImportPayload[],
-): Promise<{ success: number; failed: number }> {
-  let success = 0;
-  let failed = 0;
-  const results = await Promise.allSettled(payloads.map((payload) => vehicleService.upsert(payload)));
-  for (const result of results) {
-    if (result.status === 'fulfilled') success++;
-    else failed++;
-  }
-  return { success, failed };
-}
-
-async function runMotorcycleXlsxImportFile(
-  file: File,
-  toast: ReturnType<typeof useToast>['toast'],
-  setFileIoHint: Dispatch<SetStateAction<{ kind: 'ok' | 'err'; message: string } | null>>,
-  refetchVehicles: () => Promise<unknown>,
-): Promise<void> {
-  try {
-    const XLSX = await loadXlsx();
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const wb = XLSX.read(bytes, { type: 'array' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
-    if (matrix.length < 2) {
-      const msg = 'الملف لا يحتوي صف عناوين وصف بيانات.';
-      toast({ title: 'ملف غير صالح', description: msg, variant: 'destructive' });
-      setFileIoHint({ kind: 'err', message: msg });
-      return;
-    }
-    const actualHeaders = (matrix[0] || []).map((h) => toCellText(h).trim());
-    const mapped = buildMotorcycleImportColumnMap(actualHeaders);
-    if ('error' in mapped) {
-      toast({
-        title: 'تعذّر قراءة الأعمدة',
-        description: mapped.error,
-        variant: 'destructive',
-      });
-      setFileIoHint({ kind: 'err', message: mapped.error });
-      return;
-    }
-    const { byKey } = mapped;
-    const rows = buildMotorcycleRowsFromMatrix(matrix, byKey);
-    const { payloads: validPayloads, skippedRows: skippedInvalid } = collectMotorcycleImportPayloads(rows);
-    const { success, failed: upsertFailed } = await upsertMotorcyclePayloads(validPayloads);
-    const skipped = skippedInvalid + upsertFailed;
-    const okMsg = (() => {
-      if (success > 0) {
-        const skippedNote = skipped > 0 ? ` (تُرك ${skipped} صفاً بلا لوحة صالحة)` : '';
-        return `تم استيراد ${success} مركبة بنجاح${skippedNote}.`;
-      }
-      return 'لم يُستورد أي صف — تأكد من وجود أرقام لوحات في العمود.';
-    })();
-    toast({ title: success > 0 ? `تم استيراد ${success} مركبة بنجاح` : 'لم يُستورد شيء', description: skipped > 0 || success === 0 ? okMsg : undefined });
-    setFileIoHint({ kind: success > 0 ? 'ok' : 'err', message: okMsg });
-    await refetchVehicles();
-  } catch (err) {
-    logError('[Motorcycles] import failed', err);
-    const message = getErrorMessage(err, 'فشل قراءة الملف أو الاتصال بالخادم');
-    toast({ title: 'فشل الاستيراد', description: message, variant: 'destructive' });
-    setFileIoHint({ kind: 'err', message });
-  }
-}
-
 // ─── Main Component ───────────────────────────────────────────────────────────
 const Motorcycles = () => {
   const { toast } = useToast();
@@ -315,9 +234,6 @@ const Motorcycles = () => {
     hasActiveFilters,
     resetFilters: resetTableFilters,
   } = useMotorcycleTableView(data);
-  const [fileIoHint, setFileIoHint] = useState<{ kind: 'ok' | 'err'; message: string } | null>(null);
-
-  const tableRef = useRef<HTMLTableElement>(null);
 
   useEffect(() => {
     if (!vehiclesError) return;
@@ -328,58 +244,17 @@ const Motorcycles = () => {
     toast({ title: 'خطأ في التحميل', description: message, variant: 'destructive' });
   }, [vehiclesError, toast]);
 
-  const exportCell = (v: Vehicle, key: (typeof MOTORCYCLE_IO_COLUMNS)[number]['key']): string | number => {
-    switch (key) {
-      case 'current_rider': return v.current_rider ?? '';
-      case 'type': return typeLabels[v.type] ?? v.type;
-      case 'status': return statusLabels[v.status] ?? v.status;
-      case 'has_fuel_chip': return v.has_fuel_chip ? 'نعم' : 'لا';
-      case 'plate_number': return v.plate_number;
-      case 'plate_number_en': return v.plate_number_en ?? '';
-      case 'brand': return v.brand ?? '';
-      case 'model': return v.model ?? '';
-      case 'year': return v.year ?? '';
-      case 'serial_number': return v.serial_number ?? '';
-      case 'chassis_number': return v.chassis_number ?? '';
-      case 'notes': return v.notes ?? '';
-      case 'insurance_expiry': return v.insurance_expiry ?? '';
-      case 'registration_expiry': return v.registration_expiry ?? '';
-      case 'authorization_expiry': return v.authorization_expiry ?? '';
-      default: return '';
-    }
-  };
-
-  const buildVehicleIoRows = () => filtered.map((vehicle) =>
-    MOTORCYCLE_IO_COLUMNS.map((column) => exportCell(vehicle, column.key))
-  );
-
-  const handleTemplate = async () => {
-    const XLSX = await loadXlsx();
-    const rows = buildVehicleIoRows();
-    const ws = XLSX.utils.aoa_to_sheet([VEHICLE_TEMPLATE_HEADERS.slice(), ...rows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'vehicles');
-    XLSX.writeFile(wb, 'template_vehicles.xlsx');
-  };
-
-  const handleExport = async () => {
-    const XLSX = await loadXlsx();
-    const rows = buildVehicleIoRows();
-    const ws = XLSX.utils.aoa_to_sheet([VEHICLE_TEMPLATE_HEADERS, ...rows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'المركبات');
-    XLSX.writeFile(wb, `motorcycles_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
-  };
-
-  const handlePrint = () => {
-    const table = tableRef.current;
-    if (!table) return;
-    printHtmlTable(table, {
-      title: 'بيانات الدبابات',
-      subtitle: `المجموع: ${filtered.length} مركبة — ${formatStandardDateTime()}`,
-    });
-  };
-
+  const {
+    hint: fileIoHint,
+    tableRef,
+    downloadTemplate: handleTemplate,
+    exportExcel: handleExport,
+    importFile: importMotorcycleFile,
+    printTable: handlePrint,
+  } = useMotorcycleFileActions({
+    rows: filtered,
+    refetch: refetchVehicles,
+  });
 
   return (
     <div className="ds-page vehicles-page space-y-4" dir="rtl">
@@ -397,10 +272,7 @@ const Motorcycles = () => {
           <FileActionsMenu
             onExport={handleExport}
             onDownloadTemplate={handleTemplate}
-            onImportFile={permissions.can_edit ? (file) => {
-              setFileIoHint(null);
-              runMotorcycleXlsxImportFile(file, toast, setFileIoHint, refetchVehicles).catch(() => {});
-            } : undefined}
+            onImportFile={permissions.can_edit ? importMotorcycleFile : undefined}
             onPrint={handlePrint}
             hideImport={!permissions.can_edit}
           />
