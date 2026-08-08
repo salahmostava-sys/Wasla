@@ -1,6 +1,6 @@
 import type React from 'react';
-import { useState, useCallback, useEffect } from 'react';
-import { X, ChevronLeft, Info, CircleCheck, CircleX, Circle, Camera, IdCard, FileText, Car, Languages } from 'lucide-react';
+import { useState, useCallback } from 'react';
+import { X, ChevronLeft, Info, CircleCheck, CircleX, Circle, Languages } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import {
@@ -33,7 +33,6 @@ import { getSaudiBankName, getSaudiBankColor, isValidIBAN } from "@shared/lib/ba
 import {
   AddEmployeeModalProps as Props,
   STEPS,
-  UploadStatus
 } from './add-modal/addEmployee.types';
 import {
   employeeFormSchema,
@@ -54,11 +53,10 @@ import {
   F,
   SectionTitle,
   StepIndicator,
-  UploadArea,
 } from './add-modal/AddEmployeeComponents';
+import { EmployeeDocumentsStep } from './add-modal/EmployeeDocumentsStep';
+import { useEmployeeDocumentUploads } from './add-modal/useEmployeeDocumentUploads';
 
-// The step-specific field branches are intentionally colocated so react-hook-form keeps one stable form state.
-// eslint-disable-next-line sonarjs/cognitive-complexity
 const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>) => {
   const isEdit = !!editEmployee;
   const [step, setStep] = useState(0);
@@ -78,37 +76,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   const selectedCities = form.cities ?? [];
   const { recordNames: commercialRecordNames } = useCommercialRecords();
 
-  const [files, setFiles] = useState<{ personal: File | null; id: File | null; iqama: File | null; license: File | null }>({
-    personal: null, id: null, iqama: null, license: null,
-  });
-  /** Tracks which existing documents the user wants to remove (storage path + db field). */
-  const [removedDocs, setRemovedDocs] = useState<Array<{ storagePath: string; field: string }>>([]);
-  const [uploadState, setUploadState] = useState<{
-    personal: { status: UploadStatus; error: string | null };
-    id: { status: UploadStatus; error: string | null };
-    iqama: { status: UploadStatus; error: string | null };
-    license: { status: UploadStatus; error: string | null };
-  }>({
-    personal: { status: editEmployee?.personal_photo_url ? 'uploaded' : 'idle', error: null },
-    id: { status: editEmployee?.id_photo_url ? 'uploaded' : 'idle', error: null },
-    iqama: { status: editEmployee?.iqama_photo_url ? 'uploaded' : 'idle', error: null },
-    license: { status: editEmployee?.license_photo_url ? 'uploaded' : 'idle', error: null },
-  });
-
-  useEffect(() => {
-    setUploadState({
-      personal: { status: editEmployee?.personal_photo_url ? 'uploaded' : 'idle', error: null },
-      id: { status: editEmployee?.id_photo_url ? 'uploaded' : 'idle', error: null },
-      iqama: { status: editEmployee?.iqama_photo_url ? 'uploaded' : 'idle', error: null },
-      license: { status: editEmployee?.license_photo_url ? 'uploaded' : 'idle', error: null },
-    });
-  }, [editEmployee?.personal_photo_url, editEmployee?.id_photo_url, editEmployee?.iqama_photo_url, editEmployee?.license_photo_url]);
-
-  const uploadedFilesCount = (['personal', 'id', 'iqama', 'license'] as const).filter((k) => {
-    return uploadState[k].status === 'uploaded';
-  }).length;
-  const totalUploadSlots = 4;
-  const uploadProgressPct = Math.round((uploadedFilesCount / totalUploadSlots) * 100);
+  const documentUploads = useEmployeeDocumentUploads(editEmployee);
 
   const setField = useCallback(<K extends FieldPath<EmployeeFormValues>>(k: K, v: FieldPathValue<EmployeeFormValues, K>) => {
     setValue(k, v, { shouldDirty: true });
@@ -157,9 +125,13 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
       const payload = buildEmployeePayload(v, editEmployee);
       const empId = await upsertEmployeeAndAudit(payload, isEdit, editEmployee?.id);
       if (!isEdit) createdEmployeeId = empId;
-      uploadedDocumentPaths = await uploadNewEmployeeDocuments(empId, files, setUploadState);
+      uploadedDocumentPaths = await uploadNewEmployeeDocuments(
+        empId,
+        documentUploads.files,
+        documentUploads.setUploadState,
+      );
 
-      await clearRemovedDocumentsOnEdit(empId, removedDocs, isEdit);
+      await clearRemovedDocumentsOnEdit(empId, documentUploads.removedDocuments, isEdit);
 
       toast({
         title: isEdit ? 'تم تحديث بيانات المندوب' : 'تم إضافة المندوب بنجاح',
@@ -463,77 +435,16 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
 
           {/* Step 2 */}
           {step === 2 && (
-            <div className="space-y-5">
-              <SectionTitle title="── رفع المستندات ──" />
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="font-semibold text-foreground">تقدم رفع المستندات</span>
-                  <span className="text-muted-foreground">{uploadedFilesCount}/{totalUploadSlots}</span>
-                </div>
-                <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all duration-300"
-                    style={{ width: `${uploadProgressPct}%` }}
-                  />
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-1">
-                  {uploadedFilesCount === totalUploadSlots
-                    ? 'تم رفع كل المستندات بنجاح.'
-                    : 'يمكنك رفع المستندات الآن أو لاحقاً.'}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <UploadArea
-                  label="الصورة الشخصية" icon={<Camera size={28} aria-hidden />}
-                  file={files.personal} existingStoragePath={editEmployee?.personal_photo_url}
-                  onFile={f => { setFiles(p => ({ ...p, personal: f })); setUploadState((s) => ({ ...s, personal: { status: 'selected', error: null } })); }}
-                  onRemove={() => {
-                    setFiles(p => ({ ...p, personal: null }));
-                    setUploadState((s) => ({ ...s, personal: { status: 'idle', error: null } }));
-                    if (editEmployee?.personal_photo_url) setRemovedDocs(prev => [...prev, { storagePath: editEmployee.personal_photo_url as string, field: 'personal_photo_url' }]);
-                  }}
-                  status={uploadState.personal.status}
-                  errorText={uploadState.personal.error}
-                />
-                <UploadArea
-                  label="صورة الهوية" icon={<IdCard size={28} aria-hidden />}
-                  file={files.id} existingStoragePath={editEmployee?.id_photo_url}
-                  onFile={f => { setFiles(p => ({ ...p, id: f })); setUploadState((s) => ({ ...s, id: { status: 'selected', error: null } })); }}
-                  onRemove={() => {
-                    setFiles(p => ({ ...p, id: null }));
-                    setUploadState((s) => ({ ...s, id: { status: 'idle', error: null } }));
-                    if (editEmployee?.id_photo_url) setRemovedDocs(prev => [...prev, { storagePath: editEmployee.id_photo_url as string, field: 'id_photo_url' }]);
-                  }}
-                  status={uploadState.id.status}
-                  errorText={uploadState.id.error}
-                />
-                <UploadArea
-                  label="صورة الإقامة" icon={<FileText size={28} aria-hidden />}
-                  file={files.iqama} existingStoragePath={editEmployee?.iqama_photo_url}
-                  onFile={f => { setFiles(p => ({ ...p, iqama: f })); setUploadState((s) => ({ ...s, iqama: { status: 'selected', error: null } })); }}
-                  onRemove={() => {
-                    setFiles(p => ({ ...p, iqama: null }));
-                    setUploadState((s) => ({ ...s, iqama: { status: 'idle', error: null } }));
-                    if (editEmployee?.iqama_photo_url) setRemovedDocs(prev => [...prev, { storagePath: editEmployee.iqama_photo_url as string, field: 'iqama_photo_url' }]);
-                  }}
-                  status={uploadState.iqama.status}
-                  errorText={uploadState.iqama.error}
-                />
-                <UploadArea
-                  label="صورة الرخصة" icon={<Car size={28} aria-hidden />}
-                  file={files.license} existingStoragePath={editEmployee?.license_photo_url}
-                  onFile={f => { setFiles(p => ({ ...p, license: f })); setUploadState((s) => ({ ...s, license: { status: 'selected', error: null } })); }}
-                  onRemove={() => {
-                    setFiles(p => ({ ...p, license: null }));
-                    setUploadState((s) => ({ ...s, license: { status: 'idle', error: null } }));
-                    if (editEmployee?.license_photo_url) setRemovedDocs(prev => [...prev, { storagePath: editEmployee.license_photo_url as string, field: 'license_photo_url' }]);
-                  }}
-                  status={uploadState.license.status}
-                  errorText={uploadState.license.error}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">الملفات المقبولة: JPG, PNG, WEBP, PDF — الحجم الأقصى: 5MB لكل ملف</p>
-            </div>
+            <EmployeeDocumentsStep
+              employee={editEmployee}
+              files={documentUploads.files}
+              uploadState={documentUploads.uploadState}
+              uploadedFilesCount={documentUploads.uploadedFilesCount}
+              totalUploadSlots={documentUploads.totalUploadSlots}
+              uploadProgressPercentage={documentUploads.uploadProgressPercentage}
+              onSelectFile={documentUploads.selectFile}
+              onRemoveFile={documentUploads.removeFile}
+            />
           )}
         </div>
 

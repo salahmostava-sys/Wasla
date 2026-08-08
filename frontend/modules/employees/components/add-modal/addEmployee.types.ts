@@ -58,3 +58,12 @@ export type EmployeeDocUploadState = {
   iqama: { status: UploadStatus; error: string | null };
   license: { status: UploadStatus; error: string | null };
 };
+
+export type EmployeeDocumentKey = keyof EmployeeDocUploadState;
+
+export type EmployeeDocumentFiles = Record<EmployeeDocumentKey, File | null>;
+
+export interface RemovedEmployeeDocument {
+  storagePath: string;
+  field: string;
+}
