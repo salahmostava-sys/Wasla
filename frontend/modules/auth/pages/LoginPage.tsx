@@ -229,11 +229,11 @@ function LoginBrandingPanel({
         </p>
       </div>
 
-      <div className="relative z-10 grid grid-cols-2 gap-3 mt-10">
+      <div className="relative z-10 grid grid-cols-2 gap-3 my-6">
         {features.map((f) => (
           <div
             key={f.icon}
-            className="group min-h-[132px] bg-white/[0.08] hover:bg-white/[0.12] border border-white/15 hover:border-white/25 p-4 rounded-lg flex flex-col gap-2 transition-[background-color,border-color] duration-200 cursor-default"
+            className="group min-h-[120px] bg-white/[0.08] hover:bg-white/[0.12] border border-white/15 hover:border-white/25 p-4 rounded-lg flex flex-col gap-2 transition-[background-color,border-color] duration-200 cursor-default"
           >
             <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center group-hover:bg-white/15 transition-colors">
               <span className="material-symbols-outlined text-white text-lg" aria-hidden>{f.icon}</span>
@@ -244,12 +244,14 @@ function LoginBrandingPanel({
         ))}
       </div>
 
-      <p className="relative z-10 text-white/80 text-sm mt-8 text-start">
-        {`© ${new Date().getFullYear()} ${projectName}`}
-      </p>
-      <p className="relative z-10 text-white/50 text-xs mt-1 text-start">
-        {`${t('poweredBy')} ${t('appName')}`}
-      </p>
+      <div className="relative z-10 pt-2 border-t border-white/15">
+        <p className="text-white/80 text-sm text-start">
+          {`© ${new Date().getFullYear()} ${projectName}`}
+        </p>
+        <p className="text-white/50 text-xs mt-0.5 text-start">
+          {`${t('poweredBy')} ${t('appName')}`}
+        </p>
+      </div>
     </section>
   );
 }
@@ -280,8 +282,8 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
   const { t } = useTranslation();
 
   return (
-    <div className="relative group" dir="ltr">
-      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
+    <div className="relative group">
+      <div className="absolute inset-y-0 inset-inline-start-0 ps-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
         <span className="material-symbols-outlined text-xl" aria-hidden>lock</span>
       </div>
       <Input
@@ -293,17 +295,16 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
         onKeyUp={e => setCapsLock(e.getModifierState('CapsLock'))}
         placeholder="••••••••"
         required
-        dir="ltr"
+        dir="auto"
         autoComplete="current-password"
         aria-invalid={!!loginError}
-        className="block h-12 w-full pl-12 pr-12 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
+        className="block h-12 w-full ps-12 pe-12 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
         inputClassName={!showPw ? 'tracking-[0.12em]' : 'tracking-normal'}
-        style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'left', direction: 'ltr' }} // NOSONAR
       />
       <Button variant="ghost"
         type="button"
         onClick={() => setShowPw(v => !v)}
-        className="absolute inset-y-0 right-0 pr-3 h-full min-w-11 flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200"
+        className="absolute inset-y-0 inset-inline-end-0 pe-3 h-full min-w-11 flex items-center text-muted-foreground hover:text-foreground transition-colors duration-200"
         aria-label={showPw ? t('hidePassword') : t('showPassword')}
       >
         {showPw ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -351,14 +352,14 @@ function LoginFormSection(props: LoginFormSectionProps) {
   const { t } = useTranslation();
 
   return (
-    <section className="w-full lg:w-[48%] flex flex-col justify-center items-center px-6 py-8 sm:px-10 lg:px-12 xl:px-16 bg-background relative min-h-screen lg:min-h-0">
+    <section className="w-full lg:w-[48%] flex flex-col justify-between items-center px-6 py-8 sm:px-10 lg:px-12 xl:px-16 bg-background relative min-h-screen lg:min-h-0">
 
-      <div className="absolute top-5 inset-inline-end-5 flex gap-2">
+      <div className="w-full flex justify-end gap-2">
         <ThemeToggle className="h-11 w-11" />
         <LanguageToggle className="h-11 w-11" />
       </div>
 
-      <div className="lg:hidden flex flex-col items-center mb-10 pt-6">
+      <div className="lg:hidden flex flex-col items-center mb-6 pt-2">
         {settings?.logo_url ? (
           <span className="w-20 h-20 overflow-hidden shadow-card border border-border bg-card mb-3 rounded-xl flex items-center justify-center">
               <img
@@ -378,7 +379,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
         <p className="text-xs text-muted-foreground mt-1">{projectSubtitle}</p>
       </div>
 
-      <div className="w-full max-w-[420px]">
+      <div className="w-full max-w-[420px] my-auto py-4">
 
         <div className="mb-8">
           <h2 className="text-2xl font-extrabold text-foreground mb-2">{t('login')}</h2>
@@ -389,8 +390,8 @@ function LoginFormSection(props: LoginFormSectionProps) {
 
           <div className="space-y-2">
             <label htmlFor="login-email" className="block text-sm font-medium text-muted-foreground">{t('email')}</label>
-            <div className="relative group" dir="ltr">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
+            <div className="relative group">
+              <div className="absolute inset-y-0 inset-inline-start-0 ps-4 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors duration-200">
                 <span className="material-symbols-outlined text-xl" aria-hidden>mail</span>
               </div>
               <Input
@@ -401,10 +402,10 @@ function LoginFormSection(props: LoginFormSectionProps) {
                 onChange={e => setEmail(e.target.value)}
                 placeholder="name@company.com"
                 required
-                dir="ltr"
+                dir="auto"
                 autoComplete="email"
                 aria-invalid={!!loginError}
-                className="block h-12 w-full pl-12 pr-4 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
+                className="block h-12 w-full ps-12 pe-4 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
           </div>
@@ -459,12 +460,20 @@ function LoginFormSection(props: LoginFormSectionProps) {
         </form>
       </div>
 
-      <p className="text-center text-xs text-muted-foreground mt-8 lg:hidden">
-        {`© ${new Date().getFullYear()} ${projectName}`}
-      </p>
-      <p className="text-center text-[11px] text-muted-foreground/70 mt-1 lg:hidden">
-        {`${t('poweredBy')} ${t('appName')}`}
-      </p>
+      <div className="w-full flex flex-col items-center gap-2 pt-4">
+        {/* Security badge integrated into form footer */}
+        <div className="hidden lg:flex items-center gap-2 bg-card py-1.5 px-3.5 border border-border rounded-lg shadow-sm">
+          <span className="material-symbols-outlined text-emerald-500 text-lg" aria-hidden>verified_user</span>
+          <span className="text-xs font-semibold text-muted-foreground">{t('secureConnection')}</span>
+        </div>
+
+        <p className="text-center text-xs text-muted-foreground lg:hidden">
+          {`© ${new Date().getFullYear()} ${projectName}`}
+        </p>
+        <p className="text-center text-[11px] text-muted-foreground/70 lg:hidden">
+          {`${t('poweredBy')} ${t('appName')}`}
+        </p>
+      </div>
     </section>
   );
 }
@@ -487,13 +496,6 @@ const Login = () => {
 
   return (
     <div className="min-h-screen flex bg-background" dir={isRtl ? 'rtl' : 'ltr'}>
-
-      <LoginBrandingPanel
-        settings={settings}
-        projectName={projectName}
-        projectSubtitle={projectSubtitle}
-      />
-
       <LoginFormSection
         email={email}
         setEmail={setEmail}
@@ -513,11 +515,11 @@ const Login = () => {
         projectSubtitle={projectSubtitle}
       />
 
-      {/* Security badge */}
-      <div className="fixed bottom-5 inset-inline-end-5 hidden lg:flex items-center gap-2 bg-card py-2 px-3.5 border border-border rounded-lg">
-        <span className="material-symbols-outlined text-emerald-500 text-lg" aria-hidden>verified_user</span>
-        <span className="text-xs font-semibold text-muted-foreground">{t('secureConnection')}</span>
-      </div>
+      <LoginBrandingPanel
+        settings={settings}
+        projectName={projectName}
+        projectSubtitle={projectSubtitle}
+      />
     </div>
   );
 };
