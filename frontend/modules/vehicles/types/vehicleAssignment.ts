@@ -1,0 +1,40 @@
+export type Vehicle = {
+  id: string;
+  plate_number: string;
+  type: 'motorcycle' | 'car';
+  brand: string | null;
+  model: string | null;
+  status: string;
+};
+
+export type Employee = { id: string; name: string };
+
+export type Assignment = {
+  id: string;
+  vehicle_id: string;
+  employee_id: string;
+  start_date: string;
+  start_at: string | null;
+  end_date: string | null;
+  returned_at: string | null;
+  notes: string | null;
+  reason: string | null;
+  vehicles?: { plate_number: string; type: string } | null;
+  employees?: { name: string } | null;
+};
+
+export type AssignmentStatusFilter = 'all' | 'active' | 'returned';
+
+export const isAssignmentStatusFilter = (value: string): value is AssignmentStatusFilter =>
+  value === 'all' || value === 'active' || value === 'returned';
+
+export const calcDuration = (start: string | null, end: string | null) => {
+  if (!start) return '—';
+  const startDate = new Date(start);
+  const endDate = end ? new Date(end) : new Date();
+  const durationMs = endDate.getTime() - startDate.getTime();
+  const days = Math.floor(durationMs / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((durationMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  if (days > 0) return `${days} يوم ${hours} ساعة`;
+  return `${hours} ساعة`;
+};
