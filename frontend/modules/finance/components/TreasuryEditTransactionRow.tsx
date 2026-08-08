@@ -1,0 +1,85 @@
+import { Check, Edit, Loader2, X } from 'lucide-react';
+import { Button } from '@shared/components/ui/button';
+import { Input } from '@shared/components/ui/input';
+import type { TreasuryAccount, TreasuryCategory, TreasuryTransactionType } from '../types/treasury';
+import { changeTransactionType, type TreasuryTransactionForm } from './TreasuryAddTransactionForm';
+import { TreasurySelect } from './TreasurySelect';
+
+type TreasuryApp = Readonly<{ id: string; name: string }>;
+
+export function TreasuryEditTransactionRow({
+  form, accounts, categories, apps, isSubmitting,
+  onFormChange, onCancel, onSubmit,
+}: Readonly<{
+  form: TreasuryTransactionForm;
+  accounts: readonly TreasuryAccount[];
+  categories: readonly TreasuryCategory[];
+  apps: readonly TreasuryApp[];
+  isSubmitting: boolean;
+  onFormChange: (form: TreasuryTransactionForm) => void;
+  onCancel: () => void;
+  onSubmit: () => void;
+}>) {
+  const updateForm = (updates: Partial<TreasuryTransactionForm>) => onFormChange({ ...form, ...updates });
+  const categoryType = form.type === 'income' ? 'income' : 'expense';
+
+  return (
+    <tr className="border-b-2 border-primary/20 bg-primary/5">
+      <td className="ta-td text-center text-muted-foreground"><Edit size={11} className="inline" /></td>
+      <td className="ta-td"><Input type="date" value={form.date} onChange={event => updateForm({ date: event.target.value })} className="h-8 text-xs px-1.5 w-28" /></td>
+      <td className="ta-td"><Input value={form.description} onChange={event => updateForm({ description: event.target.value })} placeholder="وصف..." className="h-8 text-xs px-1.5" /></td>
+      <td className="ta-td">
+        <TreasurySelect value={form.accountId} onValueChange={accountId => updateForm({ accountId })}
+          placeholder="الحساب..." emptyLabel="الحساب..."
+          options={accounts.map(account => ({ value: account.id, label: account.name }))} className="h-8 w-full text-xs" />
+      </td>
+      <td className="ta-td">
+        <TreasurySelect value={form.type} onValueChange={type => onFormChange(changeTransactionType(form, type as TreasuryTransactionType))}
+          placeholder="نوع العملية" className="h-8 w-full text-xs" options={[
+            { value: 'expense', label: 'مصروف' }, { value: 'income', label: 'إيراد' }, { value: 'transfer', label: 'تحويل' },
+          ]} />
+      </td>
+      <td className="ta-td">
+        {form.type === 'transfer' ? (
+          <TreasurySelect value={form.transferToId} onValueChange={transferToId => updateForm({ transferToId })}
+            placeholder="إلى حساب..." emptyLabel="إلى حساب..."
+            options={accounts.map(account => ({ value: account.id, label: account.name }))} className="h-8 w-full text-xs" />
+        ) : (
+          <div className="space-y-1">
+            <TreasurySelect value={form.categoryId} onValueChange={categoryId => updateForm({ categoryId })}
+              placeholder="البند..." emptyLabel="البند..."
+              options={categories.filter(category => category.type === categoryType).map(category => ({ value: category.id, label: category.name }))} className="h-8 w-full text-xs" />
+            {form.type === 'income' ? (
+              <TreasurySelect value={form.appId} onValueChange={appId => updateForm({ appId })}
+                placeholder="بدون منصة" emptyLabel="بدون منصة"
+                options={apps.map(app => ({ value: app.id, label: app.name }))} className="h-7 w-full text-[11px]" />
+            ) : null}
+          </div>
+        )}
+      </td>
+      <td className="ta-td">
+        <Input type="number" min="0" placeholder="0" className="h-8 text-xs px-1.5 text-center"
+          value={form.type === 'income' ? form.amount : ''}
+          onChange={event => onFormChange({ ...changeTransactionType(form, 'income'), amount: event.target.value })} />
+      </td>
+      <td className="ta-td">
+        <Input type="number" min="0" placeholder="0" className="h-8 text-xs px-1.5 text-center"
+          value={form.type !== 'income' ? form.amount : ''}
+          onChange={event => onFormChange({ ...changeTransactionType(form, form.type === 'income' ? 'expense' : form.type), amount: event.target.value })} />
+      </td>
+      <td className="ta-td text-center text-muted-foreground text-xs">—</td>
+      <td className="ta-td">
+        <div className="flex items-center gap-1 justify-center">
+          <Button onClick={onSubmit} disabled={isSubmitting || !form.accountId || !form.amount}
+            size="icon" variant="ghost" className="h-7 w-7 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40" title="حفظ">
+            {isSubmitting ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+          </Button>
+          <Button onClick={onCancel} disabled={isSubmitting}
+            size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:text-rose-300 dark:hover:bg-rose-950/40" title="إلغاء">
+            <X size={13} />
+          </Button>
+        </div>
+      </td>
+    </tr>
+  );
+}

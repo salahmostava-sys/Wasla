@@ -10,15 +10,15 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@shared/components/ui/alert-dialog';
-import { Landmark, Wallet, Banknote, ArrowLeftRight, Paperclip, ArrowUpRight, ArrowDownRight, Trash2, Edit, Loader2, Download, TrendingUp, X, SlidersHorizontal, Check } from 'lucide-react';
+import { Landmark, Wallet, Banknote, ArrowLeftRight, Paperclip, ArrowUpRight, ArrowDownRight, Trash2, Edit, Loader2, Download, TrendingUp, X, SlidersHorizontal } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { storageService } from '@services/storageService';
 import {
-  changeTransactionType,
   createEmptyTransactionForm,
   TreasuryAddTransactionForm,
   type TreasuryTransactionForm,
 } from './TreasuryAddTransactionForm';
+import { TreasuryEditTransactionRow } from './TreasuryEditTransactionRow';
 import { TreasurySelect } from './TreasurySelect';
 
 function treasuryTxTypeLabel(type: TreasuryTransactionType): string {
@@ -198,93 +198,19 @@ export function TreasuryTab() {
   }, [transactions, apps]);
 
   // ── Edit Row Renderer ──────────────────────────────────────────
-  const renderEditRow = (t: TreasuryTransaction) => {
-    const editCatType = editForm.type === 'income' ? 'income' : 'expense';
-    return (
-      <tr key={t.id} className="border-b-2 border-primary/20 bg-primary/5">
-        <td className="ta-td text-center text-muted-foreground"><Edit size={11} className="inline" /></td>
-        <td className="ta-td"><Input type="date" value={editForm.date} onChange={e => setEditForm(form => ({ ...form, date: e.target.value }))} className="h-8 text-xs px-1.5 w-28" /></td>
-        <td className="ta-td"><Input value={editForm.description} onChange={e => setEditForm(form => ({ ...form, description: e.target.value }))} placeholder="وصف..." className="h-8 text-xs px-1.5" /></td>
-        <td className="ta-td">
-          <TreasurySelect
-            value={editForm.accountId}
-            onValueChange={accountId => setEditForm(form => ({ ...form, accountId }))}
-            placeholder="الحساب..."
-            emptyLabel="الحساب..."
-            options={accounts.map(account => ({ value: account.id, label: account.name }))}
-            className="h-8 w-full text-xs"
-          />
-        </td>
-        <td className="ta-td">
-          <TreasurySelect value={editForm.type} onValueChange={value => {
-            setEditForm(form => changeTransactionType(form, value as TreasuryTransactionType));
-          }} placeholder="نوع العملية" className="h-8 w-full text-xs" options={[
-            { value: 'expense', label: 'مصروف' },
-            { value: 'income', label: 'إيراد' },
-            { value: 'transfer', label: 'تحويل' },
-          ]} />
-        </td>
-        <td className="ta-td">
-          {editForm.type === 'transfer' ? (
-            <TreasurySelect
-              value={editForm.transferToId}
-              onValueChange={transferToId => setEditForm(form => ({ ...form, transferToId }))}
-              placeholder="إلى حساب..."
-              emptyLabel="إلى حساب..."
-              options={accounts.map(account => ({ value: account.id, label: account.name }))}
-              className="h-8 w-full text-xs"
-            />
-          ) : (
-            <div className="space-y-1">
-              <TreasurySelect
-                value={editForm.categoryId}
-                onValueChange={categoryId => setEditForm(form => ({ ...form, categoryId }))}
-                placeholder="البند..."
-                emptyLabel="البند..."
-                options={categories.filter(category => category.type === editCatType).map(category => ({ value: category.id, label: category.name }))}
-                className="h-8 w-full text-xs"
-              />
-              {editForm.type === 'income' && (
-                <TreasurySelect
-                  value={editForm.appId}
-                  onValueChange={appId => setEditForm(form => ({ ...form, appId }))}
-                  placeholder="بدون منصة"
-                  emptyLabel="بدون منصة"
-                  options={apps.map(app => ({ value: app.id, label: app.name }))}
-                  className="h-7 w-full text-[11px]"
-                />
-              )}
-            </div>
-          )}
-        </td>
-        <td className="ta-td">
-          <Input type="number" min="0" placeholder="0" className="h-8 text-xs px-1.5 text-center"
-            value={editForm.type === 'income' ? editForm.amount : ''}
-            onChange={e => setEditForm(form => ({ ...changeTransactionType(form, 'income'), amount: e.target.value }))}
-          />
-        </td>
-        <td className="ta-td">
-          <Input type="number" min="0" placeholder="0" className="h-8 text-xs px-1.5 text-center"
-            value={editForm.type !== 'income' ? editForm.amount : ''}
-            onChange={e => setEditForm(form => ({ ...changeTransactionType(form, form.type === 'income' ? 'expense' : form.type), amount: e.target.value }))}
-          />
-        </td>
-        <td className="ta-td text-center text-muted-foreground text-xs">—</td>
-        <td className="ta-td">
-          <div className="flex items-center gap-1 justify-center">
-            <Button onClick={handleConfirmEdit} disabled={isUpdatingTransaction || !editForm.accountId || !editForm.amount}
-              size="icon" variant="ghost" className="h-7 w-7 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40" title="حفظ">
-              {isUpdatingTransaction ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
-            </Button>
-            <Button onClick={() => setEditTarget(null)} disabled={isUpdatingTransaction}
-              size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:text-rose-300 dark:hover:bg-rose-950/40" title="إلغاء">
-              <X size={13} />
-            </Button>
-          </div>
-        </td>
-      </tr>
-    );
-  };
+  const renderEditRow = (transaction: TreasuryTransaction) => (
+    <TreasuryEditTransactionRow
+      key={transaction.id}
+      form={editForm}
+      accounts={accounts}
+      categories={categories}
+      apps={apps}
+      isSubmitting={isUpdatingTransaction}
+      onFormChange={setEditForm}
+      onCancel={() => setEditTarget(null)}
+      onSubmit={handleConfirmEdit}
+    />
+  );
 
   return (
     <div className="space-y-6 mt-4">
