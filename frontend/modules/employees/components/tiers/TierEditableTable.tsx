@@ -112,11 +112,9 @@ export function TierEditableTable({
                 </tr>
               </thead>
               <tbody>
-                {/* ── Add new row ── */}
                 {addingRow && (
                   <tr className="border-b border-border/30 bg-primary/5">
                     <td className="ta-td text-center font-semibold text-muted-foreground">جديد</td>
-                    {/* sim_number */}
                     <td className="ta-td min-w-0 align-top">
                       <Input
                         value={newRow.sim_number ?? ''}
@@ -126,13 +124,11 @@ export function TierEditableTable({
                         dir="ltr"
                       />
                     </td>
-                    {/* employee */}
                     <td className="ta-td min-w-0 align-top">
                       <div className="w-full min-w-0">
                         <EmployeeSelect employees={employees} value={newRow.employee_id ?? ''} onChange={id => setNewRow(p => ({ ...p, employee_id: id }))} />
                       </div>
                     </td>
-                    {/* package */}
                     <td className="ta-td min-w-0 align-top">
                       <Input
                         value={newRow.package_type ?? ''}
@@ -141,7 +137,6 @@ export function TierEditableTable({
                         className="h-8 text-xs w-full min-w-0"
                       />
                     </td>
-                    {/* status */}
                     <td className="ta-td min-w-0 align-top">
                       <Select
                         value={newRow.delivery_status || STATUS_DELIVERED}
@@ -156,11 +151,9 @@ export function TierEditableTable({
                         </SelectContent>
                       </Select>
                     </td>
-                    {/* apps */}
                     <td className="ta-td min-w-0 align-top">
                       <AppMultiSelect apps={apps} selected={newRow.app_ids || []} onChange={ids => setNewRow(p => ({ ...p, app_ids: ids }))} />
                     </td>
-                    {/* actions */}
                     <td className="ta-td align-top">
                       <div className="flex items-center justify-center gap-1">
                         <Button size="sm" onClick={saveNew} disabled={savingNew || !canEdit} className="h-7 px-2 text-xs gap-1">
@@ -175,7 +168,6 @@ export function TierEditableTable({
                   </tr>
                 )}
 
-                {/* ── Data rows ── */}
                 {filtered.length === 0 && !addingRow ? (
                   <tr>
                     <td colSpan={7} className="p-0 align-middle">
@@ -190,7 +182,6 @@ export function TierEditableTable({
                     return (
                       <tr key={tier.id} className={`border-b border-border/30 hover:bg-muted/10 transition-colors ${dirty ? 'bg-primary/5' : ''}`}>
                         <td className="ta-td text-center font-semibold text-muted-foreground">{index + 1}</td>
-                        {/* sim_number */}
                         <td className="ta-td min-w-0 align-top">
                           <Input
                             value={row.sim_number ?? ''}
@@ -201,7 +192,6 @@ export function TierEditableTable({
                           />
                         </td>
 
-                        {/* employee */}
                         <td className="ta-td min-w-0 align-top">
                           <div className="w-full min-w-0">
                             <EmployeeSelect
@@ -216,7 +206,6 @@ export function TierEditableTable({
                           </div>
                         </td>
 
-                        {/* package_type */}
                         <td className="ta-td min-w-0 align-top">
                           <Input
                             value={row.package_type ?? ''}
@@ -227,7 +216,6 @@ export function TierEditableTable({
                         </td>
 
 
-                        {/* status */}
                         <td className="ta-td min-w-0 align-top">
                           <Select value={row.delivery_status} onValueChange={value => patchRow(tier.id, { delivery_status: value })}>
                             <SelectTrigger className={`h-8 w-full min-w-0 max-w-full text-xs font-medium ${row.delivery_status === STATUS_DELIVERED ? 'border-success/30 bg-success/5 text-success' : 'border-destructive/30 bg-destructive/10 text-destructive'}`}>
@@ -240,7 +228,6 @@ export function TierEditableTable({
                           </Select>
                         </td>
 
-                        {/* apps */}
                         <td className="ta-td min-w-0 align-top">
                           <AppMultiSelect
                             apps={apps}
@@ -249,7 +236,6 @@ export function TierEditableTable({
                           />
                         </td>
 
-                        {/* actions */}
                         <td className="ta-td align-top">
                           <div className="flex items-center justify-center gap-1">
                             {dirty ? (
