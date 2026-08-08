@@ -22,7 +22,6 @@ import { loadXlsx } from '@shared/lib/xlsx';
 import { toCellText } from '@shared/lib/text';
 
 import {
-  TierRow,
   STATUS_DELIVERED,
   STATUS_NOT_DELIVERED,
   statusLabel,
@@ -38,6 +37,7 @@ import {
 } from '@modules/employees/lib/tierImport';
 import { useEmployeeTierPageData } from '@modules/employees/hooks/useEmployeeTierPageData';
 import { useTierTableView } from '@modules/employees/hooks/useTierTableView';
+import { useTierRowEditor } from '@modules/employees/hooks/useTierRowEditor';
 import {
   AbscondedTierAlertDialog,
   TierPageHeader,
@@ -77,20 +77,29 @@ const EmployeeTiers = () => {
     resetFilters,
   } = useTierTableView(tiers, employees);
 
-  // Inline editing state — keyed by tier id
-  const [editRows, setEditRows] = useState<Record<string, Partial<TierRow>>>({});
-  const [savingId, setSavingId] = useState<string | null>(null);
-
-  // Add new row
-  const [addingRow, setAddingRow] = useState(false);
-  const [newRow, setNewRow] = useState<Partial<TierRow>>({
-    sim_number: '', employee_id: '', package_type: '', renewal_date: '', delivery_status: STATUS_DELIVERED, app_ids: [],
+  const rowEditor = useTierRowEditor({
+    canEdit: perms.can_edit,
+    canDelete: perms.can_delete,
+    refetch: refetchTiersData,
   });
-  const [savingNew, setSavingNew] = useState(false);
-
-  // Delete
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const {
+    addingRow,
+    setAddingRow,
+    newRow,
+    setNewRow,
+    savingNew,
+    selectedIds,
+    setSelectedIds,
+    bulkDeleting,
+    savingId,
+    getRow,
+    isDirty,
+    patchRow,
+    cancelRow,
+    saveRow,
+    saveNew,
+    bulkDelete,
+  } = rowEditor;
 
   // Absconded alert
   const [abscondedAlert, setAbscondedAlert] = useState<AbscondedTierAlert | null>(null);
@@ -142,71 +151,6 @@ const EmployeeTiers = () => {
     if (monitoredEmployees.length > 0 && tiers.length > 0) checkAbsconded();
   }, [monitoredEmployees, tiers]);
 
-  /* ── Inline edit helpers ── */
-  const getRow = (tier: TierRow) => editRows[tier.id] ? { ...tier, ...editRows[tier.id] } : tier;
-
-  const patchRow = (id: string, patch: Partial<TierRow>) =>
-    setEditRows(prev => ({ ...prev, [id]: { ...prev[id], ...patch } }));
-
-  const isDirty = (tier: TierRow) => !!editRows[tier.id];
-
-  const saveRow = async (tier: TierRow) => {
-    if (!perms.can_edit) {
-      toast({ title: 'صلاحية غير كافية', description: 'ليس لديك صلاحية التعديل', variant: 'destructive' });
-      return;
-    }
-    const merged = { ...tier, ...editRows[tier.id] };
-    setSavingId(tier.id);
-    try {
-      await employeeTierService.updateTier(tier.id, {
-        sim_number: merged.sim_number || null,
-        employee_id: merged.employee_id || null,
-        package_type: merged.package_type,
-        renewal_date: merged.renewal_date,
-        delivery_status: merged.delivery_status,
-        app_ids: merged.app_ids,
-      });
-      toast({ title: 'تم الحفظ' });
-      setEditRows(prev => { const n = { ...prev }; delete n[tier.id]; return n; });
-    } catch (err: unknown) {
-      const message = getErrorMessage(err, 'تعذر حفظ التعديل');
-      toast({ title: 'خطأ', description: message, variant: 'destructive' });
-    }
-    setSavingId(null);
-    refetchTiersData().catch(() => {});
-  };
-
-  const cancelRow = (id: string) =>
-    setEditRows(prev => { const n = { ...prev }; delete n[id]; return n; });
-
-  /* ── Add new row ── */
-  const saveNew = async () => {
-    if (!perms.can_edit) {
-      toast({ title: 'صلاحية غير كافية', description: 'ليس لديك صلاحية الإضافة', variant: 'destructive' });
-      return;
-    }
-    setSavingNew(true);
-    try {
-      await employeeTierService.createTier({
-        sim_number: newRow.sim_number || null,
-        employee_id: newRow.employee_id || null,
-        package_type: newRow.package_type ?? '',
-        renewal_date: newRow.renewal_date || new Date().toISOString().slice(0, 10),
-        delivery_status: newRow.delivery_status || STATUS_DELIVERED,
-        app_ids: newRow.app_ids || [],
-        start_date: new Date().toISOString().slice(0, 10),
-      });
-      toast({ title: 'تمت الإضافة' });
-      setAddingRow(false);
-      setNewRow({ sim_number: '', employee_id: '', package_type: '', renewal_date: '', delivery_status: STATUS_DELIVERED, app_ids: [] });
-    } catch (err: unknown) {
-      const message = getErrorMessage(err, 'تعذر إنشاء السجل');
-      toast({ title: 'خطأ', description: message, variant: 'destructive' });
-    }
-    setSavingNew(false);
-    refetchTiersData().catch(() => {});
-  };
-
   /* ── Absconded confirmation ── */
   const handleConfirmAbsconded = async () => {
     if (!abscondedAlert) return;
@@ -230,23 +174,6 @@ const EmployeeTiers = () => {
     } finally {
       setUpdatingAbsconded(false);
       setAbscondedAlert(null);
-    }
-  };
-
-  const bulkDelete = async () => {
-    if (!perms.can_delete || selectedIds.size === 0) return;
-    if (!confirm(`هل أنت متأكد من مسح ${selectedIds.size} شريحة؟`)) return;
-    setBulkDeleting(true);
-    try {
-      await employeeTierService.deleteTiers(Array.from(selectedIds));
-      toast({ title: 'تم مسح الشرائح المحددة' });
-      setSelectedIds(new Set());
-      refetchTiersData().catch(() => {});
-    } catch (err: unknown) {
-      logError('EmployeeTiers: Bulk delete error', err);
-      toast({ title: 'خطأ', description: getErrorMessage(err), variant: 'destructive' });
-    } finally {
-      setBulkDeleting(false);
     }
   };
 

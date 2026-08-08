@@ -1,0 +1,89 @@
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TierRow } from '@modules/employees/types/tier.types';
+import { useTierRowEditor } from './useTierRowEditor';
+
+const mocks = vi.hoisted(() => ({
+  updateTier: vi.fn(),
+  createTier: vi.fn(),
+  deleteTiers: vi.fn(),
+  toast: vi.fn(),
+}));
+
+vi.mock('@services/employeeTierService', () => ({
+  employeeTierService: {
+    updateTier: mocks.updateTier,
+    createTier: mocks.createTier,
+    deleteTiers: mocks.deleteTiers,
+  },
+}));
+
+vi.mock('@shared/hooks/use-toast', () => ({
+  useToast: () => ({ toast: mocks.toast }),
+}));
+
+const tier: TierRow = {
+  id: 'tier-1',
+  sim_number: '0500000000',
+  employee_id: 'employee-1',
+  package_type: '5GB',
+  renewal_date: '2026-09-01',
+  delivery_status: 'delivered',
+  app_ids: ['app-1'],
+  notes: null,
+  created_at: '2026-08-01T00:00:00Z',
+};
+
+describe('useTierRowEditor', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('blocks row saves when edit permission is missing', async () => {
+    const { result } = renderHook(() => useTierRowEditor({
+      canEdit: false,
+      canDelete: false,
+      refetch: vi.fn(),
+    }));
+
+    await act(async () => result.current.saveRow(tier));
+
+    expect(mocks.updateTier).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'صلاحية غير كافية' }));
+  });
+
+  it('persists a patched row, clears dirty state, and refreshes the page data', async () => {
+    const refetch = vi.fn().mockResolvedValue(undefined);
+    mocks.updateTier.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useTierRowEditor({
+      canEdit: true,
+      canDelete: true,
+      refetch,
+    }));
+
+    act(() => result.current.patchRow(tier.id, { package_type: '20GB' }));
+    expect(result.current.isDirty(tier)).toBe(true);
+    await act(async () => result.current.saveRow(tier));
+
+    expect(mocks.updateTier).toHaveBeenCalledWith(tier.id, expect.objectContaining({ package_type: '20GB' }));
+    expect(result.current.isDirty(tier)).toBe(false);
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it('deletes only confirmed selected rows', async () => {
+    const refetch = vi.fn().mockResolvedValue(undefined);
+    const confirmDelete = vi.fn(() => true);
+    mocks.deleteTiers.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useTierRowEditor({
+      canEdit: true,
+      canDelete: true,
+      refetch,
+      confirmDelete,
+    }));
+
+    act(() => result.current.setSelectedIds(new Set(['tier-1', 'tier-2'])));
+    await act(async () => result.current.bulkDelete());
+
+    expect(confirmDelete).toHaveBeenCalledWith('هل أنت متأكد من مسح 2 شريحة؟');
+    expect(mocks.deleteTiers).toHaveBeenCalledWith(expect.arrayContaining(['tier-1', 'tier-2']));
+    expect(result.current.selectedIds.size).toBe(0);
+  });
+});
