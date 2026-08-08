@@ -1,7 +1,7 @@
 import { formatStandardDateTime, formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
-import { Suspense, lazy, useEffect, useRef, useState, useCallback, type Dispatch, type SetStateAction } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Search, Plus, Edit, Trash2, Bike, FileText, Car, Loader2, X, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, Fuel, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Input } from '@shared/components/ui/input';
@@ -26,7 +26,6 @@ import {
   type Vehicle,
   type VehicleStatus,
 } from '@modules/vehicles/types';
-import type { VehicleReportRow } from '@services/vehicleReportService';
 import { getErrorMessage } from '@services/serviceError';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
 import { ColumnFilterPopover, ColumnTextFilter } from '@shared/components/table/ColumnFilterPopover';
@@ -36,6 +35,7 @@ import {
   type VehicleColumnFilters,
 } from '@modules/vehicles/lib/vehicleFilters';
 import { useMotorcycleTableView } from '@modules/vehicles/hooks/useMotorcycleTableView';
+import { useMotorcycleInventoryController } from '@modules/vehicles/hooks/useMotorcycleInventoryController';
 import {
   buildMotorcycleImportColumnMap,
   buildMotorcycleRowsFromMatrix,
@@ -273,13 +273,34 @@ async function runMotorcycleXlsxImportFile(
 const Motorcycles = () => {
   const { toast } = useToast();
   const { permissions } = usePermissions('vehicles');
-  const [data, setData] = useState<VehicleReportRow[]>([]);
   const {
     data: vehiclesData = [],
     isLoading: loading,
     error: vehiclesError,
     refetch: refetchVehicles,
   } = useMotorcyclesData();
+  const inventory = useMotorcycleInventoryController({
+    vehicles: vehiclesData,
+    canEdit: permissions.can_edit,
+    refetch: refetchVehicles,
+    prefetchForm: prefetchVehicleFormModal,
+  });
+  const {
+    rows: data,
+    showForm,
+    editVehicle,
+    closeForm,
+    openCreateForm,
+    openEditForm,
+    deleteVehicle,
+    setDeleteVehicle,
+    deletingVehicle,
+    confirmDeleteVehicle,
+    detailsVehicle,
+    setDetailsVehicle,
+    updatingVehicleId,
+    updateVehicle: handleQuickVehicleUpdate,
+  } = inventory;
   const {
     search,
     setSearch,
@@ -294,33 +315,9 @@ const Motorcycles = () => {
     hasActiveFilters,
     resetFilters: resetTableFilters,
   } = useMotorcycleTableView(data);
-  const [showForm, setShowForm] = useState(false);
-  const [editVehicle, setEditVehicle] = useState<Vehicle | null>(null);
   const [fileIoHint, setFileIoHint] = useState<{ kind: 'ok' | 'err'; message: string } | null>(null);
-  const [deleteVehicle, setDeleteVehicle] = useState<Vehicle | null>(null);
-  const [deletingVehicle, setDeletingVehicle] = useState(false);
-  const [detailsVehicle, setDetailsVehicle] = useState<Vehicle | null>(null);
-  const [updatingVehicleId, setUpdatingVehicleId] = useState<string | null>(null);
 
   const tableRef = useRef<HTMLTableElement>(null);
-  const closeForm = () => {
-    setShowForm(false);
-    setEditVehicle(null);
-  };
-  const openCreateForm = () => {
-    prefetchVehicleFormModal();
-    setEditVehicle(null);
-    setShowForm(true);
-  };
-  const openEditForm = (vehicle: Vehicle) => {
-    prefetchVehicleFormModal();
-    setEditVehicle(vehicle);
-    setShowForm(true);
-  };
-
-  useEffect(() => {
-    setData(vehiclesData);
-  }, [vehiclesData]);
 
   useEffect(() => {
     if (!vehiclesError) return;
@@ -383,47 +380,6 @@ const Motorcycles = () => {
     });
   };
 
-  const confirmDeleteVehicle = useCallback(async () => {
-    if (!deleteVehicle) return;
-    setDeletingVehicle(true);
-    try {
-      await vehicleService.delete(deleteVehicle.id);
-      toast({ title: 'تم حذف المركبة' });
-      refetchVehicles();
-    } catch (e) {
-      logError('[Motorcycles] delete failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'خطأ في الحذف', description: message, variant: 'destructive' });
-    } finally {
-      setDeletingVehicle(false);
-      setDeleteVehicle(null);
-    }
-  }, [deleteVehicle, toast, refetchVehicles]);
-
-  const handleQuickVehicleUpdate = useCallback(async (
-    vehicle: VehicleReportRow,
-    patch: Partial<Pick<VehicleReportRow, 'status' | 'has_fuel_chip'>>,
-    successMessage: string,
-  ) => {
-    if (!permissions.can_edit || updatingVehicleId) return;
-    setUpdatingVehicleId(vehicle.id);
-    setData((current) => current.map((row) => row.id === vehicle.id ? { ...row, ...patch } : row));
-    try {
-      await vehicleService.update(vehicle.id, patch);
-      toast({ title: 'تم التحديث', description: successMessage });
-      await refetchVehicles();
-    } catch (error) {
-      setData((current) => current.map((row) => row.id === vehicle.id ? vehicle : row));
-      logError('[Motorcycles] quick vehicle update failed', error);
-      toast({
-        title: 'تعذر تحديث المركبة',
-        description: getErrorMessage(error, 'تمت إعادة الحالة السابقة'),
-        variant: 'destructive',
-      });
-    } finally {
-      setUpdatingVehicleId(null);
-    }
-  }, [permissions.can_edit, refetchVehicles, toast, updatingVehicleId]);
 
   return (
     <div className="ds-page vehicles-page space-y-4" dir="rtl">
