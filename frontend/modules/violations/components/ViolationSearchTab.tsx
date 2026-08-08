@@ -65,12 +65,12 @@ export default function ViolationSearchTab({
           <Search size={17} className="text-primary" /> البحث والاستعلام
         </h2>
 
-        {/* Filters in one horizontal row */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {/* Plate number with autocomplete */}
+        {/* All inputs and search controls in one single horizontal row */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 items-end">
+          {/* 1. Plate number with autocomplete */}
           <div className="relative" ref={suggRef}>
             <div className="flex items-center justify-between mb-1.5 h-6">
-              <Label className="text-sm">رقم لوحة المركبة <span className="text-destructive">*</span></Label>
+              <Label className="text-xs font-semibold whitespace-nowrap">رقم لوحة المركبة <span className="text-destructive">*</span></Label>
             </div>
             <Input
               value={form.plate_number}
@@ -83,7 +83,7 @@ export default function ViolationSearchTab({
               }}
               onFocus={() => form.plate_number && setShowSuggestions(true)}
               placeholder="مثال: ا ب ج 1234"
-              className="h-10"
+              className="h-10 text-sm"
               autoComplete="off"
             />
             {/* Suggestions dropdown */}
@@ -107,20 +107,20 @@ export default function ViolationSearchTab({
             )}
             {/* Selected badge */}
             {form.selected_vehicle_id && (
-              <p className="text-xs text-success mt-1 flex items-center gap-1">
+              <p className="text-[11px] text-success mt-0.5 flex items-center gap-1">
                 <CheckCircle size={11} /> تم اختيار المركبة
               </p>
             )}
           </div>
 
-          {/* Date / datetime toggle */}
+          {/* 2. Date / datetime toggle */}
           <div>
             <div className="flex items-center justify-between mb-1.5 h-6">
-              <Label className="text-sm">تاريخ المخالفة <span className="text-destructive">*</span></Label>
+              <Label className="text-xs font-semibold whitespace-nowrap">تاريخ المخالفة <span className="text-destructive">*</span></Label>
               <Button variant="ghost"
                 type="button"
                 onClick={() => setForm(f => ({ ...f, use_time: !f.use_time }))}
-                className="text-xs text-primary hover:underline"
+                className="text-[11px] h-5 px-1 text-primary hover:underline"
               >
                 {form.use_time ? 'بدون وقت' : 'تحديد وقت'}
               </Button>
@@ -130,35 +130,35 @@ export default function ViolationSearchTab({
                 type="datetime-local"
                 value={form.violation_datetime}
                 onChange={e => setForm(f => ({ ...f, violation_datetime: e.target.value }))}
-                className="h-10"
+                className="h-10 text-sm"
               />
             ) : (
               <Input
                 type="date"
                 value={form.violation_date_only}
                 onChange={e => setForm(f => ({ ...f, violation_date_only: e.target.value }))}
-                className="h-10"
+                className="h-10 text-sm"
               />
             )}
           </div>
 
-          {/* Place */}
+          {/* 3. Place */}
           <div>
             <div className="flex items-center justify-between mb-1.5 h-6">
-              <Label className="text-sm">مكان المخالفة</Label>
+              <Label className="text-xs font-semibold whitespace-nowrap">مكان المخالفة</Label>
             </div>
             <Input
               value={form.place}
               onChange={e => setForm(f => ({ ...f, place: e.target.value }))}
               placeholder="مثال: طريق الملك - جدة"
-              className="h-10"
+              className="h-10 text-sm"
             />
           </div>
 
-          {/* Amount */}
+          {/* 4. Amount */}
           <div>
             <div className="flex items-center justify-between mb-1.5 h-6">
-              <Label className="text-sm">المبلغ (ر.س)</Label>
+              <Label className="text-xs font-semibold whitespace-nowrap">المبلغ (ر.س)</Label>
             </div>
             <Input
               type="number"
@@ -166,30 +166,34 @@ export default function ViolationSearchTab({
               value={form.amount}
               onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
               placeholder="0"
-              className="h-10"
+              className="h-10 text-sm"
             />
           </div>
-        </div>
 
-        <div>
-          <Label className="text-sm mb-1.5 block">تفاصيل المخالفة</Label>
-          <Input
-            value={form.note}
-            onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
-            placeholder="أدخل تفاصيل المخالفة..."
-            className="h-10"
-          />
-        </div>
+          {/* 5. Violation details */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5 h-6">
+              <Label className="text-xs font-semibold whitespace-nowrap">تفاصيل المخالفة</Label>
+            </div>
+            <Input
+              value={form.note}
+              onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
+              placeholder="أدخل تفاصيل المخالفة..."
+              className="h-10 text-sm"
+            />
+          </div>
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row">
-          <Button onClick={handleSearch} disabled={searching} className="flex-1 gap-2 h-11 text-base font-semibold">
-            {searching
-              ? <><span className="animate-spin w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full" />جاري البحث...</>
-              : <><Search size={17} />بحث عن المخالفات</>}
-          </Button>
-          <Button variant="outline" onClick={handleReset} className="h-11 gap-1.5">
-            <RefreshCw size={14} /> إعادة ضبط
-          </Button>
+          {/* 6. Search and reset buttons in one horizontal line */}
+          <div className="flex items-center gap-1.5 h-10">
+            <Button onClick={handleSearch} disabled={searching} className="flex-1 gap-1.5 h-10 text-sm font-semibold whitespace-nowrap">
+              {searching
+                ? <><span className="animate-spin w-3.5 h-3.5 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full" />جاري البحث...</>
+                : <><Search size={15} />بحث عن المخالفات</>}
+            </Button>
+            <Button variant="outline" onClick={handleReset} className="h-10 px-3 shrink-0" title="إعادة ضبط" aria-label="إعادة ضبط">
+              <RefreshCw size={14} />
+            </Button>
+          </div>
         </div>
       </div>
 
