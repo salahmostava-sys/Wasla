@@ -8,7 +8,7 @@ export const violationService = {
     const { data, error } = await supabase
       .from('external_deductions')
       // Avoid joins/columns that may differ across deployments until schema is stabilized.
-      .select('id, employee_id, amount, incident_date, apply_month, approval_status, note')
+      .select('id, employee_id, amount, incident_date, apply_month, approval_status, note, violation_number, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand')
       .eq('type', 'fine')
       .order('created_at', { ascending: false })
       .limit(500);
@@ -59,6 +59,38 @@ export const violationService = {
     const { data, error } = await supabase.from('external_deductions').insert(payload as unknown as TablesInsert<'external_deductions'>).select('id').single();
     if (error) throw toServiceError(error, 'violationService.createFineDeduction');
     return data;
+  },
+
+  /** Ticket numbers already stored, so importing the same report twice is a no-op. */
+  getExistingViolationNumbers: async (): Promise<Set<string>> => {
+    const { data, error } = await supabase
+      .from('external_deductions')
+      .select('violation_number')
+      .eq('type', 'fine')
+      .not('violation_number', 'is', null);
+    if (error) throw toServiceError(error, 'violationService.getExistingViolationNumbers');
+    return new Set((data ?? []).map((r) => r.violation_number).filter((n): n is string => Boolean(n)));
+  },
+
+  /**
+   * Inserts imported violations in chunks so one oversized request can't fail the whole
+   * import, and reports per-chunk failures instead of throwing the successes away.
+   */
+  bulkCreateFineDeductions: async (
+    payloads: Record<string, unknown>[],
+    chunkSize = 200,
+  ): Promise<{ saved: number; failed: number }> => {
+    let saved = 0;
+    let failed = 0;
+    for (let start = 0; start < payloads.length; start += chunkSize) {
+      const chunk = payloads.slice(start, start + chunkSize);
+      const { error } = await supabase
+        .from('external_deductions')
+        .insert(chunk as unknown as TablesInsert<'external_deductions'>[]);
+      if (error) failed += chunk.length;
+      else saved += chunk.length;
+    }
+    return { saved, failed };
   },
 
   updateViolation: async (id: string, payload: Record<string, unknown>) => {

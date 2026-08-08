@@ -591,7 +591,7 @@ const Alerts = () => {
         <Button
           variant="ghost"
           type="button"
-          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus:outline-none flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
             attentionFilter === 'all'
               ? 'border-primary ring-2 ring-primary/20 bg-primary/5 dark:bg-primary/10'
               : 'border-border/60 hover:border-border'
@@ -615,7 +615,7 @@ const Alerts = () => {
         <Button
           variant="ghost"
           type="button"
-          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus:outline-none flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
             attentionFilter === 'overdue'
               ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/50 dark:bg-rose-950/20'
               : 'border-border/60 hover:border-border'
@@ -639,7 +639,7 @@ const Alerts = () => {
         <Button
           variant="ghost"
           type="button"
-          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus:outline-none flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
             attentionFilter === 'due_7_days'
               ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/50 dark:bg-amber-950/20'
               : 'border-border/60 hover:border-border'
@@ -663,7 +663,7 @@ const Alerts = () => {
         <Button
           variant="ghost"
           type="button"
-          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus:outline-none flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+          className={`h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
             attentionFilter === 'unassigned'
               ? 'border-slate-500 ring-2 ring-slate-500/20 bg-slate-100/50 dark:bg-slate-800/50'
               : 'border-border/60 hover:border-border'
@@ -687,7 +687,7 @@ const Alerts = () => {
         <Button
           variant="ghost"
           type="button"
-          className={`col-span-2 lg:col-span-1 h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus:outline-none flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
+          className={`col-span-2 lg:col-span-1 h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
             typeFilter === 'expired_residency_cost'
               ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20'
               : 'border-border/60 hover:border-border'
@@ -714,7 +714,7 @@ const Alerts = () => {
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-7">
           <div className="relative sm:col-span-2 xl:col-span-2">
             <Search size={16} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            <Input placeholder="بحث بالاسم أو السجل أو التاريخ..." className="ps-8 pe-3" value={search} onChange={e => setSearch(e.target.value)} />
+            <Input aria-label="البحث في التنبيهات" placeholder="بحث بالاسم أو السجل أو التاريخ…" className="ps-8 pe-3" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <Select value={typeFilter} onValueChange={(value) => { if (isAlertTypeFilter(value)) setTypeFilter(value); }}>
             <SelectTrigger aria-label="نوع التنبيه"><SelectValue placeholder="نوع التنبيه" /></SelectTrigger>

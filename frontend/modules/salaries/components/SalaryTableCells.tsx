@@ -37,15 +37,24 @@ export const EditableCell = ({
           else if (e.key === 'Escape') setEditing(false);
         }}
         style={{ borderColor: accentColor }}
-        className={`w-16 text-center border rounded px-1 py-0.5 text-[13px] font-medium bg-background outline-none ${className}`}
+        className={`w-16 text-center border rounded px-1 py-0.5 text-[13px] font-medium bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
       />
     );
   }
   return (
     <span
+      role="button"
+      tabIndex={0}
       onDoubleClick={() => { setLocal(String(value)); setEditing(true); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setLocal(String(value));
+          setEditing(true);
+        }
+      }}
       style={accentColor && value > 0 ? { color: accentColor } : undefined}
-      className={`cursor-pointer hover:bg-primary/10 rounded px-1 py-0.5 text-[13px] font-medium min-w-[40px] inline-block text-center ${className}`}
+      className={`cursor-pointer hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1 py-0.5 text-[13px] font-medium min-w-[40px] inline-block text-center ${className}`}
       title="نقر مزدوج للتعديل"
     >
       {value === 0 ? <span className="text-muted-foreground/40">0</span> : value.toLocaleString('en-US')}

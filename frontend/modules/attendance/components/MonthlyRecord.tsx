@@ -337,7 +337,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
                           <Button variant="ghost" type="button"
                             onClick={() => setEditingCell({ empId: row.id, empName: row.name, day: d, record: record || null })}
                             className={cn(
-                              "w-full h-[40px] flex items-center justify-center transition-colors relative hover:bg-muted/80 focus:outline-none",
+                              "w-full h-[40px] flex items-center justify-center transition-colors relative hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
                               config.color
                             )}
                             title={t('dayWithStatus', { name: row.name, day: d, status: t(config.labelKey) })}

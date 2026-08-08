@@ -63,7 +63,7 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved }: Pr
     try {
       await resolveTelegramRiderRequest(id, decision);
       toast({
-        title: decision === 'approve' ? '✅ تم الموافقة على الطلب' : '❌ تم رفض الطلب',
+        title: decision === 'approve' ? 'تمت الموافقة على الطلب' : 'تم رفض الطلب',
         description: 'تم تحديث حالة الطلب وإرسال إشعار للمندوب بنجاح.',
       });
       fetchRequests();

@@ -71,10 +71,11 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
 
         <div className="space-y-4 px-6 py-5">
           <div>
-            <Label className="mb-1.5 block text-sm">
+            <Label htmlFor="app-name-ar" className="mb-1.5 block text-sm">
               {t('applicationNameArabic')} <span className="text-destructive">*</span>
             </Label>
             <Input
+              id="app-name-ar"
               value={form.name}
               onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
               placeholder={t('applicationArabicPlaceholder')}
@@ -82,8 +83,9 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
           </div>
 
           <div>
-            <Label className="mb-1.5 block text-sm">{t('applicationNameEnglish')}</Label>
+            <Label htmlFor="app-name-en" className="mb-1.5 block text-sm">{t('applicationNameEnglish')}</Label>
             <Input
+              id="app-name-en"
               value={form.name_en}
               onChange={(event) => setForm((current) => ({ ...current, name_en: event.target.value }))}
               placeholder="e.g. HungerStation"

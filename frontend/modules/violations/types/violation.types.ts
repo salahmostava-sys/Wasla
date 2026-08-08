@@ -18,7 +18,17 @@ export type DeductionRow = {
   amount: number | string | null;
 };
 
-export type ViolationDataRow = {
+/** Columns carrying the detail printed on an official violations report. Null for rows entered by hand. */
+export type ViolationReportFields = {
+  violation_number?: string | null;
+  violation_time?: string | null;
+  violation_city?: string | null;
+  violation_description?: string | null;
+  violation_plate_number?: string | null;
+  violation_vehicle_brand?: string | null;
+};
+
+export type ViolationDataRow = ViolationReportFields & {
   id: string;
   employee_id: string;
   note: string | null;
@@ -42,7 +52,7 @@ export type ResultRow = {
   assignment_id: string;
 };
 
-export type ViolationRecord = {
+export type ViolationRecord = ViolationReportFields & {
   id: string;
   employee_id: string;
   employee_name: string;

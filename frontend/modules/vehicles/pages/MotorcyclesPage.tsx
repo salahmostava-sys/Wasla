@@ -545,8 +545,8 @@ const Motorcycles = () => {
       {/* Filters */}
       <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(220px,1fr)_9rem_8rem_auto_auto]">
         <div className="relative min-w-0">
-          <Search size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input aria-label="البحث في المركبات" placeholder="بحث برقم اللوحة، الماركة..." className="h-11 w-full pr-9" value={search} onChange={e => setSearch(e.target.value)} />
+          <Search size={15} className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input aria-label="البحث في المركبات" placeholder="بحث برقم اللوحة، الماركة…" className="h-11 w-full ps-9" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="h-11 w-full"><SelectValue placeholder="حالة الدباب" /></SelectTrigger>
@@ -915,7 +915,7 @@ const Motorcycles = () => {
               disabled={deletingVehicle}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deletingVehicle ? '⏳ جاري الحذف...' : 'حذف'}
+              {deletingVehicle ? 'جاري الحذف…' : 'حذف'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

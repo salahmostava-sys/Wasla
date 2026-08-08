@@ -1290,6 +1290,12 @@ export type Database = {
           source_app_id: string | null
           type: Database["public"]["Enums"]["deduction_type"]
           updated_by: string | null
+          violation_city: string | null
+          violation_description: string | null
+          violation_number: string | null
+          violation_plate_number: string | null
+          violation_time: string | null
+          violation_vehicle_brand: string | null
         }
         Insert: {
           amount: number
@@ -1306,6 +1312,12 @@ export type Database = {
           source_app_id?: string | null
           type?: Database["public"]["Enums"]["deduction_type"]
           updated_by?: string | null
+          violation_city?: string | null
+          violation_description?: string | null
+          violation_number?: string | null
+          violation_plate_number?: string | null
+          violation_time?: string | null
+          violation_vehicle_brand?: string | null
         }
         Update: {
           amount?: number
@@ -1322,6 +1334,12 @@ export type Database = {
           source_app_id?: string | null
           type?: Database["public"]["Enums"]["deduction_type"]
           updated_by?: string | null
+          violation_city?: string | null
+          violation_description?: string | null
+          violation_number?: string | null
+          violation_plate_number?: string | null
+          violation_time?: string | null
+          violation_vehicle_brand?: string | null
         }
         Relationships: [
           {

@@ -74,6 +74,12 @@ export function useViolationTable() {
         apply_month: v.apply_month,
         status: v.approval_status,
         linked_advance_id: v.linked_advance_id ?? null,
+        violation_number: v.violation_number ?? null,
+        violation_time: v.violation_time ?? null,
+        violation_city: v.violation_city ?? null,
+        violation_description: v.violation_description ?? null,
+        violation_plate_number: v.violation_plate_number ?? null,
+        violation_vehicle_brand: v.violation_vehicle_brand ?? null,
       }));
     },
     retry: defaultQueryRetry,

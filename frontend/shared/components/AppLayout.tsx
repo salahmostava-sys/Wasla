@@ -319,7 +319,7 @@ function MobileLogo({ logoSrc }: Readonly<{ logoSrc?: string }>) {
     return (
       <img
         src={logoSrc}
-        alt=""
+        alt="وصلة"
         className="h-10 w-10 sm:h-11 sm:w-11 object-cover border-2 border-border/80 bg-card shadow-sm shrink-0 rounded-2xl"
         width={44}
         height={44}
