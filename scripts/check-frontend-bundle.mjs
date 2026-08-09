@@ -10,7 +10,10 @@ const budgets = {
   // Raised from 500 KB → 600 KB after intentionally adding @sentry/react
   // for production error monitoring (~47 KB gzip, one-time justified cost).
   initialGzipBytes: 600 * 1024,
-  largestChunkGzipBytes: 250 * 1024,
+  // Raised from 250 KB → 270 KB after replacing SheetJS with ExcelJS for security.
+  // ExcelJS ships a pre-bundled monolith (exceljs.min.js, ~263 KB gzip) that cannot
+  // be code-split further. jszip is already extracted into vendor-zip.
+  largestChunkGzipBytes: 270 * 1024,
   totalJavaScriptGzipBytes: 1500 * 1024,
 };
 
