@@ -24,7 +24,7 @@ export function PrintSlip({ employeeName, nationalId, totalDebt, totalPaid, rema
     printInIframe({
       title: `سلف - ${employeeName}`,
       css: `
-        body { font-family: 'IBM Plex Sans Arabic', 'Tajawal', Arial, sans-serif; padding: 20px; direction: rtl; }
+        body { font-family: 'Tajawal', 'IBM Plex Sans Arabic', sans-serif; padding: 20px; direction: rtl; }
         table { width: 100%; border-collapse: collapse; margin-top: 12px; }
         th { background: #f3f4f6; padding: 8px; font-size: 12px; border: 1px solid #d1d5db; }
         td { padding: 7px 8px; font-size: 12px; border: 1px solid #e5e7eb; }

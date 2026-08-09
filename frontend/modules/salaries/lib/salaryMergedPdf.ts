@@ -1,4 +1,4 @@
-﻿import { escapeHtml } from '@shared/lib/security';
+import { escapeHtml } from '@shared/lib/security';
 import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
 
 import { getManualDeductionTotal } from '@modules/salaries/lib/salaryDomain';
@@ -6,9 +6,9 @@ import { getPlatformActivitySummary } from '@modules/salaries/lib/salaryUtils';
 import type { MergedPdfComputed, SalaryRow } from '@modules/salaries/types/salary.types';
 
 export const MERGED_PDF_STYLES = `
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:'Droid Arabic Kufi','Tajawal','Segoe UI',Tahoma,sans-serif;padding:0;color:#061735;font-size:13px;background:#fff}
+  body{font-family:'Tajawal','IBM Plex Sans Arabic',system-ui,sans-serif;padding:0;color:#061735;font-size:13px;background:#fff}
   .page-break{max-width:700px;margin:0 auto;padding:24px}
   .break-before{page-break-before:always}
   .header{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #4f46e5;padding-bottom:12px;margin-bottom:16px}
