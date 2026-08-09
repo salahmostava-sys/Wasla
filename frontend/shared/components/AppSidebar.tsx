@@ -5,7 +5,7 @@ import {
   Bike, FileDown, Bell, Smartphone,
   Fuel, Settings2, X, FileWarning,
   Layers, ChevronsLeft, ChevronsRight, ShieldCheck, Sparkles, Wrench,
-  ChevronDown, Activity, Car
+  ChevronDown, Activity, Car, CalendarDays
 } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@shared/components/ui/collapsible';
@@ -105,6 +105,7 @@ const iconByRouteId: Record<string, ComponentType<{ size?: string | number; clas
   dashboard: LayoutDashboard,
   employees: Users,
   attendance: Clock,
+  leaves: CalendarDays,
   alerts: Bell,
   apps: Smartphone,
   salaries: Wallet,

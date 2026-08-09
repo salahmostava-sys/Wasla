@@ -1,0 +1,68 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { leaveService } from '@services/leaveService';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { usePermissions } from '@shared/hooks/usePermissions';
+import { defaultQueryRetry } from '@shared/lib/query';
+import type { LeaveBalance } from '@modules/leaves/types/leave.types';
+
+export function useLeaveBalances() {
+  const { enabled, userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
+  const { permissions } = usePermissions('leaves');
+  const [search, setSearch] = useState('');
+
+  const {
+    data: balances = [],
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['leaves', uid, 'balances'],
+    enabled,
+    queryFn: () => leaveService.getBalances(),
+    retry: defaultQueryRetry,
+    staleTime: 60_000,
+  });
+
+  const { data: policy = null } = useQuery({
+    queryKey: ['leaves', uid, 'active-policy'],
+    enabled,
+    queryFn: () => leaveService.getActivePolicy(),
+    retry: defaultQueryRetry,
+    staleTime: 300_000,
+  });
+
+  const filtered = useMemo<LeaveBalance[]>(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return balances;
+    return balances.filter((row) => row.employee_name.toLowerCase().includes(term));
+  }, [balances, search]);
+
+  /**
+   * إجماليات على المصفَّى لا على الكل — الرقم المعروض يجب أن يطابق ما تراه العين
+   * في الجدول، وإلا بدا مجموع الأعمدة مخالفاً لمجموع الصفوف الظاهرة.
+   */
+  const totals = useMemo(() => {
+    return filtered.reduce(
+      (acc, row) => ({
+        settled: acc.settled + row.settled_days,
+        pending: acc.pending + row.pending_days,
+        available: acc.available + row.available_days,
+      }),
+      { settled: 0, pending: 0, available: 0 },
+    );
+  }, [filtered]);
+
+  return {
+    balances: filtered,
+    totals,
+    policy,
+    loading: isLoading,
+    error,
+    search,
+    setSearch,
+    permissions,
+    refetch,
+  };
+}

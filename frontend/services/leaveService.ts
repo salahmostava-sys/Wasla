@@ -1,0 +1,215 @@
+import { supabase } from '@services/supabase/client';
+import { handleSupabaseError } from '@services/serviceError';
+import type {
+  LeaveBalance,
+  LeaveLedgerEntry,
+  LeavePolicyRow,
+  LeaveRequestInput,
+  LeaveRequestRow,
+  LeaveTypeRow,
+  OpeningBalanceInput,
+  PublicHolidayRow,
+} from '@modules/leaves/types/leave.types';
+
+/**
+ * جداول الإجازات ليست بعد في الأنواع المولَّدة لـ Supabase (تحتاج تطبيق ترحيلة
+ * 20260810120000 ثم `npm run gen:types`)، فيُستخدم نفس المخرج المتبع في
+ * `performanceService.ts` للجداول غير المطبوعة. الأنواع تُفرض عند حدود الإرجاع
+ * أدناه، فالمستهلك يتعامل مع بيانات مطبوعة بالكامل.
+ */
+type GenericTableClient = {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  from: (table: string) => any;
+};
+
+const sb = supabase as unknown as GenericTableClient & typeof supabase;
+
+/**
+ * PostgREST يُرجع أعمدة numeric كأرقام JSON، لكن سلسلة نصية تمر دون خطأ نوعي
+ * وتتحول جمعاً إلى ربط نصي ("1.75" + 2 = "1.752") فيفسد الرصيد بصمت.
+ * التحويل الصريح هنا يقطع هذا الاحتمال عند الحدود.
+ */
+function num(value: unknown): number {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function mapBalance(row: Record<string, unknown>): LeaveBalance {
+  return {
+    employee_id: String(row.employee_id),
+    employee_name: String(row.employee_name ?? ''),
+    opening_days: num(row.opening_days),
+    accrued_days: num(row.accrued_days),
+    carryover_days: num(row.carryover_days),
+    adjustment_days: num(row.adjustment_days),
+    used_days: num(row.used_days),
+    encashed_days: num(row.encashed_days),
+    settled_days: num(row.settled_days),
+    pending_days: num(row.pending_days),
+    available_days: num(row.available_days),
+  };
+}
+
+function mapLedgerEntry(row: Record<string, unknown>): LeaveLedgerEntry {
+  return {
+    id: String(row.id),
+    employee_id: String(row.employee_id),
+    entry_date: String(row.entry_date),
+    days: num(row.days),
+    source: row.source as LeaveLedgerEntry['source'],
+    ref_id: (row.ref_id as string | null) ?? null,
+    note: (row.note as string | null) ?? null,
+    created_by: (row.created_by as string | null) ?? null,
+    created_at: String(row.created_at),
+  };
+}
+
+export const leaveService = {
+  getBalances: async (): Promise<LeaveBalance[]> => {
+    const { data, error } = await sb
+      .from('leave_balances')
+      .select('*')
+      .order('employee_name');
+    if (error) handleSupabaseError(error, 'leaveService.getBalances');
+    return ((data ?? []) as Record<string, unknown>[]).map(mapBalance);
+  },
+
+  getEmployeeLedger: async (employeeId: string): Promise<LeaveLedgerEntry[]> => {
+    const { data, error } = await sb
+      .from('leave_ledger')
+      .select('*')
+      .eq('employee_id', employeeId)
+      .order('entry_date', { ascending: false })
+      .order('created_at', { ascending: false });
+    if (error) handleSupabaseError(error, 'leaveService.getEmployeeLedger');
+    return ((data ?? []) as Record<string, unknown>[]).map(mapLedgerEntry);
+  },
+
+  getLeaveTypes: async (): Promise<LeaveTypeRow[]> => {
+    const { data, error } = await sb
+      .from('leave_types')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order');
+    if (error) handleSupabaseError(error, 'leaveService.getLeaveTypes');
+    return (data ?? []) as LeaveTypeRow[];
+  },
+
+  getActivePolicy: async (): Promise<LeavePolicyRow | null> => {
+    const { data, error } = await sb
+      .from('leave_policies')
+      .select('*')
+      .eq('is_active', true)
+      .maybeSingle();
+    if (error) handleSupabaseError(error, 'leaveService.getActivePolicy');
+    return (data as LeavePolicyRow | null) ?? null;
+  },
+
+  getHolidays: async (): Promise<PublicHolidayRow[]> => {
+    const { data, error } = await sb
+      .from('public_holidays')
+      .select('*')
+      .eq('is_active', true)
+      .order('start_date');
+    if (error) handleSupabaseError(error, 'leaveService.getHolidays');
+    return (data ?? []) as PublicHolidayRow[];
+  },
+
+  /**
+   * يقيّد الأرصدة الافتتاحية دفعة واحدة عند إدخال الشركة للنظام.
+   *
+   * الدفتر يحمل فهرساً فريداً يمنع أكثر من رصيد افتتاحي واحد لكل موظف، فإعادة
+   * تشغيل الاستيراد لا تضاعف أرصدة أُدخلت من قبل — تفشل الدفعة بدل أن تُضاعف
+   * بصمت. الخطأ يُمرَّر للمستدعي ليعرض من تكرّر بدل ابتلاعه.
+   */
+  insertOpeningBalances: async (rows: OpeningBalanceInput[]): Promise<number> => {
+    if (rows.length === 0) return 0;
+    const payload = rows.map((row) => ({
+      employee_id: row.employee_id,
+      entry_date: new Date().toISOString().slice(0, 10),
+      days: row.days,
+      source: 'opening',
+      note: row.note ?? 'رصيد افتتاحي عند بدء استخدام النظام',
+    }));
+    const { error } = await sb.from('leave_ledger').insert(payload);
+    if (error) handleSupabaseError(error, 'leaveService.insertOpeningBalances');
+    return rows.length;
+  },
+
+  /**
+   * تصحيح إداري. لا يوجد تعديل ولا حذف في الدفتر — الجدول append-only بـ trigger
+   * على مستوى المحرك — فالتصحيح يُقيَّد كحركة معاكسة تبقى ظاهرة في الكشف.
+   */
+  addAdjustment: async (
+    employeeId: string,
+    days: number,
+    note: string,
+  ): Promise<void> => {
+    const { error } = await sb.from('leave_ledger').insert({
+      employee_id: employeeId,
+      entry_date: new Date().toISOString().slice(0, 10),
+      days,
+      source: 'adjustment',
+      note,
+    });
+    if (error) handleSupabaseError(error, 'leaveService.addAdjustment');
+  },
+
+  getRequests: async (): Promise<LeaveRequestRow[]> => {
+    const { data, error } = await sb
+      .from('leave_requests')
+      .select('*, employees(name, national_id, job_title)')
+      .order('created_at', { ascending: false });
+    if (error) handleSupabaseError(error, 'leaveService.getRequests');
+    return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+      ...(row as unknown as LeaveRequestRow),
+      calendar_days: num(row.calendar_days),
+      holiday_extension_days: num(row.holiday_extension_days),
+      deducted_days: num(row.deducted_days),
+    }));
+  },
+
+  createRequest: async (input: LeaveRequestInput): Promise<void> => {
+    const { error } = await sb.from('leave_requests').insert({
+      employee_id: input.employee_id,
+      leave_type_id: input.leave_type_id,
+      start_date: input.start_date,
+      end_date: input.end_date,
+      calendar_days: input.calendar_days,
+      holiday_extension_days: input.holiday_extension_days,
+      deducted_days: input.deducted_days,
+      reason: input.reason ?? null,
+    });
+    if (error) handleSupabaseError(error, 'leaveService.createRequest');
+  },
+
+  /*
+   * الاعتماد والرفض والإلغاء تمر عبر دوال قاعدة البيانات لا عبر UPDATE مباشر.
+   * الاعتماد يغيّر الحالة ويقيّد الخصم معاً، وتنفيذهما كنداءين من المتصفح يترك
+   * ثغرة: انقطاع بينهما يُنتج طلباً معتمداً بلا خصم. الدالة تضمن المعاملة الواحدة
+   * وتقفل الصف فتمنع اعتماداً مزدوجاً من مراجعَين متزامنَين.
+   */
+  approveRequest: async (requestId: string, note?: string): Promise<void> => {
+    const { error } = await supabase.rpc('approve_leave_request', {
+      p_request_id: requestId,
+      p_note: note ?? null,
+    } as never);
+    if (error) handleSupabaseError(error, 'leaveService.approveRequest');
+  },
+
+  rejectRequest: async (requestId: string, note?: string): Promise<void> => {
+    const { error } = await supabase.rpc('reject_leave_request', {
+      p_request_id: requestId,
+      p_note: note ?? null,
+    } as never);
+    if (error) handleSupabaseError(error, 'leaveService.rejectRequest');
+  },
+
+  cancelRequest: async (requestId: string, note?: string): Promise<void> => {
+    const { error } = await supabase.rpc('cancel_leave_request', {
+      p_request_id: requestId,
+      p_note: note ?? null,
+    } as never);
+    if (error) handleSupabaseError(error, 'leaveService.cancelRequest');
+  },
+};

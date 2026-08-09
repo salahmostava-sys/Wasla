@@ -1,0 +1,218 @@
+import { useState } from 'react';
+import { CalendarDays, Loader2, Search, UploadCloud } from 'lucide-react';
+import { Card, CardContent } from '@shared/components/ui/card';
+import { Input } from '@shared/components/ui/input';
+import { Button } from '@shared/components/ui/button';
+import { toast } from '@shared/components/ui/sonner';
+import { logError } from '@shared/lib/logger';
+import { downloadAoaWorkbook } from '@shared/lib/xlsx';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
+import { PageAccessDeniedState } from '@shared/components/PageAccessState';
+import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { useLanguage } from '@app/providers/LanguageContext';
+import { useLeaveBalances } from '@modules/leaves/hooks/useLeaveBalances';
+import { LeaveBalanceTable } from '@modules/leaves/components/LeaveBalanceTable';
+import { LeaveLedgerDrawer } from '@modules/leaves/components/LeaveLedgerDrawer';
+import { OpeningBalanceImport } from '@modules/leaves/components/OpeningBalanceImport';
+import type { LeaveBalance } from '@modules/leaves/types/leave.types';
+
+const EXPORT_HEADERS = [
+  'المندوب', 'افتتاحي', 'مستحق', 'مرحّل', 'تصحيحات', 'مستخدم', 'مصروف نقداً', 'المستقر', 'محجوز', 'المتاح',
+];
+
+function buildExportRows(balances: LeaveBalance[]): Array<Array<string | number>> {
+  return [
+    EXPORT_HEADERS,
+    ...balances.map((row) => [
+      row.employee_name,
+      row.opening_days,
+      row.accrued_days,
+      row.carryover_days,
+      row.adjustment_days,
+      row.used_days,
+      row.encashed_days,
+      row.settled_days,
+      row.pending_days,
+      row.available_days,
+    ]),
+  ];
+}
+
+function SummaryCard({
+  label,
+  value,
+  hint,
+  emphasis,
+}: Readonly<{ label: string; value: string; hint?: string; emphasis?: boolean }>) {
+  return (
+    <Card className="border-border/60">
+      <CardContent className="p-4">
+        <p className="text-xs text-muted-foreground font-medium">{label}</p>
+        <p className={`text-2xl font-bold font-mono mt-1 ${emphasis ? 'text-primary' : 'text-foreground'}`}>
+          {value}
+        </p>
+        {hint ? <p className="text-[11px] text-muted-foreground mt-0.5">{hint}</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function LeavesPage() {
+  const { isRTL } = useLanguage();
+  const { authLoading } = useAuthQueryGate();
+  const {
+    balances,
+    totals,
+    policy,
+    loading,
+    error,
+    search,
+    setSearch,
+    permissions,
+    refetch,
+  } = useLeaveBalances();
+  const [ledgerFor, setLedgerFor] = useState<LeaveBalance | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+
+  const handleExport = async () => {
+    try {
+      await downloadAoaWorkbook(buildExportRows(balances), {
+        sheetName: 'أرصدة الإجازات',
+        fileName: 'leave_balances.xlsx',
+      });
+      toast.success('تم تصدير ملف Excel بنجاح');
+    } catch (error) {
+      logError('[Leaves] export failed', error);
+      toast.error('حدث خطأ أثناء تصدير ملف Excel');
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 size={28} className="animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!permissions.can_view) {
+    return <PageAccessDeniedState message="ليس لديك صلاحية الوصول لصفحة الإجازات" />;
+  }
+
+  const formatDays = (days: number) =>
+    days.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+  return (
+    <div className="flex flex-col gap-4 w-full max-w-[1400px]" dir={isRTL ? 'rtl' : 'ltr'}>
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <nav className="page-breadcrumb">
+            <span>الرئيسية</span>
+            <span className="page-breadcrumb-sep">/</span>
+            <span>الإجازات</span>
+          </nav>
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+              <CalendarDays size={20} />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-foreground">أرصدة الإجازات</h1>
+              <p className="text-sm text-muted-foreground">
+                {policy
+                  ? `${formatDays(policy.days_before_threshold)} يوماً سنوياً، وتصبح ${formatDays(policy.days_after_threshold)} بعد ${policy.seniority_threshold_years} سنوات — المادة 109`
+                  : 'رصيد الإجازة السنوية وفق نظام العمل السعودي'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+        <div className="relative w-[260px] min-w-[200px]">
+          <Search
+            size={14}
+            className="absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+          />
+          <Input
+            aria-label="البحث باسم المندوب"
+            placeholder="بحث باسم المندوب…"
+            className={`h-9 ps-8 text-xs ${search.trim() ? 'pe-[3.5rem]' : 'pe-3'}`}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search.trim() ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="absolute inset-inline-end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-[10px] text-muted-foreground"
+              onClick={() => setSearch('')}
+            >
+              تصفير
+            </Button>
+          ) : null}
+        </div>
+
+          {permissions.can_edit && (
+            <Button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="gap-2 font-bold shadow-sm h-9"
+              size="sm"
+            >
+              <UploadCloud size={16} />
+              الأرصدة الافتتاحية
+            </Button>
+          )}
+
+          <FileActionsMenu
+            onExport={handleExport}
+            labels={{ export: 'تصدير الأرصدة (Excel)' }}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <SummaryCard
+          label="إجمالي الرصيد المستقر"
+          value={formatDays(totals.settled)}
+          hint="بعد كل الحركات المقيَّدة"
+        />
+        <SummaryCard
+          label="محجوز بطلبات معلّقة"
+          value={formatDays(totals.pending)}
+          hint="لم تُعتمد بعد"
+        />
+        <SummaryCard
+          label="المتاح للطلب"
+          value={formatDays(totals.available)}
+          hint="المستقر ناقص المحجوز"
+          emphasis
+        />
+      </div>
+
+      <Card className="border-border/60 shadow-sm overflow-hidden">
+        <CardContent className="p-0">
+          <LeaveBalanceTable
+            balances={balances}
+            loading={loading}
+            hasError={Boolean(error)}
+            onRetry={() => { refetch().catch(() => {}); }}
+            onOpenLedger={setLedgerFor}
+          />
+        </CardContent>
+      </Card>
+
+      <LeaveLedgerDrawer
+        employeeId={ledgerFor?.employee_id ?? null}
+        employeeName={ledgerFor?.employee_name ?? ''}
+        onClose={() => setLedgerFor(null)}
+      />
+
+      <OpeningBalanceImport
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={() => { refetch().catch(() => {}); }}
+      />
+    </div>
+  );
+}

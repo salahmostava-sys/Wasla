@@ -1,0 +1,98 @@
+import { useQuery } from '@tanstack/react-query';
+import { leaveService } from '@services/leaveService';
+import { defaultQueryRetry } from '@shared/lib/query';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@shared/components/ui/sheet';
+import { BaseTable, type TableColumn } from '@shared/components/ui/base-table';
+import { LEAVE_SOURCE_LABEL, type LeaveLedgerEntry } from '@modules/leaves/types/leave.types';
+
+type Props = Readonly<{
+  employeeId: string | null;
+  employeeName: string;
+  onClose: () => void;
+}>;
+
+/** يعرض الرقم بإشارته صراحةً — «+1.75» تُقرأ فوراً كإضافة، و«1.75» وحدها ملتبسة. */
+function formatSignedDays(days: number): string {
+  const formatted = Math.abs(days).toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+  if (days > 0) return `+${formatted}`;
+  if (days < 0) return `−${formatted}`;
+  return formatted;
+}
+
+const COLUMNS: TableColumn<LeaveLedgerEntry>[] = [
+  {
+    key: 'entry_date',
+    title: 'التاريخ',
+    render: (entry) => <span className="font-mono text-xs">{entry.entry_date}</span>,
+  },
+  {
+    key: 'source',
+    title: 'النوع',
+    render: (entry) => LEAVE_SOURCE_LABEL[entry.source] ?? entry.source,
+  },
+  {
+    key: 'days',
+    title: 'الأيام',
+    numeric: true,
+    render: (entry) => (
+      <span
+        className={`font-mono font-semibold ${entry.days < 0 ? 'text-destructive' : 'text-success'}`}
+      >
+        {formatSignedDays(entry.days)}
+      </span>
+    ),
+  },
+  {
+    key: 'note',
+    title: 'ملاحظة',
+    render: (entry) => <span className="text-muted-foreground text-xs">{entry.note ?? '—'}</span>,
+  },
+];
+
+/**
+ * كشف حركات موظف واحد.
+ *
+ * هذا هو المقابل العملي لاختيار الدفتر بدل عمود رصيد: كل رقم في صفحة الأرصدة
+ * يمكن تتبّعه هنا إلى الحركات التي كوّنته، وهو ما يحتاجه المراجع في نزاع عمالي
+ * أو عند تصفية المادة 111.
+ */
+export function LeaveLedgerDrawer({ employeeId, employeeName, onClose }: Props) {
+  const {
+    data: entries = [],
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['leaves', 'ledger', employeeId],
+    enabled: Boolean(employeeId),
+    queryFn: () => leaveService.getEmployeeLedger(employeeId as string),
+    retry: defaultQueryRetry,
+  });
+
+  return (
+    <Sheet open={Boolean(employeeId)} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <SheetContent className="sm:max-w-lg" dir="rtl">
+        <SheetHeader>
+          <SheetTitle>كشف حركات الإجازات</SheetTitle>
+          <SheetDescription>{employeeName}</SheetDescription>
+        </SheetHeader>
+
+        <div className="mt-4">
+          <BaseTable
+            ariaLabel={`كشف حركات إجازات ${employeeName}`}
+            data={entries}
+            columns={COLUMNS}
+            isLoading={isLoading}
+            errorMessage={error ? 'تعذر تحميل كشف الحركات' : undefined}
+            onRetry={() => { refetch().catch(() => {}); }}
+            emptyMessage="لا توجد حركات مسجّلة لهذا الموظف"
+            rowKey={(entry) => entry.id}
+          />
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

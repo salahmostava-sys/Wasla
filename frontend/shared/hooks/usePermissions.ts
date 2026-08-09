@@ -34,6 +34,7 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
     employees: { can_view: true, can_edit: true, can_delete: true },
     dashboard: { can_view: true, can_edit: false, can_delete: false },
     attendance: { can_view: true, can_edit: true, can_delete: true },
+    leaves: { can_view: true, can_edit: true, can_delete: true },
     orders: { can_view: true, can_edit: true, can_delete: true },
     ai_analytics: { can_view: true, can_edit: true, can_delete: true },
     salaries: { can_view: true, can_edit: true, can_delete: true, can_approve: true },
@@ -55,6 +56,7 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
   hr: {
     employees: { can_view: true, can_edit: true, can_delete: false },
     attendance: { can_view: true, can_edit: true, can_delete: false },
+    leaves: { can_view: true, can_edit: true, can_delete: false },
     orders: { can_view: true, can_edit: false, can_delete: false },
     ai_analytics: { can_view: true, can_edit: false, can_delete: false },
     salaries: { can_view: true, can_edit: false, can_delete: false },
@@ -77,6 +79,7 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
   finance: {
     employees: { can_view: true, can_edit: false, can_delete: false },
     attendance: { can_view: true, can_edit: false, can_delete: false },
+    leaves: { can_view: true, can_edit: false, can_delete: false },
     orders: { can_view: true, can_edit: false, can_delete: false },
     ai_analytics: { can_view: true, can_edit: false, can_delete: false },
     salaries: { can_view: true, can_edit: true, can_delete: false, can_approve: true },
@@ -99,6 +102,7 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
   operations: {
     employees: { can_view: true, can_edit: true, can_delete: false },
     attendance: { can_view: false, can_edit: false, can_delete: false },
+    leaves: { can_view: false, can_edit: false, can_delete: false },
     orders: { can_view: true, can_edit: true, can_delete: false },
     ai_analytics: { can_view: true, can_edit: false, can_delete: false },
     finance: { can_view: false, can_edit: false, can_delete: false },
@@ -122,6 +126,7 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
     dashboard: { can_view: false, can_edit: false, can_delete: false },
     employees: { can_view: false, can_edit: false, can_delete: false },
     attendance: { can_view: false, can_edit: false, can_delete: false },
+    leaves: { can_view: false, can_edit: false, can_delete: false },
     orders: { can_view: false, can_edit: false, can_delete: false },
     ai_analytics: { can_view: false, can_edit: false, can_delete: false },
     finance: { can_view: false, can_edit: false, can_delete: false },

@@ -33,6 +33,7 @@ const Attendance = lazy(() => import("@modules/attendance/pages/AttendancePage")
 const Orders = lazy(() => import("@modules/orders/pages/OrdersPage"));
 const Salaries = lazy(() => import("@modules/salaries/pages/SalariesPage"));
 const Advances = lazy(() => import("@modules/advances/pages/AdvancesPage"));
+const Leaves = lazy(() => import("@modules/leaves/pages/LeavesPage"));
 const FuelPage = lazy(() => import("@modules/fuel/pages/FuelPage"));
 const MaintenancePage = lazy(() => import("@modules/maintenance/pages/MaintenancePage"));
 const VehicleReportPage = lazy(() => import("@modules/maintenance/pages/VehicleReportPage"));
@@ -137,6 +138,7 @@ const router = createBrowserRouter([
           { index: true, element: <PageGuard pageKey="dashboard"><Dashboard /></PageGuard> },
           { path: "employees", element: <PageGuard pageKey="employees"><Employees /></PageGuard> },
           { path: "attendance", element: <PageGuard pageKey="attendance"><Attendance /></PageGuard> },
+          { path: "leaves", element: <PageGuard pageKey="leaves"><Leaves /></PageGuard> },
           { path: "orders", element: <PageGuard pageKey="orders"><Orders /></PageGuard> },
           { path: "salaries", element: <PageGuard pageKey="salaries"><Salaries /></PageGuard> },
           { path: "salary-schemes", element: <Navigate to="/settings?tab=schemes" replace /> },
