@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Edit,
   FileText,
-  Paperclip,
   Plus,
   Printer,
   RotateCcw,
@@ -12,7 +11,6 @@ import {
 
 import { advanceService } from '@services/advanceService';
 import { getErrorMessage } from '@services/serviceError';
-import { storageService } from '@services/storageService';
 import { Button } from '@shared/components/ui/button';
 import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import {
@@ -22,28 +20,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@shared/components/ui/dialog';
-import { Input } from '@shared/components/ui/input';
 import { useToast } from '@shared/hooks/use-toast';
-import { formatCurrency } from '@shared/lib/formatters';
 import { logError } from '@shared/lib/logger';
-import type {
-  Installment,
-  TransactionsModalProps,
-} from '@modules/advances/types/advance.types';
+import type { TransactionsModalProps } from '@modules/advances/types/advance.types';
 import { advanceTransactionRows } from '@modules/advances/lib/advanceTransactions';
 
 import { InlineRowEntry } from './AddAdvanceModal';
 import { PrintSlip } from './AdvancePrintSlip';
 import { AdvanceTransactionSummary } from './AdvanceTransactionSummary';
+import { AdvanceTransactionsTable } from './AdvanceTransactionsTable';
 
 export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalDebt, totalPaid, remaining, advances, isWrittenOff, canEdit, onClose, onRefresh, onWriteOff, onRestore, onEditAdvance }: Readonly<TransactionsModalProps>) => {
   const { toast } = useToast();
   const empAdvances = advances.filter(a => a.employee_id === employeeId);
   const allInstallments = advanceTransactionRows(empAdvances);
 
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [noteValue, setNoteValue] = useState('');
-  const [savingNote, setSavingNote] = useState(false);
   const [showPrint, setShowPrint] = useState(false);
   const [showInlineAdd, setShowInlineAdd] = useState(false);
   const [deleteAdvanceId, setDeleteAdvanceId] = useState<string | null>(null);
@@ -82,22 +73,6 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
       toast({ title: 'خطأ في الحذف', description: message, variant: 'destructive' });
     } finally {
       setDeletingInstallment(false);
-    }
-  };
-
-  const startEditNote = (inst: Installment) => { setEditingNoteId(inst.id); setNoteValue(inst.notes ?? ''); };
-  const saveNote = async (instId: string) => {
-    setSavingNote(true);
-    try {
-      await advanceService.updateInstallmentNote(instId, noteValue || null);
-      setEditingNoteId(null);
-      onRefresh();
-      toast({ title: 'تم حفظ الملاحظة' });
-    } catch {
-      logError('[Advances] save note failed', new Error('Save note failed'));
-      toast({ title: 'خطأ', variant: 'destructive' });
-    } finally {
-      setSavingNote(false);
     }
   };
 
@@ -173,105 +148,14 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
           )}
 
           <AdvanceTransactionSummary totalDebt={totalDebt} totalPaid={totalPaid} remaining={remaining} />
-          {allInstallments.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">لا توجد عمليات لهذا المندوب</p>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-border/50">
-              <table className="data-table data-table-compact w-full text-sm">
-                <thead>
-                 <tr className="ta-thead">
-                    <th className="ta-th w-10">#</th>
-                    <th className="ta-th">الشهر</th>
-                    <th className="ta-th">تاريخ السلفة</th>
-                    <th className="ta-th">أخذ كام</th>
-                    <th className="ta-th">سدّد كام</th>
-                    <th className="ta-th">ملاحظات</th>
-                    <th className="ta-th w-16">المرفق</th>
-                    <th className="ta-th w-16">حذف</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {allInstallments.map((inst, idx) => (
-                    <tr key={inst.id} className="border-b border-border/30 hover:bg-muted/20 transition-colors">
-                      <td className="ta-td text-muted-foreground">{idx + 1}</td>
-                      <td className="ta-td" dir="ltr">{inst.month_year}</td>
-                      <td className="ta-td text-muted-foreground">{inst.advanceDate}</td>
-                      <td className="ta-td">
-                        <span className="font-semibold text-info text-xs">{formatCurrency(inst.advanceTotal)}</span>
-                      </td>
-                      <td className="ta-td">
-                        {inst.status === 'deducted'
-                          ? <span className="font-semibold text-success text-xs">{formatCurrency(inst.amount)}</span>
-                          : <span className="text-muted-foreground/40 text-xs">—</span>}
-                      </td>
-                      <td className="ta-td max-w-xs">
-                        {editingNoteId === inst.id ? (
-                          <div className="flex items-center gap-2">
-                            <Input autoFocus value={noteValue} onChange={e => setNoteValue(e.target.value)} className="h-7 text-xs"
-                              placeholder="اكتب ملاحظة..."
-                              onKeyDown={e => {
-                                if (e.key === 'Enter') {
-                                  saveNote(inst.id);
-                                  return;
-                                }
-                                if (e.key === 'Escape') setEditingNoteId(null);
-                              }} />
-                            <Button size="sm" className="h-7 text-xs px-2" onClick={() => saveNote(inst.id)} disabled={savingNote}>{savingNote ? '...' : 'حفظ'}</Button>
-                            <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={() => setEditingNoteId(null)}>إلغاء</Button>
-                          </div>
-                        ) : (
-                          <Button variant="ghost"
-                            type="button"
-                            className="text-xs text-muted-foreground hover:text-foreground transition-colors text-start w-full"
-                            onClick={() => startEditNote(inst)}
-                            title="اضغط للتعديل"
-                          >
-                            {inst.notes || <span className="text-muted-foreground/30 italic">اضغط للإضافة</span>}
-                          </Button>
-                        )}
-                      </td>
-                      <td className="ta-td">
-                        {inst.attachmentUrl ? (
-                          <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" onClick={async (e) => {
-                            e.stopPropagation();
-                            try {
-                              const url = await storageService.createSignedUrl('advance-attachments', inst.attachmentUrl!);
-                              window.open(url, '_blank');
-                            } catch {
-                              toast({ title: 'فشل فتح المرفق', variant: 'destructive' });
-                            }
-                          }} title="عرض المرفق">
-                            <Paperclip size={14} />
-                          </Button>
-                        ) : (
-                          <span className="text-muted-foreground/30 text-xs">—</span>
-                        )}
-                      </td>
-                      <td className="ta-td">
-                        {canEdit && (
-                          <Button variant="ghost" type="button"
-                            onClick={(e) => { e.stopPropagation(); setDeleteInstallmentId(inst.id); }}
-                            className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-                            title="حذف هذا الصف"
-                          >
-                            <Trash2 size={13} className="text-destructive" />
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-muted/60 border-t-2 border-border/60">
-                    <td colSpan={3} className="ta-td font-bold text-muted-foreground">الإجمالي</td>
-                    <td className="ta-td font-bold text-info">{formatCurrency(totalDebt)}</td>
-                    <td className="ta-td font-bold text-success">{formatCurrency(totalPaid)}</td>
-                    <td colSpan={3} />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          )}
+          <AdvanceTransactionsTable
+            rows={allInstallments}
+            totalDebt={totalDebt}
+            totalPaid={totalPaid}
+            canEdit={canEdit}
+            onRefresh={onRefresh}
+            onRequestDelete={setDeleteInstallmentId}
+          />
           <DialogFooter className="mt-2 gap-2">
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowPrint(true)}>
               <Printer size={14} /> طباعة الكشف
