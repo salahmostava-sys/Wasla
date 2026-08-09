@@ -24,6 +24,14 @@ type GenericTableClient = {
 
 const sb = supabase as unknown as GenericTableClient & typeof supabase;
 
+/** نفس سبب `GenericTableClient`: دوال الإجازات ليست بعد في الأنواع المولَّدة. */
+type DynamicRpc = (
+  name: string,
+  params: Record<string, unknown>,
+) => Promise<{ data: unknown; error: unknown }>;
+
+const rpc = supabase.rpc as unknown as DynamicRpc;
+
 /**
  * PostgREST يُرجع أعمدة numeric كأرقام JSON، لكن سلسلة نصية تمر دون خطأ نوعي
  * وتتحول جمعاً إلى ربط نصي ("1.75" + 2 = "1.752") فيفسد الرصيد بصمت.
@@ -190,7 +198,7 @@ export const leaveService = {
    * وتقفل الصف فتمنع اعتماداً مزدوجاً من مراجعَين متزامنَين.
    */
   approveRequest: async (requestId: string, note?: string): Promise<void> => {
-    const { error } = await supabase.rpc('approve_leave_request', {
+    const { error } = await rpc('approve_leave_request' as never, {
       p_request_id: requestId,
       p_note: note ?? null,
     } as never);
@@ -198,7 +206,7 @@ export const leaveService = {
   },
 
   rejectRequest: async (requestId: string, note?: string): Promise<void> => {
-    const { error } = await supabase.rpc('reject_leave_request', {
+    const { error } = await rpc('reject_leave_request' as never, {
       p_request_id: requestId,
       p_note: note ?? null,
     } as never);
@@ -206,7 +214,7 @@ export const leaveService = {
   },
 
   cancelRequest: async (requestId: string, note?: string): Promise<void> => {
-    const { error } = await supabase.rpc('cancel_leave_request', {
+    const { error } = await rpc('cancel_leave_request' as never, {
       p_request_id: requestId,
       p_note: note ?? null,
     } as never);
