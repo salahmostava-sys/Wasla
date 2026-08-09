@@ -26,7 +26,14 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@share
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { CheckCircle, Printer, AlertTriangle, Loader2, Undo, Inbox, Search, Landmark, Banknote, BadgeCheck } from 'lucide-react';
 import type { CustomColumn } from '@shared/hooks/useAppColors';
-import { SalarySortIcon } from '@modules/salaries/components/SalarySortIcon';
+import { SalaryTableHeader } from '@modules/salaries/components/SalaryTableHeader';
+import {
+  fixedSalaryColumnWidth as fixedWidth,
+  salaryTableCellClass as tdClass,
+  salaryTableFooterCellClass as tfClass,
+  salaryTableFrozenLeft as FROZEN_LEFT,
+  salaryTableFrozenWidth as FROZEN_WIDTH,
+} from '@modules/salaries/components/salaryTableLayout';
 import {
   EditableCell,
   PlatformOrderCell,
@@ -40,20 +47,6 @@ import { getSalaryApprovalBlockReason } from '@modules/salaries/lib/salaryDomain
 import { Skeleton } from '@shared/components/ui/skeleton';
 
 // ── Style constants ───────────────────────────────────────────────────────────
-const thFrozenBase = "px-2 py-1.5 text-xs font-bold text-foreground whitespace-nowrap border border-border/40 bg-card text-start sticky z-20";
-const thBase = "min-w-[5.75rem] px-2 py-1.5 text-xs font-bold text-foreground whitespace-nowrap border border-border/40 bg-card text-center";
-const tdClass = "px-2 py-1 text-[13px] font-semibold whitespace-nowrap text-center border border-border/40 text-foreground";
-const tfClass = "px-2 py-1.5 text-[13px] font-bold whitespace-nowrap text-center border border-border/40 bg-muted/60 text-foreground";
-const stickyLeft = (offset: number) => ({ left: offset });
-const FROZEN_WIDTH = { index: 36, name: 120, jobTitle: 96, nationalId: 104 } as const;
-const FROZEN_LEFT = {
-  index: 0,
-  name: FROZEN_WIDTH.index,
-  jobTitle: FROZEN_WIDTH.index + FROZEN_WIDTH.name,
-  nationalId: FROZEN_WIDTH.index + FROZEN_WIDTH.name + FROZEN_WIDTH.jobTitle,
-} as const;
-const fixedWidth = (width: number) => ({ width, minWidth: width, maxWidth: width });
-
 /** Height of each row in pixels — must be fixed for virtual list to work correctly */
 const ROW_HEIGHT = 42;
 
@@ -495,111 +488,15 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
       {/* contain:layout paint — isolates repaints without breaking sticky positioning */}
       <div ref={scrollContainerRef} className="overflow-auto custom-scrollbar" style={{ maxHeight: '75vh', contain: 'layout paint' }}>
         <table className="salary-table border-collapse w-max min-w-max">
-          {/* ── Header — sticky at top ── */}
-          {/* bg-card is solid (not opacity-based) so it covers rows scrolling beneath */}
-          <thead className="sticky top-0 z-30" style={{ backgroundColor: 'hsl(var(--card))' }}>
-            <tr className="border-b border-border/50" style={{ backgroundColor: 'hsl(var(--card))' }}>
-              <th className={`${thFrozenBase} text-center`} style={{ ...fixedWidth(FROZEN_WIDTH.index), ...stickyLeft(FROZEN_LEFT.index) }}>#</th>
-              <th colSpan={3} className={`${thFrozenBase} border-l border-border/50`} style={stickyLeft(FROZEN_LEFT.name)}>بيانات المندوب</th>
-              <th colSpan={4} className="ta-th border-b border-border/40 border-l">بيانات المندوب الشهرية</th>
-              {platforms.length > 0 && (
-                <th colSpan={platforms.length} className="ta-th border-b border-border/50 border-l" title="النشاط والراتب لكل منصة">
-                  المنصات: النشاط والراتب
-                </th>
-              )}
-              <th colSpan={2} className="ta-th border-b border-border/40 border-l">إجمالي الطلبات + الراتب الأساسي</th>
-              <th colSpan={3} className="ta-th border-b border-border/40 border-l">الإضافات</th>
-              <th colSpan={dedColCount} className="ta-th border-b border-border/40 border-l">المستقطعات</th>
-              <th colSpan={1} className="ta-th border-b border-border/40 border-l">المستحق</th>
-              <th colSpan={2} className="ta-th border-b border-border/40 border-l">معلومات الصرف</th>
-              <th colSpan={1} className="ta-th border-b border-border/40 border-l">طريقة الصرف</th>
-              <th colSpan={1} className="ta-th border-b border-border/40 border-l">الإجراءات</th>
-            </tr>
-            <tr style={{ backgroundColor: 'hsl(var(--card))' }}>
-              {/* FIX I1: was duplicating # header — second row just needs spacer */}
-              <th className={`${thFrozenBase} text-center`} style={{ ...fixedWidth(FROZEN_WIDTH.index), ...stickyLeft(FROZEN_LEFT.index) }} aria-hidden="true" tabIndex={-1}></th>
-              <th className={`${thFrozenBase} cursor-pointer hover:text-primary select-none`} style={{ ...fixedWidth(FROZEN_WIDTH.name), ...stickyLeft(FROZEN_LEFT.name) }} onClick={() => handleSort('employeeName')}>
-                الاسم <SalarySortIcon field="employeeName" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thFrozenBase} cursor-pointer hover:text-primary select-none`} style={{ ...fixedWidth(FROZEN_WIDTH.jobTitle), ...stickyLeft(FROZEN_LEFT.jobTitle) }} onClick={() => handleSort('jobTitle')}>
-                المسمى الوظيفي <SalarySortIcon field="jobTitle" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thFrozenBase} cursor-pointer hover:text-primary select-none`} style={{ ...fixedWidth(FROZEN_WIDTH.nationalId), ...stickyLeft(FROZEN_LEFT.nationalId) }} onClick={() => handleSort('nationalId')}>
-                رقم الهوية <SalarySortIcon field="nationalId" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className="ta-th border border-border/40 cursor-pointer select-none hover:brightness-95" onClick={() => handleSort('platformIncome')}>
-                دخل <SalarySortIcon field="platformIncome" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className="ta-th border border-border/40 cursor-pointer select-none hover:brightness-95" onClick={() => handleSort('workDays')}>
-                أيام العمل <SalarySortIcon field="workDays" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className="ta-th border border-border/40 cursor-pointer select-none hover:brightness-95" onClick={() => handleSort('fuelCost')}>
-                البنزين <SalarySortIcon field="fuelCost" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className="ta-th border border-border/40 cursor-pointer select-none hover:brightness-95" onClick={() => handleSort('kilometers')}>
-                الكيلومترات <SalarySortIcon field="kilometers" sortField={sortField} sortDir={sortDir} />
-              </th>
-              {platforms.map(p => {
-                const pc = platformColors[p];
-                return (
-                  <th key={`${p}-col`}
-                    className="ta-th salary-platform-th border-b border-l border-border/30 cursor-pointer select-none hover:opacity-90 transition-opacity"
-                    style={{
-                      '--salary-platform-header-bg': pc?.header,
-                      '--salary-platform-header-text': pc?.headerText,
-                    } as React.CSSProperties}
-                    onClick={() => handleSort(p)}>
-                    <div className="flex flex-col items-center gap-0">
-                      <span>{p}</span>
-                      <span className="text-[10px] opacity-90 font-medium">نشاط / راتب <SalarySortIcon field={p} sortField={sortField} sortDir={sortDir} /></span>
-                    </div>
-                  </th>
-                );
-              })}
-              <th className="ta-th border border-border/30 cursor-pointer select-none hover:brightness-95" onClick={() => handleSort('totalPlatformOrders')}>
-                إجمالي الطلبات <SalarySortIcon field="totalPlatformOrders" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} bg-card cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort('platformSalaries')}>
-                الراتب الأساسي <SalarySortIcon field="platformSalaries" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort('incentives')}>
-                حوافز <SalarySortIcon field="incentives" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort('sickAllowance')}>
-                إجازة مرضية <SalarySortIcon field="sickAllowance" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} border-l border-border/40 cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort('totalWithSalary')}>
-                الإجمالي مع الراتب <SalarySortIcon field="totalWithSalary" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort('advanceDeduction')}>
-                سلف <SalarySortIcon field="advanceDeduction" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort('violationDeduction')}>
-                مخالفات <SalarySortIcon field="violationDeduction" sortField={sortField} sortDir={sortDir} />
-              </th>
-              {allCustomCols.map(col => (
-                <th key={col.fullKey} className={`${thBase} cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort(col.fullKey)}>
-                  {col.label} <SalarySortIcon field={col.fullKey} sortField={sortField} sortDir={sortDir} />
-                </th>
-              ))}
-              <th className={`${thBase} border-l border-border/40 cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort('totalDeductions')}>
-                إجمالي المستقطعات <SalarySortIcon field="totalDeductions" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort('netSalary')}>
-                المستحق <SalarySortIcon field="netSalary" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort('transfer')}>
-                المحوّل <SalarySortIcon field="transfer" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} border-l border-border/40 cursor-pointer select-none hover:brightness-95`} onClick={() => handleSort('remaining')}>
-                المتبقي <SalarySortIcon field="remaining" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} border-l border-border/40 cursor-pointer hover:text-foreground select-none`} onClick={() => handleSort('paymentMethod')}>
-                طريقة الصرف <SalarySortIcon field="paymentMethod" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className={`${thBase} border-l border-border/50`}>الإجراءات</th>
-            </tr>
-          </thead>
+          <SalaryTableHeader
+            platforms={platforms}
+            platformColors={platformColors}
+            customColumns={allCustomCols}
+            deductionColumnCount={dedColCount}
+            sortField={sortField}
+            sortDir={sortDir}
+            onSort={handleSort}
+          />
 
           {/* ── Virtualized tbody ── */}
           {/* paddingTop/Bottom technique: rows stay in flow (no absolute positioning),
