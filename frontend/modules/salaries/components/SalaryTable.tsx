@@ -16,8 +16,6 @@
  * - Only rows within the scroll viewport are in the DOM
  * - Ctrl+F browser search won't find off-screen rows (acceptable trade-off)
  */
-import { formatCurrency } from '@shared/lib/formatters';
-
 import type React from 'react';
 import { useMemo, useRef, memo, useCallback } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -27,12 +25,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CheckCircle, Printer, AlertTriangle, Loader2, Undo, Inbox, Search, Landmark, Banknote, BadgeCheck } from 'lucide-react';
 import type { CustomColumn } from '@shared/hooks/useAppColors';
 import { SalaryTableHeader } from '@modules/salaries/components/SalaryTableHeader';
+import { SalaryTableFooter } from '@modules/salaries/components/SalaryTableFooter';
 import {
   fixedSalaryColumnWidth as fixedWidth,
   salaryTableCellClass as tdClass,
-  salaryTableFooterCellClass as tfClass,
   salaryTableFrozenLeft as FROZEN_LEFT,
   salaryTableFrozenWidth as FROZEN_WIDTH,
+  type SalaryTableTotals,
 } from '@modules/salaries/components/salaryTableLayout';
 import {
   EditableCell,
@@ -49,31 +48,6 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 // ── Style constants ───────────────────────────────────────────────────────────
 /** Height of each row in pixels — must be fixed for virtual list to work correctly */
 const ROW_HEIGHT = 42;
-
-type SalaryTotals = {
-  platformOrders: Record<string, number>;
-  platformShiftDays: Record<string, number>;
-  platformSalariesTotals: Record<string, number>;
-  customColTotals: Record<string, number>;
-  totalOrders: number;
-  totalShiftDays: number;
-  platformSalaries: number;
-  platformIncome: number;
-  workDaysSum: number;
-  fuelCost: number;
-  kilometers: number;
-  incentives: number;
-  sickAllowance: number;
-  totalAdditions: number;
-  totalWithSalary: number;
-  advance: number;
-  externalDed: number;
-  violations: number;
-  totalDed: number;
-  net: number;
-  transfer: number;
-  remaining: number;
-};
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 interface SalaryTableProps {
@@ -385,7 +359,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
   );
 
   // ── Totals (computed from all filtered rows, not just visible ones) ────────
-  const totals = useMemo(() => filtered.reduce<SalaryTotals>((acc, r) => {
+  const totals = useMemo(() => filtered.reduce<SalaryTableTotals>((acc, r) => {
     const c = computedRows.get(r.id);
     const activityTotals = getSalaryRowActivityTotals(r);
     platforms.forEach(p => {
@@ -561,66 +535,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
             })()}
           </tbody>
 
-          {/* ── Totals footer — always rendered, outside virtual list ── */}
-          {/* FIX M1: bg-muted/60 is semi-transparent and lets rows show through when sticky.
-               Use a solid inline background so rows scrolling behind the footer are hidden. */}
-          <tfoot className="sticky bottom-0 z-20" style={{ backgroundColor: 'hsl(var(--muted))' }}>
-            <tr className="border-t-2 border-border">
-              <td className={`${tfClass} sticky text-center`} style={{ ...fixedWidth(FROZEN_WIDTH.index), left: FROZEN_LEFT.index, zIndex: 20, backgroundColor: 'hsl(var(--muted))' }}>—</td>
-              <td className={`${tfClass} sticky text-center border-l border-border/30`} style={{ ...fixedWidth(FROZEN_WIDTH.name), left: FROZEN_LEFT.name, zIndex: 20, backgroundColor: 'hsl(var(--muted))' }}>الإجمالي</td>
-              <td className={tfClass} style={{ ...fixedWidth(FROZEN_WIDTH.jobTitle), position: 'sticky', left: FROZEN_LEFT.jobTitle, zIndex: 20, backgroundColor: 'hsl(var(--muted))' }}></td>
-              <td className={`${tfClass} border-l border-border/30`} style={{ ...fixedWidth(FROZEN_WIDTH.nationalId), position: 'sticky', left: FROZEN_LEFT.nationalId, zIndex: 20, backgroundColor: 'hsl(var(--muted))' }}></td>
-              <td className="ta-td font-bold border border-border/40 bg-info/10 text-foreground">
-                {totals.platformIncome.toLocaleString('en-US')}
-              </td>
-              <td className="ta-td font-bold border border-border/40 bg-info/10 text-foreground">
-                {Math.round(totals.workDaysSum / Math.max(filtered.length, 1))}
-              </td>
-              <td className="ta-td font-bold border border-border/40 bg-info/10 text-foreground">
-                {totals.fuelCost.toLocaleString('en-US')}
-              </td>
-              <td className="ta-td font-bold border border-border/40 bg-info/10 text-foreground">
-                {totals.kilometers.toLocaleString('en-US')}
-              </td>
-              {platforms.map(p => {
-                const totalOrders = totals.platformOrders[p] || 0;
-                const totalShiftDays = totals.platformShiftDays[p] || 0;
-                const totalSal = totals.platformSalariesTotals[p] || 0;
-                return (
-                  <td key={`${p}-col`} className={`${tfClass} border-l border-border/20 text-foreground`}>
-                    <div className="flex flex-col items-center leading-tight">
-                      <span>{totalOrders.toLocaleString('en-US')} طلب</span>
-                      {totalShiftDays > 0 && <span className="text-[10px] opacity-75 font-normal">{totalShiftDays.toLocaleString('en-US')} دوام</span>}
-                      <span className="text-[10px] opacity-75 font-normal">{formatCurrency(totalSal)}</span>
-                    </div>
-                  </td>
-                );
-              })}
-              <td className={`${tfClass} text-center font-bold text-foreground border-l border-border/20`}>
-                <div className="flex flex-col items-center leading-tight">
-                  <span>{totals.totalOrders.toLocaleString('en-US')} طلب</span>
-                  {totals.totalShiftDays > 0 && <span className="text-[10px] opacity-75 font-normal">{totals.totalShiftDays.toLocaleString('en-US')} دوام</span>}
-                </div>
-              </td>
-              <td className={`${tfClass} text-foreground border-l border-border/30`}>{totals.platformSalaries.toLocaleString('en-US')}</td>
-              <td className={`${tfClass} text-foreground`}>{totals.incentives.toLocaleString('en-US')}</td>
-              <td className={`${tfClass} text-foreground`}>{totals.sickAllowance.toLocaleString('en-US')}</td>
-              <td className={`${tfClass} text-foreground border-l border-border/30`}>{totals.totalWithSalary.toLocaleString('en-US')}</td>
-              <td className={`${tfClass} text-foreground`}>{totals.advance.toLocaleString('en-US')}</td>
-              <td className={`${tfClass} text-foreground`}>{totals.violations.toLocaleString('en-US')}</td>
-              {allCustomCols.map(col => {
-                const colTotal = totals.customColTotals[col.fullKey] || 0;
-                return <td key={col.fullKey} className={`${tfClass} text-foreground`}>{colTotal > 0 ? colTotal.toLocaleString('en-US') : '—'}</td>;
-              })}
-              <td className={`${tfClass} text-foreground border-l border-border/30`}>{totals.totalDed.toLocaleString('en-US')}</td>
-              <td className={`${tfClass} text-foreground text-base ${totals.net < 0 ? 'text-destructive' : ''}`}>{totals.net.toLocaleString('en-US')}</td>
-              <td className={tfClass}>{totals.transfer.toLocaleString('en-US')}</td>
-              <td className={`${tfClass} border-l border-border/30`}>{totals.remaining.toLocaleString('en-US')}</td>
-              <td className={tfClass} />
-              <td className={`${tfClass} border-l border-border/30`} />
-              <td className={tfClass} />
-            </tr>
-          </tfoot>
+          <SalaryTableFooter totals={totals} rowCount={filtered.length} platforms={platforms} customColumns={allCustomCols} />
         </table>
       </div>
     </div>

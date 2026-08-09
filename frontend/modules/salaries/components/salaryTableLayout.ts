@@ -12,3 +12,28 @@ export const salaryTableFrozenLeft = {
 } as const;
 
 export const fixedSalaryColumnWidth = (width: number) => ({ width, minWidth: width, maxWidth: width });
+
+export type SalaryTableTotals = {
+  platformOrders: Record<string, number>;
+  platformShiftDays: Record<string, number>;
+  platformSalariesTotals: Record<string, number>;
+  customColTotals: Record<string, number>;
+  totalOrders: number;
+  totalShiftDays: number;
+  platformSalaries: number;
+  platformIncome: number;
+  workDaysSum: number;
+  fuelCost: number;
+  kilometers: number;
+  incentives: number;
+  sickAllowance: number;
+  totalAdditions: number;
+  totalWithSalary: number;
+  advance: number;
+  externalDed: number;
+  violations: number;
+  totalDed: number;
+  net: number;
+  transfer: number;
+  remaining: number;
+};
