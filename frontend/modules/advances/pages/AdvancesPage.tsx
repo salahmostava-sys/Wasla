@@ -20,6 +20,7 @@ import { AdvanceTable } from '@modules/advances/components/AdvanceTable';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 const loadAdvanceDialogs = () => import('@modules/advances/components/AddAdvanceModal');
+const loadWriteOffDialogs = () => import('@modules/advances/components/AdvanceWriteOffDialogs');
 
 const EditAdvanceModal = lazy(() =>
   loadAdvanceDialogs().then((module) => ({ default: module.EditAdvanceModal }))
@@ -28,10 +29,10 @@ const TransactionsModal = lazy(() =>
   loadAdvanceDialogs().then((module) => ({ default: module.TransactionsModal }))
 );
 const WriteOffDialog = lazy(() =>
-  loadAdvanceDialogs().then((module) => ({ default: module.WriteOffDialog }))
+  loadWriteOffDialogs().then((module) => ({ default: module.WriteOffDialog }))
 );
 const RestoreWriteOffDialog = lazy(() =>
-  loadAdvanceDialogs().then((module) => ({ default: module.RestoreWriteOffDialog }))
+  loadWriteOffDialogs().then((module) => ({ default: module.RestoreWriteOffDialog }))
 );
 const AddEmployeeAdvanceDialog = lazy(() =>
   loadAdvanceDialogs().then((module) => ({ default: module.AddEmployeeAdvanceDialog }))
@@ -42,6 +43,7 @@ const DeleteAllEmployeeAdvancesDialog = lazy(() =>
 
 const prefetchAdvanceDialogs = () => {
   loadAdvanceDialogs();
+  loadWriteOffDialogs();
 };
 const Advances = () => {
   const { toast } = useToast();

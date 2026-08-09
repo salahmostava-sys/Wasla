@@ -19,8 +19,6 @@ import type {
   AdvanceStatus,
   Installment,
   InlineRowProps,
-  WriteOffDialogProps,
-  RestoreWriteOffDialogProps,
   EditAdvanceModalProps,
   PrintSlipProps,
   TransactionsModalProps,
@@ -28,6 +26,7 @@ import type {
 } from '@modules/advances/types/advance.types';
 import { getErrorMessage } from '@services/serviceError';
 import { buildInstallmentsPayload } from '@modules/advances/types/advance.types';
+export { RestoreWriteOffDialog, WriteOffDialog } from './AdvanceWriteOffDialogs';
 
 export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<InlineRowProps>) => {
   const { toast } = useToast();
@@ -117,101 +116,6 @@ export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<Inlin
         </Button>
       </div>
     </div>
-  );
-};
-
-export const WriteOffDialog = ({ employeeName, remaining, advanceIds, onClose, onDone }: Readonly<WriteOffDialogProps>) => {
-  const { toast } = useToast();
-  const [reason, setReason] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const handleWriteOff = async () => {
-    setSaving(true);
-    try {
-      await advanceService.writeOffMany(advanceIds, reason || 'ديون معدومة');
-      toast({ title: `تم إعدام ديون ${employeeName}` });
-      onDone(); onClose();
-    } catch (e) {
-      logError('[Advances] create failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open onOpenChange={v => !v && onClose()}>
-      <DialogContent className="max-w-md" dir="rtl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
-            <AlertTriangle size={18} /> إعدام الديون
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm">
-            <p className="font-semibold text-foreground">{employeeName}</p>
-            <p className="text-muted-foreground mt-1">المبلغ الذي سيتم إعدامه: <span className="font-bold text-destructive">{formatCurrency(remaining)}</span></p>
-            <p className="flex items-start gap-1.5 text-xs text-muted-foreground mt-2">
-              <AlertTriangle size={12} className="mt-0.5 flex-shrink-0" aria-hidden />
-              يمكن التراجع عن هذا الإجراء لاحقاً من خلال زر الاسترداد.
-            </p>
-          </div>
-          <div>
-            <label htmlFor="writeoff-reason" className="text-sm font-medium mb-1 block">سبب الإعدام</label>
-            <Input id="writeoff-reason" value={reason} onChange={e => setReason(e.target.value)} placeholder="مثال: المندوب هرب / ترك العمل..." />
-          </div>
-        </div>
-        <DialogFooter className="mt-2 gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
-          <Button variant="destructive" onClick={handleWriteOff} disabled={saving}>{saving ? '...' : 'إعدام الديون'}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-};
-
-export const RestoreWriteOffDialog = ({ employeeName, advanceIds, onClose, onDone }: Readonly<RestoreWriteOffDialogProps>) => {
-  const { toast } = useToast();
-  const [saving, setSaving] = useState(false);
-
-  const handleRestore = async () => {
-    setSaving(true);
-    try {
-      await advanceService.restoreWrittenOffMany(advanceIds);
-      toast({ title: `تم استرداد ديون ${employeeName}` });
-      onDone(); onClose();
-    } catch (e) {
-      logError('[Advances] update failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open onOpenChange={v => !v && onClose()}>
-      <DialogContent className="max-w-md" dir="rtl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-warning">
-            <RotateCcw size={18} /> استرداد الديون المعدومة
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="bg-warning/10 border border-warning/30 rounded-xl p-4 text-sm">
-            <p className="font-semibold text-foreground">{employeeName}</p>
-            <p className="text-muted-foreground mt-1">سيتم إعادة تفعيل السلف المعدومة وإعادتها للحالة النشطة.</p>
-          </div>
-        </div>
-        <DialogFooter className="mt-2 gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
-          <Button onClick={handleRestore} disabled={saving} className="bg-warning hover:bg-warning/90 text-warning-foreground">
-            {saving ? '...' : 'استرداد الديون'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 };
 
