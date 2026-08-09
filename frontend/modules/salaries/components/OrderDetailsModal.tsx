@@ -11,6 +11,7 @@ import { Button } from '@shared/components/ui/button';
 import { Badge } from '@shared/components/ui/badge';
 import { Package, Calculator, TrendingUp } from 'lucide-react';
 import {
+  getDisplayedBaseSalary,
   getPlatformActivitySummary,
   getSalaryRowActivitySummary,
   getSalaryRowActivityTotals,
@@ -33,7 +34,9 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
   const [open, setOpen] = useState(false);
   
   const totalActivity = Object.values(row.platformOrders).reduce((sum, count) => sum + count, 0);
-  const totalSalary = Object.values(row.platformSalaries).reduce((sum, sal) => sum + sal, 0);
+  // Same source as the "الراتب الأساسي" table column and every payslip/export:
+  // the scheme engine's platform breakdown, via getDisplayedBaseSalary().
+  const totalSalary = getDisplayedBaseSalary(row);
   const activitySummary = getSalaryRowActivitySummary(row);
   const activityTotals = getSalaryRowActivityTotals(row);
   const platforms = row.registeredApps.filter((platform) => hasPlatformActivity(row.platformMetrics[platform]));
@@ -76,7 +79,7 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
             </div>
             <div className="bg-success/10 rounded-lg p-3 text-center">
               <div className="text-2xl font-bold text-success">{formatCurrency(totalSalary)}</div>
-              <div className="text-xs text-muted-foreground">إجمالي الراتب</div>
+              <div className="text-xs text-muted-foreground">الراتب الأساسي</div>
             </div>
           </div>
           

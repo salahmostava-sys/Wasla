@@ -126,7 +126,7 @@ const COLOR_MAP: Record<string, string> = {
 const SLIP_CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{direction:rtl;font-family:'IBM Plex Sans Arabic','Tajawal',system-ui,sans-serif;font-size:13px;color:#061735;background:#fff;padding:0}
+html,body{direction:rtl;font-family:'Tajawal','IBM Plex Sans Arabic',system-ui,sans-serif;font-size:13px;color:#061735;background:#fff;padding:0}
 .slip-container{max-width:700px;margin:0 auto;padding:24px}
 .header{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #4f46e5;padding-bottom:12px;margin-bottom:16px}
 .header-brand{font-size:20px;font-weight:800;color:#4f46e5}

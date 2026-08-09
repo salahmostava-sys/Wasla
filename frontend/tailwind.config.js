@@ -24,8 +24,8 @@ const config = {
     },
     extend: {
       fontFamily: {
-        sans: ['"IBM Plex Sans Arabic"', 'Tajawal', 'sans-serif'],
-        arabic: ['"IBM Plex Sans Arabic"', 'Tajawal', 'sans-serif'],
+        sans: ['Tajawal', '"IBM Plex Sans Arabic"', 'sans-serif'],
+        arabic: ['Tajawal', '"IBM Plex Sans Arabic"', 'sans-serif'],
         numeric: ['"IBM Plex Sans Arabic"', 'ui-sans-serif', 'sans-serif'],
         mono: [
           'ui-monospace',

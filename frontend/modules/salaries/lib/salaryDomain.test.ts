@@ -8,6 +8,7 @@ import {
 } from './salaryDomain';
 import { salaryDataService } from '@services/salaryDataService';
 import type { AppWithSchemeRow, SalaryRow } from '@modules/salaries/types/salary.types';
+import { getDisplayedBaseSalary } from './salaryUtils';
 import type { PricingRule } from '@services/salaryService';
 
 const buildRow = (registeredApps: string[]): SalaryRow => ({
@@ -494,7 +495,6 @@ describe('buildSalaryRows', () => {
     expect(rows[0].sickAllowance).toBe(40);
     expect(rows[0].customDeductions).toEqual({ 'manual___خصم يدوي': 25 });
     expect(rows[0].transfer).toBe(500);
-    expect(rows[0].preferEngineBaseSalary).toBe(false);
   });
 
   const staleSnapshotBaseParams = {
@@ -771,7 +771,9 @@ describe('buildSalaryRows', () => {
     expect(rows[0].advanceDeduction).toBe(50);
     expect(rows[0].externalDeduction).toBe(10);
     expect(rows[0].engineBaseSalary).toBe(1800);
-    expect(rows[0].preferEngineBaseSalary).toBe(true);
+    // A saved base_salary of 1800 must NOT win over the scheme engine's 900:
+    // the sheet always shows what the registered schemes produce.
+    expect(getDisplayedBaseSalary(rows[0])).toBe(900);
   });
 });
 

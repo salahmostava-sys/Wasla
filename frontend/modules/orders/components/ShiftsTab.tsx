@@ -391,7 +391,7 @@ export function ShiftsTab({
     if (!table) return;
     printInIframe({
       title: `دوام ${month}/${year}`,
-      css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"IBM Plex Sans Arabic","Tajawal",sans-serif;font-size:10px;direction:rtl;color:#061735}h2{text-align:center;margin:8px 0}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:4px;text-align:center;font-size:9px}td{padding:3px;border:1px solid #ddd;text-align:center}@media print{body{print-color-adjust:exact}}',
+      css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:10px;direction:rtl;color:#061735}h2{text-align:center;margin:8px 0}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:4px;text-align:center;font-size:9px}td{padding:3px;border:1px solid #ddd;text-align:center}@media print{body{print-color-adjust:exact}}',
       render: (doc) => {
         const h2 = doc.createElement('h2');
         h2.textContent = `دوام شهر ${month}/${year} — ${filteredEmployees.length} موظف`;

@@ -71,4 +71,46 @@ describe('computeSalaryRow', () => {
 
     expect(result.totalPlatformSalary).toBe(2100);
   });
+
+  it('keeps the scheme result even when a stale saved base salary is attached', () => {
+    const result = computeSalaryRow(
+      buildRow({
+        platformSalaries: { Keeta: 1128 },
+        platformMetrics: {
+          Keeta: {
+            appName: 'Keeta',
+            workType: 'orders',
+            calculationMethod: 'tiered',
+            ordersCount: 376,
+            shiftDays: 0,
+            salary: 1128,
+          },
+        },
+        engineBaseSalary: 1095,
+      }),
+    );
+
+    expect(result.totalPlatformSalary).toBe(1128);
+  });
+
+  it('reports 0 when platforms have activity but the schemes produced no salary', () => {
+    const result = computeSalaryRow(
+      buildRow({
+        platformSalaries: { Keeta: 0 },
+        platformMetrics: {
+          Keeta: {
+            appName: 'Keeta',
+            workType: 'orders',
+            calculationMethod: null,
+            ordersCount: 300,
+            shiftDays: 0,
+            salary: 0,
+          },
+        },
+        engineBaseSalary: 2100,
+      }),
+    );
+
+    expect(result.totalPlatformSalary).toBe(0);
+  });
 });

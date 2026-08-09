@@ -173,7 +173,7 @@ export const FUEL_PRINT_CSS = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%;
-    font-family: 'IBM Plex Sans Arabic', 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Tajawal', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     direction: rtl;
     color: #0F172A;
     background: #FFFFFF;

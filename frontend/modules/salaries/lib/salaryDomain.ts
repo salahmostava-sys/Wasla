@@ -10,6 +10,7 @@ import {
   isExcludedSponsorshipStatus,
 } from '@shared/lib/employeeVisibility';
 import {
+  getDisplayedBaseSalary,
   getPrimaryPlatformActivityCount,
   hasPlatformActivity,
   isAdministrativeJobTitle,
@@ -604,8 +605,10 @@ function buildEmployeeSalaryRow(params: {
     fuelCost,
     kilometers,
     platformIncome: 0,
+    // Kept only as the manual base salary for employees with no platform
+    // activity (administrative staff). It is NEVER preferred over the scheme
+    // engine's platform breakdown — see getDisplayedBaseSalary().
     engineBaseSalary: Number(saved?.base_salary ?? preview.base_salary ?? 0),
-    preferEngineBaseSalary: !!saved && !savedSnapshot && Number(saved.base_salary || 0) > 0,
   };
 
   const mergedRow = savedSnapshot
@@ -623,7 +626,6 @@ function buildEmployeeSalaryRow(params: {
         workDays,
         fuelCost,
         kilometers,
-        preferEngineBaseSalary: false,
       }
     : baseRow;
 
@@ -798,9 +800,11 @@ export const netSalaryFromSnapshot = (
   const platformSalaries = snapshot.platformSalaries;
   if (!platformSalaries) return null;
 
-  const base = snapshot.engineBaseSalary && snapshot.engineBaseSalary > 0
-    ? snapshot.engineBaseSalary
-    : Object.values(platformSalaries).reduce((sum, value) => sum + (Number(value) || 0), 0);
+  const base = getDisplayedBaseSalary({
+    platformSalaries,
+    platformMetrics: snapshot.platformMetrics,
+    engineBaseSalary: snapshot.engineBaseSalary,
+  });
 
   const additions = (snapshot.incentives ?? 0) + (snapshot.sickAllowance ?? 0);
   const manual = Object.values(snapshot.customDeductions ?? {})

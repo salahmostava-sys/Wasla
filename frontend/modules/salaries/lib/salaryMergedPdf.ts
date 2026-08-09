@@ -8,7 +8,7 @@ import type { MergedPdfComputed, SalaryRow } from '@modules/salaries/types/salar
 export const MERGED_PDF_STYLES = `
   @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:'IBM Plex Sans Arabic','Tajawal',system-ui,sans-serif;padding:0;color:#061735;font-size:13px;background:#fff}
+  body{font-family:'Tajawal','IBM Plex Sans Arabic',system-ui,sans-serif;padding:0;color:#061735;font-size:13px;background:#fff}
   .page-break{max-width:700px;margin:0 auto;padding:24px}
   .break-before{page-break-before:always}
   .header{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #4f46e5;padding-bottom:12px;margin-bottom:16px}

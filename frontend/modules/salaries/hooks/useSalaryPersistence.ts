@@ -122,11 +122,13 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
     return getLatestRows().then(rows => rows.find(r => r.id === id));
   }, [getLatestRows]);
 
+  // What the sheet shows is what gets persisted, with no second opinion: the
+  // server's own base_salary is deliberately ignored so an approved record can
+  // never hold a number the manager did not see on screen. Rows that would
+  // persist 0 are filtered out before approval by the getDisplayedBaseSalary()
+  // guard on the caller side.
   const resolveBaseSalaryForPersistence = useCallback(
-    (row: SalaryRow, serverBaseSalary: number) => {
-      const sheetBaseSalary = getDisplayedBaseSalary(row);
-      return sheetBaseSalary > 0 ? sheetBaseSalary : serverBaseSalary;
-    },
+    (row: SalaryRow) => getDisplayedBaseSalary(row),
     [],
   );
 
@@ -185,7 +187,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       const calc = (Array.isArray(calcData) ? calcData[0] : calcData) as
         | Record<string, number>
         | undefined;
-      const baseSalary = resolveBaseSalaryForPersistence(row, Number(calc?.base_salary ?? 0));
+      const baseSalary = resolveBaseSalaryForPersistence(row);
       const advanceDeduction = Number(calc?.advance_deduction ?? row.advanceDeduction ?? 0);
       const externalDeduction = Number(calc?.external_deduction ?? row.externalDeduction ?? 0);
       const totalAdditions = row.incentives + row.sickAllowance;
@@ -472,7 +474,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
     const buildApprovalRecord = (row: SalaryRow, expectedVersion: number | null): SalaryApprovalRecord => {
       const calc = monthCalcMap.get(row.employeeId);
       const manualDeduction = getManualDeductionTotal(row);
-      const baseSalary = resolveBaseSalaryForPersistence(row, Number(calc?.base_salary ?? 0));
+      const baseSalary = resolveBaseSalaryForPersistence(row);
       const advanceDeduction = Number(calc?.advance_deduction ?? row.advanceDeduction ?? 0);
       const externalDeduction = Number(calc?.external_deduction ?? row.externalDeduction ?? 0);
       const totalAdditions = row.incentives + row.sickAllowance;

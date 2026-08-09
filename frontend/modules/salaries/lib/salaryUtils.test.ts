@@ -11,6 +11,7 @@ import {
   getPlatformActivityCompactSummary,
   getSalaryRowActivitySummary
 } from './salaryUtils';
+import type { PlatformSalaryMetric } from '@modules/salaries/types/salary.types';
 
 
 describe('toCityArabicLabel', () => {
@@ -77,31 +78,50 @@ describe('isAdministrativeJobTitle', () => {
 });
 
 describe('getDisplayedBaseSalary', () => {
-  it('uses preferEngineBaseSalary when it is true and > 0', () => {
-    expect(
-      getDisplayedBaseSalary({
-        preferEngineBaseSalary: true,
-        engineBaseSalary: 2000,
-        platformSalaries: { Keeta: 5000 },
-      }),
-    ).toBe(2000);
+  const metric = (over: Partial<PlatformSalaryMetric> = {}): PlatformSalaryMetric => ({
+    appName: 'Keeta',
+    workType: 'orders',
+    calculationMethod: 'tiered',
+    ordersCount: 0,
+    shiftDays: 0,
+    salary: 0,
+    ...over,
   });
 
   it('uses platform salaries when they are present', () => {
     expect(
       getDisplayedBaseSalary({
-        preferEngineBaseSalary: false,
         platformSalaries: { Keeta: 1200, Talabat: 1710 },
         engineBaseSalary: 0,
       }),
     ).toBe(2910);
   });
 
-  it('falls back to the editable manual base salary when platform salaries are zero', () => {
+  it('never prefers a saved engine base salary over the scheme result', () => {
     expect(
       getDisplayedBaseSalary({
-        preferEngineBaseSalary: false,
+        engineBaseSalary: 1095,
+        platformSalaries: { Keeta: 1128 },
+        platformMetrics: { Keeta: metric({ ordersCount: 376, salary: 1128 }) },
+      }),
+    ).toBe(1128);
+  });
+
+  it('returns 0 when there is platform activity but the schemes produced nothing', () => {
+    expect(
+      getDisplayedBaseSalary({
+        engineBaseSalary: 2000,
+        platformSalaries: { Keeta: 0 },
+        platformMetrics: { Keeta: metric({ ordersCount: 120, calculationMethod: null }) },
+      }),
+    ).toBe(0);
+  });
+
+  it('falls back to the editable manual base salary when no platform activity exists', () => {
+    expect(
+      getDisplayedBaseSalary({
         platformSalaries: { Keeta: 0, Talabat: 0 },
+        platformMetrics: { Keeta: metric(), Talabat: metric({ appName: 'Talabat' }) },
         engineBaseSalary: 1800,
       }),
     ).toBe(1800);

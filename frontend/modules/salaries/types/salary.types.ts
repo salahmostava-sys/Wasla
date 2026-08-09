@@ -40,7 +40,6 @@ export interface SalaryRow {
   externalDeduction: number;
   status: 'pending' | 'approved' | 'paid';
   isDirty?: boolean;
-  preferEngineBaseSalary?: boolean;
   preferredLanguage: SlipLanguage;
   phone?: string | null;
   workDays: number;

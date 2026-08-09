@@ -69,17 +69,36 @@ export const isAdministrativeJobTitle = (jobTitle?: string | null): boolean => {
   return !isRiderJobTitle(jobTitle);
 };
 
+/**
+ * The single source of truth for the base salary anywhere on the salaries page.
+ *
+ * One method only: the salary engine's per-platform result — which is the
+ * schemes registered in the system applied to the month's activity. Everything
+ * that shows a base salary (table column, activity card, payslip, PDF/print,
+ * WPS export, persistence) goes through here so they can never disagree.
+ *
+ * The saved `base_salary` of a previous engine run is deliberately NOT consulted:
+ * preferring it made an already-saved row keep a stale number while the platform
+ * breakdown next to it showed the freshly computed one.
+ *
+ * Two deliberate leaf cases, neither of which is a competing method:
+ *  - Platform activity exists but the schemes produce nothing → return 0 rather
+ *    than masking an unconfigured scheme behind an old number. Approval is
+ *    already blocked in that state by getSalaryApprovalBlockReason().
+ *  - No platform activity at all (administrative staff) → no scheme applies, so
+ *    the manually entered base salary is the only input there is.
+ */
 export const getDisplayedBaseSalary = (
-  row: Pick<SalaryRow, 'platformSalaries' | 'engineBaseSalary' | 'preferEngineBaseSalary'>,
+  row: Pick<SalaryRow, 'platformSalaries' | 'engineBaseSalary'> &
+    Partial<Pick<SalaryRow, 'platformMetrics'>>,
 ) => {
-  if (row.preferEngineBaseSalary && Number(row.engineBaseSalary || 0) > 0) {
-    return Number(row.engineBaseSalary || 0);
-  }
   const platformSalaryTotal = Object.values(row.platformSalaries || {}).reduce(
     (sum, value) => sum + Number(value || 0),
     0,
   );
   if (platformSalaryTotal > 0) return platformSalaryTotal;
+  const hasAnyActivity = Object.values(row.platformMetrics || {}).some(hasPlatformActivity);
+  if (hasAnyActivity) return 0;
   return Number(row.engineBaseSalary || 0);
 };
 
