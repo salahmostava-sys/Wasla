@@ -34,7 +34,15 @@ type Props = Readonly<{
   month: number;
   employees: Employee[];
   templateEmployees: Employee[];
+  /** Rows behind the template's pre-filled values — the filtered, on-screen set. */
   dailyRows: DailyRow[];
+  /**
+   * Every row in the month, unfiltered. A single-metric import writes the *other*
+   * metric back unchanged, so this lookup must see rows the page's employee/platform
+   * filters hide — otherwise importing km would zero their fuel cost. Falls back to
+   * `dailyRows` when omitted.
+   */
+  monthDailyRows?: DailyRow[];
   /** Every vehicle_assignments row overlapping this month, for per-day plate resolution. */
   assignmentHistory: VehicleAssignmentHistoryRow[];
   bulkUpsertDailyMileage: (rows: FuelImportRowPayload[], chunkSize?: number) => Promise<{ saved: number; failed: { row: FuelImportRowPayload; error: string }[] }>;
@@ -150,6 +158,7 @@ export function FuelImportDialog({
   employees,
   templateEmployees,
   dailyRows,
+  monthDailyRows,
   assignmentHistory,
   bulkUpsertDailyMileage,
   onImported,
@@ -195,7 +204,7 @@ export function FuelImportDialog({
   ) => {
     setBusy(true);
     try {
-      const dailyLookup = buildDailyLookup(dailyRows);
+      const dailyLookup = buildDailyLookup(monthDailyRows ?? dailyRows);
       const rows = buildFuelImportRows({
         matrixByName: state.matrixByName,
         nameMapping,

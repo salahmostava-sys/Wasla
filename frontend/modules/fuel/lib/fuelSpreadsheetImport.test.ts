@@ -424,4 +424,21 @@ describe('buildFuelImportRows — merging name rows and plate-resolved cells', (
 
     expect(rows).toEqual([{ employee_id: 'e1', date: '2026-07-01', km_total: 42, fuel_cost: 10, notes: null }]);
   });
+
+  it('emits one payload per rider/day when a plate row and a name row both cover the same day', async () => {
+    // A rider who swapped motorcycles mid-month appears on two spreadsheet lines that
+    // overlap on one day. Two payloads sharing an (employee_id, date) would blow up the
+    // upsert — Postgres refuses to touch the same conflict target twice in one statement.
+    const rows = buildFuelImportRows({
+      matrixByName: new Map([['Ahmed Ali', [{ day: 1, value: 5 }]]]),
+      nameMapping: new Map([['Ahmed Ali', 'e1']]),
+      plateResolvedCells: [{ employeeId: 'e1', date: '2026-07-01', value: 10, row: 3, plate: 'ABC 123' }],
+      metric: 'km',
+      year: YEAR,
+      month: MONTH,
+      dailyLookup: new Map(),
+    });
+
+    expect(rows).toEqual([{ employee_id: 'e1', date: '2026-07-01', km_total: 10, fuel_cost: 0, notes: null }]);
+  });
 });

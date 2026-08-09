@@ -217,9 +217,17 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     staleTime: 30_000,
   });
 
+  /**
+   * The whole month, before the employee/platform filters. The import merge lookup
+   * must read from this, never from the filtered `dailyRows`: a single-metric import
+   * carries the *other* metric over unchanged, so a rider whose existing row was
+   * filtered out of view would be written back with that metric zeroed.
+   */
+  const monthDailyRows = useMemo(() => mapDailyRows(mileageRowsRaw), [mileageRowsRaw]);
+
   const dailyRows = useMemo(
-    () => applyDailyFilters(mapDailyRows(mileageRowsRaw), selectedEmployee, employeeIdsOnPlatform),
-    [mileageRowsRaw, selectedEmployee, employeeIdsOnPlatform],
+    () => applyDailyFilters(monthDailyRows, selectedEmployee, employeeIdsOnPlatform),
+    [monthDailyRows, selectedEmployee, employeeIdsOnPlatform],
   );
 
   /**
@@ -420,6 +428,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     filteredMonthly,
     filteredDaily,
     dailyRows,
+    monthDailyRows,
     saveMetricCell,
     totalKm,
     totalFuel,

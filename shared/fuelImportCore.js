@@ -545,13 +545,22 @@ export function buildDailyLookup(dailyRows) {
 /**
  * Builds the final upsert payloads: every matrixByName row (a rider name,
  * resolved via nameMapping) plus every already-resolved plate cell.
+ *
+ * Keyed by employee/date rather than appended, so one rider/day yields exactly one
+ * payload even when the spreadsheet reaches them twice — a name row plus a plate
+ * row, two plate rows after a mid-month motorcycle swap, or the same rider listed
+ * on two lines. A Postgres upsert cannot touch the same conflict target twice in
+ * one statement, so duplicates used to fail the whole chunk (`ON CONFLICT DO
+ * UPDATE command cannot affect row a second time`) and silently fall back to
+ * row-by-row saving. Later cells win, matching the "last value read" reading order.
  */
 export function buildFuelImportRows({ matrixByName, nameMapping, plateResolvedCells, metric, year, month, dailyLookup }) {
-  const rows = [];
+  const rowsByKey = new Map();
 
   const pushRow = (employeeId, date, value) => {
-    const existing = dailyLookup.get(`${employeeId}::${date}`);
-    rows.push({
+    const key = `${employeeId}::${date}`;
+    const existing = dailyLookup.get(key);
+    rowsByKey.set(key, {
       employee_id: employeeId,
       date,
       km_total: metric === 'km' ? value : existing?.km ?? 0,
@@ -573,5 +582,5 @@ export function buildFuelImportRows({ matrixByName, nameMapping, plateResolvedCe
     pushRow(employeeId, date, value);
   });
 
-  return rows;
+  return [...rowsByKey.values()];
 }
