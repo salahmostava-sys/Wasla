@@ -48,31 +48,6 @@ const WalletPage = () => {
   };
 
   // Filter balances by search query and show employees with non-zero balances or active status
-  const { enabled } = useAuthQueryGate();
-  const [transactionModalOpen, setTransactionModalOpen] = useState(false);
-  const [historyModalOpen, setHistoryModalOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string } | null>(null);
-  const [transactionType, setTransactionType] = useState<'collection' | 'deposit'>('collection');
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const { data: balances = [], isLoading, error: walletError, refetch } = useQuery({
-    queryKey: ['wallet-balances'],
-    enabled,
-    queryFn: () => walletService.getWalletBalances(),
-  });
-
-  const handleOpenTransaction = (employee: { id: string; name: string }, type: 'collection' | 'deposit') => {
-    setSelectedEmployee(employee);
-    setTransactionType(type);
-    setTransactionModalOpen(true);
-  };
-
-  const handleOpenHistory = (employee: { id: string; name: string }) => {
-    setSelectedEmployee(employee);
-    setHistoryModalOpen(true);
-  };
-
-  // Filter balances by search query and show employees with non-zero balances or active status
   const displayedBalances = useMemo(() => {
     const filtered = balances.filter(b => b.balance > 0 || b.employee_status === 'active');
     if (!searchQuery) return filtered;

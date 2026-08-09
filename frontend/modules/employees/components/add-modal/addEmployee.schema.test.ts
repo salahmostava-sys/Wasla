@@ -5,8 +5,8 @@ describe('addEmployee.schema', () => {
   it('validates a valid employee payload', () => {
     const payload = {
       name: 'محمد علي',
-      phone: '(050) 123-4567',
-      national_id: '1234-5678',
+      phone: '050-123-4567',
+      national_id: '1012345678',
       email: 'employee@wasla.com',
       residency_expiry: '2025-12-31',
       license_status: 'has_license' as const,
@@ -23,11 +23,12 @@ describe('addEmployee.schema', () => {
   it('rejects employee payload with invalid phone or national ID', () => {
     const invalidPhone = {
       name: 'علي أحمد',
-      phone: '0501234567',
-      national_id: '1234-5678',
+      phone: '123456',
+      national_id: '1012345678',
       residency_expiry: '2025-12-31',
-      license_status: 'has_license',
-      sponsorship_status: 'sponsored',
+      license_status: 'has_license' as const,
+      sponsorship_status: 'sponsored' as const,
+      cities: [],
     };
 
     const resultPhone = employeeFormSchema.safeParse(invalidPhone);
@@ -35,11 +36,12 @@ describe('addEmployee.schema', () => {
 
     const invalidNationalId = {
       name: 'علي أحمد',
-      phone: '(050) 123-4567',
-      national_id: '12345678',
+      phone: '050-123-4567',
+      national_id: '999',
       residency_expiry: '2025-12-31',
-      license_status: 'has_license',
-      sponsorship_status: 'sponsored',
+      license_status: 'has_license' as const,
+      sponsorship_status: 'sponsored' as const,
+      cities: [],
     };
 
     const resultId = employeeFormSchema.safeParse(invalidNationalId);
