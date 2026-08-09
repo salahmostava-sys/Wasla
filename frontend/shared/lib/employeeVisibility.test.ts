@@ -3,6 +3,7 @@ import {
   isExcludedSponsorshipStatus,
   isEmployeeVisibleInMonth,
   isEmployeeRetainedForMonth,
+  isEmployeeVisibleForOrdersMonth,
   isEmployeeVisibleForSalaryMonth,
   isOperationallyVisibleEmployee,
   isAttendanceRosterVisibleOnDate,
@@ -59,6 +60,52 @@ describe('employeeVisibility', () => {
 
     it('returns false for absconded even if in active set', () => {
       expect(isEmployeeRetainedForMonth({ id: '1', status: 'active', sponsorship_status: 'absconded' }, new Set(['1']))).toBe(false);
+    });
+  });
+
+  describe('isEmployeeVisibleForOrdersMonth', () => {
+    it('keeps an absconded rider who has orders in the month', () => {
+      expect(
+        isEmployeeVisibleForOrdersMonth(
+          { id: '1', status: 'active', sponsorship_status: 'absconded' },
+          new Set(['1']),
+        ),
+      ).toBe(true);
+    });
+
+    it('keeps a mid-month escape with an effective date already set', () => {
+      expect(
+        isEmployeeVisibleForOrdersMonth(
+          {
+            id: '1',
+            status: 'ended',
+            sponsorship_status: 'absconded',
+            probation_end_date: '2026-05-14',
+          },
+          new Set(['1']),
+        ),
+      ).toBe(true);
+    });
+
+    it('still hides an absconded rider with no orders in the month', () => {
+      expect(
+        isEmployeeVisibleForOrdersMonth(
+          { id: '1', status: 'active', sponsorship_status: 'absconded' },
+          new Set(['2']),
+        ),
+      ).toBe(false);
+    });
+
+    it('still hides an absconded rider before the month activity has loaded', () => {
+      expect(
+        isEmployeeVisibleForOrdersMonth({ id: '1', sponsorship_status: 'absconded' }, undefined),
+      ).toBe(false);
+    });
+
+    it('leaves active riders visible exactly as before', () => {
+      expect(
+        isEmployeeVisibleForOrdersMonth({ id: '1', status: 'active' }, new Set()),
+      ).toBe(true);
     });
   });
 

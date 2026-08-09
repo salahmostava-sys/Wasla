@@ -7,7 +7,7 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 import { isOrderCapableApp } from '@shared/lib/workType';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { orderService } from '@services/orderService';
-import { filterRetainedEmployeesForMonth, filterVisibleEmployeesInMonth } from '@shared/lib/employeeVisibility';
+import { filterEmployeesForOrdersMonth } from '@shared/lib/employeeVisibility';
 import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
 import type { App, DailyData, Employee, OrdersEmployeeSortField } from '@modules/orders/types';
 import { buildDailyDataMap, filterDailyDataByAppIds, getOrdersEmployeeSortPair } from '@modules/orders/lib/gridHelpers';
@@ -105,11 +105,7 @@ export function useMonthSummaryTab() {
   const loading = summaryBaseLoading || summaryMonthLoading;
 
   const employees = useMemo<Employee[]>(
-    () =>
-      filterVisibleEmployeesInMonth(
-        filterRetainedEmployeesForMonth(summaryBaseData?.employees ?? [], activeEmployeeIdsInMonth),
-        activeEmployeeIdsInMonth,
-      ),
+    () => filterEmployeesForOrdersMonth(summaryBaseData?.employees ?? [], activeEmployeeIdsInMonth),
     [summaryBaseData, activeEmployeeIdsInMonth],
   );
   const apps = useMemo<App[]>(() => summaryBaseData?.apps ?? [], [summaryBaseData]);

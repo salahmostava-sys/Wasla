@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { orderService } from '@services/orderService';
-import { filterRetainedEmployeesForMonth, isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
+import { filterEmployeesForOrdersMonth } from '@shared/lib/employeeVisibility';
 import { isOrderCapableApp } from '@shared/lib/workType';
 import { defaultQueryRetry } from '@shared/lib/query';
 import type { App, Employee } from '@modules/orders/types';
@@ -102,9 +102,7 @@ export function useSpreadsheetQueries(
   const employees = useMemo<Employee[]>(
     () => {
       const baseEmps = spreadsheetBaseData?.employees ?? [];
-      return filterRetainedEmployeesForMonth(baseEmps, activeEmployeeIdsInMonth).filter((emp) =>
-        isEmployeeVisibleInMonth(emp, activeEmployeeIdsInMonth),
-      );
+      return filterEmployeesForOrdersMonth(baseEmps, activeEmployeeIdsInMonth);
     },
     [spreadsheetBaseData, activeEmployeeIdsInMonth],
   );
