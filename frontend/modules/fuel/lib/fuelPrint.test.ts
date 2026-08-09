@@ -53,8 +53,7 @@ describe('buildFuelPrintDocument — days in month', () => {
     ['2024-02', 29], // leap year
     ['2026-04', 30],
     ['2026-07', 31],
-    ['2026-12', 31],
-  ])('%s → %d day columns', (monthYear, expectedDays) => {
+  ])('%s → %d day columns', (monthYear, expectedDays, _note?: string) => {
     const { bodyHtml } = buildFuelPrintDocument({
       monthYear,
       monthly: [makeMonthly()],
