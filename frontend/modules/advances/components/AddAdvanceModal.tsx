@@ -1,12 +1,10 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { useState, useRef } from 'react';
-import { Plus, Edit, FileText, Printer, AlertTriangle, Check, X, RotateCcw, UserPlus, Trash2, Paperclip, ExternalLink } from 'lucide-react';
+import { Plus, Edit, FileText, Printer, AlertTriangle, Check, X, RotateCcw, UserPlus, Trash2, Paperclip } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
-import { Textarea } from '@shared/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Autocomplete } from '@shared/components/ui/autocomplete';
 import { advanceService } from '@services/advanceService';
 import type { AdvancePayload } from '@services/advanceService';
@@ -16,10 +14,8 @@ import { format } from 'date-fns';
 import { logError } from '@shared/lib/logger';
 import { printInIframe } from '@shared/lib/printing';
 import type {
-  AdvanceStatus,
   Installment,
   InlineRowProps,
-  EditAdvanceModalProps,
   PrintSlipProps,
   TransactionsModalProps,
   EmployeeSummary,
@@ -27,6 +23,7 @@ import type {
 import { getErrorMessage } from '@services/serviceError';
 import { buildInstallmentsPayload } from '@modules/advances/types/advance.types';
 export { RestoreWriteOffDialog, WriteOffDialog } from './AdvanceWriteOffDialogs';
+export { EditAdvanceModal } from './AdvanceEditDialog';
 
 export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<InlineRowProps>) => {
   const { toast } = useToast();
@@ -116,128 +113,6 @@ export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<Inlin
         </Button>
       </div>
     </div>
-  );
-};
-
-export const EditAdvanceModal = ({ advance, onClose, onSaved }: Readonly<EditAdvanceModalProps>) => {
-  const { toast } = useToast();
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    amount: advance.amount.toString(),
-    disbursement_date: advance.disbursement_date,
-    first_deduction_month: advance.first_deduction_month,
-    status: advance.status,
-    note: advance.note ?? '',
-  });
-
-  const [file, setFile] = useState<File | null>(null);
-
-  const remaining = Number.parseFloat(form.amount) || 0;
-  const monthly = advance.monthly_amount > 0 ? advance.monthly_amount : 1;
-  const projectedInstallments = monthly > 0 ? Math.ceil(remaining / monthly) : 0;
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      let attachment_url = advance.attachment_url;
-      if (file) {
-        const ext = file.name.split('.').pop();
-        const fileName = `${advance.employee_id}-${Date.now()}.${ext}`;
-        attachment_url = await storageService.uploadFile('advance-attachments', fileName, file);
-      }
-
-      const payload: Partial<AdvancePayload> = {
-        amount: Number.parseFloat(form.amount),
-        disbursement_date: form.disbursement_date,
-        monthly_amount: monthly,
-        total_installments: projectedInstallments,
-        first_deduction_month: form.first_deduction_month,
-        status: form.status,
-        note: form.note || null,
-        attachment_url,
-      };
-      await advanceService.update(advance.id, payload);
-      await advanceService.deletePendingInstallments(advance.id);
-      const paidInstallments = (advance.advance_installments || []).filter(i => i.status === 'deducted');
-      const paidCount = paidInstallments.length;
-      const paidAmount = paidInstallments.reduce((sum, i) => sum + i.amount, 0);
-      const remaining_count = Math.max(projectedInstallments - paidCount, 0);
-      const remainingAmount = Math.max((Number.parseFloat(form.amount) || 0) - paidAmount, 0);
-      const installments = buildInstallmentsPayload(
-        advance.id,
-        form.first_deduction_month,
-        remainingAmount,
-        remaining_count
-      );
-      if (installments.length > 0) await advanceService.createInstallments(installments);
-      toast({ title: 'تم تحديث السلفة' });
-      onSaved(); onClose();
-    } catch (e) {
-      logError('[Advances] save installments failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open onOpenChange={v => !v && onClose()}>
-      <DialogContent className="max-w-lg" dir="rtl">
-        <DialogHeader><DialogTitle className="flex items-center gap-1.5"><Edit size={15} aria-hidden /> تعديل السلفة — {advance.employees?.name}</DialogTitle></DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2">
-            <label htmlFor="edit-advance-amount" className="text-sm font-medium mb-1 block">المبلغ الإجمالي (ر.س)</label>
-            <Input id="edit-advance-amount" type="number" value={form.amount} onChange={e => setForm(p => ({ ...p, amount: e.target.value }))} />
-          </div>
-          <div>
-            <label htmlFor="edit-advance-date" className="text-sm font-medium mb-1 block">تاريخ الصرف</label>
-            <Input id="edit-advance-date" type="date" value={form.disbursement_date} onChange={e => setForm(p => ({ ...p, disbursement_date: e.target.value }))} />
-          </div>
-          <div>
-            <label htmlFor="edit-advance-first-month" className="text-sm font-medium mb-1 block">أول شهر خصم</label>
-            <Input id="edit-advance-first-month" type="month" value={form.first_deduction_month} onChange={e => setForm(p => ({ ...p, first_deduction_month: e.target.value }))} dir="ltr" />
-          </div>
-          <div>
-            <label htmlFor="edit-advance-status" className="text-sm font-medium mb-1 block">الحالة</label>
-            <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v as AdvanceStatus }))}>
-              <SelectTrigger id="edit-advance-status"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">نشطة</SelectItem>
-                <SelectItem value="completed">مكتملة</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="col-span-2">
-            <label htmlFor="edit-advance-note" className="text-sm font-medium mb-1 block">ملاحظات</label>
-            <Textarea id="edit-advance-note" value={form.note} onChange={e => setForm(p => ({ ...p, note: e.target.value }))} rows={2}
-              className="w-full resize-none" />
-          </div>
-          <div className="col-span-2">
-            <label htmlFor="edit-advance-file" className="text-sm font-medium mb-1 block">المرفق الحالي / تعديل المرفق</label>
-            <div className="flex items-center gap-2">
-              <Input id="edit-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-9 text-xs flex-1" inputClassName="file:h-full file:bg-transparent file:text-foreground file:text-xs file:font-medium file:border-0" onChange={e => setFile(e.target.files?.[0] || null)} />
-              {advance.attachment_url && !file && (
-                <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" onClick={async () => {
-                  try {
-                    const url = await storageService.createSignedUrl('advance-attachments', advance.attachment_url!);
-                    window.open(url, '_blank');
-                  } catch {
-                    toast({ title: 'فشل فتح المرفق', variant: 'destructive' });
-                  }
-                }}>
-                  <ExternalLink size={14} /> عرض
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-        <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
-          <Button onClick={handleSave} disabled={saving}>{saving ? 'جاري الحفظ...' : 'حفظ التعديلات'}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 };
 

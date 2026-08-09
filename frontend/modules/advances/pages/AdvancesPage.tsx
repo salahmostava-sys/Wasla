@@ -21,9 +21,10 @@ import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 const loadAdvanceDialogs = () => import('@modules/advances/components/AddAdvanceModal');
 const loadWriteOffDialogs = () => import('@modules/advances/components/AdvanceWriteOffDialogs');
+const loadEditAdvanceDialog = () => import('@modules/advances/components/AdvanceEditDialog');
 
 const EditAdvanceModal = lazy(() =>
-  loadAdvanceDialogs().then((module) => ({ default: module.EditAdvanceModal }))
+  loadEditAdvanceDialog().then((module) => ({ default: module.EditAdvanceModal }))
 );
 const TransactionsModal = lazy(() =>
   loadAdvanceDialogs().then((module) => ({ default: module.TransactionsModal }))
@@ -44,6 +45,7 @@ const DeleteAllEmployeeAdvancesDialog = lazy(() =>
 const prefetchAdvanceDialogs = () => {
   loadAdvanceDialogs();
   loadWriteOffDialogs();
+  loadEditAdvanceDialog();
 };
 const Advances = () => {
   const { toast } = useToast();
