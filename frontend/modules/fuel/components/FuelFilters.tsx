@@ -19,11 +19,11 @@ export function FuelFiltersToolbar(props: Readonly<{
   return (
     <div className="flex items-center gap-2 flex-wrap">
       <div className="relative w-[240px] min-w-[200px] max-w-[300px]">
-        <Search size={14} className="absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input
           aria-label="البحث باسم المندوب"
           placeholder="بحث باسم المندوب…"
-          className={`h-8 ps-8 text-xs ${search.trim() ? 'pe-[3.5rem]' : 'pe-3'}`}
+          className={`h-8 ps-9 text-xs ${search.trim() ? 'pe-14' : 'pe-3'}`}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -32,7 +32,7 @@ export function FuelFiltersToolbar(props: Readonly<{
             type="button"
             variant="ghost"
             size="sm"
-            className="absolute left-1 top-1/2 -translate-y-1/2 h-7 px-2 text-[10px] text-muted-foreground"
+            className="absolute end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-[10px] text-muted-foreground"
             onClick={() => setSearch('')}
           >
             تصفير
