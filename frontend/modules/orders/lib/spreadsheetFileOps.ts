@@ -216,7 +216,7 @@ export async function printDailyAppReportTable(params: {
   printInIframe({
     title: titleText,
     css: `
-    body { font-family: system-ui, -apple-system, sans-serif; padding: 20px; }
+    body { font-family: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif; padding: 20px; }
     h1 { text-align: center; margin-bottom: 20px; }
     table { width: 100%; border-collapse: collapse; margin-top: 20px; }
     th, td { border: 1px solid #ccc; padding: 8px; text-align: right; }
