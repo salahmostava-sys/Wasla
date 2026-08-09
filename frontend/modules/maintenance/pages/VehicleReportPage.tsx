@@ -3,8 +3,8 @@ import {
   Car, Bike, Wrench, Fuel, Route, TrendingUp, AlertTriangle, FileText,
   Search, Download, Printer, ChevronDown, ChevronUp, User,
   Shield, ClipboardList, Activity, Filter, Bell,
-  type LucideIcon,
 } from 'lucide-react';
+import { SummaryMetricCard, type SummaryMetricTone } from '@shared/components/SummaryMetricCard';
 import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -75,28 +75,6 @@ function ExpiryBadge({ date, label }: Readonly<{ date: string | null; label: str
       {s === 'expired' && <AlertTriangle size={10} aria-hidden />}
       {s === 'soon' && <Bell size={10} aria-hidden />}
     </span>
-  );
-}
-
-/* ─────────────── KPI Card ─────────────── */
-function KpiCard({ icon: Icon, label, value, sub, color }: Readonly<{
-  icon: LucideIcon;
-  label: string;
-  value: string | number;
-  sub?: string;
-  color: string;
-}>) {
-  return (
-    <div className="bg-card border border-border/60 rounded-2xl p-4 flex items-center gap-4 shadow-sm">
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
-        <Icon size={20} />
-      </div>
-      <div className="min-w-0">
-        <p className="text-xs text-muted-foreground mb-0.5 truncate">{label}</p>
-        <p className="text-lg font-bold text-foreground leading-tight">{value}</p>
-        {sub && <p className="text-[10px] text-muted-foreground truncate">{sub}</p>}
-      </div>
-    </div>
   );
 }
 
@@ -329,11 +307,11 @@ const VehicleReportPage = () => {
     alertDocsValue = `${kpis.expiringDocs} قريباً`;
   }
 
-  let alertDocsColor = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400';
+  let alertDocsTone: SummaryMetricTone = 'success';
   if (kpis.expiredDocs > 0) {
-    alertDocsColor = 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400';
+    alertDocsTone = 'destructive';
   } else if (kpis.expiringDocs > 0) {
-    alertDocsColor = 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400';
+    alertDocsTone = 'warning';
   }
 
   const renderList = () => {
@@ -613,23 +591,19 @@ const VehicleReportPage = () => {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <KpiCard icon={Car} label="إجمالي المركبات" value={kpis.totalVehicles}
-            sub={`${kpis.activeCount} نشط · ${kpis.motorcycleCount} دباب · ${kpis.carCount} سيارة`}
-            color="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" />
-          <KpiCard icon={Wrench} label="تكاليف الصيانة" value={formatCurrency(kpis.totalMaintenanceCost)}
-            sub={kpis.highestMaintVehicle ? `الأعلى: ${kpis.highestMaintVehicle.plate_number}` : undefined}
-            color="bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400" />
-          <KpiCard icon={Fuel} label="تكاليف الوقود" value={formatCurrency(kpis.totalFuelCost)}
-            color="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" />
-          <KpiCard icon={Route} label="إجمالي الكيلومترات" value={`${kpis.totalKm.toLocaleString('en-US')} كم`}
-            color="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" />
-          <KpiCard icon={TrendingUp} label="إجمالي التشغيل" value={formatCurrency(kpis.totalOperatingCost)}
-            sub={kpis.totalVehicles > 0 ? `متوسط ${formatCurrency(kpis.avgCostPerVehicle)} / مركبة` : undefined}
-            color="bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400" />
-          <KpiCard icon={AlertTriangle} label="وثائق تنبيه"
+          <SummaryMetricCard icon={Car} label="إجمالي المركبات" value={kpis.totalVehicles}
+            description={`${kpis.activeCount} نشط · ${kpis.motorcycleCount} دباب · ${kpis.carCount} سيارة`} />
+          <SummaryMetricCard icon={Wrench} label="تكاليف الصيانة" value={formatCurrency(kpis.totalMaintenanceCost)}
+            description={kpis.highestMaintVehicle ? `الأعلى: ${kpis.highestMaintVehicle.plate_number}` : undefined}
+            tone="neutral" />
+          <SummaryMetricCard icon={Fuel} label="تكاليف الوقود" value={formatCurrency(kpis.totalFuelCost)} tone="neutral" />
+          <SummaryMetricCard icon={Route} label="إجمالي الكيلومترات" value={`${kpis.totalKm.toLocaleString('en-US')} كم`} tone="neutral" />
+          <SummaryMetricCard icon={TrendingUp} label="إجمالي التشغيل" value={formatCurrency(kpis.totalOperatingCost)}
+            description={kpis.totalVehicles > 0 ? `متوسط ${formatCurrency(kpis.avgCostPerVehicle)} / مركبة` : undefined} />
+          <SummaryMetricCard icon={AlertTriangle} label="وثائق تنبيه"
             value={alertDocsValue}
-            sub={kpis.expiringDocs > 0 ? `${kpis.expiringDocs} تنتهي خلال 30 يوم` : undefined}
-            color={alertDocsColor} />
+            description={kpis.expiringDocs > 0 ? `${kpis.expiringDocs} تنتهي خلال 30 يوم` : undefined}
+            tone={alertDocsTone} />
         </div>
       )}
 
