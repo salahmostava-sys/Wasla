@@ -10,7 +10,7 @@ export function TableToolbar({ ariaLabel, className, ...props }: Readonly<TableT
     <section
       aria-label={ariaLabel}
       className={cn(
-        'ds-section flex flex-col gap-2 p-3 sm:flex-row sm:flex-wrap sm:items-center',
+        'flex flex-col gap-2 p-1 sm:flex-row sm:flex-wrap sm:items-center',
         className,
       )}
       {...props}

@@ -40,6 +40,7 @@ function buildAdvanceIoRows(advances: Advance[], employeeIds: Set<string>) {
     .filter((advance) => employeeIds.has(advance.employee_id))
     .map((advance) => [
       advance.employees?.name ?? '',
+      advance.employees?.national_id ?? '',
       advance.amount,
       advance.monthly_amount,
       advance.disbursement_date ?? '',
@@ -193,8 +194,9 @@ export function useAdvanceTable({
       let success = 0;
       for (const row of rows) {
         const empName = row.name;
-        if (!empName) continue;
-        const emp = employees.find(e => e.name === empName);
+        const nationalId = row.national_id;
+        if (!empName && !nationalId) continue;
+        const emp = employees.find(e => (nationalId && e.national_id === nationalId) || e.name === empName);
         if (!emp) continue;
         const amount = Number.parseFloat(safeText(row.amount)) || 0;
         const monthly = Number.parseFloat(safeText(row.monthly_amount)) || amount;

@@ -40,6 +40,8 @@ function buildSalaryIoRecords(
   return rows.map((row) => {
     const computed = computeRow(row);
     return {
+      employee_name: row.employeeName || '',
+      national_id: row.nationalId || '',
       employee_id: row.employeeId,
       month_year: selectedMonth,
       base_salary: Number(computed.totalPlatformSalary || 0),

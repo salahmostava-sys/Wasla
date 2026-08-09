@@ -1,25 +1,25 @@
 export const EMPLOYEE_IMPORT_COLUMNS = [
-  { key: 'name', label: 'الاسم' },
+  { key: 'name', label: 'اسم الموظف' },
   { key: 'name_en', label: 'الاسم (إنجليزي)' },
   { key: 'national_id', label: 'رقم الهوية' },
-  { key: 'phone', label: 'رقم الهاتف' },
-  { key: 'email', label: 'البريد الإلكتروني' },
-  { key: 'cities', label: 'المدن (افصل بينها بفاصلة)' },
-  { key: 'nationality', label: 'الجنسية' },
   { key: 'job_title', label: 'المسمى الوظيفي' },
+  { key: 'cities', label: 'المدن (افصل بينها بفاصلة)' },
+  { key: 'phone', label: 'رقم الهاتف' },
+  { key: 'nationality', label: 'الجنسية' },
+  { key: 'commercial_record', label: 'رقم السجل التجاري' },
+  { key: 'sponsorship_status', label: 'حالة الكفالة (sponsored/not_sponsored/absconded/terminated)' },
+  { key: 'status', label: 'حالة الموظف (active/inactive/ended)' },
   { key: 'join_date', label: 'تاريخ الانضمام' },
   { key: 'birth_date', label: 'تاريخ الميلاد' },
   { key: 'probation_end_date', label: 'انتهاء فترة التجربة' },
   { key: 'residency_expiry', label: 'انتهاء الإقامة' },
   { key: 'health_insurance_expiry', label: 'انتهاء التأمين الصحي' },
-  { key: 'license_expiry', label: 'انتهاء الرخصة' },
   { key: 'license_status', label: 'حالة الرخصة (has_license/no_license/applied)' },
-  { key: 'sponsorship_status', label: 'حالة الكفالة (sponsored/not_sponsored/absconded/terminated)' },
+  { key: 'license_expiry', label: 'انتهاء الرخصة' },
   { key: 'bank_account_number', label: 'رقم الحساب البنكي' },
   { key: 'iban', label: 'IBAN' },
-  { key: 'commercial_record', label: 'رقم السجل التجاري' },
+  { key: 'email', label: 'البريد الإلكتروني' },
   { key: 'salary_type', label: 'نوع الراتب (orders/shift)' },
-  { key: 'status', label: 'الحالة (active/inactive/ended)' },
 ] as const;
 
 /** ترتيب مطابق لجدول «بيانات الدبابات» (للتصدير/القالب/الاستيراد) — آخر عمود للقراءة فقط عند التصدير */
@@ -42,13 +42,14 @@ export const MOTORCYCLE_IO_COLUMNS = [
 ] as const;
 
 export const ADVANCE_IO_COLUMNS = [
-  { key: 'name', label: 'الاسم' },
+  { key: 'name', label: 'اسم الموظف' },
+  { key: 'national_id', label: 'رقم الهوية' },
   { key: 'amount', label: 'المبلغ' },
-  { key: 'monthly_amount', label: 'القسط' },
+  { key: 'monthly_amount', label: 'القسط الشهري' },
   { key: 'disbursement_date', label: 'تاريخ الصرف' },
   { key: 'first_deduction_month', label: 'أول شهر خصم' },
 ] as const;
 
 export function buildOrdersIoHeaders(days: number[]): string[] {
-  return ['الاسم', ...days.map(String), 'المجموع'];
+  return ['اسم الموظف', ...days.map(String), 'المجموع'];
 }

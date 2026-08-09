@@ -54,8 +54,8 @@ describe('employeeArabicTemplateImport', () => {
       readMock.mockReturnValue({ SheetNames: ['Sheet1'], Sheets: { Sheet1: {} } });
       const validRow = Array(21).fill('');
       validRow[0] = 'John Doe';
-      validRow[19] = 'orders';
-      validRow[20] = 'active';
+      validRow[9] = 'active';
+      validRow[20] = 'orders';
 
       sheetToJsonMock.mockReturnValue([
         EMPLOYEE_TEMPLATE_AR_HEADERS,

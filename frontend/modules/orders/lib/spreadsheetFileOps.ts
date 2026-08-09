@@ -435,7 +435,7 @@ export function printSpreadsheetTable(params: {
   if (!tableEl) return;
   printInIframe({
     title: `طلبات ${month}/${year}`,
-    css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:10px;direction:rtl;color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:14px}p.sub{text-align:center;color:#061735;font-size:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:5px 6px;text-align:right;font-size:9px;white-space:nowrap}td{padding:4px 6px;border-bottom:1px solid #e0e0e0;text-align:right;white-space:nowrap}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}',
+    css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"IBM Plex Sans Arabic","Tajawal",sans-serif;font-size:10px;direction:rtl;color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:14px}p.sub{text-align:center;color:#061735;font-size:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:5px 6px;text-align:right;font-size:9px;white-space:nowrap}td{padding:4px 6px;border-bottom:1px solid #e0e0e0;text-align:right;white-space:nowrap}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}',
     render: (doc) => {
       const title = doc.createElement('h2');
       title.textContent = `طلبات شهر ${month}/${year}`;

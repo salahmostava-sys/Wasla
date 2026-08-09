@@ -99,7 +99,7 @@ export function EmployeeActionsBar({
         breadcrumbLabel="مسار صفحة الموظفين"
       />
 
-      <TableToolbar ariaLabel="أدوات جدول الموظفين" className="flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:justify-between">
+      <TableToolbar ariaLabel="أدوات جدول الموظفين" className="flex flex-col gap-2.5 px-0 py-1.5 sm:flex-row sm:items-center sm:justify-between">
         <TableToolbarSummary className="sm:ms-0">
           {t('resultsOfTotal', { filtered: filteredCount, total: totalCount })}
         </TableToolbarSummary>

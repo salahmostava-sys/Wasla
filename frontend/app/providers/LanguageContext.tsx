@@ -27,7 +27,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
     document.documentElement.lang = language;
     document.documentElement.style.fontFamily = isRTL
-      ? "'Tajawal', 'IBM Plex Sans Arabic', sans-serif"
+      ? "'IBM Plex Sans Arabic', 'Tajawal', sans-serif"
       : "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
     void i18n.changeLanguage(language);
   }, [language, isRTL]);

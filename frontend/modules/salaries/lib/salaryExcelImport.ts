@@ -3,6 +3,8 @@ import { loadXlsx } from '@shared/lib/xlsx';
 import { isEmployeeIdUuid, isValidSalaryMonthYear, parseSalaryAmount } from '@shared/lib/salaryValidation';
 
 export const SALARY_IO_COLUMNS = [
+  { key: 'employee_name', label: 'اسم الموظف' },
+  { key: 'national_id', label: 'رقم الهوية' },
   { key: 'employee_id', label: 'معرف الموظف' },
   { key: 'month_year', label: 'الشهر والسنة' },
   { key: 'base_salary', label: 'الراتب الأساسي' },
@@ -18,6 +20,8 @@ export const SALARY_IO_COLUMNS = [
 export type SalaryIoKey = typeof SALARY_IO_COLUMNS[number]['key'];
 
 export type SalaryIoRecord = {
+  employee_name: string;
+  national_id: string;
   employee_id: string;
   month_year: string;
   base_salary: number;
@@ -78,8 +82,8 @@ function parseMappedCell(
   cell: unknown,
   raw: Partial<SalaryImportMapped>
 ): void {
-  if (key === 'employee_id') {
-    raw.employee_id = String(cell).trim();
+  if (key === 'employee_name' || key === 'national_id' || key === 'employee_id') {
+    raw[key] = String(cell).trim();
     return;
   }
   if (key === 'month_year') {

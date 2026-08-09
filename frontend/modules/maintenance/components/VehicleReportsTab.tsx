@@ -503,7 +503,7 @@ export function VehicleReportsTab() {
 
     const css = `
       @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
-      body { font-family: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif; padding: 20px; margin: 0; color: #061735; background: #fff; }
+      body { font-family: 'IBM Plex Sans Arabic', 'Tajawal', system-ui, sans-serif; padding: 20px; margin: 0; color: #061735; background: #fff; }
       .company-name { text-align: center; font-size: 22px; font-weight: bold; margin-bottom: 5px; color: #1e293b; }
       h1 { text-align: center; margin-bottom: 5px; color: #0f172a; font-size: 18px; }
       .header-info { text-align: center; margin-bottom: 20px; font-size: 13px; color: #061735; }
