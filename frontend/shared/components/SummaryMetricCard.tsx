@@ -33,7 +33,7 @@ export function SummaryMetricCard({
       </span>
       <div className="min-w-0">
         <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
-        <p className={`truncate font-mono text-lg font-bold leading-tight tabular-nums ${styles.value}`}>{value}</p>
+        <p className={`truncate font-mono font-sans font-bold tabular-nums tracking-tight text-lg leading-tight ${styles.value}`}>{value}</p>
         {description ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{description}</p> : null}
       </div>
     </div>

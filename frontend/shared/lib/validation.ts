@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export type FileValidationOptions = {
   allowedTypes?: string[];
   maxSizeBytes?: number;
@@ -75,3 +77,28 @@ export function isValidMonth(v: string): boolean {
 export function isValidDate(v: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v);
 }
+
+/** Reusable Zod schemas for system-wide form validation */
+export const zodEmailSchema = z
+  .string()
+  .trim()
+  .min(1, 'البريد الإلكتروني مطلوب')
+  .email('صيغة البريد الإلكتروني غير صحيحة');
+
+export const zodPhoneSchema = z
+  .string()
+  .trim()
+  .min(1, 'رقم الهاتف مطلوب')
+  .refine(validatePhoneNumber, 'صيغة رقم الهاتف غير صحيحة (مثال: (050) 123-4567)');
+
+export const zodNationalIdSchema = z
+  .string()
+  .trim()
+  .min(1, 'رقم الهوية مطلوب')
+  .refine(validateNationalID, 'صيغة رقم الهوية غير صحيحة (مثال: 1234-5678)');
+
+export const zodDateSchema = z
+  .string()
+  .trim()
+  .min(1, 'التاريخ مطلوب')
+  .refine(isValidDate, 'تاريخ غير صحيح (YYYY-MM-DD)');

@@ -48,6 +48,31 @@ const WalletPage = () => {
   };
 
   // Filter balances by search query and show employees with non-zero balances or active status
+  const { enabled } = useAuthQueryGate();
+  const [transactionModalOpen, setTransactionModalOpen] = useState(false);
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string } | null>(null);
+  const [transactionType, setTransactionType] = useState<'collection' | 'deposit'>('collection');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const { data: balances = [], isLoading, error: walletError, refetch } = useQuery({
+    queryKey: ['wallet-balances'],
+    enabled,
+    queryFn: () => walletService.getWalletBalances(),
+  });
+
+  const handleOpenTransaction = (employee: { id: string; name: string }, type: 'collection' | 'deposit') => {
+    setSelectedEmployee(employee);
+    setTransactionType(type);
+    setTransactionModalOpen(true);
+  };
+
+  const handleOpenHistory = (employee: { id: string; name: string }) => {
+    setSelectedEmployee(employee);
+    setHistoryModalOpen(true);
+  };
+
+  // Filter balances by search query and show employees with non-zero balances or active status
   const displayedBalances = useMemo(() => {
     const filtered = balances.filter(b => b.balance > 0 || b.employee_status === 'active');
     if (!searchQuery) return filtered;
@@ -66,7 +91,7 @@ const WalletPage = () => {
       className: 'text-start',
       numeric: true,
       render: (item) => (
-        <span className={`font-bold ${item.balance > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-green-600 dark:text-green-400'}`}>
+        <span className={`font-sans font-bold tabular-nums tracking-tight ${item.balance > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-green-600 dark:text-green-400'}`}>
           {t('walletBalanceCurrency', { amount: item.balance.toLocaleString('en-US') })}
         </span>
       ),

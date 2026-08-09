@@ -139,17 +139,17 @@ export default function ViolationTable({
           <tbody>
             {visibleRows.map(({ violation: v, convertedAdv, cells }) => (
               <tr key={v.id} className="hover:bg-muted/20 transition-colors">
-                <td className="border-s border-border/20 whitespace-nowrap font-mono text-xs">{cells.number || '—'}</td>
-                <td className="border-s border-border/20 whitespace-nowrap font-mono">{cells.incident_date || '—'}</td>
-                <td className="border-s border-border/20 whitespace-nowrap font-mono">{cells.time || '—'}</td>
+                <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight text-xs">{cells.number || '—'}</td>
+                <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight">{cells.incident_date || '—'}</td>
+                <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight">{cells.time || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap">{cells.city || '—'}</td>
-                <td className="border-s border-border/20 whitespace-nowrap font-mono font-medium">
+                <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight">
                   {cells.amount ? `${cells.amount} ر.س` : '—'}
                 </td>
                 <td className="border-s border-border/20 text-start">
                   <span className="block max-w-[320px] truncate" title={cells.description}>{cells.description || '—'}</span>
                 </td>
-                <td className="border-s border-border/20 whitespace-nowrap font-mono">{cells.plate || '—'}</td>
+                <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight">{cells.plate || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap">{cells.brand || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap font-semibold text-start">{cells.employee_name || '—'}</td>
                 <td className="border-s border-border/20">

@@ -314,13 +314,11 @@ const AppSidebar = () => {
                 <span
                   className="text-sm font-bold leading-tight block truncate text-sidebar-foreground"
                 >
-                  {projectName}
+                  {projectName || 'شركة مهمة التوصيل'}
                 </span>
-                {projectSubtitle && (
-                  <span className="text-xs block truncate leading-tight mt-0.5 text-sidebar-muted">
-                    {projectSubtitle}
-                  </span>
-                )}
+                <span className="text-xs block truncate leading-tight mt-0.5 text-sidebar-muted">
+                  {projectSubtitle || 'إدارة المناديب'}
+                </span>
               </div>
             )}
           </Link>

@@ -179,14 +179,28 @@ export async function parseFuelImportFile(params: {
   return { rows: [], unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors, nameRows };
 }
 
+export type FuelImportUploadResult = {
+  saved: number;
+  failed: number;
+  /**
+   * سبب عدم حفظ أي سطر، أو undefined عند نجاح الحفظ كلياً أو جزئياً.
+   *
+   * يُرجَع للمستدعي بدل الاكتفاء بـ toast: الرسالة المؤقتة كانت تختفي وسط إعادة
+   * جلب البيانات التي تلي الاستيراد مباشرة، فيبدو للمستخدم أن «النظام حدّث
+   * وظهرت رسالة لم ألحق أقرأها». المستدعي يستعملها ليُبقي السبب ظاهراً.
+   */
+  errorMessage?: string;
+};
+
 export async function runFuelImportUpload(params: {
   rows: FuelImportRowPayload[];
   bulkUpsertDailyMileage: (rows: FuelImportRowPayload[], chunkSize?: number) => Promise<{ saved: number; failed: { row: FuelImportRowPayload; error: string }[] }>;
-}): Promise<{ saved: number; failed: number }> {
+}): Promise<FuelImportUploadResult> {
   const { rows, bulkUpsertDailyMileage } = params;
   if (rows.length === 0) {
-    toast.error('لا توجد بيانات صالحة للاستيراد');
-    return { saved: 0, failed: 0 };
+    const message = 'لا توجد بيانات صالحة للاستيراد';
+    toast.error(message);
+    return { saved: 0, failed: 0, errorMessage: message };
   }
   try {
     const { saved, failed } = await bulkUpsertDailyMileage(rows);
@@ -195,13 +209,18 @@ export async function runFuelImportUpload(params: {
         description: `✅ نجح: ${saved} | ⚠️ فشل: ${failed.length}`,
         duration: 8000,
       });
+      // فشل الكل رغم عدم وقوع استثناء: أول خطأ صف هو أدق ما يمكن عرضه للسبب.
+      if (saved === 0) {
+        return { saved, failed: failed.length, errorMessage: failed[0]?.error ?? 'تعذر حفظ أي سطر' };
+      }
     } else {
       toast.success('تم الاستيراد بنجاح', { description: `تم حفظ ${saved} إدخال` });
     }
     return { saved, failed: failed.length };
   } catch (err) {
     logError('[Fuel] bulk import failed', err);
-    toast.error('فشل الاستيراد', { description: getErrorMessage(err) });
-    return { saved: 0, failed: rows.length };
+    const message = getErrorMessage(err);
+    toast.error('فشل الاستيراد', { description: message, duration: 15000 });
+    return { saved: 0, failed: rows.length, errorMessage: message };
   }
 }

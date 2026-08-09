@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildFuelMetricTemplateRows,
   buildFuelImportRows,
   buildPlateToEmployeeIndex,
   parseFuelImportFile,
   resolveEmployeeForPlateOnDate,
+  runFuelImportUpload,
+  type FuelImportRowPayload,
   type VehicleAssignmentHistoryRow,
 } from './fuelSpreadsheetImport';
 import type { Employee } from '@modules/fuel/types/fuel.types';
@@ -440,5 +442,62 @@ describe('buildFuelImportRows — merging name rows and plate-resolved cells', (
     });
 
     expect(rows).toEqual([{ employee_id: 'e1', date: '2026-07-01', km_total: 10, fuel_cost: 0, notes: null }]);
+  });
+});
+
+describe('runFuelImportUpload — إبلاغ المستدعي بسبب الفشل', () => {
+  const ROW: FuelImportRowPayload = {
+    employee_id: 'e1',
+    date: '2026-08-01',
+    km_total: 120,
+    fuel_cost: 0,
+    notes: null,
+  };
+
+  it('يعيد errorMessage عندما يرمي الحفظ استثناءً', async () => {
+    // بدون هذا الحقل كان الفشل يُبتلع: النافذة تُغلق وتُعاد البيانات وكأن كل
+    // شيء نجح، ورسالة الخطأ تومض وتختفي وسط إعادة الرسم.
+    const bulk = vi.fn().mockRejectedValue(new Error('permission denied for table'));
+    const result = await runFuelImportUpload({ rows: [ROW], bulkUpsertDailyMileage: bulk });
+
+    expect(result.saved).toBe(0);
+    expect(result.errorMessage).toContain('permission denied');
+  });
+
+  it('يعيد سبب أول صف فاشل عندما تفشل كل الصفوف بلا استثناء', async () => {
+    const bulk = vi.fn().mockResolvedValue({
+      saved: 0,
+      failed: [{ row: ROW, error: 'قيمة غير صالحة للعمود km_total' }],
+    });
+    const result = await runFuelImportUpload({ rows: [ROW], bulkUpsertDailyMileage: bulk });
+
+    expect(result.saved).toBe(0);
+    expect(result.errorMessage).toBe('قيمة غير صالحة للعمود km_total');
+  });
+
+  it('لا يعيد errorMessage عند نجاح جزئي — بعض الصفوف حُفظت فعلاً', async () => {
+    const bulk = vi.fn().mockResolvedValue({
+      saved: 5,
+      failed: [{ row: ROW, error: 'صف واحد فشل' }],
+    });
+    const result = await runFuelImportUpload({ rows: [ROW], bulkUpsertDailyMileage: bulk });
+
+    expect(result.saved).toBe(5);
+    expect(result.errorMessage).toBeUndefined();
+  });
+
+  it('لا يعيد errorMessage عند النجاح الكامل', async () => {
+    const bulk = vi.fn().mockResolvedValue({ saved: 3, failed: [] });
+    const result = await runFuelImportUpload({ rows: [ROW], bulkUpsertDailyMileage: bulk });
+
+    expect(result).toEqual({ saved: 3, failed: 0 });
+  });
+
+  it('يبلّغ عندما لا توجد صفوف صالحة أصلاً', async () => {
+    const bulk = vi.fn();
+    const result = await runFuelImportUpload({ rows: [], bulkUpsertDailyMileage: bulk });
+
+    expect(result.errorMessage).toBe('لا توجد بيانات صالحة للاستيراد');
+    expect(bulk).not.toHaveBeenCalled();
   });
 });

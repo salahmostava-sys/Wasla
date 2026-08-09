@@ -169,6 +169,8 @@ export function FuelImportDialog({
   const [pendingIssues, setPendingIssues] = useState<string[] | null>(null);
   const [pendingCorrect, setPendingCorrect] = useState<string[] | null>(null);
   const [pendingAssumed, setPendingAssumed] = useState<string[] | null>(null);
+  /** سبب فشل آخر محاولة رفع — يبقى معروضاً حتى يبدأ المستخدم محاولة جديدة. */
+  const [importError, setImportError] = useState<string | null>(null);
   const [pendingState, setPendingState] = useState<{
     matrixByName: Map<string, { day: number; value: number }[]>;
     matched: Map<string, { id: string; name: string; similarity: number }>;
@@ -214,7 +216,16 @@ export function FuelImportDialog({
         month,
         dailyLookup,
       });
-      await runFuelImportUpload({ rows, bulkUpsertDailyMileage });
+      const result = await runFuelImportUpload({ rows, bulkUpsertDailyMileage });
+
+      // لم يُحفظ أي سطر: تُترك النافذة مفتوحة والسبب مكتوباً فيها. إغلاقها مع
+      // إعادة جلب البيانات هنا كان يجعل الفشل يبدو نجاحاً — تُحدَّث الشاشة،
+      // وتومض رسالة الخطأ وتختفي قبل أن تُقرأ.
+      if (result.saved === 0 && result.errorMessage) {
+        setImportError(result.errorMessage);
+        return;
+      }
+
       onImported();
       onOpenChange(false);
     } finally {
@@ -225,6 +236,7 @@ export function FuelImportDialog({
 
   const handleFileSelected = async (file: File) => {
     setBusy(true);
+    setImportError(null);
     // Tracks locally whether this run left something pending (issues to review,
     // or names to map), so the `finally` block below doesn't wipe out state
     // that was just set — `pendingIssues`/`pendingUnmatched` in this closure
@@ -312,6 +324,18 @@ export function FuelImportDialog({
               }}
             />
           </div>
+
+          {importError && (
+            <div className="flex flex-col gap-1.5 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
+              <p className="flex items-center gap-2 text-sm font-medium text-destructive">
+                <TriangleAlert size={16} /> لم يُحفظ أي سطر
+              </p>
+              <p className="text-xs text-foreground break-words">{importError}</p>
+              <p className="text-xs text-muted-foreground">
+                صحّح السبب أعلاه ثم أعد اختيار الملف. لم يتغيّر أي شيء في البيانات.
+              </p>
+            </div>
+          )}
 
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>إغلاق</Button>

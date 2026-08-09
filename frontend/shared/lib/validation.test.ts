@@ -8,6 +8,10 @@ import {
   isValidMonth,
   isValidDate,
   DEFAULT_ALLOWED_UPLOAD_TYPES,
+  zodEmailSchema,
+  zodPhoneSchema,
+  zodNationalIdSchema,
+  zodDateSchema,
 } from './validation';
 
 describe('validation', () => {
@@ -225,6 +229,32 @@ describe('validation', () => {
       expect(isValidDate('2024-1-1')).toBe(false);
       expect(isValidDate('24-01-01')).toBe(false);
       expect(isValidDate('2024/01/01')).toBe(false);
+    });
+  });
+
+  describe('Zod Reusable Schemas', () => {
+    it('zodEmailSchema parses valid email and rejects invalid email', () => {
+      expect(zodEmailSchema.safeParse('user@example.com').success).toBe(true);
+      expect(zodEmailSchema.safeParse('invalid-email').success).toBe(false);
+      expect(zodEmailSchema.safeParse('').success).toBe(false);
+    });
+
+    it('zodPhoneSchema parses valid phone and rejects invalid phone', () => {
+      expect(zodPhoneSchema.safeParse('(050) 123-4567').success).toBe(true);
+      expect(zodPhoneSchema.safeParse('0501234567').success).toBe(false);
+      expect(zodPhoneSchema.safeParse('').success).toBe(false);
+    });
+
+    it('zodNationalIdSchema parses valid national ID and rejects invalid national ID', () => {
+      expect(zodNationalIdSchema.safeParse('1234-5678').success).toBe(true);
+      expect(zodNationalIdSchema.safeParse('12345678').success).toBe(false);
+      expect(zodNationalIdSchema.safeParse('').success).toBe(false);
+    });
+
+    it('zodDateSchema parses valid YYYY-MM-DD date and rejects invalid date', () => {
+      expect(zodDateSchema.safeParse('2024-12-31').success).toBe(true);
+      expect(zodDateSchema.safeParse('2024-13-40').success).toBe(false);
+      expect(zodDateSchema.safeParse('').success).toBe(false);
     });
   });
 });

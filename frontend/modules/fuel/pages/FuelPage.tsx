@@ -142,23 +142,23 @@ function MegaSpreadsheetTable({
                   const bgClass = isWeekend ? 'bg-muted/30' : '';
                   return (
                     <React.Fragment key={d}>
-                      <td className={`ta-td text-center border-l border-border/20 font-mono ${bgClass}`}>
+                      <td className={`ta-td text-center border-l border-border/20 font-sans font-bold tabular-nums tracking-tight ${bgClass}`}>
                         {fuel > 0 ? <span className="font-medium text-orange-600 dark:text-orange-400">{fuel}</span> : <span className="text-muted-foreground/30">·</span>}
                       </td>
-                      <td className={`ta-td text-center border-l border-border/20 font-mono ${bgClass}`}>
+                      <td className={`ta-td text-center border-l border-border/20 font-sans font-bold tabular-nums tracking-tight ${bgClass}`}>
                         {orders > 0 ? <span className="font-medium text-info">{orders}</span> : <span className="text-muted-foreground/30">·</span>}
                       </td>
-                      <td className={`ta-td text-center border-l-2 border-border/40 font-mono ${bgClass}`}>
+                      <td className={`ta-td text-center border-l-2 border-border/40 font-sans font-bold tabular-nums tracking-tight ${bgClass}`}>
                         {km > 0 ? <span className="font-medium text-foreground">{km}</span> : <span className="text-muted-foreground/30">·</span>}
                       </td>
                     </React.Fragment>
                   );
                 })}
                 {/* Row Totals */}
-                <td className="ta-td text-center border-l border-border/20 font-mono font-bold bg-primary/5 text-primary">{row.fuel_cost.toLocaleString('en-US')}</td>
-                <td className="ta-td text-center border-l border-border/20 font-mono font-bold bg-primary/5 text-primary">{row.orders_count.toLocaleString('en-US')}</td>
-                <td className="ta-td text-center border-l border-border/20 font-mono font-bold bg-primary/5 text-primary">{row.km_total.toLocaleString('en-US')}</td>
-                <td className="ta-td text-center font-mono font-bold bg-primary/10 text-primary" title={`${costPerOrder.toFixed(2)} ر.س / طلب`}>
+                <td className="ta-td text-center border-l border-border/20 font-sans font-bold tabular-nums tracking-tight bg-primary/5 text-primary">{row.fuel_cost.toLocaleString('en-US')}</td>
+                <td className="ta-td text-center border-l border-border/20 font-sans font-bold tabular-nums tracking-tight bg-primary/5 text-primary">{row.orders_count.toLocaleString('en-US')}</td>
+                <td className="ta-td text-center border-l border-border/20 font-sans font-bold tabular-nums tracking-tight bg-primary/5 text-primary">{row.km_total.toLocaleString('en-US')}</td>
+                <td className="ta-td text-center font-sans font-bold tabular-nums tracking-tight bg-primary/10 text-primary" title={`${costPerOrder.toFixed(2)} ر.س / طلب`}>
                   {costPerOrder > 0 ? `${costPerOrder.toFixed(2)} ر.س` : '—'}
                 </td>
               </tr>
@@ -183,13 +183,13 @@ function MegaSpreadsheetTable({
               const bgClass = isWeekend ? 'bg-primary/20' : 'bg-primary/10';
               return (
                 <React.Fragment key={`tot-${d}`}>
-                  <td className={`ta-td text-center border-l border-primary/20 font-mono ${bgClass}`}>
+                  <td className={`ta-td text-center border-l border-primary/20 font-sans font-bold tabular-nums tracking-tight ${bgClass}`}>
                     {dayFuel > 0 ? <span className="font-bold text-orange-600 dark:text-orange-400">{dayFuel.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/40">·</span>}
                   </td>
-                  <td className={`ta-td text-center border-l border-primary/20 font-mono ${bgClass}`}>
+                  <td className={`ta-td text-center border-l border-primary/20 font-sans font-bold tabular-nums tracking-tight ${bgClass}`}>
                     {dayOrders > 0 ? <span className="font-bold text-info">{dayOrders.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/40">·</span>}
                   </td>
-                  <td className={`ta-td text-center border-l-2 border-primary/40 font-mono ${bgClass}`}>
+                  <td className={`ta-td text-center border-l-2 border-primary/40 font-sans font-bold tabular-nums tracking-tight ${bgClass}`}>
                     {dayKm > 0 ? <span className="font-bold text-foreground">{dayKm.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/40">·</span>}
                   </td>
                 </React.Fragment>
@@ -208,10 +208,10 @@ function MegaSpreadsheetTable({
               const grandCostPerOrder = grandOrders > 0 ? grandFuel / grandOrders : 0;
               return (
                 <React.Fragment>
-                  <td className="ta-td text-center border-l border-primary/30 font-mono font-extrabold bg-primary/20 text-primary">{grandFuel.toLocaleString('en-US')}</td>
-                  <td className="ta-td text-center border-l border-primary/30 font-mono font-extrabold bg-primary/20 text-primary">{grandOrders.toLocaleString('en-US')}</td>
-                  <td className="ta-td text-center border-l border-primary/30 font-mono font-extrabold bg-primary/20 text-primary">{grandKm.toLocaleString('en-US')}</td>
-                  <td className="ta-td text-center font-mono font-extrabold bg-primary/25 text-primary" title={`متوسط استهلاك المناديب: ${grandCostPerOrder.toFixed(2)} ر.س / طلب`}>
+                  <td className="ta-td text-center border-l border-primary/30 font-sans font-bold tabular-nums tracking-tight bg-primary/20 text-primary">{grandFuel.toLocaleString('en-US')}</td>
+                  <td className="ta-td text-center border-l border-primary/30 font-sans font-bold tabular-nums tracking-tight bg-primary/20 text-primary">{grandOrders.toLocaleString('en-US')}</td>
+                  <td className="ta-td text-center border-l border-primary/30 font-sans font-bold tabular-nums tracking-tight bg-primary/20 text-primary">{grandKm.toLocaleString('en-US')}</td>
+                  <td className="ta-td text-center font-sans font-bold tabular-nums tracking-tight bg-primary/25 text-primary" title={`متوسط استهلاك المناديب: ${grandCostPerOrder.toFixed(2)} ر.س / طلب`}>
                     {grandCostPerOrder > 0 ? `${grandCostPerOrder.toFixed(2)} ر.س` : '—'}
                   </td>
                 </React.Fragment>
