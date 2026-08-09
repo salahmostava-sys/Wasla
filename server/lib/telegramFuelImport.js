@@ -1,10 +1,10 @@
-import * as XLSX from 'xlsx';
 import { createRequire } from 'node:module';
 import { parseFuelMatrix, buildFuelImportRows, buildDailyLookup } from '../../shared/fuelImportCore.js';
 import { TelegramWebhookError, callTelegramBot, sendTelegramMessage } from './telegramWebhook.js';
 
 const require = createRequire(import.meta.url);
 const { getErrorMessage, logError } = require('../../api/_lib.js');
+const { Workbook } = require('exceljs');
 
 // Telegram bot API caps file downloads at ~20MB for bots without a
 // self-hosted Bot API server.
@@ -374,17 +374,21 @@ export async function handleAdminFuelDocumentUpload({ adminClient, botToken, cha
 
   let workbook;
   try {
-    workbook = XLSX.read(buffer, { type: 'buffer' });
+    workbook = new Workbook();
+    await workbook.xlsx.load(buffer);
   } catch {
     await send('❗ تعذر قراءة الملف. تأكد أنه ملف إكسيل صالح (.xlsx أو .xls).');
     return { handled: true };
   }
-  if (!workbook.SheetNames?.length) {
+  if (!workbook.worksheets?.length) {
     await send('❗ الملف لا يحتوي على أي ورقة عمل.');
     return { handled: true };
   }
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+  const worksheet = workbook.worksheets[0];
+  const matrix = worksheet.getSheetValues()
+    ?.slice(1)
+    .map((row) => (Array.isArray(row) ? row : []))
+    ?? [];
 
   const monthStart = `${year}-${pad2(month)}-01`;
   const monthEnd = `${year}-${pad2(month)}-${pad2(daysInMonth(year, month))}`;
