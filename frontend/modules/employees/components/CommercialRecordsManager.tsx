@@ -1,5 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useForm, useWatch, type FieldPath, type FieldPathValue } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Building2, Loader2, Edit, Plus, Save, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@shared/components/ui/dialog';
 import { Button } from '@shared/components/ui/button';
@@ -14,24 +16,16 @@ import {
 } from '@services/commercialRecordService';
 import { getErrorMessage } from '@services/serviceError';
 import { fmtNum } from '@shared/lib/utils';
+import { F } from '@modules/employees/components/add-modal/AddEmployeeComponents';
+import {
+  commercialRecordFormSchema,
+  emptyCommercialRecordFormValues,
+  type CommercialRecordFormValues,
+} from './commercialRecord.schema';
 
 type CommercialRecordsManagerProps = {
   open: boolean;
   onClose: () => void;
-};
-
-type CommercialRecordFormState = {
-  name: string;
-  registrationNumber: string;
-  residencyRenewalMonthlyCost: string;
-  residencyRenewalCostPeriod: 'monthly' | 'yearly';
-};
-
-const emptyCommercialRecordForm: CommercialRecordFormState = {
-  name: '',
-  registrationNumber: '',
-  residencyRenewalMonthlyCost: '',
-  residencyRenewalCostPeriod: 'monthly',
 };
 
 const RESIDENCY_RENEWAL_MINIMUM_MONTHS = 3;
@@ -40,19 +34,19 @@ const moneyFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
 });
 
-const parseOptionalMoney = (value: string) => {
-  const normalizedValue = value.trim().replaceAll(',', '');
+const parseOptionalMoney = (value: string | undefined) => {
+  const normalizedValue = (value ?? '').trim().replaceAll(',', '');
   return normalizedValue ? Number(normalizedValue) : null;
 };
 
-const toCommercialRecordInput = (form: CommercialRecordFormState): CommercialRecordInput => ({
+const toCommercialRecordInput = (form: CommercialRecordFormValues): CommercialRecordInput => ({
   name: form.name,
   registration_number: form.registrationNumber,
   residency_renewal_monthly_cost: parseOptionalMoney(form.residencyRenewalMonthlyCost),
   residency_renewal_cost_period: form.residencyRenewalCostPeriod,
 });
 
-const toCommercialRecordForm = (record: CommercialRecordItem): CommercialRecordFormState => ({
+const toCommercialRecordForm = (record: CommercialRecordItem): CommercialRecordFormValues => ({
   name: record.name,
   registrationNumber: record.registration_number ?? '',
   residencyRenewalMonthlyCost: record.residency_renewal_monthly_cost?.toString() ?? '',
@@ -80,10 +74,6 @@ const calculateMinimumRenewalCostPerEmployee = (record: CommercialRecordItem) =>
 const renewalPeriodLabel = (period: CommercialRecordItem['residency_renewal_cost_period']) =>
   period === 'yearly' ? 'سنوي' : 'شهري';
 
-function FieldLabel({ children }: Readonly<{ children: ReactNode }>) {
-  return <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{children}</span>;
-}
-
 export function CommercialRecordsManager({
   open,
   onClose,
@@ -91,10 +81,28 @@ export function CommercialRecordsManager({
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { records, isLoading, tableAvailable, refetch } = useCommercialRecords();
-  const [draftForm, setDraftForm] = useState<CommercialRecordFormState>(emptyCommercialRecordForm);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingForm, setEditingForm] = useState<CommercialRecordFormState>(emptyCommercialRecordForm);
+
+  const createForm = useForm<CommercialRecordFormValues>({
+    resolver: zodResolver(commercialRecordFormSchema),
+    defaultValues: emptyCommercialRecordFormValues,
+    mode: 'onBlur',
+  });
+  const draftForm = useWatch({ control: createForm.control });
+  const createErrors = createForm.formState.errors;
+  const setDraftField = <K extends FieldPath<CommercialRecordFormValues>>(key: K, value: FieldPathValue<CommercialRecordFormValues, K>) =>
+    createForm.setValue(key, value, { shouldDirty: true, shouldValidate: true });
+
+  const editForm = useForm<CommercialRecordFormValues>({
+    resolver: zodResolver(commercialRecordFormSchema),
+    defaultValues: emptyCommercialRecordFormValues,
+    mode: 'onBlur',
+  });
+  const editingForm = useWatch({ control: editForm.control });
+  const editErrors = editForm.formState.errors;
+  const setEditField = <K extends FieldPath<CommercialRecordFormValues>>(key: K, value: FieldPathValue<CommercialRecordFormValues, K>) =>
+    editForm.setValue(key, value, { shouldDirty: true, shouldValidate: true });
 
   const managedRecords = useMemo(
     () => records.filter((record) => record.source === 'managed'),
@@ -113,14 +121,13 @@ export function CommercialRecordsManager({
     await refetch();
   };
 
-  const handleCreate = async () => {
-    if (!draftForm.name.trim()) return;
+  const handleCreate = createForm.handleSubmit(async (values) => {
     setBusyAction('create');
     try {
-      await commercialRecordService.createRecord(toCommercialRecordInput(draftForm));
-      setDraftForm(emptyCommercialRecordForm);
+      await commercialRecordService.createRecord(toCommercialRecordInput(values));
+      createForm.reset(emptyCommercialRecordFormValues);
       await refreshRecords();
-      toast({ title: 'تمت إضافة السجل التجاري', description: draftForm.name.trim() });
+      toast({ title: 'تمت إضافة السجل التجاري', description: values.name.trim() });
     } catch (error) {
       toast({
         title: 'تعذر إضافة السجل التجاري',
@@ -130,9 +137,9 @@ export function CommercialRecordsManager({
     } finally {
       setBusyAction(null);
     }
-  };
+  });
 
-  const handleSaveEdit = async () => {
+  const handleSaveEdit = editForm.handleSubmit(async (values) => {
     if (!editingId) return;
     const current = managedRecords.find((record) => record.id === editingId);
     if (!current) return;
@@ -141,13 +148,13 @@ export function CommercialRecordsManager({
     try {
       await commercialRecordService.updateRecord(
         editingId,
-        toCommercialRecordInput(editingForm),
+        toCommercialRecordInput(values),
         toCommercialRecordInput(toCommercialRecordForm(current)),
       );
       setEditingId(null);
-      setEditingForm(emptyCommercialRecordForm);
+      editForm.reset(emptyCommercialRecordFormValues);
       await refreshRecords();
-      toast({ title: 'تم تحديث السجل التجاري', description: editingForm.name.trim() });
+      toast({ title: 'تم تحديث السجل التجاري', description: values.name.trim() });
     } catch (error) {
       toast({
         title: 'تعذر تحديث السجل التجاري',
@@ -157,6 +164,17 @@ export function CommercialRecordsManager({
     } finally {
       setBusyAction(null);
     }
+  });
+
+  const startEdit = (record: CommercialRecordItem) => {
+    if (!record.id) return;
+    setEditingId(record.id);
+    editForm.reset(toCommercialRecordForm(record));
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    editForm.reset(emptyCommercialRecordFormValues);
   };
 
   const handleDelete = async (recordId: string, recordName: string) => {
@@ -203,30 +221,31 @@ export function CommercialRecordsManager({
 
           <div className="rounded-lg border border-border/70 bg-muted/25 p-4">
             <div className="grid gap-3 lg:grid-cols-[1.35fr_1fr_1fr_0.8fr_auto] lg:items-end">
-              <label>
-                <FieldLabel>اسم السجل التجاري</FieldLabel>
+              <F label="اسم السجل التجاري" htmlFor="commercial-record-name" required error={createErrors.name?.message}>
                 <Input
-                  value={draftForm.name}
-                  onChange={(event) => setDraftForm((current) => ({ ...current, name: event.target.value }))}
+                  id="commercial-record-name"
+                  value={draftForm.name ?? ''}
+                  onChange={(event) => setDraftField('name', event.target.value)}
                   placeholder="مثال: سجل الزراعي"
                   disabled={!tableAvailable || busyAction === 'create'}
                 />
-              </label>
-              <label>
-                <FieldLabel>رقم السجل</FieldLabel>
+              </F>
+              <F label="رقم السجل" htmlFor="commercial-record-number" error={createErrors.registrationNumber?.message}>
                 <Input
-                  value={draftForm.registrationNumber}
-                  onChange={(event) => setDraftForm((current) => ({ ...current, registrationNumber: event.target.value }))}
+                  id="commercial-record-number"
+                  value={draftForm.registrationNumber ?? ''}
+                  onChange={(event) => setDraftField('registrationNumber', event.target.value)}
                   placeholder="7000000000"
                   disabled={!tableAvailable || busyAction === 'create'}
                   dir="ltr"
+                  className="data-table-numeric"
                 />
-              </label>
-              <label>
-                <FieldLabel>تكلفة التجديد للفرد</FieldLabel>
+              </F>
+              <F label="تكلفة التجديد للفرد" htmlFor="commercial-record-cost" error={createErrors.residencyRenewalMonthlyCost?.message}>
                 <Input
-                  value={draftForm.residencyRenewalMonthlyCost}
-                  onChange={(event) => setDraftForm((current) => ({ ...current, residencyRenewalMonthlyCost: event.target.value }))}
+                  id="commercial-record-cost"
+                  value={draftForm.residencyRenewalMonthlyCost ?? ''}
+                  onChange={(event) => setDraftField('residencyRenewalMonthlyCost', event.target.value)}
                   placeholder="مثال: 800"
                   disabled={!tableAvailable || busyAction === 'create'}
                   inputMode="decimal"
@@ -234,21 +253,16 @@ export function CommercialRecordsManager({
                   step="0.01"
                   type="number"
                   dir="ltr"
+                  className="data-table-numeric"
                 />
-              </label>
-              <label>
-                <FieldLabel>دورية التكلفة</FieldLabel>
+              </F>
+              <F label="دورية التكلفة" htmlFor="commercial-record-period">
                 <Select
                   value={draftForm.residencyRenewalCostPeriod}
-                  onValueChange={(value) =>
-                    setDraftForm((current) => ({
-                      ...current,
-                      residencyRenewalCostPeriod: value === 'yearly' ? 'yearly' : 'monthly',
-                    }))
-                  }
+                  onValueChange={(value) => setDraftField('residencyRenewalCostPeriod', value === 'yearly' ? 'yearly' : 'monthly')}
                   disabled={!tableAvailable || busyAction === 'create'}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="commercial-record-period">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -256,12 +270,12 @@ export function CommercialRecordsManager({
                     <SelectItem value="yearly">سنوي</SelectItem>
                   </SelectContent>
                 </Select>
-              </label>
+              </F>
               <Button
                 type="button"
                 className="h-10 gap-2"
                 onClick={handleCreate}
-                disabled={!tableAvailable || !draftForm.name.trim() || busyAction === 'create'}
+                disabled={!tableAvailable || busyAction === 'create'}
               >
                 {busyAction === 'create' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                 إضافة سجل
@@ -279,8 +293,8 @@ export function CommercialRecordsManager({
                 <p className="text-xs text-muted-foreground">التكلفة الفعلية في التنبيهات تُحسب حسب مدة انتهاء إقامة كل موظف.</p>
               </div>
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span>{fmtNum(managedRecords.length)} سجل</span>
-                <span>{fmtNum(managedRecords.reduce((sum, record) => sum + record.usage_count, 0))} موظف</span>
+                <span className="data-table-numeric">{fmtNum(managedRecords.length)} سجل</span>
+                <span className="data-table-numeric">{fmtNum(managedRecords.reduce((sum, record) => sum + record.usage_count, 0))} موظف</span>
               </div>
             </div>
 
@@ -299,12 +313,12 @@ export function CommercialRecordsManager({
                   <thead className="sticky top-0 z-10 bg-muted/95 text-xs text-muted-foreground">
                     <tr className="border-b border-border/60">
                       <th className="px-3 py-2 text-start">اسم السجل</th>
-                      <th className="px-3 py-2 text-center">رقم السجل</th>
-                      <th className="px-3 py-2 text-center">تكلفة الفرد</th>
+                      <th className="px-3 py-2 text-center data-table-numeric">رقم السجل</th>
+                      <th className="px-3 py-2 text-center data-table-numeric">تكلفة الفرد</th>
                       <th className="px-3 py-2 text-center">الدورية</th>
-                      <th className="px-3 py-2 text-center">الحد الأدنى للفرد</th>
-                      <th className="px-3 py-2 text-center">الموظفون</th>
-                      <th className="px-3 py-2 text-center">الحد الأدنى للجميع</th>
+                      <th className="px-3 py-2 text-center data-table-numeric">الحد الأدنى للفرد</th>
+                      <th className="px-3 py-2 text-center data-table-numeric">الموظفون</th>
+                      <th className="px-3 py-2 text-center data-table-numeric">الحد الأدنى للجميع</th>
                       <th className="px-3 py-2 text-center">الإجراءات</th>
                     </tr>
                   </thead>
@@ -318,38 +332,44 @@ export function CommercialRecordsManager({
                         <tr key={`${record.id ?? 'legacy'}-${record.name}`} className="hover:bg-muted/20">
                           <td className="px-3 py-2 font-semibold text-foreground">
                             {isEditing ? (
-                              <Input value={editingForm.name} onChange={(event) => setEditingForm((current) => ({ ...current, name: event.target.value }))} disabled={rowBusy} autoFocus className="h-9" />
+                              <div>
+                                <Input value={editingForm.name ?? ''} onChange={(event) => setEditField('name', event.target.value)} disabled={rowBusy} autoFocus className="h-9" />
+                                {editErrors.name?.message && <p className="mt-1 text-[11px] text-destructive">{editErrors.name.message}</p>}
+                              </div>
                             ) : record.name}
                           </td>
-                          <td className="px-3 py-2 text-center">
+                          <td className="px-3 py-2 text-center data-table-numeric">
                             {isEditing ? (
-                              <Input value={editingForm.registrationNumber} onChange={(event) => setEditingForm((current) => ({ ...current, registrationNumber: event.target.value }))} disabled={rowBusy} dir="ltr" className="h-9 text-center" />
+                              <Input value={editingForm.registrationNumber ?? ''} onChange={(event) => setEditField('registrationNumber', event.target.value)} disabled={rowBusy} dir="ltr" className="h-9 text-center data-table-numeric" />
                             ) : (record.registration_number || 'غير محدد')}
                           </td>
-                          <td className="px-3 py-2 text-center font-medium">
+                          <td className="px-3 py-2 text-center font-medium data-table-numeric">
                             {isEditing ? (
-                              <Input value={editingForm.residencyRenewalMonthlyCost} onChange={(event) => setEditingForm((current) => ({ ...current, residencyRenewalMonthlyCost: event.target.value }))} disabled={rowBusy} inputMode="decimal" min="0" step="0.01" type="number" dir="ltr" className="h-9 text-center" />
+                              <div>
+                                <Input value={editingForm.residencyRenewalMonthlyCost ?? ''} onChange={(event) => setEditField('residencyRenewalMonthlyCost', event.target.value)} disabled={rowBusy} inputMode="decimal" min="0" step="0.01" type="number" dir="ltr" className="h-9 text-center data-table-numeric" />
+                                {editErrors.residencyRenewalMonthlyCost?.message && <p className="mt-1 text-[11px] text-destructive">{editErrors.residencyRenewalMonthlyCost.message}</p>}
+                              </div>
                             ) : formatOptionalMoney(record.residency_renewal_monthly_cost)}
                           </td>
                           <td className="px-3 py-2 text-center">
                             {isEditing ? (
-                              <Select value={editingForm.residencyRenewalCostPeriod} onValueChange={(value) => setEditingForm((current) => ({ ...current, residencyRenewalCostPeriod: value === 'yearly' ? 'yearly' : 'monthly' }))} disabled={rowBusy}>
+                              <Select value={editingForm.residencyRenewalCostPeriod} onValueChange={(value) => setEditField('residencyRenewalCostPeriod', value === 'yearly' ? 'yearly' : 'monthly')} disabled={rowBusy}>
                                 <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                                 <SelectContent><SelectItem value="monthly">شهري</SelectItem><SelectItem value="yearly">سنوي</SelectItem></SelectContent>
                               </Select>
                             ) : renewalPeriodLabel(record.residency_renewal_cost_period)}
                           </td>
-                          <td className="px-3 py-2 text-center font-semibold">{formatOptionalMoney(renewalCostPerEmployee)}</td>
-                          <td className="px-3 py-2 text-center">{fmtNum(record.usage_count)}</td>
-                          <td className="px-3 py-2 text-center font-semibold">{formatOptionalMoney(renewalTotal)}</td>
+                          <td className="px-3 py-2 text-center font-semibold data-table-numeric">{formatOptionalMoney(renewalCostPerEmployee)}</td>
+                          <td className="px-3 py-2 text-center data-table-numeric">{fmtNum(record.usage_count)}</td>
+                          <td className="px-3 py-2 text-center font-semibold data-table-numeric">{formatOptionalMoney(renewalTotal)}</td>
                           <td className="px-3 py-2">
                             <div className="flex items-center justify-center gap-1">
                               {isEditing ? (
                                 <>
-                                  <Button type="button" size="icon" className="h-8 w-8" onClick={handleSaveEdit} disabled={rowBusy || !editingForm.name.trim()} title="حفظ" aria-label="حفظ تعديلات السجل">
+                                  <Button type="button" size="icon" className="h-8 w-8" onClick={handleSaveEdit} disabled={rowBusy} title="حفظ" aria-label="حفظ تعديلات السجل">
                                     {rowBusy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                                   </Button>
-                                  <Button type="button" size="icon" variant="outline" className="h-8 w-8" onClick={() => { setEditingId(null); setEditingForm(emptyCommercialRecordForm); }} disabled={rowBusy} title="إلغاء" aria-label="إلغاء تعديل السجل">
+                                  <Button type="button" size="icon" variant="outline" className="h-8 w-8" onClick={cancelEdit} disabled={rowBusy} title="إلغاء" aria-label="إلغاء تعديل السجل">
                                     <X size={14} />
                                   </Button>
                                 </>
@@ -360,11 +380,7 @@ export function CommercialRecordsManager({
                                     size="icon"
                                     variant="outline"
                                     className="h-8 w-8"
-                                    onClick={() => {
-                                      if (!record.id) return;
-                                      setEditingId(record.id);
-                                      setEditingForm(toCommercialRecordForm(record));
-                                    }}
+                                    onClick={() => startEdit(record)}
                                     disabled={!canMutate || !record.id}
                                     title="تعديل"
                                     aria-label={`تعديل ${record.name}`}
@@ -395,7 +411,7 @@ export function CommercialRecordsManager({
                 {unmanagedRecords.map((record) => (
                   <span key={record.name} className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground">
                     {record.name}
-                    <span className="text-muted-foreground">{fmtNum(record.usage_count)} موظف</span>
+                    <span className="text-muted-foreground data-table-numeric">{fmtNum(record.usage_count)} موظف</span>
                   </span>
                 ))}
               </div>
@@ -413,5 +429,3 @@ export function CommercialRecordsManager({
     </Dialog>
   );
 }
-
-

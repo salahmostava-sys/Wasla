@@ -134,6 +134,7 @@ export type InlineInputEditorProps = Readonly<{
   dir?: 'rtl' | 'ltr' | 'auto';
   placeholder?: string;
   ariaLabel?: string;
+  validate?: (value: string) => string | null;
 }>;
 
 export function InlineInputEditor({
@@ -144,22 +145,31 @@ export function InlineInputEditor({
   dir = 'auto',
   placeholder = '',
   ariaLabel,
+  validate,
 }: Readonly<InlineInputEditorProps>) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
       setDraft(value);
+      setError(null);
     }
   }, [open, value]);
 
   const handleSave = async () => {
+    const nextValue = inputType === 'date' ? draft : draft.trim();
+    const validationError = validate?.(nextValue) ?? null;
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setSaving(true);
     try {
-      await onSave(inputType === 'date' ? draft : draft.trim());
+      await onSave(nextValue);
       setOpen(false);
     } finally {
       setSaving(false);
@@ -169,21 +179,27 @@ export function InlineInputEditor({
   return (
     <InlineEditorPopover open={open} setOpen={setOpen} saving={saving} renderDisplay={renderDisplay}>
       <div className="space-y-3">
-        <Input
-          type={inputType}
-          aria-label={ariaLabel}
-          value={draft}
-          dir={dir}
-          placeholder={placeholder}
-          onChange={(event) => setDraft(inputType === 'date' ? normalizeArabicDigits(event.target.value) : event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              handleSave();
-            }
-          }}
-          autoFocus
-        />
+        <div>
+          <Input
+            type={inputType}
+            aria-label={ariaLabel}
+            value={draft}
+            dir={dir}
+            placeholder={placeholder}
+            onChange={(event) => {
+              setError(null);
+              setDraft(inputType === 'date' ? normalizeArabicDigits(event.target.value) : event.target.value);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                handleSave();
+              }
+            }}
+            autoFocus
+          />
+          {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+        </div>
         <div className="flex items-center justify-between gap-2">
           <Button
             type="button"

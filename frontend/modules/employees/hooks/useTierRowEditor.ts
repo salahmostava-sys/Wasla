@@ -3,6 +3,7 @@ import { employeeTierService } from '@services/employeeTierService';
 import { getErrorMessage } from '@services/serviceError';
 import { logError } from '@shared/lib/logger';
 import { useToast } from '@shared/hooks/use-toast';
+import { validateTierRow } from '@modules/employees/lib/tierRowValidation';
 import {
   STATUS_DELIVERED,
   type TierRow,
@@ -60,6 +61,13 @@ export function useTierRowEditor({
   const [savingNew, setSavingNew] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+  const [newRowError, setNewRowError] = useState<string | null>(null);
+
+  const patchNewRow: typeof setNewRow = (update) => {
+    setNewRow(update);
+    setNewRowError(null);
+  };
 
   const refreshData = () => {
     void refetch().catch((error: unknown) => {
@@ -71,9 +79,21 @@ export function useTierRowEditor({
   const isDirty = (tier: TierRow) => Boolean(editRows[tier.id]);
   const patchRow = (id: string, patch: Partial<TierRow>) => {
     setEditRows((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
+    setRowErrors((current) => {
+      if (!current[id]) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
   };
   const cancelRow = (id: string) => {
     setEditRows((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    setRowErrors((current) => {
+      if (!current[id]) return current;
       const next = { ...current };
       delete next[id];
       return next;
@@ -86,6 +106,11 @@ export function useTierRowEditor({
       return;
     }
     const merged = getRow(tier);
+    const validationError = validateTierRow(merged);
+    if (validationError) {
+      setRowErrors((current) => ({ ...current, [tier.id]: validationError }));
+      return;
+    }
     setSavingId(tier.id);
     try {
       await employeeTierService.updateTier(tier.id, {
@@ -111,6 +136,11 @@ export function useTierRowEditor({
       toast({ title: 'صلاحية غير كافية', description: 'ليس لديك صلاحية الإضافة', variant: 'destructive' });
       return;
     }
+    const validationError = validateTierRow(newRow);
+    if (validationError) {
+      setNewRowError(validationError);
+      return;
+    }
     setSavingNew(true);
     try {
       const today = new Date().toISOString().slice(0, 10);
@@ -126,6 +156,7 @@ export function useTierRowEditor({
       toast({ title: 'تمت الإضافة' });
       setAddingRow(false);
       setNewRow(emptyTierRow());
+      setNewRowError(null);
       refreshData();
     } catch (error: unknown) {
       toast({ title: 'خطأ', description: getErrorMessage(error, 'تعذر إنشاء السجل'), variant: 'destructive' });
@@ -155,7 +186,8 @@ export function useTierRowEditor({
     addingRow,
     setAddingRow,
     newRow,
-    setNewRow,
+    setNewRow: patchNewRow,
+    newRowError,
     savingNew,
     selectedIds,
     setSelectedIds,
@@ -163,6 +195,7 @@ export function useTierRowEditor({
     savingId,
     getRow,
     isDirty,
+    rowErrors,
     patchRow,
     cancelRow,
     saveRow,

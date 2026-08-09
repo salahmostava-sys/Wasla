@@ -18,6 +18,7 @@ import {
   EmployeeAvatar,
 } from "@modules/employees/components/EmployeesViewParts";
 import { getEmployeeCities } from "@modules/employees/lib/employeeUtils";
+import { validateEmployeePhoneValue } from "@modules/employees/lib/employeeFieldValidation";
 import {
   InlineMultiSelectEditor,
   InlineSelectEditor,
@@ -76,7 +77,7 @@ export type CellContext = {
   setStatusDate: React.Dispatch<React.SetStateAction<string>>;
   refetchEmployees: () => void;
   renderTextValue: (value?: string | null, options?: Readonly<{ dir?: "rtl" | "ltr" | "auto"; className?: string }>) => React.ReactNode;
-  renderEditableTextCell: (employeeId: string, field: string, value?: string | null, options?: Readonly<{ dir?: "rtl" | "ltr" | "auto"; className?: string; placeholder?: string; inputType?: "text" | "email" }>) => React.ReactNode;
+  renderEditableTextCell: (employeeId: string, field: string, value?: string | null, options?: Readonly<{ dir?: "rtl" | "ltr" | "auto"; className?: string; placeholder?: string; inputType?: "text" | "email"; validate?: (value: string) => string | null }>) => React.ReactNode;
   renderEditableDate: (employeeId: string, field: string, value?: string | null, display?: React.ReactNode) => React.ReactNode;
   formatDateCell: (value?: string | null) => string;
   buildTextOptions: (values: string[], currentValue?: string | null) => { value: string; label: string }[];
@@ -367,7 +368,7 @@ export function renderEmployeeCell(ctx: CellContext): React.ReactNode {
     case "name": return renderNameCell(ctx);
     case "name_en": return <td key="name_en" className="ta-td employee-ltr-cell !px-1 !text-left" dir="ltr">{renderEditableTextCell(emp.id, "name_en", emp.name_en, { dir: "ltr", className: "employee-ltr-value !text-left", placeholder: t('englishNamePlaceholder') })}</td>;
     case "national_id": return <td key="national_id" className="ta-td employee-ltr-cell !px-1" dir="ltr">{renderTextValue(emp.national_id, { dir: "ltr", className: "employee-ltr-value tabular-nums" })}</td>;
-    case "phone": return <td key="phone" className="ta-td employee-ltr-cell !px-1" dir="ltr">{renderEditableTextCell(emp.id, "phone", emp.phone, { dir: "ltr", className: "employee-ltr-value", placeholder: t('phonePlaceholder') })}</td>;
+    case "phone": return <td key="phone" className="ta-td employee-ltr-cell !px-1" dir="ltr">{renderEditableTextCell(emp.id, "phone", emp.phone, { dir: "ltr", className: "employee-ltr-value", placeholder: t('phonePlaceholder'), validate: validateEmployeePhoneValue })}</td>;
     case "email": return (
       <td key="email" className="ta-td employee-ltr-cell !px-1" dir="ltr">
         {emp.email ? <a href={`mailto:${emp.email}`} className="employee-ltr-value text-primary hover:underline text-sm">{emp.email}</a> : emptyCell}

@@ -59,12 +59,14 @@ export function TierEditableTable({
     setAddingRow,
     newRow,
     setNewRow,
+    newRowError,
     savingNew,
     selectedIds,
     setSelectedIds,
     savingId,
     getRow,
     isDirty,
+    rowErrors,
     patchRow,
     cancelRow,
     saveRow,
@@ -136,6 +138,7 @@ export function TierEditableTable({
                         placeholder="نوع الباقة"
                         className="h-8 text-xs w-full min-w-0"
                       />
+                      {newRowError && <p className="mt-1 text-[11px] text-destructive">{newRowError}</p>}
                     </td>
                     <td className="ta-td min-w-0 align-top">
                       <Select
@@ -213,6 +216,7 @@ export function TierEditableTable({
                             className="h-8 text-xs w-full min-w-0"
                             placeholder="نوع الباقة"
                           />
+                          {rowErrors[tier.id] && <p className="mt-1 text-[11px] text-destructive">{rowErrors[tier.id]}</p>}
                         </td>
 
 

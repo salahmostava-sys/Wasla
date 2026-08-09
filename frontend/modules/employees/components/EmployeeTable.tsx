@@ -138,6 +138,7 @@ function EmployeeDetailedTableInner() {
       className?: string;
       placeholder?: string;
       inputType?: "text" | "email";
+      validate?: (value: string) => string | null;
     }>,
   ) => {
     const display = renderTextValue(value, options);
@@ -149,6 +150,7 @@ function EmployeeDetailedTableInner() {
         inputType={options?.inputType || "text"}
         dir={options?.dir || "auto"}
         placeholder={options?.placeholder}
+        validate={options?.validate}
         onSave={(nextValue) => saveField(employeeId, field, nextValue)}
         renderDisplay={() => display}
       />

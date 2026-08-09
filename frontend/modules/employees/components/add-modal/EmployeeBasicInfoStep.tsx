@@ -180,7 +180,7 @@ export function EmployeeBasicInfoStep() {
           )}
         </div>
       </F>
-      <F label="رقم الحساب البنكي (IBAN)" htmlFor="employee-iban">
+      <F label="رقم الحساب البنكي (IBAN)" htmlFor="employee-iban" error={errors.bank_account_number?.message}>
         <div className="space-y-1.5">
           <div className="relative">
             <Input
