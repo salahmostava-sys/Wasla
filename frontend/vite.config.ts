@@ -8,6 +8,24 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isAnalyze = process.env.ANALYZE === 'true';
 
+/**
+ * Maps node_modules paths to explicit vendor chunk names.
+ * Extracted to keep cognitive complexity below the sonarjs/cognitive-complexity
+ * limit of 15 (the inline version with all branches reached 17).
+ */
+function resolveVendorChunk(id: string): string | undefined {
+  if (!id.includes('node_modules')) return undefined;
+  if (id.includes('@sentry')) return 'vendor-sentry';
+  if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf';
+  if (id.includes('exceljs')) return 'vendor-excel';
+  if (id.includes('jszip')) return 'vendor-zip';
+  if (id.includes('lucide-react')) return 'vendor-icons';
+  if (id.includes('@supabase')) return 'vendor-supabase';
+  if (id.includes('@tanstack') || id.includes('react-query')) return 'vendor-query';
+  if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
+  return undefined;
+}
+
 export default defineConfig({
   server: {
     host: "0.0.0.0",
@@ -64,34 +82,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('@sentry')) {
-              return 'vendor-sentry';
-            }
-            if (id.includes('jspdf') || id.includes('html2canvas')) {
-              return 'vendor-pdf';
-            }
-            if (id.includes('exceljs')) {
-              return 'vendor-excel';
-            }
-            if (id.includes('jszip')) {
-              return 'vendor-zip';
-            }
-            if (id.includes('lucide-react')) {
-              return 'vendor-icons';
-            }
-            if (id.includes('@supabase')) {
-              return 'vendor-supabase';
-            }
-            if (id.includes('@tanstack') || id.includes('react-query')) {
-              return 'vendor-query';
-            }
-            if (id.includes('recharts') || id.includes('d3-')) {
-              return 'vendor-charts';
-            }
-          }
-        },
+        manualChunks: resolveVendorChunk,
       },
     },
   },
