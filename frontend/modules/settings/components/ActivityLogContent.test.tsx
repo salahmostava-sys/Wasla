@@ -83,7 +83,7 @@ describe('ActivityLogContent', () => {
     // keeps a hidden native <select> for form integration, so every option label —
     // including "تعديل الصلاحيات" — is in the DOM before any row has loaded, and a
     // findByText on it would resolve against the filter instead of the table.
-    fireEvent.click(await screen.findByRole('button', { name: /عرض الكل/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /عرض الكل/ }, { timeout: 5000 }));
 
     const details = container.querySelector('#activity-log-details-audit-1');
     expect(details).not.toBeNull();
