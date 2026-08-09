@@ -24,6 +24,7 @@ import { defaultQueryRetry } from '@shared/lib/query';
 import {
   EMPTY_NEW_USER_FORM,
   EMPTY_USER_ROWS,
+  fetchUserRows,
   getDefaultPermissionUpserts,
   getDirection,
   getPermissionUpserts,
@@ -32,7 +33,6 @@ import {
   isPermissionFieldApplicable,
   mergeMatrix,
   validateUserForm,
-  type ProfileRow,
   type UserRow,
 } from '@modules/settings/lib/usersAndPermissions';
 import { CreateUserDialog } from '@modules/settings/components/CreateUserDialog';
@@ -68,25 +68,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
   } = useQuery({
     queryKey: ['users-and-permissions', uid, 'rows'],
     enabled,
-    queryFn: async () => {
-      const [profiles, roles] = await Promise.all([
-        userPermissionService.getProfiles(),
-        userPermissionService.getUserRoles(),
-      ]);
-
-      const roleMap: Record<string, AppRole> = {};
-      (roles || []).forEach((r) => {
-        roleMap[r.user_id] = (r.role) || 'viewer';
-      });
-
-      return ((profiles || []) as ProfileRow[]).map((p) => ({
-        id: p.id,
-        name: p.name || '',
-        email: p.email,
-        isActive: p.is_active ?? true,
-        role: roleMap[p.id] || 'viewer',
-      }));
-    },
+    queryFn: fetchUserRows,
     retry: defaultQueryRetry,
     staleTime: 60_000,
   });

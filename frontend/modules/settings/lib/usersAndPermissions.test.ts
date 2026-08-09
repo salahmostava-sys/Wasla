@@ -8,10 +8,28 @@ import {
   getPermissionPageLabel,
   getSearchClasses,
   isPermissionFieldApplicable,
+  mergeProfilesWithRoles,
   mergeMatrix,
   validateUserForm,
   type UserRow,
 } from './usersAndPermissions';
+
+describe('mergeProfilesWithRoles', () => {
+  it('matches explicit roles and defaults missing role records to viewer', () => {
+    const rows = mergeProfilesWithRoles(
+      [
+        { id: 'admin-user', name: 'Admin', email: 'admin@example.com', is_active: true },
+        { id: 'new-user', name: null, email: null, is_active: null },
+      ],
+      [{ user_id: 'admin-user', role: 'admin' }],
+    );
+
+    expect(rows).toEqual([
+      { id: 'admin-user', name: 'Admin', email: 'admin@example.com', isActive: true, role: 'admin' },
+      { id: 'new-user', name: '', email: null, isActive: true, role: 'viewer' },
+    ]);
+  });
+});
 
 /** Mimics react-i18next's t(): looks a key up in a small fixed dictionary and
  * substitutes {{var}} placeholders, close enough to exercise these builders. */

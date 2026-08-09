@@ -24,6 +24,32 @@ export type UserRow = {
 
 export const EMPTY_USER_ROWS: UserRow[] = [];
 
+type UserRoleRow = {
+  user_id: string;
+  role: AppRole | null;
+};
+
+export function mergeProfilesWithRoles(profiles: ProfileRow[], roles: UserRoleRow[]): UserRow[] {
+  const rolesByUserId = new Map(roles.map((roleRow) => [roleRow.user_id, roleRow.role ?? 'viewer']));
+
+  return profiles.map((profile) => ({
+    id: profile.id,
+    name: profile.name ?? '',
+    email: profile.email,
+    isActive: profile.is_active ?? true,
+    role: rolesByUserId.get(profile.id) ?? 'viewer',
+  }));
+}
+
+export async function fetchUserRows(): Promise<UserRow[]> {
+  const [profiles, roles] = await Promise.all([
+    userPermissionService.getProfiles(),
+    userPermissionService.getUserRoles(),
+  ]);
+
+  return mergeProfilesWithRoles(profiles ?? [], roles ?? []);
+}
+
 export const ROLES: AppRole[] = ['admin', 'hr', 'finance', 'operations', 'viewer'];
 
 export const ROLE_LABEL_KEYS: Record<AppRole, string> = {
