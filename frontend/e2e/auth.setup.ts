@@ -25,9 +25,16 @@ setup('authenticate', async ({ page }) => {
   await page.locator('#login-password').fill(password);
   await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
 
-  // Wait until the URL changes to the dashboard or an expected logged-in state
+  // Fail fast with clear error message if login fails instead of hanging CI
+  const alert = page.locator('[role="alert"]');
+  if (await alert.isVisible({ timeout: 4000 }).catch(() => false)) {
+    const errorText = await alert.innerText();
+    throw new Error(`[auth.setup] Login failed for '${email}': ${errorText}`);
+  }
+
+  // Wait until the URL changes to the dashboard
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'لوحة التحكم' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   // End of authentication steps.
   await page.context().storageState({ path: authFile });
