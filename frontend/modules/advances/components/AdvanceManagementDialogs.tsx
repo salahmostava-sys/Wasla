@@ -1,5 +1,6 @@
-import { AlertTriangle, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { Autocomplete } from '@shared/components/ui/autocomplete';
 import { Button } from '@shared/components/ui/button';
 import {
@@ -82,22 +83,13 @@ export const DeleteAllEmployeeAdvancesDialog = ({
   deleting,
   onConfirm,
 }: Readonly<DeleteAllEmployeeAdvancesDialogProps>) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-w-sm" dir="rtl">
-      <DialogHeader>
-        <DialogTitle className="flex items-center gap-2 text-destructive">
-          <AlertTriangle size={18} /> تأكيد حذف جميع السلف
-        </DialogTitle>
-      </DialogHeader>
-      <p className="text-sm text-muted-foreground">
-        سيتم حذف جميع سلف هذا المندوب وكافة أقساطها نهائياً. هل تريد المتابعة؟
-      </p>
-      <DialogFooter className="gap-2 mt-2">
-        <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
-        <Button variant="destructive" onClick={onConfirm} disabled={deleting}>
-          {deleting ? '...' : 'حذف نهائياً'}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+  <DestructiveConfirmDialog
+    open={open}
+    title="تأكيد حذف جميع السلف"
+    description="سيتم حذف جميع سلف هذا المندوب وكافة أقساطها نهائياً. هل تريد المتابعة؟"
+    confirmLabel="حذف نهائياً"
+    pending={deleting}
+    onOpenChange={onOpenChange}
+    onConfirm={onConfirm}
+  />
 );

@@ -14,6 +14,7 @@ import { advanceService } from '@services/advanceService';
 import { getErrorMessage } from '@services/serviceError';
 import { storageService } from '@services/storageService';
 import { Button } from '@shared/components/ui/button';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import {
   Dialog,
   DialogContent,
@@ -292,49 +293,25 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
         />
       )}
 
-      {/* ── Confirm Delete Advance Dialog ── */}
-      {deleteAdvanceId && (
-        <Dialog open onOpenChange={v => !v && setDeleteAdvanceId(null)}>
-          <DialogContent className="max-w-sm" dir="rtl">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-destructive">
-                <AlertTriangle size={18} /> تأكيد حذف السلفة
-              </DialogTitle>
-            </DialogHeader>
-            <p className="text-sm text-muted-foreground">
-              سيتم حذف هذه السلفة وجميع أقساطها نهائياً ولا يمكن التراجع عن هذا الإجراء.
-            </p>
-            <DialogFooter className="gap-2 mt-2">
-              <Button variant="outline" onClick={() => setDeleteAdvanceId(null)}>إلغاء</Button>
-              <Button variant="destructive" onClick={handleDeleteAdvance} disabled={deletingAdvance}>
-                {deletingAdvance ? '...' : 'حذف نهائياً'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      <DestructiveConfirmDialog
+        open={deleteAdvanceId !== null}
+        title="تأكيد حذف السلفة"
+        description="سيتم حذف هذه السلفة وجميع أقساطها نهائياً ولا يمكن التراجع عن هذا الإجراء."
+        confirmLabel="حذف نهائياً"
+        pending={deletingAdvance}
+        onOpenChange={(open) => { if (!open) setDeleteAdvanceId(null); }}
+        onConfirm={handleDeleteAdvance}
+      />
 
-      {/* ── Confirm Delete Single Installment Row ── */}
-      {deleteInstallmentId && (
-        <Dialog open onOpenChange={v => !v && setDeleteInstallmentId(null)}>
-          <DialogContent className="max-w-sm" dir="rtl">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-destructive">
-                <AlertTriangle size={18} /> حذف صف من السجل
-              </DialogTitle>
-            </DialogHeader>
-            <p className="text-sm text-muted-foreground">
-              سيتم حذف هذا الصف من سجل العمليات نهائياً. هل تريد المتابعة؟
-            </p>
-            <DialogFooter className="gap-2 mt-2">
-              <Button variant="outline" onClick={() => setDeleteInstallmentId(null)}>إلغاء</Button>
-              <Button variant="destructive" onClick={handleDeleteInstallment} disabled={deletingInstallment}>
-                {deletingInstallment ? '...' : 'حذف الصف'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      <DestructiveConfirmDialog
+        open={deleteInstallmentId !== null}
+        title="حذف صف من السجل"
+        description="سيتم حذف هذا الصف من سجل العمليات نهائياً. هل تريد المتابعة؟"
+        confirmLabel="حذف الصف"
+        pending={deletingInstallment}
+        onOpenChange={(open) => { if (!open) setDeleteInstallmentId(null); }}
+        onConfirm={handleDeleteInstallment}
+      />
     </>
   );
 };
