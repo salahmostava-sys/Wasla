@@ -23,10 +23,13 @@ type Props = {
   onWorkTypeChange: (workType: WorkType) => Promise<void>;
 };
 
+const DEFAULT_MIN_HOURS_FOR_SHIFT = 11;
+const DEFAULT_SHIFT_RATE = 150;
+
 const DEFAULT_VALUES: HybridRuleFormValues = {
   workType: 'orders',
-  min_hours_for_shift: 11,
-  shift_rate: 150,
+  min_hours_for_shift: DEFAULT_MIN_HOURS_FOR_SHIFT,
+  shift_rate: DEFAULT_SHIFT_RATE,
   fallback_to_orders: true,
 };
 
@@ -52,8 +55,8 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
       const rule = await hybridRuleService.getByAppId(appId);
       reset({
         workType: currentWorkType,
-        min_hours_for_shift: rule?.min_hours_for_shift ?? DEFAULT_VALUES.min_hours_for_shift,
-        shift_rate: rule?.shift_rate ?? DEFAULT_VALUES.shift_rate,
+        min_hours_for_shift: rule?.min_hours_for_shift ?? DEFAULT_MIN_HOURS_FOR_SHIFT,
+        shift_rate: rule?.shift_rate ?? DEFAULT_SHIFT_RATE,
         fallback_to_orders: rule?.fallback_to_orders ?? true,
       });
     } catch (error) {
@@ -78,8 +81,8 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
       if (submitted.workType === 'hybrid') {
         await hybridRuleService.upsert({
           app_id: appId,
-          min_hours_for_shift: submitted.min_hours_for_shift ?? DEFAULT_VALUES.min_hours_for_shift,
-          shift_rate: submitted.shift_rate ?? DEFAULT_VALUES.shift_rate,
+          min_hours_for_shift: submitted.min_hours_for_shift ?? DEFAULT_MIN_HOURS_FOR_SHIFT,
+          shift_rate: submitted.shift_rate ?? DEFAULT_SHIFT_RATE,
           fallback_to_orders: submitted.fallback_to_orders,
         });
       } else {
