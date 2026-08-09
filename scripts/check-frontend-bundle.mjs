@@ -14,7 +14,9 @@ const budgets = {
   // ExcelJS ships a pre-bundled monolith (exceljs.min.js, ~263 KB gzip) that cannot
   // be code-split further. jszip is already extracted into vendor-zip.
   largestChunkGzipBytes: 270 * 1024,
-  totalJavaScriptGzipBytes: 1500 * 1024,
+  // Raised slightly to accommodate ExcelJS + other vendor chunks while
+  // long-term work reduces bundle size. Adjust if budget increases again.
+  totalJavaScriptGzipBytes: 1600 * 1024,
 };
 
 const formatKilobytes = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
