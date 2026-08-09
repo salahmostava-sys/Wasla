@@ -186,7 +186,14 @@ export default function SettingsHub() {
               const isActive = active === tab.key;
 
               return (
-                <Button variant="ghost"
+                // HeroUI's "ghost" look (variant="light" color="default") renders a
+                // deliberately pale neutral background — forcing bg-primary on top of
+                // it via className fights the component instead of using it, and loses
+                // the contrast. The active tab switches to the "default" app variant
+                // (HeroUI variant="solid" color="primary"), which renders solid primary
+                // + white foreground by construction — no color override needed.
+                <Button
+                  variant={isActive ? 'default' : 'ghost'}
                   key={tab.key}
                   type="button"
                   onClick={() => switchTab(tab.key)}
@@ -196,9 +203,7 @@ export default function SettingsHub() {
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
                     'flex min-h-11 w-full items-center justify-start gap-3 rounded-lg px-3 py-2.5 text-start text-sm transition-colors duration-150',
-                    isActive
-                      ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                    isActive ? 'font-semibold' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >
                   <tab.icon size={16} className="flex-shrink-0" />
