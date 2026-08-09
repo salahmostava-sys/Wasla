@@ -9,7 +9,7 @@ import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import { orderService } from '@services/orderService';
 import { useFuel } from '@modules/fuel/hooks/useFuel';
-import { isEmployeeExcluded, isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
+import { isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
 import { isAdministrativeJobTitle } from '@modules/salaries/lib/salaryUtils';
 import {
   calcDailyStats,
@@ -58,7 +58,6 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   const [selectedEmployee, setSelectedEmployee] = useState<string>('_all_');
   const [platformTab, setPlatformTab] = useState('all');
 
-  const [employees, setEmployees] = useState<Employee[]>([]);
   const [apps, setApps] = useState<AppRow[]>([]);
   const [employeeAppLinks, setEmployeeAppLinks] = useState<{ employee_id: string; app_id: string }[]>([]);
   const [showImport, setShowImport] = useState(false);
@@ -112,9 +111,6 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
 
   useEffect(() => {
     if (!fuelBaseData) return;
-    // نُظهر المناديب النشطين دائماً، والمناديب غير النشطين (منتهى/هروب) فقط إذا
-    // كان لديهم طلبات في الشهر المحدد — باستخدام نفس قاعدة isEmployeeVisibleInMonth
-    setEmployees(fuelBaseData.employees.filter(e => !isEmployeeExcluded(e)));
     setApps(fuelBaseData.apps);
     setEmployeeAppLinks(fuelBaseData.links);
   }, [fuelBaseData]);
@@ -224,6 +220,29 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   const dailyRows = useMemo(
     () => applyDailyFilters(mapDailyRows(mileageRowsRaw), selectedEmployee, employeeIdsOnPlatform),
     [mileageRowsRaw, selectedEmployee, employeeIdsOnPlatform],
+  );
+
+  /**
+   * كل من له بيانات في الشهر المعروض على هذه الصفحة: طلبات أو قراءة بنزين.
+   * Everyone with data in the displayed month on this page: orders or a fuel
+   * reading. Used so a rider whose escape was recorded mid-month keeps their
+   * row for the month their readings belong to.
+   */
+  const employeeIdsWithFuelPageDataInMonth = useMemo(() => {
+    const ids = new Set(activeEmployeeIdsInMonth);
+    mileageRowsRaw.forEach((row) => {
+      if (row.employee_id) ids.add(row.employee_id);
+    });
+    return ids;
+  }, [activeEmployeeIdsInMonth, mileageRowsRaw]);
+
+  // النشطون دائماً، ومن سُجّل هروبه/إنهاء خدمته يبقى ما دامت له بيانات في الشهر.
+  const employees = useMemo(
+    () =>
+      (fuelBaseData?.employees ?? []).filter((employee) =>
+        isEmployeeVisibleInMonth(employee, employeeIdsWithFuelPageDataInMonth),
+      ),
+    [fuelBaseData, employeeIdsWithFuelPageDataInMonth],
   );
 
   const monthlyRows = useMemo(() => {
