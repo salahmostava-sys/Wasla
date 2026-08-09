@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import * as XLSX from 'xlsx';
+import { createRequire } from 'node:module';
 import { buildFuelIoHeaders } from '../../shared/fuelImportCore.js';
 import { processTelegramUpdate } from './telegramWebhook.js';
+
+const require = createRequire(import.meta.url);
+const { Workbook } = require('exceljs');
 
 const ADMIN_GROUP_ID = -100123456;
 const settings = { bot_token: 'TEST_BOT_TOKEN', enabled: true, admin_group_id: ADMIN_GROUP_ID };
@@ -19,12 +22,12 @@ function adminUpdate(messageOverrides = {}, updateId = 1) {
   return { update_id: updateId, message: adminMessage(messageOverrides) };
 }
 
-/** Builds a fixture .xlsx as a Buffer entirely in-memory via SheetJS — no binary fixture files. */
-function buildWorkbookBuffer(rows) {
-  const ws = XLSX.utils.aoa_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'sheet1');
-  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+/** Builds a fixture .xlsx as a Buffer entirely in-memory via ExcelJS — no binary fixture files. */
+async function buildWorkbookBuffer(rows) {
+  const workbook = new Workbook();
+  const worksheet = workbook.addWorksheet('sheet1');
+  worksheet.addRows(rows);
+  return workbook.xlsx.writeBuffer();
 }
 
 function createTelegramFetch({ fileBuffer } = {}) {
@@ -278,7 +281,7 @@ test('full happy path: a single-day km upload matches by name and by plate, then
     ['احمد محمد', '', 42],
     ['', 'abc123', 17],
   ];
-  const fileBuffer = buildWorkbookBuffer(rows);
+  const fileBuffer = await buildWorkbookBuffer(rows);
   const telegram = createTelegramFetch({ fileBuffer });
 
   const outcome = await processTelegramUpdate({
@@ -328,7 +331,7 @@ test('resolves a plate-identified row via plate_number_en when the stored plate_
   });
 
   const rows = [buildFuelIoHeaders([15]), ['', 'abc123', 17]];
-  const fileBuffer = buildWorkbookBuffer(rows);
+  const fileBuffer = await buildWorkbookBuffer(rows);
   const telegram = createTelegramFetch({ fileBuffer });
 
   const outcome = await processTelegramUpdate({
@@ -357,7 +360,7 @@ test('a header-mismatch workbook is rejected and still consumes the pending row'
   });
 
   // Non-matrix headers (no day columns or name/plate columns).
-  const fileBuffer = buildWorkbookBuffer([
+  const fileBuffer = await buildWorkbookBuffer([
     ['العنوان', 'ملاحظات', 'التاريخ'],
     ['بيانات غير صحيحة', 'اختبار', '2026-07-01'],
   ]);
@@ -395,7 +398,7 @@ test('unmatched names and unresolved plate-days are excluded from import and lis
     ['شخص غير معروف', '', 5],
     ['', 'ZZZ999', 3],
   ];
-  const fileBuffer = buildWorkbookBuffer(rows);
+  const fileBuffer = await buildWorkbookBuffer(rows);
   const telegram = createTelegramFetch({ fileBuffer });
 
   await processTelegramUpdate({
