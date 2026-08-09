@@ -288,7 +288,7 @@ function FuelPageCardContent({
   return (
     <FuelMetricTable
       metric={activeMetric}
-      employees={ridersForTab as Employee[]}
+      employees={ridersForTab}
       dailyRows={dailyRows}
       year={year}
       month={month}
