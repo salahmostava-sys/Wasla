@@ -33,6 +33,7 @@ import { advanceTransactionRows } from '@modules/advances/lib/advanceTransaction
 
 import { InlineRowEntry } from './AddAdvanceModal';
 import { PrintSlip } from './AdvancePrintSlip';
+import { AdvanceTransactionSummary } from './AdvanceTransactionSummary';
 
 export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalDebt, totalPaid, remaining, advances, isWrittenOff, canEdit, onClose, onRefresh, onWriteOff, onRestore, onEditAdvance }: Readonly<TransactionsModalProps>) => {
   const { toast } = useToast();
@@ -170,20 +171,7 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-3 mb-2">
-            <div className="bg-info/10 rounded-xl p-3 text-center">
-              <p className="text-xs text-muted-foreground">إجمالي المديونية</p>
-              <p className="text-lg font-bold text-info">{formatCurrency(totalDebt)}</p>
-            </div>
-            <div className="bg-success/10 rounded-xl p-3 text-center">
-              <p className="text-xs text-muted-foreground">إجمالي المسدّد</p>
-              <p className="text-lg font-bold text-success">{formatCurrency(totalPaid)}</p>
-            </div>
-            <div className="bg-destructive/10 rounded-xl p-3 text-center">
-              <p className="text-xs text-muted-foreground">المتبقي</p>
-              <p className="text-lg font-bold text-destructive">{formatCurrency(remaining)}</p>
-            </div>
-          </div>
+          <AdvanceTransactionSummary totalDebt={totalDebt} totalPaid={totalPaid} remaining={remaining} />
           {allInstallments.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">لا توجد عمليات لهذا المندوب</p>
           ) : (
