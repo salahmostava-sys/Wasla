@@ -104,19 +104,19 @@ export function EmployeeActionsBar({
           {t('resultsOfTotal', { filtered: filteredCount, total: totalCount })}
         </TableToolbarSummary>
 
-        <TableToolbarPrimary className="relative w-full sm:w-52 max-w-[200px] mx-auto">
-          <Search size={14} className="pointer-events-none absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            type="search"
-            aria-label={t('searchEmployee')}
-            placeholder={t('searchEmployee')}
-            value={colFilters.name ?? ''}
-            onChange={e => setColFilter('name', e.target.value)}
-            className="h-9 w-full ps-8 pe-3 text-xs"
-          />
-        </TableToolbarPrimary>
-
         <TableToolbarGroup className="ms-auto flex flex-wrap items-center gap-2">
+          <TableToolbarPrimary className="relative w-full sm:w-60">
+            <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              type="search"
+              aria-label={t('searchEmployee')}
+              placeholder={t('searchEmployee')}
+              value={colFilters.name ?? ''}
+              onChange={e => setColFilter('name', e.target.value)}
+              className="h-9 w-full ps-9 pe-3 text-xs shadow-xs"
+            />
+          </TableToolbarPrimary>
+
           <DataTableActions
             loading={actionLoading}
             onExport={onExport}

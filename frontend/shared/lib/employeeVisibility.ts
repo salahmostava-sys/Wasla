@@ -85,6 +85,37 @@ export function filterRetainedEmployeesForMonth<T extends EmployeeLike>(
 }
 
 /**
+ * صفحة الطلبات: من له طلبات في الشهر المعروض يبقى ظاهراً فيه مهما كانت حالته الآن.
+ * تسجيل هروب المندوب في منتصف الشهر كان يخفيه فوراً من الشهر كله، فتختفي معه
+ * طلبات الأيام التي عملها فعلاً. من لا طلبات له في الشهر يتبع قاعدة الإخفاء المعتادة.
+ *
+ * Orders page: a rider with orders in the displayed month keeps their row no
+ * matter what their status is now. Marking an escape mid-month used to hide the
+ * whole month for them, taking the days they actually worked with it. Riders
+ * with no orders in the month still follow the normal hiding rule.
+ *
+ * `activeEmployeeIdsInMonth` here is the orders-only set (`orderEmployeeIds`),
+ * so "activity" means orders, not attendance or a salary record.
+ */
+export function isEmployeeVisibleForOrdersMonth<T extends EmployeeLike>(
+  employee: T,
+  activeEmployeeIdsInMonth: ReadonlySet<string> | null | undefined
+): boolean {
+  if (activeEmployeeIdsInMonth?.has(employee.id)) return true;
+  return (
+    isEmployeeRetainedForMonth(employee, activeEmployeeIdsInMonth) &&
+    isEmployeeVisibleInMonth(employee, activeEmployeeIdsInMonth)
+  );
+}
+
+export function filterEmployeesForOrdersMonth<T extends EmployeeLike>(
+  employees: readonly T[],
+  activeEmployeeIdsInMonth: ReadonlySet<string> | null | undefined
+): T[] {
+  return employees.filter((e) => isEmployeeVisibleForOrdersMonth(e, activeEmployeeIdsInMonth));
+}
+
+/**
  * الرواتب الشهرية: المستبعد من الهروب/إنهاء الخدمة يُدرَج في الشهر إذا كان ما زال ضمن
  * نافذة ذلك الشهر حسب `probation_end_date` (انظر `isAttendanceRosterVisibleInMonth`)،
  * دون اشتراط وجود طلبات أو حضور. يبقى النشاط الشهري كدعم عند حالات الحواف.
