@@ -40,7 +40,6 @@ export function summarizeMotorcycleRows(rows: VehicleReportRow[]) {
     maintenance: rows.filter(({ status }) => status === 'maintenance').length,
     breakdown: rows.filter(({ status }) => status === 'breakdown').length,
     rental: rows.filter(({ status }) => status === 'rental').length,
-    inactive: rows.filter(({ status }) => status === 'inactive').length,
     ended: rows.filter(({ status }) => status === 'ended').length,
   };
 }

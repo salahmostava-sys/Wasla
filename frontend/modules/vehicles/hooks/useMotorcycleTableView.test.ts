@@ -36,17 +36,15 @@ describe('motorcycle table view model', () => {
       vehicle('two', { status: 'maintenance' }),
       vehicle('three', { status: 'breakdown' }),
       vehicle('four', { status: 'rental' }),
-      vehicle('five', { status: 'inactive' }),
-      vehicle('six', { status: 'ended' }),
+      vehicle('five', { status: 'ended' }),
     ]);
 
     expect(summary).toEqual({
-      total: 6,
+      total: 5,
       active: 1,
       maintenance: 1,
       breakdown: 1,
       rental: 1,
-      inactive: 1,
       ended: 1,
     });
   });

@@ -10,7 +10,6 @@ describe('MotorcycleInventorySummary', () => {
       maintenance: 3,
       breakdown: 2,
       rental: 4,
-      inactive: 2,
       ended: 1,
     }} />);
 
