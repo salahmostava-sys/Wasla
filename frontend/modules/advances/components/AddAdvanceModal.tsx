@@ -1,6 +1,6 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { Plus, Edit, FileText, Printer, AlertTriangle, Check, X, RotateCcw, UserPlus, Trash2, Paperclip } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
@@ -12,11 +12,9 @@ import { storageService } from '@services/storageService';
 import { useToast } from '@shared/hooks/use-toast';
 import { format } from 'date-fns';
 import { logError } from '@shared/lib/logger';
-import { printInIframe } from '@shared/lib/printing';
 import type {
   Installment,
   InlineRowProps,
-  PrintSlipProps,
   TransactionsModalProps,
   EmployeeSummary,
 } from '@modules/advances/types/advance.types';
@@ -24,6 +22,8 @@ import { getErrorMessage } from '@services/serviceError';
 import { buildInstallmentsPayload } from '@modules/advances/types/advance.types';
 export { RestoreWriteOffDialog, WriteOffDialog } from './AdvanceWriteOffDialogs';
 export { EditAdvanceModal } from './AdvanceEditDialog';
+export { PrintSlip } from './AdvancePrintSlip';
+import { PrintSlip } from './AdvancePrintSlip';
 
 export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<InlineRowProps>) => {
   const { toast } = useToast();
@@ -113,89 +113,6 @@ export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<Inlin
         </Button>
       </div>
     </div>
-  );
-};
-
-const installmentStatusLabel = (status: Installment['status']): string => {
-  if (status === 'deducted') return 'مخصوم';
-  if (status === 'pending') return 'معلّق';
-  return 'مؤجل';
-};
-
-export const PrintSlip = ({ employeeName, nationalId, totalDebt, totalPaid, remaining, advances, onClose }: Readonly<PrintSlipProps>) => {
-  const printRef = useRef<HTMLDivElement>(null);
-
-  const handlePrint = () => {
-    const contentEl = printRef.current;
-    if (!contentEl) return;
-    printInIframe({
-      title: `سلف - ${employeeName}`,
-      css: `
-      body { font-family: 'Droid Arabic Kufi', 'Tajawal', Arial, sans-serif; padding: 20px; direction: rtl; }
-      table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-      th { background: #f3f4f6; padding: 8px; font-size: 12px; border: 1px solid #d1d5db; }
-      td { padding: 7px 8px; font-size: 12px; border: 1px solid #e5e7eb; }
-      .header { border-bottom: 2px solid #1f54ad; padding-bottom: 12px; margin-bottom: 16px; }
-      .stat { display: inline-block; margin-left: 20px; font-size: 13px; }
-      .stat-val { font-weight: bold; font-size: 16px; }
-      .red { color: #ba1a1a; } .green { color: #16805d; } .blue { color: #1f54ad; }
-      @media print { button { display: none; } }
-    `,
-      render: (doc) => { doc.body.appendChild(contentEl.cloneNode(true)); },
-    });
-  };
-
-  const allInstallments = advances.flatMap(adv =>
-    (adv.advance_installments || []).map(i => ({ ...i, advanceDate: adv.disbursement_date, advanceTotal: adv.amount }))
-  ).sort((a, b) => a.month_year.localeCompare(b.month_year));
-
-  return (
-    <Dialog open onOpenChange={v => !v && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" dir="rtl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Printer size={18} /> طباعة كشف السلف</DialogTitle>
-        </DialogHeader>
-        <div ref={printRef}>
-          <div className="header">
-            <h2 style={{ margin: 0, fontSize: 18 }}>كشف سلف المندوب</h2>
-            <p style={{ margin: '4px 0 0', color: '#061735', fontSize: 13 }}>تاريخ الطباعة: {format(new Date(), 'yyyy-MM-dd')}</p>
-          </div>
-          <div className="mb-3">
-            <p><strong>الاسم:</strong> {employeeName}</p>
-            <p><strong>رقم الإقامة:</strong> {nationalId}</p>
-          </div>
-          <div style={{ display: 'flex', gap: 24, marginBottom: 16 }}>
-            <div className="stat"><div className="stat-val blue">{formatCurrency(totalDebt)}</div><div>إجمالي المديونية</div></div>
-            <div className="stat"><div className="stat-val green">{formatCurrency(totalPaid)}</div><div>إجمالي المسدّد</div></div>
-            <div className="stat"><div className={`stat-val ${remaining > 0 ? 'red' : 'green'}`}>{formatCurrency(remaining)}</div><div>المتبقي</div></div>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>#</th><th>الشهر</th><th>تاريخ السلفة</th><th>مبلغ السلفة</th><th>المسدّد</th><th>الحالة</th><th>ملاحظات</th>
-              </tr>
-            </thead>
-            <tbody>
-              {allInstallments.map((inst, idx) => (
-                <tr key={inst.id}>
-                  <td>{idx + 1}</td>
-                  <td dir="ltr">{inst.month_year}</td>
-                  <td>{inst.advanceDate}</td>
-                  <td>{formatCurrency(inst.advanceTotal)}</td>
-                  <td>{inst.status === 'deducted' ? `${formatCurrency(inst.amount)}` : '—'}</td>
-                  <td>{installmentStatusLabel(inst.status)}</td>
-                  <td>{inst.notes || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>إغلاق</Button>
-          <Button onClick={handlePrint} className="gap-2"><Printer size={14} /> طباعة</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 };
 
