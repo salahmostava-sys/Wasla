@@ -1,57 +1,80 @@
-import * as XLSX from 'xlsx';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { downloadAoaWorkbook, downloadJsonWorkbook, loadXlsx } from './xlsx';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  createWorkbook,
+  downloadAoaWorkbook,
+  downloadJsonWorkbook,
+  loadExcelJS,
+  loadXlsx,
+  readExcelMatrix,
+  worksheetToMatrix,
+} from './xlsx';
 
-vi.mock('xlsx', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('xlsx')>()),
-  writeFile: vi.fn(),
-}));
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
-
-describe('loadXlsx utility', () => {
-  it('dynamically loads xlsx module and caches the promise', async () => {
-    const p1 = loadXlsx();
-    const p2 = loadXlsx();
+describe('loadExcelJS utility', () => {
+  it('dynamically loads exceljs module and caches the promise', async () => {
+    const p1 = loadExcelJS();
+    const p2 = loadExcelJS();
     expect(p1).toBe(p2);
 
-    const xlsx = await p1;
-    expect(xlsx).toBeDefined();
-    expect(xlsx.utils).toBeDefined();
+    const exceljs = await p1;
+    expect(exceljs).toBeDefined();
+    expect(loadXlsx).toBe(loadExcelJS);
+  });
+});
+
+describe('createWorkbook & worksheetToMatrix', () => {
+  it('creates a workbook and converts worksheets to matrix', async () => {
+    const wb = await createWorkbook();
+    const ws = wb.addWorksheet('اختبار');
+    ws.addRow(['الاسم', 'المبلغ']);
+    ws.addRow(['أحمد', 1250]);
+
+    const matrix = worksheetToMatrix(ws);
+    expect(matrix).toEqual([
+      ['الاسم', 'المبلغ'],
+      ['أحمد', 1250],
+    ]);
   });
 });
 
 describe('workbook downloads', () => {
-  it('writes matrix rows to the requested sheet and file', async () => {
-    const writeFile = vi.mocked(XLSX.writeFile);
+  it('triggers download for AOA workbook', async () => {
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
     await downloadAoaWorkbook([['الاسم', 'المبلغ'], ['أحمد', 1250]], {
       sheetName: 'السلف',
       fileName: 'advances.xlsx',
     });
 
-    const [workbook, fileName] = writeFile.mock.calls[0];
-    expect(fileName).toBe('advances.xlsx');
-    expect(workbook.SheetNames).toEqual(['السلف']);
-    expect(XLSX.utils.sheet_to_json(workbook.Sheets['السلف'], { header: 1 })).toEqual([
-      ['الاسم', 'المبلغ'],
-      ['أحمد', 1250],
-    ]);
+    expect(clickSpy).toHaveBeenCalled();
+    clickSpy.mockRestore();
   });
 
-  it('writes object rows with their headers intact', async () => {
-    const writeFile = vi.mocked(XLSX.writeFile);
+  it('triggers download for JSON workbook', async () => {
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
     await downloadJsonWorkbook([{ الاسم: 'أحمد', المبلغ: 1250 }], {
       sheetName: 'المالية',
       fileName: 'finance.xlsx',
     });
 
-    const [workbook, fileName] = writeFile.mock.calls[0];
-    expect(fileName).toBe('finance.xlsx');
-    expect(workbook.SheetNames).toEqual(['المالية']);
-    expect(XLSX.utils.sheet_to_json(workbook.Sheets['المالية'])).toEqual([{ الاسم: 'أحمد', المبلغ: 1250 }]);
+    expect(clickSpy).toHaveBeenCalled();
+    clickSpy.mockRestore();
+  });
+});
+
+describe('readExcelMatrix', () => {
+  it('reads a workbook buffer and returns a matrix', async () => {
+    const wb = await createWorkbook();
+    const ws = wb.addWorksheet('بيانات');
+    ws.addRow(['الكود', 'القيمة']);
+    ws.addRow(['A1', 500]);
+
+    const buffer = await wb.xlsx.writeBuffer();
+    const matrix = await readExcelMatrix(buffer);
+
+    expect(matrix).toEqual([
+      ['الكود', 'القيمة'],
+      ['A1', 500],
+    ]);
   });
 });

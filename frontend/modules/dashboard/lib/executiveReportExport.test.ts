@@ -4,21 +4,17 @@ import type { PerformanceDashboardResponse } from '@services/performanceService'
 import { exportExecutivePerformanceReport } from './executiveReportExport';
 
 const xlsxMocks = vi.hoisted(() => ({
-  appendSheet: vi.fn(),
-  bookNew: vi.fn(() => ({ SheetNames: [] })),
-  jsonToSheet: vi.fn((rows: unknown[]) => ({ rows })),
-  writeFile: vi.fn(),
+  addWorksheet: vi.fn(),
+  downloadWorkbook: vi.fn(),
 }));
 
 vi.mock('@shared/lib/xlsx', () => ({
-  loadXlsx: vi.fn(async () => ({
-    utils: {
-      book_new: xlsxMocks.bookNew,
-      json_to_sheet: xlsxMocks.jsonToSheet,
-      book_append_sheet: xlsxMocks.appendSheet,
-    },
-    writeFile: xlsxMocks.writeFile,
+  createWorkbook: vi.fn(async () => ({
+    addWorksheet: xlsxMocks.addWorksheet.mockImplementation(() => ({
+      addRow: vi.fn(),
+    })),
   })),
+  downloadWorkbook: xlsxMocks.downloadWorkbook,
 }));
 
 const report: PerformanceDashboardResponse = {
@@ -55,13 +51,13 @@ describe('exportExecutivePerformanceReport', () => {
   it('creates the four executive sheets and writes the monthly workbook', async () => {
     await exportExecutivePerformanceReport(report, 'شركة مهمة التوصيل');
 
-    expect(xlsxMocks.appendSheet.mock.calls.map((call) => call[2])).toEqual([
+    expect(xlsxMocks.addWorksheet.mock.calls.map((call) => call[0])).toEqual([
       'الملخص',
       'المنصات',
       'المراكز',
       'التنبيهات',
     ]);
-    expect(xlsxMocks.writeFile).toHaveBeenCalledWith(
+    expect(xlsxMocks.downloadWorkbook).toHaveBeenCalledWith(
       expect.anything(),
       'التقرير_التنفيذي_2026-07.xlsx',
     );

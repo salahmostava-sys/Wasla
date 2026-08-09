@@ -16,7 +16,7 @@ import {
   type SortKey,
 } from '@modules/maintenance/hooks/useVehicleReport';
 import type { VehicleReportFilters, VehicleReportRow } from '@services/vehicleReportService';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { escapeHtml } from '@shared/lib/security';
 import { printHtmlDocument } from '@shared/lib/printing';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
@@ -350,7 +350,6 @@ const VehicleReportPage = () => {
   // eslint-disable-next-line sonarjs/cognitive-complexity
   const exportToExcel = async () => {
     try {
-      const XLSX = await loadXlsx();
       const rows: Record<string, unknown>[] = [];
       for (const v of sorted) {
         if (v.maintenance_logs.length === 0) {
@@ -378,10 +377,7 @@ const VehicleReportPage = () => {
           }
         }
       }
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'تقرير المركبات');
-      XLSX.writeFile(wb, 'vehicle_report.xlsx');
+      await downloadJsonWorkbook(rows, { sheetName: 'تقرير المركبات', fileName: 'vehicle_report.xlsx' });
     } catch (e) { console.error(e); }
   };
 

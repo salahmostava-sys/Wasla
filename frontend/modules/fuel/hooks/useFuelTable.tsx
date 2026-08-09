@@ -1,27 +1,26 @@
 import { useRef, useState } from 'react';
-import { loadXlsx } from '@shared/lib/xlsx';
-import { createDefaultGlobalFilters } from '@shared/components/table/GlobalTableFilters';
+import { downloadJsonWorkbook } from '@shared/lib/xlsx';
 import type { DailyRow, MonthlyRow } from '@modules/fuel/types/fuel.types';
 import { DAY_NAMES } from '@modules/fuel/types/fuel.types';
 
-export function useFuelTable(args: {
-  view: 'monthly' | 'daily' | 'spreadsheet';
+interface UseFuelTableProps {
+  view?: 'monthly' | 'daily' | 'spreadsheet';
   filteredMonthly: MonthlyRow[];
   filteredDaily: DailyRow[];
-  selectedMonth: string;
-  selectedYear: string;
-}) {
-  const {
-    filteredMonthly,
-    filteredDaily,
-    selectedMonth,
-    selectedYear,
-  } = args;
+  selectedMonth: string | number;
+  selectedYear: string | number;
+}
 
+export function useFuelTable({
+  filteredMonthly,
+  filteredDaily,
+  selectedMonth,
+  selectedYear,
+}: UseFuelTableProps) {
   const tableRef = useRef<HTMLTableElement>(null);
   const [fastDailyPage, setFastDailyPage] = useState(1);
-  const [fastDailyPageSize] = useState(50);
-  const [fastDailyFilters, setFastDailyFilters] = useState(() => createDefaultGlobalFilters());
+  const [fastDailyPageSize] = useState(25);
+  const [fastDailyFilters, setFastDailyFilters] = useState<{ search?: string }>({});
 
   const handleExportMonthly = async () => {
     const data = filteredMonthly.map(r => ({
@@ -32,11 +31,7 @@ export function useFuelTable(args: {
       'تكلفة/كم (ر.س)': r.km_total > 0 ? (r.fuel_cost / r.km_total).toFixed(3) : '',
       'عدد الطلبات': r.orders_count,
     }));
-    const XLSX = await loadXlsx();
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'ملخص شهري');
-    XLSX.writeFile(wb, `ملخص_الاستهلاك_${selectedMonth}_${selectedYear}.xlsx`);
+    await downloadJsonWorkbook(data, { sheetName: 'ملخص شهري', fileName: `ملخص_الاستهلاك_${selectedMonth}_${selectedYear}.xlsx` });
   };
 
   const handleExportDaily = async () => {
@@ -48,11 +43,7 @@ export function useFuelTable(args: {
       'تكلفة البنزين (ر.س)': r.fuel_cost,
       'ملاحظات': r.notes ?? '',
     }));
-    const XLSX = await loadXlsx();
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'إدخالات يومية');
-    XLSX.writeFile(wb, `إدخالات_يومية_${selectedMonth}_${selectedYear}.xlsx`);
+    await downloadJsonWorkbook(data, { sheetName: 'إدخالات يومية', fileName: `إدخالات_يومية_${selectedMonth}_${selectedYear}.xlsx` });
   };
 
   return {

@@ -10,18 +10,12 @@ vi.mock('@services/employeeService', () => ({
   },
 }));
 
-const { readMock, sheetToJsonMock } = vi.hoisted(() => ({
-  readMock: vi.fn(),
-  sheetToJsonMock: vi.fn(),
+const { readExcelMatrixMock } = vi.hoisted(() => ({
+  readExcelMatrixMock: vi.fn(),
 }));
 
 vi.mock('@shared/lib/xlsx', () => ({
-  loadXlsx: vi.fn().mockResolvedValue({
-    read: readMock,
-    utils: {
-      sheet_to_json: sheetToJsonMock,
-    },
-  }),
+  readExcelMatrix: readExcelMatrixMock,
 }));
 
 describe('employeeArabicTemplateImport', () => {
@@ -37,29 +31,27 @@ describe('employeeArabicTemplateImport', () => {
   });
 
   describe('parseEmployeeArabicWorkbook', () => {
-    it('returns error if no sheets', async () => {
-      readMock.mockReturnValue({ SheetNames: [] });
+    it('returns error if no sheets or empty matrix', async () => {
+      readExcelMatrixMock.mockResolvedValue([]);
       const result = await parseEmployeeArabicWorkbook(new ArrayBuffer(0));
-      expect(result.headerErrors[0]).toBe('الملف لا يحتوي على أي ورقة عمل');
+      expect(result.headerErrors[0]).toBe('لا توجد صفوف بيانات');
     });
 
     it('returns error if missing expected headers', async () => {
-      readMock.mockReturnValue({ SheetNames: ['Sheet1'], Sheets: { Sheet1: {} } });
-      sheetToJsonMock.mockReturnValue([['Name'], ['Row 1']]); // Wrong headers
+      readExcelMatrixMock.mockResolvedValue([['Name'], ['Row 1']]); // Wrong headers
       const result = await parseEmployeeArabicWorkbook(new ArrayBuffer(0));
       expect(result.headerErrors[0]).toBe('عدد الأعمدة غير مطابق: المتوقع 21، الموجود 1');
     });
 
     it('parses valid rows correctly', async () => {
-      readMock.mockReturnValue({ SheetNames: ['Sheet1'], Sheets: { Sheet1: {} } });
       const validRow = Array(21).fill('');
       validRow[0] = 'John Doe';
       validRow[9] = 'active';
       validRow[20] = 'orders';
 
-      sheetToJsonMock.mockReturnValue([
+      readExcelMatrixMock.mockResolvedValue([
         EMPLOYEE_TEMPLATE_AR_HEADERS,
-        validRow
+        validRow,
       ]);
 
       const result = await parseEmployeeArabicWorkbook(new ArrayBuffer(0));
@@ -104,7 +96,7 @@ describe('employeeArabicTemplateImport', () => {
       expect(result.failures).toHaveLength(0);
       expect(employeeService.updateEmployee).toHaveBeenCalledWith('emp1', expect.objectContaining({ name: 'John Doe' }));
     });
-    
+
     it('collects errors on failure', async () => {
       vi.mocked(employeeService.findByNationalId).mockResolvedValue(null);
       vi.mocked(employeeService.createEmployee).mockRejectedValue(new Error('DB Error'));

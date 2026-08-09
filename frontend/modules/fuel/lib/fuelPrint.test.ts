@@ -44,13 +44,16 @@ describe('buildFuelPrintDocument — title', () => {
 // ─── Unit: day-count per month ────────────────────────────────────────────
 
 describe('buildFuelPrintDocument — days in month', () => {
-  test.each([
-    ['2026-01', 31, undefined],
-    ['2026-02', 28, undefined], // 2026 is not a leap year
-    ['2024-02', 29, 'leap year'],
-    ['2026-04', 30, undefined],
-    ['2026-07', 31, undefined],
-    ['2026-12', 31, undefined],
+  // Typed as an explicit 2-tuple: the callback reads two arguments, so a third
+  // note column made TypeScript infer a 3-element tuple the callback could not
+  // accept. The notes live in comments instead.
+  test.each<[string, number]>([
+    ['2026-01', 31],
+    ['2026-02', 28], // 2026 is not a leap year
+    ['2024-02', 29], // leap year
+    ['2026-04', 30],
+    ['2026-07', 31],
+    ['2026-12', 31],
   ])('%s → %d day columns', (monthYear, expectedDays) => {
     const { bodyHtml } = buildFuelPrintDocument({
       monthYear,

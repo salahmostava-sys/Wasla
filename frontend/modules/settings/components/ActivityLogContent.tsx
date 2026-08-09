@@ -11,7 +11,7 @@ import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Badge } from '@shared/components/ui/badge';
 import { Skeleton } from '@shared/components/ui/skeleton';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { format } from 'date-fns';
 import { settingsHubService } from '@services/settingsHubService';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
@@ -172,11 +172,7 @@ export default function ActivityLogContent() {
         'العملية':        actionLabels[l.action]?.ar || l.action,
         'معرف السجل':     l.record_id ?? '',
       }));
-      const XLSX = await loadXlsx();
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'سجل النشاطات');
-      XLSX.writeFile(wb, `سجل_النشاطات_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+      await downloadJsonWorkbook(rows, { sheetName: 'سجل النشاطات', fileName: `سجل_النشاطات_${format(new Date(), 'yyyy-MM-dd')}.xlsx` });
     } catch (err) {
       logError('[ActivityLog] export failed', err);
     }

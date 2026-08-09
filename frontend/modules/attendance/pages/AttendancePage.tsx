@@ -6,7 +6,7 @@ import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import MonthlyRecord from '@modules/attendance/components/MonthlyRecord';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 import attendanceService from '@services/attendanceService';
@@ -54,11 +54,7 @@ const Attendance = () => {
       toast({ title: t('downloading') });
       const { employees, attendanceRows, daysInMonth } = await getMonthlyAttendanceData();
       const sheetData = buildAttendanceMatrixSheetData(employees, attendanceRows, daysInMonth, false);
-      const XLSX = await loadXlsx();
-      const ws = XLSX.utils.aoa_to_sheet(sheetData);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, t('attendance'));
-      XLSX.writeFile(wb, `attendance_${selectedYear}-${monthNumberStr}.xlsx`);
+      await downloadAoaWorkbook(sheetData, { sheetName: t('attendance'), fileName: `attendance_${selectedYear}-${monthNumberStr}.xlsx` });
       toast({ title: t('exportSuccess') });
     } catch {
       toast({ title: t('exportFailed'), description: t('attendanceExportLoadFailed'), variant: 'destructive' });
@@ -70,11 +66,7 @@ const Attendance = () => {
       toast({ title: t('downloading') });
       const { employees, daysInMonth } = await getMonthlyAttendanceData();
       const sheetData = buildAttendanceMatrixSheetData(employees, [], daysInMonth, true);
-      const XLSX = await loadXlsx();
-      const ws = XLSX.utils.aoa_to_sheet(sheetData);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, t('template'));
-      XLSX.writeFile(wb, `template_attendance_${selectedYear}-${monthNumberStr}.xlsx`);
+      await downloadAoaWorkbook(sheetData, { sheetName: t('template'), fileName: `template_attendance_${selectedYear}-${monthNumberStr}.xlsx` });
       toast({ title: t('downloadSuccess') || 'تم تحميل القالب بنجاح' });
     } catch {
       toast({ title: t('exportFailed'), variant: 'destructive' });
@@ -89,10 +81,7 @@ const Attendance = () => {
     setImporting(true);
     try {
       const data = await file.arrayBuffer();
-      const XLSX = await loadXlsx();
-      const workbook = XLSX.read(data, { type: 'array' });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const json = XLSX.utils.sheet_to_json<Array<string | number | undefined | null>>(sheet, { header: 1 });
+      const json = await readExcelMatrix(data);
 
       if (json.length === 0) {
         toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });
@@ -100,7 +89,7 @@ const Attendance = () => {
       }
 
       const daysInMonth = new Date(Number(selectedYear), Number(selectedMonth) + 1, 0).getDate();
-      const parsedRecords = parseAttendanceImportMatrix(json, selectedYear, monthNumberStr, daysInMonth);
+      const parsedRecords = parseAttendanceImportMatrix(json as (string | number | null | undefined)[][], selectedYear, monthNumberStr, daysInMonth);
 
       if (parsedRecords.length === 0) {
         toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });

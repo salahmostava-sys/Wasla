@@ -5,7 +5,7 @@ import { toast } from '@shared/components/ui/sonner';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { printInIframe } from '@shared/lib/printing';
 import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { isShiftCapableApp } from '@shared/lib/workType';
@@ -313,7 +313,6 @@ export function ShiftsTab({
   const tableRef = useRef<HTMLTableElement>(null);
 
   const exportExcel = async () => {
-    const XLSX = await loadXlsx();
     const headers = ['الموظف', ...dayArr.map(String), 'الحاضر', 'الإجازة'];
     const rows = filteredEmployees.map((emp) => {
       const values: Array<string | number> = [emp.name];
@@ -325,10 +324,7 @@ export function ShiftsTab({
       values.push(empPresentTotal(emp.id), empLeaveTotal(emp.id));
       return values;
     });
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'الدوام');
-    XLSX.writeFile(wb, `دوام_${month}_${year}.xlsx`);
+    await downloadAoaWorkbook([headers, ...rows], { sheetName: 'الدوام', fileName: `دوام_${month}_${year}.xlsx` });
   };
 
   const importRef = useRef<HTMLInputElement>(null);
@@ -338,11 +334,7 @@ export function ShiftsTab({
     if (!file) return;
     e.target.value = '';
     try {
-      const XLSX = await loadXlsx();
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
+      const matrix = await readExcelMatrix(await file.arrayBuffer());
 
       if (matrix.length < 2) {
         toast.error('الملف فارغ', { description: 'يجب أن يحتوي على صف عناوين + بيانات' });
@@ -368,7 +360,6 @@ export function ShiftsTab({
   };
 
   const downloadTemplate = async () => {
-    const XLSX = await loadXlsx();
     const headers = ['الموظف', ...dayArr.map(String)];
     const rows = filteredEmployees.map((emp) => [
       emp.name,
@@ -377,10 +368,7 @@ export function ShiftsTab({
         return getAttendanceExportLabel(getVal(emp.id, day), grid[key] !== undefined);
       }),
     ]);
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'قالب الدوام');
-    XLSX.writeFile(wb, `قالب_دوام_${month}_${year}.xlsx`);
+    await downloadAoaWorkbook([headers, ...rows], { sheetName: 'قالب الدوام', fileName: `قالب_دوام_${month}_${year}.xlsx` });
     toast.success('تم تنزيل القالب', {
       description: 'القيم المقبولة: حاضر / غائب / إجازة براتب / إجازة مرضى',
     });

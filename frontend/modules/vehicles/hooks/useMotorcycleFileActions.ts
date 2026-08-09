@@ -7,7 +7,7 @@ import { formatStandardDateTime } from '@shared/lib/formatters';
 import { logError } from '@shared/lib/logger';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { toCellText } from '@shared/lib/text';
-import { downloadAoaWorkbook, loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { useToast } from '@shared/hooks/use-toast';
 import {
   buildMotorcycleImportColumnMap,
@@ -103,10 +103,7 @@ export function useMotorcycleFileActions({
   const importFile = async (file: File) => {
     setHint(null);
     try {
-      const XLSX = await loadXlsx();
-      const workbook = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
-      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const matrix = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1, defval: '' });
+      const matrix = await readExcelMatrix(await file.arrayBuffer());
       if (matrix.length < 2) {
         const message = 'الملف لا يحتوي صف عناوين وصف بيانات.';
         toast({ title: 'ملف غير صالح', description: message, variant: 'destructive' });

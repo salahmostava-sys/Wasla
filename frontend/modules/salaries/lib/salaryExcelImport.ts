@@ -1,5 +1,4 @@
-import type { WorkBook } from 'xlsx';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { readExcelMatrix } from '@shared/lib/xlsx';
 import { isEmployeeIdUuid, isValidSalaryMonthYear, parseSalaryAmount } from '@shared/lib/salaryValidation';
 
 export const SALARY_IO_COLUMNS = [
@@ -170,18 +169,12 @@ export async function parseSalaryImportWorkbook(
   options: { defaultMonthYear?: string }
 ): Promise<{ rows: SalaryImportRowResult[]; parseErrors: string[] }> {
   const parseErrors: string[] = [];
-  const XLSX = await loadXlsx();
-  let wb: WorkBook;
+  let matrix: unknown[][];
   try {
-    wb = XLSX.read(buffer, { type: 'array', cellDates: false });
+    matrix = await readExcelMatrix(buffer);
   } catch {
     return { rows: [], parseErrors: ['تعذر قراءة ملف Excel'] };
   }
-  const sheetName = wb.SheetNames[0];
-  if (!sheetName) return { rows: [], parseErrors: ['الملف لا يحتوي على أوراق عمل'] };
-
-  const ws = wb.Sheets[sheetName];
-  const matrix: unknown[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
   if (matrix.length < 2) return { rows: [], parseErrors: ['لا توجد صفوف بيانات'] };
 
   const headerRow = matrix[0].map(normalizeHeader);

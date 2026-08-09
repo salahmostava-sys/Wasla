@@ -12,7 +12,7 @@ import { advanceService } from '@services/advanceService';
 import type { Advance, AdvanceSortField, EmployeeSummary } from '@modules/advances/types/advance.types';
 import { calcPaid, calcPending } from '@modules/advances/types/advance.types';
 
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { getErrorMessage } from '@services/serviceError';
 
 function mapRowToRecord(line: unknown, columns: typeof ADVANCE_IO_COLUMNS): Record<string, unknown> {
@@ -171,11 +171,7 @@ export function useAdvanceTable({
     const file = e.target.files?.[0];
     if (!file) return;
     (async () => {
-      const XLSX = await loadXlsx();
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const wb = XLSX.read(bytes, { type: 'array' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
+      const matrix = await readExcelMatrix(await file.arrayBuffer());
       if (matrix.length < 2) return toast({ title: 'الملف فارغ', variant: 'destructive' });
       const expectedHeaders = ADVANCE_IO_COLUMNS.map((c) => c.label);
       const actualHeaders = (matrix[0] || []).map((h) => safeText(h).trim());
@@ -216,24 +212,16 @@ export function useAdvanceTable({
   }, [employees, toast, fetchAll]);
 
   const handleExport = useCallback(async () => {
-    const XLSX = await loadXlsx();
     const filteredEmployeeIds = new Set(filtered.map((s) => s.employeeId));
     const headerRow = ADVANCE_IO_COLUMNS.map((c) => c.label);
     const rows = buildAdvanceIoRows(advances, filteredEmployeeIds);
-    const ws = XLSX.utils.aoa_to_sheet([headerRow, ...rows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'السلف');
-    XLSX.writeFile(wb, `السلف_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+    await downloadAoaWorkbook([headerRow, ...rows], { sheetName: 'السلف', fileName: `السلف_${format(new Date(), 'yyyy-MM-dd')}.xlsx` });
   }, [filtered, advances]);
 
   const handleTemplate = useCallback(async () => {
-    const XLSX = await loadXlsx();
     const filteredEmployeeIds = new Set(filtered.map((summary) => summary.employeeId));
     const rows = buildAdvanceIoRows(advances, filteredEmployeeIds);
-    const ws = XLSX.utils.aoa_to_sheet([ADVANCE_IO_COLUMNS.map((c) => c.label), ...rows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'قالب السلف');
-    XLSX.writeFile(wb, 'template_advances.xlsx');
+    await downloadAoaWorkbook([ADVANCE_IO_COLUMNS.map((c) => c.label), ...rows], { sheetName: 'قالب السلف', fileName: 'template_advances.xlsx' });
   }, [filtered, advances]);
 
   const handlePrintTable = useCallback(() => {

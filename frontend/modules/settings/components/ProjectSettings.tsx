@@ -20,7 +20,7 @@ import { settingsHubService, BACKUP_TABLES } from '@services/settingsHubService'
 import { brandLogoSrc } from '@shared/lib/brandLogo';
 import { getErrorMessage } from '@shared/lib/query';
 import { logError } from '@shared/lib/logger';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { createWorkbook, downloadWorkbook } from '@shared/lib/xlsx';
 
 async function uploadNewLogo(logoFile: File, userId: string | undefined, isRTL: boolean): Promise<string> {
   const sessionUserId = await settingsHubService.getCurrentUserId();
@@ -84,14 +84,19 @@ async function exportBackupFiles(): Promise<number> {
   jsonLink.click();
   URL.revokeObjectURL(jsonUrl);
 
-  const XLSX = await loadXlsx();
-  const wb = XLSX.utils.book_new();
+  const wb = await createWorkbook();
   for (const table of tables) {
     const sheetData = results[table];
-    const ws = XLSX.utils.json_to_sheet(sheetData.length > 0 ? sheetData : [{}]);
-    XLSX.utils.book_append_sheet(wb, ws, table.slice(0, 31));
+    const ws = wb.addWorksheet(table.slice(0, 31));
+    if (sheetData.length > 0) {
+      const headers = Object.keys(sheetData[0] as Record<string, unknown>);
+      ws.addRow(headers);
+      sheetData.forEach((row) => {
+        ws.addRow(headers.map((h) => (row as Record<string, unknown>)[h] ?? ''));
+      });
+    }
   }
-  XLSX.writeFile(wb, `backup_${timestamp}.xlsx`);
+  await downloadWorkbook(wb, `backup_${timestamp}.xlsx`);
 
   return exportedCount;
 }

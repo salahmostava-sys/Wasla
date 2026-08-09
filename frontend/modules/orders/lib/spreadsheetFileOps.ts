@@ -22,7 +22,7 @@ import {
   type AppEmployeeIdsMap,
 } from '@modules/orders/lib/spreadsheetImportModel';
 import { ImportFactory } from '@modules/orders/lib/import/importFactory';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { printInIframe } from '@shared/lib/printing';
 import { matchEmployeeNames, type UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import {
@@ -132,7 +132,6 @@ export async function exportSpreadsheetExcel(params: {
   empDayTotal: (empId: string, day: number) => number;
   empMonthTotal: (empId: string) => number;
 }): Promise<void> {
-  const XLSX = await loadXlsx();
   const { year, month, dayArr, filteredEmployees, empDayTotal, empMonthTotal } = params;
   const headers = buildOrdersIoHeaders(dayArr);
   const rows = filteredEmployees.map((emp) => {
@@ -141,10 +140,7 @@ export async function exportSpreadsheetExcel(params: {
     values.push(empMonthTotal(emp.id));
     return values;
   });
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'الطلبات');
-  XLSX.writeFile(wb, `طلبات_${month}_${year}.xlsx`);
+  await downloadAoaWorkbook([headers, ...rows], { sheetName: 'الطلبات', fileName: `طلبات_${month}_${year}.xlsx` });
   toast.success(TOAST_SUCCESS_ACTION);
 }
 
@@ -159,7 +155,6 @@ export async function exportDailyAppReportExcel(params: {
   apps: App[];
   appEmployeeIds: AppEmployeeIdsMap;
 }): Promise<void> {
-  const XLSX = await loadXlsx();
   const { year, month, startDay, endDay, appId, employees, data, apps, appEmployeeIds } = params;
 
   const my = monthYear(year, month);
@@ -192,13 +187,7 @@ export async function exportDailyAppReportExcel(params: {
     ]);
   });
 
-  const ws = XLSX.utils.aoa_to_sheet(rows);
-  if (!ws['!merges']) ws['!merges'] = [];
-  ws['!merges'].push({ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } });
-
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'التقرير');
-  XLSX.writeFile(wb, `تقرير_${appName}_${startDay}_إلى_${endDay}.xlsx`);
+  await downloadAoaWorkbook(rows, { sheetName: 'التقرير', fileName: `تقرير_${appName}_${startDay}_إلى_${endDay}.xlsx` });
   toast.success(TOAST_SUCCESS_ACTION);
 }
 
@@ -304,20 +293,13 @@ export async function runSpreadsheetImport(params: {
       return null;
     }
 
-    const XLSX = await loadXlsx();
-    const arrayBuffer = await file.arrayBuffer();
-    const wb = XLSX.read(arrayBuffer, { type: 'array' });
-
-    // التحقق من وجود ورقة عمل
-    if (!wb.SheetNames || wb.SheetNames.length === 0) {
-      toast.error('ملف فارغ', {
-        description: 'الملف لا يحتوي على أي ورقة عمل'
-      });
+    let matrix: unknown[][];
+    try {
+      matrix = await readExcelMatrix(await file.arrayBuffer());
+    } catch {
+      toast.error('ملف غير صالح', { description: 'تعذر قراءة ملف Excel' });
       return null;
     }
-
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
 
     if (matrix.length < 2) {
       toast.error('ملف فارغ', {
@@ -412,17 +394,13 @@ export async function downloadSpreadsheetTemplate(params: {
   empDayTotal: (employeeId: string, day: number) => number;
   empMonthTotal: (employeeId: string) => number;
 }): Promise<void> {
-  const XLSX = await loadXlsx();
   const { dayArr, employees, empDayTotal, empMonthTotal } = params;
   const rows = employees.map((employee) => [
     employee.name,
     ...dayArr.map((day) => empDayTotal(employee.id, day) || ''),
     empMonthTotal(employee.id),
   ]);
-  const ws = XLSX.utils.aoa_to_sheet([buildOrdersIoHeaders(dayArr), ...rows]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'قالب الطلبات');
-  XLSX.writeFile(wb, 'template_orders.xlsx');
+  await downloadAoaWorkbook([buildOrdersIoHeaders(dayArr), ...rows], { sheetName: 'قالب الطلبات', fileName: 'template_orders.xlsx' });
 }
 
 export function printSpreadsheetTable(params: {

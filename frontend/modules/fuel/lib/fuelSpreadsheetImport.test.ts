@@ -118,13 +118,13 @@ describe('resolveEmployeeForPlateOnDate', () => {
 
 /** Builds a minimal .xlsx File matching the fuel import header shape. */
 async function makeFuelImportFile(rows: (string | number)[][], dayCount = 3): Promise<File> {
-  const { loadXlsx } = await import('@shared/lib/xlsx');
-  const XLSX = await loadXlsx();
+  const { createWorkbook } = await import('@shared/lib/xlsx');
+  const wb = await createWorkbook();
+  const ws = wb.addWorksheet('sheet1');
   const header = ['اسم المندوب', 'رقم اللوحة', ...Array.from({ length: dayCount }, (_, i) => `اليوم ${i + 1}`)];
-  const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'sheet1');
-  const buffer = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  ws.addRow(header);
+  rows.forEach((row) => ws.addRow(row));
+  const buffer = await wb.xlsx.writeBuffer();
   return new File([buffer], 'import.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
@@ -338,13 +338,13 @@ describe('parseFuelImportFile — per-day plate resolution', () => {
  * a trailing Total column — the shape a GPS/fuel-card system exports, not our own template.
  */
 async function makePlateMatrixFile(headerDays: number[], rows: (string | number)[][]): Promise<File> {
-  const { loadXlsx } = await import('@shared/lib/xlsx');
-  const XLSX = await loadXlsx();
+  const { createWorkbook } = await import('@shared/lib/xlsx');
+  const wb = await createWorkbook();
+  const ws = wb.addWorksheet('sheet1');
   const header = ['PLATE', ...headerDays.map(String), 'Total'];
-  const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'sheet1');
-  const buffer = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  ws.addRow(header);
+  rows.forEach((row) => ws.addRow(row));
+  const buffer = await wb.xlsx.writeBuffer();
   return new File([buffer], 'import.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 

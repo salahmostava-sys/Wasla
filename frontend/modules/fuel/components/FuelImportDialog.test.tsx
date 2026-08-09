@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { loadXlsx } from '@shared/lib/xlsx';
 import { FuelImportDialog } from './FuelImportDialog';
 import type { Employee } from '@modules/fuel/types/fuel.types';
 import type { VehicleAssignmentHistoryRow } from '@modules/fuel/lib/fuelSpreadsheetImport';
@@ -18,12 +17,13 @@ const defaultAssignmentHistory: VehicleAssignmentHistoryRow[] = [
 ];
 
 async function makeFuelImportFile(rows: (string | number)[][]): Promise<File> {
-  const XLSX = await loadXlsx();
+  const { createWorkbook } = await import('@shared/lib/xlsx');
+  const wb = await createWorkbook();
+  const ws = wb.addWorksheet('sheet1');
   const header = ['اسم المندوب', 'رقم اللوحة', ...DAY_ARR.map((d) => `اليوم ${d}`)];
-  const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'sheet1');
-  const buffer = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  ws.addRow(header);
+  rows.forEach((row) => ws.addRow(row));
+  const buffer = await wb.xlsx.writeBuffer();
   return new File([buffer], 'import.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 

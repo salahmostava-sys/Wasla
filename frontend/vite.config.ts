@@ -72,7 +72,7 @@ export default defineConfig({
             if (id.includes('jspdf') || id.includes('html2canvas')) {
               return 'vendor-pdf';
             }
-            if (id.includes('xlsx') || id.includes('jszip')) {
+            if (id.includes('exceljs') || id.includes('jszip')) {
               return 'vendor-excel';
             }
             if (id.includes('lucide-react')) {

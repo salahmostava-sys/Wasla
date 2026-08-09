@@ -12,7 +12,7 @@ import { useMaintenanceLogs } from '@modules/maintenance/hooks/useMaintenanceDat
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import { buildCompanyHeaderHtml, buildCompanyFooterHtml } from '@shared/lib/documentBranding';
 import type { MaintenanceLogWithDetails } from '@services/maintenanceService';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { escapeHtml } from '@shared/lib/security';
 import { printHtmlDocument } from '@shared/lib/printing';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
@@ -367,7 +367,6 @@ export function VehicleReportsTab() {
 
   const exportToExcel = async () => {
     try {
-      const XLSX = await loadXlsx();
       const rows = [];
       for (const group of filteredGroups) {
         if (group.logs.length === 0) {
@@ -392,10 +391,7 @@ export function VehicleReportsTab() {
           }
         }
       }
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'تقارير المركبات');
-      XLSX.writeFile(wb, `Vehicle_Reports.xlsx`);
+      await downloadJsonWorkbook(rows, { sheetName: 'تقارير المركبات', fileName: 'Vehicle_Reports.xlsx' });
     } catch (err) {
       console.error('Failed to export to excel', err);
     }

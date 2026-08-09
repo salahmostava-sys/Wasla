@@ -16,7 +16,7 @@ import {
   type SortDir,
 } from '@modules/employees/types/employee.types';
 
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { useUndo } from '@shared/context/UndoContext';
 import { useTranslation } from 'react-i18next';
 
@@ -194,18 +194,13 @@ export function useEmployeeActions(params: {
   }));
 
   const handleExport = async () => {
-    const XLSX = await loadXlsx();
     const rows = buildEmployeeIoRows();
     const headerRow = EMPLOYEE_IMPORT_COLUMNS.map((column) => t(EMPLOYEE_EXPORT_LABEL_KEYS[column.key] ?? column.label));
     const aoaRows = rows.map((row) => EMPLOYEE_IMPORT_COLUMNS.map((column) => row[column.key]));
-    const ws = XLSX.utils.aoa_to_sheet([headerRow, ...aoaRows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, t('employeeDataSheet'));
-    XLSX.writeFile(wb, `${t('employeeDataFile')}_${todayISO()}.xlsx`);
+    await downloadAoaWorkbook([headerRow, ...aoaRows], { sheetName: t('employeeDataSheet'), fileName: `${t('employeeDataFile')}_${todayISO()}.xlsx` });
   };
 
   const handleFastExport = async () => {
-    const XLSX = await loadXlsx();
     const branch = undefined;
     const search = undefined;
     const status = undefined;
@@ -244,10 +239,7 @@ export function useEmployeeActions(params: {
       [t('joinDate')]: e.join_date ?? '',
       [t('jobTitle')]: e.job_title ?? '',
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Employees');
-    XLSX.writeFile(wb, `employees_fast_${todayISO()}.xlsx`);
+    await downloadJsonWorkbook(rows, { sheetName: 'Employees', fileName: `employees_fast_${todayISO()}.xlsx` });
 
     await auditService.logAdminAction({
       action: 'employees.export',
@@ -259,13 +251,9 @@ export function useEmployeeActions(params: {
   };
 
   const handleTemplate = async () => {
-    const XLSX = await loadXlsx();
     const rows = buildEmployeeIoRows();
     const aoaRows = rows.map((row) => EMPLOYEE_IMPORT_COLUMNS.map((column) => row[column.key]));
-    const ws = XLSX.utils.aoa_to_sheet([Array.from(EMPLOYEE_TEMPLATE_AR_HEADERS), ...aoaRows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, t('template'));
-    XLSX.writeFile(wb, 'import_template.xlsx');
+    await downloadAoaWorkbook([Array.from(EMPLOYEE_TEMPLATE_AR_HEADERS), ...aoaRows], { sheetName: t('template'), fileName: 'import_template.xlsx' });
   };
 
   const handlePrint = () => {

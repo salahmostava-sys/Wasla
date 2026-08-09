@@ -1,6 +1,5 @@
-import type { WorkBook } from 'xlsx';
 import { parseExcelDate } from '@shared/lib/excelDateParse';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { readExcelMatrix } from '@shared/lib/xlsx';
 import { employeeService } from '@services/employeeService';
 import { EMPLOYEE_IMPORT_COLUMNS } from '@shared/constants/excelSchemas';
 import { normalizeEmployeeCities } from '@modules/employees/lib/employeeCity';
@@ -156,19 +155,12 @@ export async function parseEmployeeArabicWorkbook(buffer: ArrayBuffer): Promise<
   headerErrors: string[];
 }> {
   const headerErrors: string[] = [];
-  let wb: WorkBook;
-  const XLSX = await loadXlsx();
+  let matrix: unknown[][];
   try {
-    wb = XLSX.read(buffer, { type: 'array', cellDates: false });
+    matrix = await readExcelMatrix(buffer);
   } catch {
     return { rows: [], headerErrors: ['تعذر قراءة ملف Excel'] };
   }
-  const sheetName = wb.SheetNames[0];
-  if (!sheetName) return { rows: [], headerErrors: ['الملف لا يحتوي على أي ورقة عمل'] };
-
-  const ws = wb.Sheets[sheetName];
-  const matrix: unknown[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-
   if (matrix.length < 2) return { rows: [], headerErrors: ['لا توجد صفوف بيانات'] };
 
   const headerRow = matrix[0].map(normalizeHeaderCell);

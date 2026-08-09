@@ -1,4 +1,4 @@
-import { loadXlsx } from '@shared/lib/xlsx';
+import { createWorkbook, downloadWorkbook } from '@shared/lib/xlsx';
 import type { PerformanceDashboardResponse } from '@services/performanceService';
 
 type ReportRow = Record<string, string | number>;
@@ -51,8 +51,7 @@ export async function exportExecutivePerformanceReport(
   report: PerformanceDashboardResponse,
   projectName: string,
 ) {
-  const XLSX = await loadXlsx();
-  const workbook = XLSX.utils.book_new();
+  const workbook = await createWorkbook();
   const sheets: Array<[string, ReportRow[]]> = [
     ['الملخص', [{ المؤشر: 'المنشأة', القيمة: projectName }, { المؤشر: 'الشهر', القيمة: report.monthYear }, ...summaryRows(report)]],
     ['المنصات', platformRows(report)],
@@ -60,7 +59,14 @@ export async function exportExecutivePerformanceReport(
     ['التنبيهات', alertRows(report)],
   ];
   sheets.forEach(([name, rows]) => {
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), name);
+    const ws = workbook.addWorksheet(name);
+    if (rows.length > 0) {
+      const headers = Object.keys(rows[0]);
+      ws.addRow(headers);
+      rows.forEach((row) => {
+        ws.addRow(headers.map((h) => row[h] ?? ''));
+      });
+    }
   });
-  XLSX.writeFile(workbook, `التقرير_التنفيذي_${report.monthYear}.xlsx`);
+  await downloadWorkbook(workbook, `التقرير_التنفيذي_${report.monthYear}.xlsx`);
 }

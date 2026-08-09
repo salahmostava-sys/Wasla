@@ -8,7 +8,7 @@ import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
 import { VEHICLES_QUERY_MAX_ROWS } from '@services/vehicleService';
 import { useToast } from '@shared/hooks/use-toast';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { format } from 'date-fns';
 import { usePermissions } from '@shared/hooks/usePermissions';
@@ -118,7 +118,6 @@ const VehicleAssignment = () => {
   };
 
   const handleTemplate = async () => {
-    const XLSX = await loadXlsx();
     const headers = ['رقم اللوحة', 'نوع المركبة', 'اسم المندوب', 'تاريخ الاستلام', 'تاريخ الإعادة', 'السبب', 'ملاحظات'];
     const rows = filtered.map((assignment) => [
       assignment.vehicles?.plate_number ?? '',
@@ -129,10 +128,7 @@ const VehicleAssignment = () => {
       assignment.reason ?? '',
       assignment.notes ?? '',
     ]);
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'قالب');
-    XLSX.writeFile(wb, 'template_vehicle_assignment.xlsx');
+    await downloadAoaWorkbook([headers, ...rows], { sheetName: 'قالب', fileName: 'template_vehicle_assignment.xlsx' });
   };
 
   return (
@@ -170,11 +166,7 @@ const VehicleAssignment = () => {
                 'السبب': a.reason ?? '',
                 'ملاحظات': a.notes ?? '',
               }));
-              const XLSX = await loadXlsx();
-              const ws = XLSX.utils.json_to_sheet(rows);
-              const wb = XLSX.utils.book_new();
-              XLSX.utils.book_append_sheet(wb, ws, 'سجل تسليم المركبات');
-              XLSX.writeFile(wb, `سجل_تسليم_المركبات_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+              await downloadJsonWorkbook(rows, { sheetName: 'سجل تسليم المركبات', fileName: `سجل_تسليم_المركبات_${format(new Date(), 'yyyy-MM-dd')}.xlsx` });
             }}
             onDownloadTemplate={handleTemplate}
             onPrint={handlePrint}

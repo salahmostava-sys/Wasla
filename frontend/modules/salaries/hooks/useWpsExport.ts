@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { employeeService } from '@services/employeeService';
 import { settingsHubService } from '@services/settingsHubService';
-import { loadXlsx } from '@modules/salaries/lib/salaryPdfLoaders';
+import { downloadAoaWorkbook } from '@shared/lib/xlsx';
 import {
   bankRows,
   buildWpsExport,
@@ -118,11 +118,7 @@ export function useWpsExport({ filtered, computeRow, selectedMonth, companyName,
           downloadTextFile(csv, `WPS_Mudad_${selectedMonth}.csv`, 'text/csv;charset=utf-8;');
         } else {
           const est = establishment ?? toEstablishment(null, companyName);
-          const XLSX = await loadXlsx();
-          const ws = XLSX.utils.aoa_to_sheet(toBankWpsAoa(rows, est, selectedMonth));
-          const wb = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(wb, ws, 'WPS');
-          XLSX.writeFile(wb, `WPS_Bank_${selectedMonth}.xlsx`);
+          await downloadAoaWorkbook(toBankWpsAoa(rows, est, selectedMonth), { sheetName: 'WPS', fileName: `WPS_Bank_${selectedMonth}.xlsx` });
         }
         toast.success('تم تصدير ملف حماية الأجور', { description: `${rows.length} موظف` });
         setDialogOpen(false);

@@ -11,7 +11,7 @@ import {
 import { auditService } from '@services/auditService';
 import { salaryDataService } from '@services/salaryDataService';
 import { getManualDeductionTotal } from '@modules/salaries/lib/salaryDomain';
-import { loadXlsx } from '@modules/salaries/lib/salaryPdfLoaders';
+import { downloadAoaWorkbook } from '@shared/lib/xlsx';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { computeSalaryRow } from '@modules/salaries/hooks/useSalaryTable';
 import { runSafe } from '@shared/lib/logger';
@@ -76,29 +76,21 @@ export function useSalaryIO(params: UseSalaryIOParams) {
   // ── Export Excel ──────────────────────────────────────────────────────────
 
   const exportExcel = useCallback(async () => {
-    const XLSX = await loadXlsx();
     const records = buildSalaryIoRecords(filtered, computeRow, selectedMonth);
 
     const headerRow = SALARY_IO_COLUMNS.map((column) => column.label);
     const dataRows = records.map((record) => SALARY_IO_COLUMNS.map((column) => record[column.key]));
-    const ws = XLSX.utils.aoa_to_sheet([headerRow, ...dataRows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'الرواتب');
     const [year, month] = selectedMonth.split('-');
-    XLSX.writeFile(wb, `رواتب_${month}_${year}.xlsx`);
+    await downloadAoaWorkbook([headerRow, ...dataRows], { sheetName: 'الرواتب', fileName: `رواتب_${month}_${year}.xlsx` });
     toast.success('📊 تم التصدير بنجاح');
   }, [filtered, computeRow, selectedMonth, toast]);
 
   // ── Download template ─────────────────────────────────────────────────────
 
   const downloadSalaryTemplate = useCallback(async () => {
-    const XLSX = await loadXlsx();
     const records = buildSalaryIoRecords(filtered, computeRow, selectedMonth);
     const dataRows = records.map((record) => SALARY_IO_COLUMNS.map((column) => record[column.key]));
-    const ws = XLSX.utils.aoa_to_sheet([Array.from(SALARY_IMPORT_TEMPLATE_HEADERS), ...dataRows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'رواتب');
-    XLSX.writeFile(wb, 'قالب_استيراد_الرواتب.xlsx');
+    await downloadAoaWorkbook([Array.from(SALARY_IMPORT_TEMPLATE_HEADERS), ...dataRows], { sheetName: 'رواتب', fileName: 'قالب_استيراد_الرواتب.xlsx' });
   }, [filtered, computeRow, selectedMonth]);
 
   // ── Import from file ──────────────────────────────────────────────────────

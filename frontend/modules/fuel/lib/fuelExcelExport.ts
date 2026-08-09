@@ -1,4 +1,4 @@
-import { loadXlsx } from '@shared/lib/xlsx';
+import { createWorkbook, downloadWorkbook } from '@shared/lib/xlsx';
 import type { DailyRow, Employee, MonthlyRow } from '@modules/fuel/types/fuel.types';
 
 type OrderRow = { employee_id: string; date: string; orders_count: number };
@@ -30,7 +30,6 @@ const CONSUMPTION_RATE_HEADER = 'معدل الاستهلاك (ر.س/طلب)';
 
 export async function exportFuelToExcel(params: FuelExcelParams): Promise<void> {
   const { monthYear, monthly, daily, dailyOrderRows, riders } = params;
-  const XLSX = await loadXlsx();
   const numDays = daysInMonth(monthYear);
   const days = Array.from({ length: numDays }, (_, i) => i + 1);
 
@@ -156,13 +155,21 @@ export async function exportFuelToExcel(params: FuelExcelParams): Promise<void> 
   kmSheetRows.push(grandKmRow);
 
   /* ── Create Workbook & Append Sheets (Fuel & KM only) ────────────────── */
-  const wb = XLSX.utils.book_new();
+  const wb = await createWorkbook();
 
-  const wsFuel = XLSX.utils.json_to_sheet(fuelSheetRows);
-  const wsKm = XLSX.utils.json_to_sheet(kmSheetRows);
+  const appendJsonSheet = (name: string, rows: Record<string, string | number>[]) => {
+    const ws = wb.addWorksheet(name);
+    if (rows.length > 0) {
+      const headers = Object.keys(rows[0]);
+      ws.addRow(headers);
+      rows.forEach((row) => {
+        ws.addRow(headers.map((h) => row[h] ?? ''));
+      });
+    }
+  };
 
-  XLSX.utils.book_append_sheet(wb, wsFuel, 'البنزين');
-  XLSX.utils.book_append_sheet(wb, wsKm, 'الكيلومترات');
+  appendJsonSheet('البنزين', fuelSheetRows);
+  appendJsonSheet('الكيلومترات', kmSheetRows);
 
-  XLSX.writeFile(wb, `استهلاك_المناديب_${monthYear}.xlsx`);
+  await downloadWorkbook(wb, `استهلاك_المناديب_${monthYear}.xlsx`);
 }

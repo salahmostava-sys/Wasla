@@ -1,7 +1,7 @@
 import { toast } from '@shared/components/ui/sonner';
 import { getErrorMessage } from '@services/serviceError';
 import { logError } from '@shared/lib/logger';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import type { UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import type { Employee, DailyRow } from '@modules/fuel/types/fuel.types';
 import {
@@ -83,14 +83,9 @@ export async function downloadFuelMetricTemplate(
   employees: Pick<Employee, 'id' | 'name'>[],
   dailyRows: DailyRow[],
 ): Promise<void> {
-  const XLSX = await loadXlsx();
   const rows = buildFuelMetricTemplateRows(dayArr, employees, metric, dailyRows);
-  const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols'] = [{ wch: 36 }, ...dayArr.map(() => ({ wch: 12 }))];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'قالب');
   const fileName = metric === 'km' ? 'template_km.xlsx' : 'template_fuel.xlsx';
-  XLSX.writeFile(wb, fileName);
+  await downloadAoaWorkbook(rows, { sheetName: 'قالب', fileName });
 }
 
 export type FuelImportRowPayload = {
@@ -157,21 +152,13 @@ export async function parseFuelImportFile(params: {
 }): Promise<ParsedFuelImport | null> {
   const { file, dayArr, year, month, employees, assignmentHistory = [] } = params;
 
-  if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
-    toast.error('نوع الملف غير صحيح', { description: 'يرجى رفع ملف Excel بصيغة .xlsx أو .xls فقط' });
+  let matrix: unknown[][];
+  try {
+    matrix = await readExcelMatrix(await file.arrayBuffer());
+  } catch {
+    toast.error('ملف غير صالح', { description: 'تعذر قراءة ملف Excel' });
     return null;
   }
-
-  const XLSX = await loadXlsx();
-  const buffer = await file.arrayBuffer();
-  const wb = XLSX.read(buffer, { type: 'array' });
-  if (!wb.SheetNames || wb.SheetNames.length === 0) {
-    toast.error('ملف فارغ', { description: 'الملف لا يحتوي على أي ورقة عمل' });
-    return null;
-  }
-
-  const ws = wb.Sheets[wb.SheetNames[0]];
-  const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
 
   const result = parseFuelMatrix({ matrix, dayArr, year, month, employees, assignmentHistory });
 

@@ -6,7 +6,7 @@ import { formatStandardDateTime } from '@shared/lib/formatters';
 import { logError } from '@shared/lib/logger';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { toCellText } from '@shared/lib/text';
-import { downloadAoaWorkbook, loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { useToast } from '@shared/hooks/use-toast';
 import {
   collectTierImportValidatedRows,
@@ -100,11 +100,7 @@ export function useTierFileActions({
     }
     setFileActionsLoading(true);
     try {
-      const buf = await file.arrayBuffer();
-      const XLSX = await loadXlsx();
-      const wb = XLSX.read(buf, { type: 'array' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
+      const matrix = await readExcelMatrix(await file.arrayBuffer());
       if (matrix.length < 2) {
         toast({ title: 'الملف فارغ أو لا يحتوي بيانات', variant: 'destructive' });
         return;

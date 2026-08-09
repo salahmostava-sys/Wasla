@@ -1,5 +1,5 @@
 import { Search, FolderOpen, Download, FileSpreadsheet, Upload } from 'lucide-react';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook } from '@shared/lib/xlsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -53,7 +53,6 @@ export function FuelFiltersToolbar(props: Readonly<{
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={async () => {
-                const XLSX = await loadXlsx();
                 const headers = ['اسم المندوب', 'الكيلومترات', 'تكلفة البنزين (ر.س)', 'ملاحظات'];
                 const rows = monthlyRows.map((row) => [
                   row.employee_name,
@@ -61,10 +60,7 @@ export function FuelFiltersToolbar(props: Readonly<{
                   row.fuel_cost,
                   '',
                 ]);
-                const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, 'قالب');
-                XLSX.writeFile(wb, 'template_fuel.xlsx');
+                await downloadAoaWorkbook([headers, ...rows], { sheetName: 'قالب', fileName: 'template_fuel.xlsx' });
               }}
               className="flex items-center gap-2"
             >

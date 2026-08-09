@@ -10,7 +10,7 @@ import {
 } from '@shared/components/ui/dialog';
 import { Button } from '@shared/components/ui/button';
 import { toast } from '@shared/components/ui/sonner';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { readExcelMatrix } from '@shared/lib/xlsx';
 import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import { violationService } from '@services/violationService';
@@ -64,10 +64,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
   const handleFile = async (file: File) => {
     setBusy(true);
     try {
-      const XLSX = await loadXlsx();
-      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+      const matrix = await readExcelMatrix(await file.arrayBuffer());
 
       // Load only the handover records the file's own date span needs, plus the roster for
       // the name fallback. The date column is located by header, never by position, since

@@ -2,20 +2,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { exportFuelToExcel } from './fuelExcelExport';
 import type { MonthlyRow } from '@modules/fuel/types/fuel.types';
 
-const mockBookNew = vi.fn(() => ({ SheetNames: [], Sheets: {} }));
-const mockBookAppendSheet = vi.fn();
-const mockJsonToSheet = vi.fn((data) => ({ data }));
-const mockWriteFile = vi.fn();
+const { mockAddWorksheet, mockDownloadWorkbook } = vi.hoisted(() => ({
+  mockAddWorksheet: vi.fn(() => ({
+    addRow: vi.fn(),
+  })),
+  mockDownloadWorkbook: vi.fn(),
+}));
 
 vi.mock('@shared/lib/xlsx', () => ({
-  loadXlsx: async () => ({
-    utils: {
-      book_new: mockBookNew,
-      book_append_sheet: mockBookAppendSheet,
-      json_to_sheet: mockJsonToSheet,
-    },
-    writeFile: mockWriteFile,
+  createWorkbook: async () => ({
+    addWorksheet: mockAddWorksheet,
   }),
+  downloadWorkbook: mockDownloadWorkbook,
 }));
 
 const monthlyRow = (overrides: Partial<MonthlyRow> = {}): MonthlyRow => ({
@@ -29,7 +27,7 @@ const monthlyRow = (overrides: Partial<MonthlyRow> = {}): MonthlyRow => ({
 });
 
 describe('exportFuelToExcel', () => {
-  it('creates workbook with Fuel and KM sheets and calls writeFile', async () => {
+  it('creates workbook with Fuel and KM sheets and calls downloadWorkbook', async () => {
     await exportFuelToExcel({
       monthYear: '2026-07',
       monthly: [monthlyRow()],
@@ -38,9 +36,7 @@ describe('exportFuelToExcel', () => {
       riders: [{ id: 'e1', name: 'Ahmed Ali' }],
     });
 
-    expect(mockBookNew).toHaveBeenCalled();
-    expect(mockJsonToSheet).toHaveBeenCalledTimes(2);
-    expect(mockBookAppendSheet).toHaveBeenCalledTimes(2);
-    expect(mockWriteFile).toHaveBeenCalledWith(expect.anything(), 'استهلاك_المناديب_2026-07.xlsx');
+    expect(mockAddWorksheet).toHaveBeenCalledTimes(2);
+    expect(mockDownloadWorkbook).toHaveBeenCalledWith(expect.anything(), 'استهلاك_المناديب_2026-07.xlsx');
   });
 });

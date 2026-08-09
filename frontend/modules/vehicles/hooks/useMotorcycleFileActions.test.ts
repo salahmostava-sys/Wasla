@@ -15,10 +15,7 @@ vi.mock('@services/vehicleService', () => ({ vehicleService: { upsert: mocks.ups
 vi.mock('@shared/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
 vi.mock('@shared/lib/logger', () => ({ logError: mocks.logError }));
 vi.mock('@shared/lib/xlsx', () => ({
-  loadXlsx: async () => ({
-    read: () => ({ SheetNames: ['vehicles'], Sheets: { vehicles: {} } }),
-    utils: { sheet_to_json: mocks.sheetToJson },
-  }),
+  readExcelMatrix: mocks.sheetToJson,
 }));
 
 describe('buildMotorcycleIoRows', () => {

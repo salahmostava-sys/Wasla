@@ -25,7 +25,7 @@ import { escapeHtml } from '@shared/lib/security';
 import { printHtmlDocument } from '@shared/lib/printing';
 import { addDays, format } from 'date-fns';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
-import { loadXlsx } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook, downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { useAlerts } from '@shared/hooks/useAlerts';
 import { alertQueryKeys, invalidateAlertData, updateCachedAlertPages } from '@shared/lib/queryKeys/alerts';
@@ -293,7 +293,6 @@ const Alerts = () => {
   };
 
   const handleExport = async () => {
-    const XLSX = await loadXlsx();
     const rows = visibleAlerts.map(a => ({
         'الأولوية': severityLabels[a.severity] || a.severity,
         'النوع': alertTypeLabels[a.type] || a.type,
@@ -306,10 +305,7 @@ const Alerts = () => {
         'التكلفة المتوقعة': getAlertCost(a) ?? '',
         'ملاحظة المتابعة': a.resolutionNote ?? '',
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'التنبيهات');
-    XLSX.writeFile(wb, `التنبيهات_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+    await downloadJsonWorkbook(rows, { sheetName: 'التنبيهات', fileName: `التنبيهات_${format(new Date(), 'yyyy-MM-dd')}.xlsx` });
   };
 
   const copyWorkflowSummary = async () => {
@@ -326,7 +322,6 @@ const Alerts = () => {
   };
 
   const handleDownloadTemplate = async () => {
-    const XLSX = await loadXlsx();
     const rows = visibleAlerts.map((alert) => [
         alertTypeLabels[alert.type] || alert.type,
         alert.entityName,
@@ -336,10 +331,7 @@ const Alerts = () => {
         severityLabels[alert.severity] || alert.severity,
     ]);
     const headers = ['النوع', 'الكيان', 'السجل التجاري', 'تاريخ الاستحقاق', 'المتبقي (يوم)', 'الأولوية'];
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'قالب');
-    XLSX.writeFile(wb, 'template_alerts.xlsx');
+    await downloadAoaWorkbook([headers, ...rows], { sheetName: 'قالب', fileName: 'template_alerts.xlsx' });
   };
 
   const typeOptions = ALERT_TYPE_FILTERS;
