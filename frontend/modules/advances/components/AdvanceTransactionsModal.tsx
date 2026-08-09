@@ -25,7 +25,7 @@ import { logError } from '@shared/lib/logger';
 import type { TransactionsModalProps } from '@modules/advances/types/advance.types';
 import { advanceTransactionRows } from '@modules/advances/lib/advanceTransactions';
 
-import { InlineRowEntry } from './AddAdvanceModal';
+import { AdvanceInlineEntry } from './AdvanceInlineEntry';
 import { PrintSlip } from './AdvancePrintSlip';
 import { AdvanceTransactionSummary } from './AdvanceTransactionSummary';
 import { AdvanceTransactionsTable } from './AdvanceTransactionsTable';
@@ -139,7 +139,7 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
           {/* Inline add form */}
           {showInlineAdd && (
             <div className="border border-border/60 rounded-xl p-4 bg-muted/20">
-              <InlineRowEntry
+              <AdvanceInlineEntry
                 employeeId={employeeId}
                 onSaved={() => { setShowInlineAdd(false); onRefresh(); }}
                 onCancel={() => setShowInlineAdd(false)}

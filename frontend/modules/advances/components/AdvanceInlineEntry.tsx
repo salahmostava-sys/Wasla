@@ -1,19 +1,20 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { Input } from '@shared/components/ui/input';
-import { Button } from '@shared/components/ui/button';
+
 import { advanceService } from '@services/advanceService';
 import type { AdvancePayload } from '@services/advanceService';
 import { storageService } from '@services/storageService';
+import { Button } from '@shared/components/ui/button';
+import { Input } from '@shared/components/ui/input';
 import { useToast } from '@shared/hooks/use-toast';
-import { format } from 'date-fns';
 import { logError } from '@shared/lib/logger';
-import type {
-  InlineRowProps,
-} from '@modules/advances/types/advance.types';
 import { getErrorMessage } from '@services/serviceError';
-import { buildInstallmentsPayload } from '@modules/advances/types/advance.types';
-export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<InlineRowProps>) => {
+import { buildInstallmentsPayload, type InlineRowProps } from '@modules/advances/types/advance.types';
+import { format } from 'date-fns';
+
+const QUICK_ADVANCE_INSTALLMENTS = 1;
+
+export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<InlineRowProps>) => {
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -22,44 +23,41 @@ export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<Inlin
   });
   const [file, setFile] = useState<File | null>(null);
 
-  /** قسط واحد بكامل المبلغ (بدون حقل قسط شهري منفصل) */
-  const projectedInstallments = 1;
-
   const saveAdvance = async () => {
     if (!form.amount || !form.disbursement_date || !form.first_deduction_month)
       return toast({ title: 'أكمل الحقول المطلوبة', variant: 'destructive' });
-    const amt = Number.parseFloat(form.amount);
-    if (!Number.isFinite(amt) || amt <= 0)
+    const amount = Number.parseFloat(form.amount);
+    if (!Number.isFinite(amount) || amount <= 0)
       return toast({ title: 'أدخل مبلغاً صحيحاً', variant: 'destructive' });
     setSaving(true);
     try {
-      let attachment_url = null;
+      let attachmentUrl = null;
       if (file) {
         const ext = file.name.split('.').pop();
         const fileName = `${employeeId}-${Date.now()}.${ext}`;
-        attachment_url = await storageService.uploadFile('advance-attachments', fileName, file);
+        attachmentUrl = await storageService.uploadFile('advance-attachments', fileName, file);
       }
 
       const payload: AdvancePayload = {
-        employee_id: employeeId, amount: amt,
-        monthly_amount: amt, total_installments: projectedInstallments,
+        employee_id: employeeId, amount,
+        monthly_amount: amount, total_installments: QUICK_ADVANCE_INSTALLMENTS,
         disbursement_date: form.disbursement_date, first_deduction_month: form.first_deduction_month,
         note: form.note || null, status: 'active',
-        attachment_url,
+        attachment_url: attachmentUrl,
       };
-      const adv = await advanceService.create(payload);
-      if (!adv) return toast({ title: 'حدث خطأ', description: 'لم يُرجع الخادم بيانات السلفة', variant: 'destructive' });
+      const createdAdvance = await advanceService.create(payload);
+      if (!createdAdvance) return toast({ title: 'حدث خطأ', description: 'لم يُرجع الخادم بيانات السلفة', variant: 'destructive' });
       const installments = buildInstallmentsPayload(
-        adv.id,
+        createdAdvance.id,
         form.first_deduction_month,
         Number.parseFloat(form.amount),
-        projectedInstallments
+        QUICK_ADVANCE_INSTALLMENTS
       );
       if (installments.length > 0) await advanceService.createInstallments(installments);
       toast({ title: 'تم إضافة السلفة' });
       onSaved();
     } catch (e) {
-      logError('[Advances] load employees failed', e);
+      logError('[Advances] create advance failed', e);
       const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
       toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
     } finally {
