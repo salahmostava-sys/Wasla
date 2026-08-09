@@ -1,11 +1,20 @@
+set -e
 
-
-# فحص الكود
-cd frontend
-npm run lint:fix
-
-# اختبار الكود
-npm run test
-
-# فحص SonarQube محليًا (اختياري)
-# npx sonarqube-scanner
+# Fast gate — staged files only, so committing stays a few seconds.
+#
+# lint-staged (not `npm run lint:fix`) for two reasons the old hook got wrong:
+#   1. It re-stages what --fix rewrote. `eslint --fix` on its own left the
+#      corrected file in the working tree while the *un*corrected version went
+#      into the commit.
+#   2. It stashes unstaged work first, so a file that is only partially staged
+#      keeps that split instead of having the rest swept into the commit.
+#
+# `set -e` matters just as much: without it a failing lint would print its
+# errors and the commit would still go through, because only the last command's
+# exit code reaches git.
+#
+# The heavy checks — typecheck and the full 2660-test suite, ~4 minutes — run in
+# .husky/pre-push instead. This repo has no CI, so pushing is the last point
+# anything can be caught; keeping them out of pre-commit is a speed trade, not a
+# decision to skip them.
+npx --no-install lint-staged

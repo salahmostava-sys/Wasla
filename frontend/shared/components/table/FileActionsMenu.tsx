@@ -24,7 +24,7 @@ export type FileActionsMenuProps = Readonly<{
   onExport?: () => void | Promise<void>;
   onDownloadTemplate?: () => void | Promise<void>;
   onPrint?: () => void | Promise<void>;
-  onImportFile?: (file: File) => void | Promise<void>;
+  onImportFile?: ((file: File) => void | Promise<void>) | (() => void | Promise<void>);
   importMaxBytes?: number;
   loading?: boolean;
   disabled?: boolean;
@@ -76,8 +76,12 @@ export function FileActionsMenu({
   };
 
   const handleImportPick = () => {
-    if (busy) return;
-    fileRef.current?.click();
+    if (busy || !onImportFile) return;
+    if (onImportFile.length === 0) {
+      run(onImportFile as () => void | Promise<void>);
+    } else {
+      fileRef.current?.click();
+    }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {

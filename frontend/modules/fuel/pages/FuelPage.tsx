@@ -13,7 +13,6 @@ import { FuelMetricTable } from '@modules/fuel/components/FuelMetricTable';
 import { FuelImportDialog } from '@modules/fuel/components/FuelImportDialog';
 import { Card, CardContent } from '@shared/components/ui/card';
 import { Button } from '@shared/components/ui/button';
-import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
 import type { DailyRow, Employee, MonthlyRow } from '@modules/fuel/types/fuel.types';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useTranslation } from 'react-i18next';
@@ -393,31 +392,18 @@ function FuelPageTopToolbar({
             onOpenImport={onOpenGpsImport}
             monthlyRows={filteredMonthly}
           />
-          {/*
-            Import is deliberately NOT wired through `onImportFile`: that prop opens the
-            menu's own hidden <input> and hands back a File, which this page has nowhere to
-            put — the upload has to run through FuelImportDialog for plate/name resolution
-            and the review step. Binding it to the dialog opener discarded the file the user
-            had just picked and re-asked for it, which read as "the km upload is broken".
-            One item, one path: it opens the dialog and the dialog takes the file.
-          */}
           <FileActionsMenu
             onExport={handleExportExcel}
             onPrint={handlePrintFullReport}
             onDownloadTemplate={pageTab !== 'summary' ? () => downloadFuelMetricTemplate(dayArr, activeMetric, ridersForTab, dailyRows) : undefined}
+            onImportFile={showImport ? onOpenImportDialog : undefined}
             labels={{
               export: 'تصدير Excel',
               print: 'طباعة التقرير الكامل',
               template: 'تحميل قالب الاستيراد',
+              import: importLabel,
             }}
-            extraMenuItems={
-              showImport ? (
-                <DropdownMenuItem onClick={onOpenImportDialog} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
-                  <UploadCloud size={14} className="text-muted-foreground shrink-0" />
-                  <span>{importLabel}</span>
-                </DropdownMenuItem>
-              ) : null
-            }
+            hideImport={!showImport}
           />
         </div>
       }
