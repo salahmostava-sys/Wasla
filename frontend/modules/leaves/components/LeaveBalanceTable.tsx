@@ -8,6 +8,7 @@ type Props = Readonly<{
   hasError: boolean;
   onRetry: () => void;
   onOpenLedger: (row: LeaveBalance) => void;
+  onSettle?: (row: LeaveBalance) => void;
 }>;
 
 function formatDays(days: number): string {
@@ -19,7 +20,10 @@ function formatDays(days: number): string {
  * على حدة بدل رقم واحد مجمَّع. عرض المكوّنات هو ما يجعل الرقم النهائي قابلاً
  * للمراجعة: موظف يعترض على رصيده يحتاج أن يرى من أين جاء، لا أن يُقال له كم هو.
  */
-function buildColumns(onOpenLedger: (row: LeaveBalance) => void): TableColumn<LeaveBalance>[] {
+function buildColumns(
+  onOpenLedger: (row: LeaveBalance) => void,
+  onSettle?: (row: LeaveBalance) => void,
+): TableColumn<LeaveBalance>[] {
   return [
     {
       key: 'employee_name',
@@ -78,28 +82,48 @@ function buildColumns(onOpenLedger: (row: LeaveBalance) => void): TableColumn<Le
     },
     {
       key: 'actions',
-      title: 'الكشف',
+      title: 'إجراءات',
       render: (row) => (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 text-xs"
-          onClick={() => onOpenLedger(row)}
-        >
-          عرض الحركات
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs"
+            onClick={() => onOpenLedger(row)}
+          >
+            الحركات
+          </Button>
+          {onSettle && row.settled_days !== 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => onSettle(row)}
+            >
+              تصفية
+            </Button>
+          )}
+        </div>
       ),
     },
   ];
 }
 
-export function LeaveBalanceTable({ balances, loading, hasError, onRetry, onOpenLedger }: Props) {
+export function LeaveBalanceTable({
+  balances,
+  loading,
+  hasError,
+  onRetry,
+  onOpenLedger,
+  onSettle,
+}: Props) {
   return (
     <BaseTable
       ariaLabel="أرصدة إجازات المناديب"
       data={balances}
-      columns={buildColumns(onOpenLedger)}
+      columns={buildColumns(onOpenLedger, onSettle)}
       isLoading={loading}
       errorMessage={hasError ? 'تعذر تحميل أرصدة الإجازات' : undefined}
       onRetry={onRetry}

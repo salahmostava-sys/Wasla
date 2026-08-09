@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { CalendarDays, Loader2, Search, UploadCloud } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Loader2, Search, UploadCloud } from 'lucide-react';
 import { Card, CardContent } from '@shared/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { toast } from '@shared/components/ui/sonner';
@@ -14,7 +15,12 @@ import { useLeaveBalances } from '@modules/leaves/hooks/useLeaveBalances';
 import { LeaveBalanceTable } from '@modules/leaves/components/LeaveBalanceTable';
 import { LeaveLedgerDrawer } from '@modules/leaves/components/LeaveLedgerDrawer';
 import { OpeningBalanceImport } from '@modules/leaves/components/OpeningBalanceImport';
+import { LeaveRequestDialog } from '@modules/leaves/components/LeaveRequestDialog';
+import { LeaveRequestsTable } from '@modules/leaves/components/LeaveRequestsTable';
+import { LeaveSettlementDialog } from '@modules/leaves/components/LeaveSettlementDialog';
 import type { LeaveBalance } from '@modules/leaves/types/leave.types';
+
+type PageTab = 'balances' | 'requests';
 
 const EXPORT_HEADERS = [
   'المندوب', 'افتتاحي', 'مستحق', 'مرحّل', 'تصحيحات', 'مستخدم', 'مصروف نقداً', 'المستقر', 'محجوز', 'المتاح',
@@ -73,6 +79,9 @@ export default function LeavesPage() {
   } = useLeaveBalances();
   const [ledgerFor, setLedgerFor] = useState<LeaveBalance | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [tab, setTab] = useState<PageTab>('balances');
+  const [settleFor, setSettleFor] = useState<LeaveBalance | null>(null);
 
   const handleExport = async () => {
     try {
@@ -153,15 +162,27 @@ export default function LeavesPage() {
         </div>
 
           {permissions.can_edit && (
-            <Button
-              type="button"
-              onClick={() => setImportOpen(true)}
-              className="gap-2 font-bold shadow-sm h-9"
-              size="sm"
-            >
-              <UploadCloud size={16} />
-              الأرصدة الافتتاحية
-            </Button>
+            <>
+              <Button
+                type="button"
+                onClick={() => setRequestOpen(true)}
+                className="gap-2 font-bold shadow-sm h-9"
+                size="sm"
+              >
+                <CalendarPlus size={16} />
+                طلب إجازة
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setImportOpen(true)}
+                className="gap-2 h-9"
+                size="sm"
+              >
+                <UploadCloud size={16} />
+                الأرصدة الافتتاحية
+              </Button>
+            </>
           )}
 
           <FileActionsMenu
@@ -190,22 +211,58 @@ export default function LeavesPage() {
         />
       </div>
 
-      <Card className="border-border/60 shadow-sm overflow-hidden">
-        <CardContent className="p-0">
-          <LeaveBalanceTable
-            balances={balances}
-            loading={loading}
-            hasError={Boolean(error)}
-            onRetry={() => { refetch().catch(() => {}); }}
-            onOpenLedger={setLedgerFor}
-          />
-        </CardContent>
-      </Card>
+      <Tabs value={tab} onValueChange={(next) => setTab(next as PageTab)}>
+        <TabsList>
+          <TabsTrigger value="balances">الأرصدة</TabsTrigger>
+          <TabsTrigger value="requests">الطلبات</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="requests">
+          <Card className="border-border/60 shadow-sm overflow-hidden">
+            <CardContent className="p-0">
+              <LeaveRequestsTable
+                canApprove={Boolean(permissions.can_approve)}
+                canEdit={permissions.can_edit}
+                onChanged={() => { refetch().catch(() => {}); }}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="balances">
+          <Card className="border-border/60 shadow-sm overflow-hidden">
+            <CardContent className="p-0">
+              <LeaveBalanceTable
+                balances={balances}
+                loading={loading}
+                hasError={Boolean(error)}
+                onRetry={() => { refetch().catch(() => {}); }}
+                onOpenLedger={setLedgerFor}
+                onSettle={permissions.can_approve ? setSettleFor : undefined}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       <LeaveLedgerDrawer
         employeeId={ledgerFor?.employee_id ?? null}
         employeeName={ledgerFor?.employee_name ?? ''}
         onClose={() => setLedgerFor(null)}
+      />
+
+      <LeaveSettlementDialog
+        balance={settleFor}
+        onClose={() => setSettleFor(null)}
+        onSettled={() => { refetch().catch(() => {}); }}
+      />
+
+      <LeaveRequestDialog
+        open={requestOpen}
+        onOpenChange={setRequestOpen}
+        onCreated={() => { refetch().catch(() => {}); setTab('requests'); }}
+        policy={policy}
+        balances={balances}
       />
 
       <OpeningBalanceImport

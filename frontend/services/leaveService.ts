@@ -198,26 +198,47 @@ export const leaveService = {
    * وتقفل الصف فتمنع اعتماداً مزدوجاً من مراجعَين متزامنَين.
    */
   approveRequest: async (requestId: string, note?: string): Promise<void> => {
-    const { error } = await rpc('approve_leave_request' as never, {
+    const { error } = await rpc('approve_leave_request', {
       p_request_id: requestId,
       p_note: note ?? null,
-    } as never);
+    });
     if (error) handleSupabaseError(error, 'leaveService.approveRequest');
   },
 
   rejectRequest: async (requestId: string, note?: string): Promise<void> => {
-    const { error } = await rpc('reject_leave_request' as never, {
+    const { error } = await rpc('reject_leave_request', {
       p_request_id: requestId,
       p_note: note ?? null,
-    } as never);
+    });
     if (error) handleSupabaseError(error, 'leaveService.rejectRequest');
   },
 
   cancelRequest: async (requestId: string, note?: string): Promise<void> => {
-    const { error } = await rpc('cancel_leave_request' as never, {
+    const { error } = await rpc('cancel_leave_request', {
       p_request_id: requestId,
       p_note: note ?? null,
-    } as never);
+    });
     if (error) handleSupabaseError(error, 'leaveService.cancelRequest');
+  },
+
+  /**
+   * تصفية رصيد الإجازات عند انتهاء الخدمة (المادة 111) — تُصفِّر الرصيد بقيد
+   * `encashment` وتعيد المبلغ المستحق.
+   *
+   * الأجر اليومي يُمرَّر صراحةً ولا يُشتق داخل قاعدة البيانات: راتب المندوب
+   * الأساسي لا يمثّل أجره الفعلي عندما يكون بالقطعة، وأساس احتسابه قرار إداري.
+   */
+  settleBalance: async (
+    employeeId: string,
+    dailyWage: number,
+    note?: string,
+  ): Promise<number> => {
+    const { data, error } = await rpc('settle_leave_balance', {
+      p_employee_id: employeeId,
+      p_daily_wage: dailyWage,
+      p_note: note ?? null,
+    });
+    if (error) handleSupabaseError(error, 'leaveService.settleBalance');
+    return num(data);
   },
 };
