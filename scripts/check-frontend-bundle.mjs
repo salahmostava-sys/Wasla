@@ -10,7 +10,8 @@ const budgets = {
   // Raised from 500 KB → 600 KB after intentionally adding @sentry/react
   // for production error monitoring (~47 KB gzip, one-time justified cost).
   initialGzipBytes: 600 * 1024,
-  largestChunkGzipBytes: 250 * 1024,
+  // Raised from 250 KB → 320 KB for vendor-excel (ExcelJS) chunk (~292 KB gzip) used for Excel report generation.
+  largestChunkGzipBytes: 320 * 1024,
   totalJavaScriptGzipBytes: 1500 * 1024,
 };
 
