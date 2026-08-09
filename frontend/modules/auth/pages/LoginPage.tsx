@@ -308,7 +308,7 @@ function PasswordField({ password, setPassword, showPw, setShowPw, capsLock, set
         dir="ltr"
         autoComplete="current-password"
         aria-invalid={!!loginError}
-        className="block h-12 w-full pl-12 pr-12 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50 text-left"
+        className="block h-12 w-full pl-12 pr-12 text-base rounded-xl focus-within:ring-2 focus-within:ring-primary/30 focus-within:border-primary transition-[border-color,box-shadow,background-color] duration-200 text-foreground placeholder:text-muted-foreground/50 text-left"
         inputClassName={!showPw ? 'tracking-[0.12em]' : 'tracking-normal'}
       />
       <Button variant="ghost"
@@ -421,7 +421,7 @@ function LoginFormSection(props: LoginFormSectionProps) {
                 dir="ltr"
                 autoComplete="email"
                 aria-invalid={!!loginError}
-                className="block h-12 w-full pl-12 pr-4 text-base bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl focus-within:ring-4 focus-within:ring-primary/20 focus-within:border-primary hover:border-[var(--ds-field-border)] transition-[border-color,box-shadow,background-color] duration-200 outline-none text-foreground placeholder:text-muted-foreground/50 text-left"
+                className="block h-12 w-full pl-12 pr-4 text-base rounded-xl focus-within:ring-2 focus-within:ring-primary/30 focus-within:border-primary transition-[border-color,box-shadow,background-color] duration-200 text-foreground placeholder:text-muted-foreground/50 text-left"
               />
             </div>
           </div>

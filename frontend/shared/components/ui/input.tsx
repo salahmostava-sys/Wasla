@@ -85,7 +85,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         // surface above that earlier positioned sibling. Keeping the field box
         // non-positioned restores the old, correct paint order without requiring
         // every search screen to add its own z-index workaround.
-        inputWrapper: cn("!static", FIELD_CHROME, className),
+        inputWrapper: cn("!static group-data-[focus=true]:border-1", FIELD_CHROME, className),
         innerWrapper: "h-full",
         // The wrapper owns the field chrome. Pin the nested native input to a
         // transparent, borderless surface so a broad application stylesheet can

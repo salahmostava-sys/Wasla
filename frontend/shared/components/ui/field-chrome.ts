@@ -28,7 +28,7 @@
 /** True of every field: surface, border, padding, no HeroUI shadow, disabled state. */
 const SHARED = [
   "w-full border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 shadow-none",
-  "ring-offset-background",
+  "transition-all duration-200",
   "data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50",
 ].join(" ");
 
@@ -47,9 +47,9 @@ export const NESTED_FIELD_CONTROL =
  */
 const WRAPPING = [
   SHARED,
-  "focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+  "focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary",
   "data-[hover=true]:bg-[var(--ds-field-bg)] group-data-[focus=true]:bg-[var(--ds-field-bg)]",
-  "group-data-[focus=true]:border-[var(--ds-field-border)]",
+  "group-data-[focus=true]:border-primary",
 ].join(" ");
 
 /** Single-line text field: `Input`, and the input inside `Autocomplete`. */
@@ -66,5 +66,5 @@ export const TRIGGER_CHROME = [
   "h-[38px] min-h-0 rounded-lg text-sm",
   SHARED,
   "data-[hover=true]:bg-[var(--ds-field-bg)] data-[hover=true]:border-[var(--ds-field-border)]",
-  "data-[focus=true]:ring-2 data-[focus=true]:ring-ring data-[focus=true]:ring-offset-2",
+  "data-[focus=true]:ring-2 data-[focus=true]:ring-primary/20 data-[focus=true]:border-primary",
 ].join(" ");
