@@ -27,13 +27,14 @@ describe('employeeVisibility', () => {
       expect(isEmployeeVisibleInMonth({ id: '1', sponsorship_status: 'active' }, new Set(['1']))).toBe(true);
     });
 
-    // STRICT FILTERING: absconded/terminated are ALWAYS hidden regardless of active set
+    // Absconded/terminated are hidden UNLESS they have data in the month —
+    // marking an escape must not erase the days already recorded for them.
     it('returns false for absconded even if activeEmployeeIdsInMonth is undefined', () => {
       expect(isEmployeeVisibleInMonth({ id: '1', sponsorship_status: 'absconded' }, undefined)).toBe(false);
     });
 
-    it('returns false for absconded even if in activeEmployeeIdsInMonth', () => {
-      expect(isEmployeeVisibleInMonth({ id: '1', sponsorship_status: 'absconded' }, new Set(['1']))).toBe(false);
+    it('returns true for absconded when they have data in the month', () => {
+      expect(isEmployeeVisibleInMonth({ id: '1', sponsorship_status: 'absconded' }, new Set(['1']))).toBe(true);
     });
 
     it('returns false if not in activeEmployeeIdsInMonth', () => {
@@ -58,8 +59,12 @@ describe('employeeVisibility', () => {
       expect(isEmployeeRetainedForMonth({ id: '1', status: 'pending' }, new Set(['1']))).toBe(true);
     });
 
-    it('returns false for absconded even if in active set', () => {
-      expect(isEmployeeRetainedForMonth({ id: '1', status: 'active', sponsorship_status: 'absconded' }, new Set(['1']))).toBe(false);
+    it('returns true for absconded when they have data in the month', () => {
+      expect(isEmployeeRetainedForMonth({ id: '1', status: 'active', sponsorship_status: 'absconded' }, new Set(['1']))).toBe(true);
+    });
+
+    it('returns false for absconded with no data in the month', () => {
+      expect(isEmployeeRetainedForMonth({ id: '1', status: 'active', sponsorship_status: 'absconded' }, new Set(['2']))).toBe(false);
     });
   });
 
@@ -123,8 +128,9 @@ describe('employeeVisibility', () => {
       expect(isEmployeeVisibleForSalaryMonth({ id: '1', sponsorship_status: 'absconded', probation_end_date: '2026-06-01' }, '2026-05-01', new Set())).toBe(false);
     });
 
-    it('returns false for absconded even if in active set', () => {
-      expect(isEmployeeVisibleForSalaryMonth({ id: '1', sponsorship_status: 'absconded', probation_end_date: '2026-04-01' }, '2026-05-01', new Set(['1']))).toBe(false);
+    // The salary a rider earned before escaping must still be payable.
+    it('returns true for absconded when they have data in the month', () => {
+      expect(isEmployeeVisibleForSalaryMonth({ id: '1', sponsorship_status: 'absconded', probation_end_date: '2026-04-01' }, '2026-05-01', new Set(['1']))).toBe(true);
     });
 
     it('returns false if not visible and not active', () => {

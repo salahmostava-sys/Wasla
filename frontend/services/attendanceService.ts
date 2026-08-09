@@ -167,10 +167,14 @@ const attendanceService = {
 
   getMonthlyEmployeesAndAttendance: async (startDate: string, endDate: string) => {
     const [employeesRes, attendanceRes, appsRes, empAppsRes] = await Promise.all([
+      // No `.eq('status', 'active')` here on purpose: an employee whose status
+      // was flipped when their escape was recorded must still reach the client
+      // so filterEmployeesForAttendanceMonth() can keep them for a month they
+      // already have attendance in. `status` and `job_title` are selected
+      // because that filter needs them to hide everyone else.
       supabase
         .from('employees')
-        .select('id, name, national_id, salary_type, base_salary, sponsorship_status, probation_end_date')
-        .eq('status', 'active')
+        .select('id, name, national_id, salary_type, base_salary, status, job_title, sponsorship_status, probation_end_date')
         .order('name'),
       supabase
         .from('attendance')
@@ -190,9 +194,17 @@ const attendanceService = {
     if (attendanceRes.error) handleSupabaseError(attendanceRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.attendance');
     if (appsRes.error) handleSupabaseError(appsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.apps');
     if (empAppsRes.error) handleSupabaseError(empAppsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.empApps');
+    const attendanceRows = attendanceRes.data ?? [];
+    const employeeIdsWithAttendanceInMonth = new Set(
+      attendanceRows.map((row) => row.employee_id).filter(Boolean),
+    );
     return {
-      employees: filterEmployeesForAttendanceMonth(employeesRes.data ?? [], startDate),
-      attendanceRows: attendanceRes.data ?? [],
+      employees: filterEmployeesForAttendanceMonth(
+        employeesRes.data ?? [],
+        startDate,
+        employeeIdsWithAttendanceInMonth,
+      ),
+      attendanceRows,
       apps: appsRes.data ?? [],
       employeeApps: empAppsRes.data ?? [],
     };
