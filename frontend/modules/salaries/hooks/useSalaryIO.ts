@@ -86,12 +86,13 @@ export function useSalaryIO(params: UseSalaryIOParams) {
   }, [filtered, computeRow, selectedMonth, toast]);
 
   // ── Download template ─────────────────────────────────────────────────────
+  // Headers only — a blank scaffold to fill in and re-import, not a data export.
+  // (Populated data belongs to "تصدير Excel" / exportExcel above; keeping this one
+  // empty is what actually differentiates the two menu items.)
 
   const downloadSalaryTemplate = useCallback(async () => {
-    const records = buildSalaryIoRecords(filtered, computeRow, selectedMonth);
-    const dataRows = records.map((record) => SALARY_IO_COLUMNS.map((column) => record[column.key]));
-    await downloadAoaWorkbook([Array.from(SALARY_IMPORT_TEMPLATE_HEADERS), ...dataRows], { sheetName: 'رواتب', fileName: 'قالب_استيراد_الرواتب.xlsx' });
-  }, [filtered, computeRow, selectedMonth]);
+    await downloadAoaWorkbook([Array.from(SALARY_IMPORT_TEMPLATE_HEADERS)], { sheetName: 'رواتب', fileName: 'قالب_استيراد_الرواتب.xlsx' });
+  }, []);
 
   // ── Import from file ──────────────────────────────────────────────────────
 
