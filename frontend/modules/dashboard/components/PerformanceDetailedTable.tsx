@@ -141,12 +141,12 @@ export function PerformanceDetailedTable({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث بالاسم..."
-              className="h-9 w-full rounded-xl border-border/50 bg-muted/40 ps-8 pe-3 text-xs"
+              className="h-9 w-full rounded-xl border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] ps-8 pe-3 text-xs"
               dir="rtl"
             />
           </div>
           {/* Tier filter */}
-          <div className="flex gap-1 bg-muted/30 rounded-xl p-0.5">
+          <div className="flex gap-1 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl p-0.5">
             {tiers.map((t) => (
               <Button type="button" variant="ghost" size="sm"
                 key={t.value}

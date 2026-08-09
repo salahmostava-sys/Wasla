@@ -12,11 +12,11 @@ export const OrdersMonthNavigator = ({ label, onPrev, onNext, compact = false }:
   const buttonPadding = 'min-h-11 min-w-11 p-2';
 
   return (
-    <div className={`flex items-center gap-0.5 bg-muted rounded-lg ${compact ? 'p-0.5' : 'p-1'}`}>
+    <div className={`flex items-center gap-0.5 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-lg ${compact ? 'p-0.5' : 'p-1'}`}>
       <Button variant="ghost"
         type="button"
         onClick={onPrev}
-        className={`rounded hover:bg-background transition-colors ${buttonPadding}`}
+        className={`rounded hover:bg-accent transition-colors ${buttonPadding}`}
         aria-label="الشهر السابق"
       >
         <ChevronRight size={compact ? 15 : 16} />
@@ -27,7 +27,7 @@ export const OrdersMonthNavigator = ({ label, onPrev, onNext, compact = false }:
       <Button variant="ghost"
         type="button"
         onClick={onNext}
-        className={`rounded hover:bg-background transition-colors ${buttonPadding}`}
+        className={`rounded hover:bg-accent transition-colors ${buttonPadding}`}
         aria-label="الشهر التالي"
       >
         <ChevronLeft size={compact ? 15 : 16} />

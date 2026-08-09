@@ -135,7 +135,7 @@ export function SalaryActionsBar({
           }
         />
 
-        <div className="flex items-center bg-muted/40 p-0.5 rounded-xl border border-border/50">
+        <div className="flex items-center bg-[var(--ds-field-bg)] p-0.5 rounded-xl border border-[var(--ds-field-border)]">
           <Button
             size="sm"
             variant={viewMode === 'table' ? 'secondary' : 'ghost'}

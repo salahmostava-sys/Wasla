@@ -231,7 +231,7 @@ export default function ActivityLogContent() {
 
       {/* Filters */}
       <div
-        className="rounded-xl p-3 flex flex-wrap items-center gap-3 bg-muted"
+        className="rounded-xl p-3 flex flex-wrap items-center gap-3 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)]"
         
       >
         {/* Search */}

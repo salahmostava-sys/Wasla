@@ -1,5 +1,7 @@
+const EMPLOYEE_NAME_HEADER = 'اسم الموظف';
+
 export const EMPLOYEE_IMPORT_COLUMNS = [
-  { key: 'name', label: 'اسم الموظف' },
+  { key: 'name', label: EMPLOYEE_NAME_HEADER },
   { key: 'name_en', label: 'الاسم (إنجليزي)' },
   { key: 'national_id', label: 'رقم الهوية' },
   { key: 'job_title', label: 'المسمى الوظيفي' },
@@ -42,7 +44,7 @@ export const MOTORCYCLE_IO_COLUMNS = [
 ] as const;
 
 export const ADVANCE_IO_COLUMNS = [
-  { key: 'name', label: 'اسم الموظف' },
+  { key: 'name', label: EMPLOYEE_NAME_HEADER },
   { key: 'national_id', label: 'رقم الهوية' },
   { key: 'amount', label: 'المبلغ' },
   { key: 'monthly_amount', label: 'القسط الشهري' },
@@ -51,5 +53,5 @@ export const ADVANCE_IO_COLUMNS = [
 ] as const;
 
 export function buildOrdersIoHeaders(days: number[]): string[] {
-  return ['اسم الموظف', ...days.map(String), 'المجموع'];
+  return [EMPLOYEE_NAME_HEADER, ...days.map(String), 'المجموع'];
 }

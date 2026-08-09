@@ -719,7 +719,7 @@ const Alerts = () => {
               <div className="flex gap-2">
                 {['7', '14', '30', '60'].map(d => (
                   <Button variant="ghost" type="button" key={d} onClick={() => setDeferDays(d)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex-1 ${deferDays === d ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'}`}>
+                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex-1 border ${deferDays === d ? 'bg-primary text-primary-foreground border-primary' : 'bg-[var(--ds-field-bg)] border-[var(--ds-field-border)] text-muted-foreground hover:bg-accent'}`}>
                     {d} يوم
                   </Button>
                 ))}

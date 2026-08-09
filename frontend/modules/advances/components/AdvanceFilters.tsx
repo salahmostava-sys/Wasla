@@ -45,7 +45,7 @@ export const AdvanceFilters = ({
       <div className="flex gap-2">
         {[{ v: 'all', l: 'الكل' }, { v: 'active', l: 'نشط' }, { v: 'has_debt', l: 'عليه متبقي' }, { v: 'completed', l: 'منتهي' }].map(s => (
           <Button variant="ghost" type="button" key={s.v} onClick={() => setStatusFilter(s.v)}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${statusFilter === s.v ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'}`}>
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors border ${statusFilter === s.v ? 'bg-primary text-primary-foreground border-primary' : 'bg-[var(--ds-field-bg)] border-[var(--ds-field-border)] text-muted-foreground hover:bg-accent'}`}>
             {s.l}
           </Button>
         ))}

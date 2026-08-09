@@ -1,48 +1,35 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { buildFuelPrintDocument } from './fuelPrint';
 import type { DailyRow, Employee, MonthlyRow } from '@modules/fuel/types/fuel.types';
 
-const monthlyRow = (overrides: Partial<MonthlyRow> = {}): MonthlyRow => ({
+// ─── Factories (Rule 8: real objects, no mocks) ────────────────────────────
+
+const makeMonthly = (overrides: Partial<MonthlyRow> = {}): MonthlyRow => ({
   employee_id: 'e1',
-  employee_name: 'Ahmed Ali',
-  km_total: 100,
-  fuel_cost: 50,
-  orders_count: 20,
-  daily_count: 5,
+  employee_name: 'أحمد علي',
+  km_total: 200,
+  fuel_cost: 100,
+  orders_count: 40,
+  daily_count: 10,
   ...overrides,
 });
 
-const dailyRow = (overrides: Partial<DailyRow> = {}): DailyRow => ({
+const makeDaily = (overrides: Partial<DailyRow> = {}): DailyRow => ({
   id: 'd1',
   employee_id: 'e1',
-  date: '2026-07-02',
-  km_total: 10,
-  fuel_cost: 5,
+  date: '2026-07-03',
+  km_total: 20,
+  fuel_cost: 10,
   notes: null,
   ...overrides,
 });
 
-const riders: Pick<Employee, 'id' | 'name'>[] = [{ id: 'e1', name: 'Ahmed Ali' }];
+const rider = (id: string, name: string): Pick<Employee, 'id' | 'name'> => ({ id, name });
 
-describe('buildFuelPrintDocument', () => {
-  it('includes a section heading for each of the three tabs, in order', () => {
-    const { bodyHtml } = buildFuelPrintDocument({
-      monthYear: '2026-07',
-      monthly: [monthlyRow()],
-      daily: [dailyRow()],
-      dailyOrderRows: [],
-      riders,
-    });
+// ─── Unit: document title ──────────────────────────────────────────────────
 
-    const summaryIdx = bodyHtml.indexOf('الملخص');
-    const fuelIdx = bodyHtml.indexOf('البنزين');
-    const kmIdx = bodyHtml.indexOf('الكيلومترات');
-    expect(summaryIdx).toBeGreaterThan(-1);
-    expect(fuelIdx).toBeGreaterThan(summaryIdx);
-    expect(kmIdx).toBeGreaterThan(fuelIdx);
-  });
-
-  it('titles the document with the given month', () => {
+describe('buildFuelPrintDocument — title', () => {
+  it('contains the month-year in the returned title', () => {
     const { title } = buildFuelPrintDocument({
       monthYear: '2026-07',
       monthly: [],
@@ -52,60 +39,113 @@ describe('buildFuelPrintDocument', () => {
     });
     expect(title).toContain('2026-07');
   });
+});
 
-  it('renders one column trio (fuel/orders/km) per day of the month in the summary section', () => {
+// ─── Unit: day-count per month ────────────────────────────────────────────
+
+describe('buildFuelPrintDocument — days in month', () => {
+  test.each([
+    ['2026-01', 31, undefined],
+    ['2026-02', 28, undefined], // 2026 is not a leap year
+    ['2024-02', 29, 'leap year'],
+    ['2026-04', 30, undefined],
+    ['2026-07', 31, undefined],
+    ['2026-12', 31, undefined],
+  ])('%s → %d day columns', (monthYear, expectedDays) => {
     const { bodyHtml } = buildFuelPrintDocument({
-      monthYear: '2026-02', // 28 days in a non-leap year like 2026
-      monthly: [monthlyRow()],
+      monthYear,
+      monthly: [makeMonthly()],
       daily: [],
       dailyOrderRows: [],
-      riders,
+      riders: [],
     });
-    expect(bodyHtml).toContain('اليوم 1<');
-    expect(bodyHtml).toContain('اليوم 28<');
-    expect(bodyHtml).not.toContain('اليوم 29<');
+    // Last day must be present, next must not
+    expect(bodyHtml).toContain(`اليوم ${expectedDays}<`);
+    expect(bodyHtml).not.toContain(`اليوم ${expectedDays + 1}<`);
   });
+});
 
-  it('places a daily fuel/km value in the correct day column', () => {
+// ─── Unit: daily data grouping ────────────────────────────────────────────
+
+describe('buildFuelPrintDocument — daily aggregation', () => {
+  it('places fuel value into the correct day column', () => {
     const { bodyHtml } = buildFuelPrintDocument({
       monthYear: '2026-07',
-      monthly: [monthlyRow()],
-      daily: [dailyRow({ date: '2026-07-05', fuel_cost: 33, km_total: 44 })],
+      monthly: [makeMonthly()],
+      daily: [makeDaily({ date: '2026-07-15', fuel_cost: 77, km_total: 0 })],
       dailyOrderRows: [],
-      riders,
+      riders: [rider('e1', 'أحمد علي')],
     });
-    expect(bodyHtml).toContain('33');
-    expect(bodyHtml).toContain('44');
+    expect(bodyHtml).toContain('77');
   });
 
-  it('sums multiple daily rows on the same day for the same rider', () => {
+  it('sums two daily rows for the same rider on the same day', () => {
     const { bodyHtml } = buildFuelPrintDocument({
       monthYear: '2026-07',
-      monthly: [monthlyRow()],
+      monthly: [makeMonthly()],
       daily: [
-        dailyRow({ id: 'd1', date: '2026-07-05', fuel_cost: 10 }),
-        dailyRow({ id: 'd2', date: '2026-07-05', fuel_cost: 15 }),
+        makeDaily({ id: 'd1', date: '2026-07-10', fuel_cost: 13 }),
+        makeDaily({ id: 'd2', date: '2026-07-10', fuel_cost: 17 }),
       ],
       dailyOrderRows: [],
-      riders,
+      riders: [rider('e1', 'أحمد علي')],
     });
-    // 10 + 15 = 25 should appear in the fuel section for day 5.
-    expect(bodyHtml).toContain('25');
+    // 13 + 17 = 30
+    expect(bodyHtml).toContain('30');
   });
 
-  it('escapes an employee name that looks like markup instead of injecting it', () => {
+  it('keeps two riders on the same day separate (no cross-contamination)', () => {
     const { bodyHtml } = buildFuelPrintDocument({
       monthYear: '2026-07',
-      monthly: [monthlyRow({ employee_name: '<img src=x onerror=alert(1)>' })],
-      daily: [],
+      monthly: [
+        makeMonthly({ employee_id: 'e1', employee_name: 'أحمد' }),
+        makeMonthly({ employee_id: 'e2', employee_name: 'فاطمة', fuel_cost: 999 }),
+      ],
+      daily: [
+        makeDaily({ id: 'd1', employee_id: 'e1', date: '2026-07-01', fuel_cost: 50 }),
+        makeDaily({ id: 'd2', employee_id: 'e2', date: '2026-07-01', fuel_cost: 60 }),
+      ],
       dailyOrderRows: [],
-      riders: [{ id: 'e1', name: '<img src=x onerror=alert(1)>' }],
+      riders: [rider('e1', 'أحمد'), rider('e2', 'فاطمة')],
     });
-    expect(bodyHtml).not.toContain('<img');
-    expect(bodyHtml).toContain('&lt;img');
+    expect(bodyHtml).toContain('50');
+    expect(bodyHtml).toContain('60');
+    // The two rider values must appear independently — 50 for Ahmed, 60 for Fatima
+    expect(bodyHtml).toContain('>50<');
+    expect(bodyHtml).toContain('>60<');
+    // Note: 110 legitimately appears in the daily-totals footer (50+60), which is correct behaviour
   });
 
-  it('shows an empty-state message per section instead of a header-only table when there is no data', () => {
+  it('places orders count from dailyOrderRows into the correct day cell', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [makeMonthly()],
+      daily: [],
+      dailyOrderRows: [{ employee_id: 'e1', date: '2026-07-20', orders_count: 8 }],
+      riders: [],
+    });
+    expect(bodyHtml).toContain('8');
+  });
+
+  it('sums orders from multiple dailyOrderRows for the same rider/day', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [makeMonthly()],
+      daily: [],
+      dailyOrderRows: [
+        { employee_id: 'e1', date: '2026-07-05', orders_count: 3 },
+        { employee_id: 'e1', date: '2026-07-05', orders_count: 5 },
+      ],
+      riders: [],
+    });
+    expect(bodyHtml).toContain('8');
+  });
+});
+
+// ─── Unit: empty-state messages ──────────────────────────────────────────
+
+describe('buildFuelPrintDocument — empty state', () => {
+  it('shows Arabic empty-state in all three sections when no data is provided', () => {
     const { bodyHtml } = buildFuelPrintDocument({
       monthYear: '2026-07',
       monthly: [],
@@ -114,32 +154,280 @@ describe('buildFuelPrintDocument', () => {
       riders: [],
     });
     expect(bodyHtml).toContain('لا توجد بيانات لهذا الشهر');
-    expect(bodyHtml).toContain('لا يوجد مناديب لعرضهم');
+    // fuel and km sections share the same riders array — both should be empty
+    const fuelIdx = bodyHtml.indexOf('البنزين');
+    const kmIdx = bodyHtml.indexOf('الكيلومترات');
+    expect(bodyHtml.indexOf('لا يوجد مناديب لعرضهم', fuelIdx)).toBeGreaterThan(fuelIdx);
+    expect(bodyHtml.indexOf('لا يوجد مناديب لعرضهم', kmIdx)).toBeGreaterThan(kmIdx);
+  });
+});
+
+// ─── Unit: XSS / security ────────────────────────────────────────────────
+
+describe('buildFuelPrintDocument — XSS escaping', () => {
+  it('escapes HTML in employee_name from monthly rows', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [makeMonthly({ employee_name: '<script>alert("xss")</script>' })],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [],
+    });
+    expect(bodyHtml).not.toContain('<script>');
+    expect(bodyHtml).toContain('&lt;script&gt;');
   });
 
-  it('sorts riders in the fuel/km sections alphabetically regardless of input order', () => {
+  it('escapes HTML in rider name from the riders array', () => {
     const { bodyHtml } = buildFuelPrintDocument({
       monthYear: '2026-07',
       monthly: [],
       daily: [],
       dailyOrderRows: [],
-      riders: [{ id: 'e2', name: 'Zainab' }, { id: 'e1', name: 'Ahmed' }],
+      riders: [{ id: 'e1', name: '<img src=x onerror=alert(1)>' }],
+    });
+    expect(bodyHtml).not.toContain('<img');
+    expect(bodyHtml).toContain('&lt;img');
+  });
+
+  it('escapes the monthYear value rendered inside the header badge', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '"><svg/onload=alert(1)>',
+      monthly: [],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [],
+    });
+    // The injected payload must not appear raw in the HTML
+    expect(bodyHtml).not.toContain('"><svg');
+  });
+});
+
+// ─── Integration: KPI grid values ────────────────────────────────────────
+
+describe('buildFuelPrintDocument — KPI grid (integration)', () => {
+  it('shows correct grand totals in KPI cards when multiple riders exist', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [
+        makeMonthly({ employee_id: 'e1', fuel_cost: 100, orders_count: 20, km_total: 300 }),
+        makeMonthly({ employee_id: 'e2', employee_name: 'فاطمة', fuel_cost: 200, orders_count: 40, km_total: 600 }),
+      ],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [rider('e1', 'أحمد علي'), rider('e2', 'فاطمة')],
+    });
+    // Total fuel: 300, total orders: 60, total km: 900
+    const kpiSection = bodyHtml.slice(0, bodyHtml.indexOf('الملخص'));
+    expect(kpiSection).toContain('300');
+    expect(kpiSection).toContain('900');
+  });
+
+  it('shows average cost-per-order when orders > 0', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [makeMonthly({ fuel_cost: 50, orders_count: 20 })], // 2.50 ر.س/طلب
+      daily: [],
+      dailyOrderRows: [],
+      riders: [],
+    });
+    expect(bodyHtml).toContain('2.50 ر.س / طلب');
+  });
+
+  it('shows em dash instead of cost-per-order when there are no orders', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [makeMonthly({ fuel_cost: 100, orders_count: 0 })],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [],
+    });
+    // KPI section should show — for avgCostPerOrder
+    const kpiSection = bodyHtml.slice(0, bodyHtml.indexOf('الملخص'));
+    expect(kpiSection).toContain('—');
+  });
+});
+
+// ─── Integration: section order ──────────────────────────────────────────
+
+describe('buildFuelPrintDocument — three-section structure (integration)', () => {
+  it('renders all three section headings in order: summary → fuel → km', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [makeMonthly()],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [rider('e1', 'أحمد علي')],
+    });
+    const summaryIdx = bodyHtml.indexOf('الملخص');
+    const fuelIdx = bodyHtml.indexOf('البنزين');
+    const kmIdx = bodyHtml.indexOf('الكيلومترات');
+    expect(summaryIdx).toBeGreaterThan(-1);
+    expect(fuelIdx).toBeGreaterThan(summaryIdx);
+    expect(kmIdx).toBeGreaterThan(fuelIdx);
+  });
+
+  it('renders the grand-total footer row in the summary section', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [makeMonthly({ fuel_cost: 300, orders_count: 60, km_total: 900 })],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [],
+    });
+    expect(bodyHtml).toContain('الإجمالي الكلي');
+  });
+});
+
+// ─── Integration: metric sections ────────────────────────────────────────
+
+describe('buildFuelPrintDocument — fuel/km metric sections (integration)', () => {
+  it('sorts riders alphabetically in the fuel and km sections regardless of input order', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [rider('e2', 'Zainab'), rider('e1', 'Ahmed')],
     });
     const fuelSectionStart = bodyHtml.indexOf('البنزين');
     const ahmedIdx = bodyHtml.indexOf('Ahmed', fuelSectionStart);
     const zainabIdx = bodyHtml.indexOf('Zainab', fuelSectionStart);
+    expect(ahmedIdx).toBeGreaterThan(-1);
+    expect(zainabIdx).toBeGreaterThan(-1);
     expect(ahmedIdx).toBeLessThan(zainabIdx);
   });
 
-  it('renders cost per order (delegate consumption rate) in the summary section totals', () => {
+  it('renders km values (not fuel values) in the km section', () => {
     const { bodyHtml } = buildFuelPrintDocument({
       monthYear: '2026-07',
-      monthly: [monthlyRow({ fuel_cost: 50, orders_count: 20 })], // 50 / 20 = 2.50
+      monthly: [],
+      // km_total = 55, fuel_cost = 99 — only km should appear in the km section
+      daily: [makeDaily({ date: '2026-07-01', km_total: 55, fuel_cost: 99 })],
+      dailyOrderRows: [],
+      riders: [rider('e1', 'أحمد علي')],
+    });
+    const kmSectionStart = bodyHtml.indexOf('الكيلومترات');
+    const kmSectionHtml = bodyHtml.slice(kmSectionStart);
+    expect(kmSectionHtml).toContain('55');
+    // 99 (fuel-only value) must NOT appear in the km section
+    expect(kmSectionHtml).not.toContain('99');
+  });
+
+  it('renders fuel values (not km values) in the fuel section', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [],
+      daily: [makeDaily({ date: '2026-07-01', km_total: 999, fuel_cost: 42 })],
+      dailyOrderRows: [],
+      riders: [rider('e1', 'أحمد علي')],
+    });
+    const fuelSectionStart = bodyHtml.indexOf('البنزين');
+    const kmSectionStart = bodyHtml.indexOf('الكيلومترات');
+    const fuelSectionHtml = bodyHtml.slice(fuelSectionStart, kmSectionStart);
+    expect(fuelSectionHtml).toContain('42');
+    // 999 (km-only value) must NOT leak into the fuel section
+    expect(fuelSectionHtml).not.toContain('999');
+  });
+});
+
+// ─── Feature: summary cost-per-order per rider ───────────────────────────
+
+describe('buildFuelPrintDocument — summary section per-rider cost (feature)', () => {
+  it('calculates and displays cost-per-order for each rider in the summary rows', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [
+        makeMonthly({ employee_id: 'e1', employee_name: 'أحمد', fuel_cost: 50, orders_count: 20 }), // 2.50
+        makeMonthly({ employee_id: 'e2', employee_name: 'فاطمة', fuel_cost: 30, orders_count: 10 }), // 3.00
+      ],
       daily: [],
       dailyOrderRows: [],
-      riders,
+      riders: [],
     });
-    expect(bodyHtml).toContain('معدل الاستهلاك');
-    expect(bodyHtml).toContain('2.50 ر.س');
+    const summaryStart = bodyHtml.indexOf('الملخص');
+    const fuelStart = bodyHtml.indexOf('البنزين');
+    const summarySection = bodyHtml.slice(summaryStart, fuelStart);
+
+    expect(summarySection).toContain('2.50 ر.س');
+    expect(summarySection).toContain('3.00 ر.س');
+  });
+
+  it('shows placeholder dot (·) instead of zero for riders with no orders', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [makeMonthly({ fuel_cost: 50, orders_count: 0 })],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [],
+    });
+    // cost-per-order cell should show CELL marker, not "0.00 ر.س"
+    expect(bodyHtml).not.toContain('0.00 ر.س');
+  });
+});
+
+// ─── Feature: daily totals row ────────────────────────────────────────────
+
+describe('buildFuelPrintDocument — daily totals footer in summary (feature)', () => {
+  it('shows the sum of all riders fuel for a given day in the footer row', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [
+        makeMonthly({ employee_id: 'e1', employee_name: 'أحمد' }),
+        makeMonthly({ employee_id: 'e2', employee_name: 'فاطمة' }),
+      ],
+      daily: [
+        makeDaily({ id: 'd1', employee_id: 'e1', date: '2026-07-01', fuel_cost: 30 }),
+        makeDaily({ id: 'd2', employee_id: 'e2', date: '2026-07-01', fuel_cost: 20 }),
+      ],
+      dailyOrderRows: [],
+      riders: [],
+    });
+    // Daily total for day 1 = 30 + 20 = 50
+    const summaryStart = bodyHtml.indexOf('الملخص');
+    const fuelStart = bodyHtml.indexOf('البنزين');
+    const summarySection = bodyHtml.slice(summaryStart, fuelStart);
+    expect(summarySection).toContain('50');
+  });
+});
+
+// ─── Feature: print structure (markup sanity) ────────────────────────────
+
+describe('buildFuelPrintDocument — HTML structure (feature)', () => {
+  it('returns bodyHtml with table elements (not just a string)', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [makeMonthly()],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [],
+    });
+    expect(bodyHtml).toContain('<table');
+    expect(bodyHtml).toContain('</table>');
+    expect(bodyHtml).toContain('<thead>');
+    expect(bodyHtml).toContain('<tbody>');
+    expect(bodyHtml).toContain('<tfoot>');
+  });
+
+  it('includes a print footer with the platform name', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [],
+    });
+    expect(bodyHtml).toContain('وصلة');
+  });
+
+  it('includes the print-header section with branding', () => {
+    const { bodyHtml } = buildFuelPrintDocument({
+      monthYear: '2026-07',
+      monthly: [],
+      daily: [],
+      dailyOrderRows: [],
+      riders: [],
+    });
+    expect(bodyHtml).toContain('print-header');
+    expect(bodyHtml).toContain('WASLA');
   });
 });

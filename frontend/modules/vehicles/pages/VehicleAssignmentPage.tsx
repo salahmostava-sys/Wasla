@@ -222,7 +222,7 @@ const VehicleAssignment = () => {
           <Search size={15} className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input aria-label="البحث في سجلات التسليم" placeholder="بحث برقم اللوحة أو اسم المندوب..." className="h-9 ps-9" value={search} onChange={e => setSearch(e.target.value)} />
         </TableToolbarPrimary>
-        <TableToolbarGroup className="gap-1 rounded-lg bg-muted/50 p-1">
+        <TableToolbarGroup className="gap-1 rounded-lg bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] p-1">
           {[
             { key: 'all',      label: 'الكل' },
             { key: 'active',   label: 'قيد الاستخدام' },

@@ -192,10 +192,10 @@ export function TierToolbar(props: Readonly<TierToolbarProps>) {
             key={status.value}
             onClick={() => props.onStatusFilterChange(status.value)}
             aria-pressed={props.statusFilter === status.value}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors border ${
               props.statusFilter === status.value
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted text-muted-foreground hover:bg-accent'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-[var(--ds-field-bg)] border-[var(--ds-field-border)] text-muted-foreground hover:bg-accent'
             }`}
           >
             {status.label}
