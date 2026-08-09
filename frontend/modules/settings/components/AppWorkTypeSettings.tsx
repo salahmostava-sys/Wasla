@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { Label } from '@shared/components/ui/label';
 import { Input } from '@shared/components/ui/input';
@@ -9,9 +11,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@shar
 import { toast } from '@shared/components/ui/sonner';
 import { hybridRuleService } from '@services/hybridRuleService';
 import { logger } from '@shared/lib/logger';
-import type { WorkType, AppHybridRule } from '@shared/types/shifts';
+import type { WorkType } from '@shared/types/shifts';
 import { getErrorMessage } from '@services/serviceError';
 import { useTranslation } from 'react-i18next';
+import { hybridRuleFormSchema, type HybridRuleFormValues } from './hybridRuleForm.schema';
 
 type Props = {
   appId: string;
@@ -20,52 +23,64 @@ type Props = {
   onWorkTypeChange: (workType: WorkType) => Promise<void>;
 };
 
+const DEFAULT_VALUES: HybridRuleFormValues = {
+  workType: 'orders',
+  min_hours_for_shift: 11,
+  shift_rate: 150,
+  fallback_to_orders: true,
+};
+
 export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTypeChange }: Readonly<Props>) {
   const { t } = useTranslation();
-  const [workType, setWorkType] = useState<WorkType>(currentWorkType);
-  const [hybridRule, setHybridRule] = useState<Partial<AppHybridRule>>({
-    min_hours_for_shift: 11,
-    shift_rate: 150,
-    fallback_to_orders: true,
-  });
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+
+  const form = useForm<HybridRuleFormValues>({
+    resolver: zodResolver(hybridRuleFormSchema),
+    defaultValues: { ...DEFAULT_VALUES, workType: currentWorkType },
+    mode: 'onBlur',
+  });
+  const { control, formState, handleSubmit, reset, setValue } = form;
+  const errors = formState.errors;
+  const saving = formState.isSubmitting;
+
+  const values = useWatch({ control });
+  const workType = values.workType ?? currentWorkType;
 
   const loadHybridRule = useCallback(async () => {
     setLoading(true);
     try {
       const rule = await hybridRuleService.getByAppId(appId);
-      if (rule) {
-        setHybridRule({
-          ...rule,
-          fallback_to_orders: rule.fallback_to_orders ?? true,
-        });
-      }
+      reset({
+        workType: currentWorkType,
+        min_hours_for_shift: rule?.min_hours_for_shift ?? DEFAULT_VALUES.min_hours_for_shift,
+        shift_rate: rule?.shift_rate ?? DEFAULT_VALUES.shift_rate,
+        fallback_to_orders: rule?.fallback_to_orders ?? true,
+      });
     } catch (error) {
       logger.error('Failed to load hybrid rule', error);
     } finally {
       setLoading(false);
     }
-  }, [appId]);
+  }, [appId, currentWorkType, reset]);
 
   useEffect(() => {
-    setWorkType(currentWorkType);
+    setValue('workType', currentWorkType);
     if (currentWorkType === 'hybrid') {
       loadHybridRule().catch(() => {});
     }
-  }, [currentWorkType, loadHybridRule]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentWorkType]);
 
-  const handleSave = async () => {
-    setSaving(true);
+  const onSave = handleSubmit(async (submitted) => {
     try {
-      await onWorkTypeChange(workType);
+      await onWorkTypeChange(submitted.workType);
 
-      if (workType === 'hybrid') {
+      if (submitted.workType === 'hybrid') {
         await hybridRuleService.upsert({
           app_id: appId,
-          min_hours_for_shift: hybridRule.min_hours_for_shift || 11,
-          shift_rate: hybridRule.shift_rate || 150,
-          fallback_to_orders: hybridRule.fallback_to_orders ?? true,
+          min_hours_for_shift: submitted.min_hours_for_shift ?? DEFAULT_VALUES.min_hours_for_shift,
+          shift_rate: submitted.shift_rate ?? DEFAULT_VALUES.shift_rate,
+          fallback_to_orders: submitted.fallback_to_orders,
         });
       } else {
         try {
@@ -79,11 +94,8 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
     } catch (error) {
       const message = getErrorMessage(error, t('settingsSaveFailed'));
       toast.error(t('errorSaving'), { description: message });
-    } finally {
-      setSaving(false);
     }
-  };
-
+  });
 
   return (
     <Card>
@@ -96,7 +108,7 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
       <CardContent className="space-y-6">
         <div className="space-y-3">
           <Label>{t('workType')}</Label>
-          <RadioGroup value={workType} onValueChange={(v) => setWorkType(v as WorkType)}>
+          <RadioGroup value={workType} onValueChange={(v) => setValue('workType', v as WorkType, { shouldDirty: true, shouldValidate: true })}>
             <RadioGroupItem value="orders" className="flex items-center gap-2">
               <span className="block cursor-pointer font-normal">
                 <span className="block font-medium">{t('ordersOnly')}</span>
@@ -137,12 +149,13 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
                       step="0.5"
                       min="0"
                       max="24"
-                      value={hybridRule.min_hours_for_shift ?? ''}
+                      value={values.min_hours_for_shift ?? ''}
                       onChange={(e) =>
-                        setHybridRule({ ...hybridRule, min_hours_for_shift: Number.parseFloat(e.target.value) })
+                        setValue('min_hours_for_shift', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true, shouldValidate: true })
                       }
                       placeholder="11"
                     />
+                    {errors.min_hours_for_shift?.message && <p className="text-xs text-destructive">{errors.min_hours_for_shift.message}</p>}
                     <p className="text-xs text-muted-foreground">
                       {t('minimumShiftHoursHint')}
                     </p>
@@ -154,12 +167,13 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
                       type="number"
                       step="0.01"
                       min="0"
-                      value={hybridRule.shift_rate ?? ''}
+                      value={values.shift_rate ?? ''}
                       onChange={(e) =>
-                        setHybridRule({ ...hybridRule, shift_rate: Number.parseFloat(e.target.value) })
+                        setValue('shift_rate', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true, shouldValidate: true })
                       }
                       placeholder="150"
                     />
+                    {errors.shift_rate?.message && <p className="text-xs text-destructive">{errors.shift_rate.message}</p>}
                     <p className="text-xs text-muted-foreground">
                       {t('dailyShiftRateHint')}
                     </p>
@@ -168,9 +182,9 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
                 <Checkbox
                   id="fallback"
                   className="flex items-center gap-2 cursor-pointer"
-                  checked={hybridRule.fallback_to_orders ?? true}
+                  checked={values.fallback_to_orders ?? true}
                   onCheckedChange={(checked) =>
-                    setHybridRule({ ...hybridRule, fallback_to_orders: checked })
+                    setValue('fallback_to_orders', checked === true, { shouldDirty: true })
                   }
                 >
                   <span className="font-normal text-sm">{t('fallbackToOrders')}</span>
@@ -181,7 +195,7 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
         )}
 
         <div className="flex justify-end gap-2 pt-4">
-          <Button onClick={handleSave} disabled={saving}>
+          <Button onClick={onSave} disabled={saving}>
             {saving && <Loader2 className="animate-spin size-4 me-2" />}
             {t('saveSettings')}
           </Button>

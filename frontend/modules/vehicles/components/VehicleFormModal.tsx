@@ -1,4 +1,6 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Car, Fuel } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
@@ -12,6 +14,7 @@ import { ALL_STATUSES, statusLabels, type Vehicle, type VehicleStatus } from '@m
 import { getErrorMessage } from '@services/serviceError';
 import { format } from 'date-fns';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
+import { vehicleFormSchema, type VehicleFormValues } from './vehicleForm.schema';
 
 type VehicleFormModalProps = {
   open: boolean;
@@ -20,32 +23,13 @@ type VehicleFormModalProps = {
   editVehicle?: Vehicle | null;
 };
 
-type VehicleFormState = {
-  plate_number: string;
-  plate_number_en: string;
-  type: 'motorcycle' | 'car';
-  brand: string;
-  model: string;
-  year: string;
-  status: VehicleStatus;
-  has_fuel_chip: boolean;
-  insurance_expiry: string;
-  registration_expiry: string;
-  authorization_expiry: string;
-  chassis_number: string;
-  serial_number: string;
-  notes: string;
-  rental_start_date: string;
-  rental_monthly_amount: string;
-};
-
-const EMPTY_FORM: VehicleFormState = {
+const EMPTY_FORM: VehicleFormValues = {
   plate_number: '',
   plate_number_en: '',
   type: 'motorcycle',
   brand: '',
   model: '',
-  year: '',
+  year: undefined,
   status: 'active',
   has_fuel_chip: false,
   insurance_expiry: '',
@@ -55,44 +39,53 @@ const EMPTY_FORM: VehicleFormState = {
   serial_number: '',
   notes: '',
   rental_start_date: '',
-  rental_monthly_amount: '',
+  rental_monthly_amount: undefined,
+};
+
+const buildDefaultValues = (editVehicle?: Vehicle | null): VehicleFormValues => {
+  if (!editVehicle) return EMPTY_FORM;
+  return {
+    plate_number: editVehicle.plate_number,
+    plate_number_en: editVehicle.plate_number_en ?? '',
+    type: editVehicle.type,
+    brand: editVehicle.brand ?? '',
+    model: editVehicle.model ?? '',
+    year: editVehicle.year ?? undefined,
+    status: editVehicle.status,
+    has_fuel_chip: editVehicle.has_fuel_chip ?? false,
+    insurance_expiry: editVehicle.insurance_expiry ?? '',
+    registration_expiry: editVehicle.registration_expiry ?? '',
+    authorization_expiry: editVehicle.authorization_expiry ?? '',
+    chassis_number: editVehicle.chassis_number ?? '',
+    serial_number: editVehicle.serial_number ?? '',
+    notes: editVehicle.notes ?? '',
+    rental_start_date: editVehicle.rental_start_date ?? '',
+    rental_monthly_amount: editVehicle.rental_monthly_amount ?? undefined,
+  };
 };
 
 export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readonly<VehicleFormModalProps>) {
   const { toast } = useToast();
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState<VehicleFormState>(EMPTY_FORM);
 
-  const isRental = form.status === 'rental';
-  const nextRentalDueDate = isRental && form.rental_start_date
-    ? getNextMonthlyRentalDueDate(form.rental_start_date)
-    : null;
+  const form = useForm<VehicleFormValues>({
+    resolver: zodResolver(vehicleFormSchema),
+    defaultValues: buildDefaultValues(editVehicle),
+    mode: 'onBlur',
+  });
+  const { control, formState, handleSubmit, reset, setValue } = form;
+  const errors = formState.errors;
+  const saving = formState.isSubmitting;
+
+  const values = useWatch({ control });
 
   useEffect(() => {
-    if (!editVehicle) {
-      setForm(EMPTY_FORM);
-      return;
-    }
+    reset(buildDefaultValues(editVehicle));
+  }, [editVehicle, open, reset]);
 
-    setForm({
-      plate_number: editVehicle.plate_number,
-      plate_number_en: editVehicle.plate_number_en ?? '',
-      type: editVehicle.type,
-      brand: editVehicle.brand ?? '',
-      model: editVehicle.model ?? '',
-      year: editVehicle.year?.toString() || '',
-      status: editVehicle.status,
-      has_fuel_chip: editVehicle.has_fuel_chip ?? false,
-      insurance_expiry: editVehicle.insurance_expiry ?? '',
-      registration_expiry: editVehicle.registration_expiry ?? '',
-      authorization_expiry: editVehicle.authorization_expiry ?? '',
-      chassis_number: editVehicle.chassis_number ?? '',
-      serial_number: editVehicle.serial_number ?? '',
-      notes: editVehicle.notes ?? '',
-      rental_start_date: editVehicle.rental_start_date ?? '',
-      rental_monthly_amount: editVehicle.rental_monthly_amount?.toString() ?? '',
-    });
-  }, [editVehicle, open]);
+  const isRental = values.status === 'rental';
+  const nextRentalDueDate = isRental && values.rental_start_date
+    ? getNextMonthlyRentalDueDate(values.rental_start_date)
+    : null;
 
   let saveButtonLabel = 'إضافة المركبة';
   if (saving) {
@@ -101,42 +94,25 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
     saveButtonLabel = 'حفظ التعديلات';
   }
 
-  const handleSave = async () => {
-    if (!form.plate_number.trim()) {
-      toast({ title: 'يرجى إدخال رقم اللوحة', variant: 'destructive' });
-      return;
-    }
-
-    if (isRental && !form.rental_start_date) {
-      toast({ title: 'يرجى إدخال تاريخ بدء الإيجار', variant: 'destructive' });
-      return;
-    }
-
-    const rentalMonthlyAmount = Number.parseFloat(form.rental_monthly_amount);
-    if (isRental && (!Number.isFinite(rentalMonthlyAmount) || rentalMonthlyAmount <= 0)) {
-      toast({ title: 'يرجى إدخال مبلغ إيجار شهري صحيح', variant: 'destructive' });
-      return;
-    }
-
-    setSaving(true);
+  const onSave = handleSubmit(async (submitted) => {
     try {
       const payload = {
-        plate_number: form.plate_number.trim(),
-        plate_number_en: form.plate_number_en.trim() || null,
-        type: form.type,
-        brand: form.brand || null,
-        model: form.model || null,
-        year: form.year ? Number.parseInt(form.year, 10) : null,
-        status: form.status,
-        has_fuel_chip: form.has_fuel_chip,
-        insurance_expiry: form.insurance_expiry || null,
-        registration_expiry: form.registration_expiry || null,
-        authorization_expiry: form.authorization_expiry || null,
-        chassis_number: form.chassis_number.trim() || null,
-        serial_number: form.serial_number.trim() || null,
-        notes: form.notes || null,
-        rental_start_date: isRental ? (form.rental_start_date || null) : null,
-        rental_monthly_amount: isRental ? rentalMonthlyAmount : null,
+        plate_number: submitted.plate_number.trim(),
+        plate_number_en: submitted.plate_number_en?.trim() || null,
+        type: submitted.type,
+        brand: submitted.brand || null,
+        model: submitted.model || null,
+        year: submitted.year ?? null,
+        status: submitted.status,
+        has_fuel_chip: submitted.has_fuel_chip,
+        insurance_expiry: submitted.insurance_expiry || null,
+        registration_expiry: submitted.registration_expiry || null,
+        authorization_expiry: submitted.authorization_expiry || null,
+        chassis_number: submitted.chassis_number?.trim() || null,
+        serial_number: submitted.serial_number?.trim() || null,
+        notes: submitted.notes || null,
+        rental_start_date: isRental ? (submitted.rental_start_date || null) : null,
+        rental_monthly_amount: isRental ? (submitted.rental_monthly_amount ?? null) : null,
       };
 
       if (editVehicle) {
@@ -152,10 +128,8 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
       logError('[Motorcycles] action failed', error);
       const message = getErrorMessage(error, 'حدث خطأ غير متوقع');
       toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
-    } finally {
-      setSaving(false);
     }
-  };
+  });
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
@@ -168,24 +142,25 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             <label htmlFor="vehicle-plate-ar" className="mb-1 block text-sm font-medium">رقم اللوحة (عربي) *</label>
             <Input
               id="vehicle-plate-ar"
-              value={form.plate_number}
-              onChange={(event) => setForm((previous) => ({ ...previous, plate_number: event.target.value }))}
+              value={values.plate_number ?? ''}
+              onChange={(event) => setValue('plate_number', event.target.value, { shouldDirty: true, shouldValidate: true })}
               placeholder="مثال: أ ب ج 1234"
             />
+            {errors.plate_number?.message && <p className="text-xs text-destructive mt-1">{errors.plate_number.message}</p>}
           </div>
           <div>
             <label htmlFor="vehicle-plate-en" className="mb-1 block text-sm font-medium">رقم اللوحة (إنجليزي)</label>
             <Input
               id="vehicle-plate-en"
-              value={form.plate_number_en}
-              onChange={(event) => setForm((previous) => ({ ...previous, plate_number_en: event.target.value }))}
+              value={values.plate_number_en ?? ''}
+              onChange={(event) => setValue('plate_number_en', event.target.value, { shouldDirty: true })}
               placeholder="AD 2469"
               dir="ltr"
             />
           </div>
           <div>
             <label htmlFor="vehicle-type" className="mb-1 block text-sm font-medium">النوع</label>
-            <Select value={form.type} onValueChange={(value) => setForm((previous) => ({ ...previous, type: value as 'motorcycle' | 'car' }))}>
+            <Select value={values.type} onValueChange={(value) => setValue('type', value as 'motorcycle' | 'car', { shouldDirty: true })}>
               <SelectTrigger id="vehicle-type"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="motorcycle">دباب</SelectItem>
@@ -195,7 +170,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
           </div>
           <div>
             <label htmlFor="vehicle-status" className="mb-1 block text-sm font-medium">الحالة</label>
-            <Select value={form.status} onValueChange={(value) => setForm((previous) => ({ ...previous, status: value as VehicleStatus }))}>
+            <Select value={values.status} onValueChange={(value) => setValue('status', value as VehicleStatus, { shouldDirty: true, shouldValidate: true })}>
               <SelectTrigger id="vehicle-status"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {ALL_STATUSES.map((status) => (
@@ -219,9 +194,10 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                   <Input
                     id="vehicle-rental-start"
                     type="date"
-                    value={form.rental_start_date}
-                    onChange={(event) => setForm((previous) => ({ ...previous, rental_start_date: event.target.value }))}
+                    value={values.rental_start_date ?? ''}
+                    onChange={(event) => setValue('rental_start_date', event.target.value, { shouldDirty: true, shouldValidate: true })}
                   />
+                  {errors.rental_start_date?.message && <p className="text-xs text-destructive mt-1">{errors.rental_start_date.message}</p>}
                 </div>
                 <div>
                   <label htmlFor="vehicle-rental-amount" className="mb-1 block text-sm font-medium">
@@ -232,12 +208,13 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                     type="number"
                     min="0.01"
                     step="0.01"
-                    value={form.rental_monthly_amount}
-                    onChange={(event) => setForm((previous) => ({ ...previous, rental_monthly_amount: event.target.value }))}
+                    value={values.rental_monthly_amount ?? ''}
+                    onChange={(event) => setValue('rental_monthly_amount', event.target.value === '' ? undefined : +event.target.value, { shouldDirty: true, shouldValidate: true })}
                     placeholder="1500"
                     dir="ltr"
                     required
                   />
+                  {errors.rental_monthly_amount?.message && <p className="text-xs text-destructive mt-1">{errors.rental_monthly_amount.message}</p>}
                 </div>
               </div>
               {nextRentalDueDate && (
@@ -252,8 +229,8 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             <label htmlFor="vehicle-brand" className="mb-1 block text-sm font-medium">الماركة</label>
             <Input
               id="vehicle-brand"
-              value={form.brand}
-              onChange={(event) => setForm((previous) => ({ ...previous, brand: event.target.value }))}
+              value={values.brand ?? ''}
+              onChange={(event) => setValue('brand', event.target.value, { shouldDirty: true })}
               placeholder="Honda, Yamaha..."
             />
           </div>
@@ -261,8 +238,8 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             <label htmlFor="vehicle-model" className="mb-1 block text-sm font-medium">الموديل</label>
             <Input
               id="vehicle-model"
-              value={form.model}
-              onChange={(event) => setForm((previous) => ({ ...previous, model: event.target.value }))}
+              value={values.model ?? ''}
+              onChange={(event) => setValue('model', event.target.value, { shouldDirty: true })}
               placeholder="CG125, R15..."
             />
           </div>
@@ -271,17 +248,18 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             <Input
               id="vehicle-year"
               type="number"
-              value={form.year}
-              onChange={(event) => setForm((previous) => ({ ...previous, year: event.target.value }))}
+              value={values.year ?? ''}
+              onChange={(event) => setValue('year', event.target.value === '' ? undefined : +event.target.value, { shouldDirty: true, shouldValidate: true })}
               placeholder="2022"
             />
+            {errors.year?.message && <p className="text-xs text-destructive mt-1">{errors.year.message}</p>}
           </div>
           <div>
             <label htmlFor="vehicle-serial" className="mb-1 block text-sm font-medium">الرقم التسلسلي</label>
             <Input
               id="vehicle-serial"
-              value={form.serial_number}
-              onChange={(event) => setForm((previous) => ({ ...previous, serial_number: event.target.value }))}
+              value={values.serial_number ?? ''}
+              onChange={(event) => setValue('serial_number', event.target.value, { shouldDirty: true })}
               placeholder="333974020"
               dir="ltr"
             />
@@ -290,8 +268,8 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             <label htmlFor="vehicle-chassis" className="mb-1 block text-sm font-medium">رقم الهيكل</label>
             <Input
               id="vehicle-chassis"
-              value={form.chassis_number}
-              onChange={(event) => setForm((previous) => ({ ...previous, chassis_number: event.target.value }))}
+              value={values.chassis_number ?? ''}
+              onChange={(event) => setValue('chassis_number', event.target.value, { shouldDirty: true })}
               placeholder="ME4KC20F1NA014818"
               dir="ltr"
             />
@@ -301,8 +279,8 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             <Input
               id="vehicle-insurance-expiry"
               type="date"
-              value={form.insurance_expiry}
-              onChange={(event) => setForm((previous) => ({ ...previous, insurance_expiry: event.target.value }))}
+              value={values.insurance_expiry ?? ''}
+              onChange={(event) => setValue('insurance_expiry', event.target.value, { shouldDirty: true })}
             />
           </div>
           <div>
@@ -310,8 +288,8 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             <Input
               id="vehicle-registration-expiry"
               type="date"
-              value={form.registration_expiry}
-              onChange={(event) => setForm((previous) => ({ ...previous, registration_expiry: event.target.value }))}
+              value={values.registration_expiry ?? ''}
+              onChange={(event) => setValue('registration_expiry', event.target.value, { shouldDirty: true })}
             />
           </div>
           <div>
@@ -319,35 +297,35 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             <Input
               id="vehicle-authorization-expiry"
               type="date"
-              value={form.authorization_expiry}
-              onChange={(event) => setForm((previous) => ({ ...previous, authorization_expiry: event.target.value }))}
+              value={values.authorization_expiry ?? ''}
+              onChange={(event) => setValue('authorization_expiry', event.target.value, { shouldDirty: true })}
             />
           </div>
           <div className="col-span-2 flex items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5">
             <Fuel size={18} className="text-muted-foreground" aria-hidden />
             <span className="flex-1 text-sm font-medium">شريحة البنزين</span>
             <Switch
-              checked={form.has_fuel_chip}
-              onCheckedChange={(checked) => setForm((previous) => ({ ...previous, has_fuel_chip: checked }))}
+              checked={values.has_fuel_chip ?? false}
+              onCheckedChange={(checked) => setValue('has_fuel_chip', checked, { shouldDirty: true })}
               aria-label="تبديل شريحة البنزين"
             />
-            <span className={`text-xs font-semibold ${form.has_fuel_chip ? 'text-primary' : 'text-muted-foreground'}`}>
-              {form.has_fuel_chip ? 'يوجد' : 'لا يوجد'}
+            <span className={`text-xs font-semibold ${values.has_fuel_chip ? 'text-primary' : 'text-muted-foreground'}`}>
+              {values.has_fuel_chip ? 'يوجد' : 'لا يوجد'}
             </span>
           </div>
           <div className="col-span-2">
             <label htmlFor="vehicle-notes" className="mb-1 block text-sm font-medium">ملاحظات</label>
             <Input
               id="vehicle-notes"
-              value={form.notes}
-              onChange={(event) => setForm((previous) => ({ ...previous, notes: event.target.value }))}
+              value={values.notes ?? ''}
+              onChange={(event) => setValue('notes', event.target.value, { shouldDirty: true })}
               placeholder="أي ملاحظات إضافية..."
             />
           </div>
         </div>
         <DialogFooter className="mt-4 gap-2">
           <Button variant="outline" onClick={onClose}>إلغاء</Button>
-          <Button onClick={() => { handleSave(); }} disabled={saving}>{saveButtonLabel}</Button>
+          <Button onClick={onSave} disabled={saving}>{saveButtonLabel}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
