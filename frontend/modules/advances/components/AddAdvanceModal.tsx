@@ -1,11 +1,10 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { useState } from 'react';
-import { Plus, Edit, FileText, Printer, AlertTriangle, Check, X, RotateCcw, UserPlus, Trash2, Paperclip } from 'lucide-react';
+import { Plus, Edit, FileText, Printer, AlertTriangle, Check, X, RotateCcw, Trash2, Paperclip } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
-import { Autocomplete } from '@shared/components/ui/autocomplete';
 import { advanceService } from '@services/advanceService';
 import type { AdvancePayload } from '@services/advanceService';
 import { storageService } from '@services/storageService';
@@ -16,7 +15,6 @@ import type {
   Installment,
   InlineRowProps,
   TransactionsModalProps,
-  EmployeeSummary,
 } from '@modules/advances/types/advance.types';
 import { getErrorMessage } from '@services/serviceError';
 import { buildInstallmentsPayload } from '@modules/advances/types/advance.types';
@@ -115,7 +113,6 @@ export const InlineRowEntry = ({ employeeId, onSaved, onCancel }: Readonly<Inlin
     </div>
   );
 };
-
 export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalDebt, totalPaid, remaining, advances, isWrittenOff, canEdit, onClose, onRefresh, onWriteOff, onRestore, onEditAdvance }: Readonly<TransactionsModalProps>) => {
   const { toast } = useToast();
   const empAdvances = advances.filter(a => a.employee_id === employeeId);
@@ -434,89 +431,3 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
     </>
   );
 };
-
-export interface AddEmployeeAdvanceDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  employees: { id: string; name: string; national_id?: string | null }[];
-  employeeSummaries: EmployeeSummary[];
-  onPickEmployee: (_e: { id: string; name: string }) => void;
-}
-
-export const AddEmployeeAdvanceDialog = ({
-  open,
-  onOpenChange,
-  employees,
-  employeeSummaries,
-  onPickEmployee,
-}: Readonly<AddEmployeeAdvanceDialogProps>) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-w-sm" dir="rtl">
-      <DialogHeader>
-        <DialogTitle className="flex items-center gap-2"><UserPlus size={16} /> إضافة مندوب جديد للسلف</DialogTitle>
-      </DialogHeader>
-      <div className="space-y-3">
-        <p className="text-xs text-muted-foreground">اختر مندوباً من القائمة لإضافة سلفة له مباشرة.</p>
-        {/* One Autocomplete in place of the old Popover + Button + Command stack: HeroUI
-            owns the input, the popover, the filtering and the empty state. Riders who
-            already have an advance are filtered out before the list is handed over, as
-            they were before. */}
-        <Autocomplete
-          aria-label="اختر المندوب"
-          placeholder="ابحث باسم المندوب..."
-          emptyContent="لا يوجد مندوب مطابق"
-          items={employees
-            .filter((e) => !employeeSummaries.some((s) => s.employeeId === e.id))
-            .map((e) => ({
-              value: e.id,
-              label: e.name,
-              // Matching stays as wide as it was — name, national id and id all count.
-              textValue: `${e.name} ${e.national_id ?? ''} ${e.id}`,
-            }))}
-          onSelect={(id) => {
-            const picked = employees.find((e) => e.id === id);
-            if (!picked) return;
-            onPickEmployee({ id: picked.id, name: picked.name });
-            onOpenChange(false);
-          }}
-        />
-      </div>
-      <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
-);
-
-export interface DeleteAllEmployeeAdvancesDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  deleting: boolean;
-  onConfirm: () => void;
-}
-
-export const DeleteAllEmployeeAdvancesDialog = ({
-  open,
-  onOpenChange,
-  deleting,
-  onConfirm,
-}: Readonly<DeleteAllEmployeeAdvancesDialogProps>) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-w-sm" dir="rtl">
-      <DialogHeader>
-        <DialogTitle className="flex items-center gap-2 text-destructive">
-          <AlertTriangle size={18} /> تأكيد حذف جميع السلف
-        </DialogTitle>
-      </DialogHeader>
-      <p className="text-sm text-muted-foreground">
-        سيتم حذف جميع سلف هذا المندوب وكافة أقساطها نهائياً. هل تريد المتابعة؟
-      </p>
-      <DialogFooter className="gap-2 mt-2">
-        <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
-        <Button variant="destructive" onClick={onConfirm} disabled={deleting}>
-          {deleting ? '...' : 'حذف نهائياً'}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
-);
