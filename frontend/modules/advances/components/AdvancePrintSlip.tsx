@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { formatCurrency } from '@shared/lib/formatters';
 import { printInIframe } from '@shared/lib/printing';
 import type { Installment, PrintSlipProps } from '../types/advance.types';
+import { advanceTransactionRows } from '../lib/advanceTransactions';
 
 function installmentStatusLabel(status: Installment['status']): string {
   if (status === 'deducted') return 'مخصوم';
@@ -15,13 +16,7 @@ function installmentStatusLabel(status: Installment['status']): string {
 
 export function PrintSlip({ employeeName, nationalId, totalDebt, totalPaid, remaining, advances, onClose }: Readonly<PrintSlipProps>) {
   const printRef = useRef<HTMLDivElement>(null);
-  const installments = advances.flatMap((advance) =>
-    (advance.advance_installments || []).map((installment) => ({
-      ...installment,
-      advanceDate: advance.disbursement_date,
-      advanceTotal: advance.amount,
-    })),
-  ).sort((first, second) => first.month_year.localeCompare(second.month_year));
+  const installments = advanceTransactionRows(advances);
 
   const handlePrint = () => {
     const content = printRef.current;
