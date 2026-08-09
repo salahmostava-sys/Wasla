@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import { Loader2, UploadCloud } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { exportFuelToExcel } from '@modules/fuel/lib/fuelExcelExport';
@@ -487,17 +486,6 @@ export default function FuelPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 pb-2">
         <div className="flex flex-wrap items-center gap-3">
           <FuelPageTabs pageTab={pageTab} setPageTab={setPageTab} />
-          {pageTab !== 'summary' && permissions.can_edit && (
-            <Button
-              type="button"
-              onClick={() => setImportOpen(true)}
-              className="gap-2 font-bold shadow-sm"
-              size="sm"
-            >
-              <UploadCloud size={16} />
-              {activeMetric === 'km' ? 'رفع ملف الكيلومترات' : 'رفع ملف البنزين'}
-            </Button>
-          )}
         </div>
 
         {apps.length > 1 && (
