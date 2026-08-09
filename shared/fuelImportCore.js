@@ -352,46 +352,87 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
     return { ok: false, code: 'empty_file' };
   }
 
-  const rawHeaders = (matrix[0] || []).map((h) => String(h ?? '').trim());
-  // يوم موجود بعنوان العمود لكنه أكبر من عدد أيام الشهر المستهدف (مثال: عمود "31" في تقرير
-  // شهر بـ30 يوماً) يُتجاهل بصمت — تضمينه كان يصنع تاريخاً غير صالح (مثل 2026-09-31) لأي
-  // قيمة فيه، حتى لو كانت صفراً.
   const validDaysThisMonth = new Set(dayArr || []);
 
+  let bestHeaderRowIdx = 0;
+  let bestHeaderScore = -1;
   let nameColIdx = -1;
   let plateColIdx = -1;
-  const dayColMap = [];
+  let dayColMap = [];
 
-  rawHeaders.forEach((h, idx) => {
-    const cleanH = h.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
-    if (nameColIdx === -1 && (cleanH === 'اسم المندوب' || cleanH === 'اسم السائق' || cleanH === 'الاسم' || cleanH === 'name')) {
-      nameColIdx = idx;
-      return;
-    }
-    if (plateColIdx === -1 && (cleanH === 'رقم اللوحة' || cleanH === 'لوحة' || cleanH === 'اللوحة' || cleanH === 'plate')) {
-      plateColIdx = idx;
-      return;
-    }
-    const dayMatch = cleanH.match(/^(?:اليوم|يوم|day|d)?\s*(\d{1,2})$/ui);
-    if (dayMatch) {
-      const d = parseInt(dayMatch[1], 10);
-      if (validDaysThisMonth.has(d)) {
-        dayColMap.push({ colIdx: idx, day: d });
+  const maxScanRows = Math.min(matrix.length, 10);
+  for (let r = 0; r < maxScanRows; r++) {
+    const row = matrix[r];
+    if (!Array.isArray(row) || row.length === 0) continue;
+    const currentRawHeaders = row.map((h) => String(h ?? '').trim());
+
+    let currentNameColIdx = -1;
+    let currentPlateColIdx = -1;
+    const currentDayColMap = [];
+
+    currentRawHeaders.forEach((h, idx) => {
+      const cleanH = h.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
+      if (
+        currentNameColIdx === -1 &&
+        (
+          cleanH === 'اسم المندوب' || cleanH === 'اسم السائق' || cleanH === 'اسم الموظف' ||
+          cleanH === 'المندوب' || cleanH === 'السائق' || cleanH === 'الموظف' ||
+          cleanH === 'الاسم' || cleanH === 'مندوب' || cleanH === 'سائق' || cleanH === 'اسم' ||
+          cleanH === 'كود المندوب' || cleanH === 'اسم المندوب / السائق' || cleanH === 'اسم المندوب/السائق' ||
+          cleanH === 'name' || cleanH === 'driver' || cleanH === 'employee' || cleanH === 'rider'
+        )
+      ) {
+        currentNameColIdx = idx;
+        return;
       }
-    }
-  });
+      if (
+        currentPlateColIdx === -1 &&
+        (
+          cleanH === 'رقم اللوحة' || cleanH === 'اللوحة' || cleanH === 'لوحة' ||
+          cleanH === 'لوحة المركبة' || cleanH === 'رقم اللوحه' || cleanH === 'لوحه' ||
+          cleanH === 'رقم المركبة' || cleanH === 'المركبة' || cleanH === 'مركبة' ||
+          cleanH === 'رقم السيارة' || cleanH === 'السيارة' || cleanH === 'سيارة' ||
+          cleanH === 'plate' || cleanH === 'plate_number' || cleanH === 'plate number' || cleanH === 'vehicle'
+        )
+      ) {
+        currentPlateColIdx = idx;
+        return;
+      }
 
+      const dayMatch = cleanH.match(/^(?:اليوم|يوم|day|d)?\s*(\d{1,2})$/ui) ||
+        cleanH.match(/(?:^|[\/\-\s])(\d{1,2})(?:[\/\-\s]|$)/ui);
+      if (dayMatch) {
+        const d = parseInt(dayMatch[1], 10);
+        if (validDaysThisMonth.has(d) && !currentDayColMap.some((item) => item.day === d)) {
+          currentDayColMap.push({ colIdx: idx, day: d });
+        }
+      }
+    });
+
+    const score = (currentNameColIdx !== -1 ? 5 : 0) +
+                  (currentPlateColIdx !== -1 ? 5 : 0) +
+                  currentDayColMap.length;
+
+    if (score > bestHeaderScore) {
+      bestHeaderScore = score;
+      bestHeaderRowIdx = r;
+      nameColIdx = currentNameColIdx;
+      plateColIdx = currentPlateColIdx;
+      dayColMap = currentDayColMap;
+    }
+  }
+
+  const rawHeaders = (matrix[bestHeaderRowIdx] || []).map((h) => String(h ?? '').trim());
   const hasExplicitNameOrPlate = nameColIdx !== -1 || plateColIdx !== -1;
 
-  // Fallback for position heuristics if explicit headers were not matched:
   if (!hasExplicitNameOrPlate) {
     const headerZero = rawHeaders[0]?.normalize('NFKC') ?? '';
     if (dayColMap.length > 0 && dayColMap[0].colIdx === 2) {
       nameColIdx = 0;
       plateColIdx = 1;
-    } else if (/لوح/ui.test(headerZero)) {
+    } else if (/(لوح|مركب|سيار|plate|vehicle)/ui.test(headerZero)) {
       plateColIdx = 0;
-    } else if (/(اسم|سائق|مندوب)/ui.test(headerZero)) {
+    } else if (/(اسم|سائق|مندوب|موظف|driver|employee|rider)/ui.test(headerZero)) {
       nameColIdx = 0;
     }
   }
@@ -421,7 +462,7 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
   const nameRows = new Map();
   let hasAnyRow = false;
 
-  matrix.slice(1).forEach((rawRow, idx) => {
+  matrix.slice(bestHeaderRowIdx + 1).forEach((rawRow, idx) => {
     const line = Array.isArray(rawRow) ? rawRow : [];
     const name = nameColIdx !== -1 ? String(line[nameColIdx] ?? '').trim() : '';
     const plateRaw = plateColIdx !== -1 ? String(line[plateColIdx] ?? '').trim() : '';
@@ -430,7 +471,7 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
     if (!name && !plate) return;
     hasAnyRow = true;
 
-    const rowNumber = idx + 2;
+    const rowNumber = bestHeaderRowIdx + idx + 2;
     // Cells this row hands to name-matching: every cell when there is no plate, plus any
     // day a plate could not account for. That is what makes the two identifiers
     // complementary — "upload by plate OR by rider name" — instead of the plate column

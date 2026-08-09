@@ -142,20 +142,55 @@ export function worksheetToMatrix(worksheet: ExcelJS.Worksheet): unknown[][] {
   return matrix;
 }
 
+function parseCsvToMatrix(text: string): unknown[][] {
+  const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
+  if (lines.length === 0) return [];
+  const firstLine = lines[0];
+  let delimiter = ',';
+  if ((firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length) {
+    delimiter = ';';
+  } else if ((firstLine.match(/\t/g) || []).length > (firstLine.match(/,/g) || []).length) {
+    delimiter = '\t';
+  }
+
+  return lines.map((line) =>
+    line.split(delimiter).map((cell) => cell.replace(/^["']|["']$/g, '').trim())
+  );
+}
+
 /** Read an Excel file or buffer and extract a sheet as a 2D matrix (unknown[][]). */
 export async function readExcelMatrix(
   fileOrBuffer: ArrayBuffer | Uint8Array | Blob | File,
   sheetIndexOrName: number | string = 0,
 ): Promise<unknown[][]> {
-  const workbook = await readExcelWorkbook(fileOrBuffer);
-  let worksheet: ExcelJS.Worksheet | undefined;
+  try {
+    const workbook = await readExcelWorkbook(fileOrBuffer);
+    let worksheet: ExcelJS.Worksheet | undefined;
 
-  if (typeof sheetIndexOrName === 'number') {
-    worksheet = workbook.worksheets[sheetIndexOrName];
-  } else {
-    worksheet = workbook.getWorksheet(sheetIndexOrName);
+    if (typeof sheetIndexOrName === 'number') {
+      worksheet = workbook.worksheets[sheetIndexOrName];
+    } else {
+      worksheet = workbook.getWorksheet(sheetIndexOrName);
+    }
+
+    if (!worksheet) return [];
+    return worksheetToMatrix(worksheet);
+  } catch (err) {
+    try {
+      let text = '';
+      if (typeof Blob !== 'undefined' && fileOrBuffer instanceof Blob) {
+        text = await fileOrBuffer.text();
+      } else if (fileOrBuffer instanceof ArrayBuffer) {
+        text = new TextDecoder('utf-8').decode(fileOrBuffer);
+      } else if (ArrayBuffer.isView(fileOrBuffer)) {
+        text = new TextDecoder('utf-8').decode(fileOrBuffer);
+      }
+      if (text && (text.includes(',') || text.includes('\t') || text.includes(';'))) {
+        return parseCsvToMatrix(text);
+      }
+    } catch {
+      // ignore CSV fallback error and throw original error
+    }
+    throw err;
   }
-
-  if (!worksheet) return [];
-  return worksheetToMatrix(worksheet);
 }
