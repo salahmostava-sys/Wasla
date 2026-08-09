@@ -3,6 +3,7 @@ import { Loader2, UploadCloud } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { exportFuelToExcel } from '@modules/fuel/lib/fuelExcelExport';
+import { downloadFuelMetricTemplate } from '@modules/fuel/lib/fuelSpreadsheetImport';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { useFuelPage } from '@modules/fuel/hooks/useFuelPage';
 import { FuelPageHeader } from '@modules/fuel/components/FuelPageHeader';
@@ -224,9 +225,203 @@ function MegaSpreadsheetTable({
   );
 }
 
+function resolvePageTitle(pageTab: PageTab, t: (k: string) => string): string {
+  if (pageTab === 'fuel') return t('fuelConsumptionTitle');
+  if (pageTab === 'km') return t('kilometerLogTitle');
+  return t('riderConsumptionTitle');
+}
+
+function resolvePageSubtitle(pageTab: PageTab, t: (k: string) => string): string {
+  if (pageTab === 'fuel') return t('fuelConsumptionSubtitle');
+  if (pageTab === 'km') return t('kilometerLogSubtitle');
+  return t('riderConsumptionSubtitle');
+}
+
+function FuelPageCardContent({
+  loading,
+  pageTab,
+  filteredMonthly,
+  filteredDaily,
+  dailyOrderRows,
+  monthYear,
+  activeMetric,
+  ridersForTab,
+  dailyRows,
+  year,
+  month,
+  search,
+  canEdit,
+  saveMetricCell,
+}: Readonly<{
+  loading: boolean;
+  pageTab: PageTab;
+  filteredMonthly: MonthlyRow[];
+  filteredDaily: DailyRow[];
+  dailyOrderRows: { employee_id: string; date: string; orders_count: number }[];
+  monthYear: string;
+  activeMetric: 'km' | 'fuel';
+  ridersForTab: Pick<Employee, 'id' | 'name' | 'vehicle'>[];
+  dailyRows: DailyRow[];
+  year: number;
+  month: number;
+  search: string;
+  canEdit: boolean;
+  saveMetricCell: (employeeId: string, date: string, metric: 'km' | 'fuel', value: number) => Promise<void>;
+}>) {
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 size={24} className="animate-spin text-primary" />
+      </div>
+    );
+  }
+  if (pageTab === 'summary') {
+    return (
+      <MegaSpreadsheetTable
+        monthly={filteredMonthly}
+        daily={filteredDaily}
+        dailyOrderRows={dailyOrderRows}
+        monthYear={monthYear}
+      />
+    );
+  }
+  return (
+    <FuelMetricTable
+      metric={activeMetric}
+      employees={ridersForTab as Employee[]}
+      dailyRows={dailyRows}
+      year={year}
+      month={month}
+      search={search}
+      canEdit={canEdit}
+      onSaveCell={saveMetricCell}
+    />
+  );
+}
+
+function FuelPageTopToolbar({
+  pageTab,
+  activeMetric,
+  dayArr,
+  ridersForTab,
+  dailyRows,
+  permissions,
+  filteredMonthly,
+  filteredDaily,
+  dailyOrderRows,
+  monthYear,
+  search,
+  setSearch,
+  view,
+  setView,
+  selectedMonth,
+  selectedYear,
+  handleExportMonthly,
+  handleExportDaily,
+  onOpenImportDialog,
+  onOpenGpsImport,
+}: Readonly<{
+  pageTab: PageTab;
+  activeMetric: 'km' | 'fuel';
+  dayArr: number[];
+  ridersForTab: Pick<Employee, 'id' | 'name' | 'vehicle'>[];
+  dailyRows: DailyRow[];
+  permissions: { can_edit: boolean };
+  filteredMonthly: MonthlyRow[];
+  filteredDaily: DailyRow[];
+  dailyOrderRows: { employee_id: string; date: string; orders_count: number }[];
+  monthYear: string;
+  search: string;
+  setSearch: (v: string) => void;
+  view: 'monthly' | 'daily' | 'spreadsheet';
+  setView: (v: 'monthly' | 'daily' | 'spreadsheet') => void;
+  selectedMonth: string;
+  selectedYear: string;
+  handleExportMonthly: () => void;
+  handleExportDaily: () => void;
+  onOpenImportDialog: () => void;
+  onOpenGpsImport: () => void;
+}>) {
+  const { t } = useTranslation();
+
+  const handleExportExcel = async () => {
+    try {
+      await exportFuelToExcel({
+        monthYear,
+        monthly: filteredMonthly,
+        daily: filteredDaily,
+        dailyOrderRows,
+        riders: ridersForTab,
+      });
+      toast.success('تم تصدير ملف Excel بنجاح');
+    } catch (error) {
+      logError('[FuelPage] exportExcel error', error, { level: 'error' });
+      toast.error('حدث خطأ أثناء تصدير ملف Excel');
+    }
+  };
+
+  const handlePrintFullReport = () => {
+    const { title, bodyHtml } = buildFuelPrintDocument({
+      monthYear,
+      monthly: filteredMonthly,
+      daily: filteredDaily,
+      dailyOrderRows,
+      riders: ridersForTab,
+    });
+    printHtmlDocument({ title, bodyHtml, css: FUEL_PRINT_CSS });
+  };
+
+  const showImport = pageTab !== 'summary' && permissions.can_edit;
+  const importLabel = activeMetric === 'km' ? 'رفع ملف الكيلومترات' : 'رفع ملف البنزين';
+
+  return (
+    <FuelPageHeader
+      title={resolvePageTitle(pageTab, t)}
+      subtitle={resolvePageSubtitle(pageTab, t)}
+      view={view}
+      onViewChange={setView}
+      selectedMonth={selectedMonth}
+      selectedYear={selectedYear}
+      toolbarEnd={
+        <div className="flex items-center gap-2">
+          <FileActionsMenu
+            onExport={handleExportExcel}
+            onPrint={handlePrintFullReport}
+            onDownloadTemplate={pageTab !== 'summary' ? () => downloadFuelMetricTemplate(dayArr, activeMetric, ridersForTab, dailyRows) : undefined}
+            onImportFile={showImport ? onOpenImportDialog : undefined}
+            labels={{
+              export: 'تصدير Excel',
+              print: 'طباعة التقرير الكامل',
+              template: 'تحميل قالب الاستيراد',
+              import: `${importLabel} (Excel)`,
+            }}
+            hideImport={!showImport}
+            extraMenuItems={
+              showImport ? (
+                <DropdownMenuItem onClick={onOpenImportDialog} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                  <UploadCloud size={14} className="text-muted-foreground shrink-0" />
+                  <span>{importLabel}</span>
+                </DropdownMenuItem>
+              ) : null
+            }
+          />
+          <FuelFiltersToolbar
+            search={search}
+            setSearch={setSearch}
+            view={view}
+            handleExportMonthly={handleExportMonthly}
+            handleExportDaily={handleExportDaily}
+            onOpenImport={onOpenGpsImport}
+            monthlyRows={filteredMonthly}
+          />
+        </div>
+      }
+    />
+  );
+}
+
 /* ─── Main Page ──────────────────────────────────────────────── */
 export default function FuelPage() {
-  const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const { authLoading } = useAuthQueryGate();
   const page = useFuelPage();
@@ -272,94 +467,46 @@ export default function FuelPage() {
   const dayArr = Array.from({ length: daysInMonth }, (_, i) => i + 1);
   const activeMetric: 'km' | 'fuel' = pageTab === 'km' ? 'km' : 'fuel';
 
-  const getPageTitle = () => {
-    switch(pageTab) {
-      case 'fuel': return t('fuelConsumptionTitle');
-      case 'km': return t('kilometerLogTitle');
-      default: return t('riderConsumptionTitle');
-    }
-  };
-
-  const getPageSubtitle = () => {
-    switch(pageTab) {
-      case 'fuel': return t('fuelConsumptionSubtitle');
-      case 'km': return t('kilometerLogSubtitle');
-      default: return t('riderConsumptionSubtitle');
-    }
-  };
-
-  /** Exports full monthly fuel & km consumption data to Excel (.xlsx). */
-  const handleExportExcel = async () => {
-    try {
-      await exportFuelToExcel({
-        monthYear,
-        monthly: filteredMonthly,
-        daily: filteredDaily,
-        dailyOrderRows,
-        riders: ridersForTab,
-      });
-      toast.success('تم تصدير ملف Excel بنجاح');
-    } catch (error) {
-      logError('[FuelPage] exportExcel error', error, { level: 'error' });
-      toast.error('حدث خطأ أثناء تصدير ملف Excel');
-    }
-  };
-
-  /** Prints one report covering the summary, fuel and km tabs together, not just the tab currently open. */
-  const handlePrintFullReport = () => {
-    const { title, bodyHtml } = buildFuelPrintDocument({
-      monthYear,
-      monthly: filteredMonthly,
-      daily: filteredDaily,
-      dailyOrderRows,
-      riders: ridersForTab,
-    });
-    printHtmlDocument({ title, bodyHtml, css: FUEL_PRINT_CSS });
-  };
-
   return (
     <div className="flex flex-col gap-4 w-full max-w-[1600px]" dir={isRTL ? 'rtl' : 'ltr'}>
-      <FuelPageHeader
-        title={getPageTitle()}
-        subtitle={getPageSubtitle()}
+      <FuelPageTopToolbar
+        pageTab={pageTab}
+        activeMetric={activeMetric}
+        dayArr={dayArr}
+        ridersForTab={ridersForTab}
+        dailyRows={dailyRows}
+        permissions={permissions}
+        filteredMonthly={filteredMonthly}
+        filteredDaily={filteredDaily}
+        dailyOrderRows={dailyOrderRows}
+        monthYear={monthYear}
+        search={search}
+        setSearch={setSearch}
         view={view}
-        onViewChange={setView}
+        setView={setView}
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
-        toolbarEnd={
-          <div className="flex items-center gap-2">
-            <FileActionsMenu
-              onExport={handleExportExcel}
-              onPrint={handlePrintFullReport}
-              labels={{
-                export: 'تصدير Excel',
-                print: 'طباعة التقرير الكامل',
-              }}
-              hideImport={pageTab === 'summary' || !permissions.can_edit}
-              extraMenuItems={
-                pageTab !== 'summary' && permissions.can_edit ? (
-                  <DropdownMenuItem onClick={() => setImportOpen(true)} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
-                    <UploadCloud size={14} className="text-muted-foreground shrink-0" />
-                    <span>{t('uploadFullFile')}</span>
-                  </DropdownMenuItem>
-                ) : null
-              }
-            />
-            <FuelFiltersToolbar
-              search={search}
-              setSearch={setSearch}
-              view={view}
-              handleExportMonthly={handleExportMonthly}
-              handleExportDaily={handleExportDaily}
-              onOpenImport={() => page.setShowImport(true)}
-              monthlyRows={filteredMonthly}
-            />
-          </div>
-        }
+        handleExportMonthly={handleExportMonthly}
+        handleExportDaily={handleExportDaily}
+        onOpenImportDialog={() => setImportOpen(true)}
+        onOpenGpsImport={() => page.setShowImport(true)}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 pb-2">
-        <FuelPageTabs pageTab={pageTab} setPageTab={setPageTab} />
+        <div className="flex flex-wrap items-center gap-3">
+          <FuelPageTabs pageTab={pageTab} setPageTab={setPageTab} />
+          {pageTab !== 'summary' && permissions.can_edit && (
+            <Button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="gap-2 font-bold shadow-sm"
+              size="sm"
+            >
+              <UploadCloud size={16} />
+              {activeMetric === 'km' ? 'رفع ملف الكيلومترات' : 'رفع ملف البنزين'}
+            </Button>
+          )}
+        </div>
 
         {apps.length > 1 && (
           <FuelPlatformTabs
@@ -381,31 +528,22 @@ export default function FuelPage() {
 
       <Card className="border-border/60 shadow-sm overflow-hidden">
         <CardContent className="p-0">
-          {loading && (
-            <div className="flex items-center justify-center py-20">
-              <Loader2 size={24} className="animate-spin text-primary" />
-            </div>
-          )}
-          {!loading && pageTab === 'summary' && (
-            <MegaSpreadsheetTable
-              monthly={filteredMonthly}
-              daily={filteredDaily}
-              dailyOrderRows={dailyOrderRows}
-              monthYear={monthYear}
-            />
-          )}
-          {!loading && pageTab !== 'summary' && (
-            <FuelMetricTable
-              metric={activeMetric}
-              employees={ridersForTab}
-              dailyRows={dailyRows}
-              year={year}
-              month={month}
-              search={search}
-              canEdit={permissions.can_edit}
-              onSaveCell={saveMetricCell}
-            />
-          )}
+          <FuelPageCardContent
+            loading={loading}
+            pageTab={pageTab}
+            filteredMonthly={filteredMonthly}
+            filteredDaily={filteredDaily}
+            dailyOrderRows={dailyOrderRows}
+            monthYear={monthYear}
+            activeMetric={activeMetric}
+            ridersForTab={ridersForTab}
+            dailyRows={dailyRows}
+            year={year}
+            month={month}
+            search={search}
+            canEdit={permissions.can_edit}
+            saveMetricCell={saveMetricCell}
+          />
         </CardContent>
       </Card>
 

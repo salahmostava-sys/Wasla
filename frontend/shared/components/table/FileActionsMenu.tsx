@@ -95,7 +95,7 @@ export function FileActionsMenu({
       return;
     }
 
-    if (!/\.(xlsx|xls)$/iu.test(file.name)) {
+    if (!/\.(xlsx|xls|csv)$/iu.test(file.name)) {
       toast({ title: invalidFormatMessage, variant: 'destructive' });
       return;
     }
