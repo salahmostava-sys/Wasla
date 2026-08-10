@@ -41,8 +41,8 @@ export const routesManifest: AppRouteManifestItem[] = [
   { id: 'apps', titleAr: 'التطبيقات', titleEn: 'Platforms', group: 'hr', path: '/apps', permission: routePermission('apps'), sidebar: true },
   { id: 'apps_settings', titleAr: 'إعدادات المنصات', titleEn: 'Platform Settings', group: 'hr', path: '/apps/settings', permission: routePermission('apps'), sidebar: false },
 
-  /** إدخال يومي وتشغيل */
   { id: 'orders', titleAr: 'الطلبات', titleEn: 'Orders', group: 'operations', path: '/orders', permission: routePermission('orders'), sidebar: true },
+  { id: 'wallet', titleAr: 'المحفظة والعهد', titleEn: 'Wallet and Custody', group: 'operations', path: '/orders?tab=wallet', permission: routePermission('wallet'), sidebar: true },
   { id: 'fuel', titleAr: 'استهلاك المناديب', titleEn: 'Rider Consumption', group: 'operations', path: '/fuel', permission: routePermission('fuel'), sidebar: true },
   { id: 'violation_resolver', titleAr: 'تسوية المخالفات', titleEn: 'Violation Settlement', group: 'operations', path: '/violation-resolver', permission: routePermission('violation_resolver'), sidebar: true },
   { id: 'employee_tiers', titleAr: 'شرائح الشركة', titleEn: 'Company SIM Cards', group: 'operations', path: '/employee-tiers', permission: routePermission('employee_tiers'), sidebar: true },
@@ -51,7 +51,6 @@ export const routesManifest: AppRouteManifestItem[] = [
   { id: 'salary_schemes', titleAr: 'مخططات الرواتب', titleEn: 'Salary Schemes', group: 'finance', path: '/settings?tab=schemes', permission: routePermission('salary_schemes'), sidebar: false },
   { id: 'advances', titleAr: 'السلف', titleEn: 'Advances', group: 'finance', path: '/advances', permission: routePermission('advances'), sidebar: true },
   { id: 'finance', titleAr: 'المصاريف والإيرادات', titleEn: 'Expenses and Revenue', group: 'finance', path: '/finance', permission: routePermission('finance'), sidebar: true },
-  { id: 'wallet', titleAr: 'المحفظة والعهد', titleEn: 'Wallet and Custody', group: 'finance', path: '/wallet', permission: routePermission('wallet'), sidebar: true },
 
   /** المركبات والحركة والصيانة */
   { id: 'motorcycles', titleAr: 'المركبات', titleEn: 'Vehicles', group: 'fleet', path: '/motorcycles', permission: routePermission('vehicles'), sidebar: true },

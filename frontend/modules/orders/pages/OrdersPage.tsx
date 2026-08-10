@@ -69,7 +69,12 @@ const ShiftsTabWrapper = lazy(() =>
     default: module.ShiftsTabWrapper,
   })),
 );
-const ORDER_TABS = ['grid', 'shifts', 'app-report', 'summary'] as const;
+const WalletTabWrapper = lazy(() =>
+  import('@modules/wallet/pages/WalletPage').then((module) => ({
+    default: module.default,
+  })),
+);
+const ORDER_TABS = ['grid', 'shifts', 'app-report', 'summary', 'wallet'] as const;
 type OrderTab = (typeof ORDER_TABS)[number];
 
 const isOrderTab = (v: string | null): v is OrderTab =>
@@ -113,6 +118,7 @@ const OrdersPage = () => {
               { value: 'shifts', label: t('shifts'), selectLabel: t('shifts') },
               { value: 'app-report', label: t('platformReport'), selectLabel: t('platformReport') },
               { value: 'summary', label: t('monthSummary'), selectLabel: t('monthSummary') },
+              { value: 'wallet', label: t('walletAndCustody'), selectLabel: t('walletAndCustody') },
             ]}
           />
           <TabsContent value="grid" className="mt-2 outline-none">
@@ -133,6 +139,11 @@ const OrdersPage = () => {
           <TabsContent value="summary" className="mt-2 overflow-x-auto outline-none">
             <Suspense fallback={<TabLoader />}>
               <MonthSummaryTab />
+            </Suspense>
+          </TabsContent>
+          <TabsContent value="wallet" className="mt-2 outline-none">
+            <Suspense fallback={<TabLoader />}>
+              <WalletTabWrapper />
             </Suspense>
           </TabsContent>
         </Tabs>

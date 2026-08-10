@@ -50,7 +50,7 @@ describe('routesManifest', () => {
 
     expect(dash?.path).toBe('/');
     expect(dash?.permission).toBe(routePermission('dashboard'));
-    expect(wallet?.path).toBe('/wallet');
+    expect(wallet?.path).toBe('/orders?tab=wallet');
     expect(wallet?.permission).toBe(routePermission('wallet'));
   });
 });

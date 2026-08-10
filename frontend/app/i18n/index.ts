@@ -630,6 +630,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['platformReport', 'تقرير منصة', 'Platform Report'],
   ['monthSummary', 'ملخص الشهر', 'Month Summary'],
   ['wallet', 'المحفظة', 'Wallet'],
+  ['walletAndCustody', 'المحفظة والعهد', 'Wallet and Custody'],
   ['walletRider', 'المندوب', 'Rider'],
   ['walletCashBalance', 'الرصيد بالعهدة (كاش)', 'Cash in Custody'],
   ['walletBalanceCurrency', '{{amount}} ريال', 'SAR {{amount}}'],
