@@ -4,6 +4,7 @@ import { Camera, Eye, EyeOff, Check, AlertCircle, User, Loader2 } from 'lucide-r
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
+import { getInitials } from '@shared/components/ui/avatar-group';
 import { useToast } from '@shared/hooks/use-toast';
 import { useAuth } from '@app/providers/AuthContext';
 import { useLanguage } from '@app/providers/LanguageContext';
@@ -183,7 +184,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
   };
 
   const avatarSrc = previewUrl || profile.avatar_url || null;
-  const initial = (profile.name || user?.email || 'U').charAt(0).toUpperCase();
+  const initial = getInitials(profile.name || user?.email || 'U');
 
   if (profileLoading) return (
     <div className="flex items-center justify-center py-20">

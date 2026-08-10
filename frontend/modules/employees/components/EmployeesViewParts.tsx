@@ -1,6 +1,7 @@
 import type React from 'react';
 import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { getInitials } from '@shared/components/ui/avatar-group';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
 import { cityLabel } from '@modules/employees/lib/employeeCity';
@@ -72,7 +73,7 @@ export const EmployeeAvatar = ({ path, name }: { path?: string | null; name: str
   if (!signedUrl) {
     return (
       <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0 text-xs font-semibold text-muted-foreground select-none">
-        {name.charAt(0)}
+        {getInitials(name)}
       </div>
     );
   }
