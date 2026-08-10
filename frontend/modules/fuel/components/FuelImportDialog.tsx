@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLanguage } from '@app/providers/LanguageContext';
 import { UploadCloud, Download, TriangleAlert, CheckCircle } from 'lucide-react';
 import {
   Dialog,
@@ -177,6 +178,7 @@ export function FuelImportDialog({
   onImported,
 }: Props) {
   const { t } = useTranslation();
+  const { isRTL } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [pendingUnmatched, setPendingUnmatched] = useState<UnmatchedEmployeeName[] | null>(null);
@@ -314,15 +316,10 @@ export function FuelImportDialog({
         open={open && !pendingUnmatched && !pendingIssues}
         onOpenChange={(v) => { if (!v) { resetState(); } onOpenChange(v); }}
       >
-        <DialogContent className="sm:max-w-md" dir="rtl">
+        <DialogContent className="sm:max-w-md" dir={isRTL ? 'rtl' : 'ltr'}>
           <DialogHeader>
             <DialogTitle>{t('fuelImportTitle', { metric: t(METRIC_LABEL_KEY[metric]) })}</DialogTitle>
-            <DialogDescription>
-              القالب يحتوي على أسماء المناديب ورقم لوحة كل واحد، ثم عمود لكل يوم في الشهر.
-              يكفي أن يحتوي الصف على <span className="font-medium text-foreground">رقم اللوحة أو اسم المندوب</span> —
-              ولو كان فيه الاتنين، تُستخدم اللوحة أولاً (فيقرأ النظام مين كان معيَّناً عليها في كل يوم
-              بالتحديد، حتى لو تغيّر المندوب خلال الشهر)، ويُستخدم الاسم لأي يوم تتعذّر فيه اللوحة.
-            </DialogDescription>
+            <DialogDescription>{t('fuelImportDescription')}</DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-3 py-2">
@@ -372,7 +369,7 @@ export function FuelImportDialog({
       </Dialog>
 
       <Dialog open={!!pendingIssues} onOpenChange={(v) => { if (!v) resetState(); }}>
-        <DialogContent className="sm:max-w-xl" dir="rtl">
+        <DialogContent className="sm:max-w-xl" dir={isRTL ? 'rtl' : 'ltr'}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-warning">
               <TriangleAlert size={18} /> {t(hasBlockingIssues ? 'fuelImportIssuesTitle' : 'fuelImportReviewTitle')}
