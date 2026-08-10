@@ -733,6 +733,8 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['fuelExportSuccess', 'تم تصدير ملف Excel بنجاح', 'Excel file exported successfully'],
   ['fuelExportError', 'حدث خطأ أثناء تصدير ملف Excel', 'An error occurred while exporting the Excel file'],
   ['fuelExportExcel', 'تصدير Excel', 'Export Excel'],
+  ['fuelExportStaleVersion', 'تعذّر التصدير لأن نسخة النظام تحدّثت أثناء فتحك للصفحة، وقد أُعيد تحميلها الآن. أعد الضغط على «تصدير Excel» — لم يتغيّر أي شيء في البيانات.', 'The export failed because a new version was published while the page was open, and it has just reloaded. Press “Export Excel” again — nothing in the data has changed.'],
+  ['fuelExportFailedEarlier', 'فشل التصدير قبل إعادة تحميل الصفحة', 'The export failed before the page reloaded'],
   ['fuelPrintFullReport', 'طباعة التقرير الكامل', 'Print full report'],
   ['fuelDownloadTemplate', 'تحميل قالب الاستيراد', 'Download import template'],
   ['fuelUploadMetricFile', 'رفع ملف {{metric}}', 'Upload {{metric}} file'],

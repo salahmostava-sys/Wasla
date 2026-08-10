@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  clearFuelFailure,
   clearImportFailure,
+  readFuelFailure,
   readImportFailure,
+  recordFuelFailure,
   recordImportFailure,
 } from './lastImportError';
 
@@ -56,5 +59,36 @@ describe('lastImportError', () => {
       throw new Error('storage disabled');
     });
     expect(() => recordImportFailure('km', 'خطأ')).not.toThrow();
+  });
+});
+
+describe('lastFuelFailure — export scope', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('ينجو سبب فشل التصدير من إعادة تحميل الصفحة — وهي عين المشكلة المبلَّغ عنها', () => {
+    recordFuelFailure('export', 'Failed to fetch dynamically imported module', { staleVersion: true });
+
+    const restored = readFuelFailure('export');
+    expect(restored?.message).toBe('Failed to fetch dynamically imported module');
+    expect(restored?.staleVersion).toBe(true);
+  });
+
+  it('الاستيراد والتصدير لا يدهس أحدهما رسالة الآخر', () => {
+    recordImportFailure('km', 'سبب فشل الاستيراد');
+    recordFuelFailure('export', 'سبب فشل التصدير');
+
+    expect(readImportFailure()?.message).toBe('سبب فشل الاستيراد');
+    expect(readFuelFailure('export')?.message).toBe('سبب فشل التصدير');
+
+    clearFuelFailure('export');
+    expect(readFuelFailure('export')).toBeNull();
+    expect(readImportFailure()?.message).toBe('سبب فشل الاستيراد');
+  });
+
+  it('يرجع null عندما لا يوجد فشل تصدير مسجَّل', () => {
+    expect(readFuelFailure('export')).toBeNull();
   });
 });

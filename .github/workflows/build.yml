@@ -6,6 +6,11 @@ on:
       - main
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -33,32 +38,12 @@ jobs:
         run: npm ci
 
       # Runs before every other gate: verifies the gates themselves still gate.
-      # `npm run typecheck` silently checked ZERO files for an unknown period
-      # (solution-style tsconfig + `tsc --noEmit`), which let a ReferenceError
-      # reach production on 2026-07-25. These canary tests fail if that recurs.
       - name: Verify quality gates are wired up
         run: node --test scripts/gates.test.mjs
 
-      # --omit=dev audits what actually ships. The dev-only advisories are
-      # DoS-via-malicious-glob in eslint's brace-expansion/minimatch chain,
-      # reachable only by someone who already controls the repo, and clearing
-      # them needs an ESLint 9→10 major upgrade — a deliberate task, not a
-      # side effect of a deploy gate.
-      #
-      # Known accepted exception, review each release:
-      #   react-router / react-router-dom — GHSA-qwww-vcr4-c8h2, "RSC Mode CSRF
-      #   Bypass", affects >=7.12.0 <8.3.0. This app is a pure client-side SPA
-      #   (createBrowserRouter + RouterProvider); it uses no RSC or framework
-      #   mode, so the advisory is not reachable. npm's suggested fix is a
-      #   downgrade to 7.11.0 — a semver-major step BACK that would drop seven
-      #   minors of other fixes. Upgrade to >=8.3.0 when the migration is
-      #   planned, then delete this exception and the --audit-level bump below.
       - name: Dependency audit (production dependencies)
         run: npm audit --omit=dev --audit-level=critical
 
-      # Blocking again: the 192 errors the repaired gate exposed are cleared.
-      # If this ever needs continue-on-error a second time, fix the errors
-      # instead — a non-blocking type gate is how the first batch accumulated.
       - name: TypeScript check
         run: npm run typecheck -w frontend
 
@@ -68,9 +53,6 @@ jobs:
       - name: Tests
         run: npm run test:coverage -w frontend
 
-      # api/ and server/ had test files that no script and no CI job ever ran.
-      # They cover the CORS gate, request validation and the cron authorization
-      # gate — security controls whose tests are worthless if never executed.
       - name: Server and API tests
         run: npm run test:server
 
@@ -93,24 +75,32 @@ jobs:
 
       - name: Build
         env:
-          # Keep CI's bundle measurement representative of production, where
-          # the Sentry runtime is enabled by VITE_SENTRY_DSN.
           VITE_SENTRY_DSN: https://public@example.invalid/1
         run: npm run build -w frontend
 
       - name: Check frontend bundle budget
         run: npm run audit:bundle
 
+      - name: Cache Playwright binaries
+        id: playwright-cache
+        if: github.event_name == 'pull_request' || contains(github.event.head_commit.message, '[e2e]') || github.event_name == 'workflow_dispatch'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+
       - name: Install Playwright browsers
+        if: (github.event_name == 'pull_request' || contains(github.event.head_commit.message, '[e2e]') || github.event_name == 'workflow_dispatch') && steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: frontend
         run: npx playwright install --with-deps
 
       - name: Run public E2E tests
+        if: github.event_name == 'pull_request' || contains(github.event.head_commit.message, '[e2e]') || github.event_name == 'workflow_dispatch'
         working-directory: frontend
         run: npx playwright test --project=public
 
       - name: Run authenticated E2E tests
-        if: env.E2E_DASHBOARD_EMAIL != '' && env.E2E_DASHBOARD_PASSWORD != ''
+        if: (github.event_name == 'pull_request' || contains(github.event.head_commit.message, '[e2e]') || github.event_name == 'workflow_dispatch') && env.E2E_DASHBOARD_EMAIL != '' && env.E2E_DASHBOARD_PASSWORD != ''
         working-directory: frontend
         run: npx playwright test --project=chromium
 

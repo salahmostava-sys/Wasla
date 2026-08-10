@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
+import { getErrorMessage } from '@services/serviceError';
+import { isLikelyStaleChunkReason } from '@shared/lib/chunkLoadRecovery';
+import { clearFuelFailure, readFuelFailure, recordFuelFailure } from '@modules/fuel/lib/lastImportError';
 import { exportFuelToExcel } from '@modules/fuel/lib/fuelExcelExport';
 import { downloadFuelMetricTemplate } from '@modules/fuel/lib/fuelSpreadsheetImport';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
@@ -162,10 +165,18 @@ function FuelPageTopToolbar({
         dailyOrderRows,
         riders: ridersForTab,
       });
+      clearFuelFailure('export');
       toast.success(t('fuelExportSuccess'));
     } catch (error) {
       logError('[FuelPage] exportExcel error', error, { level: 'error' });
-      toast.error(t('fuelExportError'));
+      // مكتبة exceljs تُحمَّل باستيراد ديناميكي. فشل تحميلها — بعد نشر نسخة جديدة
+      // عادةً — يُطلق `vite:preloadError` الذي يعيد تحميل الصفحة خلال أجزاء من
+      // الثانية، فيومض الـ toast ويختفي قبل أن يُقرأ. لذلك يُكتب السبب في
+      // `sessionStorage` أولاً (كتابة متزامنة تتم قبل إفراغ الصفحة) ليُعرض بعد
+      // عودة الصفحة، تماماً كما يفعل مسار الاستيراد.
+      const staleVersion = isLikelyStaleChunkReason(error);
+      recordFuelFailure('export', staleVersion ? t('fuelExportStaleVersion') : getErrorMessage(error), { staleVersion });
+      toast.error(t('fuelExportError'), { description: staleVersion ? t('fuelExportStaleVersion') : undefined });
     }
   };
 
@@ -219,6 +230,21 @@ export default function FuelPage() {
   const page = useFuelPage();
   const [pageTab, setPageTab] = useState<PageTab>('summary');
   const [importOpen, setImportOpen] = useState(false);
+  const reportedExportFailure = useRef(false);
+
+  /**
+   * يعرض سبب فشل التصدير الذي سبق إعادة تحميل الصفحة. بلا مهلة انتهاء: الشكوى
+   * الأصلية كانت أن الرسالة «تختفي في ثوانٍ»، فلا يجوز أن تختفي هذه من تلقاء
+   * نفسها — يُغلقها المستخدم بعد قراءتها.
+   */
+  useEffect(() => {
+    if (reportedExportFailure.current) return;
+    const failure = readFuelFailure('export');
+    if (!failure) return;
+    reportedExportFailure.current = true;
+    clearFuelFailure('export');
+    toast.error(t('fuelExportFailedEarlier'), { description: failure.message, duration: Infinity });
+  }, [t]);
 
   if (authLoading) {
     return (
