@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { Plus, Trash2, Search, Wrench, Calendar, Car, Banknote, Edit2, X } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import { DateRangeField } from '@shared/components/DateRangeField';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -254,17 +255,11 @@ export function MaintenanceLogsTab() {
               className="pr-8"
             />
           </div>
-          <Input
-            type="date"
-            value={dateFrom}
-            onChange={e => setDateFrom(e.target.value)}
-            className="w-32"
-          />
-          <Input
-            type="date"
-            value={dateTo}
-            onChange={e => setDateTo(e.target.value)}
-            className="w-32"
+          <DateRangeField
+            from={dateFrom}
+            to={dateTo}
+            onChange={({ from, to }) => { setDateFrom(from); setDateTo(to); }}
+            className="w-56"
           />
           {hasActiveFilters && (
             <Button type="button" variant="ghost" size="sm" className="gap-1.5 shrink-0" onClick={resetFilters}>

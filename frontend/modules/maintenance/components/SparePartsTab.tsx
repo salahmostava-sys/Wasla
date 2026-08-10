@@ -35,6 +35,7 @@ import { storageService } from '@services/storageService';
 import { getErrorMessage } from '@services/serviceError';
 import { InvoiceUploadModal } from '@modules/maintenance/components/InvoiceUploadModal';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
+import { DateRangeField } from '@shared/components/DateRangeField';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -392,11 +393,13 @@ export function SparePartsTab() {
               className="pr-8 min-w-[200px]"
             />
           </div>
-          <Input
-            type="date"
-            value={dateFrom}
-            onChange={e => setDateFrom(e.target.value)}
-            className="w-32 min-w-[120px]"
+          {/* الحقلان كانا مفصولين بزر المسح والعدّاد بينهما، فيقرأ الشريط كحقلين
+              غير مرتبطين. المنتقي الواحد يجعل الفترة وحدة واحدة كما هي فعلاً. */}
+          <DateRangeField
+            from={dateFrom}
+            to={dateTo}
+            onChange={({ from, to }) => { setDateFrom(from); setDateTo(to); }}
+            className="w-56"
           />
           {hasActiveFilters && (
             <Button type="button" variant="ghost" size="sm" className="gap-1.5 shrink-0" onClick={resetFilters}>
@@ -406,12 +409,6 @@ export function SparePartsTab() {
           <span className="text-xs font-medium text-foreground whitespace-nowrap">
             {filtered.length.toLocaleString('en-US')} من {rows.length.toLocaleString('en-US')}
           </span>
-          <Input
-            type="date"
-            value={dateTo}
-            onChange={e => setDateTo(e.target.value)}
-            className="w-32 min-w-[120px]"
-          />
         </div>
         {permissions.can_edit && (
           <div className="flex gap-2 shrink-0">

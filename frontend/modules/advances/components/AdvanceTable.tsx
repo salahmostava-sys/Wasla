@@ -1,11 +1,11 @@
 import React, { type RefObject } from 'react';
 import { Edit, Trash2 } from 'lucide-react';
-import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import type { FilterState } from '@shared/hooks/useAdvancedFilter';
 import type { Advance, AdvanceSortField, EmployeeSummary } from '@modules/advances/types/advance.types';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { formatCurrency } from '@shared/lib/formatters';
+import { DateRangeField } from '@shared/components/DateRangeField';
 
 const SortIcon = ({ field, sortField, sortDir }: Readonly<{ field: AdvanceSortField; sortField: AdvanceSortField | null; sortDir: 'asc' | 'desc' }>) => {
   if (sortField !== field) return <span className="inline-block w-2.5 ms-0.5" aria-hidden />;
@@ -97,23 +97,11 @@ export const AdvanceTable = ({
                 <div className="flex flex-wrap items-center gap-3 justify-end">
                   <span className="text-xs text-muted-foreground font-medium">فلتر تاريخ الصرف (آخر صرف للمندوب):</span>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] text-muted-foreground shrink-0">من</span>
-                    <Input
-                      type="date"
-                      className="h-8 w-[148px] text-xs"
-                      dir="ltr"
-                      value={dr[0] || ''}
-                      onChange={e => setFilter('date_range', [e.target.value, dr[1] || ''])}
-                      aria-label="من تاريخ الصرف"
-                    />
-                    <span className="text-[11px] text-muted-foreground shrink-0">إلى</span>
-                    <Input
-                      type="date"
-                      className="h-8 w-[148px] text-xs"
-                      dir="ltr"
-                      value={dr[1] || ''}
-                      onChange={e => setFilter('date_range', [dr[0] || '', e.target.value])}
-                      aria-label="إلى تاريخ الصرف"
+                    <DateRangeField
+                      from={dr[0] || ''}
+                      to={dr[1] || ''}
+                      onChange={({ from, to }) => setFilter('date_range', [from, to])}
+                      className="w-56"
                     />
                     {activeCount > 0 && (
                       <Button type="button" variant="ghost" size="sm" className="h-8 text-xs" onClick={resetFilters}>

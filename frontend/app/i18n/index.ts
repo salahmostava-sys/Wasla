@@ -701,6 +701,8 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['stagedViolationsTitle', 'المخالفات المرحلة (المؤكَّدة والمحفوظة)', 'Staged Violations (Confirmed & Saved)'],
   ['stagedViolationsDesc', 'كل ما تم تأكيده من جدول الاستعلام يُسجَّل هنا؛ يمكن تعديلها أو حذفها أو تحويلها لسلفة.', 'All confirmed items from the query table are recorded here; they can be edited, deleted, or converted to advances.'],
 
+  ['dateRangeOpenPicker', 'فتح منتقي الفترة الزمنية', 'Open date range picker'],
+  ['dateRangePlaceholder', 'اختر فترة زمنية', 'Select a date range'],
   /* ─── Rider consumption (fuel) page ──────────────────────────────── */
   ['rider', 'المندوب', 'Rider'],
   ['grandTotal', 'الإجمالي الكلي', 'Grand Total'],

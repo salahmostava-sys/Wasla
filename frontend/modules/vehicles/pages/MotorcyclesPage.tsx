@@ -37,6 +37,7 @@ import {
   MotorcyclePageHeader,
   VehicleQueryLimitNotice,
 } from '@modules/vehicles/components/MotorcyclePageSections';
+import { DateRangeField } from '@shared/components/DateRangeField';
 
 const loadVehicleFormModal = () => import('@modules/vehicles/components/VehicleFormModal');
 
@@ -138,14 +139,11 @@ function VehicleDateColumnFilter({
 
   return (
     <fieldset className="space-y-1.5" aria-label="نطاق التاريخ">
-      <div className="flex items-center gap-1">
-        <span className="w-6 text-[10px] text-muted-foreground">من</span>
-        <Input type="date" className="h-7 flex-1 px-1.5 text-xs" value={from} onChange={(event) => updateRange(event.target.value, to)} dir="ltr" />
-      </div>
-      <div className="flex items-center gap-1">
-        <span className="w-6 text-[10px] text-muted-foreground">إلى</span>
-        <Input type="date" className="h-7 flex-1 px-1.5 text-xs" value={to} onChange={(event) => updateRange(from, event.target.value)} dir="ltr" />
-      </div>
+      <DateRangeField
+        from={from}
+        to={to}
+        onChange={(next) => updateRange(next.from, next.to)}
+      />
     </fieldset>
   );
 }

@@ -64,12 +64,32 @@ export function getFirstDayOfWeekInMonth(year: number, month: number, firstDayOf
   return (day - firstDayOfWeek + 7) % 7;
 }
 
-const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
-];
+/**
+ * Month and weekday names come from `Intl`, not from a hardcoded list.
+ *
+ * The component originally carried `["January", …]` and `["Sun", …]`, which put an
+ * English calendar inside an Arabic RTL app. A translated copy of those arrays would
+ * have been a second list to keep in step with every locale the app ever adds; asking
+ * the platform costs nothing and is right for all of them.
+ *
+ * 2020-11-01 is a Sunday, which is what anchors the weekday walk — the calendar grid
+ * below starts its week on Sunday, matching the Saudi working week.
+ */
+function useMonthNames(locale: string): string[] {
+  return React.useMemo(() => {
+    const format = new Intl.DateTimeFormat(locale, { month: "long" });
+    return Array.from({ length: 12 }, (_, index) => format.format(new Date(2020, index, 1)));
+  }, [locale]);
+}
 
-const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function useWeekdayNames(locale: string): string[] {
+  return React.useMemo(() => {
+    const format = new Intl.DateTimeFormat(locale, { weekday: "short" });
+    return Array.from({ length: 7 }, (_, index) => format.format(new Date(2020, 10, 1 + index)));
+  }, [locale]);
+}
+
+const DEFAULT_LOCALE = "en";
 
 // ─── Component: DayPickerRange (Calendar Grid with mode="range") ─────────────
 
@@ -82,10 +102,14 @@ export interface DayPickerRangeProps {
   value?: DateRange;
   onChange?: (range: DateRange) => void;
   className?: string;
+  /** BCP 47 tag driving month and weekday names, e.g. "ar" or "en". */
+  locale?: string;
 }
 
-export function DayPickerRange({ value = { start: "", end: "" }, onChange, className }: Readonly<DayPickerRangeProps>) {
+export function DayPickerRange({ value = { start: "", end: "" }, onChange, className, locale = DEFAULT_LOCALE }: Readonly<DayPickerRangeProps>) {
   const today = React.useMemo(() => getTodayCivilDate(), []);
+  const monthNames = useMonthNames(locale);
+  const weekdayNames = useWeekdayNames(locale);
 
   const parsedStart = React.useMemo(() => parseCivilDate(value.start), [value.start]);
   const parsedEnd = React.useMemo(() => parseCivilDate(value.end), [value.end]);
@@ -191,7 +215,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
           <ChevronLeft className="h-4 w-4" />
         </button>
         <span className="text-xs font-bold text-foreground">
-          {MONTH_NAMES[viewMonth - 1]} {viewYear}
+          {monthNames[viewMonth - 1]} {viewYear}
         </span>
         <button
           type="button"
@@ -205,7 +229,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
 
       {/* Weekday Labels Header */}
       <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-muted-foreground mb-1">
-        {WEEKDAY_NAMES.map((d) => (
+        {weekdayNames.map((d) => (
           <div key={d} className="py-1">
             {d}
           </div>
@@ -213,7 +237,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
       </div>
 
       {/* Month Grid (role="grid") */}
-      <div role="grid" aria-label={`${MONTH_NAMES[viewMonth - 1]} ${viewYear}`} className="grid grid-cols-7 gap-y-1 text-center text-xs">
+      <div role="grid" aria-label={`${monthNames[viewMonth - 1]} ${viewYear}`} className="grid grid-cols-7 gap-y-1 text-center text-xs">
         {/* Leading empty cells */}
         {Array.from({ length: startDayOffset }).map((_, i) => (
           <div key={`empty-${i}`} />
@@ -278,6 +302,10 @@ export interface DateRangePickerPopoverProps {
   label?: string;
   placeholder?: string;
   className?: string;
+  /** BCP 47 tag driving month and weekday names, e.g. "ar" or "en". */
+  locale?: string;
+  /** Accessible name for the trigger. English by default; callers in a localized app pass their own. */
+  triggerLabel?: string;
 }
 
 export function DateRangePickerPopover({
@@ -286,6 +314,8 @@ export function DateRangePickerPopover({
   label = "Date Range",
   placeholder = "Select date range",
   className,
+  locale = DEFAULT_LOCALE,
+  triggerLabel = "Open date range picker",
 }: Readonly<DateRangePickerPopoverProps>) {
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -313,7 +343,7 @@ export function DateRangePickerPopover({
       <div
         role="button"
         tabIndex={0}
-        aria-label="Open date range picker"
+        aria-label={triggerLabel}
         onClick={() => setIsOpen((prev) => !prev)}
         className={cn(
           "flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 py-2 text-foreground cursor-pointer shadow-sm hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/30",
@@ -341,7 +371,7 @@ export function DateRangePickerPopover({
 
       {isOpen && (
         <div className="absolute z-50 mt-1.5 shadow-xl animate-in fade-in-50 zoom-in-95">
-          <DayPickerRange value={value} onChange={onChange} />
+          <DayPickerRange value={value} onChange={onChange} locale={locale} />
         </div>
       )}
     </div>

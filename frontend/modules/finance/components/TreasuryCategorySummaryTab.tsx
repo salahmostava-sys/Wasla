@@ -3,8 +3,8 @@ import { formatCurrency } from '@shared/lib/formatters';
 import { useState } from 'react';
 import { format, subDays } from 'date-fns';
 import { useTreasury } from '../hooks/useTreasury';
-import { Input } from '@shared/components/ui/input';
 import { TrendingDown, TrendingUp, ArrowLeftRight, BarChart3 } from 'lucide-react';
+import { DateRangeField } from '@shared/components/DateRangeField';
 
 export function TreasuryCategorySummaryTab() {
   const [from, setFrom] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'));
@@ -30,9 +30,12 @@ export function TreasuryCategorySummaryTab() {
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-semibold text-foreground">الفترة:</span>
         <div className="flex items-center gap-2">
-          <Input type="date" value={from} onChange={e => setFrom(e.target.value)} className="h-8 text-xs w-36" />
-          <span className="text-xs text-muted-foreground">إلى</span>
-          <Input type="date" value={to} onChange={e => setTo(e.target.value)} className="h-8 text-xs w-36" />
+          <DateRangeField
+            from={from}
+            to={to}
+            onChange={(next) => { setFrom(next.from); setTo(next.to); }}
+            className="w-56"
+          />
         </div>
       </div>
 

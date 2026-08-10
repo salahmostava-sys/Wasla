@@ -17,6 +17,7 @@ import { downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { escapeHtml } from '@shared/lib/security';
 import { printHtmlDocument } from '@shared/lib/printing';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
+import { DateRangeField } from '@shared/components/DateRangeField';
 
 
 const TYPE_COLORS: Record<string, string> = {
@@ -468,20 +469,11 @@ export function VehicleReportsTab() {
         )}
 
         <div className="flex items-center gap-2 shrink-0 bg-card border border-border/60 p-1 rounded-xl">
-          <Input
-            type="date"
-            value={fromDate}
-            onChange={e => setFromDate(e.target.value)}
-            className="h-8 text-xs bg-transparent border-none w-32 focus-within:ring-0"
-            title="من تاريخ"
-          />
-          <span className="text-muted-foreground text-xs">-</span>
-          <Input
-            type="date"
-            value={toDate}
-            onChange={e => setToDate(e.target.value)}
-            className="h-8 text-xs bg-transparent border-none w-32 focus-within:ring-0"
-            title="إلى تاريخ"
+          <DateRangeField
+            from={fromDate}
+            to={toDate}
+            onChange={({ from, to }) => { setFromDate(from); setToDate(to); }}
+            className="w-56"
           />
         </div>
 

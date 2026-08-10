@@ -67,6 +67,7 @@ import {
   workflowSummaryLine,
   type AlertFilters,
 } from '@modules/alerts/lib/alertsViewModel';
+import { DateRangeField } from '@shared/components/DateRangeField';
 
 function severityColor(severity: string): string {
   if (severity === 'urgent') return 'hsl(var(--destructive))';
@@ -398,26 +399,15 @@ const Alerts = () => {
               <span className="text-xs text-muted-foreground animate-pulse">جارٍ التحديث…</span>
             )}
             <div className="flex items-center gap-1.5" title="فلترة التنبيهات حسب فترة تاريخية فعلية — مثلاً: من 1 أغسطس إلى 15 سبتمبر، لمعرفة ما قد ينتهي خلالها">
-              <span className="text-xs text-muted-foreground shrink-0">من</span>
-              {/* onInput مضاف لأن بعض إصدارات Chromium/Edge تُطلق change فقط (لا input) عند
-                  الاختيار من تقويم type=date عبر الفأرة، وonChange فى React مبني على input —
-                  فيضل الحقل "ما يتغيرش" رغم اختيار المستخدم يوم فعلي من التقويم. */}
-              <Input
-                type="date"
-                aria-label="من تاريخ الاستحقاق"
-                className="w-[136px] px-2 text-xs"
-                value={dueDateFrom}
-                onChange={(e) => setDueDateFrom(e.target.value)}
-                onInput={(e) => setDueDateFrom((e.target as HTMLInputElement).value)}
-              />
-              <span className="text-xs text-muted-foreground shrink-0">إلى</span>
-              <Input
-                type="date"
-                aria-label="إلى تاريخ الاستحقاق"
-                className="w-[136px] px-2 text-xs"
-                value={dueDateTo}
-                onChange={(e) => setDueDateTo(e.target.value)}
-                onInput={(e) => setDueDateTo((e.target as HTMLInputElement).value)}
+              {/* الحل الالتفافي بـ onInput لم يعد له داعٍ: كان لازماً لأن بعض إصدارات
+                  Chromium/Edge تُطلق change فقط عند الاختيار من تقويم type=date بالفأرة،
+                  وonChange في React مبني على input. المنتقي هنا أزرار عادية لا حقل تاريخ
+                  أصلي، فلا وجود للعلة. */}
+              <DateRangeField
+                from={dueDateFrom}
+                to={dueDateTo}
+                onChange={({ from, to }) => { setDueDateFrom(from); setDueDateTo(to); }}
+                className="w-56"
               />
             </div>
             <FileActionsMenu

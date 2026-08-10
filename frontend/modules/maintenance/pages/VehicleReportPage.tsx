@@ -24,6 +24,7 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import { buildCompanyHeaderHtml, buildCompanyFooterHtml } from '@shared/lib/documentBranding';
 import { PageLoadingState, PageAccessDeniedState } from '@shared/components/PageAccessState';
+import { DateRangeField } from '@shared/components/DateRangeField';
 
 /* ─────────────── helpers ─────────────── */
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
@@ -534,13 +535,13 @@ const VehicleReportPage = () => {
       {showFilters && (
         <div className="bg-card border border-border/60 rounded-2xl p-4 shadow-sm">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div>
-              <label htmlFor="filter-from" className="text-xs text-muted-foreground mb-1 block">من تاريخ</label>
-              <Input id="filter-from" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="h-9 text-xs rounded-xl" />
-            </div>
-            <div>
-              <label htmlFor="filter-to" className="text-xs text-muted-foreground mb-1 block">إلى تاريخ</label>
-              <Input id="filter-to" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="h-9 text-xs rounded-xl" />
+            <div className="col-span-2">
+              <span className="text-xs text-muted-foreground mb-1 block">الفترة</span>
+              <DateRangeField
+                from={fromDate}
+                to={toDate}
+                onChange={({ from, to }) => { setFromDate(from); setToDate(to); }}
+              />
             </div>
             <div>
               <label htmlFor="filter-type" className="text-xs text-muted-foreground mb-1 block">نوع المركبة</label>

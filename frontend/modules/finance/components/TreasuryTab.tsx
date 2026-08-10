@@ -5,7 +5,6 @@ import { format, subDays } from 'date-fns';
 import { useTreasury } from '../hooks/useTreasury';
 import type { TreasuryTransaction, TreasuryTransactionType } from '../types/treasury';
 import { Button } from '@shared/components/ui/button';
-import { Input } from '@shared/components/ui/input';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -25,6 +24,7 @@ import {
   type TreasuryLedgerFilterValues,
 } from './TreasuryLedgerFilters';
 import { TreasuryLedgerTable } from './TreasuryLedgerTable';
+import { DateRangeField } from '@shared/components/DateRangeField';
 
 function treasuryTxTypeLabel(type: TreasuryTransactionType): string {
   if (type === 'income') return 'إيراد';
@@ -303,9 +303,12 @@ export function TreasuryTab() {
                 </span>
               )}
             </Button>
-            <Input type="date" value={from} onChange={e => setFrom(e.target.value)} className="h-8 text-xs w-32" />
-            <span className="text-xs text-muted-foreground">إلى</span>
-            <Input type="date" value={to} onChange={e => setTo(e.target.value)} className="h-8 text-xs w-32" />
+            <DateRangeField
+              from={from}
+              to={to}
+              onChange={(next) => { setFrom(next.from); setTo(next.to); }}
+              className="w-56"
+            />
           </div>
         </div>
 
