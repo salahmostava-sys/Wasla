@@ -44,7 +44,13 @@ export interface Alert {
   residencyRenewalCost?: number | null;
   residencyRenewalCostPeriod?: "monthly" | "yearly" | null;
   commercialRecordName?: string | null;
-  renewalDurationLabel?: string | null;
+  /**
+   * مدة التجديد كبيانات لا كنص: التسمية كانت تُترجم لحظة الجلب وتُخزَّن في كاش react-query،
+   * فتبديل اللغة يترك «3 شهر» عربية وسط واجهة إنجليزية حتى الجلب التالي. البطاقة تترجمها الآن
+   * عند الرسم، فتتبع اللغة فوراً.
+   */
+  renewalDurationUnit?: "month" | "year" | null;
+  renewalDurationCount?: number | null;
   description?: string | null;
 }
 
@@ -134,7 +140,8 @@ const commercialRecordKey = (value: string | null | undefined) => (value ?? "").
 type ResidencyRenewalQuote = {
   cost: number | null;
   period: "monthly" | "yearly" | null;
-  durationLabel: string | null;
+  durationUnit: "month" | "year" | null;
+  durationCount: number | null;
 };
 
 const getRequiredMonthlyRenewalMonths = (expiryDate: Date, today: Date) => {
@@ -160,12 +167,6 @@ const getDaysLeft = (dateValue: string, today: Date): number | null => {
   return differenceInCalendarDays(date, startOfDay(today));
 };
 
-const getYearDurationLabel = (years: number) => {
-  if (years === 1) return translate("alertBuilderYearsOne");
-  if (years === 2) return translate("alertBuilderYearsTwo");
-  return translate("alertBuilderYearsMany", { count: years });
-};
-
 const getResidencyRenewalCost = (
   emp: EmployeeAlertRow,
   renewalCostByRecord: Map<string, CommercialRecordRenewalCostRow>,
@@ -174,7 +175,7 @@ const getResidencyRenewalCost = (
   const record = renewalCostByRecord.get(commercialRecordKey(emp.commercial_record));
   const rawCost = record?.residency_renewal_monthly_cost ?? null;
   if (rawCost === null || !Number.isFinite(rawCost) || rawCost < 0 || !emp.residency_expiry) {
-    return { cost: null, period: null, durationLabel: null };
+    return { cost: null, period: null, durationUnit: null, durationCount: null };
   }
 
   const period = record?.residency_renewal_cost_period === "yearly" ? "yearly" : "monthly";
@@ -184,7 +185,8 @@ const getResidencyRenewalCost = (
     return {
       cost: rawCost * renewalYears,
       period,
-      durationLabel: getYearDurationLabel(renewalYears),
+      durationUnit: "year",
+      durationCount: renewalYears,
     };
   }
 
@@ -192,7 +194,8 @@ const getResidencyRenewalCost = (
   return {
     cost: rawCost * renewalMonths,
     period,
-    durationLabel: translate("alertBuilderMonths", { count: renewalMonths }),
+    durationUnit: "month",
+    durationCount: renewalMonths,
   };
 };
 
@@ -240,7 +243,8 @@ const buildResidencyAlert = (
     residencyRenewalCost: renewal.cost,
     residencyRenewalCostPeriod: renewal.period,
     commercialRecordName: emp.commercial_record?.trim() || null,
-    renewalDurationLabel: renewal.durationLabel,
+    renewalDurationUnit: renewal.durationUnit,
+    renewalDurationCount: renewal.durationCount,
   };
 };
 

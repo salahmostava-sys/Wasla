@@ -146,6 +146,20 @@ export const getAlertCost = (alert: Alert): number | null =>
 
 export const formatAlertCost = (cost: number): string => formatCurrency(cost, translate('alertsCurrencySymbol'));
 
+/**
+ * تسمية مدة التجديد وقت الرسم. العربية تفرّق المثنى، فالسنوات ثلاث صيغ لا واحدة بـ {{count}}.
+ */
+export const getRenewalDurationLabel = (
+  unit: "month" | "year" | null | undefined,
+  count: number | null | undefined,
+): string | null => {
+  if (!unit || count === null || count === undefined) return null;
+  if (unit === "month") return translate("alertBuilderMonths", { count });
+  if (count === 1) return translate("alertBuilderYearsOne");
+  if (count === 2) return translate("alertBuilderYearsTwo");
+  return translate("alertBuilderYearsMany", { count });
+};
+
 export const getAlertDueLabel = (daysLeft: number): string => {
   if (daysLeft < 0) return translate('alertDueOverdue', { count: Math.abs(daysLeft) });
   if (daysLeft === 0) return translate('alertDueToday');

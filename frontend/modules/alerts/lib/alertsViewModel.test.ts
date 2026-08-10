@@ -12,6 +12,7 @@ import {
   getAlertTypeFilterLabel,
   getAlertTypeLabel,
   getCommercialRecords,
+  getRenewalDurationLabel,
   getSeverityLabel,
   getWorkflowLabel,
   getResidencyCostCardViewModel,
@@ -265,6 +266,26 @@ describe('alerts view model', () => {
     expect(getAlertTypeFilterLabel('expired_residency_cost')).toBe('Expired residency cost');
     expect(getAlertDueLabel(0)).toBe('Due today');
     expect(formatAlertCost(2_400)).toBe('2,400.00 SAR');
+  });
+
+  it('translates the renewal duration at render time, so it follows a language switch', async () => {
+    // The builder used to bake this string at fetch time; react-query cached it, so the
+    // field stayed Arabic inside an English page until the next refetch.
+    expect(getRenewalDurationLabel('month', 3)).toBe('3 شهر');
+    expect(getRenewalDurationLabel('year', 1)).toBe('سنة واحدة');
+    expect(getRenewalDurationLabel('year', 2)).toBe('سنتان');
+    expect(getRenewalDurationLabel('year', 3)).toBe('3 سنوات');
+
+    await i18n.changeLanguage('en');
+    expect(getRenewalDurationLabel('month', 3)).toBe('3 months');
+    expect(getRenewalDurationLabel('year', 1)).toBe('1 year');
+    expect(getRenewalDurationLabel('year', 2)).toBe('2 years');
+  });
+
+  it('renders no renewal duration when the record carries no cost', () => {
+    expect(getRenewalDurationLabel(null, null)).toBeNull();
+    expect(getRenewalDurationLabel('month', null)).toBeNull();
+    expect(getRenewalDurationLabel(undefined, 3)).toBeNull();
   });
 
   it('searches the type label in both languages regardless of the UI language', () => {

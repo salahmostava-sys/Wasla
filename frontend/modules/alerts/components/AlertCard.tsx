@@ -8,7 +8,7 @@ import { Button } from '@shared/components/ui/button';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import {
   canOpenAlertEntity, formatAlertCost, formatAlertDate, getAlertCost, getAlertDueLabel,
-  getAlertTypeLabel, getSeverityLabel, getWorkflowLabel, getWorkflowStatus,
+  getAlertTypeLabel, getRenewalDurationLabel, getSeverityLabel, getWorkflowLabel, getWorkflowStatus,
 } from '../lib/alertsViewModel';
 
 const severityStyles: Record<string, string> = { urgent: 'badge-urgent', warning: 'badge-warning', info: 'badge-info' };
@@ -57,6 +57,7 @@ export function AlertCard({ alert, canEdit, onOpen, onManage, onDefer, onResolve
   const { t } = useTranslation();
   const workflowStatus = getWorkflowStatus(alert);
   const alertCost = getAlertCost(alert);
+  const renewalDuration = getRenewalDurationLabel(alert.renewalDurationUnit, alert.renewalDurationCount);
   return (
     <article className={`bg-card rounded-lg border shadow-card p-4 transition-shadow hover:shadow-card-hover ${severityBorderClass(alert.severity)}`}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
@@ -73,7 +74,7 @@ export function AlertCard({ alert, canEdit, onOpen, onManage, onDefer, onResolve
             <div><dt className="text-muted-foreground">{t('alertColDueDate')}</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.dueDate)}</dd></div>
             <div><dt className="text-muted-foreground">{t('alertCardTiming')}</dt><dd className={`mt-0.5 font-bold tabular-nums ${daysLeftClass(alert.daysLeft)}`}>{getAlertDueLabel(alert.daysLeft)}</dd></div>
             {alert.commercialRecordName ? <div><dt className="text-muted-foreground">{t('alertCommercialRecordLabel')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.commercialRecordName}</dd></div> : null}
-            {alert.renewalDurationLabel ? <div><dt className="text-muted-foreground">{t('alertCardRenewalDuration')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.renewalDurationLabel}</dd></div> : null}
+            {renewalDuration ? <div><dt className="text-muted-foreground">{t('alertCardRenewalDuration')}</dt><dd className="mt-0.5 font-semibold text-foreground">{renewalDuration}</dd></div> : null}
             {alertCost !== null ? <div><dt className="text-muted-foreground">{t('alertColEstimatedCost')}</dt><dd className="mt-0.5 font-bold tabular-nums text-foreground">{formatAlertCost(alertCost)}</dd></div> : null}
             {alert.type === 'residency' && alertCost === null ? <div><dt className="text-muted-foreground">{t('alertColEstimatedCost')}</dt><dd className="mt-0.5 font-bold text-warning">{t('alertCardCostUnset')}</dd></div> : null}
             <div><dt className="text-muted-foreground">{t('assignee')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.assignedName || t('unassigned')}</dd></div>
