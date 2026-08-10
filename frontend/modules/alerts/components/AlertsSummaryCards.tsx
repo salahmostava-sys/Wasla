@@ -33,7 +33,7 @@ function SummaryCard({
       variant="ghost"
       type="button"
       style={{ '--card-accent-color': accentColor } as React.CSSProperties}
-      className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal ${className} ${selected ? selectedClassName : idleClassName}`}
+      className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal bg-white dark:bg-card ${className} ${selected ? selectedClassName : idleClassName}`}
       onClick={onClick}
       aria-pressed={selected}
     >
@@ -72,8 +72,8 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     accentColor: '#3b82f6',
     valueClassName: 'text-foreground',
     iconClassName: 'bg-primary/10 text-primary border border-primary/20',
-    selectedClassName: 'border-primary ring-2 ring-primary/20 bg-primary/5',
-    idleClassName: 'border-border/80 hover:border-primary/50',
+    selectedClassName: 'border-primary ring-2 ring-primary/20 bg-white dark:bg-card shadow-md',
+    idleClassName: 'border-border/80 hover:border-primary/50 bg-white dark:bg-card',
   },
   {
     filter: 'overdue',
@@ -83,8 +83,8 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     accentColor: '#ef4444',
     valueClassName: 'text-rose-500',
     iconClassName: 'bg-rose-500/10 text-rose-500 border border-rose-500/20',
-    selectedClassName: 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-500/10',
-    idleClassName: 'border-border/80 hover:border-rose-500/50',
+    selectedClassName: 'border-rose-500 ring-2 ring-rose-500/20 bg-white dark:bg-card shadow-md',
+    idleClassName: 'border-border/80 hover:border-rose-500/50 bg-white dark:bg-card',
   },
   {
     filter: 'due_7_days',
@@ -94,8 +94,8 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     accentColor: '#f59e0b',
     valueClassName: 'text-amber-500',
     iconClassName: 'bg-amber-500/10 text-amber-500 border border-amber-500/20',
-    selectedClassName: 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-500/10',
-    idleClassName: 'border-border/80 hover:border-amber-500/50',
+    selectedClassName: 'border-amber-500 ring-2 ring-amber-500/20 bg-white dark:bg-card shadow-md',
+    idleClassName: 'border-border/80 hover:border-amber-500/50 bg-white dark:bg-card',
   },
   {
     filter: 'unassigned',
@@ -105,8 +105,8 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     accentColor: '#64748b',
     valueClassName: 'text-foreground',
     iconClassName: 'bg-muted text-muted-foreground border border-border/40',
-    selectedClassName: 'border-slate-500 ring-2 ring-slate-500/20 bg-slate-500/10',
-    idleClassName: 'border-border/80 hover:border-slate-500/50',
+    selectedClassName: 'border-slate-500 ring-2 ring-slate-500/20 bg-white dark:bg-card shadow-md',
+    idleClassName: 'border-border/80 hover:border-slate-500/50 bg-white dark:bg-card',
   },
 ];
 
@@ -169,8 +169,8 @@ export function AlertsSummaryCards({
         accentColor="#10b981"
         valueClassName="text-emerald-500"
         iconClassName="bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
-        selectedClassName="border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-500/10"
-        idleClassName="border-border/80 hover:border-emerald-500/50"
+        selectedClassName="border-emerald-500 ring-2 ring-emerald-500/20 bg-white dark:bg-card shadow-md"
+        idleClassName="border-border/80 hover:border-emerald-500/50 bg-white dark:bg-card"
         className="col-span-2 lg:col-span-1"
         selected={costCardSelected}
         onClick={() => onTypeFilterToggle(residencyCostCard.filterType)}

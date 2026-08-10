@@ -24,7 +24,7 @@ import { EnrichedStatCard } from './EnrichedStatCard';
 import { PerformanceDetailedTable } from './PerformanceDetailedTable';
 import { DashboardWeeklyBestDaysCard } from './DashboardWeeklyBestDaysCard';
 import { Skeleton } from '@shared/components/ui/skeleton';
-import { BentoGrid, BentoCard } from '@shared/components/ui/bento-grid';
+import { BentoGrid } from '@shared/components/ui/bento-grid';
 
 import { ProgressBar } from '@shared/components/ui/progress-indicators';
 
@@ -154,55 +154,47 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
     <div className="space-y-6">
       {/* ── 1. Executive Bento Grid Layout ───────────────────────────────── */}
       <BentoGrid cols={4} className="auto-rows-[auto]">
-        <BentoCard colSpan={1} className="p-4">
-          <EnrichedStatCard
-            label="إجمالي الطلبات"
-            value={summary.totalOrders.toLocaleString('en-US')}
-            sub="طلبات مكتملة"
-            icon={Target}
-            tier="excellent"
-          />
-        </BentoCard>
+        <EnrichedStatCard
+          label="إجمالي الطلبات"
+          value={summary.totalOrders.toLocaleString('en-US')}
+          sub="طلبات مكتملة"
+          icon={Target}
+          tier="excellent"
+        />
 
-        <BentoCard colSpan={1} className="p-4">
-          <EnrichedStatCard
-            label="تحقيق الهدف"
-            value={`${targets.targetAchievementPct.toFixed(0)}%`}
-            sub={
-              <>
-                {`الهدف: ${targets.totalTargetOrders.toLocaleString('en-US')} طلب`}
-                {fleetSummary.projectedOrders !== null && (
-                  <ProjectedTargetNote
-                    projectedOrders={fleetSummary.projectedOrders}
-                    targetHit={fleetSummary.targetHitProjected}
-                  />
-                )}
-              </>
-            }
-            icon={Trophy}
-            tier={targetTier(targets.targetAchievementPct)}
-          />
-        </BentoCard>
+        <EnrichedStatCard
+          label="تحقيق الهدف"
+          value={`${targets.targetAchievementPct.toFixed(0)}%`}
+          sub={
+            <>
+              {`الهدف: ${targets.totalTargetOrders.toLocaleString('en-US')} طلب`}
+              {fleetSummary.projectedOrders !== null && (
+                <ProjectedTargetNote
+                  projectedOrders={fleetSummary.projectedOrders}
+                  targetHit={fleetSummary.targetHitProjected}
+                />
+              )}
+            </>
+          }
+          icon={Trophy}
+          tier={targetTier(targets.targetAchievementPct)}
+        />
 
-        <BentoCard colSpan={1} className="p-4">
-          <EnrichedStatCard
-            label="المتوسط اليومي للطلبات"
-            value={fleetSummary.dailyRunRate.toFixed(1)}
-            delta={fleetSummary.dailyRunRateDelta}
-            sub={`${dashboard.comparison.month.currentActiveDays || 0} إجمالي أيام العمل`}
-            icon={Activity}
-          />
-        </BentoCard>
+        <EnrichedStatCard
+          label="المتوسط اليومي للطلبات"
+          value={fleetSummary.dailyRunRate.toFixed(1)}
+          delta={fleetSummary.dailyRunRateDelta}
+          sub={`${dashboard.comparison.month.currentActiveDays || 0} إجمالي أيام العمل`}
+          icon={Activity}
+        />
 
-        <BentoCard colSpan={1} className="p-4">
-          <EnrichedStatCard
-            label="متوسط التقييم"
-            value={`${fleetSummary.avgPerformanceScore}/100`}
-            sub={`${distribution.excellent} ممتاز • ${distribution.weak} ضعيف`}
-            icon={Zap}
-            tier={scoreTier(fleetSummary.avgPerformanceScore)}
-          />
-        </BentoCard>
+        <EnrichedStatCard
+          label="متوسط التقييم"
+          value={`${fleetSummary.avgPerformanceScore}/100`}
+          sub={`${distribution.excellent} ممتاز • ${distribution.weak} ضعيف`}
+          icon={Zap}
+          tier={scoreTier(fleetSummary.avgPerformanceScore)}
+        />
       </BentoGrid>
 
       {/* ── 2. Weekly Breakdown (W1-W5) & Best Days Analysis ─────────────── */}
