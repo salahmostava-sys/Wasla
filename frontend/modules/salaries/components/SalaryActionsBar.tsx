@@ -59,7 +59,7 @@ export function SalaryActionsBar({
   openWpsDialog,
 }: Readonly<SalaryActionsBarProps>) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card">
+    <div className="flex items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card overflow-x-auto">
       <input
         ref={salaryToolbarImportRef}
         type="file"
@@ -67,8 +67,8 @@ export function SalaryActionsBar({
         className="hidden"
         onChange={onSalaryToolbarImportChange}
       />
-      <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
-        <div className="relative flex-1 max-w-xs">
+      <div className="flex items-center gap-2 flex-1 min-w-0">
+        <div className="relative flex-1 max-w-xs min-w-[160px]">
           <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
           <Input
             value={search}
@@ -79,7 +79,7 @@ export function SalaryActionsBar({
         </div>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-9 min-w-32 text-xs bg-muted/30 border-border/60 rounded-xl">
+          <SelectTrigger className="h-9 w-32 shrink-0 text-xs bg-muted/30 border-border/60 rounded-xl">
             <SelectValue placeholder="كل الحالات" />
           </SelectTrigger>
           <SelectContent dir="rtl">
@@ -91,7 +91,7 @@ export function SalaryActionsBar({
         </Select>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         {pendingCount > 0 && canApprove && (
           <Button
             size="sm"
