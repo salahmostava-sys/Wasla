@@ -53,9 +53,14 @@ inline in `frontend/app/styles/index.css`.
 > for fills, high-contrast shades for text, no neon.
 
 ## 3. Typography Rules
-- **Display / Headers:** `IBM Plex Sans Arabic` (fallback `Tajawal`) — Track-tight, controlled scale, hierarchy established entirely through weight (Semibold/Bold) and color, not massive size.
-- **Body:** `IBM Plex Sans Arabic` — Relaxed leading, 65ch max-width, neutral secondary color.
-- **Mono (Crucial):** a real monospace stack (`ui-monospace`, `SFMono-Regular`, `Menlo`, `Consolas`) with `IBM Plex Sans Arabic` as the final fallback for mixed Arabic text. Used strictly for all numerical data: salaries, order counts, dates, times, and IDs. Because this is a high-density dashboard, fixed-width digits are mandatory for vertical scanning alignment.
+- **One text face: `Tajawal`.** Every letter in the product — Arabic and Latin, display and
+  body, both language modes, screen and print — is drawn by Tajawal. It is reached from all
+  four stacks in `tailwind.config.js`, from `--font-sans` / `--font-ar` / `--font-numeric` in
+  `index.css`, and from the print stylesheets. `IBM Plex Sans Arabic` remains loaded strictly
+  as the fallback behind it. Nothing opts in; nothing can opt out.
+- **Display / Headers:** `Tajawal` — Track-tight, controlled scale, hierarchy established entirely through weight (Semibold/Bold) and color, not massive size.
+- **Body:** `Tajawal` — Relaxed leading, 65ch max-width, neutral secondary color.
+- **Mono (Crucial):** a real monospace stack (`ui-monospace`, `SFMono-Regular`, `Menlo`, `Consolas`) with `Tajawal` behind it — those faces carry no Arabic, so Latin gets fixed-width glyphs while Arabic falls through to the app's text face rather than an arbitrary system one. Used strictly for all numerical data: salaries, order counts, dates, times, and IDs. Because this is a high-density dashboard, fixed-width digits are mandatory for vertical scanning alignment.
   - Table cells get this for free: `index.css` applies `font-variant-numeric: tabular-nums` to every `th`/`td` globally. Use `font-mono` for numeric data **outside** tables.
 - **Numerals — `Inter`, digits only.** Every numeral in the app is drawn by Inter: digits
   are what this dashboard is read for, and Inter's are the clearest available at the sizes
@@ -80,7 +85,15 @@ inline in `frontend/app/styles/index.css`.
 > and the one thing this dashboard exists to display. Restricting it to `U+30-39` keeps the
 > original concern intact: Inter cannot touch a single letter of Arabic or Latin prose.
 
-> **Why not `Geist`?** This document originally specified `Geist` / `Geist Mono`. Geist has no Arabic coverage, and this is an Arabic-first product — specifying it would push every Arabic string to an arbitrary system fallback. The implementation correctly used `IBM Plex Sans Arabic` instead; this section was corrected to match reality rather than the code being changed to match a wrong spec. The `Inter` ban is respected.
+> **Why not `Geist`?** This document originally specified `Geist` / `Geist Mono`. Geist has no Arabic coverage, and this is an Arabic-first product — specifying it would push every Arabic string to an arbitrary system fallback. The implementation used `Tajawal` with `IBM Plex Sans Arabic` behind it; this section was corrected to match reality rather than the code being changed to match a wrong spec. The `Inter` ban is respected.
+
+> **Why `Tajawal` and not `IBM Plex Sans Arabic` as the primary?** §3 named IBM Plex first for a
+> long time while the code had shipped Tajawal ahead of it since the stacks were written — the
+> doc was describing the fallback. Rather than demote the face the whole UI has actually been
+> rendering in, the spec was corrected and the remaining holes were closed: `numeric` and `mono`
+> never reached Tajawal at all, the English-mode stack on `<html>` omitted it, and no print
+> document ever *loaded* it despite every print stylesheet naming it (`@font-face` does not
+> cross document boundaries — see `shared/lib/printing.ts`).
 
 ## 4. Component Stylings
 - **Buttons:** Flat, no outer glow. Tactile -1px translate on active/press state. Cobalt Slate fill for primary actions; muted outline/ghost for secondary.

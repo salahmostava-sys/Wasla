@@ -10,6 +10,22 @@
  * `printHtmlDocument` are the two ways callers supply content.
  */
 
+/**
+ * The webfont stylesheet every print document needs.
+ *
+ * `@font-face` rules do not cross document boundaries: the iframe below is a fresh
+ * about:blank document, so the `font-family: 'Tajawal'` that BASE_PRINT_CSS and every
+ * caller's own stylesheet declare resolved to a system font — the family was simply
+ * unknown inside the frame. Loading it here fixes all print paths at once instead of
+ * each caller remembering to.
+ *
+ * The URL is byte-identical to the one in index.html on purpose: the host page has
+ * already fetched this stylesheet and its woff2 files, so the frame's copy is a cache
+ * hit and the faces are in place well inside `printDelayMs`.
+ */
+export const PRINT_FONT_STYLESHEET_HREF =
+  'https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap';
+
 /** Shared base stylesheet — RTL, Arabic-first, print-colour safe. */
 export const BASE_PRINT_CSS = `
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -88,6 +104,13 @@ export function printInIframe({
   const titleEl = doc.createElement('title');
   titleEl.textContent = title;
   head.appendChild(titleEl);
+
+  // Ahead of the stylesheet, so a caller's `@import`/`@font-face` still wins if it
+  // wants a different face.
+  const fontLink = doc.createElement('link');
+  fontLink.rel = 'stylesheet';
+  fontLink.href = PRINT_FONT_STYLESHEET_HREF;
+  head.appendChild(fontLink);
 
   const style = doc.createElement('style');
   style.textContent = css;

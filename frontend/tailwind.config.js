@@ -35,17 +35,27 @@ const config = {
        *
        * Adding a letter to that `text=` parameter would silently change the body font
        * everywhere — app/styles/interNumerals.test.ts fails if one ever appears.
+       *
+       * The same per-glyph rule is why Tajawal appears in all four stacks: it is the
+       * one face that draws letters anywhere in the app. In `numeric` it sits ahead of
+       * IBM Plex so an Arabic label inside a figure cell ("غير محدد", "ريال") matches
+       * the surrounding prose instead of switching face mid-table. In `mono` it sits
+       * after the real monospace fonts — those have no Arabic coverage, so Arabic
+       * lands on Tajawal while Latin still gets fixed-width glyphs — and before the
+       * `monospace` keyword, so it is reached without relying on a browser continuing
+       * past a generic family.
        */
       fontFamily: {
         sans: ['Inter', 'Tajawal', '"IBM Plex Sans Arabic"', 'sans-serif'],
         arabic: ['Inter', 'Tajawal', '"IBM Plex Sans Arabic"', 'sans-serif'],
-        numeric: ['Inter', '"IBM Plex Sans Arabic"', 'ui-sans-serif', 'sans-serif'],
+        numeric: ['Inter', 'Tajawal', '"IBM Plex Sans Arabic"', 'ui-sans-serif', 'sans-serif'],
         mono: [
           'Inter',
           'ui-monospace',
           'SFMono-Regular',
           'Menlo',
           'Consolas',
+          'Tajawal',
           'monospace',
         ],
       },

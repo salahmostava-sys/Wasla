@@ -1,7 +1,7 @@
 # Wasla Design System Tokens (Single Source of Truth)
 
 **Philosophy:** Cockpit Dense Operational Dashboard (Density 8/10, Variance 5/10)  
-**Font Stack:** Arabic Display & Body: `IBM Plex Sans Arabic` (Fallback: `Tajawal`), Tabular/Mono: System Monospace  
+**Font Stack:** All text — Arabic & Latin, display & body: `Tajawal` (Fallback: `IBM Plex Sans Arabic`); Numerals: `Inter`, digits-only subset; Tabular/Mono: System Monospace with `Tajawal` behind it for Arabic  
 **Base Spacing:** 4px / 8px Grid Scale  
 
 ---
@@ -63,12 +63,12 @@
 
 | Role | Font Family | Size | Weight | Line Height |
 |---|---|---|---|---|
-| **Display / H1** | `IBM Plex Sans Arabic` | `1.75rem` (28px) | `700` (Bold) | `1.2` |
-| **Section / H2** | `IBM Plex Sans Arabic` | `1.25rem` (20px) | `600` (Semibold) | `1.3` |
-| **Card Title / H3** | `IBM Plex Sans Arabic` | `1.0625rem` (17px) | `600` (Semibold) | `1.4` |
-| **Body Regular** | `IBM Plex Sans Arabic` | `0.9375rem` (15px) | `400` (Normal) | `1.7` |
-| **Caption / Subtitle** | `IBM Plex Sans Arabic` | `0.75rem` (12px) | `500` (Medium) | `1.5` |
-| **Numeric & Monospace**| System Monospace Stack | `0.875rem` - `1.0rem` | `600`/`700` | `1.0` (tabular-nums) |
+| **Display / H1** | `Tajawal` | `1.75rem` (28px) | `700` (Bold) | `1.2` |
+| **Section / H2** | `Tajawal` | `1.25rem` (20px) | `600` (Semibold) | `1.3` |
+| **Card Title / H3** | `Tajawal` | `1.0625rem` (17px) | `600` (Semibold) | `1.4` |
+| **Body Regular** | `Tajawal` | `0.9375rem` (15px) | `400` (Normal) | `1.7` |
+| **Caption / Subtitle** | `Tajawal` | `0.75rem` (12px) | `500` (Medium) | `1.5` |
+| **Numeric & Monospace**| System Monospace Stack, `Tajawal` for Arabic | `0.875rem` - `1.0rem` | `600`/`700` | `1.0` (tabular-nums) |
 
 ---
 

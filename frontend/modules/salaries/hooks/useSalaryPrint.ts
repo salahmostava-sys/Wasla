@@ -112,7 +112,7 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
 
     const mergedHtml = `<html dir="rtl"><head><meta charset="utf-8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <title>كشوف الرواتب — ${monthLabel}</title>
     <style>${MERGED_PDF_STYLES}</style></head><body>${pages}</body></html>`;
 

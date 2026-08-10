@@ -26,9 +26,12 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
     document.documentElement.lang = language;
-    document.documentElement.style.fontFamily = isRTL
-      ? "'Tajawal', 'IBM Plex Sans Arabic', sans-serif"
-      : "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
+    // Both languages get the same stack. Tajawal covers Latin as well as Arabic, so
+    // switching to English is a change of content, not of typeface — the previous
+    // LTR stack led with Inter, which is loaded subsetted to digits only (see
+    // app/styles/index.css), and so resolved English prose to a system font.
+    document.documentElement.style.fontFamily =
+      "'Inter', 'Tajawal', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif";
     void i18n.changeLanguage(language);
   }, [language, isRTL]);
 

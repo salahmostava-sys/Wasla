@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BASE_PRINT_CSS, printHtmlDocument, printHtmlTable, printInIframe } from '@shared/lib/printing';
+import {
+  BASE_PRINT_CSS,
+  PRINT_FONT_STYLESHEET_HREF,
+  printHtmlDocument,
+  printHtmlTable,
+  printInIframe,
+} from '@shared/lib/printing';
 
 // jsdom implements iframes but not window.print(); stub it on every frame that
 // gets created so the print path can be exercised end to end.
@@ -59,6 +65,27 @@ describe('printInIframe', () => {
     expect(doc.title).toBe('تقرير');
     expect(doc.querySelector('meta')?.getAttribute('charset')).toBe('UTF-8');
     expect(doc.querySelector('style')?.textContent).toBe(BASE_PRINT_CSS);
+  });
+
+  it('loads the Tajawal stylesheet into the frame, which BASE_PRINT_CSS only names', () => {
+    // @font-face does not cross documents: without this link the frame knows no family
+    // called Tajawal and every print silently came out in a system font.
+    printInIframe({ title: 'تقرير', render: () => {} });
+
+    const doc = iframes()[0].contentWindow!.document;
+    const link = doc.querySelector<HTMLLinkElement>('link[rel="stylesheet"]');
+    expect(link?.getAttribute('href')).toBe(PRINT_FONT_STYLESHEET_HREF);
+    expect(PRINT_FONT_STYLESHEET_HREF).toContain('family=Tajawal');
+    expect(BASE_PRINT_CSS).toContain("font-family: 'Tajawal'");
+  });
+
+  it('loads that stylesheet even when the caller replaces the CSS', () => {
+    // Every caller writes its own `font-family: 'Tajawal'` and none of them loaded it.
+    printInIframe({ title: 'تقرير', css: "body{font-family:'Tajawal'}", render: () => {} });
+
+    const doc = iframes()[0].contentWindow!.document;
+    expect(doc.querySelector('link[rel="stylesheet"]')?.getAttribute('href'))
+      .toBe(PRINT_FONT_STYLESHEET_HREF);
   });
 
   it('uses caller CSS instead of the base stylesheet when given', () => {

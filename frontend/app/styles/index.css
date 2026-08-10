@@ -31,10 +31,12 @@
        only U+30-39, so it claims digits and every letter falls through to Tajawal.
        `--font-numeric` matters most — `.tabular-nums` and `.data-table-numeric` set
        font-family from it directly, bypassing the Tailwind stacks entirely, so leaving
-       it out would have left every table figure in the old face. */
+       it out would have left every table figure in the old face. Tajawal sits second in
+       all three: it is the app's one text face, so an Arabic word inside a figure cell
+       renders in it rather than dropping to IBM Plex and switching face mid-table. */
     --font-sans: 'Inter', 'Tajawal', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
     --font-ar: 'Inter', 'Tajawal', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
-    --font-numeric: 'Inter', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-numeric: 'Inter', 'Tajawal', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-md: 0.9375rem;
@@ -1262,7 +1264,8 @@
 }
 
 @layer utilities {
-  /* IBM Plex Sans Arabic ships fixed-width Latin digits; Tajawal does not. */
+  /* Digits come from Inter at the head of `--font-numeric`; IBM Plex stays behind
+     Tajawal as the fixed-width digit backstop for the case where Inter fails to load. */
   .font-numeric,
   .tabular-nums {
     font-family: var(--font-numeric);
