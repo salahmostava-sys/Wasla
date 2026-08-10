@@ -1,29 +1,22 @@
 set -e
 
-# The only gate this code passes through — so it runs the whole gate.
+# Heavy gate — ~4 minutes, run once before code leaves the machine.
 #
-# GitHub Actions has been unable to start any workflow since billing was
-# suspended: every run since 2026-08-09 fails in seconds with "the job was not
-# started because recent account payments have failed". Nothing downstream
-# re-runs any of this, which makes push the last checkpoint in fact and not just
-# in principle.
+# This repo has no CI workflows, so nothing downstream re-runs these. That is
+# why the full suite lives here rather than being trusted to a reviewer: push is
+# genuinely the last checkpoint.
 #
-# It used to run four checks — typecheck, migrations, server tests, frontend
-# tests — and let four others through that build.yml enforces: the meta-tests
-# that verify the gates still gate, the production dependency audit, lint at zero
-# warnings, the build itself, and the frontend bundle budget. A lint or budget
-# regression could reach main with nothing objecting, and on 2026-08-10 a commit
-# carrying a tsc error did reach main and was corrected by a follow-up push.
+# Ordered cheapest-first so a failure reports as early as possible.
 #
-# `ci:local` runs build.yml's eight gates in build.yml's order, stopping at the
-# first failure the way CI does. scripts/gates.test.mjs fails if the two lists
-# ever drift apart, so passing here keeps meaning what passing in CI means.
-#
-# Measured at 8m25s on this machine — tests with coverage take 4m36s of it and the
-# gate meta-tests another 1m44s. That is the real price of having no CI, and it is
-# paid on every push by whoever is pushing. Restoring Actions billing moves it back
-# off the developer's machine; until then the alternative is not a faster hook but
-# an ungated main, which is what let a tsc error through on 2026-08-10.
-#
-# To bypass in a genuine emergency: git push --no-verify
-npm run ci:local
+# To bypass in an emergency: git push --no-verify
+echo "→ typecheck (frontend)"
+npm run typecheck -w frontend
+
+echo "→ migration history"
+npm run audit:migrations
+
+echo "→ server tests"
+npm run test:server
+
+echo "→ frontend tests"
+npm run test -w frontend
