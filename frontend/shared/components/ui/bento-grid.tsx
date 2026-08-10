@@ -8,7 +8,7 @@ export interface BentoGridProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
 }
 
-export interface BentoCardProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface BentoCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   colSpan?: 1 | 2 | 3 | 4;
   rowSpan?: 1 | 2 | 3 | 4;
   badge?: React.ReactNode;
