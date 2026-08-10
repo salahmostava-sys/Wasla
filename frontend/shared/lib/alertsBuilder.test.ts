@@ -440,6 +440,92 @@ describe('buildAlertsFromResponses', () => {
     });
   });
 
+  it('merges a persisted workflow row into the absconded alert instead of duplicating it', () => {
+    const abscondedEmployee = {
+      id: 'emp-1',
+      name: 'هارب محسوم',
+      sponsorship_status: 'absconded',
+      vehicle_assignments: [{ end_date: null, vehicles: { plate_number: 'ABC 123', type: 'motorcycle' } }],
+      employee_apps: [],
+    };
+    // The absconded alert's due date is generated from `today`, so a row saved on any earlier
+    // day carries a different due_date — matching on the date alone would fail every day after.
+    const persistedRow = {
+      id: 'row-1',
+      type: 'employee_absconded',
+      due_date: '2026-07-10',
+      is_resolved: true,
+      message: 'هارب محسوم',
+      details: null,
+      entity_id: 'emp-1',
+      entity_type: 'employee',
+      source_key: 'absconded-emp-1',
+      status: 'resolved' as const,
+      assigned_to: null,
+      estimated_cost: null,
+      resolution_note: 'تم استرجاع الدباب',
+      snoozed_until: null,
+      assigned_profile: null,
+    };
+
+    const alerts = buildAlertsFromResponses(
+      {
+        employeesRes: { data: [] },
+        vehiclesRes: { data: [] },
+        platformAccountsRes: { data: [] },
+        dbAlertsRes: { data: [persistedRow] },
+        sparePartsRes: { data: [] },
+        abscondedRes: { data: [abscondedEmployee] },
+        commercialRecordsRes: { data: [] },
+        rentalVehiclesRes: { data: [] },
+      },
+      '2026-07-31',
+      new Date(2026, 6, 15),
+    );
+
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      id: 'absconded-emp-1',
+      resolved: true,
+      workflowStatus: 'resolved',
+      persistedId: 'row-1',
+      resolutionNote: 'تم استرجاع الدباب',
+    });
+  });
+
+  it('never emits two alerts under the same id', () => {
+    const alerts = buildAlertsFromResponses(
+      {
+        employeesRes: {
+          data: [{
+            id: 'emp-1', name: 'أحمد', commercial_record: null,
+            residency_expiry: '2026-07-20', probation_end_date: null,
+            health_insurance_expiry: null, license_expiry: null,
+            sponsorship_status: 'valid', status: 'active',
+          }],
+        },
+        vehiclesRes: { data: [] },
+        platformAccountsRes: { data: [] },
+        dbAlertsRes: {
+          data: [{
+            id: 'row-1', type: 'residency', due_date: '2026-07-20', is_resolved: false,
+            message: 'أحمد', details: null, entity_id: 'emp-1', entity_type: 'employee',
+            source_key: 'res-emp-1', status: 'in_progress' as const, assigned_to: null,
+            estimated_cost: 500, resolution_note: null, snoozed_until: null, assigned_profile: null,
+          }],
+        },
+        sparePartsRes: { data: [] },
+        abscondedRes: { data: [] },
+        commercialRecordsRes: { data: [] },
+        rentalVehiclesRes: { data: [] },
+      },
+      '2026-07-31',
+      new Date(2026, 6, 15),
+    );
+
+    expect(new Set(alerts.map((alert) => alert.id)).size).toBe(alerts.length);
+  });
+
   it.each([
     { status: 'inactive', sponsorshipStatus: 'sponsored' },
     { status: 'active', sponsorshipStatus: 'absconded' },

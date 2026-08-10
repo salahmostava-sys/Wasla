@@ -1,24 +1,69 @@
+import i18n from '@app/i18n';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import type { AlertWorkflowTarget } from '@services/alertsService';
+import { formatCurrency } from '@shared/lib/formatters';
 
-export const alertTypeLabels: Record<string, string> = {
-  residency: 'إقامة',
-  insurance: 'تأمين',
-  authorization: 'تفويض',
-  probation: 'فترة التجربة',
-  health_insurance: 'تأمين صحي',
-  driving_license: 'رخصة قيادة',
-  platform_account: 'حساب منصة',
-  employee_absconded: 'موظف مسجل هروب',
-  vehicle_rental: 'إيجار مركبة',
+/**
+ * ── الترجمة في هذا الملف ───────────────────────────────────────────────────
+ * الخرائط تحمل مفاتيح i18n لا نصوصاً، والدوال تترجم عبر نسخة i18n المفردة لا عبر `t`
+ * الممرَّرة: نصف مستهلكيها ليس JSX — الطباعة والتصدير ونسخ الملخص معالِجات أحداث تُنتج
+ * نصاً خارج الرسم. والمكوّنات التي تعرض هذه التسميات تستدعي `useTranslation()` لنصوصها
+ * الخاصة، فهي مشتركة في تغيّر اللغة وتُعاد رسمها فتُقرأ التسميات باللغة الجديدة.
+ */
+const translate = (key: string, options?: Record<string, unknown>): string => i18n.t(key, options ?? {});
+
+export const alertTypeKeys: Record<string, string> = {
+  residency: 'alertTypeResidency',
+  insurance: 'alertTypeInsurance',
+  authorization: 'alertTypeAuthorization',
+  probation: 'alertTypeProbation',
+  health_insurance: 'alertTypeHealthInsurance',
+  driving_license: 'alertTypeDrivingLicense',
+  platform_account: 'alertTypePlatformAccount',
+  employee_absconded: 'alertTypeEmployeeAbsconded',
+  vehicle_rental: 'alertTypeVehicleRental',
 };
 
-export const workflowLabels = {
-  open: 'مفتوح',
-  in_progress: 'قيد التنفيذ',
-  snoozed: 'مؤجل',
-  resolved: 'محسوم',
+export const getAlertTypeLabel = (type: string): string => {
+  const key = alertTypeKeys[type];
+  return key ? translate(key) : type;
+};
+
+export const workflowKeys = {
+  open: 'openStatus',
+  in_progress: 'inProgressStatus',
+  snoozed: 'alertWorkflowSnoozed',
+  resolved: 'alertWorkflowResolved',
 } as const;
+
+export type AlertWorkflowStatusKey = keyof typeof workflowKeys;
+
+export const getWorkflowLabel = (status: AlertWorkflowStatusKey): string => translate(workflowKeys[status]);
+
+const severityKeys: Record<string, string> = {
+  urgent: 'alertSeverityUrgent',
+  warning: 'alertSeverityWarning',
+  info: 'alertSeverityInfo',
+};
+
+/** مصدر واحد للتسميات — تستخدمها البطاقة والشاشة والتصدير والطباعة. */
+export const getSeverityLabel = (severity: string): string => {
+  const key = severityKeys[severity];
+  return key ? translate(key) : severity;
+};
+
+/**
+ * ألوان عمود الأولوية في تقرير الطباعة. قيم صريحة لا `hsl(var(--x))`: الطباعة تجري في iframe
+ * لا يرث ورقة أنماط التطبيق، فالمتغيّر غير المعرّف يُلغي الإعلان ويُطبع العمود بلون النص العادي.
+ */
+export const severityPrintColors: Record<string, string> = {
+  urgent: '#dc2626',
+  warning: '#b45309',
+  info: '#1f54ad',
+};
+
+export const getSeverityPrintColor = (severity: string): string =>
+  severityPrintColors[severity] ?? severityPrintColors.info;
 
 export const ALERT_TYPE_FILTERS = [
   'all',
@@ -75,13 +120,13 @@ export const isAlertWorkflowFilter = isFilterOption(ALERT_WORKFLOW_FILTERS);
 export const isAlertAttentionFilter = isFilterOption(ALERT_ATTENTION_FILTERS);
 
 export const getAlertTypeFilterLabel = (type: string): string => {
-  if (type === 'all') return 'كل الأنواع';
-  if (type === 'expired_residency_cost') return 'تكلفة الإقامات المنتهية';
-  if (type === 'missing_residency_cost') return 'إقامات بتكلفة غير محددة';
-  return alertTypeLabels[type] || type;
+  if (type === 'all') return translate('alertTypeFilterAll');
+  if (type === 'expired_residency_cost') return translate('alertTypeFilterExpiredResidencyCost');
+  if (type === 'missing_residency_cost') return translate('alertTypeFilterMissingResidencyCost');
+  return getAlertTypeLabel(type);
 };
 
-export const getWorkflowStatus = (alert: Alert): keyof typeof workflowLabels => {
+export const getWorkflowStatus = (alert: Alert): AlertWorkflowStatusKey => {
   if (alert.resolved) return 'resolved';
   return alert.workflowStatus ?? 'open';
 };
@@ -99,19 +144,28 @@ export const getWorkflowTarget = (alert: Alert): AlertWorkflowTarget => ({
 export const getAlertCost = (alert: Alert): number | null =>
   alert.residencyRenewalCost ?? alert.estimatedCost ?? null;
 
-export const formatAlertCost = (cost: number): string =>
-  `${cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س`;
+export const formatAlertCost = (cost: number): string => formatCurrency(cost, translate('alertsCurrencySymbol'));
 
 export const getAlertDueLabel = (daysLeft: number): string => {
-  if (daysLeft < 0) return `منتهي منذ ${Math.abs(daysLeft).toLocaleString('en-US')} يوم`;
-  if (daysLeft === 0) return 'مستحق اليوم';
-  if (daysLeft === 1) return 'متبقي يوم واحد';
-  return `متبقي ${daysLeft.toLocaleString('en-US')} يوم`;
+  if (daysLeft < 0) return translate('alertDueOverdue', { count: Math.abs(daysLeft) });
+  if (daysLeft === 0) return translate('alertDueToday');
+  if (daysLeft === 1) return translate('alertDueOneDay');
+  return translate('alertDueDays', { count: daysLeft });
 };
 
 export const formatAlertDate = (dateValue: string): string => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : dateValue;
+};
+
+/**
+ * يبحث في تسمية النوع بالعربية والإنجليزية معاً بصرف النظر عن لغة الواجهة — «residency» و«إقامة»
+ * يجدان نفس التنبيه، ولا يصير البحث المحفوظ عاجزاً بمجرّد تبديل اللغة.
+ */
+const alertTypeSearchTerms = (type: string): string[] => {
+  const key = alertTypeKeys[type];
+  if (!key) return [type];
+  return [i18n.t(key, { lng: 'ar' }), i18n.t(key, { lng: 'en' })];
 };
 
 const matchesAlertSearch = (alert: Alert, search: string): boolean => {
@@ -121,8 +175,8 @@ const matchesAlertSearch = (alert: Alert, search: string): boolean => {
     alert.entityName,
     alert.description,
     alert.commercialRecordName,
-    alertTypeLabels[alert.type],
     alert.dueDate,
+    ...alertTypeSearchTerms(alert.type),
   ].some((value) => value?.toLocaleLowerCase().includes(query));
 };
 
@@ -138,12 +192,12 @@ export const canOpenAlertEntity = (alert: Alert): boolean =>
 export const workflowSummaryLine = (alert: Alert): string => {
   const cost = getAlertCost(alert);
   const details = [
-    workflowLabels[getWorkflowStatus(alert)],
-    `المسؤول: ${alert.assignedName || 'غير مسند'}`,
-    cost === null ? null : `التكلفة: ${formatAlertCost(cost)}`,
+    getWorkflowLabel(getWorkflowStatus(alert)),
+    translate('alertsSummaryAssignee', { name: alert.assignedName || translate('unassigned') }),
+    cost === null ? null : translate('alertsSummaryCost', { cost: formatAlertCost(cost) }),
     alert.resolutionNote || null,
   ].filter(Boolean).join(' | ');
-  return `- ${alertTypeLabels[alert.type] || alert.type}: ${alert.entityName} | ${details}`;
+  return `- ${getAlertTypeLabel(alert.type)}: ${alert.entityName} | ${details}`;
 };
 
 const matchesTypeFilter = (alert: Alert, filter: AlertTypeFilter): boolean =>
@@ -177,14 +231,37 @@ const matchesDueDateRangeFilter = (alert: Alert, fromRaw: string, toRaw: string)
   return true;
 };
 
-export const filterAlerts = (alerts: Alert[], filters: AlertFilters): Alert[] => alerts.filter((alert) =>
-  matchesTypeFilter(alert, filters.type)
-  && (filters.severity === 'all' || alert.severity === filters.severity)
-  && (filters.workflow === 'all' || getWorkflowStatus(alert) === filters.workflow)
-  && matchesAttentionFilter(alert, filters.attention)
-  && (filters.commercialRecord === 'all' || alert.commercialRecordName === filters.commercialRecord)
-  && matchesDueDateRangeFilter(alert, filters.dueDateFrom, filters.dueDateTo)
-  && matchesAlertSearch(alert, filters.search));
+/**
+ * تنبيه مؤجَّل لم يحن موعده بعد — «تأجيل» كان بلا أثر مرئي قبل ذلك: التنبيه يبقى في مكانه
+ * بنفس درجة إلحاحه وشارة «مؤجل» فقط. يُستثنى من العرض الافتراضي ويعود تلقائياً يوم انتهاء
+ * التأجيل، ويظل الوصول إليه متاحاً بفلتر حالة المتابعة = «مؤجل».
+ */
+export const isSnoozeHidden = (alert: Alert, todayIso: string): boolean => Boolean(
+  getWorkflowStatus(alert) === 'snoozed'
+  && alert.snoozedUntil
+  && alert.snoozedUntil > todayIso,
+);
+
+export const filterAlerts = (alerts: Alert[], filters: AlertFilters, todayIso = ''): Alert[] =>
+  alerts.filter((alert) =>
+    matchesTypeFilter(alert, filters.type)
+    && (filters.severity === 'all' || alert.severity === filters.severity)
+    && (filters.workflow === 'all'
+      ? !(todayIso && isSnoozeHidden(alert, todayIso))
+      : getWorkflowStatus(alert) === filters.workflow)
+    && matchesAttentionFilter(alert, filters.attention)
+    && (filters.commercialRecord === 'all' || alert.commercialRecordName === filters.commercialRecord)
+    && matchesDueDateRangeFilter(alert, filters.dueDateFrom, filters.dueDateTo)
+    && matchesAlertSearch(alert, filters.search));
+
+/** عدد المؤجَّلات المخفية ضمن بقية الفلاتر — يُعرض كمدخل صريح إليها بدلاً من إخفاء صامت. */
+export const countHiddenSnoozedAlerts = (
+  alerts: Alert[],
+  filters: AlertFilters,
+  todayIso: string,
+): number => (filters.workflow === 'all'
+  ? filterAlerts(alerts, { ...filters, workflow: 'snoozed' }).filter((alert) => isSnoozeHidden(alert, todayIso)).length
+  : 0);
 
 export const getCommercialRecords = (alerts: Alert[]): string[] => [...new Set(
   alerts
@@ -249,9 +326,16 @@ export const calculateResidencyRenewalCost = (alerts: Alert[]): ResidencyRenewal
 };
 
 export type ResidencyCostCardViewModel = {
-  title: string;
+  /** مفتاح i18n لا نصاً — البطاقة هي من تترجمه، فتتبع لغة الواجهة. */
+  titleKey: string;
   cost: number;
   missingCostCount: number;
+  /**
+   * الفلتر الذي يطبّقه الضغط على البطاقة. يتبع ما تعرضه فعلاً: `expired_residency_cost` يشترط
+   * `daysLeft < 0`، فلو بقي مفعّلاً بعد تفعيل نطاق تاريخي لكان المبلغ المعروض (كل الإقامات ضمن
+   * الفترة) لا يطابق القائمة الناتجة (المنتهية منها فقط).
+   */
+  filterType: Extract<AlertTypeFilter, 'expired_residency_cost' | 'residency'>;
 };
 
 /** يقرر ماذا تعرض بطاقة تكلفة الإقامات: المتأخر فعلاً افتراضياً، أو كل التكلفة ضمن الفترة إذا فُعِّل فلتر تاريخ. */
@@ -260,9 +344,15 @@ export const getResidencyCostCardViewModel = (
   expiredStats: { expiredResidencyCost: number; expiredResidencyMissingCostCount: number },
   inRangeCost: ResidencyRenewalCostSummary,
 ): ResidencyCostCardViewModel => (hasDueDateRangeFilter
-  ? { title: 'تكلفة تجديد الإقامات خلال الفترة', cost: inRangeCost.cost, missingCostCount: inRangeCost.missingCostCount }
+  ? {
+    titleKey: 'alertsResidencyCostInRangeTitle',
+    cost: inRangeCost.cost,
+    missingCostCount: inRangeCost.missingCostCount,
+    filterType: 'residency',
+  }
   : {
-    title: 'تكلفة الإقامات المنتهية',
+    titleKey: 'alertsResidencyCostExpiredTitle',
     cost: expiredStats.expiredResidencyCost,
     missingCostCount: expiredStats.expiredResidencyMissingCostCount,
+    filterType: 'expired_residency_cost',
   });

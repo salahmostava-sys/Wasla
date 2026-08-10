@@ -3,15 +3,15 @@ import {
   Hourglass, IdCard, ShieldCheck, Smartphone, TriangleAlert, UserRoundCog,
   type LucideIcon,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import {
-  alertTypeLabels, canOpenAlertEntity, formatAlertCost, formatAlertDate,
-  getAlertCost, getAlertDueLabel, getWorkflowStatus, workflowLabels,
+  canOpenAlertEntity, formatAlertCost, formatAlertDate, getAlertCost, getAlertDueLabel,
+  getAlertTypeLabel, getSeverityLabel, getWorkflowLabel, getWorkflowStatus,
 } from '../lib/alertsViewModel';
 
 const severityStyles: Record<string, string> = { urgent: 'badge-urgent', warning: 'badge-warning', info: 'badge-info' };
-const severityLabels: Record<string, string> = { urgent: 'عاجل', warning: 'تحذير', info: 'معلومات' };
 const typeIcons: Record<string, LucideIcon> = {
   residency: IdCard, insurance: ShieldCheck, authorization: ClipboardList, probation: Hourglass,
   health_insurance: HeartPulse, driving_license: IdCard, platform_account: Smartphone,
@@ -39,9 +39,10 @@ function severityBgClass(severity: string): string {
   return 'bg-info/10';
 }
 
+/** نفس عتبات getStandardSeverity (7/14) — بعتبات مختلفة كان تنبيه بعشرين يوماً يحمل شارة «معلومات» زرقاء بجانب نص كهرماني تحذيري. */
 function daysLeftClass(daysLeft: number): string {
   if (daysLeft <= 7) return 'text-destructive';
-  if (daysLeft <= 30) return 'text-warning';
+  if (daysLeft <= 14) return 'text-warning';
   return 'text-muted-foreground';
 }
 
@@ -53,6 +54,7 @@ export function AlertCard({ alert, canEdit, onOpen, onManage, onDefer, onResolve
   onDefer: (alert: Alert) => void;
   onResolve: (alert: Alert) => void;
 }>) {
+  const { t } = useTranslation();
   const workflowStatus = getWorkflowStatus(alert);
   const alertCost = getAlertCost(alert);
   return (
@@ -61,29 +63,30 @@ export function AlertCard({ alert, canEdit, onOpen, onManage, onDefer, onResolve
         <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${severityBgClass(alert.severity)}`} aria-hidden="true"><AlertTypeIcon type={alert.type} /></div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted-foreground">{alertTypeLabels[alert.type] || alert.type}</span>
-            <span className={severityStyles[alert.severity]}>{severityLabels[alert.severity]}</span>
-            <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${workflowStyles[workflowStatus]}`}>{workflowLabels[workflowStatus]}</span>
+            <span className="text-xs font-semibold text-muted-foreground">{getAlertTypeLabel(alert.type)}</span>
+            <span className={severityStyles[alert.severity]}>{getSeverityLabel(alert.severity)}</span>
+            <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${workflowStyles[workflowStatus]}`}>{getWorkflowLabel(workflowStatus)}</span>
           </div>
           <h2 className="mt-1 text-base font-bold text-foreground">{alert.entityName}</h2>
           {alert.description ? <p className="mt-1 text-sm text-foreground">{alert.description}</p> : null}
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-3 xl:grid-cols-6">
-            <div><dt className="text-muted-foreground">تاريخ الاستحقاق</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.dueDate)}</dd></div>
-            <div><dt className="text-muted-foreground">الحالة الزمنية</dt><dd className={`mt-0.5 font-bold tabular-nums ${daysLeftClass(alert.daysLeft)}`}>{getAlertDueLabel(alert.daysLeft)}</dd></div>
-            {alert.commercialRecordName ? <div><dt className="text-muted-foreground">السجل التجاري</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.commercialRecordName}</dd></div> : null}
-            {alert.renewalDurationLabel ? <div><dt className="text-muted-foreground">مدة التجديد المطلوبة</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.renewalDurationLabel}</dd></div> : null}
-            {alertCost !== null ? <div><dt className="text-muted-foreground">التكلفة المتوقعة</dt><dd className="mt-0.5 font-bold tabular-nums text-foreground">{formatAlertCost(alertCost)}</dd></div> : null}
-            {alert.type === 'residency' && alertCost === null ? <div><dt className="text-muted-foreground">التكلفة المتوقعة</dt><dd className="mt-0.5 font-bold text-warning">غير محددة في السجل التجاري</dd></div> : null}
-            <div><dt className="text-muted-foreground">المسؤول</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.assignedName || 'غير مسند'}</dd></div>
-            {alert.snoozedUntil ? <div><dt className="text-muted-foreground">مؤجل حتى</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.snoozedUntil)}</dd></div> : null}
+            <div><dt className="text-muted-foreground">{t('alertColDueDate')}</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.dueDate)}</dd></div>
+            <div><dt className="text-muted-foreground">{t('alertCardTiming')}</dt><dd className={`mt-0.5 font-bold tabular-nums ${daysLeftClass(alert.daysLeft)}`}>{getAlertDueLabel(alert.daysLeft)}</dd></div>
+            {alert.commercialRecordName ? <div><dt className="text-muted-foreground">{t('alertCommercialRecordLabel')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.commercialRecordName}</dd></div> : null}
+            {alert.renewalDurationLabel ? <div><dt className="text-muted-foreground">{t('alertCardRenewalDuration')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.renewalDurationLabel}</dd></div> : null}
+            {alertCost !== null ? <div><dt className="text-muted-foreground">{t('alertColEstimatedCost')}</dt><dd className="mt-0.5 font-bold tabular-nums text-foreground">{formatAlertCost(alertCost)}</dd></div> : null}
+            {alert.type === 'residency' && alertCost === null ? <div><dt className="text-muted-foreground">{t('alertColEstimatedCost')}</dt><dd className="mt-0.5 font-bold text-warning">{t('alertCardCostUnset')}</dd></div> : null}
+            <div><dt className="text-muted-foreground">{t('assignee')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.assignedName || t('unassigned')}</dd></div>
+            {alert.snoozedUntil ? <div><dt className="text-muted-foreground">{t('alertCardSnoozedUntil')}</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.snoozedUntil)}</dd></div> : null}
           </dl>
         </div>
+        {/* h-11 على الجوال = حد الـ 44px الذي يعرّفه المشروع في .touch-target؛ صف من أربعة أزرار بـ h-8 كان أصغر منه. */}
         <div className="flex flex-wrap items-center gap-2 lg:flex-shrink-0">
-          {canOpenAlertEntity(alert) ? <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => onOpen(alert)} title="فتح السجل المرتبط" aria-label="فتح السجل المرتبط"><ExternalLink size={14} /></Button> : null}
+          {canOpenAlertEntity(alert) ? <Button size="icon" variant="ghost" className="h-11 w-11 sm:h-8 sm:w-8" onClick={() => onOpen(alert)} title={t('alertCardOpenRecord')} aria-label={t('alertCardOpenRecord')}><ExternalLink /></Button> : null}
           {canEdit ? <>
-            <Button size="sm" variant="outline" className="gap-1 text-xs h-8" onClick={() => onManage(alert)}><UserRoundCog size={12} /> إدارة</Button>
-            <Button size="sm" variant="outline" className="gap-1 text-xs h-8" onClick={() => onDefer(alert)}><Clock size={12} /> تأجيل</Button>
-            <Button size="sm" className="gap-1 text-xs h-8 bg-success hover:bg-success/90" onClick={() => onResolve(alert)}><CheckCircle size={12} /> حسم</Button>
+            <Button size="sm" variant="outline" className="gap-1 text-xs h-11 sm:h-8" onClick={() => onManage(alert)}><UserRoundCog /> {t('alertCardManage')}</Button>
+            <Button size="sm" variant="outline" className="gap-1 text-xs h-11 sm:h-8" onClick={() => onDefer(alert)}><Clock /> {t('alertCardDefer')}</Button>
+            <Button size="sm" className="gap-1 text-xs h-11 sm:h-8 bg-success hover:bg-success/90" onClick={() => onResolve(alert)}><CheckCircle /> {t('alertCardResolve')}</Button>
           </> : null}
         </div>
       </div>

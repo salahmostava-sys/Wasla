@@ -23,6 +23,7 @@ import {
 import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { formatAlertDate } from '../lib/alertsViewModel';
 
 export type AlertWorkflowForm = {
   status: 'open' | 'in_progress';
@@ -106,7 +107,10 @@ export function AlertWorkflowDialog({
         <div className="space-y-4">
           <div className="border-b border-border/60 pb-3">
             <p className="text-sm font-semibold text-foreground">{alert?.entityName}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t('dueDateLabel', { date: alert?.dueDate })}</p>
+            {/* dd/MM/yyyy كبقية الصفحة — كان يعرض ISO خاماً */}
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t('dueDateLabel', { date: alert ? formatAlertDate(alert.dueDate) : '' })}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

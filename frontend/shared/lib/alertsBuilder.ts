@@ -10,9 +10,17 @@ import {
   parseISO,
   startOfDay,
 } from "date-fns";
+import i18n from "@app/i18n";
 import { getNextMonthlyRentalDueDate } from "@shared/lib/vehicleRental";
 
 const ISO_DATE_FORMAT = "yyyy-MM-dd";
+
+/**
+ * نصوص التنبيهات المُولَّدة تُترجم عبر نسخة i18n المفردة: هذا الملف طبقة بيانات لا JSX، ولا `t`
+ * يُمرَّر إليه. تُقرأ عند البناء، والاستعلام يُعاد بناؤه عند تبديل اللغة لأن مفتاح react-query
+ * لا يتغيّر لكن المكوّنات تُعاد رسمها من الكاش — فتظل الأوصاف بلغة لحظة الجلب حتى الجلب التالي.
+ */
+const translate = (key: string, options?: Record<string, unknown>): string => i18n.t(key, options ?? {});
 
 export interface Alert {
   id: string;
@@ -153,9 +161,9 @@ const getDaysLeft = (dateValue: string, today: Date): number | null => {
 };
 
 const getYearDurationLabel = (years: number) => {
-  if (years === 1) return "سنة واحدة";
-  if (years === 2) return "سنتان";
-  return `${years} سنوات`;
+  if (years === 1) return translate("alertBuilderYearsOne");
+  if (years === 2) return translate("alertBuilderYearsTwo");
+  return translate("alertBuilderYearsMany", { count: years });
 };
 
 const getResidencyRenewalCost = (
@@ -184,7 +192,7 @@ const getResidencyRenewalCost = (
   return {
     cost: rawCost * renewalMonths,
     period,
-    durationLabel: `${renewalMonths} شهر`,
+    durationLabel: translate("alertBuilderMonths", { count: renewalMonths }),
   };
 };
 
@@ -306,8 +314,8 @@ const pushVehicleRentalAlerts = (
       entityId: v.id,
       entityType: "vehicle",
       type: "vehicle_rental",
-      entityName: `مركبة ${v.plate_number}`,
-      description: "استحقاق الإيجار الشهري",
+      entityName: vehicleAlertName(v.plate_number),
+      description: translate("alertBuilderRentalDue"),
       dueDate: dueDateStr,
       daysLeft,
       severity: getRentalSeverity(daysLeft),
@@ -332,11 +340,14 @@ const pushEmployeeExpiryAlerts = (
   pushIfDue(generatedAlerts, buildEmployeeDateAlert({ id: `lic-${emp.id}`, type: "driving_license", employee: emp, dueDate: emp.license_expiry, today, severityForDays: getStandardSeverity }), threshold);
 };
 
-const vehicleTypeLabelAr = (type: string | null | undefined): string => {
-  if (type === "motorcycle") return "دباب";
-  if (type === "car") return "سيارة";
-  return type?.trim() ? type : "مركبة";
+const vehicleTypeLabel = (type: string | null | undefined): string => {
+  if (type === "motorcycle") return translate("alertBuilderVehicleMotorcycle");
+  if (type === "car") return translate("alertBuilderVehicleCar");
+  return type?.trim() ? type : translate("alertBuilderVehicleGeneric");
 };
+
+const vehicleAlertName = (plateNumber: string): string =>
+  translate("alertBuilderVehicleName", { plate: plateNumber });
 
 const pushAbscondedSummaryAlerts = (
   out: Alert[],
@@ -350,17 +361,19 @@ const pushAbscondedSummaryAlerts = (
     const custodyParts = openAssignments
       .map((va) => va.vehicles)
       .filter((v): v is NonNullable<typeof v> => Boolean(v))
-      .map((v) => `${vehicleTypeLabelAr(v.type)} ${v.plate_number}`);
+      .map((v) => `${vehicleTypeLabel(v.type)} ${v.plate_number}`);
     // موظف هروب بلا عهدة مركبة مفتوحة لا يحتاج متابعة — لا شيء لاسترجاعه منه.
     if (!custodyParts.length) continue;
-    const custody = custodyParts.join("، ");
+    const separator = translate("alertBuilderListSeparator");
+    const custody = custodyParts.join(separator);
 
     const platformNames = (emp.employee_apps ?? [])
       .filter((ea) => (ea.status ?? "").toLowerCase() === "active")
       .map((ea) => ea.apps?.name)
       .filter((n): n is string => Boolean(n?.trim()));
-    const platforms =
-      platformNames.length > 0 ? `حسابات منصات نشطة: ${platformNames.join("، ")}` : "لا يوجد ربط منصة نشط";
+    const platforms = platformNames.length > 0
+      ? translate("alertBuilderActivePlatforms", { names: platformNames.join(separator) })
+      : translate("alertBuilderNoActivePlatform");
 
     out.push({
       id: `absconded-${emp.id}`,
@@ -369,7 +382,7 @@ const pushAbscondedSummaryAlerts = (
       entityType: "employee",
       type: "employee_absconded",
       entityName: emp.name,
-      description: `حالة هروب. العهدة: ${custody}. ${platforms}.`,
+      description: translate("alertBuilderAbscondedDescription", { custody, platforms }),
       dueDate,
       daysLeft: 0,
       severity: "urgent",
@@ -395,7 +408,7 @@ const pushVehicleExpiryAlerts = (
         entityId: v.id,
         entityType: "vehicle",
         type: "insurance",
-        entityName: `مركبة ${v.plate_number}`,
+        entityName: vehicleAlertName(v.plate_number),
         dueDate: v.insurance_expiry,
         daysLeft: days,
         severity: getStandardSeverity(days),
@@ -411,7 +424,7 @@ const pushVehicleExpiryAlerts = (
         entityId: v.id,
         entityType: "vehicle",
         type: "authorization",
-        entityName: `مركبة ${v.plate_number}`,
+        entityName: vehicleAlertName(v.plate_number),
         dueDate: v.authorization_expiry,
         daysLeft: days,
         severity: getStandardSeverity(days),
@@ -426,7 +439,7 @@ const pushPlatformAccountAlerts = (out: Alert[], rows: PlatformAccountAlertRow[]
     if (!acc.iqama_expiry_date) continue;
     const days = getDaysLeft(acc.iqama_expiry_date, today);
     if (days === null) continue;
-    const appName = acc.apps?.name ?? "منصة";
+    const appName = acc.apps?.name ?? translate("alertBuilderPlatformFallback");
     const expiryFormatted = format(parseISO(acc.iqama_expiry_date), "dd/MM/yyyy");
     out.push({
       id: `pla-${acc.id}`,
@@ -435,7 +448,7 @@ const pushPlatformAccountAlerts = (out: Alert[], rows: PlatformAccountAlertRow[]
       entityType: "platform_account",
       type: "platform_account",
       entityName: `${acc.account_username} — ${appName}`,
-      description: `تنتهي إقامة الحساب في ${expiryFormatted} وقد يتوقف الحساب.`,
+      description: translate("alertBuilderPlatformAccountDescription", { date: expiryFormatted }),
       dueDate: acc.iqama_expiry_date,
       daysLeft: days,
       severity: getStandardSeverity(days),
@@ -443,6 +456,13 @@ const pushPlatformAccountAlerts = (out: Alert[], rows: PlatformAccountAlertRow[]
     });
   }
 };
+
+/**
+ * أنواع لا يحمل تاريخ استحقاقها معنى تقويمياً — يُولَّد من `today` فيتغيّر كل يوم. مطابقة
+ * «نفس المناسبة» بالتاريخ تفشل معها دائماً، فتُطابق بـ sourceKey وحده، وإلا لظهر التنبيه
+ * المُولَّد ونسخته المحفوظة معاً بنفس الـ id كل يوم بعد أول حسم أو إسناد.
+ */
+const OCCURRENCE_AGNOSTIC_TYPES = new Set(["employee_absconded"]);
 
 const pushPersistedDbAlerts = (out: Alert[], rows: PersistedAlertRow[], today: Date) => {
   for (const a of rows) {
@@ -468,7 +488,10 @@ const pushPersistedDbAlerts = (out: Alert[], rows: PersistedAlertRow[], today: D
     };
 
     const isLegacySnooze = workflowStatus === "snoozed" && a.snoozed_until === a.due_date;
-    const isSameOccurrence = !a.due_date || a.due_date === generatedAlert?.dueDate || isLegacySnooze;
+    const isSameOccurrence = !a.due_date
+      || a.due_date === generatedAlert?.dueDate
+      || isLegacySnooze
+      || OCCURRENCE_AGNOSTIC_TYPES.has(a.type);
 
     if (generatedAlert && isSameOccurrence) {
       Object.assign(generatedAlert, workflowFields, {
@@ -490,6 +513,22 @@ const pushPersistedDbAlerts = (out: Alert[], rows: PersistedAlertRow[], today: D
       ...workflowFields,
     });
   }
+};
+
+/**
+ * شبكة أمان: الصفحة ترسم بـ `key={alert.id}`، ومفتاح مكرر يعني بطاقتين متطابقتين وتحذير React —
+ * ولو كانت إحداهما محسومة لبقيت الأخرى نشطة أبداً. الترتيب أعلاه يمنع ذلك؛ هذا يمنع تكرار الغلطة.
+ * تُقدَّم النسخة الحاملة لصف محفوظ لأنها هي التي تحمل حالة المتابعة.
+ */
+const dedupeAlertsById = (alerts: Alert[]): Alert[] => {
+  const byId = new Map<string, Alert>();
+  for (const alert of alerts) {
+    const existing = byId.get(alert.id);
+    if (!existing || (!existing.persisted && alert.persisted)) {
+      byId.set(alert.id, alert);
+    }
+  }
+  return [...byId.values()];
 };
 
 export type AlertSourceResponses = {
@@ -519,13 +558,17 @@ export function buildAlertsFromResponses(
       .filter((record) => record.name?.trim())
       .map((record) => [commercialRecordKey(record.name), record] as const)
   );
+  // كل المُولَّدات أولاً، ثم الصفوف المحفوظة — pushPersistedDbAlerts يدمج المتابعة (الإسناد/التأجيل/
+  // الحسم) في التنبيه المُولَّد الموجود مسبقاً في المصفوفة، فأي مُولِّد يعمل بعده يفقد الدمج ويُنتج
+  // نسخة ثانية بنفس الـ id.
   employees.forEach((emp) => pushEmployeeExpiryAlerts(generatedAlerts, emp, threshold, today, renewalCostByRecord));
   pushVehicleExpiryAlerts(generatedAlerts, vehiclesRes.data, threshold, today);
   pushVehicleRentalAlerts(generatedAlerts, rentalVehiclesRes.data, today);
   pushPlatformAccountAlerts(generatedAlerts, platformAccounts, today);
+  pushAbscondedSummaryAlerts(generatedAlerts, absconded, today);
   // Inventory alerts disabled per user request
   pushPersistedDbAlerts(generatedAlerts, dbAlerts, today);
-  pushAbscondedSummaryAlerts(generatedAlerts, absconded, today);
-  generatedAlerts.sort((a, b) => a.daysLeft - b.daysLeft);
-  return generatedAlerts;
+  const deduped = dedupeAlertsById(generatedAlerts);
+  deduped.sort((a, b) => a.daysLeft - b.daysLeft);
+  return deduped;
 }

@@ -1,11 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import i18n from '@app/i18n';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import {
   calculateAlertStats,
   calculateResidencyRenewalCost,
   compareAlerts,
+  countHiddenSnoozedAlerts,
   filterAlerts,
+  formatAlertCost,
+  getAlertDueLabel,
+  getAlertTypeFilterLabel,
+  getAlertTypeLabel,
   getCommercialRecords,
+  getSeverityLabel,
+  getWorkflowLabel,
   getResidencyCostCardViewModel,
   getStatsFilters,
   hasActiveAlertFilters,
@@ -42,6 +50,10 @@ const createAlert = (overrides: Partial<Alert> = {}): Alert => ({
 });
 
 describe('alerts view model', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('ar');
+  });
+
   it('combines type, workflow, commercial record, and search filters', () => {
     const matchingAlert = createAlert({ workflowStatus: 'in_progress' });
     const otherRecord = createAlert({ id: 'alert-2', commercialRecordName: 'السجل الزراعي' });
@@ -172,14 +184,94 @@ describe('alerts view model', () => {
     const inRangeCost = { cost: 4_000, missingCostCount: 0 };
 
     expect(getResidencyCostCardViewModel(false, expiredStats, inRangeCost)).toEqual({
-      title: 'تكلفة الإقامات المنتهية',
+      titleKey: 'alertsResidencyCostExpiredTitle',
       cost: 1_000,
       missingCostCount: 1,
+      filterType: 'expired_residency_cost',
     });
     expect(getResidencyCostCardViewModel(true, expiredStats, inRangeCost)).toEqual({
-      title: 'تكلفة تجديد الإقامات خلال الفترة',
+      titleKey: 'alertsResidencyCostInRangeTitle',
       cost: 4_000,
       missingCostCount: 0,
+      filterType: 'residency',
     });
+  });
+
+  it('makes the residency cost card apply a filter that matches the total it displays', () => {
+    const overdue = createAlert({ id: 'overdue', type: 'residency', dueDate: '2026-08-20', daysLeft: -3, residencyRenewalCost: 1_000 });
+    const upcoming = createAlert({ id: 'upcoming', type: 'residency', dueDate: '2026-09-01', daysLeft: 20, severity: 'info', residencyRenewalCost: 3_000 });
+    const alerts = [overdue, upcoming];
+    const rangeFilters: AlertFilters = { ...defaultFilters, dueDateFrom: '2026-08-01', dueDateTo: '2026-09-15' };
+
+    // With a range active the card totals both (4,000) — so its filter must not be the overdue-only one.
+    const card = getResidencyCostCardViewModel(
+      true,
+      { expiredResidencyCost: 1_000, expiredResidencyMissingCostCount: 0 },
+      calculateResidencyRenewalCost(alerts),
+    );
+    expect(card.cost).toBe(4_000);
+    expect(filterAlerts(alerts, { ...rangeFilters, type: card.filterType }).map((alert) => alert.id))
+      .toEqual(['overdue', 'upcoming']);
+
+    // Without a range it totals the overdue only, and its filter narrows to exactly those.
+    const expiredCard = getResidencyCostCardViewModel(
+      false,
+      { expiredResidencyCost: 1_000, expiredResidencyMissingCostCount: 0 },
+      calculateResidencyRenewalCost(alerts),
+    );
+    expect(expiredCard.cost).toBe(1_000);
+    expect(filterAlerts(alerts, { ...defaultFilters, type: expiredCard.filterType }).map((alert) => alert.id))
+      .toEqual(['overdue']);
+  });
+
+  it('hides a snoozed alert until its snooze date passes, and surfaces it under the snoozed filter', () => {
+    const today = '2026-08-10';
+    const snoozed = createAlert({ id: 'snoozed', workflowStatus: 'snoozed', snoozedUntil: '2026-08-25' });
+    const snoozeElapsed = createAlert({ id: 'elapsed', workflowStatus: 'snoozed', snoozedUntil: '2026-08-09' });
+    const open = createAlert({ id: 'open' });
+    const alerts = [snoozed, snoozeElapsed, open];
+
+    expect(filterAlerts(alerts, defaultFilters, today).map((alert) => alert.id)).toEqual(['elapsed', 'open']);
+    expect(countHiddenSnoozedAlerts(alerts, defaultFilters, today)).toBe(1);
+
+    // Explicitly asking for snoozed alerts still shows the not-yet-due one.
+    expect(filterAlerts(alerts, { ...defaultFilters, workflow: 'snoozed' }, today).map((alert) => alert.id))
+      .toEqual(['snoozed', 'elapsed']);
+    expect(countHiddenSnoozedAlerts(alerts, { ...defaultFilters, workflow: 'snoozed' }, today)).toBe(0);
+  });
+
+  it('formats alert cost through the shared currency formatter', () => {
+    expect(formatAlertCost(2_400)).toBe('2,400.00 ر.س');
+  });
+
+  it('resolves labels through i18n rather than hardcoded strings', () => {
+    expect(getAlertTypeLabel('residency')).toBe('إقامة');
+    expect(getSeverityLabel('urgent')).toBe('عاجل');
+    expect(getWorkflowLabel('snoozed')).toBe('مؤجل');
+    expect(getAlertTypeFilterLabel('all')).toBe('كل الأنواع');
+    expect(getAlertDueLabel(-3)).toBe('منتهي منذ 3 يوم');
+    expect(getAlertDueLabel(0)).toBe('مستحق اليوم');
+    // Unknown types fall through to the raw key rather than rendering an i18n miss.
+    expect(getAlertTypeLabel('made_up_type')).toBe('made_up_type');
+    expect(getSeverityLabel('made_up')).toBe('made_up');
+  });
+
+  it('follows the UI language when it switches to English', async () => {
+    await i18n.changeLanguage('en');
+
+    expect(getAlertTypeLabel('residency')).toBe('Residency');
+    expect(getSeverityLabel('urgent')).toBe('Urgent');
+    expect(getWorkflowLabel('snoozed')).toBe('Snoozed');
+    expect(getAlertTypeFilterLabel('expired_residency_cost')).toBe('Expired residency cost');
+    expect(getAlertDueLabel(0)).toBe('Due today');
+    expect(formatAlertCost(2_400)).toBe('2,400.00 SAR');
+  });
+
+  it('searches the type label in both languages regardless of the UI language', () => {
+    const residency = createAlert({ id: 'res', entityName: 'أحمد' });
+
+    expect(filterAlerts([residency], { ...defaultFilters, search: 'إقامة' })).toEqual([residency]);
+    expect(filterAlerts([residency], { ...defaultFilters, search: 'residency' })).toEqual([residency]);
+    expect(filterAlerts([residency], { ...defaultFilters, search: 'insurance' })).toEqual([]);
   });
 });
