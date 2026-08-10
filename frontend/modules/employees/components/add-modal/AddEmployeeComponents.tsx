@@ -44,6 +44,8 @@ export function StepIndicator({ step }: Readonly<{ step: number }>) {
 // ─── Secure Upload Area — uses signed URLs for existing private docs ──────────
 export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onRemove, status, errorText }: {
   label: string; icon: React.ReactNode; file: File | null; existingStoragePath?: string | null;
+  onFile: (file: File) => void;
+  onRemove: () => void;
   status?: UploadStatus;
   errorText?: string | null;
 }) => {
