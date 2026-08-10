@@ -1,0 +1,180 @@
+import type { ReactNode } from 'react';
+import { Bell, CalendarClock, CircleDollarSign, Clock, UserRoundX } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@shared/components/ui/button';
+import { formatAlertCost, type AlertAttentionFilter, type AlertStats, type ResidencyCostCardViewModel } from '../lib/alertsViewModel';
+
+/**
+ * بطاقات ملخص التنبيهات: أزرار تبديل تضبط الفلاتر، كلها على هيكل واحد (`.high-end-kpi-card`)
+ * بعد أن كانت بطاقة التكلفة تكتب هيكلها وألوانها يدوياً فتخرج عن بقية الصفحة.
+ */
+type SummaryCardProps = Readonly<{
+  title: string;
+  value: string;
+  hint: string;
+  icon: ReactNode;
+  /** يغذّي شريط اللون العلوي الذي يرسمه `.high-end-kpi-card::before`. */
+  accentColor: string;
+  valueClassName: string;
+  iconClassName: string;
+  selectedClassName: string;
+  idleClassName: string;
+  selected: boolean;
+  onClick: () => void;
+  className?: string;
+}>;
+
+function SummaryCard({
+  title, value, hint, icon, accentColor, valueClassName, iconClassName,
+  selectedClassName, idleClassName, selected, onClick, className = '',
+}: SummaryCardProps) {
+  return (
+    <Button
+      variant="ghost"
+      type="button"
+      style={{ '--card-accent-color': accentColor } as React.CSSProperties}
+      className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal ${className} ${selected ? selectedClassName : idleClassName}`}
+      onClick={onClick}
+      aria-pressed={selected}
+    >
+      <div className="flex items-center justify-between gap-2 w-full">
+        <span className="text-xs font-bold text-foreground">{title}</span>
+        <div className={`p-2 rounded-xl ${iconClassName}`}>{icon}</div>
+      </div>
+      <div>
+        <p className={`mt-2 text-2xl font-extrabold tabular-nums break-words ${valueClassName}`}>{value}</p>
+        <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">{hint}</p>
+      </div>
+    </Button>
+  );
+}
+
+const count = (value: number) => value.toLocaleString('en-US');
+
+type AttentionCardConfig = {
+  filter: Exclude<AlertAttentionFilter, 'all'> | 'all';
+  titleKey: string;
+  hintKey: string;
+  icon: ReactNode;
+  accentColor: string;
+  valueClassName: string;
+  iconClassName: string;
+  selectedClassName: string;
+  idleClassName: string;
+};
+
+const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
+  {
+    filter: 'all',
+    titleKey: 'alertsCardActive',
+    hintKey: 'alertsCardActiveHint',
+    icon: <Bell size={16} />,
+    accentColor: '#3b82f6',
+    valueClassName: 'text-foreground',
+    iconClassName: 'bg-primary/10 text-primary border border-primary/20',
+    selectedClassName: 'border-primary ring-2 ring-primary/20 bg-primary/5',
+    idleClassName: 'border-border/80 hover:border-primary/50',
+  },
+  {
+    filter: 'overdue',
+    titleKey: 'alertAttentionOverdue',
+    hintKey: 'alertsCardOverdueHint',
+    icon: <CalendarClock size={16} />,
+    accentColor: '#ef4444',
+    valueClassName: 'text-rose-500',
+    iconClassName: 'bg-rose-500/10 text-rose-500 border border-rose-500/20',
+    selectedClassName: 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-500/10',
+    idleClassName: 'border-border/80 hover:border-rose-500/50',
+  },
+  {
+    filter: 'due_7_days',
+    titleKey: 'alertAttentionDue7Days',
+    hintKey: 'alertsCardDue7Hint',
+    icon: <Clock size={16} />,
+    accentColor: '#f59e0b',
+    valueClassName: 'text-amber-500',
+    iconClassName: 'bg-amber-500/10 text-amber-500 border border-amber-500/20',
+    selectedClassName: 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-500/10',
+    idleClassName: 'border-border/80 hover:border-amber-500/50',
+  },
+  {
+    filter: 'unassigned',
+    titleKey: 'alertAttentionUnassigned',
+    hintKey: 'alertsCardUnassignedHint',
+    icon: <UserRoundX size={16} />,
+    accentColor: '#64748b',
+    valueClassName: 'text-foreground',
+    iconClassName: 'bg-muted text-muted-foreground border border-border/40',
+    selectedClassName: 'border-slate-500 ring-2 ring-slate-500/20 bg-slate-500/10',
+    idleClassName: 'border-border/80 hover:border-slate-500/50',
+  },
+];
+
+const attentionValue = (filter: AttentionCardConfig['filter'], stats: AlertStats): number => {
+  if (filter === 'overdue') return stats.overdueCount;
+  if (filter === 'due_7_days') return stats.dueWithinWeekCount;
+  if (filter === 'unassigned') return stats.unassignedCount;
+  return stats.activeCount;
+};
+
+export function AlertsSummaryCards({
+  stats,
+  residencyCostCard,
+  attentionFilter,
+  onAttentionFilterChange,
+  typeFilter,
+  onTypeFilterToggle,
+  hasActiveFilters,
+}: Readonly<{
+  stats: AlertStats;
+  residencyCostCard: ResidencyCostCardViewModel;
+  attentionFilter: AlertAttentionFilter;
+  onAttentionFilterChange: (next: AlertAttentionFilter) => void;
+  typeFilter: string;
+  onTypeFilterToggle: (next: ResidencyCostCardViewModel['filterType']) => void;
+  hasActiveFilters: boolean;
+}>) {
+  const { t } = useTranslation();
+  const costCardSelected = typeFilter === residencyCostCard.filterType;
+
+  return (
+    <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label={t('alertsSummaryLabel')}>
+      {ATTENTION_CARDS.map((card) => (
+        <SummaryCard
+          key={card.filter}
+          title={t(card.titleKey)}
+          value={count(attentionValue(card.filter, stats))}
+          // البطاقات تعكس بقية الفلاتر (البحث، الفترة، السجل)، والوصف يقول ذلك بدل
+          // «كل الاستحقاقات المفتوحة» الذي كان يتغيّر أثناء الكتابة في البحث.
+          hint={card.filter === 'all' && hasActiveFilters ? t('alertsCardWithinFilters') : t(card.hintKey)}
+          icon={card.icon}
+          accentColor={card.accentColor}
+          valueClassName={card.valueClassName}
+          iconClassName={card.iconClassName}
+          selectedClassName={card.selectedClassName}
+          idleClassName={card.idleClassName}
+          selected={attentionFilter === card.filter}
+          onClick={() => onAttentionFilterChange(
+            card.filter !== 'all' && attentionFilter === card.filter ? 'all' : card.filter,
+          )}
+        />
+      ))}
+
+      <SummaryCard
+        title={t(residencyCostCard.titleKey)}
+        value={formatAlertCost(residencyCostCard.cost)}
+        // عدد مُنسَّق كنص لا رقماً: i18next يُدخل الأرقام كما هي فيضيع فاصل الآلاف.
+        hint={t('alertsCardCostHint', { count: count(residencyCostCard.missingCostCount) })}
+        icon={<CircleDollarSign size={16} />}
+        accentColor="#10b981"
+        valueClassName="text-emerald-500"
+        iconClassName="bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+        selectedClassName="border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-500/10"
+        idleClassName="border-border/80 hover:border-emerald-500/50"
+        className="col-span-2 lg:col-span-1"
+        selected={costCardSelected}
+        onClick={() => onTypeFilterToggle(residencyCostCard.filterType)}
+      />
+    </section>
+  );
+}

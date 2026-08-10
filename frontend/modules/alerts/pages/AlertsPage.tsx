@@ -3,22 +3,16 @@ import { formatStandardDateTime } from '@shared/lib/formatters';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
-  CalendarClock,
   CheckCircle,
-  CircleDollarSign,
   ClipboardCopy,
   Clock,
   Search,
-  UserRoundX,
   X,
   RefreshCw,
 } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
-import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
-import { Label } from '@shared/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
 import { escapeHtml } from '@shared/lib/security';
@@ -32,30 +26,44 @@ import { alertQueryKeys, invalidateAlertData, updateCachedAlertPages } from '@sh
 import type { Alert } from '@shared/lib/alertsBuilder';
 import { alertsService } from '@services/alertsService';
 import { getErrorMessage } from '@services/serviceError';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@app/providers/AuthContext';
+import { useLanguage } from '@app/providers/LanguageContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { usePersistentState } from '@shared/hooks/usePersistentState';
+import { useDebouncedValue } from '@shared/hooks/useDebouncedValue';
 import {
   AlertWorkflowDialog,
   type AlertWorkflowForm,
 } from '@modules/alerts/components/AlertWorkflowDialog';
 import { AlertCard, AlertTypeIcon } from '@modules/alerts/components/AlertCard';
+import { AlertsSummaryCards } from '@modules/alerts/components/AlertsSummaryCards';
+import { ResolveAlertDialog } from '@modules/alerts/components/ResolveAlertDialog';
+import {
+  DeferAlertDialog,
+  MAX_DEFER_DAYS,
+  MIN_DEFER_DAYS,
+  parseDeferDays,
+} from '@modules/alerts/components/DeferAlertDialog';
 import {
   ALERT_TYPE_FILTERS,
-  alertTypeLabels,
   calculateAlertStats,
   calculateResidencyRenewalCost,
+  countHiddenSnoozedAlerts,
   getResidencyCostCardViewModel,
   compareAlerts,
   filterAlerts,
-  formatAlertCost,
   formatAlertDate,
   getAlertCost,
   getAlertTypeFilterLabel,
+  getAlertTypeLabel,
   getCommercialRecords,
+  getSeverityLabel,
+  getSeverityPrintColor,
   getStatsFilters,
+  getWorkflowLabel,
   getWorkflowStatus,
   getWorkflowTarget,
   hasActiveAlertFilters,
@@ -63,21 +71,20 @@ import {
   isAlertSeverityFilter,
   isAlertTypeFilter,
   isAlertWorkflowFilter,
-  workflowLabels,
   workflowSummaryLine,
   type AlertFilters,
 } from '@modules/alerts/lib/alertsViewModel';
 import { DateRangeField } from '@shared/components/DateRangeField';
 
-function severityColor(severity: string): string {
-  if (severity === 'urgent') return 'hsl(var(--destructive))';
-  if (severity === 'warning') return 'hsl(var(--warning))';
-  return 'hsl(var(--primary))';
-}
+/** مهلة قبل تمديد أفق الاستعلام: مدى التاريخ جزء من مفتاح الاستعلام، فكل تعديل يعيد جلب ثمانية استعلامات. */
+const HORIZON_DEBOUNCE_MS = 600;
 
-const severityLabels: Record<string, string> = { urgent: 'عاجل', warning: 'تحذير', info: 'معلومات' };
-
-export { alertTypeLabels };
+/**
+ * دفعة العرض الأولى وحجم كل «عرض المزيد». الصفحة كانت ترسم كل تنبيه نشط كبطاقة كاملة في DOM؛
+ * البطاقة ثقيلة (قائمة تعريف من ستة حقول وأربعة أزرار)، فمئات التنبيهات تعني آلاف العُقد عند
+ * كل تغيير فلتر. التصدير والطباعة ونسخ الملخص تبقى على كل النتائج المفلترة لا على المعروض.
+ */
+const ALERTS_PAGE_SIZE = 30;
 
 const Alerts = () => {
   const [typeFilter, setTypeFilter] = usePersistentState('list:alerts:type:v1', 'all', isAlertTypeFilter);
@@ -94,13 +101,19 @@ const Alerts = () => {
   const [resolveNote, setResolveNote] = useState('');
   const [workflowDialog, setWorkflowDialog] = useState<Alert | null>(null);
   const [workflowSaving, setWorkflowSaving] = useState(false);
+  const [actionSaving, setActionSaving] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(ALERTS_PAGE_SIZE);
 
   const { toast } = useToast();
+  const { t } = useTranslation();
   const { user } = useAuth();
+  const { isRTL } = useLanguage();
   const { permissions } = usePermissions('alerts');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const alertsQuery = useAlerts({ minHorizonDate: dueDateTo || undefined });
+  const debouncedHorizon = useDebouncedValue(dueDateTo, HORIZON_DEBOUNCE_MS);
+  const alertsQuery = useAlerts({ minHorizonDate: debouncedHorizon || undefined });
+  const todayIso = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
   const assigneesQuery = useQuery({
     queryKey: alertQueryKeys.assignableUsers(alertsQuery.uid),
     queryFn: alertsService.fetchAssignableUsers,
@@ -131,19 +144,31 @@ const Alerts = () => {
     dueDateFrom,
     dueDateTo,
   }), [attentionFilter, crFilter, dueDateFrom, dueDateTo, search, severityFilter, typeFilter, workflowFilter]);
-  const filtered = useMemo(() => filterAlerts(activeAlerts, filters), [activeAlerts, filters]);
+  const filtered = useMemo(() => filterAlerts(activeAlerts, filters, todayIso), [activeAlerts, filters, todayIso]);
   const visibleAlerts = useMemo(() => [...filtered].sort(compareAlerts), [filtered]);
+  const pagedAlerts = useMemo(() => visibleAlerts.slice(0, visibleLimit), [visibleAlerts, visibleLimit]);
+  const hiddenByPagingCount = visibleAlerts.length - pagedAlerts.length;
+  const showMoreAlerts = () => setVisibleLimit((limit) => limit + ALERTS_PAGE_SIZE);
+  // كل تغيير فلتر يعيد العرض إلى الدفعة الأولى — نتيجة جديدة تُقرأ من أولها لا من حيث توسّعت السابقة.
+  useEffect(() => { setVisibleLimit(ALERTS_PAGE_SIZE); }, [filters]);
+  const hiddenSnoozedCount = useMemo(
+    () => countHiddenSnoozedAlerts(activeAlerts, filters, todayIso),
+    [activeAlerts, filters, todayIso],
+  );
   const hasActiveFilters = hasActiveAlertFilters(filters);
   const statsFilters = useMemo<AlertFilters>(() => getStatsFilters(filters), [filters]);
-  const statsSource = useMemo(() => filterAlerts(activeAlerts, statsFilters), [activeAlerts, statsFilters]);
+  const statsSource = useMemo(
+    () => filterAlerts(activeAlerts, statsFilters, todayIso),
+    [activeAlerts, statsFilters, todayIso],
+  );
+  /** إجماليات الصفحة — بلا فلاتر، حتى لا يتغيّر عنوان الصفحة أثناء الكتابة في مربع البحث. */
+  const totalStats = useMemo(() => calculateAlertStats(activeAlerts), [activeAlerts]);
+  const statsForCards = useMemo(() => calculateAlertStats(statsSource), [statsSource]);
   const {
     activeCount: activeAlertsCount,
-    overdueCount,
-    dueWithinWeekCount,
-    unassignedCount,
     expiredResidencyCost,
     expiredResidencyMissingCostCount,
-  } = useMemo(() => calculateAlertStats(statsSource), [statsSource]);
+  } = statsForCards;
   const hasDueDateRangeFilter = Boolean(dueDateFrom || dueDateTo);
   const residencyRenewalCost = useMemo(() => calculateResidencyRenewalCost(statsSource), [statsSource]);
   const residencyCostCard = useMemo(
@@ -167,8 +192,9 @@ const Alerts = () => {
 
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleResolve = async () => {
-    if (!resolveDialog) return;
+    if (!resolveDialog || actionSaving) return;
     const targetAlert = resolveDialog;
+    setActionSaving(true);
     try {
       await alertsService.saveWorkflow(getWorkflowTarget(targetAlert), {
         status: 'resolved',
@@ -189,25 +215,31 @@ const Alerts = () => {
         );
       });
 
-      await invalidateAlertData(queryClient, alertsQuery.uid);
-      toast({ title: 'تم الحسم', description: `تم حسم تنبيه: ${targetAlert.entityName}` });
+      // التحديث المتفائل أعلاه أخفى التنبيه بالفعل، فالحوار يُغلق فوراً وإعادة الجلب (ثمانية
+      // استعلامات، مهلتها 45 ثانية) تجري في الخلفية بمؤشر «جارٍ التحديث…» في العنوان. الانتظار
+      // قبل الإغلاق كان يترك الحوار مفتوحاً بلا أي أثر مرئي للضغطة.
       setResolveDialog(null);
       setResolveNote('');
+      toast({ title: t('alertsResolvedToast'), description: t('alertsResolvedToastBody', { name: targetAlert.entityName }) });
+      void invalidateAlertData(queryClient, alertsQuery.uid).catch(() => {});
     } catch (error) {
-      toast({ title: 'تعذر حسم التنبيه', description: getErrorMessage(error), variant: 'destructive' });
+      toast({ title: t('alertsResolveErrorTitle'), description: getErrorMessage(error), variant: 'destructive' });
+    } finally {
+      setActionSaving(false);
     }
   };
 
   const handleDefer = async () => {
-    if (!deferDialog) return;
+    if (!deferDialog || actionSaving) return;
     const targetAlert = deferDialog;
-    const days = Number.parseInt(deferDays, 10);
-    if (!Number.isInteger(days) || days < 1 || days > 365) {
-      toast({ title: 'مدة التأجيل غير صحيحة', description: 'أدخل عدداً من 1 إلى 365 يوماً.', variant: 'destructive' });
+    const { days, invalid } = parseDeferDays(deferDays);
+    if (invalid) {
+      toast({ title: t('alertsDeferInvalidTitle'), description: t('alertsDeferInvalidBody', { min: MIN_DEFER_DAYS, max: MAX_DEFER_DAYS }), variant: 'destructive' });
       return;
     }
     const dueDate = format(addDays(new Date(), days), 'yyyy-MM-dd');
 
+    setActionSaving(true);
     try {
       await alertsService.saveWorkflow(getWorkflowTarget(targetAlert), {
         status: 'snoozed',
@@ -227,12 +259,14 @@ const Alerts = () => {
         );
       });
 
-      await invalidateAlertData(queryClient, alertsQuery.uid);
-      toast({ title: 'تم التأجيل', description: `تم تأجيل التنبيه ${days} يوم` });
       setDeferDialog(null);
       setDeferDays('7');
+      toast({ title: t('alertsDeferredToast'), description: t('alertsDeferredToastBody', { count: days, date: formatAlertDate(dueDate) }) });
+      void invalidateAlertData(queryClient, alertsQuery.uid).catch(() => {});
     } catch (error) {
-      toast({ title: 'تعذر تأجيل التنبيه', description: getErrorMessage(error), variant: 'destructive' });
+      toast({ title: t('alertsDeferErrorTitle'), description: getErrorMessage(error), variant: 'destructive' });
+    } finally {
+      setActionSaving(false);
     }
   };
 
@@ -266,9 +300,9 @@ const Alerts = () => {
 
       await invalidateAlertData(queryClient, alertsQuery.uid);
       setWorkflowDialog(null);
-      toast({ title: 'تم حفظ متابعة التنبيه' });
+      toast({ title: t('alertsWorkflowSavedToast') });
     } catch (error) {
-      toast({ title: 'تعذر حفظ المتابعة', description: getErrorMessage(error), variant: 'destructive' });
+      toast({ title: t('alertsWorkflowSaveErrorTitle'), description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setWorkflowSaving(false);
     }
@@ -283,56 +317,78 @@ const Alerts = () => {
     }
   };
 
+  /** أعمدة التقرير والتصدير — مترجمة مرة واحدة لتبقى الطباعة وExcel والقالب على نفس الترتيب والتسمية. */
+  const reportColumns = () => [
+    t('alertColType'),
+    t('alertColEntity'),
+    t('alertCommercialRecordLabel'),
+    t('alertColDueDate'),
+    t('alertColDaysLeft'),
+    t('alertColSeverity'),
+  ];
+
   const handlePrint = () => {
-    const rows = visibleAlerts.map(a => `<tr><td>${escapeHtml(alertTypeLabels[a.type] || a.type)}</td><td>${escapeHtml(a.entityName)}</td><td>${escapeHtml(a.commercialRecordName || '—')}</td><td>${escapeHtml(formatAlertDate(a.dueDate))}</td><td style="text-align:center">${escapeHtml(String(a.daysLeft ?? '—'))}</td><td style="text-align:center;font-weight:700;color:${severityColor(a.severity)}">${escapeHtml(severityLabels[a.severity] || a.severity)}</td></tr>`).join('');
+    const rows = visibleAlerts.map(a => `<tr><td>${escapeHtml(getAlertTypeLabel(a.type))}</td><td>${escapeHtml(a.entityName)}</td><td>${escapeHtml(a.commercialRecordName || '—')}</td><td>${escapeHtml(formatAlertDate(a.dueDate))}</td><td style="text-align:center">${escapeHtml(String(a.daysLeft ?? '—'))}</td><td style="text-align:center;font-weight:700;color:${getSeverityPrintColor(a.severity)}">${escapeHtml(getSeverityLabel(a.severity))}</td></tr>`).join('');
+    const headers = reportColumns().map((label) => `<th>${escapeHtml(label)}</th>`).join('');
+    // الاتجاه يتبع لغة الواجهة — المستند المطبوع منفصل عن الصفحة ولا يرث dir منها.
+    const dir = isRTL ? 'rtl' : 'ltr';
+    const align = isRTL ? 'right' : 'left';
     printHtmlDocument({
-      title: 'تقرير التنبيهات',
-      css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:11px;direction:rtl;color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:15px}p.sub{text-align:center;color:#061735;font-size:11px;margin-bottom:12px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:6px 8px;text-align:right;font-size:10px}td{padding:5px 8px;border-bottom:1px solid #e0e0e0;text-align:right}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}',
-      bodyHtml: `<h2>تقرير التنبيهات التلقائية</h2><p class="sub">المجموع: ${visibleAlerts.length} تنبيه — ${formatStandardDateTime(new Date())}</p><table><thead><tr><th>النوع</th><th>الكيان</th><th>السجل التجاري</th><th>تاريخ الاستحقاق</th><th>المتبقي (يوم)</th><th>الأولوية</th></tr></thead><tbody>${rows}</tbody></table>`,
+      title: t('alertsPrintTitle'),
+      css: `*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:11px;direction:${dir};color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:15px}p.sub{text-align:center;color:#061735;font-size:11px;margin-bottom:12px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:6px 8px;text-align:${align};font-size:10px}td{padding:5px 8px;border-bottom:1px solid #e0e0e0;text-align:${align}}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`,
+      bodyHtml: `<h2>${escapeHtml(t('alertsPrintHeading'))}</h2><p class="sub">${escapeHtml(t('alertsPrintSubtitle', { count: visibleAlerts.length, date: formatStandardDateTime(new Date()) }))}</p><table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`,
       printDelayMs: 500,
     });
   };
 
   const handleExport = async () => {
     const rows = visibleAlerts.map(a => ({
-        'الأولوية': severityLabels[a.severity] || a.severity,
-        'النوع': alertTypeLabels[a.type] || a.type,
-        'الكيان': a.entityName,
-        'السجل التجاري': a.commercialRecordName ?? '',
-        'تاريخ الاستحقاق': a.dueDate,
-        'المتبقي (يوم)': a.daysLeft,
-        'حالة المتابعة': workflowLabels[getWorkflowStatus(a)],
-        'المسؤول': a.assignedName || 'غير مسند',
-        'التكلفة المتوقعة': getAlertCost(a) ?? '',
-        'ملاحظة المتابعة': a.resolutionNote ?? '',
+        [t('alertColSeverity')]: getSeverityLabel(a.severity),
+        [t('alertColType')]: getAlertTypeLabel(a.type),
+        [t('alertColEntity')]: a.entityName,
+        [t('alertCommercialRecordLabel')]: a.commercialRecordName ?? '',
+        [t('alertColDueDate')]: a.dueDate,
+        [t('alertColDaysLeft')]: a.daysLeft,
+        [t('alertColWorkflow')]: getWorkflowLabel(getWorkflowStatus(a)),
+        [t('assignee')]: a.assignedName || t('unassigned'),
+        [t('alertColEstimatedCost')]: getAlertCost(a) ?? '',
+        [t('followUpNote')]: a.resolutionNote ?? '',
     }));
-    await downloadJsonWorkbook(rows, { sheetName: 'التنبيهات', fileName: `التنبيهات_${format(new Date(), 'yyyy-MM-dd')}.xlsx` });
+    await downloadJsonWorkbook(rows, {
+      sheetName: t('alertsSheetName'),
+      fileName: t('alertsExportFileName', { date: format(new Date(), 'yyyy-MM-dd') }),
+    });
   };
 
   const copyWorkflowSummary = async () => {
     try {
-      const visibleAlerts = filtered.slice(0, 50);
-      const lines = visibleAlerts.map(workflowSummaryLine);
-      const remaining = filtered.length - visibleAlerts.length;
-      const footer = remaining > 0 ? `\n... و${remaining} تنبيه إضافي` : '';
-      await navigator.clipboard.writeText(`ملخص متابعة التنبيهات (${filtered.length})\n${lines.join('\n')}${footer}`);
-      toast({ title: 'تم نسخ ملخص المتابعة' });
+      // من القائمة المفروزة بالأولوية كالتصدير والطباعة — القصّ على 50 من ترتيب غير مفروز كان
+      // يعطي أول خمسين عشوائياً لا أعلى خمسين أولوية.
+      const summarised = visibleAlerts.slice(0, 50);
+      const lines = summarised.map(workflowSummaryLine);
+      const remaining = visibleAlerts.length - summarised.length;
+      const footer = remaining > 0 ? `\n${t('alertsSummaryMore', { count: remaining })}` : '';
+      const header = t('alertsSummaryHeader', { count: visibleAlerts.length });
+      await navigator.clipboard.writeText(`${header}\n${lines.join('\n')}${footer}`);
+      toast({ title: t('alertsSummaryCopiedToast') });
     } catch (error) {
-      toast({ title: 'تعذر نسخ الملخص', description: getErrorMessage(error), variant: 'destructive' });
+      toast({ title: t('alertsSummaryCopyErrorTitle'), description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 
   const handleDownloadTemplate = async () => {
     const rows = visibleAlerts.map((alert) => [
-        alertTypeLabels[alert.type] || alert.type,
+        getAlertTypeLabel(alert.type),
         alert.entityName,
         alert.commercialRecordName ?? '',
         alert.dueDate,
         alert.daysLeft,
-        severityLabels[alert.severity] || alert.severity,
+        getSeverityLabel(alert.severity),
     ]);
-    const headers = ['النوع', 'الكيان', 'السجل التجاري', 'تاريخ الاستحقاق', 'المتبقي (يوم)', 'الأولوية'];
-    await downloadAoaWorkbook([headers, ...rows], { sheetName: 'قالب', fileName: 'template_alerts.xlsx' });
+    await downloadAoaWorkbook([reportColumns(), ...rows], {
+      sheetName: t('alertsTemplateSheet'),
+      fileName: 'template_alerts.xlsx',
+    });
   };
 
   const typeOptions = ALERT_TYPE_FILTERS;
@@ -340,7 +396,7 @@ const Alerts = () => {
   let alertsContent = null;
   if (alertsQuery.isLoading) {
     alertsContent = (
-      <div className="space-y-2" aria-label="جارٍ تحميل التنبيهات">
+      <div className="space-y-2" role="status" aria-busy="true" aria-label={t('alertsLoadingLabel')}>
         {[1, 2, 3].map((row) => (
           <div key={row} className="h-28 animate-pulse rounded-lg border border-border/50 bg-muted/40" />
         ))}
@@ -351,54 +407,74 @@ const Alerts = () => {
       <div className="bg-card border border-border/50 p-12 text-center rounded-lg">
         <CheckCircle size={40} className="mx-auto text-success mb-3" />
         <p className="font-semibold text-foreground">
-          {hasActiveFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد تنبيهات مفعّلة'}
+          {hasActiveFilters ? t('alertsNoMatches') : t('alertsNoneActive')}
         </p>
         <p className="text-sm text-muted-foreground mt-1">
-          {hasActiveFilters ? 'غيّر الفلاتر أو امسحها لعرض التنبيهات.' : 'لا توجد استحقاقات تحتاج متابعة حالياً.'}
+          {hasActiveFilters ? t('alertsNoMatchesHint') : t('alertsNoneActiveHint')}
         </p>
         {hasActiveFilters && (
           <Button type="button" variant="outline" size="sm" className="mt-3" onClick={resetFilters}>
-            مسح الفلاتر
+            {t('alertsClearFilters')}
           </Button>
         )}
       </div>
     );
   } else {
-    alertsContent = visibleAlerts.map((alert) => (
-      <AlertCard
-        key={alert.id}
-        alert={alert}
-        canEdit={permissions.can_edit}
-        onOpen={openAlertEntity}
-        onManage={setWorkflowDialog}
-        onDefer={setDeferDialog}
-        onResolve={setResolveDialog}
-      />
-    ));
+    alertsContent = (
+      <>
+        <ul className="space-y-3" aria-label={t('alertsListLabel')}>
+          {pagedAlerts.map((alert) => (
+            <li key={alert.id}>
+              <AlertCard
+                alert={alert}
+                canEdit={permissions.can_edit}
+                onOpen={openAlertEntity}
+                onManage={setWorkflowDialog}
+                onDefer={setDeferDialog}
+                onResolve={setResolveDialog}
+              />
+            </li>
+          ))}
+        </ul>
+        {hiddenByPagingCount > 0 && (
+          <div className="flex flex-col items-center gap-1.5 pt-1">
+            <Button type="button" variant="outline" size="sm" onClick={showMoreAlerts}>
+              {t('alertsShowMore', { count: Math.min(hiddenByPagingCount, ALERTS_PAGE_SIZE) })}
+            </Button>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {t('alertsShownOfTotal', { shown: pagedAlerts.length, total: visibleAlerts.length })}
+            </span>
+          </div>
+        )}
+      </>
+    );
   }
 
   return (
     <div className="ds-page alerts-page space-y-4">
       <div className="page-header">
         <nav className="page-breadcrumb">
-          <span>الرئيسية</span>
+          <span>{t('home')}</span>
           <span className="page-breadcrumb-sep">/</span>
-          <span>التنبيهات</span>
+          <span>{t('alerts')}</span>
         </nav>
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="page-title flex items-center gap-2"><Bell size={20} /> التنبيهات التلقائية</h1>
+            <h1 className="page-title flex items-center gap-2"><Bell size={20} /> {t('alertsPageTitle')}</h1>
             <p className="page-subtitle">
               {alertsQuery.isLoading
-                ? 'جارٍ التحميل...'
-                : `${activeAlertsCount.toLocaleString('en-US')} تنبيه نشط — ${overdueCount.toLocaleString('en-US')} متأخر`}
+                ? t('loading')
+                : t('alertsPageSubtitle', {
+                  active: totalStats.activeCount.toLocaleString('en-US'),
+                  overdue: totalStats.overdueCount.toLocaleString('en-US'),
+                })}
             </p>
           </div>
           <div className="flex items-center gap-2">
             {alertsQuery.isFetching && !alertsQuery.isLoading && (
-              <span className="text-xs text-muted-foreground animate-pulse">جارٍ التحديث…</span>
+              <span className="text-xs text-muted-foreground animate-pulse">{t('alertsRefreshing')}</span>
             )}
-            <div className="flex items-center gap-1.5" title="فلترة التنبيهات حسب فترة تاريخية فعلية — مثلاً: من 1 أغسطس إلى 15 سبتمبر، لمعرفة ما قد ينتهي خلالها">
+            <div className="flex items-center gap-1.5" title={t('alertsDateRangeHint')}>
               {/* الحل الالتفافي بـ onInput لم يعد له داعٍ: كان لازماً لأن بعض إصدارات
                   Chromium/Edge تُطلق change فقط عند الاختيار من تقويم type=date بالفأرة،
                   وonChange في React مبني على input. المنتقي هنا أزرار عادية لا حقل تاريخ
@@ -415,20 +491,20 @@ const Alerts = () => {
               onDownloadTemplate={handleDownloadTemplate}
               onPrint={handlePrint}
               labels={{
-                export: 'تصدير Excel (مرتب حسب الأولوية)',
-                template: 'تحميل القالب',
-                print: 'طباعة التقرير',
+                export: t('alertsExportLabel'),
+                template: t('downloadTemplate'),
+                print: t('alertsPrintLabel'),
               }}
-              triggerText="البيانات"
+              triggerText={t('alertsDataMenu')}
               extraMenuItems={
                 <>
                   <DropdownMenuItem onClick={() => void copyWorkflowSummary()} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
                     <ClipboardCopy size={14} className="text-muted-foreground shrink-0" />
-                    <span>نسخ ملخص المتابعة</span>
+                    <span>{t('alertsCopySummary')}</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => alertsQuery.refetch().catch(() => {})} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
                     <RefreshCw size={14} className="text-muted-foreground shrink-0" />
-                    <span>تحديث الآن</span>
+                    <span>{t('alertsRefreshNow')}</span>
                   </DropdownMenuItem>
                 </>
               }
@@ -442,197 +518,97 @@ const Alerts = () => {
         <QueryErrorRetry
           error={alertsQuery.error}
           onRetry={() => alertsQuery.refetch().catch(() => {})}
-          title="تعذر تحميل بيانات التنبيهات"
-          hint="تحقق من الاتصال بالإنترنت أو أعد المحاولة."
+          title={t('alertsLoadErrorTitle')}
+          hint={t('alertsLoadErrorHint')}
         />
       )}
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="ملخص التنبيهات">
-        {/* Card 1: التنبيهات النشطة */}
-        <Button
-          variant="ghost"
-          type="button"
-          style={{ '--card-accent-color': '#3b82f6' } as React.CSSProperties}
-          className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal ${
-            attentionFilter === 'all'
-              ? 'border-primary ring-2 ring-primary/20 bg-primary/5'
-              : 'border-border/80 hover:border-primary/50'
-          }`}
-          onClick={() => setAttentionFilter('all')}
-          aria-pressed={attentionFilter === 'all'}
-        >
-          <div className="flex items-center justify-between gap-2 w-full">
-            <span className="text-xs font-bold text-foreground">التنبيهات النشطة</span>
-            <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
-              <Bell size={16} />
-            </div>
-          </div>
-          <div>
-            <p className="mt-2 text-2xl font-extrabold tabular-nums text-foreground">{activeAlertsCount.toLocaleString('en-US')}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">كل الاستحقاقات المفتوحة</p>
-          </div>
-        </Button>
+      <AlertsSummaryCards
+        stats={statsForCards}
+        residencyCostCard={residencyCostCard}
+        attentionFilter={attentionFilter}
+        onAttentionFilterChange={setAttentionFilter}
+        typeFilter={typeFilter}
+        onTypeFilterToggle={(next) => setTypeFilter(typeFilter === next ? 'all' : next)}
+        hasActiveFilters={hasActiveFilters}
+      />
 
-        {/* Card 2: متأخرة */}
-        <Button
-          variant="ghost"
-          type="button"
-          style={{ '--card-accent-color': '#ef4444' } as React.CSSProperties}
-          className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal ${
-            attentionFilter === 'overdue'
-              ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-500/10'
-              : 'border-border/80 hover:border-rose-500/50'
-          }`}
-          onClick={() => setAttentionFilter(attentionFilter === 'overdue' ? 'all' : 'overdue')}
-          aria-pressed={attentionFilter === 'overdue'}
-        >
-          <div className="flex items-center justify-between gap-2 w-full">
-            <span className="text-xs font-bold text-foreground">متأخرة</span>
-            <div className="p-2 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
-              <CalendarClock size={16} />
-            </div>
-          </div>
-          <div>
-            <p className="mt-2 text-2xl font-extrabold tabular-nums text-rose-500">{overdueCount.toLocaleString('en-US')}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">تجاوزت تاريخ الاستحقاق</p>
-          </div>
-        </Button>
-
-        {/* Card 3: خلال 7 أيام */}
-        <Button
-          variant="ghost"
-          type="button"
-          style={{ '--card-accent-color': '#f59e0b' } as React.CSSProperties}
-          className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal ${
-            attentionFilter === 'due_7_days'
-              ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-500/10'
-              : 'border-border/80 hover:border-amber-500/50'
-          }`}
-          onClick={() => setAttentionFilter(attentionFilter === 'due_7_days' ? 'all' : 'due_7_days')}
-          aria-pressed={attentionFilter === 'due_7_days'}
-        >
-          <div className="flex items-center justify-between gap-2 w-full">
-            <span className="text-xs font-bold text-foreground">خلال 7 أيام</span>
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
-              <Clock size={16} />
-            </div>
-          </div>
-          <div>
-            <p className="mt-2 text-2xl font-extrabold tabular-nums text-amber-500">{dueWithinWeekCount.toLocaleString('en-US')}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">تشمل المستحق اليوم</p>
-          </div>
-        </Button>
-
-        {/* Card 4: غير مسندة */}
-        <Button
-          variant="ghost"
-          type="button"
-          style={{ '--card-accent-color': '#64748b' } as React.CSSProperties}
-          className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal ${
-            attentionFilter === 'unassigned'
-              ? 'border-slate-500 ring-2 ring-slate-500/20 bg-slate-500/10'
-              : 'border-border/80 hover:border-slate-500/50'
-          }`}
-          onClick={() => setAttentionFilter(attentionFilter === 'unassigned' ? 'all' : 'unassigned')}
-          aria-pressed={attentionFilter === 'unassigned'}
-        >
-          <div className="flex items-center justify-between gap-2 w-full">
-            <span className="text-xs font-bold text-foreground">غير مسندة</span>
-            <div className="p-2 rounded-xl bg-muted text-muted-foreground border border-border/40">
-              <UserRoundX size={16} />
-            </div>
-          </div>
-          <div>
-            <p className="mt-2 text-2xl font-extrabold tabular-nums text-foreground">{unassignedCount.toLocaleString('en-US')}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">تحتاج تحديد مسؤول</p>
-          </div>
-        </Button>
-
-        {/* Card 5: تكلفة الإقامات المنتهية */}
-        <Button
-          variant="ghost"
-          type="button"
-          className={`col-span-2 lg:col-span-1 h-auto min-h-[104px] text-start w-full cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex flex-col justify-between p-4 font-normal whitespace-normal rounded-2xl border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md ${
-            typeFilter === 'expired_residency_cost'
-              ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20'
-              : 'border-border/60 hover:border-border'
-          }`}
-          onClick={() => setTypeFilter(typeFilter === 'expired_residency_cost' ? 'all' : 'expired_residency_cost')}
-          aria-pressed={typeFilter === 'expired_residency_cost'}
-        >
-          <div className="flex items-center justify-between gap-2 w-full">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{residencyCostCard.title}</span>
-            <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
-              <CircleDollarSign size={16} />
-            </div>
-          </div>
-          <div>
-            <p className="mt-2 text-xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">{formatAlertCost(residencyCostCard.cost)}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              حسب السجل · {residencyCostCard.missingCostCount.toLocaleString('en-US')} بدون تكلفة
-            </p>
-          </div>
-        </Button>
-      </section>
-
-      <section className="bg-card border border-border/50 p-3 space-y-3 rounded-lg" aria-label="فلاتر التنبيهات">
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-7">
-          <div className="relative sm:col-span-2 xl:col-span-2">
+      <section className="bg-card border border-border/50 p-3 space-y-3 rounded-lg" aria-label={t('alertsFiltersLabel')}>
+        {/* أربعة أعمدة: البحث بعرض عمودين + ستة قوائم = ثمانية خلايا في صفّين مستويين. بسبعة أعمدة كان «السجل التجاري» يسقط وحيداً في سطر ثانٍ. */}
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="relative sm:col-span-2">
             <Search size={16} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            <Input aria-label="البحث في التنبيهات" placeholder="بحث بالاسم أو السجل أو التاريخ…" className="ps-8 pe-3" value={search} onChange={e => setSearch(e.target.value)} />
+            <Input aria-label={t('alertsSearchLabel')} placeholder={t('alertsSearchPlaceholder')} className="ps-8 pe-3" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <Select value={typeFilter} onValueChange={(value) => { if (isAlertTypeFilter(value)) setTypeFilter(value); }}>
-            <SelectTrigger aria-label="نوع التنبيه"><SelectValue placeholder="نوع التنبيه" /></SelectTrigger>
+            <SelectTrigger aria-label={t('alertTypeFilterLabel')}><SelectValue placeholder={t('alertTypeFilterLabel')} /></SelectTrigger>
             <SelectContent>
               {typeOptions.map((type) => <SelectItem key={type} value={type}>{getAlertTypeFilterLabel(type)}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={severityFilter} onValueChange={(value) => { if (isAlertSeverityFilter(value)) setSeverityFilter(value); }}>
-            <SelectTrigger aria-label="الأولوية"><SelectValue placeholder="الأولوية" /></SelectTrigger>
+            <SelectTrigger aria-label={t('alertSeverityFilterLabel')}><SelectValue placeholder={t('alertSeverityFilterLabel')} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">كل الأولويات</SelectItem>
-              <SelectItem value="urgent">عاجل</SelectItem>
-              <SelectItem value="warning">تحذير</SelectItem>
-              <SelectItem value="info">معلومات</SelectItem>
+              <SelectItem value="all">{t('alertSeverityFilterAll')}</SelectItem>
+              <SelectItem value="urgent">{t('alertSeverityUrgent')}</SelectItem>
+              <SelectItem value="warning">{t('alertSeverityWarning')}</SelectItem>
+              <SelectItem value="info">{t('alertSeverityInfo')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={workflowFilter} onValueChange={(value) => { if (isAlertWorkflowFilter(value)) setWorkflowFilter(value); }}>
-            <SelectTrigger aria-label="حالة المتابعة"><SelectValue placeholder="حالة المتابعة" /></SelectTrigger>
+            <SelectTrigger aria-label={t('alertWorkflowFilterLabel')}><SelectValue placeholder={t('alertWorkflowFilterLabel')} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">كل حالات المتابعة</SelectItem>
-              <SelectItem value="open">مفتوح</SelectItem>
-              <SelectItem value="in_progress">قيد التنفيذ</SelectItem>
-              <SelectItem value="snoozed">مؤجل</SelectItem>
+              <SelectItem value="all">{t('alertWorkflowFilterAll')}</SelectItem>
+              <SelectItem value="open">{t('openStatus')}</SelectItem>
+              <SelectItem value="in_progress">{t('inProgressStatus')}</SelectItem>
+              <SelectItem value="snoozed">{t('alertWorkflowSnoozed')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={attentionFilter} onValueChange={(value) => { if (isAlertAttentionFilter(value)) setAttentionFilter(value); }}>
-            <SelectTrigger aria-label="حالة الاستحقاق"><SelectValue placeholder="حالة الاستحقاق" /></SelectTrigger>
+            <SelectTrigger aria-label={t('alertAttentionFilterLabel')}><SelectValue placeholder={t('alertAttentionFilterLabel')} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">كل الاستحقاقات</SelectItem>
-              <SelectItem value="overdue">متأخرة</SelectItem>
-              <SelectItem value="due_7_days">خلال 7 أيام</SelectItem>
-              <SelectItem value="unassigned">غير مسندة</SelectItem>
+              <SelectItem value="all">{t('alertAttentionFilterAll')}</SelectItem>
+              <SelectItem value="overdue">{t('alertAttentionOverdue')}</SelectItem>
+              <SelectItem value="due_7_days">{t('alertAttentionDue7Days')}</SelectItem>
+              <SelectItem value="unassigned">{t('alertAttentionUnassigned')}</SelectItem>
             </SelectContent>
           </Select>
           {commercialRecords.length > 0 && (
             <Select value={crFilter} onValueChange={setCrFilter}>
-              <SelectTrigger aria-label="السجل التجاري"><SelectValue placeholder="السجل التجاري" /></SelectTrigger>
+              <SelectTrigger aria-label={t('alertCommercialRecordLabel')}><SelectValue placeholder={t('alertCommercialRecordLabel')} /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">كل السجلات التجارية</SelectItem>
+                <SelectItem value="all">{t('alertCommercialRecordAll')}</SelectItem>
                 {commercialRecords.map((record) => <SelectItem key={record} value={record}>{record}</SelectItem>)}
               </SelectContent>
             </Select>
           )}
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-border/40 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/40 pt-2">
           <span className="text-xs font-medium text-foreground">
-            {filtered.length.toLocaleString('en-US')} من {activeAlertsCount.toLocaleString('en-US')} تنبيه نشط
+            {t('alertsFilteredCount', {
+              shown: filtered.length.toLocaleString('en-US'),
+              total: activeAlertsCount.toLocaleString('en-US'),
+            })}
           </span>
-          {hasActiveFilters && (
-            <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={resetFilters}>
-              <X size={14} /> مسح الفلاتر
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {/* المؤجَّلات مخفية بحكم كونها مؤجَّلة — لكن الإخفاء يُعلن عن نفسه ويقدّم مدخلاً إليه. */}
+            {hiddenSnoozedCount > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 text-xs text-muted-foreground"
+                onClick={() => setWorkflowFilter('snoozed')}
+              >
+                <Clock size={14} /> {t('alertsHiddenSnoozed', { count: hiddenSnoozedCount.toLocaleString('en-US') })}
+              </Button>
+            )}
+            {hasActiveFilters && (
+              <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={resetFilters}>
+                <X size={14} /> {t('alertsClearFilters')}
+              </Button>
+            )}
+          </div>
         </div>
       </section>
 
@@ -644,7 +620,7 @@ const Alerts = () => {
         <details className="rounded-lg border border-border/50 bg-card">
           <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
             <CheckCircle size={16} className="text-success" />
-            التنبيهات المحسومة
+            {t('alertsResolvedSection')}
             <span className="tabular-nums text-muted-foreground">({resolved.length.toLocaleString('en-US')})</span>
           </summary>
           <div className="max-h-96 divide-y divide-border/40 overflow-y-auto border-t border-border/40">
@@ -656,69 +632,35 @@ const Alerts = () => {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{alert.entityName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {alertTypeLabels[alert.type] || alert.type} · {formatAlertDate(alert.dueDate)}
+                    {getAlertTypeLabel(alert.type)} · {formatAlertDate(alert.dueDate)}
                   </p>
                 </div>
-                <span className="text-xs font-semibold text-success">محسوم</span>
+                <span className="text-xs font-semibold text-success">{t('alertWorkflowResolved')}</span>
               </div>
             ))}
           </div>
         </details>
       )}
 
-      <Dialog open={!!resolveDialog} onOpenChange={(open) => !open && setResolveDialog(null)}>
-        <DialogContent dir="rtl" className="max-w-md">
-          <DialogHeader><DialogTitle>حسم التنبيه</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div className="bg-muted/50 rounded-lg p-3">
-              <p className="text-sm font-medium">{resolveDialog && (alertTypeLabels[resolveDialog.type] || resolveDialog.type)}</p>
-              <p className="text-sm text-muted-foreground mt-1">{resolveDialog?.entityName}</p>
-            </div>
-            <ResizableTextarea
-              label="ملاحظة (اختياري)"
-              placeholder="اكتب ملاحظة..."
-              value={resolveNote}
-              onChange={e => setResolveNote(e.target.value)}
-              resizeMode="vertical"
-              minHeight={80}
-            />
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setResolveDialog(null)}>إلغاء</Button>
-            <Button className="bg-success hover:bg-success/90" onClick={handleResolve}>
-              <CheckCircle size={14} className="ml-1" /> تأكيد الحسم
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ResolveAlertDialog
+        alert={resolveDialog}
+        note={resolveNote}
+        onNoteChange={setResolveNote}
+        saving={actionSaving}
+        isRTL={isRTL}
+        onClose={() => setResolveDialog(null)}
+        onConfirm={() => void handleResolve()}
+      />
 
-      <Dialog open={!!deferDialog} onOpenChange={(open) => !open && setDeferDialog(null)}>
-        <DialogContent dir="rtl" className="max-w-md">
-          <DialogHeader><DialogTitle>تأجيل التنبيه</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div className="bg-muted/50 rounded-lg p-3">
-              <p className="text-sm font-medium">{deferDialog && (alertTypeLabels[deferDialog.type] || deferDialog.type)}</p>
-              <p className="text-sm text-muted-foreground mt-1">{deferDialog?.entityName}</p>
-            </div>
-            <div className="space-y-2">
-              <Label>مدة التأجيل (أيام)</Label>
-              <div className="flex gap-2">
-                {['7', '14', '30', '60'].map(d => (
-                  <Button variant="ghost" type="button" key={d} onClick={() => setDeferDays(d)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex-1 border ${deferDays === d ? 'bg-primary text-primary-foreground border-primary' : 'bg-[var(--ds-field-bg)] border-[var(--ds-field-border)] text-muted-foreground hover:bg-accent'}`}>
-                    {d} يوم
-                  </Button>
-                ))}
-              </div>
-              <Input type="number" value={deferDays} onChange={e => setDeferDays(e.target.value)} placeholder="أو اكتب عدد مخصص" />
-            </div>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setDeferDialog(null)}>إلغاء</Button>
-            <Button onClick={handleDefer}><Clock size={14} className="ml-1" /> تأجيل {deferDays} يوم</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeferAlertDialog
+        alert={deferDialog}
+        days={deferDays}
+        onDaysChange={setDeferDays}
+        saving={actionSaving}
+        isRTL={isRTL}
+        onClose={() => setDeferDialog(null)}
+        onConfirm={() => void handleDefer()}
+      />
 
       <AlertWorkflowDialog
         alert={workflowDialog}

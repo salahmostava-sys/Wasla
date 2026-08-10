@@ -870,15 +870,6 @@
     border-radius: 0.375rem;
   }
 
-  .alerts-page .stat-card {
-    border-radius: var(--radius-sm);
-    padding: 0.875rem 1rem;
-  }
-
-  .alerts-page .stat-card:active {
-    transform: none;
-  }
-
   @media (max-width: 767px) {
     :root {
       --page-gutter: 0.75rem;

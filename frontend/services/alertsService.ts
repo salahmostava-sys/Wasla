@@ -1,15 +1,8 @@
+import i18n from "@app/i18n";
 import { supabase } from "./supabase/client";
 import { throwIfError } from "./serviceError";
 
 type QueryError = { message?: string } | null;
-
-export interface ResolveAlertResult {
-  id: string;
-}
-
-export interface DeferAlertResult {
-  id: string;
-}
 
 export interface AlertsSummary {
   unresolvedCount: number;
@@ -125,8 +118,7 @@ export const alertsService = {
         .not("rental_start_date", "is", null)
     ]);
 
-    const timeoutError = () =>
-      new Error("انتهت مهلة تحميل البيانات. تحقق من الاتصال ثم أعد فتح الصفحة.");
+    const timeoutError = () => new Error(i18n.t("alertsFetchTimeout"));
 
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     let results: AlertsFetchResult;
@@ -154,47 +146,6 @@ export const alertsService = {
       results[4] = { data: [], error: null };
     }
     return results;
-  },
-
-  // Critical fix: resolve action persists in DB.
-  resolveAlert: async (alertId: string, resolvedBy: string | null): Promise<ResolveAlertResult> => {
-    const { data, error } = await supabase
-      .from("alerts")
-      .update({
-        is_resolved: true,
-        resolved_by: resolvedBy,
-        status: "resolved",
-        snoozed_until: null,
-      })
-      .eq("id", alertId)
-      .select("id")
-      .maybeSingle();
-    throwIfError(error, "alertsService.resolveAlert");
-    if (!data?.id) {
-      throw new Error("alertsService.resolveAlert: alert not found");
-    }
-    return { id: data.id };
-  },
-
-  // Critical fix: defer action persists in DB.
-  deferAlert: async (alertId: string, dueDate: string): Promise<DeferAlertResult> => {
-    const { data, error } = await supabase
-      .from("alerts")
-      .update({
-        due_date: dueDate,
-        is_resolved: false,
-        resolved_by: null,
-        status: "snoozed",
-        snoozed_until: dueDate,
-      })
-      .eq("id", alertId)
-      .select("id")
-      .maybeSingle();
-    throwIfError(error, "alertsService.deferAlert");
-    if (!data?.id) {
-      throw new Error("alertsService.deferAlert: alert not found");
-    }
-    return { id: data.id };
   },
 
   fetchAssignableUsers: async (): Promise<AssignableAlertUser[]> => {

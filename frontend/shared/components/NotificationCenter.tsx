@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useState, useEffect, useRef } from 'react';
-import { Bell, X, CheckCheck, FileWarning, AlertTriangle, Clock, ShieldAlert } from 'lucide-react';
+import { Bell, X, Car, CheckCheck, FileWarning, AlertTriangle, Clock, HeartPulse, IdCard, ShieldAlert } from 'lucide-react';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useAuth } from '@app/providers/AuthContext';
 import { useAlerts, useAlertSummary } from '@shared/hooks/useAlerts';
@@ -42,6 +42,24 @@ const TYPE_CONFIG: Record<string, {
     colorClass: 'text-info bg-info/10',
     labelAr: 'انتهاء فترة التجربة',
     labelEn: 'Probation End',
+  },
+  health_insurance: {
+    icon: <HeartPulse size={14} />,
+    colorClass: 'text-warning bg-warning/10',
+    labelAr: 'انتهاء تأمين صحي',
+    labelEn: 'Health Insurance Expiry',
+  },
+  driving_license: {
+    icon: <IdCard size={14} />,
+    colorClass: 'text-warning bg-warning/10',
+    labelAr: 'انتهاء رخصة قيادة',
+    labelEn: 'Driving License Expiry',
+  },
+  vehicle_rental: {
+    icon: <Car size={14} />,
+    colorClass: 'text-info bg-info/10',
+    labelAr: 'استحقاق إيجار مركبة',
+    labelEn: 'Vehicle Rental Due',
   },
   platform_account: {
     icon: <AlertTriangle size={14} />,
@@ -112,6 +130,7 @@ export default function NotificationCenter() {
 
   const [dismissed, setDismissed] = useState<Set<string>>(() => readDismissed(storageKey));
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const bellRef = useRef<HTMLButtonElement>(null);
   const { isRTL } = useLanguage();
   const {
     data: alertsData = [],
@@ -132,8 +151,22 @@ export default function NotificationCenter() {
     return () => document.removeEventListener('mousedown', h);
   }, []);
 
-  /* ── Active (non-dismissed) alerts ──────────────────────── */
-  const active = alerts.filter(a => !dismissed.has(a.id));
+  // Escape closes and hands focus back to the bell — the panel was mouse-only before.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      bellRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
+  /* ── Active (unresolved, non-dismissed) alerts ──────────── */
+  // `!a.resolved` أساسي: بدونه يعدّ الجرس المحسوم ويسرده، والعدّاد المغلق يأتي من RPC الذي
+  // يستثنيه — فيقفز العدد لحظة فتح القائمة.
+  const active = alerts.filter(a => !a.resolved && !dismissed.has(a.id));
   const { unread, hasUrgent, hasWarning } = getNotificationStatus(
     active,
     isSuccess,
@@ -169,12 +202,15 @@ export default function NotificationCenter() {
 
       {/* ── Bell button ─────────────────────────────────────── */}
       <Button
+        ref={bellRef}
         type="button"
         variant="ghost"
         size="icon"
         onClick={() => setOpen(v => !v)}
         className="h-9 w-9 flex items-center justify-center border border-border/60 bg-card/80 hover:bg-muted transition-colors text-muted-foreground hover:text-foreground rounded-2xl"
         title={isRTL ? 'الإشعارات' : 'Notifications'}
+        aria-haspopup="dialog"
+        aria-expanded={open}
       >
         <Bell size={17} className={cn(unread > 0 && 'text-foreground')} />
       </Button>
@@ -195,6 +231,8 @@ export default function NotificationCenter() {
       {/* ── Dropdown ─────────────────────────────────────────── */}
       {open && (
         <div
+          role="dialog"
+          aria-label={isRTL ? 'التنبيهات' : 'Alerts'}
           className={cn(
             'absolute top-10 z-50 w-80 rounded-xl border border-border bg-card shadow-2xl overflow-hidden',
             isRTL ? 'left-0' : 'right-0',
