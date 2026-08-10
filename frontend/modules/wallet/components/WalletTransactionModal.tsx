@@ -6,8 +6,7 @@ import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Button } from '@shared/components/ui/button';
-import { Label } from '@shared/components/ui/label';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { toast } from '@shared/components/ui/sonner';
 import walletService from '@services/walletService';
 import { useTranslation } from 'react-i18next';
@@ -64,7 +63,6 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* No portal ref needed: DateField finds the dialog itself. */}
       <DialogContent className="sm:max-w-[400px]" dir={isRTL ? 'rtl' : 'ltr'}>
         <DialogHeader>
           <DialogTitle className="text-start">{title}</DialogTitle>
@@ -88,16 +86,15 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
             isDisabled={mutation.isPending}
           />
 
-          <div className="space-y-2">
-            <Label htmlFor="notes">{t('walletNotesOptional')}</Label>
-            <Textarea
-              id="notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t('walletNotesPlaceholder')}
-              rows={3}
-            />
-          </div>
+          <ResizableTextarea
+            label={t('walletNotesOptional')}
+            id="notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder={t('walletNotesPlaceholder')}
+            resizeMode="vertical"
+            minHeight={80}
+          />
         </div>
 
         <DialogFooter className="gap-2 sm:justify-start">

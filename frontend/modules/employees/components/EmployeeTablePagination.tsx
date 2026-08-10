@@ -1,9 +1,7 @@
 import type React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import { SimplePagination } from '@shared/components/ui/pagination';
 import { useTranslation } from 'react-i18next';
-import { useLanguage } from '@app/providers/LanguageContext';
 
 type Props = Readonly<{
   page: number;
@@ -14,13 +12,10 @@ type Props = Readonly<{
   filteredCount: number;
 }>;
 
-export function EmployeeTablePagination({ page, setPage, pageSize, setPageSize, totalPages, filteredCount }: Readonly<Props>) {
+export function EmployeeTablePagination({ page, setPage, pageSize, setPageSize, totalPages: _totalPages, filteredCount }: Readonly<Props>) {
   const { t } = useTranslation();
-  const { isRTL } = useLanguage();
   if (filteredCount === 0) return null;
 
-  const PreviousIcon = isRTL ? ChevronRight : ChevronLeft;
-  const NextIcon = isRTL ? ChevronLeft : ChevronRight;
   const rangeStart = Math.min((page - 1) * pageSize + 1, filteredCount);
   const rangeEnd = Math.min(page * pageSize, filteredCount);
 
@@ -32,7 +27,7 @@ export function EmployeeTablePagination({ page, setPage, pageSize, setPageSize, 
           value={String(pageSize)}
           onValueChange={(v) => { setPageSize(Number(v)); setPage(1); }}
         >
-          <SelectTrigger aria-label={t('rowsPerPage')} className="h-7 w-20 text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t('rowsPerPage')} className="h-8 w-20 text-xs"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="25">25</SelectItem>
             <SelectItem value="50">50</SelectItem>
@@ -42,17 +37,16 @@ export function EmployeeTablePagination({ page, setPage, pageSize, setPageSize, 
         <span className="text-xs text-muted-foreground">{t('perPage')}</span>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-4">
         <span className="text-xs text-muted-foreground">
           {t('paginationRange', { from: rangeStart, to: rangeEnd, total: filteredCount })}
         </span>
-        <div className="flex items-center gap-1">
-          <Button aria-label={t('firstPage')} variant="outline" size="sm" className="h-11 w-11 sm:h-9 sm:w-9 p-0" onClick={() => setPage(1)} disabled={page === 1}>{isRTL ? '»' : '«'}</Button>
-          <Button aria-label={t('previousPage')} variant="outline" size="sm" className="h-11 w-11 sm:h-9 sm:w-9 p-0" onClick={() => setPage(p => p - 1)} disabled={page === 1}><PreviousIcon size={12} /></Button>
-          <span className="text-xs text-muted-foreground px-2 min-w-[70px] text-center">{t('pageOfPages', { page, total: totalPages })}</span>
-          <Button aria-label={t('nextPageLabel')} variant="outline" size="sm" className="h-11 w-11 sm:h-9 sm:w-9 p-0" onClick={() => setPage(p => p + 1)} disabled={page >= totalPages}><NextIcon size={12} /></Button>
-          <Button aria-label={t('lastPage')} variant="outline" size="sm" className="h-11 w-11 sm:h-9 sm:w-9 p-0" onClick={() => setPage(totalPages)} disabled={page >= totalPages}>{isRTL ? '«' : '»'}</Button>
-        </div>
+        <SimplePagination
+          totalItems={filteredCount}
+          pageSize={pageSize}
+          currentPage={page}
+          onPageChange={(newPage) => setPage(newPage)}
+        />
       </div>
     </div>
   );

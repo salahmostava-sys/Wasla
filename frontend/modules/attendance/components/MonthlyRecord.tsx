@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@shared/compon
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/components/ui/select";
 import { Input } from "@shared/components/ui/input";
 import { Label } from "@shared/components/ui/label";
-import { Textarea } from "@shared/components/ui/textarea";
+import { ResizableTextarea } from "@shared/components/ui/resizable-textarea";
 import { Button } from "@shared/components/ui/button";
 import { cn } from "@shared/lib/utils";
 import { buildAttendanceGridData, filterEmployeesBySearchAndApp } from "../lib/attendanceDomain";
@@ -106,10 +106,14 @@ const CellEditorDialog = ({
             </div>
             <BaseInput label={t('checkOutTime')} type="time" value={checkOut} onChange={e => setCheckOut(e.target.value)} />
           </div>
-          <div className="space-y-2">
-            <Label>{t('notes')}</Label>
-            <Textarea value={note} onChange={e => setNote(e.target.value)} placeholder={t('optionalNotePlaceholder')} />
-          </div>
+          <ResizableTextarea
+            label={t('notes')}
+            value={note}
+            onChange={e => setNote(e.target.value)}
+            placeholder={t('optionalNotePlaceholder')}
+            resizeMode="vertical"
+            minHeight={70}
+          />
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>{t('cancel')}</Button>

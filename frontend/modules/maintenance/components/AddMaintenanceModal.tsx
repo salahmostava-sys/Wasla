@@ -1,6 +1,6 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { Plus, Trash2, Wrench, Save } from 'lucide-react';
 import {
@@ -13,7 +13,8 @@ import {
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
+import { Combobox } from '@shared/components/ui/combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
 import * as maintenanceService from '@services/maintenanceService';
@@ -57,6 +58,11 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
   const [rows, setRows] = useState<PartRow[]>([]);
   const [saving, setSaving] = useState(false);
 
+  const vehicleOptions = useMemo(
+    () => vehicles.map((v) => ({ value: v.id, label: v.brand ? `${v.plate_number} — ${v.brand}` : v.plate_number })),
+    [vehicles]
+  );
+
   useEffect(() => {
     if (!open) return;
     if (editLog) {
@@ -89,7 +95,6 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
     }
   }, [open, editLog]);
 
-  // Auto-fills cost_at_time from the selected spare part's unit_cost, if applicable.
   const applyPartFieldChange = (row: PartRow, field: keyof PartRow, value: string): PartRow => {
     const updated = { ...row, [field]: value };
     if (field !== 'part_id' || !value) return updated;
@@ -98,7 +103,6 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
     return updated;
   };
 
-  // Auto-fill cost_at_time from spare part unit_cost
   const handlePartChange = (rowId: string, field: keyof PartRow, value: string) => {
     setRows(prev => prev.map(r => (r.id === rowId ? applyPartFieldChange(r, field, value) : r)));
   };
@@ -107,20 +111,18 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
     setRows(prev => prev.filter(r => r.id !== rowId));
   };
 
-  // Sum of parts cost
   const partsTotalCost = rows.reduce((sum, r) => {
     const qty = Number.parseFloat(r.quantity_used) || 0;
     const cost = Number.parseFloat(r.cost_at_time) || 0;
     return sum + qty * cost;
   }, 0);
 
-  // If user didn't override total cost, use parts sum
   const finalTotalCost = totalCostOverride !== ''
     ? Number.parseFloat(totalCostOverride) || 0
     : partsTotalCost;
 
   const handleSave = async () => {
-    if (saving) return; // prevent double-submit (fast double-click races past the `disabled` re-render)
+    if (saving) return;
     if (!vehicleId) { toast({ title: 'اختر المركبة', variant: 'destructive' }); return; }
     if (!maintenanceDate) { toast({ title: 'اختر التاريخ', variant: 'destructive' }); return; }
 
@@ -131,7 +133,6 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
       return;
     }
 
-    // Check for duplicate parts
     const partIds = validParts.map(r => r.part_id);
     const uniquePartIds = new Set(partIds);
     if (partIds.length !== uniquePartIds.size) {
@@ -141,7 +142,6 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
 
     setSaving(true);
     try {
-      // If no parts and no override cost, we need a cost
       if (validParts.length === 0 && !totalCostOverride) {
         toast({ title: 'أدخل التكلفة أو أضف قطع غيار', variant: 'destructive' });
         setSaving(false);
@@ -154,7 +154,6 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
         cost_at_time: Number.parseFloat(r.cost_at_time),
       }));
 
-      // If no parts but user entered total cost manually, we still create log without parts
       const logData = {
         vehicle_id: vehicleId,
         maintenance_date: maintenanceDate,
@@ -168,9 +167,6 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
       } else {
         await maintenanceService.createMaintenanceLog(logData, parts);
       }
-
-      // If user manually entered a total cost different from parts sum, update it
-      // (done by service using parts sum — if override needed we can handle separately)
 
       toast({ title: 'تم تسجيل الصيانة بنجاح' });
       invalidate();
@@ -197,18 +193,12 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>المركبة <span className="text-destructive">*</span></Label>
-              <Select value={vehicleId} onValueChange={setVehicleId}>
-                <SelectTrigger className="h-10 w-full text-sm">
-                  <SelectValue placeholder="اختر المركبة..." />
-                </SelectTrigger>
-                <SelectContent dir="rtl">
-                  {vehicles.map(v => (
-                    <SelectItem key={v.id} value={v.id}>
-                      {v.plate_number}{v.brand ? ` — ${v.brand}` : ''}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Combobox
+                options={vehicleOptions}
+                value={vehicleId}
+                onChange={setVehicleId}
+                placeholder="ابحث عن المركبة..."
+              />
             </div>
             <div className="space-y-1.5">
               <Label>التاريخ <span className="text-destructive">*</span></Label>
@@ -252,16 +242,14 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
             </div>
           </div>
 
-          {/* Notes */}
-          <div className="space-y-1.5">
-            <Label>ملاحظات</Label>
-            <Textarea
-              placeholder="مثال: تم استبدال فلتر الزيت وزيت المحرك، كيلومتراج 85,000"
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-              rows={2}
-            />
-          </div>
+          <ResizableTextarea
+            label="ملاحظات"
+            placeholder="مثال: تم استبدال فلتر الزيت وزيت المحرك، كيلومتراج 85,000"
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            resizeMode="vertical"
+            minHeight={70}
+          />
 
           {/* Spare Parts Used */}
           <div className="space-y-2">

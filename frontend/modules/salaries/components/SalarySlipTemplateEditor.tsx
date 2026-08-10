@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Save, Plus, Trash2, Eye, Layout, Type, Columns, CheckCircle2, Loader2, Settings2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@shared/components/ui/card';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
@@ -361,13 +361,14 @@ export function SalarySlipTemplateEditor() {
                   <CardDescription className="text-xs mb-1">
                     أدخل النص أو الملاحظات التي ترغب بظهورها أعلى كشف الراتب (نص عادي أو HTML اختيارياً)
                   </CardDescription>
-                  <Textarea
+                  <ResizableTextarea
                     id="header_html"
                     value={currentTemplate.header_html ?? ''}
                     onChange={e => setCurrentTemplate({ ...currentTemplate, header_html: e.target.value })}
                     placeholder="ملاحظة مهمة: يتم تسليم الرواتب وفقاً لنظام حماية الأجور واللائحة الداخلية..."
-                    className="min-h-[180px] bg-background border-border shadow-sm"
-                    inputClassName="text-sm text-foreground leading-relaxed resize-y"
+                    minHeight={180}
+                    resizeMode="vertical"
+                    className="bg-background border-border shadow-sm text-sm text-foreground leading-relaxed"
                     dir="auto"
                   />
                 </div>
@@ -378,13 +379,14 @@ export function SalarySlipTemplateEditor() {
                   <CardDescription className="text-xs mb-1">
                     أدخل النص أو الملاحظات التي ترغب بظهورها أسفل كشف الراتب (نص عادي أو HTML اختيارياً)
                   </CardDescription>
-                  <Textarea
+                  <ResizableTextarea
                     id="footer_html"
                     value={currentTemplate.footer_html ?? ''}
                     onChange={e => setCurrentTemplate({ ...currentTemplate, footer_html: e.target.value })}
                     placeholder="ملاحظات ختامية: يُرجى الاحتفاظ بنسخة من الكشف، للإستفسارات تواصل مع..."
-                    className="min-h-[180px] bg-background border-border shadow-sm"
-                    inputClassName="text-sm text-foreground leading-relaxed resize-y"
+                    minHeight={180}
+                    resizeMode="vertical"
+                    className="bg-background border-border shadow-sm text-sm text-foreground leading-relaxed"
                     dir="auto"
                   />
                 </div>

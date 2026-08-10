@@ -5,6 +5,7 @@ import { Car, Fuel } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { Input } from '@shared/components/ui/input';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Switch } from '@shared/components/ui/switch';
 import { useToast } from '@shared/hooks/use-toast';
@@ -314,12 +315,14 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             </span>
           </div>
           <div className="col-span-2">
-            <label htmlFor="vehicle-notes" className="mb-1 block text-sm font-medium">ملاحظات</label>
-            <Input
+            <ResizableTextarea
+              label="ملاحظات"
               id="vehicle-notes"
               value={values.notes ?? ''}
               onChange={(event) => setValue('notes', event.target.value, { shouldDirty: true })}
               placeholder="أي ملاحظات إضافية..."
+              resizeMode="vertical"
+              minHeight={70}
             />
           </div>
         </div>

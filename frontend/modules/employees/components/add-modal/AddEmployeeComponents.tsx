@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
-import { Check, Trash2, FileText, LockKeyhole } from 'lucide-react';
+import { Trash2, FileText, LockKeyhole } from 'lucide-react';
 import { Label } from '@shared/components/ui/label';
 import { Button } from '@shared/components/ui/button';
+import { Steps, StepsItem, StepsIndicator, StepsContent, StepsSeparator } from '@shared/components/ui/steps';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
-import { cn } from '@shared/lib/utils';
 import { isImageDocument, STEPS, UploadStatus } from './addEmployee.types';
 
 export const SectionTitle = ({ title }: { title: string }) => (
@@ -25,25 +25,18 @@ export const F = ({ label, htmlFor, required, error, children }: { label: string
 
 export function StepIndicator({ step }: Readonly<{ step: number }>) {
   return (
-    <div className="flex items-center gap-0 px-6 pt-4 pb-2 shrink-0">
-      {STEPS.map((s, i) => {
-        const isDone = i < step;
-        const isCurrent = i === step;
-        let stateClass = 'bg-muted text-muted-foreground';
-        if (isDone) stateClass = 'bg-success text-success-foreground';
-        else if (isCurrent) stateClass = 'bg-primary text-primary-foreground';
-        return (
-          <div key={s} className="flex items-center flex-1 last:flex-none">
-            <div className="flex items-center gap-2">
-              <div className={cn('w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors', stateClass)}>
-                {isDone ? <Check size={12} /> : i + 1}
-              </div>
-              <span className={`text-xs hidden sm:block ${isCurrent ? 'text-foreground font-semibold' : 'text-muted-foreground'}`}>{s}</span>
-            </div>
-            {i < STEPS.length - 1 && <div className={`flex-1 h-px mx-2 ${isDone ? 'bg-success' : 'bg-border'}`} />}
-          </div>
-        );
-      })}
+    <div className="px-6 pt-4 pb-2 shrink-0">
+      <Steps activeStep={step}>
+        {STEPS.map((s, i) => (
+          <React.Fragment key={s}>
+            <StepsItem stepIndex={i} title={s}>
+              <StepsIndicator stepIndex={i} />
+              <StepsContent title={s} stepIndex={i} />
+            </StepsItem>
+            {i < STEPS.length - 1 && <StepsSeparator stepIndex={i} />}
+          </React.Fragment>
+        ))}
+      </Steps>
     </div>
   );
 }
@@ -51,7 +44,6 @@ export function StepIndicator({ step }: Readonly<{ step: number }>) {
 // ─── Secure Upload Area — uses signed URLs for existing private docs ──────────
 export const UploadArea = ({ label, icon, file, existingStoragePath, onFile, onRemove, status, errorText }: {
   label: string; icon: React.ReactNode; file: File | null; existingStoragePath?: string | null;
-  onFile: (f: File) => void; onRemove: () => void;
   status?: UploadStatus;
   errorText?: string | null;
 }) => {

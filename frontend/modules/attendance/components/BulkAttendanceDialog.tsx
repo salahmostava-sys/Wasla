@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Button } from '@shared/components/ui/button';
 import { Loader2, Search, Filter } from 'lucide-react';
 import { Checkbox } from '@shared/components/ui/checkbox';
@@ -137,15 +137,14 @@ export function BulkAttendanceDialog({
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label>{t('notes')}</Label>
-              <Textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder={t('optionalNotePlaceholder')}
-                rows={2}
-              />
-            </div>
+            <ResizableTextarea
+              label={t('notes')}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={t('optionalNotePlaceholder')}
+              resizeMode="vertical"
+              minHeight={70}
+            />
           </div>
 
           <div className="flex flex-col flex-1 min-h-[400px] border border-border rounded-md">

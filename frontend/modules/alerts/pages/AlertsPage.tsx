@@ -17,7 +17,7 @@ import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Label } from '@shared/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
@@ -684,10 +684,14 @@ const Alerts = () => {
               <p className="text-sm font-medium">{resolveDialog && (alertTypeLabels[resolveDialog.type] || resolveDialog.type)}</p>
               <p className="text-sm text-muted-foreground mt-1">{resolveDialog?.entityName}</p>
             </div>
-            <div className="space-y-2">
-              <Label>ملاحظة (اختياري)</Label>
-              <Textarea placeholder="اكتب ملاحظة..." value={resolveNote} onChange={e => setResolveNote(e.target.value)} rows={3} />
-            </div>
+            <ResizableTextarea
+              label="ملاحظة (اختياري)"
+              placeholder="اكتب ملاحظة..."
+              value={resolveNote}
+              onChange={e => setResolveNote(e.target.value)}
+              resizeMode="vertical"
+              minHeight={80}
+            />
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setResolveDialog(null)}>إلغاء</Button>

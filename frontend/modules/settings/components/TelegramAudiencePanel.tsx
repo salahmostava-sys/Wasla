@@ -10,7 +10,7 @@ import {
 import { Button } from '@shared/components/ui/button';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { Input } from '@shared/components/ui/input';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Badge } from '@shared/components/ui/badge';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import {
@@ -366,10 +366,11 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
             >
               إضافة اسم الموظف
             </Button>
-            <Textarea
+            <ResizableTextarea
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              rows={6}
+              minHeight={140}
+              resizeMode="vertical"
               maxLength={3_900}
               placeholder={`اكتب الرسالة واستخدم ${EMPLOYEE_NAME_PLACEHOLDER} للاسم`}
               aria-invalid={!hasNamePlaceholder}

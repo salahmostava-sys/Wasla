@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Bike, Car, ClipboardList } from 'lucide-react';
 import { format } from 'date-fns';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { Input } from '@shared/components/ui/input';
+import { Combobox } from '@shared/components/ui/combobox';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
 import { logError } from '@shared/lib/logger';
@@ -24,6 +26,11 @@ export const AssignmentFormModal = ({
     return `${format(d, 'yyyy-MM-dd')}T${format(d, 'HH:mm')}`;
   };
   const [form, setForm] = useState({ vehicle_id: '', employee_id: '', start_at: nowStr(), notes: '', reason: '' });
+
+  const employeeOptions = useMemo(
+    () => employees.map((emp) => ({ value: emp.id, label: emp.name })),
+    [employees]
+  );
 
   useEffect(() => { if (open) setForm({ vehicle_id: '', employee_id: '', start_at: nowStr(), notes: '', reason: '' }); }, [open]);
 
@@ -62,7 +69,6 @@ export const AssignmentFormModal = ({
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          {/* Vehicle selector — ONLY free (active + no current assignment) vehicles */}
           <div>
             {freeVehicles.length === 0 ? (
               <>
@@ -106,13 +112,13 @@ export const AssignmentFormModal = ({
           </div>
 
           <div>
-            <label htmlFor="assign-employee" className="text-sm font-medium mb-1 block">المندوب *</label>
-            <Select value={form.employee_id} onValueChange={v => setForm(p => ({ ...p, employee_id: v }))}>
-              <SelectTrigger id="assign-employee"><SelectValue placeholder="اختر المندوب" /></SelectTrigger>
-              <SelectContent>
-                {employees.map(e => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <label className="text-sm font-medium mb-1 block">المندوب *</label>
+            <Combobox
+              options={employeeOptions}
+              value={form.employee_id}
+              onChange={v => setForm(p => ({ ...p, employee_id: v }))}
+              placeholder="ابحث عن اسم المندوب..."
+            />
           </div>
 
           <div>
@@ -125,10 +131,15 @@ export const AssignmentFormModal = ({
             <Input id="assign-reason" value={form.reason} onChange={e => setForm(p => ({ ...p, reason: e.target.value }))} placeholder="مثال: توصيل شيفت صباحي..." />
           </div>
 
-          <div>
-            <label htmlFor="assign-notes" className="text-sm font-medium mb-1 block">ملاحظات</label>
-            <Input id="assign-notes" value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} placeholder="أي ملاحظات إضافية..." />
-          </div>
+          <ResizableTextarea
+            label="ملاحظات"
+            id="assign-notes"
+            value={form.notes}
+            onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
+            placeholder="أي ملاحظات إضافية..."
+            resizeMode="vertical"
+            minHeight={70}
+          />
         </div>
         <DialogFooter className="mt-4 gap-2">
           <Button variant="outline" onClick={onClose}>إلغاء</Button>

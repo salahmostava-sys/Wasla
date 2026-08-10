@@ -3,7 +3,7 @@ import type React from 'react';
 import { Button } from '@shared/components/ui/button';
 import { Label } from '@shared/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 type ResolveViolationModalProps = Readonly<{
   editDialogOpen: boolean;
@@ -67,14 +67,13 @@ export default function ResolveViolationModal({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <Label>ملاحظات / تفاصيل</Label>
-            <Textarea
-              value={editForm.note}
-              onChange={e => setEditForm(p => ({ ...p, note: e.target.value }))}
-              rows={4}
-            />
-          </div>
+          <ResizableTextarea
+            label="ملاحظات / تفاصيل"
+            value={editForm.note}
+            onChange={e => setEditForm(p => ({ ...p, note: e.target.value }))}
+            resizeMode="vertical"
+            minHeight={90}
+          />
         </div>
 
         <DialogFooter className="gap-2">

@@ -4,7 +4,7 @@ import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { useToast } from '@shared/hooks/use-toast';
 import { logError } from '@shared/lib/logger';
 import { advanceService, type AdvancePayload } from '@services/advanceService';
@@ -103,8 +103,14 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
             </Select>
           </div>
           <div className="col-span-2">
-            <label htmlFor="edit-advance-note" className="mb-1 block text-sm font-medium">ملاحظات</label>
-            <Textarea id="edit-advance-note" value={form.note} onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))} rows={2} className="w-full resize-none" />
+            <ResizableTextarea
+              label="ملاحظات"
+              id="edit-advance-note"
+              value={form.note}
+              onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
+              resizeMode="vertical"
+              minHeight={70}
+            />
           </div>
           <div className="col-span-2">
             <label htmlFor="edit-advance-file" className="mb-1 block text-sm font-medium">المرفق الحالي / تعديل المرفق</label>

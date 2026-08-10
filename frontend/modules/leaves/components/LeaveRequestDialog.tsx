@@ -11,7 +11,8 @@ import {
 } from '@shared/components/ui/dialog';
 import { Button } from '@shared/components/ui/button';
 import { Label } from '@shared/components/ui/label';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
+import { Combobox } from '@shared/components/ui/combobox';
 import { DateField } from '@shared/components/ui/date-field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { toast } from '@shared/components/ui/sonner';
@@ -47,6 +48,11 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
     staleTime: 300_000,
   });
 
+  const employeeOptions = useMemo(
+    () => employees.map((emp) => ({ value: emp.id, label: emp.name })),
+    [employees]
+  );
+
   const { data: leaveTypes = [] } = useQuery({
     queryKey: ['leaves', 'types'],
     enabled: open,
@@ -65,11 +71,6 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
 
   const selectedType = leaveTypes.find((type) => type.id === leaveTypeId);
 
-  /**
-   * يُحسب فوراً مع كل تغيير في التواريخ بدل الانتظار حتى الحفظ — الفرق بين
-   * «15 يوماً» و«11 يوماً تُخصم» بسبب عيد يتخلل الفترة هو بالضبط ما يحتاج طالب
-   * الإجازة أن يراه قبل أن يقرر، لا بعد أن يُقيَّد الخصم.
-   */
   const breakdown = useMemo(() => {
     if (!startDate || !endDate || !policy || endDate < startDate) return null;
     return calcLeaveDays(startDate, endDate, holidays, policy);
@@ -114,8 +115,6 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
       reset();
     } catch (error) {
       logError('[Leaves] create request failed', error);
-      // التداخل مع طلب آخر يرفضه trigger في قاعدة البيانات برسالة واضحة،
-      // فتُمرَّر كما هي بدل استبدالها برسالة عامة تخفي السبب.
       toast.error('تعذر تسجيل الطلب', { description: getErrorMessage(error), duration: 8000 });
     } finally {
       setBusy(false);
@@ -137,14 +136,12 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
         <div className="flex flex-col gap-3 py-1">
           <div className="space-y-1.5">
             <Label>المندوب</Label>
-            <Select value={employeeId} onValueChange={setEmployeeId}>
-              <SelectTrigger><SelectValue placeholder="اختر المندوب" /></SelectTrigger>
-              <SelectContent>
-                {employees.map((employee) => (
-                  <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Combobox
+              options={employeeOptions}
+              value={employeeId}
+              onChange={(val) => setEmployeeId(val)}
+              placeholder="ابحث عن اسم المندوب..."
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -164,15 +161,14 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
             <DateField label="إلى" value={endDate} onChange={setEndDate} minValue={startDate || undefined} isRequired />
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="leave-reason">السبب (اختياري)</Label>
-            <Textarea
-              id="leave-reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={2}
-            />
-          </div>
+          <ResizableTextarea
+            label="السبب (اختياري)"
+            id="leave-reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            resizeMode="vertical"
+            minHeight={70}
+          />
 
           {breakdown && (
             <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm space-y-1">

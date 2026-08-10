@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2, Search, UserCheck } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Switch } from '@shared/components/ui/switch';
 import { Label } from '@shared/components/ui/label';
 import { Badge } from '@shared/components/ui/badge';
@@ -427,15 +427,15 @@ export default function TelegramSettingsContent() {
                   </Button>
                 </div>
 
-                <Textarea
+                <ResizableTextarea
                   value={settings.rider_message_template}
                   onChange={(e) => setSettings((prev) => ({ ...prev, rider_message_template: e.target.value }))}
-                  rows={6}
+                  minHeight={150}
+                  resizeMode="vertical"
                   className={cn(
-                    'bg-muted/20',
+                    'bg-muted/20 text-xs font-sans leading-relaxed',
                     templateIssues.length > 0 && 'border-destructive focus-within:ring-destructive',
                   )}
-                  inputClassName="text-xs font-sans leading-relaxed resize-y"
                   disabled={!canEdit}
                   aria-invalid={templateIssues.length > 0}
                   aria-describedby={templateIssues.length > 0 ? TEMPLATE_ISSUES_ID : undefined}

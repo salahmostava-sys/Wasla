@@ -12,6 +12,7 @@ import {
 } from '@shared/components/ui/dialog';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
+import { Combobox } from '@shared/components/ui/combobox';
 import {
   Select,
   SelectContent,
@@ -19,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@shared/components/ui/select';
-import { Textarea } from '@shared/components/ui/textarea';
+import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 
@@ -57,6 +58,14 @@ export function AlertWorkflowDialog({
   const [assignedTo, setAssignedTo] = useState(UNASSIGNED_VALUE);
   const [estimatedCost, setEstimatedCost] = useState('');
   const [note, setNote] = useState('');
+
+  const userOptions = useMemo(() => [
+    { value: UNASSIGNED_VALUE, label: t('unassigned') },
+    ...users.map((user) => ({
+      value: user.id,
+      label: user.name || user.email || t('user'),
+    })),
+  ], [users, t]);
 
   useEffect(() => {
     setStatus(initialStatus(alert));
@@ -115,20 +124,13 @@ export function AlertWorkflowDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="alert-assignee">{t('assignee')}</Label>
-              <Select value={assignedTo} onValueChange={setAssignedTo}>
-                <SelectTrigger id="alert-assignee">
-                  <SelectValue placeholder={t('selectAssignee')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={UNASSIGNED_VALUE}>{t('unassigned')}</SelectItem>
-                  {users.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.name || user.email || t('user')}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>{t('assignee')}</Label>
+              <Combobox
+                options={userOptions}
+                value={assignedTo}
+                onChange={setAssignedTo}
+                placeholder={t('selectAssignee')}
+              />
             </div>
           </div>
 
@@ -148,16 +150,15 @@ export function AlertWorkflowDialog({
             {costIsInvalid && <p className="text-xs text-destructive">{t('invalidNonnegativeCost')}</p>}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="alert-workflow-note">{t('followUpNote')}</Label>
-            <Textarea
-              id="alert-workflow-note"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              rows={3}
-              placeholder={t('followUpNotePlaceholder')}
-            />
-          </div>
+          <ResizableTextarea
+            label={t('followUpNote')}
+            id="alert-workflow-note"
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder={t('followUpNotePlaceholder')}
+            resizeMode="vertical"
+            minHeight={75}
+          />
         </div>
 
         <DialogFooter className="gap-2">

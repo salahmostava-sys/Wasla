@@ -54,7 +54,7 @@ export const ResizableTextarea = React.forwardRef<
     return (
       <div className="relative w-full font-sans text-sm">
         {label && (
-          <label className="block text-xs font-semibold mb-1.5 text-foreground">
+          <label htmlFor={props.id} className="block text-xs font-semibold mb-1.5 text-foreground">
             {label}
           </label>
         )}
