@@ -185,3 +185,53 @@ test('every grantable permission key is enforced somewhere', () => {
     'guard or a component check, so setting them has no effect:\n  ' + unenforced.join('\n  ') +
     '\nEither enforce them, or add them to SERVER_ENFORCED_ONLY with the enforcing location.');
 });
+
+/**
+ * `npm run ci:local` exists because GitHub Actions billing is suspended, so no
+ * workflow runs at all. A local mirror is only worth having while it is a mirror:
+ * the moment build.yml gains a gate that ci-local.mjs lacks, the command starts
+ * reporting "All gates passed" for a tree CI would reject — worse than no mirror,
+ * because it is trusted.
+ *
+ * So this compares the two lists directly. Conditional steps are excluded (CI runs
+ * the Playwright ones only on pull requests, on `[e2e]`, or on manual dispatch), as
+ * is the lcov path rewrite, which is plumbing for SonarCloud rather than a gate.
+ */
+test('ci:local runs exactly the gates build.yml runs', async () => {
+  const workflow = readFileSync(path.join(REPO_ROOT, '.github/workflows/build.yml'), 'utf8');
+
+  // Only the build-and-test job; the sonarcloud job below it does no gating.
+  const buildJob = workflow.slice(
+    workflow.indexOf('build-and-test:'),
+    workflow.indexOf('  sonarcloud:'),
+  );
+  assert.ok(buildJob.length > 0, 'could not isolate the build-and-test job from build.yml');
+
+  /** Every `run:` in that job, paired with whether its step carried an `if:`. */
+  const steps = buildJob.split('\n      - name: ').slice(1).map((step) => ({
+    conditional: step.includes('\n        if: '),
+    command: /\n {8}run: (.+)/.exec(`\n${step}`)?.[1]?.trim() ?? '',
+  })).filter((step) => step.command);
+
+  assert.ok(steps.length >= 8, `expected to find the workflow's run steps, found ${steps.length}`);
+
+  const PLUMBING = new Set([
+    // Rewrites coverage paths for SonarCloud; produces no pass/fail signal.
+    String.raw`sed -i 's/SF:/SF:frontend\//g' frontend/coverage/lcov.info`,
+  ]);
+
+  const workflowGates = steps
+    .filter((step) => !step.conditional && !PLUMBING.has(step.command))
+    .map((step) => step.command);
+
+  const { GATES } = await import('./ci-local.mjs');
+  // A gate may run a different command locally, but only by declaring which workflow
+  // step it stands for — see `npm ci` vs `npm ci --dry-run` in ci-local.mjs.
+  const localGates = GATES.map((gate) => gate.workflowCommand ?? gate.command);
+
+  assert.deepEqual(localGates, workflowGates,
+    'ci-local.mjs has drifted from .github/workflows/build.yml.\n' +
+    `  workflow: ${JSON.stringify(workflowGates, null, 2)}\n` +
+    `  ci:local: ${JSON.stringify(localGates, null, 2)}\n` +
+    'Update scripts/ci-local.mjs so a local pass means the same thing as a CI pass.');
+});
