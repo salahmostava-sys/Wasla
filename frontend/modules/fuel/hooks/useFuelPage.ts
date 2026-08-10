@@ -171,12 +171,13 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     return ids;
   }, [allOrderRows]);
 
-  // نعرض فقط المناديب الذين لديهم طلبات فعلية في الشهر المحدد (على المنصة المختارة).
-  // المسميات الوظيفية الإدارية والمخزنية تُستبعد دائماً، أما الهارب/منتهي الخدمة
-  // فيبقى ظاهراً في الشهر الذي له فيه نشاط — نفس قاعدة `buildMonthlyRows` للملخص.
+  // نعرض المناديب الذين لديهم طلبات فعلية في الشهر المحدد، أو الذين لديهم دباب مخصص —
+  // حتى لو لم تكن لهم طلبات تظهر في الشهر. المسميات الوظيفية الإدارية والمخزنية
+  // تُستبعد دائماً، أما الهارب/منتهي الخدمة فيبقى ظاهراً في الشهر الذي له فيه نشاط.
   const ridersForTab = useMemo(() => {
     const employeesById = new Map<string, Employee>();
 
+    // أولاً: المناديب الذين لديهم طلبات على المنصة المختارة
     Object.entries(monthOrdersMap).forEach(([employeeId, orders]) => {
       if (orders <= 0) return;
       if (employeeIdsOnPlatform && !employeeIdsOnPlatform.has(employeeId)) return;
@@ -188,6 +189,15 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
       ) {
         employeesById.set(employeeId, employee);
       }
+    });
+
+    // ثانياً: أي موظف لديه دباب مخصص — يظهر في الصفحات الثلاث حتى بلا طلبات
+    fuelBaseData?.employees.forEach((employee) => {
+      if (employeesById.has(employee.id)) return; // مُضاف بالفعل
+      if (!employee.vehicle) return; // لا دباب
+      if (isAdministrativeJobTitle(employee.job_title)) return;
+      if (employeeIdsOnPlatform && !employeeIdsOnPlatform.has(employee.id)) return;
+      employeesById.set(employee.id, employee);
     });
 
     let visibleEmployees = Array.from(employeesById.values());
