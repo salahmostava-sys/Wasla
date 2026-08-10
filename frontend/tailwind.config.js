@@ -23,11 +23,25 @@ const config = {
       },
     },
     extend: {
+      /**
+       * `Inter` leads every stack, and it only ever draws digits.
+       *
+       * index.css requests it subsetted to `text=0123456789`, so the file the browser
+       * receives contains the ten digit glyphs and nothing else. Font fallback is
+       * per-glyph, not per-run: a digit is found in Inter and drawn there, while every
+       * Arabic and Latin letter misses and falls through to Tajawal exactly as before.
+       * That is what makes "Inter for numbers only" hold across the whole app without
+       * a single component knowing about it.
+       *
+       * Adding a letter to that `text=` parameter would silently change the body font
+       * everywhere — app/styles/interNumerals.test.ts fails if one ever appears.
+       */
       fontFamily: {
-        sans: ['Tajawal', '"IBM Plex Sans Arabic"', 'sans-serif'],
-        arabic: ['Tajawal', '"IBM Plex Sans Arabic"', 'sans-serif'],
-        numeric: ['"IBM Plex Sans Arabic"', 'ui-sans-serif', 'sans-serif'],
+        sans: ['Inter', 'Tajawal', '"IBM Plex Sans Arabic"', 'sans-serif'],
+        arabic: ['Inter', 'Tajawal', '"IBM Plex Sans Arabic"', 'sans-serif'],
+        numeric: ['Inter', '"IBM Plex Sans Arabic"', 'ui-sans-serif', 'sans-serif'],
         mono: [
+          'Inter',
           'ui-monospace',
           'SFMono-Regular',
           'Menlo',

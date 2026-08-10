@@ -1,5 +1,25 @@
 @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap');
 
+/* Inter — digits only, and the `text=` parameter is what enforces "only".
+ *
+ * Google serves exactly the glyphs listed there, so this file holds the ten digits
+ * and nothing else. Inter then leads every stack in tailwind.config.js: browsers
+ * resolve fallback per glyph, so a digit hits Inter while every letter misses it
+ * and lands on Tajawal untouched. No component opts in; numbers change everywhere
+ * at once and prose changes nowhere.
+ *
+ * Two consequences worth keeping in mind before editing this line:
+ *   - Adding any letter to `text=` would hand that letter's rendering to Inter across
+ *     the app. app/styles/interNumerals.test.ts fails if the list stops being digits.
+ *   - `display=swap` is right here, unlike the icon font this replaced: the fallback
+ *     for a digit is the same digit in Tajawal, so a swap reflows slightly rather than
+ *     leaking placeholder text, and numbers stay readable from the first paint.
+ *
+ * Weights match the ones the UI actually asks for; tabular alignment continues to come
+ * from `font-variant-numeric: tabular-nums`, which is applied globally further down.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap&text=0123456789');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -7,9 +27,14 @@
 @layer base {
   :root {
     /* Typography tokens (shared across app) */
-    --font-sans: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
-    --font-ar: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
-    --font-numeric: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    /* Inter leads all three for the same reason it leads the Tailwind stacks: it holds
+       only U+30-39, so it claims digits and every letter falls through to Tajawal.
+       `--font-numeric` matters most — `.tabular-nums` and `.data-table-numeric` set
+       font-family from it directly, bypassing the Tailwind stacks entirely, so leaving
+       it out would have left every table figure in the old face. */
+    --font-sans: 'Inter', 'Tajawal', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    --font-ar: 'Inter', 'Tajawal', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    --font-numeric: 'Inter', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-md: 0.9375rem;

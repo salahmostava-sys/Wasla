@@ -57,7 +57,28 @@ inline in `frontend/app/styles/index.css`.
 - **Body:** `IBM Plex Sans Arabic` — Relaxed leading, 65ch max-width, neutral secondary color.
 - **Mono (Crucial):** a real monospace stack (`ui-monospace`, `SFMono-Regular`, `Menlo`, `Consolas`) with `IBM Plex Sans Arabic` as the final fallback for mixed Arabic text. Used strictly for all numerical data: salaries, order counts, dates, times, and IDs. Because this is a high-density dashboard, fixed-width digits are mandatory for vertical scanning alignment.
   - Table cells get this for free: `index.css` applies `font-variant-numeric: tabular-nums` to every `th`/`td` globally. Use `font-mono` for numeric data **outside** tables.
-- **Banned:** `Inter`, `Times New Roman`, `Georgia`, or any serif fonts. Serif fonts are strictly BANNED in this dashboard environment.
+- **Numerals — `Inter`, digits only.** Every numeral in the app is drawn by Inter: digits
+  are what this dashboard is read for, and Inter's are the clearest available at the sizes
+  a dense table uses. It is scoped by construction rather than by convention —
+  `index.css` requests it with `text=0123456789`, so Google serves it declaring
+  `unicode-range: U+30-39`, and the browser is therefore unable to use it for anything
+  but a digit. Inter leads every stack in `tailwind.config.js`; because fallback resolves
+  per glyph, Arabic and Latin letters miss it and land on Tajawal untouched. No component
+  opts in and none can opt out. `font-variant-numeric: tabular-nums` still supplies the
+  fixed-width alignment described above — Inter replaces the *typeface* of numerals, not
+  the tabular rule.
+  - Adding any letter to that `text=` parameter would hand that letter to Inter across the
+    entire app, prose included. `app/styles/interNumerals.test.ts` fails if the subset ever
+    stops being exactly the ten digits.
+
+- **Banned:** `Times New Roman`, `Georgia`, or any serif fonts. Serif fonts are strictly BANNED in this dashboard environment.
+
+> **Why `Inter` stopped being banned.** This section previously banned Inter outright,
+> alongside the serifs. The ban was about body text — Inter has no Arabic coverage, and an
+> app that is majority Arabic gains nothing from a Latin-first UI face. That reasoning never
+> applied to numerals, which are the one thing Inter draws better than the alternatives here
+> and the one thing this dashboard exists to display. Restricting it to `U+30-39` keeps the
+> original concern intact: Inter cannot touch a single letter of Arabic or Latin prose.
 
 > **Why not `Geist`?** This document originally specified `Geist` / `Geist Mono`. Geist has no Arabic coverage, and this is an Arabic-first product — specifying it would push every Arabic string to an arbitrary system fallback. The implementation correctly used `IBM Plex Sans Arabic` instead; this section was corrected to match reality rather than the code being changed to match a wrong spec. The `Inter` ban is respected.
 
@@ -90,7 +111,7 @@ inline in `frontend/app/styles/index.css`.
 
 ## 8. Anti-Patterns (Strictly Banned)
 - **NO emojis anywhere.** Use clean SVGs (e.g., Lucide icons) instead.
-- **NO `Inter` font.**
+- **NO `Inter` for text.** Inter is permitted for numerals only, subsetted to `U+30-39` — see §3. Using it for Arabic or Latin prose remains banned.
 - **NO pure black (`#000000`).**
 - **NO neon/outer glow shadows.**
 - **NO oversaturated accents.** Fills are tints; text is the darkest shade of the same
