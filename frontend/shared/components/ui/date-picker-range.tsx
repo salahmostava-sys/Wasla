@@ -311,7 +311,7 @@ export interface DateRangePickerPopoverProps {
 export function DateRangePickerPopover({
   value = { start: "", end: "" },
   onChange,
-  label = "Date Range",
+  label = "",
   placeholder = "Select date range",
   className,
   locale = DEFAULT_LOCALE,
@@ -330,14 +330,17 @@ export function DateRangePickerPopover({
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
+  const isAr = locale?.startsWith('ar');
+  const separator = isAr ? 'إلى' : 'to';
+
   const displayText = value.start && value.end
-    ? `${value.start} to ${value.end}`
+    ? `${value.start} ${separator} ${value.end}`
     : value.start
-    ? `${value.start} to ...`
+    ? `${value.start} ${separator} ...`
     : placeholder;
 
   return (
-    <div ref={containerRef} className={cn("relative w-full font-sans text-sm", className)}>
+    <div ref={containerRef} className={cn("relative w-auto font-sans text-sm", className)}>
       {label && <label className="block text-xs font-semibold mb-1.5 text-foreground">{label}</label>}
 
       <div
@@ -346,13 +349,13 @@ export function DateRangePickerPopover({
         aria-label={triggerLabel}
         onClick={() => setIsOpen((prev) => !prev)}
         className={cn(
-          "flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 py-2 text-foreground cursor-pointer shadow-sm hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/30",
+          "flex h-9 w-auto items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-1.5 text-foreground cursor-pointer shadow-sm hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors",
           isOpen && "border-primary ring-2 ring-primary/20"
         )}
       >
-        <div className="flex items-center gap-2 text-xs font-medium">
-          <CalendarIcon className="h-4 w-4 text-muted-foreground" />
-          <span>{displayText}</span>
+        <div className="flex items-center gap-2 text-xs font-medium whitespace-nowrap">
+          <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+          <span dir="ltr" className="font-mono text-[11px] sm:text-xs">{displayText}</span>
         </div>
         {value.start && (
           <button
@@ -362,7 +365,7 @@ export function DateRangePickerPopover({
               e.stopPropagation();
               onChange?.({ start: "", end: "" });
             }}
-            className="rounded hover:bg-accent p-0.5 text-muted-foreground hover:text-foreground transition-colors"
+            className="rounded hover:bg-accent p-0.5 text-muted-foreground hover:text-foreground transition-colors shrink-0"
           >
             <X className="h-3.5 w-3.5" />
           </button>

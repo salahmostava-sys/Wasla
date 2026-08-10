@@ -36,7 +36,7 @@ export function SelectedMonthBadge({ selectedMonth }: Readonly<{ selectedMonth: 
   const locale = lang === 'ar' ? ar : enUS;
 
   return (
-    <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground bg-muted/30 px-3 py-1.5 rounded-lg border border-border/50">
+    <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground bg-muted/30 px-3 py-1.5 rounded-lg border border-border/50 h-9 shrink-0">
       <Calendar size={14} className="text-primary/70" />
       <span>{t('monthlyData')}:</span>
       <span className="text-foreground font-bold">
