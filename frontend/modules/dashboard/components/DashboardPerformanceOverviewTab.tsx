@@ -10,7 +10,6 @@ import {
   Target,
   Trophy,
   Zap,
-  Sparkles,
 } from 'lucide-react';
 
 import type {
@@ -26,7 +25,7 @@ import { PerformanceDetailedTable } from './PerformanceDetailedTable';
 import { DashboardWeeklyBestDaysCard } from './DashboardWeeklyBestDaysCard';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { BentoGrid, BentoCard } from '@shared/components/ui/bento-grid';
-import { Marquee } from '@shared/components/ui/marquee';
+
 import { ProgressBar } from '@shared/components/ui/progress-indicators';
 
 function targetTier(pct: number): 'excellent' | 'good' | 'average' {
@@ -153,19 +152,6 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
 
   return (
     <div className="space-y-6">
-      {/* ── 0. Live Fleet Announcement Ticker (Marquee) ───────────────────── */}
-      <div className="rounded-2xl border border-primary/20 bg-primary/5 p-2 shadow-xs">
-        <Marquee speed={22} pauseOnHover={true}>
-          <div className="flex items-center gap-8 text-xs font-bold text-primary">
-            <span className="flex items-center gap-1.5"><Sparkles size={14} /> أداء الأسطول النشط اليوم</span>
-            <span>• إجمالي الطلبات المكتملة: {summary.totalOrders.toLocaleString('en-US')} طلب</span>
-            <span>• متوسط التقييم العام: {fleetSummary.avgPerformanceScore}/100</span>
-            <span>• نسبة تحقيق الهدف: {targets.targetAchievementPct.toFixed(0)}%</span>
-            <span>• المناديب المتميزين: {distribution.excellent} مندوب</span>
-          </div>
-        </Marquee>
-      </div>
-
       {/* ── 1. Executive Bento Grid Layout ───────────────────────────────── */}
       <BentoGrid cols={4} className="auto-rows-[auto]">
         <BentoCard colSpan={1} className="p-4">
