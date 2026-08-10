@@ -1,0 +1,71 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { DayPickerRange, DateRangePickerPopover, parseCivilDate, formatCivilDate, isCivilDateBetween } from './date-picker-range';
+
+describe('Date Picker Range Audit & Debugging Tests', () => {
+  it('civil date utilities: treats dates as yyyy-mm-dd strings avoiding UTC off-by-one bugs', () => {
+    const parsed = parseCivilDate('2026-08-10');
+    expect(parsed).toEqual({ year: 2026, month: 8, day: 10 });
+    expect(formatCivilDate(parsed)).toBe('2026-08-10');
+
+    const start = { year: 2026, month: 8, day: 1 };
+    const end = { year: 2026, month: 8, day: 10 };
+    const mid = { year: 2026, month: 8, day: 5 };
+
+    expect(isCivilDateBetween(mid, start, end)).toBe(true);
+  });
+
+  it('renders a role="grid" calendar with month navigation controls', () => {
+    render(<DayPickerRange value={{ start: '2026-08-01', end: '2026-08-10' }} />);
+
+    const grid = screen.getByRole('grid');
+    expect(grid).toBeInTheDocument();
+
+    const prevBtn = screen.getByRole('button', { name: 'Previous month' });
+    const nextBtn = screen.getByRole('button', { name: 'Next month' });
+
+    expect(prevBtn).toBeInTheDocument();
+    expect(nextBtn).toBeInTheDocument();
+  });
+
+  it('applies range_start, range_end, and range_middle modifiers with aria-selected="true"', () => {
+    render(<DayPickerRange value={{ start: '2026-08-05', end: '2026-08-10' }} />);
+
+    const day5 = screen.getByText('5');
+    const day7 = screen.getByText('7');
+    const day10 = screen.getByText('10');
+
+    // Start cell (range_start) is selected & solid filled
+    expect(day5).toHaveAttribute('aria-selected', 'true');
+    expect(day5).toHaveClass('bg-primary');
+
+    // Middle cell (range_middle) is selected & pale tinted
+    expect(day7).toHaveAttribute('aria-selected', 'true');
+    expect(day7).toHaveClass('bg-primary/20');
+
+    // End cell (range_end) is selected & solid filled
+    expect(day10).toHaveAttribute('aria-selected', 'true');
+    expect(day10).toHaveClass('bg-primary');
+  });
+
+  it('two clicks select start and end dates', () => {
+    const handleChange = vi.fn();
+    render(<DayPickerRange value={{ start: '', end: '' }} onChange={handleChange} />);
+
+    const day10 = screen.getByText('10');
+    fireEvent.click(day10);
+
+    expect(handleChange).toHaveBeenCalledWith({ start: '2026-08-10', end: '' });
+  });
+
+  it('popover trigger displays formatted range and toggle dropdown', () => {
+    render(<DateRangePickerPopover value={{ start: '2026-08-01', end: '2026-08-15' }} />);
+
+    expect(screen.getByText('2026-08-01 to 2026-08-15')).toBeInTheDocument();
+
+    const trigger = screen.getByRole('button', { name: 'Open date range picker' });
+    fireEvent.click(trigger);
+
+    expect(screen.getByRole('grid')).toBeInTheDocument();
+  });
+});

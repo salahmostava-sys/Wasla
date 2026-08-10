@@ -10,6 +10,7 @@ import {
   Target,
   Trophy,
   Zap,
+  Sparkles,
 } from 'lucide-react';
 
 import type {
@@ -24,6 +25,9 @@ import { EnrichedStatCard } from './EnrichedStatCard';
 import { PerformanceDetailedTable } from './PerformanceDetailedTable';
 import { DashboardWeeklyBestDaysCard } from './DashboardWeeklyBestDaysCard';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { BentoGrid, BentoCard } from '@shared/components/ui/bento-grid';
+import { Marquee } from '@shared/components/ui/marquee';
+import { ProgressBar } from '@shared/components/ui/progress-indicators';
 
 function targetTier(pct: number): 'excellent' | 'good' | 'average' {
   if (pct >= 100) return 'excellent';
@@ -149,47 +153,71 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
 
   return (
     <div className="space-y-6">
-      {/* ── 1. Executive KPIs Row ───────────────────────────────────────── */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <EnrichedStatCard
-          label="إجمالي الطلبات"
-          value={summary.totalOrders.toLocaleString('en-US')}
-          sub="طلبات مكتملة"
-          icon={Target}
-          tier="excellent"
-        />
-        <EnrichedStatCard
-          label="تحقيق الهدف"
-          value={`${targets.targetAchievementPct.toFixed(0)}%`}
-          sub={
-            <>
-              {`الهدف: ${targets.totalTargetOrders.toLocaleString('en-US')} طلب`}
-              {fleetSummary.projectedOrders !== null && (
-                <ProjectedTargetNote
-                  projectedOrders={fleetSummary.projectedOrders}
-                  targetHit={fleetSummary.targetHitProjected}
-                />
-              )}
-            </>
-          }
-          icon={Trophy}
-          tier={targetTier(targets.targetAchievementPct)}
-        />
-        <EnrichedStatCard
-          label="المتوسط اليومي للطلبات"
-          value={fleetSummary.dailyRunRate.toFixed(1)}
-          delta={fleetSummary.dailyRunRateDelta}
-          sub={`${dashboard.comparison.month.currentActiveDays || 0} إجمالي أيام العمل`}
-          icon={Activity}
-        />
-        <EnrichedStatCard
-          label="متوسط التقييم"
-          value={`${fleetSummary.avgPerformanceScore}/100`}
-          sub={`${distribution.excellent} ممتاز • ${distribution.weak} ضعيف`}
-          icon={Zap}
-          tier={scoreTier(fleetSummary.avgPerformanceScore)}
-        />
+      {/* ── 0. Live Fleet Announcement Ticker (Marquee) ───────────────────── */}
+      <div className="rounded-2xl border border-primary/20 bg-primary/5 p-2 shadow-xs">
+        <Marquee speed={22} pauseOnHover={true}>
+          <div className="flex items-center gap-8 text-xs font-bold text-primary">
+            <span className="flex items-center gap-1.5"><Sparkles size={14} /> أداء الأسطول النشط اليوم</span>
+            <span>• إجمالي الطلبات المكتملة: {summary.totalOrders.toLocaleString('en-US')} طلب</span>
+            <span>• متوسط التقييم العام: {fleetSummary.avgPerformanceScore}/100</span>
+            <span>• نسبة تحقيق الهدف: {targets.targetAchievementPct.toFixed(0)}%</span>
+            <span>• المناديب المتميزين: {distribution.excellent} مندوب</span>
+          </div>
+        </Marquee>
       </div>
+
+      {/* ── 1. Executive Bento Grid Layout ───────────────────────────────── */}
+      <BentoGrid cols={4} className="auto-rows-[auto]">
+        <BentoCard colSpan={1} className="p-4">
+          <EnrichedStatCard
+            label="إجمالي الطلبات"
+            value={summary.totalOrders.toLocaleString('en-US')}
+            sub="طلبات مكتملة"
+            icon={Target}
+            tier="excellent"
+          />
+        </BentoCard>
+
+        <BentoCard colSpan={1} className="p-4">
+          <EnrichedStatCard
+            label="تحقيق الهدف"
+            value={`${targets.targetAchievementPct.toFixed(0)}%`}
+            sub={
+              <>
+                {`الهدف: ${targets.totalTargetOrders.toLocaleString('en-US')} طلب`}
+                {fleetSummary.projectedOrders !== null && (
+                  <ProjectedTargetNote
+                    projectedOrders={fleetSummary.projectedOrders}
+                    targetHit={fleetSummary.targetHitProjected}
+                  />
+                )}
+              </>
+            }
+            icon={Trophy}
+            tier={targetTier(targets.targetAchievementPct)}
+          />
+        </BentoCard>
+
+        <BentoCard colSpan={1} className="p-4">
+          <EnrichedStatCard
+            label="المتوسط اليومي للطلبات"
+            value={fleetSummary.dailyRunRate.toFixed(1)}
+            delta={fleetSummary.dailyRunRateDelta}
+            sub={`${dashboard.comparison.month.currentActiveDays || 0} إجمالي أيام العمل`}
+            icon={Activity}
+          />
+        </BentoCard>
+
+        <BentoCard colSpan={1} className="p-4">
+          <EnrichedStatCard
+            label="متوسط التقييم"
+            value={`${fleetSummary.avgPerformanceScore}/100`}
+            sub={`${distribution.excellent} ممتاز • ${distribution.weak} ضعيف`}
+            icon={Zap}
+            tier={scoreTier(fleetSummary.avgPerformanceScore)}
+          />
+        </BentoCard>
+      </BentoGrid>
 
       {/* ── 2. Weekly Breakdown (W1-W5) & Best Days Analysis ─────────────── */}
       <DashboardWeeklyBestDaysCard dailyTrend={dailyTrend} />
@@ -212,31 +240,29 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
         </div>
 
         <div className="space-y-4">
-          {/* Team Distribution Card */}
+          {/* Team Distribution Card with ProgressBar */}
           <div className="bg-card p-5 shadow-card rounded-2xl border border-border/40">
             <div>
               <h3 className="text-sm font-bold text-foreground">توزيع أداء الفريق</h3>
               <p className="text-[11px] text-muted-foreground mt-1">تقسيم الموظفين حسب الفئات التشغيلية</p>
             </div>
-            <div className="space-y-3 mt-4">
+            <div className="space-y-4 mt-4">
               {[
-                { key: 'excellent', label: 'ممتاز', value: distribution.excellent, color: 'bg-emerald-500', text: 'text-emerald-600 dark:text-emerald-400' },
-                { key: 'good', label: 'جيد', value: distribution.good, color: 'bg-blue-500', text: 'text-blue-600 dark:text-blue-400' },
-                { key: 'average', label: 'متوسط', value: distribution.average, color: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400' },
-                { key: 'weak', label: 'ضعيف', value: distribution.weak, color: 'bg-rose-500', text: 'text-rose-500' },
+                { key: 'excellent', label: 'ممتاز', value: distribution.excellent },
+                { key: 'good', label: 'جيد', value: distribution.good },
+                { key: 'average', label: 'متوسط', value: distribution.average },
+                { key: 'weak', label: 'ضعيف', value: distribution.weak },
               ].map((row) => {
                 const total = distribution.excellent + distribution.good + distribution.average + distribution.weak;
                 const pct = total > 0 ? Math.round((row.value / total) * 100) : 0;
                 return (
-                  <div key={row.key} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-foreground">{row.label}</span>
-                      <span className={`font-black ${row.text}`}>{row.value} ({pct}%)</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-muted overflow-hidden">
-                      <div className={`h-full rounded-full ${row.color}`} style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
+                  <ProgressBar
+                    key={row.key}
+                    value={pct}
+                    max={100}
+                    label={`${row.label} (${row.value} مندوب)`}
+                    showLabel={true}
+                  />
                 );
               })}
             </div>

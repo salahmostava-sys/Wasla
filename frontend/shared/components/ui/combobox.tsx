@@ -1,0 +1,263 @@
+import * as React from "react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
+import { cn } from "@shared/lib/utils";
+
+// ─── Types & Interfaces ──────────────────────────────────────────────────────
+
+export interface ComboboxOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+export interface ComboboxProps {
+  options: ComboboxOption[];
+  value?: string;
+  onChange?: (value: string, option?: ComboboxOption) => void;
+  placeholder?: string;
+  label?: string;
+  disabled?: boolean;
+  allowCustomValue?: boolean;
+  className?: string;
+}
+
+export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
+  (
+    {
+      options,
+      value = "",
+      onChange,
+      placeholder = "Type to search...",
+      label,
+      disabled = false,
+      allowCustomValue = false,
+      className,
+    },
+    ref
+  ) => {
+    const [isOpen, setIsOpen] = React.useState(false);
+    const [query, setQuery] = React.useState("");
+    const [activeIndex, setActiveIndex] = React.useState<number>(-1);
+
+    const containerRef = React.useRef<HTMLDivElement>(null);
+    const inputRef = React.useRef<HTMLInputElement>(null);
+    React.useImperativeHandle(ref, () => inputRef.current!);
+
+    const listboxId = React.useId();
+
+    // Selected option object
+    const selectedOption = React.useMemo(
+      () => options.find((opt) => opt.value === value),
+      [options, value]
+    );
+
+    // Sync query input text with selected option label when closed
+    React.useEffect(() => {
+      if (!isOpen) {
+        setQuery(selectedOption ? selectedOption.label : value);
+      }
+    }, [selectedOption, value, isOpen]);
+
+    // Filter matching options
+    const filteredOptions = React.useMemo(() => {
+      if (!query.trim() || !isOpen) return options;
+      const q = query.toLowerCase().trim();
+      return options.filter(
+        (opt) =>
+          opt.label.toLowerCase().includes(q) ||
+          opt.value.toLowerCase().includes(q)
+      );
+    }, [options, query, isOpen]);
+
+    // Close on outside click
+    React.useEffect(() => {
+      const handleOutsideClick = (e: MouseEvent) => {
+        if (
+          containerRef.current &&
+          !containerRef.current.contains(e.target as Node)
+        ) {
+          setIsOpen(false);
+        }
+      };
+      document.addEventListener("mousedown", handleOutsideClick);
+      return () => document.removeEventListener("mousedown", handleOutsideClick);
+    }, []);
+
+    const handleSelectOption = (opt: ComboboxOption) => {
+      onChange?.(opt.value, opt);
+      setQuery(opt.label);
+      setIsOpen(false);
+      setActiveIndex(-1);
+    };
+
+    const handleClear = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      onChange?.("");
+      setQuery("");
+      setIsOpen(false);
+      setActiveIndex(-1);
+      inputRef.current?.focus();
+    };
+
+    const handleClosedKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter") {
+        e.preventDefault();
+        setIsOpen(true);
+        setActiveIndex(0);
+      }
+    };
+
+    const handleEnterKey = () => {
+      if (activeIndex >= 0 && activeIndex < filteredOptions.length) {
+        const opt = filteredOptions[activeIndex];
+        if (opt && !opt.disabled) {
+          handleSelectOption(opt);
+        }
+      } else if (allowCustomValue && query.trim()) {
+        onChange?.(query.trim());
+        setIsOpen(false);
+      }
+    };
+
+    // Keyboard navigation model (ArrowDown/Up, Enter, Escape) while DOM focus remains in input
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (disabled) return;
+
+      if (!isOpen) {
+        handleClosedKeyDown(e);
+        return;
+      }
+
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setIsOpen(false);
+        setActiveIndex(-1);
+        return;
+      }
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev < filteredOptions.length - 1 ? prev + 1 : 0));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev > 0 ? prev - 1 : filteredOptions.length - 1));
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        handleEnterKey();
+      }
+    };
+
+    const activeOptionId =
+      isOpen && activeIndex >= 0 && filteredOptions[activeIndex]
+        ? `${listboxId}-option-${activeIndex}`
+        : undefined;
+
+    return (
+      <div
+        ref={containerRef}
+        className={cn("relative w-full font-sans text-sm", className)}
+      >
+        {label && (
+          <label className="block text-xs font-semibold mb-1.5 text-foreground">
+            {label}
+          </label>
+        )}
+
+        <div className="relative flex items-center">
+          <Search className="absolute left-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+
+          {/* Combobox Input (role="combobox", aria-expanded, aria-controls, aria-activedescendant) */}
+          <input
+            ref={inputRef}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={isOpen}
+            aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
+            disabled={disabled}
+            placeholder={placeholder}
+            value={query}
+            onFocus={() => !disabled && setIsOpen(true)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (!isOpen) setIsOpen(true);
+              setActiveIndex(0);
+            }}
+            onKeyDown={handleKeyDown}
+            className={cn(
+              "w-full rounded-xl border border-input bg-background pl-9 pr-8 py-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed",
+              isOpen && "border-primary ring-2 ring-primary/20"
+            )}
+          />
+
+          <div className="absolute right-2.5 flex items-center gap-1 text-muted-foreground">
+            {value && (
+              <button
+                type="button"
+                aria-label="Clear selection"
+                onClick={handleClear}
+                className="rounded hover:bg-accent p-0.5 transition-colors focus:outline-none"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 transition-transform duration-200 pointer-events-none",
+                isOpen && "rotate-180"
+              )}
+            />
+          </div>
+        </div>
+
+        {/* Listbox Popup (role="listbox") */}
+        {isOpen && (
+          <div
+            id={listboxId}
+            role="listbox"
+            tabIndex={-1}
+            className="absolute z-50 mt-1.5 max-h-60 w-full overflow-y-auto rounded-xl border border-border bg-popover text-popover-foreground shadow-lg animate-in fade-in-50 zoom-in-95 p-1 space-y-0.5"
+          >
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt, index) => {
+                const isSelected = opt.value === value;
+                const isActive = index === activeIndex;
+                const optionId = `${listboxId}-option-${index}`;
+
+                return (
+                  <div
+                    key={opt.value}
+                    id={optionId}
+                    role="option"
+                    aria-selected={isSelected}
+                    aria-disabled={opt.disabled}
+                    onClick={() => !opt.disabled && handleSelectOption(opt)}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium cursor-pointer transition-colors select-none",
+                      isSelected
+                        ? "bg-primary/10 text-primary font-semibold"
+                        : "hover:bg-accent hover:text-accent-foreground text-foreground",
+                      isActive && !isSelected && "bg-accent text-accent-foreground",
+                      opt.disabled && "opacity-40 cursor-not-allowed"
+                    )}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {isSelected && (
+                      <Check className="h-3.5 w-3.5 text-primary stroke-[3]" />
+                    )}
+                  </div>
+                );
+              })
+            ) : (
+              <div className="p-3 text-center text-xs text-muted-foreground">
+                No matching results found
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+);
+Combobox.displayName = "Combobox";

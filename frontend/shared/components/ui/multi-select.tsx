@@ -1,0 +1,400 @@
+import * as React from "react";
+import { Check, ChevronDown, X, Search, ChevronRight, ChevronLeft } from "lucide-react";
+import { cn } from "@shared/lib/utils";
+
+// ─── Types & Interfaces ──────────────────────────────────────────────────────
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+// ─── MultiSelect Component ───────────────────────────────────────────────────
+
+export interface MultiSelectProps {
+  options: SelectOption[];
+  value: string[];
+  onChange: (newValue: string[]) => void;
+  placeholder?: string;
+  label?: string;
+  searchable?: boolean;
+  disabled?: boolean;
+  className?: string;
+}
+
+export function MultiSelect({
+  options,
+  value = [],
+  onChange,
+  placeholder = "Select options...",
+  label,
+  searchable = true,
+  disabled = false,
+  className,
+}: Readonly<MultiSelectProps>) {
+  const [isOpen, setIsOpen] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [focusedIndex, setFocusedIndex] = React.useState<number>(-1);
+
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+
+  // Single source of truth for selected values (primitive string matching to avoid object identity bugs)
+  const selectedValueSet = React.useMemo(() => new Set(value), [value]);
+
+  // Filter options for dropdown while KEEPING already selected values intact in state
+  const filteredOptions = React.useMemo(() => {
+    if (!searchQuery.trim()) return options;
+    const q = searchQuery.toLowerCase().trim();
+    return options.filter((opt) => opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q));
+  }, [options, searchQuery]);
+
+  // Selected options objects derived for rendering chips
+  const selectedOptions = React.useMemo(() => {
+    return options.filter((opt) => selectedValueSet.has(opt.value));
+  }, [options, selectedValueSet]);
+
+  // Close on outside click
+  React.useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  // Focus search input when opening
+  React.useEffect(() => {
+    if (isOpen && searchable) {
+      setTimeout(() => searchInputRef.current?.focus(), 50);
+    }
+  }, [isOpen, searchable]);
+
+  // Toggle single option selection without closing popup
+  const toggleOption = (optionValue: string, e?: React.SyntheticEvent) => {
+    if (e) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+
+    if (selectedValueSet.has(optionValue)) {
+      onChange(value.filter((v) => v !== optionValue));
+    } else {
+      onChange([...value, optionValue]);
+    }
+    // KEEP POPUP OPEN after selecting/unselecting
+  };
+
+  // Remove single token chip without opening/closing or stealing main focus
+  const removeToken = (optionValue: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    onChange(value.filter((v) => v !== optionValue));
+  };
+
+  // Keyboard navigation inside listbox
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!isOpen) {
+      if (e.key === "Enter" || e.key === "ArrowDown" || e.key === " ") {
+        e.preventDefault();
+        setIsOpen(true);
+      }
+      return;
+    }
+
+    if (e.key === "Escape") {
+      setIsOpen(false);
+      return;
+    }
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setFocusedIndex((prev) => (prev < filteredOptions.length - 1 ? prev + 1 : 0));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setFocusedIndex((prev) => (prev > 0 ? prev - 1 : filteredOptions.length - 1));
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (focusedIndex >= 0 && focusedIndex < filteredOptions.length) {
+        const targetOption = filteredOptions[focusedIndex];
+        if (targetOption && !targetOption.disabled) {
+          toggleOption(targetOption.value);
+        }
+      }
+    }
+  };
+
+  return (
+    <div ref={containerRef} className={cn("relative w-full font-sans text-sm", className)} onKeyDown={handleKeyDown}>
+      {label && <label className="block text-xs font-semibold mb-1.5 text-foreground">{label}</label>}
+
+      {/* Main Trigger displaying selected count badge & chips */}
+      <div
+        role="button"
+        aria-label="Multi-select trigger"
+        tabIndex={disabled ? -1 : 0}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-disabled={disabled}
+        onClick={() => !disabled && setIsOpen((prev) => !prev)}
+        className={cn(
+          "flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 py-2 text-foreground transition-all duration-200 cursor-pointer shadow-sm hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/30",
+          isOpen && "border-primary ring-2 ring-primary/20",
+          disabled && "opacity-50 cursor-not-allowed bg-muted/30"
+        )}
+      >
+        <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+          {selectedOptions.length > 0 ? (
+            selectedOptions.map((opt) => (
+              <span
+                key={opt.value}
+                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary border border-primary/20 animate-in fade-in-50"
+              >
+                <span className="truncate max-w-[120px]">{opt.label}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${opt.label}`}
+                  onClick={(e) => removeToken(opt.value, e)}
+                  className="rounded hover:bg-primary/20 p-0.5 transition-colors focus:outline-none"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))
+          ) : (
+            <span className="text-muted-foreground text-sm">{placeholder}</span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 text-muted-foreground">
+          {selectedOptions.length > 0 && (
+            <span className="rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-[11px] font-bold">
+              {selectedOptions.length}
+            </span>
+          )}
+          <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", isOpen && "rotate-180")} />
+        </div>
+      </div>
+
+      {/* Listbox Dropdown Popup */}
+      {isOpen && (
+        <div
+          role="listbox"
+          aria-multiselectable="true"
+          className="absolute z-50 mt-1.5 max-h-60 w-full overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg animate-in fade-in-50 zoom-in-95"
+        >
+          {searchable && (
+            <div className="p-2 border-b border-border/60 bg-muted/20">
+              <div className="relative flex items-center">
+                <Search className="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder="Search options..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full rounded-lg border border-input bg-background pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="max-h-48 overflow-y-auto p-1 space-y-0.5">
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt, index) => {
+                const isSelected = selectedValueSet.has(opt.value);
+                const isFocused = index === focusedIndex;
+
+                return (
+                  <div
+                    key={opt.value}
+                    role="option"
+                    aria-selected={isSelected}
+                    aria-disabled={opt.disabled}
+                    onClick={(e) => !opt.disabled && toggleOption(opt.value, e)}
+                    onMouseEnter={() => setFocusedIndex(index)}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer transition-colors select-none",
+                      isSelected ? "bg-primary/10 text-primary font-semibold" : "hover:bg-accent hover:text-accent-foreground text-foreground",
+                      isFocused && "bg-accent/80 text-accent-foreground",
+                      opt.disabled && "opacity-40 cursor-not-allowed"
+                    )}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    <div
+                      className={cn(
+                        "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
+                        isSelected
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-input bg-background"
+                      )}
+                    >
+                      {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="p-3 text-center text-xs text-muted-foreground">No matching options found</div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Two-Pane TransferList Component (Ant Transfer Style) ────────────────────
+
+export interface TransferListProps {
+  dataSource: SelectOption[];
+  targetKeys: string[];
+  onChange: (nextTargetKeys: string[]) => void;
+  titles?: [string, string];
+  className?: string;
+}
+
+export function TransferList({
+  dataSource,
+  targetKeys = [],
+  onChange,
+  titles = ["Available", "Selected"],
+  className,
+}: Readonly<TransferListProps>) {
+  const [checkedKeys, setCheckedKeys] = React.useState<string[]>([]);
+
+  const targetKeySet = React.useMemo(() => new Set(targetKeys), [targetKeys]);
+  const checkedKeySet = React.useMemo(() => new Set(checkedKeys), [checkedKeys]);
+
+  // Separate available (Left) and selected (Right) items
+  const availableItems = React.useMemo(() => dataSource.filter((item) => !targetKeySet.has(item.value)), [dataSource, targetKeySet]);
+  const selectedItems = React.useMemo(() => dataSource.filter((item) => targetKeySet.has(item.value)), [dataSource, targetKeySet]);
+
+  // Checked keys in Available (Left) and Selected (Right) panes
+  const checkedAvailableKeys = React.useMemo(() => availableItems.filter((i) => checkedKeySet.has(i.value)).map((i) => i.value), [availableItems, checkedKeySet]);
+  const checkedSelectedKeys = React.useMemo(() => selectedItems.filter((i) => checkedKeySet.has(i.value)).map((i) => i.value), [selectedItems, checkedKeySet]);
+
+  const toggleCheck = (value: string) => {
+    if (checkedKeySet.has(value)) {
+      setCheckedKeys(checkedKeys.filter((k) => k !== value));
+    } else {
+      setCheckedKeys([...checkedKeys, value]);
+    }
+  };
+
+  // Move checked items from Available -> Selected
+  const moveRight = () => {
+    if (checkedAvailableKeys.length === 0) return;
+    const nextTargets = Array.from(new Set([...targetKeys, ...checkedAvailableKeys]));
+    onChange(nextTargets);
+    setCheckedKeys(checkedKeys.filter((k) => !checkedAvailableKeys.includes(k)));
+  };
+
+  // Move checked items from Selected -> Available
+  const moveLeft = () => {
+    if (checkedSelectedKeys.length === 0) return;
+    const checkedSet = new Set(checkedSelectedKeys);
+    const nextTargets = targetKeys.filter((key) => !checkedSet.has(key));
+    onChange(nextTargets);
+    setCheckedKeys(checkedKeys.filter((k) => !checkedSelectedKeys.includes(k)));
+  };
+
+  const isMoveRightDisabled = checkedAvailableKeys.length === 0;
+  const isMoveLeftDisabled = checkedSelectedKeys.length === 0;
+
+  return (
+    <div className={cn("flex flex-col sm:flex-row items-center gap-4 w-full font-sans text-sm", className)}>
+      {/* Pane 1: Available */}
+      <div className="flex flex-col flex-1 w-full rounded-xl border border-border bg-card shadow-sm overflow-hidden min-h-[220px]">
+        <div className="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-2 text-xs font-bold text-foreground">
+          <span>{titles[0]}</span>
+          <span className="text-muted-foreground">{checkedAvailableKeys.length}/{availableItems.length}</span>
+        </div>
+        <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
+          {availableItems.length > 0 ? (
+            availableItems.map((item) => {
+              const isChecked = checkedKeySet.has(item.value);
+              return (
+                <div
+                  key={item.value}
+                  onClick={() => toggleCheck(item.value)}
+                  className={cn(
+                    "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors select-none",
+                    isChecked ? "bg-primary/10 text-primary font-semibold" : "hover:bg-accent hover:text-accent-foreground text-foreground"
+                  )}
+                >
+                  <input type="checkbox" checked={isChecked} onChange={() => {}} className="rounded border-input text-primary focus:ring-primary h-3.5 w-3.5" />
+                  <span className="truncate">{item.label}</span>
+                </div>
+              );
+            })
+          ) : (
+            <div className="p-4 text-center text-xs text-muted-foreground">No available items</div>
+          )}
+        </div>
+      </div>
+
+      {/* Middle Action Move Buttons */}
+      <div className="flex sm:flex-col items-center justify-center gap-2 shrink-0">
+        <button
+          type="button"
+          aria-label="Move selected items right"
+          disabled={isMoveRightDisabled}
+          onClick={moveRight}
+          className={cn(
+            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-primary/30",
+            isMoveRightDisabled ? "opacity-40 cursor-not-allowed bg-muted/20" : "hover:bg-primary hover:text-primary-foreground hover:border-primary"
+          )}
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          aria-label="Move selected items left"
+          disabled={isMoveLeftDisabled}
+          onClick={moveLeft}
+          className={cn(
+            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-primary/30",
+            isMoveLeftDisabled ? "opacity-40 cursor-not-allowed bg-muted/20" : "hover:bg-primary hover:text-primary-foreground hover:border-primary"
+          )}
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Pane 2: Selected */}
+      <div className="flex flex-col flex-1 w-full rounded-xl border border-border bg-card shadow-sm overflow-hidden min-h-[220px]">
+        <div className="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-2 text-xs font-bold text-foreground">
+          <span>{titles[1]}</span>
+          <span className="text-muted-foreground">{checkedSelectedKeys.length}/{selectedItems.length}</span>
+        </div>
+        <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
+          {selectedItems.length > 0 ? (
+            selectedItems.map((item) => {
+              const isChecked = checkedKeySet.has(item.value);
+              return (
+                <div
+                  key={item.value}
+                  onClick={() => toggleCheck(item.value)}
+                  className={cn(
+                    "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors select-none",
+                    isChecked ? "bg-primary/10 text-primary font-semibold" : "hover:bg-accent hover:text-accent-foreground text-foreground"
+                  )}
+                >
+                  <input type="checkbox" checked={isChecked} onChange={() => {}} className="rounded border-input text-primary focus:ring-primary h-3.5 w-3.5" />
+                  <span className="truncate">{item.label}</span>
+                </div>
+              );
+            })
+          ) : (
+            <div className="p-4 text-center text-xs text-muted-foreground">No selected items</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -4,7 +4,7 @@
  */
 
 import { useState, useMemo } from 'react';
-import { Search, ArrowUp, ArrowDown, X } from 'lucide-react';
+import { Search, ArrowUp, ArrowDown, X, User, BarChart2, FileText } from 'lucide-react';
 import {
   type RiderPerformanceProfile,
   type PerformanceTier,
@@ -13,6 +13,7 @@ import { ScoreRing } from './PerformanceScoreBadge';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
+import { OverflowMenu } from '@shared/components/ui/overflow-menu';
 
 interface PerformanceDetailedTableProps {
   riders: RiderPerformanceProfile[];
@@ -195,12 +196,13 @@ export function PerformanceDetailedTable({
                   </span>
                 </th>
               ))}
+              <th className="px-3 py-2.5 text-[11px] font-bold text-muted-foreground text-center">إجراءات</th>
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={7} className="ta-td text-muted-foreground">
+                <td colSpan={8} className="ta-td text-muted-foreground">
                   <div className="flex flex-col items-center gap-2 py-6">
                     <span>لا توجد نتائج مطابقة</span>
                     <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
@@ -213,15 +215,14 @@ export function PerformanceDetailedTable({
               filtered.map((rider) => (
                 <tr
                   key={rider.employeeId}
-                  onClick={() => onRiderClick?.(rider.employeeId)}
-                  className="border-b border-border/30 hover:bg-muted/20 cursor-pointer transition-colors"
+                  className="border-b border-border/30 hover:bg-muted/20 transition-colors"
                 >
                   <td className="ta-td font-bold text-muted-foreground w-10">
                     {rider.rank}
                   </td>
-                  <td className="ta-td">
+                  <td className="ta-td" onClick={() => onRiderClick?.(rider.employeeId)}>
                     <div>
-                      <p className="text-xs font-bold text-foreground">{rider.employeeName}</p>
+                      <p className="text-xs font-bold text-foreground hover:underline cursor-pointer">{rider.employeeName}</p>
                       {rider.city && (
                         <p className="text-[10px] text-muted-foreground">{rider.city}</p>
                       )}
@@ -242,6 +243,31 @@ export function PerformanceDetailedTable({
                   <td className="ta-td">
                     <ConsistencyBar ratio={rider.consistencyRatio} />
                   </td>
+                  <td className="ta-td text-center" onClick={(e) => e.stopPropagation()}>
+                    <OverflowMenu
+                      variant="kebab"
+                      label={`خيارات ${rider.employeeName}`}
+                      items={[
+                        {
+                          id: 'profile',
+                          label: 'الملف الشخصي',
+                          icon: <User size={14} />,
+                          onClick: () => onRiderClick?.(rider.employeeId),
+                        },
+                        {
+                          id: 'analytics',
+                          label: 'تقرير التحليلات',
+                          icon: <BarChart2 size={14} />,
+                          onClick: () => onRiderClick?.(rider.employeeId),
+                        },
+                        {
+                          id: 'report',
+                          label: 'تصدير بيانات المندوب',
+                          icon: <FileText size={14} />,
+                        },
+                      ]}
+                    />
+                  </td>
                 </tr>
               ))
             )}
@@ -251,3 +277,4 @@ export function PerformanceDetailedTable({
     </div>
   );
 }
+
