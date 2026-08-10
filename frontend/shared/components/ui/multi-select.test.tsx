@@ -126,3 +126,105 @@ describe('MultiSelect & TransferList Audit & Debugging Tests', () => {
     expect(handleChange).toHaveBeenCalledWith(['react', 'vue']);
   });
 });
+
+/**
+ * The additions that made MultiSelect usable as a real filter. Each exists because
+ * the hand-rolled VehicleDropdown it replaces had the behaviour and the component
+ * did not — without these, adopting it would have been a downgrade.
+ */
+describe('MultiSelect — filter affordances', () => {
+  const plates: SelectOption[] = [
+    { value: 'v1', label: 'A B C 1234', description: '12 operations' },
+    { value: 'v2', label: 'D E F 5678', description: '3 operations' },
+    { value: 'v3', label: 'G H I 9012', disabled: true },
+  ];
+
+  it('states the count instead of listing a chip per selection past maxChips', () => {
+    const { rerender } = render(
+      <MultiSelect
+        options={plates}
+        value={['v1']}
+        onChange={vi.fn()}
+        maxChips={1}
+        summary={(n, total) => `${n} of ${total}`}
+      />
+    );
+    // At the limit the chips still render — the summary is for when they stop being useful.
+    expect(screen.getByText('A B C 1234')).toBeInTheDocument();
+    expect(screen.queryByText('1 of 3')).not.toBeInTheDocument();
+
+    rerender(
+      <MultiSelect
+        options={plates}
+        value={['v1', 'v2']}
+        onChange={vi.fn()}
+        maxChips={1}
+        summary={(n, total) => `${n} of ${total}`}
+      />
+    );
+    expect(screen.getByText('2 of 3')).toBeInTheDocument();
+    expect(screen.queryByText('A B C 1234')).not.toBeInTheDocument();
+  });
+
+  it('leaves the chips alone when only one of maxChips/summary is given', () => {
+    render(<MultiSelect options={plates} value={['v1', 'v2']} onChange={vi.fn()} maxChips={1} />);
+    expect(screen.getByText('A B C 1234')).toBeInTheDocument();
+  });
+
+  it('select-all covers every enabled option, not just the ones matching the search', () => {
+    const onChange = vi.fn();
+    render(
+      <MultiSelect
+        options={plates}
+        value={[]}
+        onChange={onChange}
+        bulkActions={{ selectAll: 'Select all', clear: 'Clear' }}
+      />
+    );
+    fireEvent.click(screen.getByLabelText('Multi-select trigger'));
+    fireEvent.change(screen.getByPlaceholderText('Search options...'), { target: { value: 'A B C' } });
+    fireEvent.click(screen.getByText('Select all'));
+
+    // v3 is disabled and stays out; v2 is filtered from view but still selected.
+    expect(onChange).toHaveBeenCalledWith(['v1', 'v2']);
+  });
+
+  it('clear empties the selection', () => {
+    const onChange = vi.fn();
+    render(
+      <MultiSelect
+        options={plates}
+        value={['v1', 'v2']}
+        onChange={onChange}
+        bulkActions={{ selectAll: 'Select all', clear: 'Clear' }}
+      />
+    );
+    fireEvent.click(screen.getByLabelText('Multi-select trigger'));
+    fireEvent.click(screen.getByText('Clear'));
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it('shows each option description, so a row keeps the detail it had before', () => {
+    render(<MultiSelect options={plates} value={[]} onChange={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText('Multi-select trigger'));
+    expect(screen.getByText('12 operations')).toBeInTheDocument();
+    expect(screen.getByText('3 operations')).toBeInTheDocument();
+  });
+
+  it('renders localized search and empty strings when supplied', () => {
+    render(
+      <MultiSelect
+        options={plates}
+        value={[]}
+        onChange={vi.fn()}
+        searchPlaceholder="ابحث عن رقم لوحة…"
+        emptyText="لا توجد نتائج"
+      />
+    );
+    fireEvent.click(screen.getByLabelText('Multi-select trigger'));
+    const search = screen.getByPlaceholderText('ابحث عن رقم لوحة…');
+    fireEvent.change(search, { target: { value: 'zzz' } });
+    expect(screen.getByText('لا توجد نتائج')).toBeInTheDocument();
+  });
+});
+

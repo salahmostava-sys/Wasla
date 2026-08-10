@@ -1,9 +1,10 @@
 import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
 
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { Search, Car, Banknote, Wrench, Calendar, Printer, CheckSquare, Square, FileText, ChevronDown, X } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { Search, Car, Banknote, Wrench, Calendar, Printer, FileText, ChevronDown, X } from 'lucide-react';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
 import { Input } from '@shared/components/ui/input';
+import { MultiSelect } from '@shared/components/ui/multi-select';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
 import { Skeleton } from '@shared/components/ui/skeleton';
@@ -35,140 +36,6 @@ type VehicleGroup = {
   logs: MaintenanceLogWithDetails[];
   total_cost: number;
 };
-
-interface VehicleDropdownProps {
-  readonly vehicleGroups: VehicleGroup[];
-  readonly activeSelection: Set<string>;
-  readonly toggleVehicle: (id: string) => void;
-  readonly selectAll: () => void;
-  readonly clearAll: () => void;
-}
-
-function VehicleDropdown({ vehicleGroups, activeSelection, toggleVehicle, selectAll, clearAll }: Readonly<VehicleDropdownProps>) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const ref = useRef<HTMLDivElement>(null);
-
-  const filtered = vehicleGroups.filter(g =>
-    g.plate_number.toLowerCase().includes(search.toLowerCase()),
-  );
-
-  const selectedCount = activeSelection.size;
-  const total = vehicleGroups.length;
-  const allSelected = selectedCount === total;
-
-  let selectionText = `${selectedCount} من ${total} مركبة`;
-  if (allSelected) {
-    selectionText = 'جميع المركبات';
-  } else if (selectedCount === 0) {
-    selectionText = 'اختر المركبات…';
-  }
-
-  // Close on outside click
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
-
-  return (
-    <div ref={ref} className="relative">
-      <div className="flex items-center gap-2">
-        <Button variant="ghost"
-          type="button"
-          onClick={() => setOpen(o => !o)}
-          className="flex items-center gap-2 h-10 px-3 rounded-xl border border-border bg-card text-sm hover:border-primary/50 transition-colors whitespace-nowrap"
-        >
-          <Car size={14} className="text-muted-foreground shrink-0" />
-          <span className="text-muted-foreground">
-            {selectionText}
-          </span>
-          <ChevronDown size={14} className={`text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
-        </Button>
-
-        {!allSelected && selectedCount > 0 && (
-          <Button variant="ghost"
-            type="button"
-            onClick={clearAll}
-            className="flex items-center gap-1 h-10 px-2.5 rounded-xl border border-border bg-card text-xs text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors"
-            title="إلغاء التحديد"
-          >
-            <X size={13} />
-          </Button>
-        )}
-      </div>
-
-      {open && (
-        <div className="absolute top-11 right-0 z-50 w-80 max-h-80 bg-popover border border-border rounded-xl shadow-lg overflow-hidden flex flex-col">
-          {/* Search */}
-          <div className="p-2 border-b border-border/50">
-            <div className="relative">
-              <Search size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                autoFocus
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="ابحث عن رقم لوحة…"
-                className="w-full h-8 pr-8 pl-2 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary/40"
-              />
-            </div>
-          </div>
-
-          {/* Select all / Clear */}
-          <div className="flex gap-1 px-2 py-1.5 border-b border-border/30">
-            <Button variant="ghost"
-              type="button"
-              onClick={selectAll}
-              className="flex-1 text-xs py-1 rounded-lg hover:bg-muted/60 transition-colors text-center"
-            >
-              <CheckSquare size={11} className="inline ml-1" />
-              تحديد الكل
-            </Button>
-            <Button variant="ghost"
-              type="button"
-              onClick={clearAll}
-              className="flex-1 text-xs py-1 rounded-lg hover:bg-muted/60 transition-colors text-center"
-            >
-              <Square size={11} className="inline ml-1" />
-              إلغاء التحديد
-            </Button>
-          </div>
-
-          {/* Vehicle list */}
-          <div className="overflow-y-auto flex-1">
-            {filtered.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-6">لا توجد نتائج</p>
-            ) : (
-              filtered.map(g => {
-                const checked = activeSelection.has(g.vehicle_id);
-                return (
-                  <Button variant="ghost"
-                    key={g.vehicle_id}
-                    type="button"
-                    onClick={() => toggleVehicle(g.vehicle_id)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs text-right hover:bg-muted/50 transition-colors ${
-                      checked ? 'bg-primary/5 text-primary' : 'text-foreground'
-                    }`}
-                  >
-                    {checked
-                      ? <CheckSquare size={13} className="shrink-0 text-primary" />
-                      : <Square size={13} className="shrink-0 text-muted-foreground" />}
-                    <span className="font-mono">{g.plate_number}</span>
-                    <span className="text-muted-foreground mr-auto">{g.logs.length} عملية</span>
-                  </Button>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 
 interface VehicleGroupCardProps {
   readonly group: VehicleGroup;
@@ -332,17 +199,16 @@ export function VehicleReportsTab() {
     [vehicleGroups, selectedIds]
   );
 
-  const toggleVehicle = (vehicleId: string) => {
-    setSelectedIds(prev => {
-      const next = new Set(prev ?? vehicleGroups.map(g => g.vehicle_id));
-      if (next.has(vehicleId)) next.delete(vehicleId);
-      else next.add(vehicleId);
-      return next;
-    });
-  };
+  const vehicleOptions = useMemo(
+    () => vehicleGroups.map(g => ({
+      value: g.vehicle_id,
+      label: g.plate_number,
+      description: `${g.logs.length} عملية`,
+    })),
+    [vehicleGroups],
+  );
 
-  const selectAll = () => setSelectedIds(new Set(vehicleGroups.map(g => g.vehicle_id)));
-  const clearAll = () => setSelectedIds(new Set());
+  const selectedVehicleIds = useMemo(() => [...activeSelection], [activeSelection]);
 
   const filteredGroups = useMemo(() => {
     const t = search.trim().toLowerCase();
@@ -582,13 +448,23 @@ export function VehicleReportsTab() {
         </div>
 
         {!logsQ.isLoading && vehicleGroups.length > 0 && (
-          <VehicleDropdown
-            vehicleGroups={vehicleGroups}
-            activeSelection={activeSelection}
-            toggleVehicle={toggleVehicle}
-            selectAll={selectAll}
-            clearAll={clearAll}
-          />
+          <div className="min-w-56 max-w-80">
+            <MultiSelect
+              options={vehicleOptions}
+              value={selectedVehicleIds}
+              onChange={(ids) => setSelectedIds(new Set(ids))}
+              placeholder="اختر المركبات…"
+              searchPlaceholder="ابحث عن رقم لوحة…"
+              emptyText="لا توجد نتائج"
+              bulkActions={{ selectAll: 'تحديد الكل', clear: 'إلغاء التحديد' }}
+              monoLabels
+              // The filter starts with every vehicle selected, so chips would fill the
+              // toolbar with the fleet before the user has filtered anything.
+              maxChips={2}
+              summary={(selected, total) =>
+                selected === total ? 'جميع المركبات' : `${selected} من ${total} مركبة`}
+            />
+          </div>
         )}
 
         <div className="flex items-center gap-2 shrink-0 bg-card border border-border/60 p-1 rounded-xl">

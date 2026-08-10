@@ -8,6 +8,8 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  /** Secondary text shown at the end of the row — a count, a status, a hint. */
+  description?: string;
 }
 
 // ─── MultiSelect Component ───────────────────────────────────────────────────
@@ -21,6 +23,20 @@ export interface MultiSelectProps {
   searchable?: boolean;
   disabled?: boolean;
   className?: string;
+  /**
+   * Beyond this many selections the chips give way to `summary`. A filter whose
+   * default state is "everything selected" would otherwise render one chip per
+   * option and bury the control it belongs to.
+   */
+  maxChips?: number;
+  /** Localized replacement for the chips once `maxChips` is exceeded. */
+  summary?: (selectedCount: number, total: number) => string;
+  /** Adds select-all / clear actions to the dropdown. Both strings are localized by the caller. */
+  bulkActions?: { selectAll: string; clear: string };
+  /** Monospace labels, for plate numbers and IDs that should align vertically. */
+  monoLabels?: boolean;
+  searchPlaceholder?: string;
+  emptyText?: string;
 }
 
 export function MultiSelect({
@@ -32,6 +48,12 @@ export function MultiSelect({
   searchable = true,
   disabled = false,
   className,
+  maxChips,
+  summary,
+  bulkActions,
+  monoLabels = false,
+  searchPlaceholder = "Search options...",
+  emptyText = "No matching options found",
 }: Readonly<MultiSelectProps>) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -95,6 +117,26 @@ export function MultiSelect({
     onChange(value.filter((v) => v !== optionValue));
   };
 
+  /**
+   * Select-all covers every enabled option, not just the ones surviving the current
+   * search. "Select all" that quietly means "select all seven of the forty you can
+   * currently see" is the kind of control people undo rather than trust.
+   */
+  const selectAll = (e: React.SyntheticEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    onChange(options.filter((opt) => !opt.disabled).map((opt) => opt.value));
+  };
+
+  const clearAll = (e: React.SyntheticEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    onChange([]);
+  };
+
+  // Past the chip limit the trigger states the count instead of listing it.
+  const showSummary = summary !== undefined && maxChips !== undefined && selectedOptions.length > maxChips;
+
   // Keyboard navigation inside listbox
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!isOpen) {
@@ -147,7 +189,11 @@ export function MultiSelect({
         )}
       >
         <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-          {selectedOptions.length > 0 ? (
+          {showSummary ? (
+            <span className="truncate text-sm font-medium text-foreground">
+              {summary(selectedOptions.length, options.length)}
+            </span>
+          ) : selectedOptions.length > 0 ? (
             selectedOptions.map((opt) => (
               <span
                 key={opt.value}
@@ -193,13 +239,32 @@ export function MultiSelect({
                 <input
                   ref={searchInputRef}
                   type="text"
-                  placeholder="Search options..."
+                  placeholder={searchPlaceholder}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
                   className="w-full rounded-lg border border-input bg-background pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
+            </div>
+          )}
+
+          {bulkActions && (
+            <div className="flex gap-1 border-b border-border/40 px-2 py-1.5">
+              <button
+                type="button"
+                onClick={selectAll}
+                className="flex-1 rounded-lg py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/60"
+              >
+                {bulkActions.selectAll}
+              </button>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="flex-1 rounded-lg py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/60"
+              >
+                {bulkActions.clear}
+              </button>
             </div>
           )}
 
@@ -224,10 +289,15 @@ export function MultiSelect({
                       opt.disabled && "opacity-40 cursor-not-allowed"
                     )}
                   >
-                    <span className="truncate">{opt.label}</span>
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className={cn("truncate", monoLabels && "font-mono")}>{opt.label}</span>
+                      {opt.description && (
+                        <span className="shrink-0 text-[11px] font-normal text-muted-foreground">{opt.description}</span>
+                      )}
+                    </span>
                     <div
                       className={cn(
-                        "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
+                        "ms-2 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
                         isSelected
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-input bg-background"
@@ -239,7 +309,7 @@ export function MultiSelect({
                 );
               })
             ) : (
-              <div className="p-3 text-center text-xs text-muted-foreground">No matching options found</div>
+              <div className="p-3 text-center text-xs text-muted-foreground">{emptyText}</div>
             )}
           </div>
         </div>
