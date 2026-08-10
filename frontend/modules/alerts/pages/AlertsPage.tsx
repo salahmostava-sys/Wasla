@@ -71,6 +71,7 @@ import {
   isAlertSeverityFilter,
   isAlertTypeFilter,
   isAlertWorkflowFilter,
+  isSnoozeHidden,
   workflowSummaryLine,
   type AlertFilters,
 } from '@modules/alerts/lib/alertsViewModel';
@@ -161,8 +162,15 @@ const Alerts = () => {
     () => filterAlerts(activeAlerts, statsFilters, todayIso),
     [activeAlerts, statsFilters, todayIso],
   );
-  /** إجماليات الصفحة — بلا فلاتر، حتى لا يتغيّر عنوان الصفحة أثناء الكتابة في مربع البحث. */
-  const totalStats = useMemo(() => calculateAlertStats(activeAlerts), [activeAlerts]);
+  /**
+   * إجماليات الصفحة — بلا فلاتر المستخدم حتى لا يتغيّر العنوان أثناء الكتابة في البحث، لكن
+   * مع استثناء المؤجَّل المخفي: بدونه كان العنوان يقول «29 نشط» بينما البطاقة وشريط الفلاتر
+   * والقائمة تقول 28، والفرق تنبيه مؤجَّل لا يظهر في أي مكان — ثلاثة أرقام ضد رقم واحد.
+   */
+  const totalStats = useMemo(
+    () => calculateAlertStats(activeAlerts.filter((alert) => !isSnoozeHidden(alert, todayIso))),
+    [activeAlerts, todayIso],
+  );
   const statsForCards = useMemo(() => calculateAlertStats(statsSource), [statsSource]);
   const {
     activeCount: activeAlertsCount,

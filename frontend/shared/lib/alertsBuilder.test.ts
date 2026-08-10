@@ -41,7 +41,8 @@ describe('buildAlertsFromResponses', () => {
       type: 'residency',
       entityName: 'أحمد',
       commercialRecordName: 'سجل مكة',
-      renewalDurationLabel: 'سنة واحدة',
+      renewalDurationUnit: 'year',
+      renewalDurationCount: 1,
       residencyRenewalCost: 650,
       residencyRenewalCostPeriod: 'yearly',
     });
@@ -143,7 +144,7 @@ describe('buildAlertsFromResponses', () => {
       baseCost: 800,
       period: 'monthly' as const,
       expectedCost: 9600,
-      expectedDuration: '12 شهر',
+      expectedUnit: 'month' as const, expectedCount: 12,
     },
     {
       description: 'monthly renewal overdue by 300 days',
@@ -154,7 +155,7 @@ describe('buildAlertsFromResponses', () => {
       baseCost: 800,
       period: 'monthly' as const,
       expectedCost: 9600,
-      expectedDuration: '12 شهر',
+      expectedUnit: 'month' as const, expectedCount: 12,
     },
     {
       description: 'annual individual-establishment renewal',
@@ -165,7 +166,7 @@ describe('buildAlertsFromResponses', () => {
       baseCost: 2400,
       period: 'yearly' as const,
       expectedCost: 7200,
-      expectedDuration: '3 سنوات',
+      expectedUnit: 'year' as const, expectedCount: 3,
     },
   ])('charges enough $description periods to make the residency valid', ({
     employeeId,
@@ -175,7 +176,8 @@ describe('buildAlertsFromResponses', () => {
     baseCost,
     period,
     expectedCost,
-    expectedDuration,
+    expectedUnit,
+    expectedCount,
   }) => {
     const alerts = buildAlertsFromResponses(
       {
@@ -211,7 +213,8 @@ describe('buildAlertsFromResponses', () => {
       type: 'residency',
       residencyRenewalCost: expectedCost,
       residencyRenewalCostPeriod: period,
-      renewalDurationLabel: expectedDuration,
+      renewalDurationUnit: expectedUnit,
+      renewalDurationCount: expectedCount,
     });
   });
 
@@ -243,13 +246,14 @@ describe('buildAlertsFromResponses', () => {
   });
 
   it.each([
-    { period: 'monthly' as const, cost: 800, expectedCost: 9_600, expectedDuration: '12 شهر' },
-    { period: 'yearly' as const, cost: 2_400, expectedCost: 4_800, expectedDuration: 'سنتان' },
+    { period: 'monthly' as const, cost: 800, expectedCost: 9_600, expectedUnit: 'month' as const, expectedCount: 12 },
+    { period: 'yearly' as const, cost: 2_400, expectedCost: 4_800, expectedUnit: 'year' as const, expectedCount: 2 },
   ])('does not overcharge when a renewal lands exactly on today for $period billing', ({
     period,
     cost,
     expectedCost,
-    expectedDuration,
+    expectedUnit,
+    expectedCount,
   }) => {
     const expiryDate = period === 'monthly' ? '2025-07-15' : '2024-07-15';
     const alerts = buildAlertsFromResponses(
@@ -284,7 +288,8 @@ describe('buildAlertsFromResponses', () => {
 
     expect(alerts[0]).toMatchObject({
       residencyRenewalCost: expectedCost,
-      renewalDurationLabel: expectedDuration,
+      renewalDurationUnit: expectedUnit,
+      renewalDurationCount: expectedCount,
     });
   });
 
