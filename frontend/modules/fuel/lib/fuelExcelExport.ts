@@ -1,7 +1,12 @@
 import { createWorkbook, downloadWorkbook } from '@shared/lib/xlsx';
 import type { DailyRow, Employee, MonthlyRow } from '@modules/fuel/types/fuel.types';
-
-type OrderRow = { employee_id: string; date: string; orders_count: number };
+import {
+  buildDayList,
+  groupDailyByEmployeeDay,
+  groupOrdersByEmployeeDay,
+  readMetric,
+  type OrderRowLike as OrderRow,
+} from '@modules/fuel/lib/fuelAggregation';
 
 export interface FuelExcelParams {
   monthYear: string;
@@ -9,15 +14,6 @@ export interface FuelExcelParams {
   daily: DailyRow[];
   dailyOrderRows: OrderRow[];
   riders: Pick<Employee, 'id' | 'name'>[];
-}
-
-function daysInMonth(monthYear: string): number {
-  const [year, month] = monthYear.split('-').map(Number);
-  return new Date(year, month, 0).getDate();
-}
-
-function dayOfMonth(dateIso: string): number {
-  return new Date(`${dateIso}T12:00:00`).getDate();
 }
 
 const EMPLOYEE_LABEL = 'المندوب';
@@ -30,43 +26,35 @@ const CONSUMPTION_RATE_HEADER = 'معدل الاستهلاك (ر.س/طلب)';
 
 export async function exportFuelToExcel(params: FuelExcelParams): Promise<void> {
   const { monthYear, monthly, daily, dailyOrderRows, riders } = params;
-  const numDays = daysInMonth(monthYear);
-  const days = Array.from({ length: numDays }, (_, i) => i + 1);
+  const days = buildDayList(monthYear);
+  const fuelByEmpDay = groupDailyByEmployeeDay(daily);
+  const ordersByEmpDay = groupOrdersByEmployeeDay(dailyOrderRows);
 
-  // Group daily records by employee -> day
-  const fuelByEmpDay = new Map<string, Map<number, { km: number; fuel: number }>>();
-  daily.forEach((row) => {
-    const day = dayOfMonth(row.date);
-    if (!fuelByEmpDay.has(row.employee_id)) fuelByEmpDay.set(row.employee_id, new Map());
-    const dayMap = fuelByEmpDay.get(row.employee_id)!;
-    const existing = dayMap.get(day) ?? { km: 0, fuel: 0 };
-    dayMap.set(day, { km: existing.km + row.km_total, fuel: existing.fuel + row.fuel_cost });
-  });
-
-  // Group orders by employee -> day
-  const ordersByEmpDay = new Map<string, Map<number, number>>();
-  dailyOrderRows.forEach((row) => {
-    const day = dayOfMonth(row.date);
-    if (!ordersByEmpDay.has(row.employee_id)) ordersByEmpDay.set(row.employee_id, new Map());
-    const dayMap = ordersByEmpDay.get(row.employee_id)!;
-    dayMap.set(day, (dayMap.get(day) ?? 0) + Number(row.orders_count));
-  });
-
-  /* ── 1. Summary Sheet Rows ────────────────────────────────────────────── */
+  /**
+   * ── 1. ورقة الملخص ───────────────────────────────────────────────────────
+   * تطابق قسم الملخص في تقرير الطباعة. كانت تُحسَب بالكامل ثم لا تُضاف للمصنّف
+   * أبداً، فيخرج ملف Excel بورقتين بينما التقرير المطبوع من نفس البيانات بثلاثة
+   * أقسام.
+   */
   const summaryRows: Record<string, string | number>[] = [];
   const dayTotals: Record<number, { fuel: number; orders: number; km: number }> = {};
   days.forEach((d) => { dayTotals[d] = { fuel: 0, orders: 0, km: 0 }; });
 
+  let grandFuel = 0;
+  let grandOrders = 0;
+  let grandKm = 0;
+
   monthly.forEach((row) => {
     const r: Record<string, string | number> = { [EMPLOYEE_LABEL]: row.employee_name };
     days.forEach((d) => {
-      const fuel = fuelByEmpDay.get(row.employee_id)?.get(d)?.fuel ?? 0;
+      const entry = fuelByEmpDay.get(row.employee_id)?.get(d);
+      const fuel = entry?.fuel ?? 0;
+      const km = entry?.km ?? 0;
       const orders = ordersByEmpDay.get(row.employee_id)?.get(d) ?? 0;
-      const km = fuelByEmpDay.get(row.employee_id)?.get(d)?.km ?? 0;
 
-      r[`يوم ${d} - بنزين`] = fuel || 0;
-      r[`يوم ${d} - طلبات`] = orders || 0;
-      r[`يوم ${d} - كم`] = km || 0;
+      r[`يوم ${d} - بنزين`] = fuel;
+      r[`يوم ${d} - طلبات`] = orders;
+      r[`يوم ${d} - كم`] = km;
 
       dayTotals[d].fuel += fuel;
       dayTotals[d].orders += orders;
@@ -79,20 +67,14 @@ export async function exportFuelToExcel(params: FuelExcelParams): Promise<void> 
     r[TOTAL_KM_SUMMARY_HEADER] = row.km_total;
     r[CONSUMPTION_RATE_HEADER] = costPerOrder > 0 ? Number(costPerOrder.toFixed(2)) : 0;
 
+    grandFuel += row.fuel_cost;
+    grandOrders += row.orders_count;
+    grandKm += row.km_total;
+
     summaryRows.push(r);
   });
 
-  // Grand total row for Summary
-  let grandFuel = 0;
-  let grandOrders = 0;
-  let grandKm = 0;
-  monthly.forEach((r) => {
-    grandFuel += r.fuel_cost;
-    grandOrders += r.orders_count;
-    grandKm += r.km_total;
-  });
   const grandCostPerOrder = grandOrders > 0 ? grandFuel / grandOrders : 0;
-
   const grandSummaryRow: Record<string, string | number> = { [EMPLOYEE_LABEL]: GRAND_TOTAL_LABEL };
   days.forEach((d) => {
     grandSummaryRow[`يوم ${d} - بنزين`] = dayTotals[d].fuel;
@@ -103,58 +85,54 @@ export async function exportFuelToExcel(params: FuelExcelParams): Promise<void> 
   grandSummaryRow[TOTAL_ORDERS_HEADER] = grandOrders;
   grandSummaryRow[TOTAL_KM_SUMMARY_HEADER] = grandKm;
   grandSummaryRow[CONSUMPTION_RATE_HEADER] = grandCostPerOrder > 0 ? Number(grandCostPerOrder.toFixed(2)) : 0;
-
   summaryRows.push(grandSummaryRow);
 
-  /* ── 2. Fuel Metric Sheet Rows ────────────────────────────────────────── */
   const sortedRiders = [...riders].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
 
-  const fuelSheetRows: Record<string, string | number>[] = [];
-  const dayFuelTotals: Record<number, number> = {};
-  days.forEach((d) => { dayFuelTotals[d] = 0; });
+  /**
+   * ── 2/3. ورقتا البنزين والكيلومترات ──────────────────────────────────────
+   * Builds one metric sheet plus its grand-total row.
+   *
+   * كل أرقام الورقة — الخانات وإجمالي كل صف وصف الإجمالي الكلي — تُجمَع من
+   * `sortedRiders` وحدها. صف الإجمالي كان يأخذ قيمته من `monthly` بينما بقية
+   * الورقة من `riders`، والقائمتان تختلفان (مندوب سُجّل هروبه مثلاً)، فكان
+   * الإجمالي المطبوع لا يساوي مجموع الصفوف التي فوقه في نفس الورقة.
+   */
+  const buildMetricSheetRows = (
+    metric: 'km' | 'fuel',
+    totalHeader: string,
+  ): Record<string, string | number>[] => {
+    const sheetRows: Record<string, string | number>[] = [];
+    const dayTotals: Record<number, number> = {};
+    days.forEach((d) => { dayTotals[d] = 0; });
+    let grandTotal = 0;
 
-  sortedRiders.forEach((rider) => {
-    const r: Record<string, string | number> = { [EMPLOYEE_LABEL]: rider.name };
-    let rowTotal = 0;
-    days.forEach((d) => {
-      const fuel = fuelByEmpDay.get(rider.id)?.get(d)?.fuel ?? 0;
-      r[`يوم ${d}`] = fuel || 0;
-      rowTotal += fuel;
-      dayFuelTotals[d] += fuel;
+    sortedRiders.forEach((rider) => {
+      const r: Record<string, string | number> = { [EMPLOYEE_LABEL]: rider.name };
+      let rowTotal = 0;
+      days.forEach((d) => {
+        const value = readMetric(fuelByEmpDay, rider.id, d, metric);
+        r[`يوم ${d}`] = value;
+        rowTotal += value;
+        dayTotals[d] += value;
+      });
+      r[totalHeader] = rowTotal;
+      grandTotal += rowTotal;
+      sheetRows.push(r);
     });
-    r[TOTAL_FUEL_HEADER] = rowTotal;
-    fuelSheetRows.push(r);
-  });
 
-  const grandFuelRow: Record<string, string | number> = { [EMPLOYEE_LABEL]: GRAND_TOTAL_LABEL };
-  days.forEach((d) => { grandFuelRow[`يوم ${d}`] = dayFuelTotals[d]; });
-  grandFuelRow[TOTAL_FUEL_HEADER] = grandFuel;
-  fuelSheetRows.push(grandFuelRow);
+    const grandRow: Record<string, string | number> = { [EMPLOYEE_LABEL]: GRAND_TOTAL_LABEL };
+    days.forEach((d) => { grandRow[`يوم ${d}`] = dayTotals[d]; });
+    grandRow[totalHeader] = grandTotal;
+    sheetRows.push(grandRow);
 
-  /* ── 3. KM Metric Sheet Rows ──────────────────────────────────────────── */
-  const kmSheetRows: Record<string, string | number>[] = [];
-  const dayKmTotals: Record<number, number> = {};
-  days.forEach((d) => { dayKmTotals[d] = 0; });
+    return sheetRows;
+  };
 
-  sortedRiders.forEach((rider) => {
-    const r: Record<string, string | number> = { [EMPLOYEE_LABEL]: rider.name };
-    let rowTotal = 0;
-    days.forEach((d) => {
-      const km = fuelByEmpDay.get(rider.id)?.get(d)?.km ?? 0;
-      r[`يوم ${d}`] = km || 0;
-      rowTotal += km;
-      dayKmTotals[d] += km;
-    });
-    r[TOTAL_KM_HEADER] = rowTotal;
-    kmSheetRows.push(r);
-  });
+  const fuelSheetRows = buildMetricSheetRows('fuel', TOTAL_FUEL_HEADER);
+  const kmSheetRows = buildMetricSheetRows('km', TOTAL_KM_HEADER);
 
-  const grandKmRow: Record<string, string | number> = { [EMPLOYEE_LABEL]: GRAND_TOTAL_LABEL };
-  days.forEach((d) => { grandKmRow[`يوم ${d}`] = dayKmTotals[d]; });
-  grandKmRow[TOTAL_KM_HEADER] = grandKm;
-  kmSheetRows.push(grandKmRow);
-
-  /* ── Create Workbook & Append Sheets (Fuel & KM only) ────────────────── */
+  /* ── Create Workbook & Append Sheets ─────────────────────────────────── */
   const wb = await createWorkbook();
 
   const appendJsonSheet = (name: string, rows: Record<string, string | number>[]) => {
@@ -168,6 +146,7 @@ export async function exportFuelToExcel(params: FuelExcelParams): Promise<void> 
     }
   };
 
+  appendJsonSheet('الملخص', summaryRows);
   appendJsonSheet('البنزين', fuelSheetRows);
   appendJsonSheet('الكيلومترات', kmSheetRows);
 

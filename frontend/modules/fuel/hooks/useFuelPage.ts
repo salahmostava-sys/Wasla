@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format, endOfMonth } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 import { useToast } from '@shared/hooks/use-toast';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
@@ -12,13 +13,11 @@ import { useFuel } from '@modules/fuel/hooks/useFuel';
 import { isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
 import { isAdministrativeJobTitle } from '@modules/salaries/lib/salaryUtils';
 import {
-  calcDailyStats,
   calcMonthlyStats,
   filterDailyRows,
   filterMonthlyRows,
 } from '@modules/fuel/lib/fuelCalculations';
 import type {
-  DailyRow,
   DailyMileageResponseRow,
   Employee,
   AppRow,
@@ -31,46 +30,34 @@ import {
   buildMonthlyRows,
   mapDailyRows,
   applyDailyFilters,
-  saveVehicleMileageDaily,
+  filterOrderRowsByPlatform,
 } from '@modules/fuel/types/fuel.types';
-import { useFuelTable } from '@modules/fuel/hooks/useFuelTable';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 
 const ISO_DATE_FORMAT = 'yyyy-MM-dd';
-const SAVE_ERROR_TITLE = 'خطأ في الحفظ';
 
 export function useFuelPage() { // NOSONAR: page data layer with many independent handlers
   const { toast } = useToast();
+  const { t } = useTranslation();
   const fuelApi = useFuel();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { permissions } = usePermissions('fuel');
   const { selectedMonth: globalMonth } = useTemporalContext();
-  const now = new Date();
-  const [view, setView] = useState<'monthly' | 'daily' | 'spreadsheet'>('spreadsheet');
 
+  // الشهر يُدار عالمياً من `TemporalContext` — الصفحة تقرأه ولا تملك اختياره.
   const [yearStr, monthStr] = globalMonth.split('-');
   const selectedMonth = monthStr;
   const selectedYear = yearStr;
-  const setSelectedMonth = () => { /* No-op, managed globally */ };
-  const setSelectedYear = () => { /* No-op, managed globally */ };
   const [search, setSearch] = useState('');
-  const [selectedEmployee, setSelectedEmployee] = useState<string>('_all_');
   const [platformTab, setPlatformTab] = useState('all');
 
   const [apps, setApps] = useState<AppRow[]>([]);
   const [employeeAppLinks, setEmployeeAppLinks] = useState<{ employee_id: string; app_id: string }[]>([]);
-  const [showImport, setShowImport] = useState(false);
-  const [expandedRider, setExpandedRider] = useState<string | null>(null);
-  const [savingEntry, setSavingEntry] = useState(false);
-  const [newEntry, setNewEntry] = useState({ employee_id: '', date: '', km_total: '', fuel_cost: '', notes: '' });
-  const [editingDaily, setEditingDaily] = useState<{ id: string; km_total: string; fuel_cost: string; notes: string } | null>(null);
 
   const monthYear = `${selectedYear}-${selectedMonth}`;
   const monthStart = `${monthYear}-01`;
   const monthEnd = format(endOfMonth(new Date(`${monthYear}-01`)), ISO_DATE_FORMAT);
-  const todayStr = format(now, ISO_DATE_FORMAT);
-  const defaultEntryDate = todayStr >= monthStart && todayStr <= monthEnd ? todayStr : monthStart;
 
   const employeeIdsOnPlatform = useMemo(() => {
     if (platformTab === 'all') return null;
@@ -80,8 +67,6 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     });
     return set;
   }, [platformTab, employeeAppLinks]);
-
-
 
   const { data: fuelBaseData, error: fuelBaseError } = useQuery({
     queryKey: ['fuel', uid, 'base-data'],
@@ -117,22 +102,36 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
 
   useEffect(() => {
     if (!fuelBaseError) return;
-    const message = getErrorMessage(fuelBaseError, 'تعذر تحميل البيانات الأساسية');
-    toast({ title: 'خطأ في تحميل البيانات', description: message, variant: 'destructive' });
-  }, [fuelBaseError, toast]);
+    const message = getErrorMessage(fuelBaseError, t('fuelBaseDataError'));
+    toast({ title: t('fuelLoadDataError'), description: message, variant: 'destructive' });
+  }, [fuelBaseError, toast, t]);
 
-  /** Daily orders with date — used by spreadsheet view for per-day orders */
-  const { data: dailyOrderRows = [] } = useQuery({
+  /** Daily orders with date — used by the summary grid for per-day orders. */
+  const { data: allOrderRows = [] } = useQuery({
     queryKey: ['fuel', uid, 'daily-orders-by-date', monthYear],
     enabled: enabled,
     queryFn: async () => {
       const [y, m] = monthYear.split('-').map(Number);
       const rows = await orderService.getMonthRaw(y, m);
-      return (rows ?? []).map(r => ({ employee_id: r.employee_id, date: r.date, orders_count: r.orders_count }));
+      return (rows ?? []).map(r => ({
+        employee_id: r.employee_id,
+        // مطلوب لتقييد العدّ بالمنصة المختارة — بدونه كان تبويب المنصة يفلتر
+        // *من* يظهر فقط، ويعرض لكل مندوب طلباته على كل المنصات مجموعة، فتُضخَّم
+        // «إجمالي الطلبات» ويهبط «معدل الاستهلاك» زوراً.
+        app_id: r.app_id,
+        date: r.date,
+        orders_count: r.orders_count,
+      }));
     },
     retry: defaultQueryRetry,
     staleTime: 30_000,
   });
+
+  /** الطلبات بعد تقييدها بالمنصة المختارة — هي ما تُعرض وتُجمَع وتُصدَّر وتُطبع. */
+  const dailyOrderRows = useMemo(
+    () => filterOrderRowsByPlatform(allOrderRows, platformTab),
+    [allOrderRows, platformTab],
+  );
 
   /**
    * Every vehicle assignment overlapping this month, not just the currently-
@@ -158,16 +157,23 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
 
   const monthOrdersMap = useMemo(() => buildOrdersMap(dailyOrderRows), [dailyOrderRows]);
 
+  /**
+   * من له نشاط في الشهر المعروض — عمداً غير مقيَّد بالمنصة. هذه إجابة سؤال «هل لهذا
+   * الموظف بيانات في هذا الشهر أصلاً؟» التي تحكم إبقاء الهارب/منتهي الخدمة ظاهراً،
+   * وهي لا تتغيّر بتغيير التبويب. تقييدها بالمنصة كان سيُخفي مندوباً عمل على منصة
+   * أخرى من قوائم مطابقة الأسماء عند الاستيراد.
+   */
   const activeEmployeeIdsInMonth = useMemo(() => {
     const ids = new Set<string>();
-    Object.entries(monthOrdersMap).forEach(([employeeId, orders]) => {
-      if (orders > 0) ids.add(employeeId);
+    allOrderRows.forEach((row) => {
+      if (Number(row.orders_count) > 0) ids.add(row.employee_id);
     });
     return ids;
-  }, [monthOrdersMap]);
+  }, [allOrderRows]);
 
-  // نعرض فقط المناديب الذين لديهم طلبات فعلية في الشهر المحدد — الهاربون/منتهو الخدمة
-  // والمسميات الوظيفية غير المندوبين يُستبعدون دائماً حتى لو كان لديهم طلبات.
+  // نعرض فقط المناديب الذين لديهم طلبات فعلية في الشهر المحدد (على المنصة المختارة).
+  // المسميات الوظيفية الإدارية والمخزنية تُستبعد دائماً، أما الهارب/منتهي الخدمة
+  // فيبقى ظاهراً في الشهر الذي له فيه نشاط — نفس قاعدة `buildMonthlyRows` للملخص.
   const ridersForTab = useMemo(() => {
     const employeesById = new Map<string, Employee>();
 
@@ -195,10 +201,6 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     return visibleEmployees.sort((first, second) => first.name.localeCompare(second.name, 'ar'));
   }, [employeeIdsOnPlatform, monthOrdersMap, activeEmployeeIdsInMonth, search, fuelBaseData]);
 
-  useEffect(() => {
-    setNewEntry(ne => ({ ...ne, date: defaultEntryDate }));
-  }, [monthYear, defaultEntryDate]);
-
   const {
     data: mileageRowsRaw = [],
     isLoading: mileageLoading,
@@ -208,9 +210,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     queryKey: ['fuel', uid, 'mileage-by-month', monthYear],
     enabled,
     queryFn: async () => {
-      const ms = `${monthYear}-01`;
-      const me = format(endOfMonth(new Date(`${monthYear}-01`)), ISO_DATE_FORMAT);
-      const rows = await fuelApi.getDailyMileageByMonth(ms, me);
+      const rows = await fuelApi.getDailyMileageByMonth(monthStart, monthEnd);
       return (rows || []) as DailyMileageResponseRow[];
     },
     retry: defaultQueryRetry,
@@ -218,16 +218,16 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   });
 
   /**
-   * The whole month, before the employee/platform filters. The import merge lookup
-   * must read from this, never from the filtered `dailyRows`: a single-metric import
-   * carries the *other* metric over unchanged, so a rider whose existing row was
-   * filtered out of view would be written back with that metric zeroed.
+   * The whole month, before the platform filter. The import merge lookup must read
+   * from this, never from the filtered `dailyRows`: a single-metric import carries
+   * the *other* metric over unchanged, so a rider whose existing row was filtered
+   * out of view would be written back with that metric zeroed.
    */
   const monthDailyRows = useMemo(() => mapDailyRows(mileageRowsRaw), [mileageRowsRaw]);
 
   const dailyRows = useMemo(
-    () => applyDailyFilters(monthDailyRows, selectedEmployee, employeeIdsOnPlatform),
-    [monthDailyRows, selectedEmployee, employeeIdsOnPlatform],
+    () => applyDailyFilters(monthDailyRows, employeeIdsOnPlatform),
+    [monthDailyRows, employeeIdsOnPlatform],
   );
 
   /**
@@ -262,130 +262,40 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
       fuelBaseData?.vehicleMap ?? {},
       allEmployees,
       employeeIdsOnPlatform,
+      activeEmployeeIdsInMonth,
     );
-  }, [mileageRowsRaw, employeeIdsOnPlatform, monthOrdersMap, fuelBaseData, employees]);
+  }, [mileageRowsRaw, employeeIdsOnPlatform, monthOrdersMap, fuelBaseData, employees, activeEmployeeIdsInMonth]);
 
   useEffect(() => {
     if (!mileageError) return;
     logError('[Fuel] mileage query failed', mileageError);
-    toast({ title: 'خطأ في جلب البيانات', description: getErrorMessageOrFallback(mileageError, 'تعذر جلب بيانات الكيلومترات والبنزين'), variant: 'destructive' });
-  }, [mileageError, toast]);
+    toast({
+      title: t('fuelFetchDataError'),
+      description: getErrorMessageOrFallback(mileageError, t('fuelMileageFetchError')),
+      variant: 'destructive',
+    });
+  }, [mileageError, toast, t]);
 
   const refresh = () => {
     refetchMileage().catch(() => {});
   };
   const loading = mileageLoading;
 
-  const handleDeleteDaily = async (id: string) => {
-    if (!confirm('هل تريد حذف هذا السجل؟')) return;
-    try {
-      await fuelApi.deleteDailyMileage(id);
-      toast({ title: 'تم الحذف' });
-      refresh();
-    } catch (e) {
-      logError('[Fuel] delete daily failed', e);
-      const message = getErrorMessage(e);
-      toast({ title: 'خطأ في الحذف', description: message, variant: 'destructive' });
-    }
-  };
-
-  const submitNewEntry = async () => {
-    if (!permissions.can_edit) return;
-    if (!newEntry.employee_id) { toast({ title: 'اختر المندوب', variant: 'destructive' }); return; }
-    if (!newEntry.date) { toast({ title: 'اختر التاريخ', variant: 'destructive' }); return; }
-    const km = Number.parseFloat(newEntry.km_total) || 0;
-    const fuel = Number.parseFloat(newEntry.fuel_cost) || 0;
-    if (!km && !fuel) { toast({ title: 'أدخل الكيلومترات أو تكلفة البنزين', variant: 'destructive' }); return; }
-    if (employeeIdsOnPlatform && !employeeIdsOnPlatform.has(newEntry.employee_id)) {
-      toast({ title: 'المندوب غير مسجّل على هذه المنصة', variant: 'destructive' }); return;
-    }
-    setSavingEntry(true);
-    try {
-      await saveVehicleMileageDaily({
-        employee_id: newEntry.employee_id,
-        date: newEntry.date,
-        km_total: km,
-        fuel_cost: fuel,
-        notes: newEntry.notes.trim() || null,
-      }, fuelApi.upsertDailyMileage);
-      toast({ title: 'تم الحفظ بنجاح' });
-      setNewEntry(ne => ({ ...ne, km_total: '', fuel_cost: '', notes: '' }));
-      refresh();
-    } catch (e) {
-      logError('[Fuel] save daily failed', e);
-      const message = getErrorMessage(e);
-      toast({ title: SAVE_ERROR_TITLE, description: message, variant: 'destructive' });
-    } finally {
-      setSavingEntry(false);
-    }
-  };
-
-  const saveEditedDaily = async (row: DailyRow) => {
-    if (!permissions.can_edit || !editingDaily) return;
-    const km = Number.parseFloat(editingDaily.km_total) || 0;
-    const fuel = Number.parseFloat(editingDaily.fuel_cost) || 0;
-    if (!km && !fuel) {
-      toast({ title: 'أدخل الكيلومترات أو تكلفة البنزين', variant: 'destructive' });
-      return;
-    }
-    setSavingEntry(true);
-    try {
-      await saveVehicleMileageDaily(
-        {
-          employee_id: row.employee_id,
-          date: row.date,
-          km_total: km,
-          fuel_cost: fuel,
-          notes: editingDaily.notes.trim() || null,
-        },
-        fuelApi.upsertDailyMileage,
-        row.id
-      );
-      toast({ title: 'تم تحديث السجل' });
-      setEditingDaily(null);
-      refresh();
-    } catch (e) {
-      logError('[Fuel] update daily failed', e);
-      const message = getErrorMessage(e);
-      toast({ title: SAVE_ERROR_TITLE, description: message, variant: 'destructive' });
-    } finally {
-      setSavingEntry(false);
-    }
-  };
-
   const filteredMonthly = filterMonthlyRows(monthlyRows, search);
   const filteredDaily = filterDailyRows(dailyRows, search);
   const { totalKm, totalFuel, totalOrders, avgCostPerKm } = calcMonthlyStats(filteredMonthly);
-  const { dailyTotalKm, dailyTotalFuel } = calcDailyStats(filteredDaily);
-
-  const years = Array.from({ length: 5 }, (_, i) => String(now.getFullYear() - 2 + i));
-
-  const {
-    tableRef,
-    handleExportMonthly,
-    handleExportDaily,
-  } = useFuelTable({
-    view,
-    filteredMonthly,
-    filteredDaily,
-    selectedMonth,
-    selectedYear,
-  });
-
-  const updateEditingDaily = (field: 'km_total' | 'fuel_cost' | 'notes', value: string) => {
-    setEditingDaily((current) => {
-      if (!current) return null;
-      return { ...current, [field]: value };
-    });
-  };
 
   /**
    * Saves a single day/employee cell for the fuel-only or km-only tabs.
    * Merges with the existing row so the *other* metric is never overwritten/zeroed.
+   *
+   * يقرأ من `monthDailyRows` غير المفلترة لا من `dailyRows` — لنفس سبب الاستيراد
+   * الموضّح فوق: الحفظ يعيد كتابة المقياس الآخر كما هو، فلو كان صف المندوب مخفياً
+   * بفلتر المنصة لكُتب ذلك المقياس بصفر.
    */
   const saveMetricCell = async (employeeId: string, date: string, metric: 'km' | 'fuel', value: number) => {
     if (!permissions.can_edit) return;
-    const existing = dailyRows.find((r) => r.employee_id === employeeId && r.date === date);
+    const existing = monthDailyRows.find((r) => r.employee_id === employeeId && r.date === date);
     try {
       await fuelApi.upsertDailyMileage(
         {
@@ -401,24 +311,17 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     } catch (e) {
       logError('[Fuel] save metric cell failed', e);
       const message = getErrorMessage(e);
-      toast({ title: SAVE_ERROR_TITLE, description: message, variant: 'destructive' });
+      toast({ title: t('fuelSaveError'), description: message, variant: 'destructive' });
     }
   };
 
   return {
-    view,
-    setView,
     selectedMonth,
-    setSelectedMonth,
     selectedYear,
-    setSelectedYear,
     search,
     setSearch,
-    selectedEmployee,
-    setSelectedEmployee,
     platformTab,
     setPlatformTab,
-    years,
     employees,
     apps,
     monthYear,
@@ -429,35 +332,15 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     filteredDaily,
     dailyRows,
     monthDailyRows,
+    dailyOrderRows,
+    monthOrdersMap,
     saveMetricCell,
     totalKm,
     totalFuel,
     totalOrders,
     avgCostPerKm,
-    dailyTotalKm,
-    dailyTotalFuel,
-    tableRef,
-    handleExportMonthly,
-    handleExportDaily,
-    showImport,
-    setShowImport,
-    expandedRider,
-    setExpandedRider,
-    newEntry,
-    setNewEntry,
-    editingDaily,
-    setEditingDaily,
-    defaultEntryDate,
-    savingEntry,
-    submitNewEntry,
-    updateEditingDaily,
-    saveEditedDaily,
-    handleDeleteDaily,
     permissions,
     bulkUpsertDailyMileage: fuelApi.bulkUpsertDailyMileage,
-    refetchMonthly: refetchMileage,
-    monthOrdersMap,
-    dailyOrderRows,
     error: fuelBaseError || mileageError,
     refetch: async () => { await refetchMileage(); },
   };

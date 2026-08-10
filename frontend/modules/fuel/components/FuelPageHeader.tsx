@@ -3,11 +3,7 @@ import { Activity, Calendar } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FUEL_PAGE_MONTHS } from '@modules/fuel/lib/fuelMonthOptions';
 
-type FuelView = 'monthly' | 'daily' | 'spreadsheet';
-
 type FuelPageHeaderProps = {
-  view: FuelView;
-  onViewChange: (v: FuelView) => void;
   selectedMonth: string;
   selectedYear: string;
   toolbarEnd?: ReactNode;
@@ -31,7 +27,7 @@ export function FuelPageHeader({
     <div className="flex items-center justify-between flex-wrap gap-3">
       <div>
         <nav className="page-breadcrumb">
-          <span>الرئيسية</span>
+          <span>{t('home')}</span>
           <span className="page-breadcrumb-sep">/</span>
           <span>{pageTitle}</span>
         </nav>
@@ -49,7 +45,7 @@ export function FuelPageHeader({
       <div className="flex items-center gap-2 flex-wrap">
         <div className="inline-flex items-center rounded-xl bg-muted/40 p-1 px-3 border border-border/50 text-[11px] font-bold text-muted-foreground ms-1">
           <Calendar size={13} className="me-1.5 text-primary/70" />
-          <span>فترة: {monthLabel} {selectedYear}</span>
+          <span>{t('fuelPeriod', { month: monthLabel, year: selectedYear })}</span>
         </div>
 
         <div className="flex items-center gap-1">

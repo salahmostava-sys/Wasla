@@ -1,33 +1,27 @@
-import { describe, expect, it, test } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  calcDailyStats,
   calcMonthlyStats,
   filterDailyRows,
   filterMonthlyRows,
-  fuelPerOrderBadgeClass,
+  formatFuelNumber,
 } from './fuelCalculations';
 
-// ─── Unit: fuelPerOrderBadgeClass ─────────────────────────────────────────
+// ─── Unit: formatFuelNumber ───────────────────────────────────────────────
 
-describe('fuelPerOrderBadgeClass — badge tier boundaries', () => {
-  it('returns null for null input (no badge rendered)', () => {
-    expect(fuelPerOrderBadgeClass(null)).toBeNull();
+describe('formatFuelNumber — grid cell display', () => {
+  it('drops the floating-point noise that summing numeric columns produces', () => {
+    expect(formatFuelNumber(0.1 + 0.2)).toBe('0.3');
+    expect(formatFuelNumber(1.005 + 2.005)).toBe('3.01');
   });
 
-  it('returns null for non-finite values (guards against Infinity and NaN)', () => {
-    expect(fuelPerOrderBadgeClass(Infinity)).toBeNull();
-    expect(fuelPerOrderBadgeClass(NaN)).toBeNull();
+  it('keeps up to two decimals and never pads with trailing zeros', () => {
+    expect(formatFuelNumber(12)).toBe('12');
+    expect(formatFuelNumber(12.5)).toBe('12.5');
+    expect(formatFuelNumber(12.567)).toBe('12.57');
   });
 
-  test.each([
-    [0,    'ممتاز', 'badge-success'],
-    [0.49, 'ممتاز', 'badge-success'],
-    [0.5,  'متوسط', 'badge-warning'], // boundary: 0.5 is NOT < 0.5
-    [1,    'متوسط', 'badge-warning'], // boundary: 1.0 is <= 1
-    [1.01, 'مرتفع', 'badge-urgent'],  // boundary: 1.01 is > 1
-    [5,    'مرتفع', 'badge-urgent'],
-  ])('v=%f → label=%s, class=%s', (v, label, className) => {
-    expect(fuelPerOrderBadgeClass(v)).toEqual({ label, className });
+  it('groups thousands so wide totals stay readable', () => {
+    expect(formatFuelNumber(1234567.891)).toBe('1,234,567.89');
   });
 });
 
@@ -126,37 +120,6 @@ describe('calcMonthlyStats — monthly aggregation', () => {
     expect(stats.totalFuel).toBe(0);
     expect(stats.totalOrders).toBe(0);
     expect(stats.avgCostPerKm).toBe(0);
-  });
-});
-
-// ─── Unit: calcDailyStats ────────────────────────────────────────────────
-
-describe('calcDailyStats — daily aggregation', () => {
-  it('sums km_total and fuel_cost across daily rows', () => {
-    const rows = [
-      { km_total: 50, fuel_cost: 25 },
-      { km_total: 30, fuel_cost: 15 },
-    ];
-    const { dailyTotalKm, dailyTotalFuel } = calcDailyStats(rows);
-    expect(dailyTotalKm).toBe(80);
-    expect(dailyTotalFuel).toBe(40);
-  });
-
-  it('returns zeros for an empty array', () => {
-    const { dailyTotalKm, dailyTotalFuel } = calcDailyStats([]);
-    expect(dailyTotalKm).toBe(0);
-    expect(dailyTotalFuel).toBe(0);
-  });
-
-  it('handles a single-row input', () => {
-    const { dailyTotalKm } = calcDailyStats([{ km_total: 99, fuel_cost: 0 }]);
-    expect(dailyTotalKm).toBe(99);
-  });
-
-  it('is generic — extra fields on rows do not affect the calculation', () => {
-    const rows = [{ km_total: 10, fuel_cost: 5, employee: { name: 'Ahmed' }, notes: 'test' }];
-    const { dailyTotalKm } = calcDailyStats(rows);
-    expect(dailyTotalKm).toBe(10);
   });
 });
 

@@ -1,7 +1,6 @@
-import type React from 'react';
 import { getErrorMessage } from '@services/serviceError';
 import { isAdministrativeJobTitle } from '@modules/salaries/lib/salaryUtils';
-import { isEmployeeExcluded } from '@shared/lib/employeeVisibility';
+import { isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
 
 /* ─── Row Types ──────────────────────────────────────────────── */
 
@@ -29,24 +28,14 @@ export type MonthlyRow = {
 export type Employee = { id: string; name: string; personal_photo_url?: string | null; status?: string | null; sponsorship_status?: string | null; probation_end_date?: string | null; job_title?: string | null; vehicle?: { plate_number: string; type: string; brand?: string | null; model?: string | null } | null };
 export type AppRow = { id: string; name: string };
 export type DailyMileageResponseRow = DailyRow & { employees?: { name: string; personal_photo_url?: string | null } | null };
-export type ImportStep = 1 | 2 | 3;
-export type FuelBranch = 'makkah' | 'jeddah';
 
-export type ImportRow = {
-  row_key: string;
-  raw_name: string;
-  km_total: number;
-  fuel_cost: number;
-  notes?: string;
-  matched_employee?: Employee | null;
-  manual_employee_id?: string;
-};
 
 /* ─── Helper Types ───────────────────────────────────────────── */
 
-export const MONTHLY_SKELETON_ROWS = ['m1', 'm2', 'm3', 'm4', 'm5'];
 
 export type MonthlyOrderRow = { employee_id: string; orders_count: number };
+/** A `daily_orders` row as this page reads it — `app_id` is what scopes a platform tab's counts. */
+export type DailyOrderRow = { employee_id: string; app_id: string; date: string; orders_count: number };
 export type VehicleAssignmentRow = { employee_id: string; vehicles: { plate_number: string; type: string; brand: string | null; model: string | null } | null };
 
 export type DailyMileageAggSource = {
@@ -70,6 +59,19 @@ export const buildOrdersMap = (rows: MonthlyOrderRow[]): Record<string, number> 
   });
   return map;
 };
+
+/**
+ * Restricts the month's order rows to the selected platform tab.
+ *
+ * تبويب المنصة يجب أن يقيّد *الطلبات* لا مجرد *من يظهر*. بدون هذا كان المندوب
+ * المسجّل على أكثر من منصة تُعرض له طلباته على كل المنصات مجموعةً داخل تبويب منصة
+ * واحدة، فتُضخَّم أعمدة الطلبات و«إجمالي الطلبات»، ويهبط «معدل الاستهلاك
+ * (ر.س/طلب)» و«متوسط البنزين للطلب» زوراً.
+ */
+export const filterOrderRowsByPlatform = <T extends { app_id?: string }>(
+  rows: T[],
+  platformTab: string
+): T[] => (platformTab === 'all' ? rows : rows.filter((row) => row.app_id === platformTab));
 
 export const buildVehicleMap = (
   rows: VehicleAssignmentRow[]
@@ -111,17 +113,20 @@ export const buildMonthlyRows = (
   ordersMap: Record<string, number>,
   vehicleMap: Record<string, { plate_number: string; type: string; brand?: string | null; model?: string | null }>,
   allEmployees: Employee[],
-  employeeIdsOnPlatform: Set<string> | null
+  employeeIdsOnPlatform: Set<string> | null,
+  activeEmployeeIdsInMonth?: ReadonlySet<string> | null
 ): MonthlyRow[] => {
   const employeeById = buildEmployeeIndex(allEmployees);
-  // يظهر في جدول الشهر فقط المندوب النشط (مش هارب/منتهي خدمة/مسمى وظيفي إداري) الذي
-  // لديه طلبات فعلية في الشهر المحدد — من ليس له طلبات لا يظهر مهما كانت حالته.
+  // يظهر في جدول الشهر المندوب الذي له طلبات فعلية في الشهر المحدد — من ليس له طلبات
+  // لا يظهر مهما كانت حالته. ومن سُجّل هروبه/إنهاء خدمته بعد ذلك يبقى ظاهراً في الشهر
+  // الذي عمل فيه، بنفس قاعدة `isEmployeeVisibleInMonth` التي تحكم تبويبي البنزين
+  // والكيلومترات — القاعدة المطلقة السابقة كانت تُسقطه من الملخص ومن كل الإجماليات
+  // بينما بياناته ما زالت معروضة على التبويبين الآخرين.
   const isVisibleEmployeeId = (id: string): boolean => {
     const emp = employeeById[id];
     if (!emp) return false;
     if (isAdministrativeJobTitle(emp.job_title)) return false;
-    if (isEmployeeExcluded(emp)) return false;
-    return true;
+    return isEmployeeVisibleInMonth(emp, activeEmployeeIdsInMonth);
   };
   const visibleEmployeeIds = Object.keys(ordersMap).filter((id) =>
     (ordersMap[id] || 0) > 0
@@ -150,50 +155,12 @@ export const mapDailyRows = (rows: DailyMileageResponseRow[]): DailyRow[] =>
     employee: row.employees ? { id: row.employee_id, ...row.employees } : undefined,
   }));
 
+/** Restricts the month's mileage rows to the riders on the selected platform tab. */
 export const applyDailyFilters = (
   rows: DailyRow[],
-  selectedEmployee: string,
   employeeIdsOnPlatform: Set<string> | null
 ): DailyRow[] => {
-  if (selectedEmployee && selectedEmployee !== '_all_') {
-    return rows.filter((row) => row.employee_id === selectedEmployee);
-  }
   if (!employeeIdsOnPlatform) return rows;
-  const ids = Array.from(employeeIdsOnPlatform);
-  if (ids.length === 0) return [];
-  return rows.filter((row) => ids.includes(row.employee_id));
-};
-
-export const toCellString = (value: unknown): string => {
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  return '';
-};
-
-/* ─── Save Helper ────────────────────────────────────────────── */
-
-export async function saveVehicleMileageDaily(
-  payload: { employee_id: string; date: string; km_total: number; fuel_cost: number; notes: string | null },
-  upsertDailyMileage: (payload: { employee_id: string; date: string; km_total: number; fuel_cost: number; notes: string | null }, editId?: string) => Promise<unknown>,
-  editId?: string
-) {
-  await upsertDailyMileage(payload, editId);
-}
-
-/* ─── Constants ──────────────────────────────────────────────── */
-
-export const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-export const IMPORT_STEPS: ImportStep[] = [1, 2, 3];
-
-/* ─── Expanded Daily Args ────────────────────────────────────── */
-
-export type DailyExpandedArgs = {
-  days: DailyRow[];
-  editingDaily: { id: string; km_total: string; fuel_cost: string; notes: string } | null;
-  permissionsCanEdit: boolean;
-  savingEntry: boolean;
-  updateEditingDaily: (field: 'km_total' | 'fuel_cost' | 'notes', value: string) => void;
-  saveEditedDaily: (row: DailyRow) => Promise<void>;
-  setEditingDaily: React.Dispatch<React.SetStateAction<{ id: string; km_total: string; fuel_cost: string; notes: string } | null>>;
-  handleDeleteDaily: (id: string) => Promise<void>;
+  if (employeeIdsOnPlatform.size === 0) return [];
+  return rows.filter((row) => employeeIdsOnPlatform.has(row.employee_id));
 };

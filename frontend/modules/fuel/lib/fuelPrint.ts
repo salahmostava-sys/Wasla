@@ -1,7 +1,13 @@
 import { escapeHtml } from '@shared/lib/security';
 import type { DailyRow, Employee, MonthlyRow } from '@modules/fuel/types/fuel.types';
-
-type OrderRow = { employee_id: string; date: string; orders_count: number };
+import {
+  buildDayList,
+  groupDailyByEmployeeDay,
+  groupOrdersByEmployeeDay,
+  readMetric,
+  type DayMetrics,
+  type OrderRowLike as OrderRow,
+} from '@modules/fuel/lib/fuelAggregation';
 
 export interface FuelPrintParams {
   monthYear: string;
@@ -14,46 +20,12 @@ export interface FuelPrintParams {
   riders: Pick<Employee, 'id' | 'name'>[];
 }
 
-function daysInMonth(monthYear: string): number {
-  const [year, month] = monthYear.split('-').map(Number);
-  return new Date(year, month, 0).getDate();
-}
-
-function dayOfMonth(dateIso: string): number {
-  return new Date(`${dateIso}T12:00:00`).getDate();
-}
-
-/** employee_id -> day -> { km, fuel } aggregated from every daily row for that day. */
-function groupDailyByEmployeeDay(daily: DailyRow[]): Map<string, Map<number, { km: number; fuel: number }>> {
-  const byEmpDay = new Map<string, Map<number, { km: number; fuel: number }>>();
-  daily.forEach((row) => {
-    const day = dayOfMonth(row.date);
-    if (!byEmpDay.has(row.employee_id)) byEmpDay.set(row.employee_id, new Map());
-    const dayMap = byEmpDay.get(row.employee_id)!;
-    const existing = dayMap.get(day) ?? { km: 0, fuel: 0 };
-    dayMap.set(day, { km: existing.km + row.km_total, fuel: existing.fuel + row.fuel_cost });
-  });
-  return byEmpDay;
-}
-
-/** employee_id -> day -> total orders that day. */
-function groupOrdersByEmployeeDay(orders: OrderRow[]): Map<string, Map<number, number>> {
-  const byEmpDay = new Map<string, Map<number, number>>();
-  orders.forEach((row) => {
-    const day = dayOfMonth(row.date);
-    if (!byEmpDay.has(row.employee_id)) byEmpDay.set(row.employee_id, new Map());
-    const dayMap = byEmpDay.get(row.employee_id)!;
-    dayMap.set(day, (dayMap.get(day) ?? 0) + Number(row.orders_count));
-  });
-  return byEmpDay;
-}
-
 const CELL = '·';
 
 function buildSummarySectionHtml(params: {
   days: number[];
   monthly: MonthlyRow[];
-  fuelByEmpDay: Map<string, Map<number, { km: number; fuel: number }>>;
+  fuelByEmpDay: Map<string, Map<number, DayMetrics>>;
   ordersByEmpDay: Map<string, Map<number, number>>;
 }): string {
   const { days, monthly, fuelByEmpDay, ordersByEmpDay } = params;
@@ -119,7 +91,7 @@ function buildMetricSectionHtml(params: {
   metric: 'km' | 'fuel';
   days: number[];
   riders: Pick<Employee, 'id' | 'name'>[];
-  fuelByEmpDay: Map<string, Map<number, { km: number; fuel: number }>>;
+  fuelByEmpDay: Map<string, Map<number, DayMetrics>>;
 }): string {
   const { metric, days, riders, fuelByEmpDay } = params;
   if (riders.length === 0) {
@@ -133,8 +105,7 @@ function buildMetricSectionHtml(params: {
   const bodyRows = sorted.map((rider) => {
     let total = 0;
     const cells = days.map((d) => {
-      const entry = fuelByEmpDay.get(rider.id)?.get(d);
-      const value = (metric === 'km' ? entry?.km : entry?.fuel) ?? 0;
+      const value = readMetric(fuelByEmpDay, rider.id, d, metric);
       total += value;
       return `<td>${value > 0 ? value : CELL}</td>`;
     }).join('');
@@ -145,8 +116,7 @@ function buildMetricSectionHtml(params: {
   const totalMetricCells = days.map((d) => {
     let daySum = 0;
     sorted.forEach((rider) => {
-      const entry = fuelByEmpDay.get(rider.id)?.get(d);
-      daySum += (metric === 'km' ? entry?.km : entry?.fuel) ?? 0;
+      daySum += readMetric(fuelByEmpDay, rider.id, d, metric);
     });
     totalSum += daySum;
     return `<td>${daySum > 0 ? daySum : CELL}</td>`;
@@ -382,7 +352,7 @@ export const FUEL_PRINT_CSS = `
 /** Builds one print document covering the summary, fuel and km tabs for a month, in that order. */
 export function buildFuelPrintDocument(params: FuelPrintParams): { title: string; bodyHtml: string } {
   const { monthYear, monthly, daily, dailyOrderRows, riders } = params;
-  const days = Array.from({ length: daysInMonth(monthYear) }, (_, i) => i + 1);
+  const days = buildDayList(monthYear);
   const fuelByEmpDay = groupDailyByEmployeeDay(daily);
   const ordersByEmpDay = groupOrdersByEmployeeDay(dailyOrderRows);
 

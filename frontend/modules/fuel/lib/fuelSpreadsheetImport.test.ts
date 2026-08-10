@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   buildFuelMetricTemplateRows,
   buildFuelImportRows,
-  buildPlateToEmployeeIndex,
   parseFuelImportFile,
   resolveEmployeeForPlateOnDate,
   runFuelImportUpload,
@@ -35,30 +34,6 @@ describe('buildFuelMetricTemplateRows', () => {
       ['أحمد محمد', 'أ ب ج 123', '', 45, ''],
       ['خالد علي', '', '', '', ''],
     ]);
-  });
-});
-
-describe('buildPlateToEmployeeIndex', () => {
-  const employees: Employee[] = [
-    { id: 'e1', name: 'Ahmed', vehicle: { plate_number: 'ABC 123', type: 'motorcycle' } },
-    { id: 'e2', name: 'Sara', vehicle: { plate_number: 'XYZ 999', type: 'motorcycle' } },
-    { id: 'e3', name: 'Khaled' }, // no assigned vehicle
-  ];
-
-  it('maps each plate to its currently-assigned rider', () => {
-    const index = buildPlateToEmployeeIndex(employees);
-    expect(index.get('ABC 123')).toBe('e1');
-    expect(index.get('XYZ 999')).toBe('e2');
-  });
-
-  it('normalises case and surrounding whitespace, so "abc 123" and " ABC 123 " both match', () => {
-    const index = buildPlateToEmployeeIndex(employees);
-    expect(index.get('abc 123'.trim().toUpperCase())).toBe('e1');
-  });
-
-  it('skips employees with no assigned vehicle', () => {
-    const index = buildPlateToEmployeeIndex(employees);
-    expect(index.size).toBe(2);
   });
 });
 

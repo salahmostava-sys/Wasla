@@ -2,12 +2,15 @@
 type MonthlyRowLike = { employee_name: string; km_total: number; fuel_cost: number; orders_count: number };
 type DailyRowLike = { km_total: number; fuel_cost: number; employee?: { name: string } };
 
-export const fuelPerOrderBadgeClass = (v: number | null) => {
-  if (v === null || !Number.isFinite(v)) return null;
-  if (v < 0.5) return { label: 'ممتاز', className: 'badge-success' };
-  if (v <= 1) return { label: 'متوسط', className: 'badge-warning' };
-  return { label: 'مرتفع', className: 'badge-urgent' };
-};
+/**
+ * Formats a km/fuel figure for display in a grid cell.
+ *
+ * القيم تُجمَع من أعمدة `numeric`، وجمع الكسور ينتج أرقاماً مثل
+ * `0.30000000000000004` كانت تُعرض كما هي داخل خانة عرضها ٤٠ بكسل.
+ * القصّ على منزلتين ثم `Number` يُسقط الضجيج ولا يُظهر أصفاراً زائدة.
+ */
+export const formatFuelNumber = (value: number): string =>
+  Number(value.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 export const filterMonthlyRows = <T extends MonthlyRowLike>(rows: T[], search: string): T[] =>
   rows.filter((row) => !search || row.employee_name.toLowerCase().includes(search.toLowerCase()));
@@ -23,7 +26,3 @@ export const calcMonthlyStats = <T extends MonthlyRowLike>(rows: T[]) => {
   return { totalKm, totalFuel, totalOrders, avgCostPerKm };
 };
 
-export const calcDailyStats = <T extends DailyRowLike>(rows: T[]) => ({
-  dailyTotalKm: rows.reduce((sum, row) => sum + row.km_total, 0),
-  dailyTotalFuel: rows.reduce((sum, row) => sum + row.fuel_cost, 0),
-});

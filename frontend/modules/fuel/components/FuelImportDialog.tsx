@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { UploadCloud, Download, TriangleAlert, CheckCircle } from 'lucide-react';
 import {
   Dialog,
@@ -56,7 +57,7 @@ type Props = Readonly<{
   onImported: () => void;
 }>;
 
-const METRIC_LABEL: Record<FuelMetric, string> = { km: 'الكيلومترات', fuel: 'البنزين' };
+const METRIC_LABEL_KEY: Record<FuelMetric, string> = { km: 'fuelMetricKm', fuel: 'fuelMetricFuel' };
 
 /** "1، 2، 3، 4، 5" → "1-5", so a plate failing all 31 days reads as one range instead of 31 numbers. */
 function summarizeDays(days: number[]): string {
@@ -73,8 +74,11 @@ function summarizeDays(days: number[]): string {
   return parts.join('، ');
 }
 
-const formatCoverage = (coverage: NonNullable<FuelPlateDayError['coverage']>): string =>
-  coverage.map(({ start, end }) => `${start} ← ${end ?? 'حتى الآن'}`).join('، ');
+/** Every message builder below takes `t` so the diagnostics follow the UI language like the rest of the dialog. */
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+const formatCoverage = (t: Translate, coverage: NonNullable<FuelPlateDayError['coverage']>): string =>
+  coverage.map(({ start, end }) => `${start} ← ${end ?? t('fuelImportUntilNow')}`).join('، ');
 
 /**
  * One line per plate instead of one per plate/day — a fleet export covering 49 plates ×
@@ -82,7 +86,7 @@ const formatCoverage = (coverage: NonNullable<FuelPlateDayError['coverage']>): s
  * also names *why* it failed, since an unrecognised plate number and a plate whose
  * handover period misses those days need completely different fixes.
  */
-function buildPlateIssueMessages(plateDayErrors: FuelPlateDayError[]): string[] {
+function buildPlateIssueMessages(t: Translate, plateDayErrors: FuelPlateDayError[]): string[] {
   const grouped = new Map<string, { plate: string; reason: string; days: number[]; coverage: NonNullable<FuelPlateDayError['coverage']> }>();
   plateDayErrors.forEach(({ plate, day, reason = 'unassigned_on_date', coverage = [] }) => {
     const key = `${plate}::${reason}`;
@@ -92,17 +96,17 @@ function buildPlateIssueMessages(plateDayErrors: FuelPlateDayError[]): string[] 
   });
 
   return [...grouped.values()].map(({ plate, reason, days, coverage }) => {
-    const daysLabel = `${days.length} يوم (${summarizeDays(days)})`;
+    const days_ = t('fuelImportDaysLabel', { count: days.length, days: summarizeDays(days) });
     if (reason === 'unknown_plate') {
-      return `لوحة «${plate}» — غير موجودة في سجل تسليم المركبات لهذا الشهر، فلم تُستورد ${daysLabel}. تأكد أن رقم اللوحة مكتوب بنفس صيغته المسجّلة في صفحة المركبات (عربي أو إنجليزي).`;
+      return t('fuelImportUnknownPlate', { plate, days: days_ });
     }
-    return `لوحة «${plate}» — مسجّلة في تسليم المركبات لكن بدون مندوب في هذه الأيام، فلم تُستورد ${daysLabel}. فترات التسليم المسجّلة: ${formatCoverage(coverage)}.`;
+    return t('fuelImportUnassignedPlate', { plate, days: days_, coverage: formatCoverage(t, coverage) });
   });
 }
 
 /** Rows/cells the parser could not use at all — shown to the user before continuing, so nothing is silently dropped. */
-function buildIssueMessages(errors: string[], plateDayErrors: FuelPlateDayError[]): string[] {
-  return [...buildPlateIssueMessages(plateDayErrors), ...errors];
+function buildIssueMessages(t: Translate, errors: string[], plateDayErrors: FuelPlateDayError[]): string[] {
+  return [...buildPlateIssueMessages(t, plateDayErrors), ...errors];
 }
 
 /**
@@ -110,7 +114,7 @@ function buildIssueMessages(errors: string[], plateDayErrors: FuelPlateDayError[
  * handover. These *will* be imported, so they are surfaced for confirmation rather than
  * as errors — they decide who carries the fuel cost, which is not something to apply silently.
  */
-function buildAssumedMessages(plateResolvedCells: PlateResolvedCell[]): string[] {
+function buildAssumedMessages(t: Translate, plateResolvedCells: PlateResolvedCell[]): string[] {
   const grouped = new Map<string, { plate: string; from: string; days: number[] }>();
   plateResolvedCells.forEach(({ plate, date, assumedFromStart }) => {
     if (!assumedFromStart) return;
@@ -121,13 +125,15 @@ function buildAssumedMessages(plateResolvedCells: PlateResolvedCell[]): string[]
     else grouped.set(key, { plate, from: assumedFromStart, days: [day] });
   });
 
-  return [...grouped.values()].map(({ plate, from, days }) => (
-    `لوحة «${plate}» — ${days.length} يوم (${summarizeDays(days)}) تسبق تاريخ الاستلام المسجّل (${from})، وحُسبت على أول مندوب مسجّل لهذه المركبة.`
-  ));
+  return [...grouped.values()].map(({ plate, from, days }) => t('fuelImportAssumedLine', {
+    plate,
+    from,
+    days: t('fuelImportDaysLabel', { count: days.length, days: summarizeDays(days) }),
+  }));
 }
 
 /** Rows the parser resolved successfully — shown alongside the problem list so the admin can see the full picture before deciding to continue or cancel. */
-function buildCorrectMessages(state: {
+function buildCorrectMessages(t: Translate, state: {
   matrixByName: Map<string, { day: number; value: number }[]>;
   matched: Map<string, { id: string; name: string; similarity: number }>;
   nameRows: Map<string, number>;
@@ -139,7 +145,7 @@ function buildCorrectMessages(state: {
     const row = state.nameRows.get(importedName);
     if (row === undefined) return;
     const dayCount = state.matrixByName.get(importedName)?.length ?? 0;
-    rows.push({ row, message: `صف ${row}: ${info.name} — سيتم استيراد ${dayCount} يوم` });
+    rows.push({ row, message: t('fuelImportRowName', { row, name: info.name, count: dayCount }) });
   });
 
   const plateRowCounts = new Map<number, { plate: string; count: number }>();
@@ -149,7 +155,7 @@ function buildCorrectMessages(state: {
     else plateRowCounts.set(cell.row, { plate: cell.plate, count: 1 });
   });
   plateRowCounts.forEach(({ plate, count }, row) => {
-    rows.push({ row, message: `صف ${row}: لوحة «${plate}» — سيتم استيراد ${count} يوم` });
+    rows.push({ row, message: t('fuelImportRowPlate', { row, plate, count }) });
   });
 
   return rows.sort((a, b) => a.row - b.row).map((r) => r.message);
@@ -170,6 +176,7 @@ export function FuelImportDialog({
   bulkUpsertDailyMileage,
   onImported,
 }: Props) {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [pendingUnmatched, setPendingUnmatched] = useState<UnmatchedEmployeeName[] | null>(null);
@@ -277,14 +284,14 @@ export function FuelImportDialog({
         unmatched: parsed.unmatched,
         nameRows: parsed.nameRows,
       };
-      const issues = buildIssueMessages(parsed.errors, parsed.plateDayErrors);
-      const assumed = buildAssumedMessages(parsed.plateResolvedCells);
+      const issues = buildIssueMessages(t, parsed.errors, parsed.plateDayErrors);
+      const assumed = buildAssumedMessages(t, parsed.plateResolvedCells);
       // Inferred attributions pause for review even with no errors: they will be imported
       // and they decide who carries the cost, so they must never apply unseen.
       if (issues.length > 0 || assumed.length > 0) {
         setPendingIssues(issues);
         setPendingAssumed(assumed);
-        setPendingCorrect(buildCorrectMessages(state));
+        setPendingCorrect(buildCorrectMessages(t, state));
         setPendingState(state);
         leftPending = true;
         return;
@@ -309,7 +316,7 @@ export function FuelImportDialog({
       >
         <DialogContent className="sm:max-w-md" dir="rtl">
           <DialogHeader>
-            <DialogTitle>رفع ملف {METRIC_LABEL[metric]} لكل المناديب</DialogTitle>
+            <DialogTitle>{t('fuelImportTitle', { metric: t(METRIC_LABEL_KEY[metric]) })}</DialogTitle>
             <DialogDescription>
               القالب يحتوي على أسماء المناديب ورقم لوحة كل واحد، ثم عمود لكل يوم في الشهر.
               يكفي أن يحتوي الصف على <span className="font-medium text-foreground">رقم اللوحة أو اسم المندوب</span> —
@@ -324,14 +331,14 @@ export function FuelImportDialog({
               className="gap-2 justify-start"
               onClick={() => downloadFuelMetricTemplate(dayArr, metric, templateEmployees, dailyRows)}
             >
-              <Download size={16} /> تحميل القالب
+              <Download size={16} /> {t('fuelImportDownloadTemplate')}
             </Button>
             <Button
               className="gap-2 justify-start"
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
             >
-              <UploadCloud size={16} /> {busy ? 'جاري المعالجة...' : 'اختيار ملف ورفعه'}
+              <UploadCloud size={16} /> {busy ? t('fuelImportProcessing') : t('fuelImportChooseFile')}
             </Button>
             <input
               ref={fileInputRef}
@@ -351,17 +358,15 @@ export function FuelImportDialog({
           {importError && (
             <div className="flex flex-col gap-1.5 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
               <p className="flex items-center gap-2 text-sm font-medium text-destructive">
-                <TriangleAlert size={16} /> لم يُحفظ أي سطر
+                <TriangleAlert size={16} /> {t('fuelImportNothingSaved')}
               </p>
               <p className="text-xs text-foreground break-words">{importError}</p>
-              <p className="text-xs text-muted-foreground">
-                صحّح السبب أعلاه ثم أعد اختيار الملف. لم يتغيّر أي شيء في البيانات.
-              </p>
+              <p className="text-xs text-muted-foreground">{t('fuelImportFixAndRetry')}</p>
             </div>
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>إغلاق</Button>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>{t('close')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -370,12 +375,10 @@ export function FuelImportDialog({
         <DialogContent className="sm:max-w-xl" dir="rtl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-warning">
-              <TriangleAlert size={18} /> {hasBlockingIssues ? 'بعض الأسطر بها مشكلة' : 'مراجعة قبل الاستيراد'}
+              <TriangleAlert size={18} /> {t(hasBlockingIssues ? 'fuelImportIssuesTitle' : 'fuelImportReviewTitle')}
             </DialogTitle>
             <DialogDescription>
-              {hasBlockingIssues
-                ? 'الأسطر التالية لن تُستورد. راجعها ثم اختر الاستمرار لاستيراد باقي الملف صحيحاً، أو الإلغاء لتصحيح الملف وإعادة رفعه.'
-                : 'كل الأسطر ستُستورد، لكن بعض الأيام حُسبت بالاستنتاج. راجعها ثم اختر الاستمرار.'}
+              {t(hasBlockingIssues ? 'fuelImportIssuesDesc' : 'fuelImportReviewDesc')}
             </DialogDescription>
           </DialogHeader>
 
@@ -390,23 +393,21 @@ export function FuelImportDialog({
           {pendingAssumed && pendingAssumed.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <p className="flex items-center gap-2 text-sm font-medium text-warning">
-                <TriangleAlert size={16} /> أيام قبل تاريخ الاستلام المسجّل — ستُستورد بالاستنتاج ({pendingAssumed.length})
+                <TriangleAlert size={16} /> {t('fuelImportAssumedTitle', { count: pendingAssumed.length })}
               </p>
               <ul className="max-h-40 overflow-y-auto space-y-1.5 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm">
                 {pendingAssumed.map((line) => (
                   <li key={line} className="text-foreground">{line}</li>
                 ))}
               </ul>
-              <p className="text-xs text-muted-foreground">
-                لو المندوب المسؤول فعلاً كان مختلفاً في هذه الأيام، صحّح تاريخ الاستلام من صفحة سجل تسليم المركبات ثم أعد الرفع.
-              </p>
+              <p className="text-xs text-muted-foreground">{t('fuelImportAssumedHint')}</p>
             </div>
           )}
 
           {pendingCorrect && pendingCorrect.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <p className="flex items-center gap-2 text-sm font-medium text-success">
-                <CheckCircle size={16} /> الأسطر الصحيحة ({pendingCorrect.length})
+                <CheckCircle size={16} /> {t('fuelImportCorrectRows', { count: pendingCorrect.length })}
               </p>
               <ul className="max-h-40 overflow-y-auto space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
                 {pendingCorrect.map((line) => (
@@ -417,7 +418,7 @@ export function FuelImportDialog({
           )}
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={resetState}>إلغاء</Button>
+            <Button variant="outline" onClick={resetState}>{t('cancel')}</Button>
             <Button
               onClick={() => {
                 if (!pendingState) return;
@@ -426,7 +427,7 @@ export function FuelImportDialog({
                 proceedAfterIssues(state).catch(() => {});
               }}
             >
-              {hasBlockingIssues ? 'الاستمرار واستيراد باقي الملف' : 'الاستمرار والاستيراد'}
+              {t(hasBlockingIssues ? 'fuelImportContinuePartial' : 'fuelImportContinue')}
             </Button>
           </DialogFooter>
         </DialogContent>

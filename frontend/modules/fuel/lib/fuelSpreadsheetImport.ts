@@ -6,7 +6,6 @@ import type { UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import type { Employee, DailyRow } from '@modules/fuel/types/fuel.types';
 import {
   buildFuelIoHeaders,
-  normalizePlate,
   resolveEmployeeForPlateOnDate,
   inferFirstHolderBeforeRecords,
   parseFuelMatrix,
@@ -22,24 +21,6 @@ export type FuelMetric = 'km' | 'fuel';
 // keeps only the browser-only glue: `File`/`XLSX.read` loading and `toast`
 // error reporting.
 export { resolveEmployeeForPlateOnDate, inferFirstHolderBeforeRecords, buildFuelImportRows, buildDailyLookup };
-
-/**
- * Maps each currently-assigned plate number to its rider's employee id. Used
- * only to pre-fill the downloaded template with a helpful starting guess —
- * NOT for resolving an upload, since "currently assigned" can be a different
- * rider than whoever actually held that plate on a specific day last month.
- * See `resolveEmployeeForPlateOnDate` for the resolution that import uses.
- */
-export function buildPlateToEmployeeIndex(employees: Employee[]): Map<string, string> {
-  const index = new Map<string, string>();
-  employees.forEach((employee) => {
-    const plate = employee.vehicle?.plate_number;
-    if (!plate) return;
-    const key = normalizePlate(plate);
-    if (key) index.set(key, employee.id);
-  });
-  return index;
-}
 
 /**
  * One vehicle_assignments row, overlapping some month, joined with its plate.
@@ -129,7 +110,6 @@ export type PlateResolvedCell = {
 };
 
 export type ParsedFuelImport = {
-  rows: FuelImportRowPayload[];
   unmatched: UnmatchedEmployeeName[];
   matched: Map<string, { id: string; name: string; similarity: number }>;
   matrixByName: Map<string, { day: number; value: number }[]>;
@@ -176,7 +156,7 @@ export async function parseFuelImportFile(params: {
   }
 
   const { unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors, nameRows } = result;
-  return { rows: [], unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors, nameRows };
+  return { unmatched, matched, matrixByName, plateResolvedCells, plateDayErrors, errors, nameRows };
 }
 
 export type FuelImportUploadResult = {
