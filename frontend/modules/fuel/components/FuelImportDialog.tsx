@@ -12,6 +12,13 @@ import { Button } from '@shared/components/ui/button';
 import { NameMappingDialog } from '@modules/orders/components/NameMappingDialog';
 import type { UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import type { Employee, DailyRow } from '@modules/fuel/types/fuel.types';
+import { getErrorMessage } from '@services/serviceError';
+import { logError } from '@shared/lib/logger';
+import {
+  clearImportFailure,
+  readImportFailure,
+  recordImportFailure,
+} from '@modules/fuel/lib/lastImportError';
 import {
   buildDailyLookup,
   buildFuelImportRows,
@@ -169,8 +176,14 @@ export function FuelImportDialog({
   const [pendingIssues, setPendingIssues] = useState<string[] | null>(null);
   const [pendingCorrect, setPendingCorrect] = useState<string[] | null>(null);
   const [pendingAssumed, setPendingAssumed] = useState<string[] | null>(null);
-  /** سبب فشل آخر محاولة رفع — يبقى معروضاً حتى يبدأ المستخدم محاولة جديدة. */
-  const [importError, setImportError] = useState<string | null>(null);
+  /**
+   * سبب فشل آخر محاولة رفع. يُبدأ من `sessionStorage` لا من null: لو أُعيد تحميل
+   * الصفحة بعد الفشل مباشرة — وهو ما يحدث فعلاً عند المستخدم — فهذه هي النسخة
+   * الوحيدة الباقية من الرسالة.
+   */
+  const [importError, setImportError] = useState<string | null>(
+    () => readImportFailure()?.message ?? null,
+  );
   const [pendingState, setPendingState] = useState<{
     matrixByName: Map<string, { day: number; value: number }[]>;
     matched: Map<string, { id: string; name: string; similarity: number }>;
@@ -223,11 +236,20 @@ export function FuelImportDialog({
       // وتومض رسالة الخطأ وتختفي قبل أن تُقرأ.
       if (result.saved === 0 && result.errorMessage) {
         setImportError(result.errorMessage);
+        recordImportFailure(metric, result.errorMessage);
         return;
       }
 
+      clearImportFailure();
       onImported();
       onOpenChange(false);
+    } catch (err) {
+      // أي فشل غير متوقع يُحفظ أيضاً قبل أن تُفرغ الصفحة، وإلا اختفى مع أي
+      // إعادة تحميل ولم يبق للمستخدم سوى «حصل شيء ولم ألحق أقرأه».
+      const message = getErrorMessage(err);
+      logError('[Fuel] import failed unexpectedly', err);
+      setImportError(message);
+      recordImportFailure(metric, message);
     } finally {
       setBusy(false);
       resetState();
@@ -237,6 +259,7 @@ export function FuelImportDialog({
   const handleFileSelected = async (file: File) => {
     setBusy(true);
     setImportError(null);
+    clearImportFailure();
     // Tracks locally whether this run left something pending (issues to review,
     // or names to map), so the `finally` block below doesn't wipe out state
     // that was just set — `pendingIssues`/`pendingUnmatched` in this closure
