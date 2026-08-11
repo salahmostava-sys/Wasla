@@ -258,6 +258,7 @@ export default function ProjectSettings() {
   }, []);
 
   const handleSave = async () => {
+    if (!permissions.can_edit) return;
     setSaving(true);
     try {
       let logo_url: string | null;
@@ -371,21 +372,22 @@ export default function ProjectSettings() {
 
   return (
     <div className="w-full space-y-5">
+      <fieldset disabled={!permissions.can_edit} className="space-y-5 border-0 p-0 disabled:opacity-70">
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
-      {/* Project Name */}
+      {/* Company identity fallback used when the official establishment record is empty. */}
       <section className="rounded-xl border border-border/60 bg-card p-5">
-        <ProjectSettingsSectionHeader icon={<Building2 size={14} />} title={t(isRTL, 'اسم المشروع', 'Project Name')} />
+        <ProjectSettingsSectionHeader icon={<Building2 size={14} />} title={t(isRTL, 'هوية الشركة في النظام', 'Company Identity')} />
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <BaseInput label={t(isRTL, 'اسم المشروع (عربي)', 'Project Name (Arabic)')} value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder="وصلة" dir="rtl" />
-            <BaseInput label={t(isRTL, 'اسم المشروع (إنجليزي)', 'Project Name (English)')} value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="Wasla" dir="ltr" />
+            <BaseInput label={t(isRTL, 'اسم الشركة (عربي)', 'Company Name (Arabic)')} value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder="شركة التوصيل" dir="rtl" />
+            <BaseInput label={t(isRTL, 'اسم الشركة (إنجليزي)', 'Company Name (English)')} value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="Delivery Company" dir="ltr" />
           </div>
         </div>
       </section>
 
       {/* Logo */}
       <section className="rounded-xl border border-border/60 bg-card p-5">
-        <ProjectSettingsSectionHeader icon={<Upload size={14} />} title={t(isRTL, 'شعار المشروع', 'Project Logo')} />
+        <ProjectSettingsSectionHeader icon={<Upload size={14} />} title={t(isRTL, 'شعار الشركة', 'Company Logo')} />
           <div className="flex min-h-20 items-center gap-4">
           {logoPreview ? (
             <div className="relative">
@@ -397,7 +399,7 @@ export default function ProjectSettings() {
                   setLogoFile(null);
                   setRemoveLogo(true);
                 }}
-                aria-label={t(isRTL, 'إزالة شعار المشروع', 'Remove project logo')}
+                aria-label={t(isRTL, 'إزالة شعار الشركة', 'Remove company logo')}
                 className="absolute -end-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-destructive p-0 text-destructive-foreground hover:bg-destructive/90"
               >
                 <X size={10} />
@@ -481,6 +483,8 @@ export default function ProjectSettings() {
         </div>
       </section>
 
+      </fieldset>
+
       {/* Backup Section (Admin only) */}
       {permissions.can_edit && (
         <section className="rounded-xl border border-border/60 bg-card p-5">
@@ -543,7 +547,7 @@ export default function ProjectSettings() {
 
       {/* Save */}
       <div className="sticky bottom-3 z-10 flex justify-end rounded-xl border border-border/70 bg-card/95 p-2 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-        <Button onClick={handleSave} disabled={saving} className="min-h-11 min-w-36 gap-2">
+        <Button onClick={handleSave} disabled={saving || !permissions.can_edit} className="min-h-11 min-w-36 gap-2">
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
           {t(isRTL, 'حفظ الإعدادات', 'Save Settings')}
         </Button>

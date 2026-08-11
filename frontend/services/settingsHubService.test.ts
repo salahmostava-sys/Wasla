@@ -148,6 +148,7 @@ describe('settingsHubService', () => {
         if (table === 'audit_log') {
           return {
              select: vi.fn().mockReturnThis(),
+             gte: vi.fn().mockReturnThis(),
              order: vi.fn().mockReturnThis(),
              limit: vi.fn().mockResolvedValue({ data: [{ id: 1, user_id: 'user-1' }], error: null })
           };

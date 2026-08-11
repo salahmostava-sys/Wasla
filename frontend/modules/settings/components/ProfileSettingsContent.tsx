@@ -201,7 +201,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
   );
 
   return (
-    <div className="space-y-8 max-w-xl" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="mx-auto max-w-5xl space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
       {!omitPageHeading && (
         <SectionHeader
           icon={<User size={20} />}
@@ -211,11 +211,11 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
       )}
 
       {/* Avatar */}
-      <div className="bg-card border border-border/50 p-5 space-y-4 rounded-2xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
+        <p className="text-sm font-semibold text-foreground">
           {t('profilePhoto')}
         </p>
-        <div className="flex items-center gap-5">
+        <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="relative flex-shrink-0">
             {avatarSrc ? (
               <img src={avatarSrc} alt={t('profilePhotoAlt')} width={80} height={80} className="w-20 h-20 rounded-full object-cover border-2 border-border" />
@@ -232,23 +232,24 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
               <Camera size={12} />
             </Button>
           </div>
-          <div className="flex-1 space-y-2">
-            <Button variant="outline" size="sm" className="w-full gap-2" onClick={() => fileRef.current?.click()}>
+          <div className="min-w-0 flex-1 space-y-2">
+            <Button variant="outline" size="sm" className="gap-2" onClick={() => fileRef.current?.click()}>
               <Camera size={14} />
               {t('profileChangePhoto')}
             </Button>
-            <p className="text-[11px] text-muted-foreground text-center">
+            <p className="text-xs text-muted-foreground">
               {t('profilePhotoRequirements')}
             </p>
-            {avatarFile && <p className="text-[11px] text-primary text-center truncate">{avatarFile.name}</p>}
+            {avatarFile && <p className="truncate text-xs text-primary">{avatarFile.name}</p>}
           </div>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFileChange} />
         </div>
-      </div>
+      </section>
 
+      <div className="grid gap-5 lg:grid-cols-2">
       {/* Personal Info */}
-      <div className="bg-card border border-border/50 p-5 space-y-4 rounded-2xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <section className="space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
+        <p className="text-sm font-semibold text-foreground">
           {t('profilePersonalInfo')}
         </p>
         <div>
@@ -263,7 +264,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
             {t('profileEmailChangeHint')}
           </p>
         </div>
-        <Button onClick={saveProfile} disabled={savingProfile} className="w-full gap-2">
+        <Button onClick={saveProfile} disabled={savingProfile} className="w-full gap-2 sm:w-auto">
           {savingProfile ? (
             t('profileSaving')
           ) : (
@@ -273,11 +274,11 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
             </>
           )}
         </Button>
-      </div>
+      </section>
 
       {/* Change Password */}
-      <div className="bg-card border border-border/50 p-5 space-y-4 rounded-2xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <section className="space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
+        <p className="text-sm font-semibold text-foreground">
           {t('profileChangePassword')}
         </p>
         <PwField
@@ -328,9 +329,10 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
             <AlertCircle size={11} /> {pwError}
           </p>
         )}
-        <Button variant="outline" onClick={changePassword} disabled={savingPw || !pw.next || !pw.confirm} className="w-full gap-2">
+        <Button variant="outline" onClick={changePassword} disabled={savingPw || !pw.next || !pw.confirm} className="w-full gap-2 sm:w-auto">
           {savingPw ? t('profileChangingPassword') : t('profileChangePassword')}
         </Button>
+      </section>
       </div>
     </div>
   );

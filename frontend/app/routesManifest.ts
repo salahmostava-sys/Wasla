@@ -39,7 +39,7 @@ export const routesManifest: AppRouteManifestItem[] = [
   { id: 'leaves', titleAr: 'الإجازات', titleEn: 'Leaves', group: 'hr', path: '/leaves', permission: routePermission('leaves'), sidebar: true },
   { id: 'alerts', titleAr: 'التنبيهات', titleEn: 'Alerts', group: 'hr', path: '/alerts', permission: routePermission('alerts'), sidebar: true },
   { id: 'apps', titleAr: 'التطبيقات', titleEn: 'Platforms', group: 'hr', path: '/apps', permission: routePermission('apps'), sidebar: true },
-  { id: 'apps_settings', titleAr: 'إعدادات المنصات', titleEn: 'Platform Settings', group: 'hr', path: '/apps/settings', permission: routePermission('apps'), sidebar: false },
+  { id: 'apps_settings', titleAr: 'إعدادات المنصات', titleEn: 'Platform Settings', group: 'hr', path: '/apps/settings', permission: routePermission('app_settings'), sidebar: false },
 
   { id: 'orders', titleAr: 'الطلبات', titleEn: 'Orders', group: 'operations', path: '/orders', permission: routePermission('orders'), sidebar: true },
   { id: 'wallet', titleAr: 'المحفظة والعهد', titleEn: 'Wallet and Custody', group: 'operations', path: '/orders?tab=wallet', permission: routePermission('wallet'), sidebar: false },
@@ -56,6 +56,7 @@ export const routesManifest: AppRouteManifestItem[] = [
   { id: 'motorcycles', titleAr: 'المركبات', titleEn: 'Vehicles', group: 'fleet', path: '/motorcycles', permission: routePermission('vehicles'), sidebar: true },
   { id: 'vehicle_assignment', titleAr: 'توزيع المركبات', titleEn: 'Vehicle Assignment', group: 'fleet', path: '/vehicle-assignment', permission: routePermission('vehicle_assignment'), sidebar: true },
   { id: 'maintenance', titleAr: 'الصيانة والمخزون', titleEn: 'Maintenance and Inventory', group: 'fleet', path: '/maintenance', permission: routePermission('maintenance'), sidebar: true },
+  { id: 'vehicle_report', titleAr: 'تقرير المركبة', titleEn: 'Vehicle Report', group: 'fleet', path: '/maintenance/vehicle-report', permission: routePermission('vehicle_report'), sidebar: false },
 
   { id: 'settings', titleAr: 'إعدادات النظام', titleEn: 'System Settings', group: 'system', path: '/settings', permission: routePermission('settings'), sidebar: true },
   { id: 'profile', titleAr: 'الملف الشخصي', titleEn: 'Profile', group: 'system', path: '/profile', sidebar: false },

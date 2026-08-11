@@ -467,6 +467,7 @@ const pushPlatformAccountAlerts = (out: Alert[], rows: PlatformAccountAlertRow[]
  * المُولَّد ونسخته المحفوظة معاً بنفس الـ id كل يوم بعد أول حسم أو إسناد.
  */
 const OCCURRENCE_AGNOSTIC_TYPES = new Set(["employee_absconded"]);
+const HIDDEN_ALERT_TYPES = new Set(["employee_absconded"]);
 
 const pushPersistedDbAlerts = (out: Alert[], rows: PersistedAlertRow[], today: Date) => {
   for (const a of rows) {
@@ -572,7 +573,8 @@ export function buildAlertsFromResponses(
   pushAbscondedSummaryAlerts(generatedAlerts, absconded, today);
   // Inventory alerts disabled per user request
   pushPersistedDbAlerts(generatedAlerts, dbAlerts, today);
-  const deduped = dedupeAlertsById(generatedAlerts);
+  const deduped = dedupeAlertsById(generatedAlerts)
+    .filter((alert) => !HIDDEN_ALERT_TYPES.has(alert.type));
   deduped.sort((a, b) => a.daysLeft - b.daysLeft);
   return deduped;
 }

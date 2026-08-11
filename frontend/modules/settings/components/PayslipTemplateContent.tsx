@@ -53,7 +53,7 @@ export default function PayslipTemplateContent() {
         </span>
       </div>
 
-      <SalarySlipTemplateEditor />
+      <SalarySlipTemplateEditor canEdit={permissions.can_edit} />
     </div>
   );
 }

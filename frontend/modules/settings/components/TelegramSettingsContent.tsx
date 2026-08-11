@@ -245,15 +245,15 @@ export default function TelegramSettingsContent() {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl" dir="rtl">
+    <div className="mx-auto max-w-6xl space-y-5" dir="rtl">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-indigo-900/10 via-primary/5 to-transparent p-5 rounded-2xl border border-primary/20 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5">
-          <div className="p-3 bg-primary text-white rounded-xl shadow-md">
-            <Bot size={26} />
+          <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Bot size={20} />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
               <span>داشبورد التليجرام المتكامل (Telegram Operations Hub)</span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -273,7 +273,7 @@ export default function TelegramSettingsContent() {
             فحص واستعلام بوت
           </Button>
 
-          <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-xl border border-border/80 shadow-sm">
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
             <Switch
               id="telegram-enabled"
               checked={settings.enabled}
@@ -285,13 +285,13 @@ export default function TelegramSettingsContent() {
             </Label>
           </div>
         </div>
-      </div>
+      </header>
 
       <TelegramBotInspectorModal open={inspectorOpen} onOpenChange={setInspectorOpen} />
 
       {/* Main Tabs Architecture */}
       <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="bg-slate-100 dark:bg-slate-900 p-1.5 rounded-xl border flex flex-wrap gap-1">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-lg border border-border bg-muted/40 p-1">
           <TabsTrigger value="overview" className="gap-2 font-bold px-4 py-2 text-xs">
             <LayoutDashboard className="h-4 w-4" />
             <span>ملخص العمليات</span>

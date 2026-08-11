@@ -8,8 +8,8 @@ const ProfilePage = () => {
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-4 animate-fade-in" dir={isRTL ? 'rtl' : 'ltr'}>
-      <div className="flex-shrink-0">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 animate-fade-in" dir={isRTL ? 'rtl' : 'ltr'}>
+      <header className="border-b border-border pb-5">
         <nav className="page-breadcrumb">
           <span>{t('home')}</span>
           <span className="page-breadcrumb-sep">/</span>
@@ -21,7 +21,7 @@ const ProfilePage = () => {
         <p className="text-sm text-muted-foreground mt-1">
           {t('profileDescription')}
         </p>
-      </div>
+      </header>
       <ProfileSettingsContent omitPageHeading />
     </div>
   );

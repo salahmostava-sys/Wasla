@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { FuelMetricTable } from './FuelMetricTable';
 import { FuelSummaryTable } from './FuelSummaryTable';
 
@@ -25,6 +26,7 @@ describe('fuel table sticky rider-name column', () => {
 
   it('uses an opaque card background in the summary table', () => {
     render(
+      <MemoryRouter>
       <FuelSummaryTable
         monthly={[
           {
@@ -47,7 +49,8 @@ describe('fuel table sticky rider-name column', () => {
         daily={[]}
         dailyOrderRows={[]}
         monthYear="2026-08"
-      />,
+      />
+      </MemoryRouter>,
     );
 
     expect(screen.getByText(stripedEmployee.name).closest('td')).toHaveClass('bg-card');

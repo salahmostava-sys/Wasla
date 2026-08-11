@@ -428,45 +428,46 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
   return (
     <div className="space-y-6" dir={direction}>
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="shrink-0">
-          <h2 className={`${embedded ? 'text-lg' : 'text-xl'} font-bold flex items-center gap-2`}>
+        <div className="space-y-4 border-b border-border pb-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <h2 className={`${embedded ? 'text-lg' : 'text-xl'} flex items-center gap-2 font-semibold text-foreground`}>
             <Shield size={18} className="me-1" />
             {t('usersPermissionsTitle')}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t('usersPermissionsDescription')}
-          </p>
-        </div>
-          <TabsList className="grid w-full shrink-0 grid-cols-2 xl:w-80">
-            <TabsTrigger value="users">{t('users')}</TabsTrigger>
-            <TabsTrigger value="permissions">{t('permissions')}</TabsTrigger>
-          </TabsList>
-
-          {activeTab === 'users' && (
-            <div className="relative w-full xl:max-w-md xl:flex-1">
-              <Search className={searchClasses.icon} aria-hidden="true" />
-              <Input
-                placeholder={t('searchUsersPlaceholder')}
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                className={searchClasses.input}
-              />
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t('usersPermissionsDescription')}</p>
             </div>
-          )}
+            <div className="flex shrink-0 items-center gap-2">
+              <Button variant="outline" size="sm" className="gap-2" onClick={() => refetchUsersData().catch(() => {})}>
+                <RefreshCw size={14} />
+                {t('refresh')}
+              </Button>
+              {canEdit && (
+                <Button type="button" size="sm" className="gap-2" onClick={() => setCreateUserOpen(true)}>
+                  <UserPlus size={15} />
+                  {t('addUser')}
+                </Button>
+              )}
+            </div>
+          </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {canEdit && (
-            <Button type="button" className="gap-2" onClick={() => setCreateUserOpen(true)}>
-              <UserPlus size={14} className="me-1" />
-              {t('addUser')}
-            </Button>
-          )}
-          <Button variant="outline" className="gap-2" onClick={() => refetchUsersData().catch(() => {})}>
-            <RefreshCw size={14} className="me-1" />
-            {t('refresh')}
-          </Button>
-        </div>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <TabsList className="grid w-full shrink-0 grid-cols-2 lg:w-72">
+              <TabsTrigger value="users">{t('users')}</TabsTrigger>
+              <TabsTrigger value="permissions">{t('permissions')}</TabsTrigger>
+            </TabsList>
+            {activeTab === 'users' && (
+              <div className="relative w-full lg:max-w-md">
+                <Search className={searchClasses.icon} aria-hidden="true" />
+                <Input
+                  placeholder={t('searchUsersPlaceholder')}
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  className={searchClasses.input}
+                />
+              </div>
+            )}
+          </div>
         </div>
 
         <TabsContent value="users" className="space-y-4">

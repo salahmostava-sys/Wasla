@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Pencil, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import type { AppRole } from '@shared/hooks/usePermissions';
 import { cn } from '@shared/lib/utils';
@@ -23,7 +24,7 @@ type UsersManagementTabProps = Readonly<{
 export function UsersManagementTab(props: UsersManagementTabProps) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-2xl border bg-card overflow-hidden">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
         <ScrollArea orientation="horizontal" className="w-full">
           <table className="data-table w-full min-w-[820px] text-sm">
             <thead className="bg-muted/40">
@@ -69,11 +70,31 @@ function UserTableRow({ user, selectedUserId, currentUserId, savingUserId, canEd
       </td>
       <td className="ta-td text-muted-foreground" dir="ltr">{user.email || t('noEmail')}</td>
       <td className="ta-td"><UserStatusBadge isActive={user.isActive} t={t} /></td>
-      <td className="ta-td">
-        <div className="flex flex-wrap items-center gap-2">
-          {canEdit && <Button variant="outline" size="sm" onClick={() => onEdit(user)}><Pencil size={14} className="me-1" aria-hidden="true" /> {t('edit')}</Button>}
-          {canDelete && user.id !== currentUserId && <Button variant="outline" size="sm" onClick={() => onDelete(user)} className="text-destructive hover:text-destructive"><Trash2 size={14} className="me-1" aria-hidden="true" /> {t('delete')}</Button>}
-        </div>
+      <td className="ta-td w-14">
+        {(canEdit || (canDelete && user.id !== currentUserId)) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-9" aria-label={`${t('actions')} ${user.name}`}>
+                <MoreHorizontal size={18} aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-36">
+              {canEdit && (
+                <DropdownMenuItem onClick={() => onEdit(user)} className="gap-2">
+                  <Pencil size={14} aria-hidden="true" />
+                  {t('edit')}
+                </DropdownMenuItem>
+              )}
+              {canEdit && canDelete && user.id !== currentUserId && <DropdownMenuSeparator />}
+              {canDelete && user.id !== currentUserId && (
+                <DropdownMenuItem onClick={() => onDelete(user)} className="gap-2 text-destructive focus:text-destructive">
+                  <Trash2 size={14} aria-hidden="true" />
+                  {t('delete')}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </td>
     </tr>
   );

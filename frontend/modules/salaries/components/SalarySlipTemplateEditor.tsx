@@ -67,7 +67,7 @@ const AVAILABLE_COLUMNS = [
   { key: 'transfer', label: 'التحويل' },
 ];
 
-export function SalarySlipTemplateEditor() {
+export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?: boolean }>) {
   const [activeTab, setActiveTab] = useState('editor');
   const [templates, setTemplates] = useState<SalarySlipTemplate[]>([]);
   const [currentTemplate, setCurrentTemplate] = useState<Partial<SalarySlipTemplate>>({
@@ -254,7 +254,7 @@ export function SalarySlipTemplateEditor() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <div className="grid grid-cols-1 gap-4 p-0 sm:p-4 lg:grid-cols-12 lg:gap-6">
+      <fieldset disabled={!canEdit} className="grid grid-cols-1 gap-4 border-0 p-0 sm:p-4 lg:grid-cols-12 lg:gap-6">
       {/* Sidebar: Template List */}
       <div className="lg:col-span-3 space-y-4">
         <Card className="overflow-hidden border-primary/20 bg-card/80 shadow-sm backdrop-blur-sm">
@@ -338,7 +338,6 @@ export function SalarySlipTemplateEditor() {
           </CardContent>
         </Card>
       </div>
-
       {/* Main Content: Editor & Preview */}
       <div className="lg:col-span-9 space-y-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -427,7 +426,7 @@ export function SalarySlipTemplateEditor() {
           </Card>
         </Tabs>
       </div>
-      </div>
+      </fieldset>
     </>
   );
 }

@@ -413,7 +413,7 @@ describe('buildAlertsFromResponses', () => {
     expect(alerts).toEqual([]);
   });
 
-  it('creates an absconded alert when the employee still has an open vehicle custody', () => {
+  it('does not expose an absconded alert even when the employee has an open vehicle custody', () => {
     const alerts = buildAlertsFromResponses(
       {
         employeesRes: { data: [] },
@@ -437,15 +437,10 @@ describe('buildAlertsFromResponses', () => {
       new Date(2026, 6, 15),
     );
 
-    expect(alerts).toHaveLength(1);
-    expect(alerts[0]).toMatchObject({
-      id: 'absconded-emp-absconded-custody',
-      type: 'employee_absconded',
-      description: expect.stringContaining('دباب ABC 123'),
-    });
+    expect(alerts).toEqual([]);
   });
 
-  it('merges a persisted workflow row into the absconded alert instead of duplicating it', () => {
+  it('does not expose a persisted absconded alert', () => {
     const abscondedEmployee = {
       id: 'emp-1',
       name: 'هارب محسوم',
@@ -488,14 +483,7 @@ describe('buildAlertsFromResponses', () => {
       new Date(2026, 6, 15),
     );
 
-    expect(alerts).toHaveLength(1);
-    expect(alerts[0]).toMatchObject({
-      id: 'absconded-emp-1',
-      resolved: true,
-      workflowStatus: 'resolved',
-      persistedId: 'row-1',
-      resolutionNote: 'تم استرجاع الدباب',
-    });
+    expect(alerts).toEqual([]);
   });
 
   it('never emits two alerts under the same id', () => {

@@ -131,20 +131,24 @@ describe('UsersAndPermissions', () => {
     );
   }, 10000);
 
-  it('does not render delete button for the current user and allows deleting another user', async () => {
+  it('hides delete for the current user and exposes another user actions from the menu', async () => {
     render(<UsersAndPermissions />);
 
     const adminCell = await screen.findByText('Admin User');
     const adminRow = adminCell.closest('tr');
     expect(adminRow).not.toBeNull();
-    expect(within(adminRow as HTMLTableRowElement).queryByRole('button', { name: /حذف/i })).toBeNull();
+    const adminActionsButton = within(adminRow as HTMLTableRowElement).getByRole('button', { name: /إجراءات Admin User/i });
+    fireEvent.click(adminActionsButton);
+    expect(screen.queryByRole('menuitem', { name: /حذف/i })).toBeNull();
+    fireEvent.click(adminActionsButton);
 
     const secondUserCell = await screen.findByText('Second User');
     const secondUserRow = secondUserCell.closest('tr');
     expect(secondUserRow).not.toBeNull();
 
-    const deleteButton = within(secondUserRow as HTMLTableRowElement).getByRole('button', { name: /حذف/i });
-    expect(deleteButton).not.toBeDisabled();
+    const actionsButton = within(secondUserRow as HTMLTableRowElement).getByRole('button', { name: /إجراءات Second User/i });
+    fireEvent.click(actionsButton);
+    const deleteButton = await screen.findByRole('menuitem', { name: /حذف/i });
 
     fireEvent.click(deleteButton);
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
@@ -167,8 +171,8 @@ describe('UsersAndPermissions', () => {
     const adminCell = await screen.findByText('Admin User');
     const adminRow = adminCell.closest('tr');
     expect(adminRow).not.toBeNull();
-    const editButton = within(adminRow as HTMLTableRowElement).getByRole('button', { name: /تعديل/i });
-    fireEvent.click(editButton);
+    fireEvent.click(within(adminRow as HTMLTableRowElement).getByRole('button', { name: /إجراءات Admin User/i }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /تعديل/i }));
 
     const nameInput = await screen.findByLabelText('الاسم');
     expect(nameInput).toHaveValue('Admin User');

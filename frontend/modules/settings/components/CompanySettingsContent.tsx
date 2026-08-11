@@ -49,6 +49,7 @@ export default function CompanySettingsContent() {
   const queryClient = useQueryClient();
   const { enabled } = useAuthQueryGate();
   const { permissions, loading: permsLoading } = usePermissions('settings');
+  const canEdit = permissions.can_edit;
 
   const { data: tradeRegister, isLoading: loading, error, refetch } = useQuery({
     queryKey: ['settings', 'trade-register'],
@@ -88,6 +89,7 @@ export default function CompanySettingsContent() {
   const derivedBankName = saudiBankName(derivedBankCode, isRTL ? 'ar' : 'en');
 
   const handleSave = async () => {
+    if (!canEdit) return;
     if (!ibanValid) {
       toast({ title: t('organizationSaveError'), description: t('invalidSaudiIban'), variant: 'destructive' });
       return;
@@ -111,7 +113,10 @@ export default function CompanySettingsContent() {
         const data = await settingsHubService.createTradeRegister(payload);
         if (data) setRecordId((data as { id: string }).id);
       }
-      await queryClient.invalidateQueries({ queryKey: ['settings', 'trade-register'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['settings', 'trade-register'] }),
+        queryClient.invalidateQueries({ queryKey: ['settings', 'company-branding'] }),
+      ]);
       toast({ title: t('organizationSaved'), description: t('organizationUpdated') });
     } catch (err: unknown) {
       logError('[CompanySettings] save trade register failed', err);
@@ -150,6 +155,7 @@ export default function CompanySettingsContent() {
         subtitle={t('organizationInfoSubtitle')}
       />
 
+      <fieldset disabled={!canEdit} className="space-y-6 disabled:opacity-70">
       {/* Names */}
       <div className="bg-card border border-border/50 p-5 space-y-4 rounded-2xl">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -202,11 +208,12 @@ export default function CompanySettingsContent() {
 
       {/* Save */}
       <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={saving} className="gap-2 min-w-36">
+        <Button onClick={handleSave} disabled={saving || !canEdit} className="gap-2 min-w-36">
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
           {t('organizationSaveAction')}
         </Button>
       </div>
+      </fieldset>
     </div>
   );
 }

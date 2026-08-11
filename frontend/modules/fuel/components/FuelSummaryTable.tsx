@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import type { DailyRow, MonthlyRow } from '@modules/fuel/types/fuel.types';
 import { formatFuelNumber } from '@modules/fuel/lib/fuelCalculations';
 import {
@@ -112,9 +113,9 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
             return (
               <tr key={row.employee_id} className={`hover:bg-muted/30 transition-colors ${striped ? 'bg-muted/10' : ''}`}>
                 <td className="ta-td font-semibold sticky start-0 border-e-2 border-border/50 z-10 whitespace-nowrap bg-card">
-                  <a href={`/employees?employee=${row.employee_id}`} className="hover:text-primary hover:underline">
+                  <Link to={`/employees?employee=${row.employee_id}`} className="hover:text-primary hover:underline">
                     {row.employee_name}
-                  </a>
+                  </Link>
                 </td>
                 {days.map((d) => {
                   const entry = fuelByEmpDay.get(row.employee_id)?.get(d);
