@@ -285,6 +285,89 @@ export function previewRiderDailyBatch(
   });
 }
 
+/** Why a rider will not receive the unpaid-violations notice, or that they will. */
+export type ViolationNoticeStatus =
+  | 'ready'
+  | 'already_sent'
+  | 'no_unpaid_violations'
+  | 'not_linked'
+  | 'notifications_disabled'
+  | 'inactive';
+
+export interface ViolationNoticeRow {
+  employee_id: string;
+  employee_name: string;
+  /** Every unpaid fine on the rider's account, not only the rows currently filtered. */
+  unpaid_count: number;
+  unpaid_total: number;
+  status: ViolationNoticeStatus;
+}
+
+export interface ViolationNoticeParams {
+  employeeIds: string[];
+  /** Extra line shown to the rider in this send only. Never written to the payslip note. */
+  note?: string;
+  /** Supersedes a notice already sent today. Admin-triggered corrections only. */
+  force?: boolean;
+}
+
+export interface ViolationNoticePreviewResult {
+  /** The Riyadh business day the notice is keyed to; one notice per rider per day. */
+  date: string;
+  requested: number;
+  /** Ids that matched no employee row at all. */
+  unknown: number;
+  ready: number;
+  already_sent: number;
+  no_unpaid_violations: number;
+  /** Riyals owed across the riders that would actually be notified. */
+  total_amount: number;
+  can_send: boolean;
+  configuration_issue: 'bot_not_configured' | 'notifications_disabled' | null;
+  rows: ViolationNoticeRow[];
+}
+
+export interface ViolationNoticeBatchResult {
+  date: string;
+  requested: number;
+  unknown: number;
+  sent: number;
+  already_sent: number;
+  failed: number;
+  failure_reason: string | null;
+  unformatted: number;
+  /** { reason: count } for every rider held back. Empty when none were. */
+  skipped: Partial<Record<Exclude<ViolationNoticeStatus, 'ready' | 'already_sent'>, number>>;
+}
+
+/**
+ * Reads exactly who would be notified and about which unpaid fines, without sending.
+ *
+ * Only the recipients are sent. The server reads the fines, amounts and notes from
+ * the database itself, so the notice can never disagree with the payroll figures
+ * those same rows drive, and cannot be forged by a caller.
+ */
+export function previewViolationNotices(
+  params: Omit<ViolationNoticeParams, 'force' | 'note'>,
+): Promise<ViolationNoticePreviewResult> {
+  return callServerFunction<ViolationNoticePreviewResult>('telegram', {
+    action: 'violation_notice_preview',
+    employee_ids: params.employeeIds,
+  });
+}
+
+/** Sends each rider their own unpaid fines, with the notes, in one request. */
+export function sendViolationNotices(
+  params: ViolationNoticeParams,
+): Promise<ViolationNoticeBatchResult> {
+  return callServerFunction<ViolationNoticeBatchResult>('telegram', {
+    action: 'violation_notice_batch',
+    employee_ids: params.employeeIds,
+    ...(params.note ? { note: params.note } : {}),
+    ...(params.force ? { force: true } : {}),
+  });
+}
+
 export interface TelegramDashboardStats {
   bot_enabled: boolean;
   bot_configured: boolean;

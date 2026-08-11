@@ -17,14 +17,19 @@ vi.mock('@shared/components/ui/sonner', () => ({
 const mockViolations: ViolationRecord[] = [
   {
     id: 'viol-1',
-    number: 'V-101',
-    amount: 300,
-    violation_date: '2026-03-01',
-    incident_date: '2026-03-01',
-    notes: 'ملاحظة سرعة فائقة',
     employee_id: 'emp-101',
     employee_name: 'أحمد علي',
+    national_id: '10001',
+    violation_details: 'تجاوز السرعة',
+    violation_number: 'V-101',
+    violation_time: '14:30',
+    incident_date: '2026-03-01',
+    amount: 300,
+    apply_month: '2026-03',
+    status: 'approved',
     payment_status: 'unpaid',
+    payroll_note: 'ملاحظة سرعة فائقة',
+    linked_advance_id: null,
   },
 ];
 

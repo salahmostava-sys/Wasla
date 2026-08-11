@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Send, Check, Copy, MessageSquare, AlertCircle, Loader2 } from 'lucide-react';
 import {
   Dialog,
@@ -8,19 +8,37 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@shared/components/ui/dialog';
+import { Alert, AlertDescription, AlertTitle } from '@shared/components/ui/alert';
+import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
+import { Textarea } from '@shared/components/ui/textarea';
 import { toast } from '@shared/components/ui/sonner';
-import { sendTelegramBroadcast } from '@services/telegramService';
+import { cn } from '@shared/lib/utils';
+import { logError } from '@shared/lib/logger';
+import { getErrorMessage } from '@services/serviceError';
+import {
+  previewViolationNotices,
+  sendViolationNotices,
+  type ViolationNoticeRow,
+  type ViolationNoticeStatus,
+} from '@services/telegramService';
 import type { ViolationRecord } from '@modules/violations/types/violation.types';
 import { buildViolationCellText } from '@modules/violations/lib/violationTableColumns';
+import {
+  describeViolationNoticeBatch,
+  VIOLATION_NOTICE_STATUS_LABELS,
+} from '@modules/violations/lib/violationNoticeReport';
 
 type Props = Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
   violations: ViolationRecord[];
 }>;
+
+/** The longest admin note the server accepts — keep in sync with requestValidation.js. */
+const ADMIN_NOTE_MAX = 500;
 
 export function buildRiderUnpaidMessage(employeeName: string, items: ViolationRecord[]): string {
   const totalAmount = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
@@ -49,10 +67,28 @@ export function buildRiderUnpaidMessage(employeeName: string, items: ViolationRe
   return lines.join('\n');
 }
 
+const statusClassName = (status: ViolationNoticeStatus) => {
+  if (status === 'ready') return 'border-success/30 bg-success/10 text-success';
+  if (status === 'already_sent') return 'border-warning/30 bg-warning/10 text-warning';
+  return 'border-muted-foreground/20 bg-muted text-muted-foreground';
+};
+
+const configurationMessage = (issue: 'bot_not_configured' | 'notifications_disabled' | null) => {
+  if (issue === 'bot_not_configured') return 'رمز بوت تليجرام غير مُعدّ. راجع الإعدادات قبل الإرسال.';
+  if (issue === 'notifications_disabled') return 'إشعارات تليجرام موقوفة من الإعدادات.';
+  return null;
+};
+
 export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: Props) {
   const [selectedEmpIds, setSelectedEmpIds] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [adminNote, setAdminNote] = useState('');
   const [sendingTelegram, setSendingTelegram] = useState(false);
+  const [eligibility, setEligibility] = useState<Map<string, ViolationNoticeRow> | null>(null);
+  const [configurationIssue, setConfigurationIssue] = useState<string | null>(null);
+  const [loadingEligibility, setLoadingEligibility] = useState(false);
+  const requestVersionRef = useRef(0);
+  const sendInFlightRef = useRef(false);
 
   // Group unpaid violations by employee
   const unpaidByRider = useMemo(() => {
@@ -77,9 +113,58 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
     }));
   }, [violations]);
 
+  // Keyed by content, not array identity: a background refetch of the violations
+  // list produces a fresh array of the same riders, and re-running the effect on
+  // that would wipe the note the operator is halfway through typing.
+  const riderIdsKey = useMemo(
+    () => unpaidByRider.map((rider) => rider.empId).join(','),
+    [unpaidByRider],
+  );
+  const riderIds = useMemo(() => (riderIdsKey ? riderIdsKey.split(',') : []), [riderIdsKey]);
+
+  /**
+   * Reads who is actually reachable before anything is sent.
+   *
+   * Without this the operator only learns that a rider has no Telegram account, or
+   * was already notified today, from a failure count after pressing send.
+   */
+  useEffect(() => {
+    requestVersionRef.current += 1;
+    if (!open) return;
+    setAdminNote('');
+    setCopiedId(null);
+    setSendingTelegram(false);
+    setEligibility(null);
+    setConfigurationIssue(null);
+    setSelectedEmpIds(new Set(riderIds));
+    if (riderIds.length === 0) return;
+
+    const requestVersion = requestVersionRef.current;
+    setLoadingEligibility(true);
+    previewViolationNotices({ employeeIds: riderIds })
+      .then((preview) => {
+        if (requestVersion !== requestVersionRef.current) return;
+        setEligibility(new Map(preview.rows.map((row) => [row.employee_id, row])));
+        setConfigurationIssue(configurationMessage(preview.configuration_issue));
+        // Pre-select only who would actually receive it, so the default action is
+        // never "send to a list that half of it cannot reach".
+        setSelectedEmpIds(new Set(
+          preview.rows.filter((row) => row.status === 'ready').map((row) => row.employee_id),
+        ));
+      })
+      .catch((error: unknown) => {
+        if (requestVersion !== requestVersionRef.current) return;
+        logError('[SendUnpaidViolationsDialog] eligibility preview failed', error);
+        toast.error('تعذر قراءة حالة المناديب', { description: getErrorMessage(error) });
+      })
+      .finally(() => {
+        if (requestVersion === requestVersionRef.current) setLoadingEligibility(false);
+      });
+  }, [open, riderIds]);
+
   const toggleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedEmpIds(new Set(unpaidByRider.map((r) => r.empId)));
+      setSelectedEmpIds(new Set(riderIds));
     } else {
       setSelectedEmpIds(new Set());
     }
@@ -112,43 +197,49 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
     window.open(`https://wa.me/?text=${encoded}`, '_blank');
   };
 
-  const handleSendTelegramBroadcast = async () => {
+  /**
+   * One request for every selected rider. The recipients are all that is sent —
+   * the server reads each rider's own unpaid fines and notes, so the delivered
+   * notice always matches the payroll record rather than the on-screen cells.
+   */
+  const executeSend = useCallback(async (employeeIds: string[], note: string, force: boolean) => {
+    if (sendInFlightRef.current) return;
+    sendInFlightRef.current = true;
+    setSendingTelegram(true);
+    try {
+      const result = await sendViolationNotices({
+        employeeIds,
+        ...(note ? { note } : {}),
+        ...(force ? { force: true } : {}),
+      });
+      for (const notice of describeViolationNoticeBatch(result)) {
+        const options = notice.kind === 'already_sent'
+          ? {
+            description: notice.description,
+            action: {
+              label: 'إعادة الإرسال',
+              onClick: () => { void executeSend(employeeIds, note, true); },
+            },
+          }
+          : { description: notice.description };
+        toast[notice.tone](notice.message, options);
+      }
+      if (result.sent > 0) onOpenChange(false);
+    } catch (error) {
+      logError('[SendUnpaidViolationsDialog] send failed', error);
+      toast.error('تعذر إرسال الإشعارات عبر تليجرام', { description: getErrorMessage(error) });
+    } finally {
+      sendInFlightRef.current = false;
+      setSendingTelegram(false);
+    }
+  }, [onOpenChange]);
+
+  const handleSendTelegram = () => {
     if (selectedEmpIds.size === 0) {
       toast.error('اختر مندوباً واحداً على الأقل للإرسال');
       return;
     }
-
-    setSendingTelegram(true);
-    try {
-      const targetRiders = unpaidByRider.filter((r) => selectedEmpIds.has(r.empId));
-      let successCount = 0;
-
-      for (const rider of targetRiders) {
-        const message = buildRiderUnpaidMessage(rider.employeeName, rider.items);
-        try {
-          const res = await sendTelegramBroadcast({
-            employeeIds: [rider.empId],
-            text: message,
-          });
-          if (res.sent > 0) {
-            successCount += res.sent;
-          }
-        } catch {
-          // continue for remaining riders
-        }
-      }
-
-      if (successCount > 0) {
-        toast.success(`تم إرسال إشعارات المخالفات عبر تليجرام إلى ${successCount} مندوب`);
-        onOpenChange(false);
-      } else {
-        toast.error('لم يتم تسليم الإشعارات عبر تليجرام. يرجى التأكد من ربط حسابات المناديب بالبوت');
-      }
-    } catch {
-      toast.error('حدث خطأ أثناء الإرسال عبر تليجرام');
-    } finally {
-      setSendingTelegram(false);
-    }
+    void executeSend([...selectedEmpIds], adminNote.trim(), false);
   };
 
   const allSelected = unpaidByRider.length > 0 && selectedEmpIds.size === unpaidByRider.length;
@@ -174,6 +265,23 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
           </div>
         ) : (
           <div className="flex flex-col gap-3 overflow-hidden flex-1">
+            {configurationIssue && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>الإرسال غير متاح</AlertTitle>
+                <AlertDescription>{configurationIssue}</AlertDescription>
+              </Alert>
+            )}
+
+            <Textarea
+              label="ملاحظة الإدارة (تُرسل مع هذا الإشعار فقط)"
+              placeholder="مثال: يرجى سداد المخالفات قبل نهاية الشهر أو سيتم خصمها من الراتب."
+              value={adminNote}
+              onChange={(event) => setAdminNote(event.target.value.slice(0, ADMIN_NOTE_MAX))}
+              rows={2}
+              description={`${adminNote.length} / ${ADMIN_NOTE_MAX} — ملاحظة كل مخالفة تُرسل تلقائياً مع تفاصيلها.`}
+            />
+
             <div className="flex items-center justify-between border-b pb-2 px-1 text-xs">
               <label className="flex items-center gap-2 font-medium cursor-pointer">
                 <Checkbox
@@ -183,7 +291,9 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                 <span>تحديد الكل ({unpaidByRider.length} مندوب)</span>
               </label>
               <span className="text-muted-foreground">
-                المحدد: {selectedEmpIds.size} من {unpaidByRider.length}
+                {loadingEligibility
+                  ? 'جارٍ قراءة حالة المناديب...'
+                  : `المحدد: ${selectedEmpIds.size} من ${unpaidByRider.length}`}
               </span>
             </div>
 
@@ -191,6 +301,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
               <div className="space-y-3">
                 {unpaidByRider.map((rider) => {
                   const isChecked = selectedEmpIds.has(rider.empId);
+                  const serverRow = eligibility?.get(rider.empId);
                   return (
                     <div
                       key={rider.empId}
@@ -205,6 +316,14 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                           <span>{rider.employeeName}</span>
                         </label>
                         <div className="flex items-center gap-2">
+                          {serverRow && (
+                            <Badge
+                              variant="outline"
+                              className={cn('whitespace-nowrap text-[11px]', statusClassName(serverRow.status))}
+                            >
+                              {VIOLATION_NOTICE_STATUS_LABELS[serverRow.status]}
+                            </Badge>
+                          )}
                           <span className="text-xs font-bold text-destructive bg-destructive/10 px-2 py-0.5 rounded-md">
                             {rider.totalAmount.toLocaleString('en-US')} ر.س ({rider.items.length} مخالفة)
                           </span>
@@ -239,6 +358,16 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                         </div>
                       </div>
 
+                      {/* The notice covers every unpaid fine on the account, so say when
+                          the account holds more than the filtered rows on screen. */}
+                      {serverRow && serverRow.unpaid_count > rider.items.length && (
+                        <p className="text-[11px] text-warning">
+                          سيشمل الإشعار {serverRow.unpaid_count.toLocaleString('en-US')} مخالفة غير مسددة
+                          بإجمالي {serverRow.unpaid_total.toLocaleString('en-US')} ر.س على حساب المندوب،
+                          وليس المعروض هنا فقط.
+                        </p>
+                      )}
+
                       {/* Items details breakdown */}
                       <div className="bg-muted/40 rounded-lg p-2 text-xs space-y-1.5 border border-border/40">
                         {rider.items.map((item) => {
@@ -272,8 +401,8 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
 
           <Button
             size="sm"
-            onClick={handleSendTelegramBroadcast}
-            disabled={sendingTelegram || selectedEmpIds.size === 0}
+            onClick={handleSendTelegram}
+            disabled={sendingTelegram || loadingEligibility || selectedEmpIds.size === 0}
             className="gap-1.5"
           >
             {sendingTelegram ? (

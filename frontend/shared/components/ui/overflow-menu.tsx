@@ -19,6 +19,7 @@ export interface OverflowMenuProps extends React.HTMLAttributes<HTMLDivElement> 
   items: MenuItem[];
   variant?: "meatballs" | "kebab"; // horizontal vs vertical dots
   label?: string;
+  align?: "left" | "right";
   className?: string;
 }
 
@@ -26,6 +27,7 @@ export function OverflowMenu({
   items,
   variant = "kebab",
   label = "More options",
+  align = "left",
   className,
   ...props
 }: Readonly<OverflowMenuProps>) {
@@ -66,7 +68,10 @@ export function OverflowMenu({
           id={menuId}
           role="menu"
           aria-label={label}
-          className="absolute right-0 z-50 mt-1.5 w-48 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg animate-in fade-in-50 zoom-in-95 p-1 space-y-0.5"
+          className={cn(
+            "absolute z-50 mt-1.5 w-48 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg animate-in fade-in-50 zoom-in-95 p-1 space-y-0.5",
+            align === "right" ? "right-0" : "left-0"
+          )}
         >
           {items.map((item) => (
             <button

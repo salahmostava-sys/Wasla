@@ -246,6 +246,7 @@ export function PerformanceDetailedTable({
                   <td className="ta-td text-center" onClick={(e) => e.stopPropagation()}>
                     <OverflowMenu
                       variant="kebab"
+                      align="left"
                       label={`خيارات ${rider.employeeName}`}
                       items={[
                         {
