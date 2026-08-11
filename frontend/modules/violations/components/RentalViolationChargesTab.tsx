@@ -45,7 +45,7 @@ function TotalsBar({ charges }: Readonly<{ charges: RentalViolationCharge[] }>) 
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-2 border-b px-3 py-2.5 lg:grid-cols-4" aria-label="إجماليات مخالفات التأجير">
+    <div className="grid grid-cols-2 gap-2 border-b px-3 py-2.5" aria-label="إجماليات مخالفات التأجير">
       {items.map((item) => (
         <div key={item.label} className="rounded-lg border bg-card px-3 py-2">
           <div className={`font-mono text-lg font-bold tabular-nums ${item.className}`}>{item.value}</div>

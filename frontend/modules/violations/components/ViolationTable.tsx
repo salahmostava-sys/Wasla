@@ -165,7 +165,7 @@ export default function ViolationTable({
                 <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight">{cells.plate || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap">{cells.brand || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap font-semibold text-start">{cells.employee_name || '—'}</td>
-                <td className="w-12 min-w-12 max-w-12 border-s border-border/20 px-1 text-center">
+                <td className="border-s border-border/20">
                   <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${v.payment_status === 'paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
                     {cells.status}
                   </span>
@@ -174,7 +174,7 @@ export default function ViolationTable({
                 <td className="border-s border-border/20 text-start text-muted-foreground">
                   <span className="block max-w-[260px] truncate" title={cells.notes}>{cells.notes || '—'}</span>
                 </td>
-                <td className="border-s border-border/20">
+                <td className="w-12 min-w-12 max-w-12 border-s border-border/20 px-1 text-center">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8" aria-label="إجراءات المخالفة"><MoreVertical size={17} /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
