@@ -319,7 +319,6 @@ export function SparePartsTab() {
     return { total: rows.length, low, empty, value };
   }, [rows]);
 
-  const openAdd = () => { setEditing(null); setModalOpen(true); };
   const openEdit = (p: SparePart) => { setEditing(p); setModalOpen(true); };
 
   const handleDelete = async () => {
@@ -382,15 +381,15 @@ export function SparePartsTab() {
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-        <div className="flex gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-          <div className="relative flex-1 sm:w-64">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex-1">
+          <div className="relative w-full sm:w-72">
             <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="بحث باسم القطعة أو المورد..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="pr-8 min-w-[200px]"
+            className="pr-8"
             />
           </div>
           {/* الحقلان كانا مفصولين بزر المسح والعدّاد بينهما، فيقرأ الشريط كحقلين
@@ -399,24 +398,21 @@ export function SparePartsTab() {
             from={dateFrom}
             to={dateTo}
             onChange={({ from, to }) => { setDateFrom(from); setDateTo(to); }}
-            className="w-56"
+            className="w-full shrink-0 sm:w-56"
           />
           {hasActiveFilters && (
             <Button type="button" variant="ghost" size="sm" className="gap-1.5 shrink-0" onClick={resetFilters}>
               <X size={14} /> مسح
             </Button>
           )}
-          <span className="text-xs font-medium text-foreground whitespace-nowrap">
+          <span className="shrink-0 text-xs font-medium text-foreground whitespace-nowrap">
             {filtered.length.toLocaleString('en-US')} من {rows.length.toLocaleString('en-US')}
           </span>
         </div>
         {permissions.can_edit && (
           <div className="flex gap-2 shrink-0">
-            <Button variant="outline" onClick={() => setInvoiceModalOpen(true)} className="gap-1.5">
-              <FileText size={16} /> رفع فاتورة
-            </Button>
-            <Button onClick={openAdd} className="gap-1.5">
-              <ShoppingCart size={16} /> تسجيل شراء قطعة
+            <Button onClick={() => setInvoiceModalOpen(true)} className="gap-1.5">
+              <FileText size={16} /> إضافة فاتورة وقطع غيار
             </Button>
           </div>
         )}
@@ -433,7 +429,7 @@ export function SparePartsTab() {
             </Button>
           )}
           {!hasActiveFilters && permissions.can_edit && (
-            <p className="text-sm mt-1">اضغط "تسجيل شراء قطعة" لإضافة أول قطعة</p>
+            <p className="text-sm mt-1">أضف فاتورة أولاً، ثم سجّل بنودها في المخزون.</p>
           )}
         </div>
       ) : (

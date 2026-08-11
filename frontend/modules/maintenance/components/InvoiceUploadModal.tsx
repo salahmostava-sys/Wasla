@@ -79,34 +79,38 @@ export function InvoiceUploadModal({
   );
 
   const handleSave = async () => {
+    if (!file) {
+      toast({ title: 'أرفق ملف الفاتورة أولاً', variant: 'destructive' });
+      return;
+    }
+    if (!invoiceNumber.trim() || !invoiceDate || !supplier.trim()) {
+      toast({ title: 'أكمل رقم الفاتورة وتاريخها والمورد', variant: 'destructive' });
+      return;
+    }
     const validRows = rows.filter(r => r.name.trim() && Number.parseFloat(r.quantity) > 0);
-    if (validRows.length === 0) {
+    if (validRows.length === 0 || validRows.some(r => Number.parseFloat(r.unitPrice) < 0 || !r.unitPrice.trim())) {
       toast({ title: 'أضف صنفاً واحداً على الأقل باسم وكمية صحيحة', variant: 'destructive' });
       return;
     }
 
     setSaving(true);
     try {
-      let invoiceAttachmentUrl: string | null = null;
-      if (file) {
-        const ext = file.name.split('.').pop() ?? 'jpg';
-        const randomPart = crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
-        const fileName = `${Date.now()}-${randomPart}.${ext}`;
-        invoiceAttachmentUrl = await storageService.uploadFile('invoice-attachments', fileName, file);
-      }
+      const ext = file.name.split('.').pop() ?? 'jpg';
+      const randomPart = crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+      const fileName = `${Date.now()}-${randomPart}.${ext}`;
+      const invoiceAttachmentUrl = await storageService.uploadFile('invoice-attachments', fileName, file);
 
-      for (const row of validRows) {
-        await maintenanceService.createSparePart({
-          name_ar: row.name.trim(),
-          stock_quantity: Number.parseFloat(row.quantity) || 0,
-          unit_cost: Number.parseFloat(row.unitPrice) || 0,
-          unit: 'قطعة',
-          supplier: supplier.trim() || null,
-          invoice_number: invoiceNumber.trim() || null,
-          invoice_date: invoiceDate || null,
-          invoice_attachment_url: invoiceAttachmentUrl,
-        });
-      }
+      await maintenanceService.createMaintenanceInvoiceWithItems({
+        invoice_number: invoiceNumber,
+        invoice_date: invoiceDate,
+        supplier,
+        attachment_url: invoiceAttachmentUrl,
+        items: validRows.map((row) => ({
+          name_ar: row.name,
+          quantity: Number.parseFloat(row.quantity),
+          unit_cost: Number.parseFloat(row.unitPrice),
+        })),
+      });
 
       toast({ title: `تمت إضافة ${validRows.length} صنف للمخزون`, description: 'تم ربط كل صنف برقم الفاتورة المدخل.' });
       onSaved();
@@ -131,7 +135,7 @@ export function InvoiceUploadModal({
         <div className="space-y-4 py-2">
           {/* File picker */}
           <div className="space-y-1.5">
-            <Label>ملف الفاتورة</Label>
+            <Label>ملف الفاتورة <span className="text-destructive">*</span></Label>
             <Button variant="ghost"
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -152,11 +156,11 @@ export function InvoiceUploadModal({
           {/* Invoice meta */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label>رقم الفاتورة</Label>
-              <Input placeholder="مثال: INV-2026-014" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} />
+              <Label>رقم الفاتورة <span className="text-destructive">*</span></Label>
+              <Input required placeholder="مثال: INV-2026-014" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} />
             </div>
-            <BaseInput label="تاريخ الفاتورة" type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} />
-            <BaseInput label="المورد" placeholder="اسم المحل / الشركة" value={supplier} onChange={e => setSupplier(e.target.value)} />
+            <BaseInput label="تاريخ الفاتورة *" required type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} />
+            <BaseInput label="المورد *" required placeholder="اسم المحل / الشركة" value={supplier} onChange={e => setSupplier(e.target.value)} />
           </div>
 
           {/* Line items table */}
