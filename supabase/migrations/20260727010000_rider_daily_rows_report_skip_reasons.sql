@@ -53,7 +53,6 @@ AS $$
       AND app.work_type IS DISTINCT FROM 'shift'
   ),
   -- Every rider the caller asked about, with nothing filtered away yet. phone is
-  -- carried for the future WhatsApp channel.
   requested AS (
     SELECT
       emp.id,

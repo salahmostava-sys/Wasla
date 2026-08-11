@@ -1,6 +1,6 @@
 BEGIN;
 
--- One daily message per rider per day, whatever the channel.
+-- One daily Telegram message per rider per day.
 --
 -- telegram_notification_logs had no uniqueness of any kind, so a retried or
 -- double-fired send re-delivered silently. Two pieces were missing: the business
@@ -15,7 +15,7 @@ ALTER TABLE public.telegram_notification_logs
   DROP CONSTRAINT IF EXISTS telegram_notification_logs_channel_check;
 ALTER TABLE public.telegram_notification_logs
   ADD CONSTRAINT telegram_notification_logs_channel_check
-  CHECK (channel IN ('telegram', 'whatsapp'));
+  CHECK (channel = 'telegram');
 
 -- Historical rows: created_at is the only signal available. Interpreted in Riyadh
 -- time, because that is the day a rider would say the message was about.
@@ -50,7 +50,7 @@ WHERE ranked.id = logs.id
 --   * daily_orders only — an admin pressing "test" twice must send twice
 --   * 'pending'/'sent' only — a failed attempt has to stay retryable
 --   * channel is NOT part of the key, so a rider still receives a single daily
---     message on the day even if a WhatsApp attempt falls back to Telegram
+--     message on the day regardless of a retry
 CREATE UNIQUE INDEX IF NOT EXISTS telegram_notification_logs_daily_once
   ON public.telegram_notification_logs (employee_id, notification_date, message_type)
   WHERE message_type = 'daily_orders'

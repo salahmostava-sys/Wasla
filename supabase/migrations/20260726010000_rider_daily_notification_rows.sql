@@ -45,9 +45,6 @@ AS $$
     WHERE app.is_active
       AND app.work_type IS DISTINCT FROM 'shift'
   ),
-  -- phone is returned for the future WhatsApp channel. When that channel lands,
-  -- relax the telegram_chat_id predicate to "reachable on any enabled channel",
-  -- otherwise WhatsApp-only riders are silently excluded here.
   eligible AS (
     SELECT emp.id, emp.name, emp.telegram_chat_id, emp.phone
     FROM public.employees AS emp

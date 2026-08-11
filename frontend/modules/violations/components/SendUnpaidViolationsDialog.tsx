@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Send, Check, Copy, MessageSquare, AlertCircle, Loader2 } from 'lucide-react';
+import { Send, Check, Copy, AlertCircle, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -191,12 +191,6 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
     }
   };
 
-  const handleSendWhatsApp = (employeeName: string, items: ViolationRecord[]) => {
-    const text = buildRiderUnpaidMessage(employeeName, items);
-    const encoded = encodeURIComponent(text);
-    window.open(`https://wa.me/?text=${encoded}`, '_blank');
-  };
-
   /**
    * One request for every selected rider. The recipients are all that is sent —
    * the server reads each rider's own unpaid fines and notes, so the delivered
@@ -344,17 +338,6 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                             <span>نسخ</span>
                           </Button>
 
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 px-2 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50"
-                            title="مشاركة عبر واتساب"
-                            onClick={() => handleSendWhatsApp(rider.employeeName, rider.items)}
-                          >
-                            <MessageSquare className="size-3.5" />
-                            <span>واتساب</span>
-                          </Button>
                         </div>
                       </div>
 

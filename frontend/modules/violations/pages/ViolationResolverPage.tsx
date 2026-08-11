@@ -193,7 +193,7 @@ const ViolationResolverPage = () => {
         {/* ── Violations Management ── */}
         {v.activeTab === 'saved' && (
           <div className="overflow-hidden rounded-lg border border-border/70 bg-card shadow-sm">
-            <div className="flex flex-col gap-3 border-b border-border/50 px-5 py-3 xl:flex-row xl:flex-nowrap xl:items-center">
+            <div className="flex flex-col gap-3 border-b border-border/50 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="shrink-0">
                 <h2 className="text-sm font-semibold text-foreground">
                   {t('stagedViolationsTitle')}
@@ -202,21 +202,7 @@ const ViolationResolverPage = () => {
                   {t('stagedViolationsDesc')}
                 </p>
               </div>
-              <ViolationFilters
-                className="min-w-0 flex-1 border-0 p-0 xl:flex-nowrap"
-                savedSearch={v.savedSearch}
-                setSavedSearch={v.setSavedSearch}
-                savedStatusFilter={v.savedStatusFilter}
-                setSavedStatusFilter={v.setSavedStatusFilter}
-                resultLabel={v.violationsLoading
-                  ? savedViolationsCountLabel(true, v.violations.length)
-                  : `${v.filteredSortedViolations.length.toLocaleString('en-US')} من ${v.violations.length.toLocaleString('en-US')} سجل`}
-                onReset={() => {
-                  v.setSavedSearch('');
-                  v.setSavedStatusFilter('all');
-                }}
-              />
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   variant="default"
@@ -255,6 +241,20 @@ const ViolationResolverPage = () => {
                 </Button>
               </div>
             </div>
+            <ViolationFilters
+              className="border-x-0 border-b-0 border-t border-border/50 px-5 py-3"
+              savedSearch={v.savedSearch}
+              setSavedSearch={v.setSavedSearch}
+              savedStatusFilter={v.savedStatusFilter}
+              setSavedStatusFilter={v.setSavedStatusFilter}
+              resultLabel={v.violationsLoading
+                ? savedViolationsCountLabel(true, v.violations.length)
+                : `${v.filteredSortedViolations.length.toLocaleString('en-US')} من ${v.violations.length.toLocaleString('en-US')} سجل`}
+              onReset={() => {
+                v.setSavedSearch('');
+                v.setSavedStatusFilter('all');
+              }}
+            />
 
             <div ref={tableWrapperRef}>
               <ViolationTable
