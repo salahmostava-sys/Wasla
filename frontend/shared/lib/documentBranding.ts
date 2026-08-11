@@ -22,6 +22,7 @@ export interface CompanyBranding {
   crNumber: string;
   taxNumber: string;
   address: string;
+  logoUrl?: string | null;
 }
 
 interface TradeRegisterLike {
@@ -31,9 +32,13 @@ interface TradeRegisterLike {
   cr_number?: string | null;
   tax_number?: string | null;
   address?: string | null;
+  logo_url?: string | null;
 }
 
-export function tradeRegisterToBranding(record: TradeRegisterLike | null | undefined): CompanyBranding {
+export function tradeRegisterToBranding(
+  record: TradeRegisterLike | null | undefined,
+  logoUrl?: string | null,
+): CompanyBranding {
   const nameAr = record?.name?.trim() || PRODUCT_NAME_AR;
   return {
     nameAr,
@@ -43,6 +48,7 @@ export function tradeRegisterToBranding(record: TradeRegisterLike | null | undef
     crNumber: record?.cr_number?.trim() || '',
     taxNumber: record?.tax_number?.trim() || '',
     address: record?.address?.trim() || '',
+    logoUrl: logoUrl?.trim() || record?.logo_url?.trim() || null,
   };
 }
 
@@ -52,33 +58,42 @@ function metaLine(label: string, value: string): string {
 }
 
 /**
- * Bilingual company header: Arabic identity on the right, English on the left.
+ * Bilingual company header: Arabic identity on the right, English on the left,
+ * and company logo in the center.
  * Emitted with inline styles so it survives in raw print windows.
  */
 export function buildCompanyHeaderHtml(branding: CompanyBranding): string {
   const arabic = [
-    `<div style="font-size:18px;font-weight:700;color:#0f172a;">${escapeHtml(branding.nameAr)}</div>`,
-    metaLine('الرقم الموحّد', branding.unifiedNumber),
-    metaLine('السجل التجاري', branding.crNumber),
+    `<div style="font-size:16px;font-weight:800;color:#0f172a;line-height:1.3;">${escapeHtml(branding.nameAr)}</div>`,
+    metaLine('س.ت (السجل التجاري)', branding.crNumber),
     metaLine('الرقم الضريبي', branding.taxNumber),
-  ].join('');
+    metaLine('الرقم الموحّد', branding.unifiedNumber),
+  ].filter(Boolean).join('');
 
   const english = [
-    `<div style="font-size:18px;font-weight:700;color:#0f172a;">${escapeHtml(branding.nameEn)}</div>`,
-    metaLine('Unified No.', branding.unifiedNumber),
-    metaLine('CR', branding.crNumber),
+    `<div style="font-size:16px;font-weight:800;color:#0f172a;line-height:1.3;">${escapeHtml(branding.nameEn)}</div>`,
+    metaLine('C.R.', branding.crNumber),
     metaLine('VAT', branding.taxNumber),
-  ].join('');
+    metaLine('Unified No.', branding.unifiedNumber),
+  ].filter(Boolean).join('');
+
+  const logoHtml = branding.logoUrl
+    ? `<div style="flex:0 0 auto;text-align:center;max-width:150px;padding:0 8px;display:flex;align-items:center;justify-content:center;">
+         <img src="${escapeHtml(branding.logoUrl)}" alt="Logo" style="max-height:65px;max-width:140px;object-fit:contain;" />
+       </div>`
+    : '';
 
   return `
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
       <div style="flex:1;text-align:right;direction:rtl;">${arabic}</div>
+      ${logoHtml}
       <div style="flex:1;text-align:left;direction:ltr;">${english}</div>
     </div>`;
 }
 
 /** Footer line carrying the company address (empty string when no address is set). */
 export function buildCompanyFooterHtml(branding: CompanyBranding): string {
-  if (!branding.address) return '';
-  return `<div style="text-align:center;font-size:11px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:8px;margin-top:12px;">${escapeHtml(branding.address)}</div>`;
+  if (!branding.address?.trim()) return '';
+  const lines = branding.address.trim().split('\n').map(l => escapeHtml(l.trim())).filter(Boolean).join('<br/>');
+  return `<div style="text-align:center;font-size:11px;color:#64748b;line-height:1.6;border-top:1px solid #e2e8f0;padding-top:10px;margin-top:auto;">${lines}</div>`;
 }

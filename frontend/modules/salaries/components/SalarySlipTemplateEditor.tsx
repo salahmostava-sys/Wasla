@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Save, Plus, Trash2, Eye, Layout, Type, Columns, CheckCircle2, Loader2, Settings2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -15,6 +16,7 @@ import {
 import { salarySlipTemplateService, SalarySlipTemplate } from '@services/salarySlipTemplateService';
 import { buildSalarySlipHTML } from '../lib/buildSalarySlipHTML';
 import { previewSlipInIframe } from '../lib/salarySlipActions';
+import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 
 const MOCK_PREVIEW_DATA = {
   employee: {
@@ -80,6 +82,8 @@ export function SalarySlipTemplateEditor() {
   const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { branding } = useCompanyBranding();
+  const queryClient = useQueryClient();
 
   // FIX #11: use cancellation flag to prevent setState on unmounted component
   useEffect(() => {
@@ -128,24 +132,32 @@ export function SalarySlipTemplateEditor() {
     setSaving(true);
     try {
       let savedTemplate: SalarySlipTemplate;
+      // Auto-promote to default if it's the only template or explicitly marked default
+      const allTemplates = await salarySlipTemplateService.getAll();
+      const shouldBeDefault = currentTemplate.is_default || allTemplates.length === 0 ||
+        (allTemplates.length === 1 && allTemplates[0].id === currentTemplate.id);
       if (currentTemplate.id) {
         savedTemplate = await salarySlipTemplateService.update(currentTemplate.id, {
           ...currentTemplate,
           name: templateName,
+          is_default: shouldBeDefault,
         });
-        toast.success('تم تحديث القالب بنجاح');
+        toast.success('تم تحديث القالب بنجاح ✅');
       } else {
         savedTemplate = await salarySlipTemplateService.create({
           name: templateName,
           header_html: currentTemplate.header_html ?? '',
           footer_html: currentTemplate.footer_html ?? '',
           selected_columns: currentTemplate.selected_columns ?? [],
-          is_default: currentTemplate.is_default ?? false,
+          is_default: shouldBeDefault,
         });
-        toast.success('تم إنشاء القالب بنجاح');
+        toast.success('تم إنشاء القالب وتعيينه افتراضياً ✅');
       }
       setCurrentTemplate(savedTemplate);
       await loadTemplates(savedTemplate.id);
+      // Invalidate the default-template cache used by SalariesPage/PayslipModal
+      // so the payslip picks up the new header/footer without a page reload.
+      await queryClient.invalidateQueries({ queryKey: ['salary-slip-template'] });
     } catch {
       toast.error('فشل حفظ القالب');
     } finally {
@@ -191,6 +203,7 @@ export function SalarySlipTemplateEditor() {
       if (previewRef.current) {
         const html = buildSalarySlipHTML({
           ...MOCK_PREVIEW_DATA,
+          branding,
           template: {
             header_html: currentTemplate.header_html,
             footer_html: currentTemplate.footer_html,
@@ -200,7 +213,7 @@ export function SalarySlipTemplateEditor() {
         previewSlipInIframe(previewRef.current, html);
       }
     }, 300);
-  }, [currentTemplate.header_html, currentTemplate.footer_html, getSelectedColumns]);
+  }, [currentTemplate.header_html, currentTemplate.footer_html, getSelectedColumns, branding]);
 
   useEffect(() => {
     if (activeTab === 'preview') {
@@ -370,13 +383,13 @@ export function SalarySlipTemplateEditor() {
                     <Layout size={14} /> نص الترويسة (الهيدر)
                   </label>
                   <CardDescription className="text-xs mb-1">
-                    أدخل النص أو الملاحظات التي ترغب بظهورها أعلى كشف الراتب (نص عادي أو HTML اختيارياً)
+                    أدخل بيانات الشركة بالعربي والإنجليزي (تظهر بالعربي يمين والإنجليزي يسار والشعار في الوسط)
                   </CardDescription>
                   <ResizableTextarea
                     id="header_html"
                     value={currentTemplate.header_html ?? ''}
                     onChange={e => setCurrentTemplate({ ...currentTemplate, header_html: e.target.value })}
-                    placeholder="ملاحظة مهمة: يتم تسليم الرواتب وفقاً لنظام حماية الأجور واللائحة الداخلية..."
+                    placeholder={`شركة مهمة التوصيل للخدمات اللوجستية\nس.ت: 4030530671 الرقم الضريبي: 3118873674\n\nMohamt Al tosel Logistics Services\nC.R.: 4030530671 VAT: 3118873674`}
                     minHeight={180}
                     resizeMode="vertical"
                     className="bg-background border-border shadow-sm text-sm text-foreground leading-relaxed"
@@ -388,13 +401,13 @@ export function SalarySlipTemplateEditor() {
                     <Layout size={14} /> نص التذييل (الفوتر)
                   </label>
                   <CardDescription className="text-xs mb-1">
-                    أدخل النص أو الملاحظات التي ترغب بظهورها أسفل كشف الراتب (نص عادي أو HTML اختيارياً)
+                    أدخل العنوان المطبوع بأسفل كشف الراتب (يظهر موسطاً بأسفل الصفحة دون شيء بعده)
                   </CardDescription>
                   <ResizableTextarea
                     id="footer_html"
                     value={currentTemplate.footer_html ?? ''}
                     onChange={e => setCurrentTemplate({ ...currentTemplate, footer_html: e.target.value })}
-                    placeholder="ملاحظات ختامية: يُرجى الاحتفاظ بنسخة من الكشف، للإستفسارات تواصل مع..."
+                    placeholder={`5262 عبدالله ابن القاسم 7986 حي الفلاح 23762 - جدة - المملكة العربية السعودية\n5262 ABDALLAH IBN ALQASSEM 7986 ALFALLAH DISE. -23762 JEDDAH-KSA`}
                     minHeight={180}
                     resizeMode="vertical"
                     className="bg-background border-border shadow-sm text-sm text-foreground leading-relaxed"

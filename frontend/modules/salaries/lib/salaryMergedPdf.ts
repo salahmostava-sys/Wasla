@@ -6,6 +6,8 @@ import { getPlatformActivitySummary } from '@modules/salaries/lib/salaryUtils';
 import type { MergedPdfComputed, SalaryRow } from '@modules/salaries/types/salary.types';
 import { renderSalarySlipTemplateSection } from './buildSalarySlipHTML';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
+import type { CompanyBranding } from '@shared/lib/documentBranding';
+import { buildCompanyFooterHtml, buildCompanyHeaderHtml } from '@shared/lib/documentBranding';
 
 export const MERGED_PDF_STYLES = `
   @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
@@ -43,8 +45,6 @@ export function buildMergedPlatformsRowsHtml(row: SalaryRow): string {
   if (row.registeredApps.length === 0) {
     return `<tr><td colspan="3" style="text-align:center;color:#999">لا توجد منصات مسجلة</td></tr>`;
   }
-  // FIX #13: use getPlatformActivitySummary so shift-based platforms show
-  // "X دوام" instead of showing 0 orders under a misleading "طلبات" column.
   return row.registeredApps
     .map((app) => {
       const metric = row.platformMetrics[app];
@@ -96,33 +96,53 @@ export function buildMergedSalaryPageHtml({
   index,
   monthLabel,
   template,
+  branding,
 }: {
   row: SalaryRow;
   computed: MergedPdfComputed;
   index: number;
   monthLabel: string;
   template?: Pick<SalarySlipTemplate, 'header_html' | 'footer_html'>;
+  branding?: CompanyBranding;
 }): string {
   const statusLabel = { pending: 'معلّق', approved: 'معتمد', paid: 'مصروف' }[row.status];
   const paymentMethodLabel = row.paymentMethod === 'bank' ? '🏦 تحويل بنكي' : '💵 نقدي';
   const ibanLine = row.paymentMethod === 'bank' && row.hasIban
     ? escapeHtml(row.bankAccount ?? '')
-    : (row.paymentMethod === 'bank' ? '—' : 'لا يُصرف تحويلاً'); // NOSONAR
+    : (row.paymentMethod === 'bank' ? '—' : 'لا يُصرف تحويلاً');
   const transferRows =
     row.transfer > 0
       ? `<tr><td class="label">المبلغ المحوّل</td><td>${formatCurrency(row.transfer)}</td></tr>
        <tr><td class="label">المتبقي نقداً</td><td class="val-orange">${formatCurrency(computed.remaining)}</td></tr>`
       : '';
 
+  let headerBlock = '';
+  if (template?.header_html && template.header_html.trim()) {
+    headerBlock = renderSalarySlipTemplateSection(template.header_html, 'header', branding?.logoUrl);
+  } else if (branding) {
+    headerBlock = buildCompanyHeaderHtml(branding);
+  }
+
+  let addressFooter = '';
+  if (template?.footer_html && template.footer_html.trim()) {
+    addressFooter = renderSalarySlipTemplateSection(template.footer_html, 'footer');
+  } else if (branding && branding.address) {
+    addressFooter = buildCompanyFooterHtml(branding);
+  }
+
   return `
     <div class="page-break${index > 0 ? ' break-before' : ''}">
-      ${renderSalarySlipTemplateSection(template?.header_html, 'header')}
-      <div class="header">
-        <div>
-          <div class="title">🚀 كشف راتب شهري</div>
-          <div class="subtitle">${monthLabel}</div>
+      ${headerBlock}
+      <div class="slip-title-block" style="margin-bottom: 14px;">
+        <div style="text-align: center; font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">
+          راتب شهر ${escapeHtml(monthLabel)}
         </div>
-        <span class="badge badge-${row.status}">${statusLabel}</span>
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px;">
+          <div style="font-size: 14px; font-weight: 700; color: #0f172a;">
+            اسم الموظف: <span style="font-weight: 800; color: #1e1b4b;">«${escapeHtml(row.employeeName)}»</span>
+          </div>
+          <span class="badge badge-${row.status}">${statusLabel}</span>
+        </div>
       </div>
       <div class="info-grid">
         <div class="info-row"><span class="info-label">الاسم الكامل</span><span class="info-value">${escapeHtml(row.employeeName)}</span></div>
@@ -152,11 +172,11 @@ export function buildMergedSalaryPageHtml({
         <tr class="net-row"><td class="label">إجمالي الراتب الصافي</td><td class="val-green">${formatCurrency(computed.netSalary)}</td></tr>
         ${transferRows}
       </table>
-      <div class="footer">
+      <div class="footer" style="margin-top:20px;margin-bottom:10px;">
         <div>توقيع المندوب: _______________________</div>
         <div>اعتماد المدير: _______________________</div>
         <div>التاريخ: ${formatStandardDateTime()}</div>
       </div>
-      ${renderSalarySlipTemplateSection(template?.footer_html, 'footer')}
+      ${addressFooter}
     </div>`;
 }

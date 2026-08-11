@@ -12,40 +12,92 @@ import DOMPurify, { type Config } from 'dompurify';
 import { escapeHtml } from '@shared/lib/security';
 import { buildCompanyFooterHtml, buildCompanyHeaderHtml, type CompanyBranding } from '@shared/lib/documentBranding';
 
-// Restrictive allowlist: no inline styles or external URLs (prevents pixel-tracking exfiltration).
+// Restrictive allowlist: allow img for company logo
 const SANITIZE_CONFIG: Config = {
-  ALLOWED_TAGS: ['div', 'span', 'h1', 'h2', 'h3', 'p', 'br', 'strong', 'em', 'small', 'table', 'tr', 'td', 'th'],
-  ALLOWED_ATTR: ['class', 'alt'],
-  FORBID_ATTR: ['style', 'src', 'onerror', 'onload', 'onclick'],
+  ALLOWED_TAGS: ['div', 'span', 'h1', 'h2', 'h3', 'p', 'br', 'strong', 'em', 'small', 'table', 'tr', 'td', 'th', 'img'],
+  ALLOWED_ATTR: ['class', 'alt', 'src', 'style'],
+  FORBID_ATTR: ['onerror', 'onload', 'onclick'],
   ALLOW_DATA_ATTR: false,
   ALLOW_UNKNOWN_PROTOCOLS: false,
 };
 
-export const renderSalarySlipTemplateSection = (html?: string, section: 'header' | 'footer' = 'header'): string => {
+export const renderSalarySlipTemplateSection = (
+  html?: string,
+  section: 'header' | 'footer' = 'header',
+  logoUrl?: string | null,
+): string => {
   if (!html) return '';
   const trimmed = html.trim();
   if (!trimmed) return '';
 
   const hasHtmlTags = /<[a-z][\s\S]*>/i.test(trimmed);
-  const content = hasHtmlTags
-    ? String(DOMPurify.sanitize(trimmed, SANITIZE_CONFIG))
-    : escapeHtml(trimmed).replace(/\n/g, '<br/>');
+  if (hasHtmlTags) {
+    const content = String(DOMPurify.sanitize(trimmed, SANITIZE_CONFIG));
+    return `<div class="custom-template-block custom-template-${section}">${content}</div>`;
+  }
+
+  if (section === 'footer') {
+    const lines = trimmed.split('\n').map(l => escapeHtml(l.trim())).filter(Boolean).join('<br/>');
+    return `
+      <div class="custom-template-block custom-template-footer" style="
+        text-align: center;
+        border-top: 1px solid #e2e8f0;
+        padding-top: 10px;
+        margin-top: auto;
+        font-size: 11px;
+        line-height: 1.6;
+        color: #475569;
+        font-weight: 500;
+      ">
+        ${lines}
+      </div>`;
+  }
+
+  // Header plain text processing: 3-column layout (Right: Arabic | Center: Logo | Left: English)
+  const rawLines = trimmed.split('\n').map(l => l.trim()).filter(Boolean);
+  const arabicLines: string[] = [];
+  const englishLines: string[] = [];
+
+  rawLines.forEach(line => {
+    const hasArabic = /[\u0600-\u06FF]/.test(line);
+    const hasEnglish = /[a-zA-Z]/.test(line);
+    if (hasArabic) {
+      arabicLines.push(escapeHtml(line));
+    } else if (hasEnglish) {
+      englishLines.push(escapeHtml(line));
+    } else {
+      if (englishLines.length > 0 && arabicLines.length > 0) {
+        englishLines.push(escapeHtml(line));
+      } else {
+        arabicLines.push(escapeHtml(line));
+      }
+    }
+  });
+
+  const logoHtml = logoUrl
+    ? `<div style="flex:0 0 auto;text-align:center;max-width:150px;padding:0 8px;display:flex;align-items:center;justify-content:center;">
+         <img src="${escapeHtml(logoUrl)}" alt="Logo" style="max-height:65px;max-width:140px;object-fit:contain;" />
+       </div>`
+    : '';
+
+  const firstLine = (l: string) => `<div style="font-size:16px;font-weight:800;color:#0f172a;line-height:1.3;">${l}</div>`;
+  const metaLineDiv = (l: string) => `<div style="font-size:11px;color:#334155;line-height:1.6;">${l}</div>`;
+  const renderLines = (lines: string[]) => lines.map((l, i) => i === 0 ? firstLine(l) : metaLineDiv(l)).join('');
+
+  const rightHtml = arabicLines.length > 0
+    ? `<div style="flex:1;text-align:right;direction:rtl;">${renderLines(arabicLines)}</div>`
+    : '<div style="flex:1;"></div>';
+
+  const leftHtml = englishLines.length > 0
+    ? `<div style="flex:1;text-align:left;direction:ltr;">${renderLines(englishLines)}</div>`
+    : '<div style="flex:1;"></div>';
 
   return `
-    <div class="custom-template-block custom-template-${section}" style="
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 10px 14px;
-      margin: 10px 0;
-      font-size: 12px;
-      line-height: 1.6;
-      color: #334155;
-      font-weight: 500;
-    ">
-      ${content}
-    </div>
-  `;
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
+      ${rightHtml}
+      ${logoHtml}
+      ${leftHtml}
+    </div>`;
 };
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -126,37 +178,36 @@ const COLOR_MAP: Record<string, string> = {
 const SLIP_CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{direction:rtl;font-family:'Tajawal','IBM Plex Sans Arabic',system-ui,sans-serif;font-size:13px;color:#061735;background:#fff;padding:0}
-.slip-container{max-width:700px;margin:0 auto;padding:24px}
-.header{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #4f46e5;padding-bottom:12px;margin-bottom:16px}
-.header-brand{font-size:20px;font-weight:800;color:#4f46e5}
-.header-subtitle{font-size:11px;color:#666;margin-top:2px}
+html,body{height:100%;direction:rtl;font-family:'Tajawal','IBM Plex Sans Arabic',system-ui,sans-serif;font-size:12px;color:#061735;background:#fff;padding:0}
+.slip-container{min-height:100vh;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:20px;box-sizing:border-box}
+.slip-body{flex:1 0 auto}
 .badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:700}
 .badge-pending{background:#fef9c3;color:#b45309}
 .badge-approved{background:#dbeafe;color:#1d4ed8}
 .badge-paid{background:#dcfce7;color:#15803d}
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f8f8ff;border-radius:8px;padding:12px;margin-bottom:14px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;margin-bottom:12px}
 .info-row{display:flex;flex-direction:column}
 .info-label{font-size:10px;color:#888;margin-bottom:1px}
 .info-value{font-size:12px;font-weight:600;color:#111}
-.section-title{font-size:12px;font-weight:700;color:#4f46e5;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px}
-table{width:100%;border-collapse:collapse;margin-bottom:10px}
-td,th{padding:7px 10px;border:1px solid #e5e7eb;font-size:12px;text-align:right}
-th{background:#e0e7ff;color:#4338ca;font-weight:700;text-align:center}
-.label-cell{background:#f3f4f6;font-weight:600;width:55%}
+.section-title{font-size:12px;font-weight:800;color:#4f46e5;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.3px}
+table{width:100%;border-collapse:collapse;margin-bottom:8px}
+td,th{padding:6px 8px;border:1px solid #e2e8f0;font-size:11px;text-align:right}
+th{background:#f1f5f9;color:#334155;font-weight:700;text-align:center}
+.label-cell{background:#f8fafc;font-weight:600;width:55%}
 .value-cell{font-weight:700;text-align:center}
-.total-row td{background:#eff6ff;font-weight:700;font-size:13px}
+.total-row td{background:#eff6ff;font-weight:700;font-size:12px}
 .deduction-total td{background:#fff1f2;font-weight:700}
-.net-row td{background:#f0fdf4;font-size:16px;font-weight:800}
-.risk-banner{margin-bottom:16px;padding:10px;border-radius:6px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px}
+.net-row td{background:#f0fdf4;font-size:15px;font-weight:800}
+.risk-banner{margin-bottom:12px;padding:8px 12px;border-radius:6px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:8px}
 .risk-underpaid{background:#fff1f2;color:#be123c;border:1px solid #fda4af}
 .risk-overpaid{background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd}
-.footer{display:flex;justify-content:space-between;margin-top:28px;border-top:1px solid #ddd;padding-top:16px;font-size:11px;color:#555}
+.footer-section{margin-top:auto;padding-top:8px}
 .signature-box{text-align:center}
-.signature-line{width:120px;border-bottom:1px solid #999;display:inline-block;margin-bottom:4px;height:24px}
+.signature-line{width:120px;border-bottom:1px solid #999;display:inline-block;margin-bottom:4px;height:20px}
 @media print{
-  body{padding:0}
-  .slip-container{padding:16px;max-width:100%}
+  @page{size:A4 portrait;margin:8mm 10mm}
+  html,body{height:100%;padding:0}
+  .slip-container{min-height:98vh;max-width:100%;padding:10px 16px;justify-content:space-between;page-break-after:always;page-break-inside:avoid}
   .no-print{display:none!important}
 }
 `.trim();
@@ -182,19 +233,33 @@ const buildHeader = (
   templateHeader?: string,
   branding?: CompanyBranding,
 ): string => {
-  // The official bilingual company header (data-driven) always leads the slip.
-  const companyHeader = branding ? buildCompanyHeaderHtml(branding) : '';
-  const customHeader = templateHeader ? renderSalarySlipTemplateSection(templateHeader, 'header') : '';
-  const standardHeader = `
-    <div class="header">
-      <div>
-        <div class="header-brand">${escapeHtml(employee.companyName || projectName || 'شركة مهمة التوصيل')}</div>
-        <div class="header-subtitle">كشف راتب شهر: ${escapeHtml(employee.month)}</div>
+  let topHeaderHtml = '';
+  if (templateHeader && templateHeader.trim()) {
+    topHeaderHtml = renderSalarySlipTemplateSection(templateHeader, 'header', branding?.logoUrl);
+  } else if (branding) {
+    topHeaderHtml = buildCompanyHeaderHtml(branding);
+  } else {
+    topHeaderHtml = `
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
+        <div style="font-size:16px;font-weight:800;color:#0f172a;">${escapeHtml(employee.companyName || projectName || 'شركة مهمة التوصيل')}</div>
+        <div style="font-size:12px;color:#64748b;">Wasla Logistics</div>
+      </div>`;
+  }
+
+  const subHeaderHtml = `
+    <div class="slip-title-block" style="margin-bottom: 14px;">
+      <div style="text-align: center; font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">
+        راتب شهر ${escapeHtml(employee.month)}
       </div>
-      <span class="badge ${STATUS_CLASSES[employee.status] || 'badge-pending'}">${STATUS_LABELS[employee.status] || employee.status}</span>
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px;">
+        <div style="font-size: 14px; font-weight: 700; color: #0f172a;">
+          اسم الموظف: <span style="font-weight: 800; color: #1e1b4b;">«${escapeHtml(employee.name)}»</span>
+        </div>
+        <span class="badge ${STATUS_CLASSES[employee.status] || 'badge-pending'}">${STATUS_LABELS[employee.status] || employee.status}</span>
+      </div>
     </div>`;
 
-  return `${companyHeader}${standardHeader}${customHeader}`;
+  return `${topHeaderHtml}${subHeaderHtml}`;
 };
 
 const buildRiskBanner = (analysis?: BuildSalarySlipOptions['analysis']): string => {
@@ -312,22 +377,30 @@ const buildMiscTable = (miscTotals: SlipField[]): string => {
 };
 
 const buildFooter = (templateFooter?: string, branding?: CompanyBranding): string => {
-  const addressFooter = branding ? buildCompanyFooterHtml(branding) : '';
-  const customFooter = templateFooter ? renderSalarySlipTemplateSection(templateFooter, 'footer') : '';
   const standardSignatures = `
-    <div class="footer">
-      <div class="signature-box">
-        <div class="signature-line"></div>
+    <div class="footer-signatures" style="display:flex;justify-content:space-between;margin-top:20px;margin-bottom:10px;font-size:11px;color:#555;">
+      <div class="signature-box" style="text-align:center;">
+        <div class="signature-line" style="width:120px;border-bottom:1px solid #999;display:inline-block;margin-bottom:4px;height:20px;"></div>
         <div>توقيع المندوب</div>
       </div>
-      <div class="signature-box">
-        <div class="signature-line"></div>
+      <div class="signature-box" style="text-align:center;">
+        <div class="signature-line" style="width:120px;border-bottom:1px solid #999;display:inline-block;margin-bottom:4px;height:20px;"></div>
         <div>اعتماد الإدارة</div>
       </div>
       <div>التاريخ: ${formatStandardDateTime()}</div>
-    </div>${addressFooter}`;
+    </div>`;
 
-  return `${customFooter}${standardSignatures}`;
+  let addressFooter = '';
+  if (templateFooter && templateFooter.trim()) {
+    addressFooter = renderSalarySlipTemplateSection(templateFooter, 'footer');
+  } else if (branding && branding.address) {
+    addressFooter = buildCompanyFooterHtml(branding);
+  }
+
+  return `<div class="footer-section">
+    ${standardSignatures}
+    ${addressFooter}
+  </div>`;
 };
 
 // ─── Builder ─────────────────────────────────────────────────────────────────
@@ -358,14 +431,16 @@ export function buildSalarySlipHTML(options: BuildSalarySlipOptions): string {
 </head>
 <body>
   <div class="slip-container">
-    ${buildHeader(employee, projectName, template?.header_html, branding)}
-    ${buildRiskBanner(analysis)}
-    ${buildInfoGrid(infoFields)}
-    ${buildPlatformsTable(platforms)}
-    ${buildEarningsTable(earningFields, totalFields)}
-    ${buildDeductionsTable(deductionFields, totalFields)}
-    ${buildNetTable(netFields)}
-    ${buildMiscTable(miscTotals)}
+    <div class="slip-body">
+      ${buildHeader(employee, projectName, template?.header_html, branding)}
+      ${buildRiskBanner(analysis)}
+      ${buildInfoGrid(infoFields)}
+      ${buildPlatformsTable(platforms)}
+      ${buildEarningsTable(earningFields, totalFields)}
+      ${buildDeductionsTable(deductionFields, totalFields)}
+      ${buildNetTable(netFields)}
+      ${buildMiscTable(miscTotals)}
+    </div>
     ${buildFooter(template?.footer_html, branding)}
   </div>
 </body>

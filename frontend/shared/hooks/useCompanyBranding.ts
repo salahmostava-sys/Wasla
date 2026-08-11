@@ -11,14 +11,24 @@ import { tradeRegisterToBranding, type CompanyBranding } from '@shared/lib/docum
  */
 export function useCompanyBranding(): { branding: CompanyBranding; loading: boolean } {
   const { enabled } = useAuthQueryGate();
-  const { data, isLoading } = useQuery({
+  const { data: brandingData, isLoading: isBrandingLoading } = useQuery({
     queryKey: ['settings', 'company-branding'],
     queryFn: () => settingsHubService.getCompanyBranding(),
     enabled,
     staleTime: 60_000,
   });
+  const { data: systemSettings, isLoading: isSettingsLoading } = useQuery({
+    queryKey: ['settings', 'system-settings'],
+    queryFn: () => settingsHubService.getSystemSettings(),
+    enabled,
+    staleTime: 60_000,
+  });
+
   // Memoize so the branding object identity is stable across renders (safe to
   // put in effect dependency arrays).
-  const branding = useMemo(() => tradeRegisterToBranding(data), [data]);
-  return { branding, loading: isLoading };
+  const branding = useMemo(
+    () => tradeRegisterToBranding(brandingData, systemSettings?.logo_url),
+    [brandingData, systemSettings?.logo_url],
+  );
+  return { branding, loading: isBrandingLoading || isSettingsLoading };
 }
