@@ -397,9 +397,9 @@ const AppSidebar = () => {
                 <CollapsibleTrigger
                   type="button"
                   className={cn(
-                    'flex h-11 w-full items-center gap-2.5 rounded-lg border border-sidebar-border/60 bg-sidebar-background px-3 text-start shadow-sm transition-[background-color,border-color,color] duration-150',
+                    'flex h-11 w-full items-center gap-2.5 px-3 text-start transition-colors duration-150',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                    'text-sidebar-foreground hover:border-sidebar-primary/25 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                    'text-sidebar-foreground hover:text-sidebar-primary'
                   )}
                   style={{ fontWeight: 700 }}
                 >
