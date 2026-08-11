@@ -129,9 +129,9 @@ describe('searchService', () => {
     it('restricts employees to active status and caps the two result sets at 5 and 3', async () => {
       await searchService.searchEmployeesAndVehicles('ali');
 
-      expect(argsOf('employees', 'select')).toEqual(['id, name, name_en, phone, national_id, status']);
+      expect(argsOf('employees', 'select')).toEqual(['id, name, name_en, phone, national_id, status, sponsorship_status, probation_end_date, job_title']);
       expect(argsOf('employees', 'eq')).toEqual(['status', 'active']);
-      expect(argsOf('employees', 'limit')).toEqual([5]);
+      expect(argsOf('employees', 'limit')).toEqual([20]);
 
       expect(argsOf('vehicles', 'select')).toEqual(['id, plate_number, brand, model, status']);
       expect(argsOf('vehicles', 'limit')).toEqual([3]);
@@ -174,6 +174,22 @@ describe('searchService', () => {
       expect(result.vehicles).toEqual([{ id: 'v1' }]);
       expect(result.employeeError).toBeNull();
       expect(result.vehicleError).toBeNull();
+    });
+
+    it('hides absconded and terminated employees from global search', async () => {
+      tableResults.employees = {
+        data: [
+          { id: 'active', name: 'Active', status: 'active', sponsorship_status: 'sponsored' },
+          { id: 'escaped', name: 'Escaped', status: 'active', sponsorship_status: 'absconded' },
+          { id: 'ended', name: 'Ended', status: 'active', sponsorship_status: 'terminated' },
+        ],
+        error: null,
+      };
+      tableResults.vehicles = { data: [], error: null };
+
+      const result = await searchService.searchEmployeesAndVehicles('e');
+
+      expect(result.employees.map((employee) => employee.id)).toEqual(['active']);
     });
 
     it('reports no error even when a table legitimately matches nothing', async () => {

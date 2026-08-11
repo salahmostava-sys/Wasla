@@ -10,6 +10,7 @@ import type {
   AppMonthlyOrderRow,
 } from '@modules/apps/types';
 import type { Json } from '@services/supabase/types';
+import { isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
 
 type AppOverviewSource = {
   id: string;
@@ -23,8 +24,6 @@ type AppOverviewSource = {
   work_type?: WorkType | null;
   logo_url?: string | null;
 };
-
-const TERMINATED_SPONSORSHIP_STATUSES = new Set(['absconded', 'terminated']);
 
 import { getContrastText } from '@shared/hooks/useAppColors';
 
@@ -61,6 +60,7 @@ export const buildAppsOverview = (
 ): AppData[] => {
   const statsMap = new Map<string, { ordersCount: number }>();
   const employeeIdsByApp = new Map<string, Set<string>>();
+  const employeeIdsWithOrdersByApp = new Map<string, Set<string>>();
 
   orderRows.forEach((row) => {
     if (!row.app_id) return;
@@ -71,10 +71,17 @@ export const buildAppsOverview = (
 
     current.ordersCount += row.orders_count ?? 0;
     statsMap.set(row.app_id, current);
+    if (!row.employee_id) return;
+    const ids = employeeIdsWithOrdersByApp.get(row.app_id) ?? new Set<string>();
+    ids.add(row.employee_id);
+    employeeIdsWithOrdersByApp.set(row.app_id, ids);
   });
 
   assignments.forEach((assignment) => {
-    if (!assignment.app_id || !isVisibleEmployee(assignment.employees)) return;
+    if (
+      !assignment.app_id
+      || !isVisibleEmployee(assignment.employees, employeeIdsWithOrdersByApp.get(assignment.app_id))
+    ) return;
     const current = employeeIdsByApp.get(assignment.app_id) ?? new Set<string>();
     current.add(assignment.employee_id);
     employeeIdsByApp.set(assignment.app_id, current);
@@ -114,10 +121,12 @@ export const getMonthBounds = (monthYear: string, referenceDate = new Date()) =>
   };
 };
 
-const isVisibleEmployee = (row: AppEmployeeAssignmentRow['employees']) => {
+const isVisibleEmployee = (
+  row: AppEmployeeAssignmentRow['employees'],
+  employeeIdsWithOrders?: ReadonlySet<string>,
+) => {
   if (!row) return false;
-  if (row.status !== 'active') return false;
-  return !TERMINATED_SPONSORSHIP_STATUSES.has(row.sponsorship_status ?? '');
+  return isEmployeeVisibleInMonth(row, employeeIdsWithOrders);
 };
 
 export const buildAppEmployees = ({
@@ -135,15 +144,16 @@ export const buildAppEmployees = ({
   daysInMonth: number;
   daysPassed: number;
 }): AppEmployee[] => {
-  const visibleEmployees = assignments
-    .map((assignment) => assignment.employees)
-    .filter((e): e is NonNullable<typeof e> => e != null && isVisibleEmployee(e));
-
   const totalsByEmployee = new Map<string, number>();
   orderRows.forEach((row) => {
     if (!row.employee_id) return;
     totalsByEmployee.set(row.employee_id, (totalsByEmployee.get(row.employee_id) ?? 0) + (row.orders_count ?? 0));
   });
+
+  const employeeIdsWithOrders = new Set(totalsByEmployee.keys());
+  const visibleEmployees = assignments
+    .map((assignment) => assignment.employees)
+    .filter((e): e is NonNullable<typeof e> => e != null && isVisibleEmployee(e, employeeIdsWithOrders));
 
   const targetShare = employeeTargetOrders ?? null;
 

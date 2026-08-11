@@ -259,4 +259,17 @@ export const advanceService = {
     if (error) handleSupabaseError(error, 'advanceService.getEmployees');
     return filterOperationallyVisibleEmployees(data ?? []);
   },
+
+  /**
+   * Violation imports are historical evidence, so matching must include former
+   * employees. Do not reuse the operational employee list here.
+   */
+  getEmployeesForViolationImport: async () => {
+    const { data, error } = await supabase
+      .from('employees')
+      .select('id, name, national_id, sponsorship_status, probation_end_date, status')
+      .order('name');
+    if (error) handleSupabaseError(error, 'advanceService.getEmployeesForViolationImport');
+    return data ?? [];
+  },
 };

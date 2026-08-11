@@ -291,4 +291,21 @@ describe('advanceService', () => {
       expect(res).toEqual([{ id: 'e1', name: 'John' }]);
     });
   });
+
+  describe('getEmployeesForViolationImport', () => {
+    it('keeps absconded and terminated employees available for violation matching', async () => {
+      tableResults.employees = {
+        data: [
+          { id: 'e1', name: 'Active', status: 'active', sponsorship_status: 'sponsored' },
+          { id: 'e2', name: 'Absconded', status: 'ended', sponsorship_status: 'absconded' },
+          { id: 'e3', name: 'Terminated', status: 'inactive', sponsorship_status: 'terminated' },
+        ],
+        error: null,
+      };
+
+      const res = await advanceService.getEmployeesForViolationImport();
+
+      expect(res.map((employee) => employee.id)).toEqual(['e1', 'e2', 'e3']);
+    });
+  });
 });

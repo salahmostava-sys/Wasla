@@ -98,6 +98,22 @@ describe('appsModel', () => {
       expect(overview[0].employeeCount).toBe(1);
       expect(overview[0].ordersCount).toBe(15);
     });
+
+    it('counts an absconded rider only when they have orders in the displayed month', () => {
+      const apps = [{ id: '1', name: 'App', name_en: null, brand_color: '#000', text_color: '#fff', is_active: true }] as any;
+      const assignments = [
+        { app_id: '1', employee_id: 'escaped-with-orders', employees: { id: 'escaped-with-orders', status: 'active', sponsorship_status: 'absconded' } },
+        { app_id: '1', employee_id: 'escaped-without-orders', employees: { id: 'escaped-without-orders', status: 'active', sponsorship_status: 'absconded' } },
+      ] as any;
+
+      const overview = buildAppsOverview(
+        apps,
+        [{ app_id: '1', employee_id: 'escaped-with-orders', orders_count: 12 }],
+        assignments,
+      );
+
+      expect(overview[0].employeeCount).toBe(1);
+    });
   });
 
   describe('getMonthBounds', () => {
@@ -118,6 +134,17 @@ describe('appsModel', () => {
   });
 
   describe('buildAppEmployees', () => {
+    it('keeps a terminated rider in the month when they have orders', () => {
+      const result = buildAppEmployees({
+        assignments: [{ employees: { id: 'former', name: 'Former', status: 'ended', sponsorship_status: 'terminated' } }] as any,
+        orderRows: [{ employee_id: 'former', orders_count: 8 }],
+        employeeTargetOrders: 100,
+        daysInMonth: 30,
+        daysPassed: 30,
+      });
+
+      expect(result.map((employee) => employee.id)).toEqual(['former']);
+    });
     it('builds app employees with targets and projection', () => {
       const assignments = [
         { employees: { id: '1', name: 'Emp 1', status: 'active', sponsorship_status: 'transfer' } }

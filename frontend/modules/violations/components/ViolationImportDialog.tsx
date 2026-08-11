@@ -82,7 +82,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
           dates[0] ?? '2000-01-01',
           dates[dates.length - 1] ?? '2100-01-01',
         ),
-        advanceService.getEmployees(),
+        advanceService.getEmployeesForViolationImport(),
         violationService.getExistingViolationNumbers(),
       ]);
 
