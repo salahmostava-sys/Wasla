@@ -87,14 +87,19 @@ const OrdersPage = () => {
   const { isRTL } = useLanguage();
   const { authLoading } = useAuthQueryGate();
   const { permissions, loading: permsLoading } = usePermissions('orders');
+  const { permissions: walletPermissions, loading: walletPermsLoading } = usePermissions('wallet');
   const { tab, onTabChange } = useUrlTab(isOrderTab, 'grid');
 
-  if (authLoading || permsLoading) {
+  if (authLoading || permsLoading || walletPermsLoading) {
     return <PageLoadingState />;
   }
 
   if (!permissions.can_view) {
     return <PageAccessDeniedState message={t('ordersAccessDenied')} dir={isRTL ? 'rtl' : 'ltr'} />;
+  }
+
+  if (tab === 'wallet' && !walletPermissions.can_view) {
+    return <PageAccessDeniedState message={t('accessDeniedDefault')} dir={isRTL ? 'rtl' : 'ltr'} />;
   }
 
   return (
@@ -118,7 +123,9 @@ const OrdersPage = () => {
               { value: 'shifts', label: t('shifts'), selectLabel: t('shifts') },
               { value: 'app-report', label: t('platformReport'), selectLabel: t('platformReport') },
               { value: 'summary', label: t('monthSummary'), selectLabel: t('monthSummary') },
-              { value: 'wallet', label: t('walletAndCustody'), selectLabel: t('walletAndCustody') },
+              ...(walletPermissions.can_view
+                ? [{ value: 'wallet', label: t('walletAndCustody'), selectLabel: t('walletAndCustody') }]
+                : []),
             ]}
           />
           <TabsContent value="grid" className="mt-2 outline-none">
@@ -141,11 +148,13 @@ const OrdersPage = () => {
               <MonthSummaryTab />
             </Suspense>
           </TabsContent>
-          <TabsContent value="wallet" className="mt-2 outline-none">
-            <Suspense fallback={<TabLoader />}>
-              <WalletTabWrapper />
-            </Suspense>
-          </TabsContent>
+          {walletPermissions.can_view && (
+            <TabsContent value="wallet" className="mt-2 outline-none">
+              <Suspense fallback={<TabLoader />}>
+                <WalletTabWrapper />
+              </Suspense>
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </OrdersErrorBoundary>
