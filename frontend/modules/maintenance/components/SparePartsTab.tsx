@@ -288,7 +288,7 @@ export function SparePartsTab() {
     const t = search.trim().toLowerCase();
     if (t) {
       result = result.filter(p =>
-        [p.name_ar, p.part_number ?? '', p.supplier ?? ''].join(' ').toLowerCase().includes(t)
+        [p.name_ar, p.part_number ?? '', p.supplier ?? '', p.invoice_number ?? ''].join(' ').toLowerCase().includes(t)
       );
     }
     if (dateFrom) {
@@ -386,7 +386,7 @@ export function SparePartsTab() {
           <div className="relative w-full sm:w-72">
             <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="بحث باسم القطعة أو المورد..."
+              placeholder="بحث بالقطعة أو المورد أو رقم الفاتورة..."
               value={search}
               onChange={e => setSearch(e.target.value)}
             className="pr-8"

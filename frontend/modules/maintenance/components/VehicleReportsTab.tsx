@@ -38,6 +38,14 @@ type VehicleGroup = {
   total_cost: number;
 };
 
+function invoiceNumbersForLog(log: MaintenanceLogWithDetails): string[] {
+  return Array.from(new Set(
+    (log.maintenance_parts ?? [])
+      .map((part) => part.spare_parts?.invoice_number?.trim())
+      .filter((invoiceNumber): invoiceNumber is string => Boolean(invoiceNumber)),
+  ));
+}
+
 interface VehicleGroupCardProps {
   readonly group: VehicleGroup;
 }
@@ -123,6 +131,11 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
                     {log.notes}
                   </p>
                 )}
+                {invoiceNumbersForLog(log).length > 0 && (
+                  <p className="text-xs text-muted-foreground mb-2">
+                    الفاتورة: <span className="font-medium text-foreground">{invoiceNumbersForLog(log).join('، ')}</span>
+                  </p>
+                )}
                 {log.maintenance_parts && log.maintenance_parts.length > 0 && (
                   <div className="space-y-1 border-t border-border/50 pt-2 mt-2">
                     {log.maintenance_parts.map(p => (
@@ -153,6 +166,7 @@ export function VehicleReportsTab() {
   const [search, setSearch] = usePersistentState('report:vehicles:search:v1', '', isStringValue);
   const [fromDate, setFromDate] = usePersistentState('report:vehicles:date-from:v1', '', isStringValue);
   const [toDate, setToDate] = usePersistentState('report:vehicles:date-to:v1', '', isStringValue);
+  const [invoiceNumber, setInvoiceNumber] = usePersistentState('report:vehicles:invoice-number:v1', '', isStringValue);
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
 
   const logs = useMemo(() => logsQ.data ?? [], [logsQ.data]);
@@ -163,9 +177,13 @@ export function VehicleReportsTab() {
       const logD = log.maintenance_date.split('T')[0];
       if (fromDate && logD < fromDate) return false;
       if (toDate && logD > toDate) return false;
+      if (invoiceNumber.trim()) {
+        const term = invoiceNumber.trim().toLowerCase();
+        return invoiceNumbersForLog(log).some((number) => number.toLowerCase().includes(term));
+      }
       return true;
     });
-  }, [logs, fromDate, toDate]);
+  }, [logs, fromDate, toDate, invoiceNumber]);
 
   const vehicleGroups = useMemo(() => {
     const groups = new Map<string, VehicleGroup>();
@@ -223,12 +241,14 @@ export function VehicleReportsTab() {
     search.trim()
       || fromDate
       || toDate
+      || invoiceNumber.trim()
       || activeSelection.size !== vehicleGroups.length,
   );
   const resetFilters = () => {
     setSearch('');
     setFromDate('');
     setToDate('');
+    setInvoiceNumber('');
     setSelectedIds(null);
   };
 
@@ -241,8 +261,9 @@ export function VehicleReportsTab() {
             'رقم اللوحة': group.plate_number,
             'نوع المركبة': group.type,
             'التاريخ': '',
-            'نوع الصيانة': '',
-            'التكلفة': group.total_cost,
+              'نوع الصيانة': '',
+              'رقم الفاتورة': '',
+              'التكلفة': group.total_cost,
             'ملاحظات': 'لا توجد صيانات مسجلة',
           });
         } else {
@@ -252,6 +273,7 @@ export function VehicleReportsTab() {
               'نوع المركبة': group.type,
               'التاريخ': log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : '',
               'نوع الصيانة': log.type,
+              'رقم الفاتورة': invoiceNumbersForLog(log).join('، '),
               'التكلفة': Number(log.total_cost) || 0,
               'ملاحظات': log.notes || '',
             });
@@ -442,7 +464,9 @@ export function VehicleReportsTab() {
       {/* Controls */}
       <div className="flex flex-wrap xl:flex-nowrap items-center gap-2">
         <div className="bg-card border border-border/60 rounded-xl px-4 py-2 flex flex-col justify-center h-20 min-w-[150px]">
-          <span className="text-xs text-muted-foreground mb-1 whitespace-nowrap">المركبات التي تمت صيانتها</span>
+          <span className="text-xs text-muted-foreground mb-1 whitespace-nowrap">
+            {invoiceNumber.trim() ? 'المركبات التي خدمتها الفاتورة' : 'المركبات التي تمت صيانتها'}
+          </span>
           <span className="text-lg font-bold text-foreground">
             {logsQ.isLoading ? <Skeleton className="h-6 w-12" /> : vehicleGroups.length}
           </span>
@@ -483,6 +507,16 @@ export function VehicleReportsTab() {
             placeholder="بحث برقم اللوحة..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            className="pr-9 h-10 rounded-xl bg-card border-border/60"
+          />
+        </div>
+
+        <div className="relative w-full sm:w-52 xl:w-60 shrink-0">
+          <FileText className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+          <Input
+            placeholder="تقرير برقم الفاتورة..."
+            value={invoiceNumber}
+            onChange={(e) => setInvoiceNumber(e.target.value)}
             className="pr-9 h-10 rounded-xl bg-card border-border/60"
           />
         </div>
