@@ -203,6 +203,10 @@ const ViolationResolverPage = () => {
                   variant="default"
                   size="sm"
                   className="h-8 text-xs gap-1.5"
+                  // The server requires violation_resolver write to send, so a
+                  // view-only account must not be walked into a 403 after filling
+                  // the dialog in.
+                  disabled={!v.perms.can_edit || unpaidCount === 0}
                   onClick={() => setSendUnpaidOpen(true)}
                 >
                   <Send size={13} aria-hidden /> إرسال إشعار للمناديب ({unpaidCount})
