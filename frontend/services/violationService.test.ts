@@ -41,6 +41,13 @@ describe('violationService', () => {
       await violationService.deleteViolationReviews([]);
       expect(fromMock).not.toHaveBeenCalled();
     });
+
+    it('treats numbers in either the review queue or staged violations as duplicates', async () => {
+      tableResults.violation_review_queue = { data: [{ violation_number: '1002' }], error: null };
+      tableResults.external_deductions = { data: [{ violation_number: '1001' }], error: null };
+
+      await expect(violationService.getExistingViolationNumbers()).resolves.toEqual(new Set(['1001', '1002']));
+    });
   });
 
   describe('getViolations', () => {

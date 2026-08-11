@@ -1386,7 +1386,7 @@ export type Database = {
           updated_at: string
           violation_city: string | null
           violation_description: string | null
-          violation_number: string | null
+          violation_number: string
           violation_plate_number: string | null
           violation_time: string | null
           violation_vehicle_brand: string | null
@@ -1404,7 +1404,7 @@ export type Database = {
           updated_at?: string
           violation_city?: string | null
           violation_description?: string | null
-          violation_number?: string | null
+          violation_number: string
           violation_plate_number?: string | null
           violation_time?: string | null
           violation_vehicle_brand?: string | null
@@ -1422,7 +1422,7 @@ export type Database = {
           updated_at?: string
           violation_city?: string | null
           violation_description?: string | null
-          violation_number?: string | null
+          violation_number?: string
           violation_plate_number?: string | null
           violation_time?: string | null
           violation_vehicle_brand?: string | null

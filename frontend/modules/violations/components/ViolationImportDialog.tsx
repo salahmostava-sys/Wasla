@@ -32,6 +32,7 @@ type Props = Readonly<{
 }>;
 
 const ISSUE_LABEL: Record<ViolationImportIssue['reason'], string> = {
+  missing_number: 'رقم المخالفة فارغ — وهو المفتاح المستخدم لمنع التكرار',
   missing_date: 'تاريخ المخالفة غير صالح أو فارغ',
   missing_amount: 'مبلغ المخالفة غير صالح أو صفر',
   no_identifier: 'الصف لا يحتوي على رقم لوحة ولا اسم مندوب',
@@ -105,7 +106,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
           {
             description: result.error === 'empty_file'
               ? 'الملف لا يحتوي على أي صف بيانات بعد صف العناوين'
-              : 'الملف يجب أن يحتوي على عمودَي التاريخ والمبلغ، وعلى رقم اللوحة أو اسم المندوب',
+              : 'الملف يجب أن يحتوي على رقم المخالفة والتاريخ والمبلغ، وعلى رقم اللوحة أو اسم المندوب',
           },
         );
         return;
@@ -150,7 +151,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
           <DialogTitle>استيراد ملف المخالفات</DialogTitle>
           <DialogDescription>
             ارفع ملف المخالفات كما تُصدّره الجهة المرورية. يتعرّف النظام على الأعمدة تلقائياً
-            (الرقم، التاريخ، الوقت، المدينة، المبلغ، الوصف، رقم اللوحة، ماركة المركبة)، ويربط كل
+            (رقم المخالفة، التاريخ، الوقت، المدينة، المبلغ، الوصف، رقم اللوحة، ماركة المركبة)، ويربط كل
             مخالفة بالمندوب الذي كان مستلماً لهذه المركبة في تاريخ المخالفة. المخالفات المستوردة
             من قبل تُتجاهَل تلقائياً بحسب رقم المخالفة.
           </DialogDescription>

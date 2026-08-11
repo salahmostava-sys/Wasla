@@ -91,6 +91,13 @@ describe('resolveEmployeeForPlateOnDate', () => {
     ];
     expect(resolveEmployeeForPlateOnDate('ABC 123', '2026-07-05', noEnglishPlate)).toBe('e1');
   });
+
+  it('matches Arabic plate tokens reversed by spreadsheet RTL display order', () => {
+    const arabicPlate: VehicleAssignmentHistoryRow[] = [
+      { employee_id: 'e1', plate_number: 'ط ب 8782', start_date: '2026-07-01', end_date: null },
+    ];
+    expect(resolveEmployeeForPlateOnDate('8782 ب ط', '2026-08-04', arabicPlate)).toBe('e1');
+  });
 });
 
 /** Builds a minimal .xlsx File matching the fuel import header shape. */

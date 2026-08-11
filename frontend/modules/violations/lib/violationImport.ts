@@ -108,7 +108,7 @@ export function toViolationTime(value: unknown): string | null {
 export type ViolationImportRow = {
   /** Spreadsheet row number (1-indexed, header included) so messages point at the real line. */
   row: number;
-  violationNumber: string | null;
+  violationNumber: string;
   incidentDate: string;
   time: string | null;
   city: string | null;
@@ -126,7 +126,7 @@ export type ViolationImportIssue = {
   row: number;
   plate: string | null;
   employeeName: string | null;
-  reason: 'missing_date' | 'missing_amount' | 'no_identifier' | 'unresolved';
+  reason: 'missing_number' | 'missing_date' | 'missing_amount' | 'no_identifier' | 'unresolved';
 };
 
 export type ParsedViolationImport = {
@@ -156,7 +156,7 @@ export function parseViolationImportMatrix(params: {
   const columns = buildViolationImportColumnMap(matrix[0] ?? []);
   // A date and an amount are the minimum for a deduction; without a plate or a name there
   // is no one to attribute it to.
-  if (columns.date === undefined || columns.amount === undefined) return { error: 'header_mismatch' };
+  if (columns.number === undefined || columns.date === undefined || columns.amount === undefined) return { error: 'header_mismatch' };
   if (columns.plate === undefined && columns.employeeName === undefined) return { error: 'header_mismatch' };
 
   const rows: ViolationImportRow[] = [];
@@ -181,11 +181,16 @@ export function parseViolationImportMatrix(params: {
     // Fully blank line — skip without complaint.
     if (!plateRaw && !employeeName && !violationNumber && !toText(cell('date'))) return;
 
-    if (violationNumber && (existingViolationNumbers.has(violationNumber) || seenInThisFile.has(violationNumber))) {
+    if (!violationNumber) {
+      issues.push({ row: rowNumber, plate: plateRaw, employeeName, reason: 'missing_number' });
+      return;
+    }
+
+    if (existingViolationNumbers.has(violationNumber) || seenInThisFile.has(violationNumber)) {
       duplicates.push({ row: rowNumber, violationNumber });
       return;
     }
-    if (violationNumber) seenInThisFile.add(violationNumber);
+    seenInThisFile.add(violationNumber);
 
     const outcome = classifyViolationRow({
       plateRaw, employeeName, assignmentHistory, employees,

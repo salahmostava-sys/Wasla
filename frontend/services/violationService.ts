@@ -105,13 +105,16 @@ export const violationService = {
 
   /** Ticket numbers already stored, so importing the same report twice is a no-op. */
   getExistingViolationNumbers: async (): Promise<Set<string>> => {
-    const { data, error } = await supabase
-      .from('external_deductions')
-      .select('violation_number')
-      .eq('type', 'fine')
-      .not('violation_number', 'is', null);
-    if (error) throw toServiceError(error, 'violationService.getExistingViolationNumbers');
-    return new Set((data ?? []).map((r) => r.violation_number).filter((n): n is string => Boolean(n)));
+    const [staged, reviews] = await Promise.all([
+      supabase.from('external_deductions').select('violation_number').eq('type', 'fine').not('violation_number', 'is', null),
+      supabase.from(VIOLATION_REVIEW_TABLE).select('violation_number').not('violation_number', 'is', null),
+    ]);
+    if (staged.error) throw toServiceError(staged.error, 'violationService.getExistingViolationNumbers.staged');
+    if (reviews.error) throw toServiceError(reviews.error, 'violationService.getExistingViolationNumbers.reviews');
+    const numbers = [...(staged.data ?? []), ...(reviews.data ?? [])]
+      .map((row) => row.violation_number)
+      .filter((number): number is string => Boolean(number));
+    return new Set(numbers);
   },
 
   updateViolation: async (id: string, payload: Record<string, unknown>) => {

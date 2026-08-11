@@ -26,7 +26,8 @@ function plateFieldMatches(fieldValue, normTarget, compactTarget) {
   if (!fieldValue) return false;
   const normRow = normalizePlate(fieldValue);
   const compactRow = normRow.replace(/\s+/g, '');
-  return normRow === normTarget || compactRow === compactTarget;
+  const reversedTokens = normRow.split(' ').reverse().join('');
+  return normRow === normTarget || compactRow === compactTarget || reversedTokens === compactTarget;
 }
 
 /**

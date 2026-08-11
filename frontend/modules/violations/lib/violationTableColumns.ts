@@ -21,7 +21,7 @@ export type ViolationColumnDef = {
 
 /** Ordered to match the official violations report. */
 export const VIOLATION_COLUMNS: ViolationColumnDef[] = [
-  { key: 'number', label: 'الرقم', className: 'min-w-[120px]' },
+  { key: 'number', label: 'رقم المخالفة', className: 'min-w-[130px]' },
   { key: 'incident_date', label: 'التاريخ', sortField: 'incident_date', className: 'min-w-[105px]' },
   { key: 'time', label: 'الوقت', className: 'min-w-[70px]' },
   { key: 'city', label: 'المدينة', className: 'min-w-[85px]' },
@@ -89,6 +89,6 @@ export function buildViolationExportRows(
  * app's own approval state have no place in it.
  */
 export const VIOLATION_IMPORT_TEMPLATE_HEADERS = [
-  'الرقم', 'التاريخ', 'الوقت', 'المدينة', 'المبلغ', 'الوصف',
+  'رقم المخالفة', 'التاريخ', 'الوقت', 'المدينة', 'المبلغ', 'الوصف',
   'رقم اللوحة', 'ماركة المركبة', 'اسم المندوب', 'ملاحظات',
 ];

@@ -83,7 +83,7 @@ describe('buildViolationExportRows', () => {
     expect(rows).toHaveLength(2);
     // Guards against the export drifting from the table: same labels, same order.
     expect(Object.keys(rows[0])).toEqual(VIOLATION_COLUMNS.map((c) => c.label));
-    expect(rows[0]).toMatchObject({ 'الرقم': '6625766288', 'المدينة': 'جدة', 'ماركة المركبة': 'هوندا' });
+    expect(rows[0]).toMatchObject({ 'رقم المخالفة': '6625766288', 'المدينة': 'جدة', 'ماركة المركبة': 'هوندا' });
     expect(rows[1]).toMatchObject({ 'رقم اللوحة': '1234 ب ج', 'حالة السلفة': 'محوّلة إلى سلفة' });
   });
 
@@ -94,7 +94,7 @@ describe('buildViolationExportRows', () => {
 
 describe('VIOLATION_IMPORT_TEMPLATE_HEADERS', () => {
   it('covers the report columns the importer reads and excludes app-derived ones', () => {
-    expect(VIOLATION_IMPORT_TEMPLATE_HEADERS).toContain('الرقم');
+    expect(VIOLATION_IMPORT_TEMPLATE_HEADERS).toContain('رقم المخالفة');
     expect(VIOLATION_IMPORT_TEMPLATE_HEADERS).toContain('رقم اللوحة');
     expect(VIOLATION_IMPORT_TEMPLATE_HEADERS).toContain('ماركة المركبة');
     // Filling these in would have no effect — they come from the app, not the report.

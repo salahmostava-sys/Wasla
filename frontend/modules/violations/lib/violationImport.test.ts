@@ -140,14 +140,16 @@ describe('parseViolationImportMatrix', () => {
 
   it('reports invalid rows with their reason rather than dropping them', () => {
     const parsed = parse([
+      row({ number: '', date: '2026-03-14' }),
       row({ number: 'A', date: '' }),
       row({ number: 'B', amount: 0 }),
     ]);
 
     expect(parsed.rows).toEqual([]);
     expect(parsed.issues.map((i) => ({ row: i.row, reason: i.reason }))).toEqual([
-      { row: 2, reason: 'missing_date' },
-      { row: 3, reason: 'missing_amount' },
+      { row: 2, reason: 'missing_number' },
+      { row: 3, reason: 'missing_date' },
+      { row: 4, reason: 'missing_amount' },
     ]);
   });
 

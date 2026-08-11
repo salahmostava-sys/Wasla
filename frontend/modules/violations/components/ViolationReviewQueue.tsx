@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Trash2, UploadCloud, Send } from 'lucide-react';
+import { Download, Trash2, UploadCloud, Send, FilterX } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -10,6 +10,12 @@ import { advanceService } from '@services/advanceService';
 import { downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { getErrorMessage } from '@services/serviceError';
 import type { ViolationReviewRow } from '@modules/violations/types/violation.types';
+import { ColumnFilterPopover, ColumnTextFilter } from '@shared/components/table/ColumnFilterPopover';
+import {
+  EMPTY_REVIEW_FILTERS,
+  REVIEW_FILTER_COLUMNS,
+  filterViolationReviews,
+} from '@modules/violations/lib/violationReviewFilters';
 
 type Props = Readonly<{
   canEdit: boolean;
@@ -22,6 +28,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
   const queryClient = useQueryClient();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [columnFilters, setColumnFilters] = useState(EMPTY_REVIEW_FILTERS);
   const reviewsQuery = useQuery({
     queryKey: ['violation-review-queue'],
     queryFn: () => violationService.getViolationReviews() as unknown as Promise<ViolationReviewRow[]>,
@@ -31,18 +38,20 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
     queryFn: () => advanceService.getEmployeesForViolationImport(),
   });
   const rows = useMemo(() => reviewsQuery.data ?? [], [reviewsQuery.data]);
+  const visibleRows = useMemo(() => filterViolationReviews(rows, columnFilters), [rows, columnFilters]);
   const assignedIds = useMemo(
     () => rows.filter((row) => row.assigned_employee_id).map((row) => row.id),
     [rows],
   );
-  const allSelected = rows.length > 0 && rows.every((row) => selectedIds.has(row.id));
+  const allSelected = visibleRows.length > 0 && visibleRows.every((row) => selectedIds.has(row.id));
+  const hasActiveFilters = Object.values(columnFilters).some((term) => term.trim());
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['violation-review-queue'] });
   };
 
   const toggleAll = (checked: boolean) => {
-    setSelectedIds(checked ? new Set(rows.map((row) => row.id)) : new Set());
+    setSelectedIds(checked ? new Set(visibleRows.map((row) => row.id)) : new Set());
   };
 
   const toggleRow = (rowId: string, checked: boolean) => {
@@ -95,8 +104,8 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
   };
 
   const exportRows = async () => {
-    await downloadJsonWorkbook(rows.map((row) => ({
-      'الرقم': row.violation_number ?? '', 'التاريخ': row.incident_date,
+    await downloadJsonWorkbook(visibleRows.map((row) => ({
+      'رقم المخالفة': row.violation_number ?? '', 'التاريخ': row.incident_date,
       'الوقت': row.violation_time ?? '', 'المدينة': row.violation_city ?? '',
       'المبلغ': Number(row.amount), 'الوصف': row.violation_description ?? '',
       'رقم اللوحة': row.violation_plate_number ?? '', 'ماركة المركبة': row.violation_vehicle_brand ?? '',
@@ -118,13 +127,35 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
           <Button size="sm" onClick={transferAssigned} disabled={!canEdit || assignedIds.length === 0 || busy}><Send size={15} /> ترحيل المسند ({assignedIds.length})</Button>
         </div>
       </div>
+      {hasActiveFilters && (
+        <div className="flex items-center justify-between gap-3 border-b px-3 py-1.5 text-xs">
+          <span className="font-medium">{visibleRows.length.toLocaleString('en-US')} من {rows.length.toLocaleString('en-US')} مخالفة</span>
+          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => setColumnFilters(EMPTY_REVIEW_FILTERS)}>
+            <FilterX size={13} /> مسح فلاتر الأعمدة
+          </Button>
+        </div>
+      )}
       <div className="max-h-[58vh] overflow-auto">
         <table className="data-table data-table-compact w-full min-w-[1400px]">
           <thead className="sticky top-0 z-20"><tr>
             <th><Checkbox checked={allSelected} onCheckedChange={(value) => toggleAll(value === true)} aria-label="تحديد كل المخالفات الظاهرة" /></th>
-            {['الرقم','التاريخ','الوقت','المدينة','المبلغ','الوصف','رقم اللوحة','ماركة المركبة','المتسبب'].map((label) => <th key={label}>{label}</th>)}
+            {REVIEW_FILTER_COLUMNS.map((column) => <th key={column.key}>
+              <div className="flex items-center justify-center gap-0.5">
+                <span>{column.label}</span>
+                <ColumnFilterPopover
+                  label={column.label}
+                  active={Boolean(columnFilters[column.key].trim())}
+                  onClear={() => setColumnFilters((current) => ({ ...current, [column.key]: '' }))}
+                >
+                  <ColumnTextFilter
+                    value={columnFilters[column.key]}
+                    onChange={(value) => setColumnFilters((current) => ({ ...current, [column.key]: value }))}
+                  />
+                </ColumnFilterPopover>
+              </div>
+            </th>)}
           </tr></thead>
-          <tbody>{rows.map((row) => <tr key={row.id}>
+          <tbody>{visibleRows.map((row) => <tr key={row.id}>
             <td><Checkbox checked={selectedIds.has(row.id)} onCheckedChange={(value) => toggleRow(row.id, value === true)} aria-label={`تحديد المخالفة ${row.violation_number ?? row.id}`} /></td>
             <td>{row.violation_number ?? '—'}</td><td>{row.incident_date}</td><td>{row.violation_time ?? '—'}</td>
             <td>{row.violation_city ?? '—'}</td><td>{Number(row.amount).toLocaleString('en-US')} ر.س</td>
@@ -139,7 +170,9 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
             </Select></td>
           </tr>)}</tbody>
         </table>
-        {!reviewsQuery.isLoading && rows.length === 0 && <div className="p-10 text-center text-sm text-muted-foreground">لا توجد مخالفات قيد المراجعة.</div>}
+        {!reviewsQuery.isLoading && visibleRows.length === 0 && <div className="p-10 text-center text-sm text-muted-foreground">
+          {rows.length === 0 ? 'لا توجد مخالفات قيد المراجعة.' : 'لا توجد مخالفات مطابقة للفلاتر.'}
+        </div>}
       </div>
     </section>
   );
