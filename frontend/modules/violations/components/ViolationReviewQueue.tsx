@@ -35,8 +35,6 @@ type Props = Readonly<{
  * Deliberately not a uuid: the dropdown otherwise holds employee ids, and a lessor
  * has no row of its own, so the sentinel is what keeps the two apart.
  */
-const LESSOR_OPTION_VALUE = '__lessor__';
-
 export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferred }: Props) {
   const queryClient = useQueryClient();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -74,7 +72,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
   // rider — leaving it out would strand every rental charge in the queue.
   const assignedIds = useMemo(
     () => rows
-      .filter((row) => row.assigned_employee_id || row.charged_lessor_name)
+      .filter((row) => row.assigned_employee_id || row.charged_lessor_name || row.rental_lessor_name)
       .map((row) => row.id),
     [rows],
   );
@@ -192,7 +190,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
         <table className="data-table data-table-compact w-full min-w-[1400px]">
           <thead className="sticky top-0 z-20"><tr>
             <th><Checkbox checked={allSelected} onCheckedChange={(value) => toggleAll(value === true)} aria-label="تحديد كل المخالفات الظاهرة" /></th>
-            {REVIEW_FILTER_COLUMNS.map((column) => <th key={column.key}>
+            {REVIEW_FILTER_COLUMNS.filter((column) => column.key !== 'lessor').map((column) => <th key={column.key}>
               <div className="flex items-center justify-center gap-0.5">
                 <span>{column.label}</span>
                 <ColumnFilterPopover

@@ -1,4 +1,5 @@
 import { supabase } from '@services/supabase/client';
+import { subMonths } from 'date-fns';
 import { validateUploadFile } from '@shared/lib/validation';
 import { authService } from '@services/authService';
 import { toServiceError } from '@services/serviceError';
@@ -82,9 +83,11 @@ export const settingsHubService = {
     search: string,
     filterUserId = 'all',
   ) => {
+    const retentionCutoff = subMonths(new Date(), 2).toISOString();
     let query = supabase
       .from('audit_log')
       .select('*', { count: 'exact' })
+      .gte('created_at', retentionCutoff)
       .order('created_at', { ascending: false })
       .range(from, to);
 
@@ -147,9 +150,11 @@ export const settingsHubService = {
    * Export all audit logs (up to 2000 rows) with resolved user names.
    */
   getAuditLogsForExport: async () => {
+    const retentionCutoff = subMonths(new Date(), 2).toISOString();
     const { data, error } = await supabase
       .from('audit_log')
       .select('*')
+      .gte('created_at', retentionCutoff)
       .order('created_at', { ascending: false })
       .limit(2000);
     if (error) throw toServiceError(error, 'settingsHubService.getAuditLogsForExport');
