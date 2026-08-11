@@ -21,14 +21,14 @@ export function GlobalDataTableSorting() {
   useEffect(() => {
     const sort = (header: HTMLTableCellElement) => {
       if (!isSortableHeader(header)) return;
-      const row = header.parentElement;
-      const table = header.closest('table.data-table');
+      const row = header.parentElement as HTMLTableRowElement | null;
+      const table = header.closest<HTMLTableElement>('table.data-table');
       const body = table?.tBodies.item(0);
       if (!row || !table || !body) return;
       const index = Array.from(row.cells).indexOf(header);
       if (index < 0) return;
       const nextDirection = header.dataset.globalSortDirection === 'asc' ? 'desc' : 'asc';
-      Array.from(row.cells).forEach((cell) => {
+      Array.from(row.cells).forEach((cell: HTMLTableCellElement) => {
         if (cell !== header) {
           delete cell.dataset.globalSortDirection;
           cell.removeAttribute('aria-sort');
@@ -38,7 +38,7 @@ export function GlobalDataTableSorting() {
       header.setAttribute('aria-sort', nextDirection === 'asc' ? 'ascending' : 'descending');
       header.title = `فرز ${nextDirection === 'asc' ? 'تصاعدي' : 'تنازلي'}`;
 
-      const rows = Array.from(body.rows).filter((candidate) => candidate.cells.length > index && !candidate.querySelector('[colspan]'));
+      const rows = Array.from(body.rows).filter((candidate: HTMLTableRowElement) => candidate.cells.length > index && !candidate.querySelector('[colspan]'));
       rows.sort((a, b) => {
         const aValue = comparableCellValue(a.cells[index]);
         const bValue = comparableCellValue(b.cells[index]);

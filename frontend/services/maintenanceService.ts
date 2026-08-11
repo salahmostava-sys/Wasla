@@ -87,7 +87,7 @@ export interface MaintenanceLogWithDetails {
     part_id: string;
     quantity_used: number;
     cost_at_time: number;
-    spare_parts: { name_ar: string; unit: string; invoice_number?: string | null };
+    spare_parts: { name_ar: string; unit: string; invoice_number?: string | null; invoice_date?: string | null };
   }[];
 }
 
@@ -108,7 +108,7 @@ const logSelect = `
     part_id,
     quantity_used,
     cost_at_time,
-    spare_parts(name_ar, unit, invoice_number)
+    spare_parts(name_ar, unit, invoice_number, invoice_date)
   )
 `;
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2, Search, UserCheck } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -32,6 +32,7 @@ import TelegramAudiencePanel from '@modules/settings/components/TelegramAudience
 import TelegramDashboardOverview from '@modules/settings/components/TelegramDashboardOverview';
 import TelegramRequestsTable from '@modules/settings/components/TelegramRequestsTable';
 import TelegramBotInspectorModal from '@modules/settings/components/TelegramBotInspectorModal';
+import { withPendingRequestCount } from '@modules/settings/lib/telegramRequestStats';
 
 const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 
@@ -59,6 +60,10 @@ export default function TelegramSettingsContent() {
   });
 
   const [testChatId, setTestChatId] = useState('');
+
+  const handlePendingCountChange = useCallback((count: number) => {
+    setStats((current) => withPendingRequestCount(current, count));
+  }, []);
 
   const fetchStats = async () => {
     setLoadingStats(true);
@@ -329,7 +334,11 @@ export default function TelegramSettingsContent() {
 
         {/* Tab 2: Rider Requests */}
         <TabsContent value="requests" className="space-y-6">
-          <TelegramRequestsTable canEdit={canEdit} onRequestResolved={fetchStats} />
+          <TelegramRequestsTable
+            canEdit={canEdit}
+            onRequestResolved={fetchStats}
+            onPendingCountChange={handlePendingCountChange}
+          />
         </TabsContent>
 
         {/* Tab 3: Broadcast & Audience */}

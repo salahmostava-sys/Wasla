@@ -18,6 +18,8 @@ import { escapeHtml } from '@shared/lib/security';
 import { printHtmlDocument } from '@shared/lib/printing';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 import { DateRangeField } from '@shared/components/DateRangeField';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import { buildInvoiceReportOptions } from '@modules/maintenance/lib/invoiceReportOptions';
 
 
 const TYPE_COLORS: Record<string, string> = {
@@ -170,6 +172,7 @@ export function VehicleReportsTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
 
   const logs = useMemo(() => logsQ.data ?? [], [logsQ.data]);
+  const invoiceOptions = useMemo(() => buildInvoiceReportOptions(logs), [logs]);
 
   const filteredLogsByDate = useMemo(() => {
     return logs.filter((log) => {
@@ -178,8 +181,7 @@ export function VehicleReportsTab() {
       if (fromDate && logD < fromDate) return false;
       if (toDate && logD > toDate) return false;
       if (invoiceNumber.trim()) {
-        const term = invoiceNumber.trim().toLowerCase();
-        return invoiceNumbersForLog(log).some((number) => number.toLowerCase().includes(term));
+        return invoiceNumbersForLog(log).includes(invoiceNumber.trim());
       }
       return true;
     });
@@ -462,8 +464,8 @@ export function VehicleReportsTab() {
   return (
     <div className="space-y-4">
       {/* Controls */}
-      <div className="flex flex-wrap xl:flex-nowrap items-center gap-2">
-        <div className="bg-card border border-border/60 rounded-xl px-4 py-2 flex flex-col justify-center h-20 min-w-[150px]">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+        <div className="bg-card border border-border/60 rounded-xl px-4 py-2 flex flex-col justify-center h-16 min-w-[170px] shrink-0">
           <span className="text-xs text-muted-foreground mb-1 whitespace-nowrap">
             {invoiceNumber.trim() ? 'المركبات التي خدمتها الفاتورة' : 'المركبات التي تمت صيانتها'}
           </span>
@@ -472,8 +474,9 @@ export function VehicleReportsTab() {
           </span>
         </div>
 
+        <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:flex xl:items-center">
         {!logsQ.isLoading && vehicleGroups.length > 0 && (
-          <div className="min-w-56 max-w-80">
+          <div className="min-w-0 xl:w-64 xl:shrink-0">
             <MultiSelect
               options={vehicleOptions}
               value={selectedVehicleIds}
@@ -492,16 +495,14 @@ export function VehicleReportsTab() {
           </div>
         )}
 
-        <div className="flex items-center gap-2 shrink-0 bg-card border border-border/60 p-1 rounded-xl">
-          <DateRangeField
-            from={fromDate}
-            to={toDate}
-            onChange={({ from, to }) => { setFromDate(from); setToDate(to); }}
-            className="w-56"
-          />
-        </div>
+        <DateRangeField
+          from={fromDate}
+          to={toDate}
+          onChange={({ from, to }) => { setFromDate(from); setToDate(to); }}
+          className="w-full xl:w-60 xl:shrink-0"
+        />
 
-        <div className="relative w-full sm:w-52 xl:w-60 shrink-0">
+        <div className="relative w-full xl:w-60 xl:shrink-0">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
           <Input
             placeholder="بحث برقم اللوحة..."
@@ -511,15 +512,26 @@ export function VehicleReportsTab() {
           />
         </div>
 
-        <div className="relative w-full sm:w-52 xl:w-60 shrink-0">
-          <FileText className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
-          <Input
-            placeholder="تقرير برقم الفاتورة..."
-            value={invoiceNumber}
-            onChange={(e) => setInvoiceNumber(e.target.value)}
-            className="pr-9 h-10 rounded-xl bg-card border-border/60"
-          />
-        </div>
+        <Select value={invoiceNumber || '__all__'} onValueChange={(value) => setInvoiceNumber(value === '__all__' ? '' : value)}>
+          <SelectTrigger aria-label="تقرير حسب رقم الفاتورة" className="h-10 w-full rounded-xl bg-card border-border/60 xl:w-72 xl:shrink-0">
+            <SelectValue placeholder="تقرير برقم الفاتورة" />
+          </SelectTrigger>
+          <SelectContent dir="rtl">
+            <SelectItem value="__all__">كل الفواتير</SelectItem>
+            {invoiceOptions.map(({ invoiceNumber: number, invoiceDate }) => (
+              <SelectItem
+                key={number}
+                value={number}
+                textValue={`${number} ${invoiceDate ?? ''}`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <span className="font-medium" dir="ltr">{number}</span>
+                  <span className="text-xs text-muted-foreground" dir="ltr">{invoiceDate ?? 'بدون تاريخ'}</span>
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {hasActiveFilters && (
           <Button type="button" variant="ghost" size="sm" className="h-10 gap-1.5 shrink-0" onClick={resetFilters}>
@@ -546,6 +558,7 @@ export function VehicleReportsTab() {
             </>
           }
         />
+        </div>
       </div>
 
       {renderLogsList()}

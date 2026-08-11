@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit, Trash2, Check, X, Loader2, Link2, Settings, Calendar, Package, Target, TriangleAlert } from 'lucide-react';
+import { Plus, Edit, Archive, ArchiveRestore, X, Loader2, Link2, Settings, Calendar, Package, Target, TriangleAlert, FolderArchive } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -32,6 +32,7 @@ import {
 } from '@modules/salaries/components/schemes/SchemeSnapshotPinPanel';
 import { SchemeFormModal } from '@modules/salaries/components/schemes/SchemeFormModal';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { partitionSalarySchemes } from '@modules/salaries/lib/salarySchemeArchive';
 
 const currentMonth = format(new Date(), 'yyyy-MM');
 
@@ -111,6 +112,7 @@ const SalarySchemes = () => {
   const [assignSchemeId, setAssignSchemeId] = useState('');
   const [assignAppId, setAssignAppId] = useState('');
   const [assigning, setAssigning] = useState(false);
+  const [schemeView, setSchemeView] = useState<'active' | 'archived'>('active');
 
   // Local state mirrors React Query data — kept intentionally because handleArchive,
   // handleSnapshot, handleUnpinSnapshot, and handleUnassignApp perform optimistic local
@@ -208,7 +210,12 @@ const SalarySchemes = () => {
     try {
       await salarySchemeService.updateSchemeStatus(id, newStatus);
       setSchemes(prev => prev.map(s => s.id === id ? { ...s, status: newStatus } : s));
-      toast({ title: 'تم التحديث' });
+      toast({
+        title: newStatus === 'archived' ? 'تم نقل المخطط إلى الأرشيف' : 'تمت استعادة المخطط',
+        description: newStatus === 'archived'
+          ? 'يمكنك استعادته في أي وقت من تبويب الأرشيف.'
+          : 'عاد المخطط إلى قائمة المخططات النشطة.',
+      });
       await invalidateRelatedQueries();
     } catch (err: unknown) {
       const message = getErrorMessage(err, 'حدث خطأ غير متوقع');
@@ -285,6 +292,8 @@ const SalarySchemes = () => {
   };
 
   const availableApps = (schemeId: string) => apps.filter(a => !a.scheme_id || a.scheme_id === schemeId);
+  const partitionedSchemes = partitionSalarySchemes(schemes);
+  const visibleSchemes = schemeView === 'active' ? partitionedSchemes.active : partitionedSchemes.archived;
 
   const renderTierDescription = (t: Tier) => {
     if (t.tierType === 'fixed_amount') {
@@ -305,14 +314,24 @@ const SalarySchemes = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-foreground">مخططات الرواتب</h2>
           <p className="text-xs text-muted-foreground mt-1">إدارة الشرائح وربطها بالمنصات</p>
         </div>
-        {perms.can_edit && (
-          <Button className="gap-2" onClick={openAdd}><Plus size={16} /> إضافة سكيمة</Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="tablist" aria-label="عرض مخططات الرواتب">
+            <Button type="button" variant="ghost" role="tab" aria-selected={schemeView === 'active'} onClick={() => setSchemeView('active')} className={schemeView === 'active' ? 'bg-card shadow-sm' : 'text-muted-foreground'}>
+              النشطة ({partitionedSchemes.active.length})
+            </Button>
+            <Button type="button" variant="ghost" role="tab" aria-selected={schemeView === 'archived'} onClick={() => setSchemeView('archived')} className={`gap-1.5 ${schemeView === 'archived' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>
+              <FolderArchive size={15} aria-hidden /> الأرشيف ({partitionedSchemes.archived.length})
+            </Button>
+          </div>
+          {perms.can_edit && schemeView === 'active' && (
+            <Button className="gap-2" onClick={openAdd}><Plus size={16} /> إضافة سكيمة</Button>
+          )}
+        </div>
       </div>
 
       {loading && (
@@ -332,23 +351,47 @@ const SalarySchemes = () => {
           </Button>
         </div>
       )}
-      {!loading && !schemeDataError && schemes.length === 0 && (
+      {!loading && !schemeDataError && visibleSchemes.length === 0 && (
         <div className="bg-card border border-dashed border-border p-16 text-center rounded-2xl">
-          <Settings size={40} className="mx-auto text-muted-foreground mb-3" />
+          {schemeView === 'archived' ? <FolderArchive size={40} className="mx-auto text-muted-foreground mb-3" /> : <Settings size={40} className="mx-auto text-muted-foreground mb-3" />}
           <p className="text-muted-foreground">
-            {perms.can_edit ? 'لا توجد سكيمات بعد — أضف سكيمة جديدة' : 'لا توجد سكيمات متاحة'}
+            {schemeView === 'archived'
+              ? 'الأرشيف فارغ — المخططات المؤرشفة ستظهر هنا ويمكن استعادتها.'
+              : (perms.can_edit ? 'لا توجد سكيمات نشطة — أضف سكيمة جديدة' : 'لا توجد سكيمات متاحة')}
           </p>
         </div>
       )}
-      {!loading && !schemeDataError && schemes.length > 0 && (
+      {!loading && !schemeDataError && visibleSchemes.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {schemes.map(s => {
+          {visibleSchemes.map(s => {
             const assignedApps = getAssignedApps(s.id);
             const isFixed = s.scheme_type === 'fixed_monthly';
             const snapYear = clampSnapshotYear(snapshotYearByScheme[s.id] ?? new Date().getFullYear());
             const pinSel = pinSelectionByScheme[s.id] || [];
+            if (schemeView === 'archived') {
+              return (
+                <article key={s.id} className="rounded-xl border border-border/60 bg-card p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold text-foreground">{s.name}</h3>
+                        <span className="badge-warning">مؤرشفة</span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {isFixed ? 'راتب شهري ثابت' : `${(tiers[s.id] || []).length} شرائح`} · {assignedApps.length} منصات مرتبطة
+                      </p>
+                    </div>
+                    {perms.can_edit && (
+                      <Button type="button" variant="outline" className="gap-2" onClick={() => handleArchive(s.id, s.status)}>
+                        <ArchiveRestore size={16} aria-hidden /> استعادة إلى المخططات النشطة
+                      </Button>
+                    )}
+                  </div>
+                </article>
+              );
+            }
             return (
-              <div key={s.id} className={`bg-card rounded-xl border shadow-card p-5 ${s.status === 'active' ? 'border-border/50' : 'border-border/30 opacity-70'}`}>
+              <div key={s.id} className="bg-card rounded-xl border border-border/50 shadow-card p-5">
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <h3 className="font-semibold text-foreground">{s.name}</h3>
@@ -358,12 +401,12 @@ const SalarySchemes = () => {
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={s.status === 'active' ? 'badge-success' : 'badge-warning'}>{s.status === 'active' ? 'نشطة' : 'مؤرشفة'}</span>
+                    <span className="badge-success">نشطة</span>
                     {perms.can_edit && (
                       <>
                         <Button variant="ghost" type="button" aria-label="تعديل" onClick={() => openEdit(s)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors"><Edit size={14} /></Button>
-                        <Button variant="ghost" type="button" aria-label={s.status === 'active' ? 'أرشفة' : 'تفعيل'} onClick={() => handleArchive(s.id, s.status)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors" title={s.status === 'active' ? 'أرشفة' : 'تفعيل'}>
-                          {s.status === 'active' ? <Trash2 size={14} className="text-destructive" /> : <Check size={14} />}
+                        <Button variant="ghost" type="button" aria-label={`أرشفة ${s.name}`} onClick={() => handleArchive(s.id, s.status)} className="gap-1.5 rounded-lg px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" title="نقل إلى الأرشيف">
+                          <Archive size={14} aria-hidden /> <span className="text-xs">أرشفة</span>
                         </Button>
                       </>
                     )}

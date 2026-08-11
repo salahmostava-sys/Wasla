@@ -27,22 +27,27 @@ import { getErrorMessage } from '@services/serviceError';
 interface Props {
   canEdit: boolean;
   onRequestResolved?: () => void;
+  onPendingCountChange?: (count: number) => void;
 }
 
-export default function TelegramRequestsTable({ canEdit, onRequestResolved }: Props) {
+export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPendingCountChange }: Props) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'resolved' | 'rejected'>('pending');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [requests, setRequests] = useState<TelegramRiderRequestItem[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await getTelegramRiderRequests(statusFilter);
       setRequests(data);
+      if (statusFilter === 'pending') onPendingCountChange?.(data.length);
     } catch (err) {
+      setLoadError(getErrorMessage(err));
       toast({
         title: 'خطأ في تحميل الطلبات',
         description: getErrorMessage(err),
@@ -51,7 +56,7 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved }: Pr
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, toast]);
+  }, [onPendingCountChange, statusFilter, toast]);
 
   useEffect(() => {
     fetchRequests();
@@ -183,6 +188,15 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved }: Pr
           <div className="py-12 text-center text-muted-foreground">
             <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-primary" />
             جارِ تحميل طلبات المندوبين...
+          </div>
+        ) : loadError ? (
+          <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 py-10 text-center">
+            <XCircle className="mx-auto mb-2 size-9 text-destructive" />
+            <p className="font-semibold text-foreground">تعذر تحميل طلبات المناديب</p>
+            <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
+            <Button type="button" variant="outline" size="sm" className="mt-4 gap-2" onClick={fetchRequests}>
+              <RefreshCw className="size-4" /> إعادة المحاولة
+            </Button>
           </div>
         ) : filteredRequests.length === 0 ? (
           <div className="py-12 text-center text-muted-foreground border-2 border-dashed rounded-xl bg-slate-50/50 dark:bg-slate-900/50">

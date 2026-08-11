@@ -1044,7 +1044,7 @@ async function getTelegramDashboardStats(adminClient, settings) {
 async function getRiderRequests(adminClient, statusFilter) {
   let query = adminClient
     .from('telegram_rider_requests')
-    .select('*, employees(name, phone_number, telegram_username), vehicles(plate_number, plate_number_en)');
+    .select('*, employees!telegram_rider_requests_employee_id_fkey(name, phone_number, telegram_username), vehicles!telegram_rider_requests_vehicle_id_fkey(plate_number, plate_number_en)');
 
   if (statusFilter && statusFilter !== 'all') {
     query = query.eq('status', statusFilter);
@@ -1053,7 +1053,7 @@ async function getRiderRequests(adminClient, statusFilter) {
   const { data, error } = await query.order('created_at', { ascending: false }).limit(50);
   if (error) {
     logError('getRiderRequests failed', { error: error.message });
-    return [];
+    throw new TelegramRequestError('تعذر تحميل طلبات المناديب', 500);
   }
   return data || [];
 }
