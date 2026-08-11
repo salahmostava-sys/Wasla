@@ -400,11 +400,18 @@ const Motorcycles = () => {
                         <td className="ta-td text-center">
                           <Select
                             value={v.status}
-                            onValueChange={(status) => handleQuickVehicleUpdate(
-                              v,
-                              { status: status as VehicleStatus },
-                              `تم تغيير حالة الدباب إلى ${vehicleStatusLabel(status as VehicleStatus)}`,
-                            )}
+                            onValueChange={(status) => {
+                              const nextStatus = status as VehicleStatus;
+                              if (nextStatus === 'rental') {
+                                openEditForm({ ...v, status: nextStatus });
+                                return;
+                              }
+                              handleQuickVehicleUpdate(
+                                v,
+                                { status: nextStatus },
+                                `تم تغيير حالة الدباب إلى ${vehicleStatusLabel(nextStatus)}`,
+                              );
+                            }}
                             disabled={!permissions.can_edit || updatingVehicleId === v.id}
                           >
                             <SelectTrigger
@@ -438,6 +445,11 @@ const Motorcycles = () => {
                         <td className="ta-td whitespace-nowrap">
                           {v.status === 'rental' && (v.rental_start_date || v.rental_monthly_amount) ? (
                             <div className="text-xs">
+                              {v.rental_lessor_name && (
+                                <p className="font-semibold text-blue-700 dark:text-blue-300">
+                                  {v.rental_lessor_name}
+                                </p>
+                              )}
                               {v.rental_start_date && (
                                 <p className="flex items-center gap-1 text-blue-700 dark:text-blue-400 font-medium">
                                   <Calendar size={11} aria-hidden /> {formatDateCell(v.rental_start_date)}

@@ -61,7 +61,7 @@ export const violationService = {
   getRentalVehiclePlates: async () => {
     const { data, error } = await supabase
       .from('vehicles')
-      .select('plate_number, plate_number_en')
+      .select('plate_number, plate_number_en, rental_lessor_name')
       .eq('type', 'motorcycle')
       .eq('status', 'rental');
     if (error) throw toServiceError(error, 'violationService.getRentalVehiclePlates');

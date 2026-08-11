@@ -19,6 +19,7 @@ export interface VehicleReportRow {
   notes: string | null;
   rental_start_date: string | null;
   rental_monthly_amount: number | null;
+  rental_lessor_name?: string | null;
   // computed from joins
   current_rider: string | null;
   total_maintenance_cost: number;
@@ -215,6 +216,7 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
       notes: v.notes ?? null,
       rental_start_date: v.rental_start_date ?? null,
       rental_monthly_amount: v.rental_monthly_amount ?? null,
+      rental_lessor_name: v.rental_lessor_name ?? null,
       current_rider: riderMap[v.id] ?? null,
       total_maintenance_cost: vLogs.reduce((s, l) => s + l.total_cost, 0),
       maintenance_count: vLogs.length,

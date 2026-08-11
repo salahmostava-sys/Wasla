@@ -24,6 +24,7 @@ export interface VehiclePayload {
   notes?: string | null;
   rental_start_date?: string | null;
   rental_monthly_amount?: number | null;
+  rental_lessor_name?: string | null;
 }
 
 export type VehicleDocumentType = 'license' | 'insurance' | 'registration' | 'authorization' | 'other';

@@ -3251,6 +3251,7 @@ export type Database = {
           plate_number_en: string | null
           registration_expiry: string | null
           rental_monthly_amount: number | null
+          rental_lessor_name: string | null
           rental_start_date: string | null
           serial_number: string | null
           status: Database["public"]["Enums"]["vehicle_status"]
@@ -3272,6 +3273,7 @@ export type Database = {
           plate_number_en?: string | null
           registration_expiry?: string | null
           rental_monthly_amount?: number | null
+          rental_lessor_name?: string | null
           rental_start_date?: string | null
           serial_number?: string | null
           status?: Database["public"]["Enums"]["vehicle_status"]
@@ -3293,6 +3295,7 @@ export type Database = {
           plate_number_en?: string | null
           registration_expiry?: string | null
           rental_monthly_amount?: number | null
+          rental_lessor_name?: string | null
           rental_start_date?: string | null
           serial_number?: string | null
           status?: Database["public"]["Enums"]["vehicle_status"]

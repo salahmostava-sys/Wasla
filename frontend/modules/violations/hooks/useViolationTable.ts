@@ -29,7 +29,11 @@ import {
 const VIOLATION_DATE_REQUIRED_TITLE = 'أدخل تاريخ المخالفة';
 const VIOLATION_DATE_REQUIRED_DESC = 'تاريخ المخالفة مطلوب';
 
-type RentalVehiclePlate = { plate_number: string | null; plate_number_en: string | null };
+type RentalVehiclePlate = {
+  plate_number: string | null;
+  plate_number_en: string | null;
+  rental_lessor_name: string | null;
+};
 
 const rentalPlateKeys = (plate: string | null | undefined) => {
   const normalized = normalizePlate(plate);
@@ -37,9 +41,10 @@ const rentalPlateKeys = (plate: string | null | undefined) => {
   return [normalized.replace(/\s+/g, ''), normalized.split(' ').reverse().join('')];
 };
 
-const buildRentalPlateLookup = (vehicles: RentalVehiclePlate[]) => new Set(
-  vehicles.flatMap((vehicle) => [vehicle.plate_number, vehicle.plate_number_en])
-    .flatMap(rentalPlateKeys),
+const buildRentalPlateLookup = (vehicles: RentalVehiclePlate[]) => new Map(
+  vehicles.flatMap((vehicle) => [vehicle.plate_number, vehicle.plate_number_en]
+    .flatMap((plate) => rentalPlateKeys(plate)
+      .map((key) => [key, vehicle.rental_lessor_name ?? ''] as const))),
 );
 
 export function useViolationTable() {
@@ -81,25 +86,31 @@ export function useViolationTable() {
         violationService.getRentalVehiclePlates(),
       ]);
       const rentalPlates = buildRentalPlateLookup(rentalVehicles);
-      return (rows || []).map((v) => ({
-        id: v.id,
-        employee_id: v.employee_id,
-        employee_name: v.employees?.name || '—',
-        national_id: v.employees?.national_id || null,
-        violation_details: v.note || '—',
-        incident_date: v.incident_date,
-        amount: Number(v.amount) || 0,
-        apply_month: v.apply_month,
-        status: v.approval_status,
-        linked_advance_id: v.linked_advance_id ?? null,
-        violation_number: v.violation_number ?? null,
-        violation_time: v.violation_time ?? null,
-        violation_city: v.violation_city ?? null,
-        violation_description: v.violation_description ?? null,
-        violation_plate_number: v.violation_plate_number ?? null,
-        violation_vehicle_brand: v.violation_vehicle_brand ?? null,
-        is_rental_vehicle: rentalPlateKeys(v.violation_plate_number).some((plate) => rentalPlates.has(plate)),
-      }));
+      return (rows || []).map((v) => {
+        const rentalLessorName = rentalPlateKeys(v.violation_plate_number)
+          .map((plate) => rentalPlates.get(plate))
+          .find((lessorName) => lessorName !== undefined);
+        return {
+          id: v.id,
+          employee_id: v.employee_id,
+          employee_name: v.employees?.name || '—',
+          national_id: v.employees?.national_id || null,
+          violation_details: v.note || '—',
+          incident_date: v.incident_date,
+          amount: Number(v.amount) || 0,
+          apply_month: v.apply_month,
+          status: v.approval_status,
+          linked_advance_id: v.linked_advance_id ?? null,
+          violation_number: v.violation_number ?? null,
+          violation_time: v.violation_time ?? null,
+          violation_city: v.violation_city ?? null,
+          violation_description: v.violation_description ?? null,
+          violation_plate_number: v.violation_plate_number ?? null,
+          violation_vehicle_brand: v.violation_vehicle_brand ?? null,
+          is_rental_vehicle: rentalLessorName !== undefined,
+          rental_lessor_name: rentalLessorName || null,
+        };
+      });
     },
     retry: defaultQueryRetry,
     staleTime: 60_000,

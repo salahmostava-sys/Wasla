@@ -41,6 +41,7 @@ const EMPTY_FORM: VehicleFormValues = {
   notes: '',
   rental_start_date: '',
   rental_monthly_amount: undefined,
+  rental_lessor_name: '',
 };
 
 const buildDefaultValues = (editVehicle?: Vehicle | null): VehicleFormValues => {
@@ -62,6 +63,7 @@ const buildDefaultValues = (editVehicle?: Vehicle | null): VehicleFormValues => 
     notes: editVehicle.notes ?? '',
     rental_start_date: editVehicle.rental_start_date ?? '',
     rental_monthly_amount: editVehicle.rental_monthly_amount ?? undefined,
+    rental_lessor_name: editVehicle.rental_lessor_name ?? '',
   };
 };
 
@@ -114,6 +116,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
         notes: submitted.notes || null,
         rental_start_date: isRental ? (submitted.rental_start_date || null) : null,
         rental_monthly_amount: isRental ? (submitted.rental_monthly_amount ?? null) : null,
+        rental_lessor_name: isRental ? (submitted.rental_lessor_name?.trim() || null) : null,
       };
 
       if (editVehicle) {
@@ -188,6 +191,18 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                 <Car size={15} aria-hidden /> بيانات الإيجار
               </p>
               <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2">
+                  <label htmlFor="vehicle-rental-lessor" className="mb-1 block text-sm font-medium">
+                    اسم الشخص أو الشركة المؤجّرة *
+                  </label>
+                  <Input
+                    id="vehicle-rental-lessor"
+                    value={values.rental_lessor_name ?? ''}
+                    onChange={(event) => setValue('rental_lessor_name', event.target.value, { shouldDirty: true, shouldValidate: true })}
+                    placeholder="مثال: شركة النقل السريع أو محمد أحمد"
+                  />
+                  {errors.rental_lessor_name?.message && <p className="mt-1 text-xs text-destructive">{errors.rental_lessor_name.message}</p>}
+                </div>
                 <div>
                   <label htmlFor="vehicle-rental-start" className="mb-1 block text-sm font-medium">
                     تاريخ بدء الإيجار *

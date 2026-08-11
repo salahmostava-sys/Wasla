@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { CheckCircle, Printer, Download, Globe, Loader2 } from 'lucide-react';
+import { CheckCircle, Download, Globe, Loader2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { getSlipTranslations, LANGUAGE_META } from '@shared/lib/salarySlipTranslations';
@@ -9,7 +9,7 @@ import { buildSalarySlipHTML } from '@modules/salaries/lib/buildSalarySlipHTML';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import { buildSlipFieldsFromRow, buildSlipPlatformRows, buildSlipEmployeeInfo } from '@modules/salaries/lib/buildSalarySlipFields';
 import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
-import { previewSlipInIframe, printSlipHTML, exportSlipPDF } from '@modules/salaries/lib/salarySlipActions';
+import { previewSlipInIframe, exportSlipPDF } from '@modules/salaries/lib/salarySlipActions';
 import { aiService, type SalaryAnalysisResponse } from '@services/aiService';
 import { salarySlipTemplateService, type SalarySlipTemplate } from '@services/salarySlipTemplateService';
 import { toast } from '@shared/components/ui/sonner';
@@ -137,10 +137,6 @@ export function PayslipModal({
     }
   }, [slipHTML]);
 
-  const handlePrint = useCallback(() => {
-    printSlipHTML(slipHTML);
-  }, [slipHTML]);
-
   const handleExportPDF = useCallback(() => {
     setExporting(true);
     try {
@@ -186,9 +182,6 @@ export function PayslipModal({
                 <CheckCircle size={14} /> {t.approve}
               </Button>
             )}
-            <Button variant="outline" className="gap-2" onClick={handlePrint}>
-              <Printer size={14} /> طباعة
-            </Button>
             <Button onClick={handleExportPDF} disabled={exporting} className="gap-2">
               <Download size={14} /> {exporting ? '...' : t.printPdf}
             </Button>

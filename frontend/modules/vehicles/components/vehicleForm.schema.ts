@@ -26,6 +26,7 @@ export const vehicleFormSchema = z
     notes: z.string().optional().or(z.literal('')),
     rental_start_date: z.string().optional().or(z.literal('')),
     rental_monthly_amount: z.number().min(0.01, 'يرجى إدخال مبلغ إيجار شهري صحيح').optional(),
+    rental_lessor_name: z.string().trim().optional().or(z.literal('')),
   })
   .superRefine((values, ctx) => {
     if (values.status !== 'rental') return;
@@ -34,6 +35,9 @@ export const vehicleFormSchema = z
     }
     if (!(values.rental_monthly_amount && values.rental_monthly_amount > 0)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'يرجى إدخال مبلغ إيجار شهري صحيح', path: ['rental_monthly_amount'] });
+    }
+    if (!values.rental_lessor_name?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'يرجى إدخال اسم الشخص أو الشركة المؤجّرة', path: ['rental_lessor_name'] });
     }
   });
 

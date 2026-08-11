@@ -59,8 +59,11 @@ describe('buildViolationCellText', () => {
   });
 
   it('marks a rental motorcycle next to its brand', () => {
-    expect(buildViolationCellText({ ...imported, is_rental_vehicle: true }, false).brand)
-      .toBe('هوندا — إيجار');
+    expect(buildViolationCellText({
+      ...imported,
+      is_rental_vehicle: true,
+      rental_lessor_name: 'شركة النقل السريع',
+    }, false).brand).toBe('هوندا — إيجار: شركة النقل السريع');
   });
 
   it('falls back to the packed note for a row that predates those columns', () => {

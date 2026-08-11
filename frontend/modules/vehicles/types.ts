@@ -19,6 +19,7 @@ export type Vehicle = {
   current_rider?: string | null;
   rental_start_date?: string | null;
   rental_monthly_amount?: number | null;
+  rental_lessor_name?: string | null;
 };
 
 export const statusLabels: Record<VehicleStatus, string> = {

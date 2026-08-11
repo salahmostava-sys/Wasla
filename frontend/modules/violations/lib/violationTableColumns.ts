@@ -64,7 +64,7 @@ export function buildViolationCellText(
     description: description || parsed.remainder,
     plate: v.violation_plate_number ?? parsed.plateNumber ?? '',
     brand: v.is_rental_vehicle
-      ? [v.violation_vehicle_brand, 'إيجار'].filter(Boolean).join(' — ')
+      ? [v.violation_vehicle_brand, v.rental_lessor_name ? `إيجار: ${v.rental_lessor_name}` : 'إيجار'].filter(Boolean).join(' — ')
       : (v.violation_vehicle_brand ?? ''),
     employee_name: v.employee_name ?? '',
     status: violationApprovalStatusLabel(v.status),

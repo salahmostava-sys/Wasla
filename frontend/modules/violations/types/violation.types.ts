@@ -66,6 +66,7 @@ export type ViolationRecord = ViolationReportFields & {
   linked_advance_id: string | null;
   /** True when the plate belongs to a motorcycle currently registered as rental. */
   is_rental_vehicle?: boolean;
+  rental_lessor_name?: string | null;
 };
 
 export type ViolationForm = {
