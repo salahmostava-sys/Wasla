@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Trash2, UploadCloud, Send, FilterX, Building2 } from 'lucide-react';
+import { Download, Trash2, UploadCloud, Send, FilterX } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -23,6 +23,10 @@ import {
 import { buildRentalPlateLookup, matchRentalPlate } from '@modules/violations/lib/rentalPlates';
 
 const LESSOR_OPTION_VALUE = '__lessor__';
+
+const usesAutomaticLessor = (row: ViolationReviewDisplayRow) => Boolean(
+  row.rental_lessor_name && !row.charged_lessor_name && row.assignment_source !== 'manual',
+);
 
 type Props = Readonly<{
   canEdit: boolean;
@@ -143,6 +147,9 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
     if (assignedIds.length === 0) return;
     setBusy(true);
     try {
+      await Promise.all(rows
+        .filter(usesAutomaticLessor)
+        .map((row) => violationService.chargeViolationReviewToLessor(row.id, row.rental_lessor_name!)));
       const transferred = await violationService.transferAssignedViolationReviews(assignedIds);
       setSelectedIds(new Set());
       await refresh();
@@ -214,18 +221,10 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
             <td>{row.violation_city ?? '—'}</td><td>{Number(row.amount).toLocaleString('en-US')} ر.س</td>
             <td className="max-w-72 truncate" title={row.violation_description ?? ''}>{row.violation_description ?? '—'}</td>
             <td>{row.violation_plate_number ?? '—'}</td><td>{row.violation_vehicle_brand ?? '—'}</td>
-            <td>
-              {row.is_rental_vehicle ? (
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
-                  <Building2 size={12} aria-hidden />
-                  {row.rental_lessor_name ?? 'الشركة غير مسجلة'}
-                </span>
-              ) : (
-                <span className="text-xs text-muted-foreground">مركبة الشركة</span>
-              )}
-            </td>
             <td><Select
-              value={row.charged_lessor_name ? LESSOR_OPTION_VALUE : (row.assigned_employee_id ?? 'unassigned')}
+              value={row.charged_lessor_name || usesAutomaticLessor(row)
+                ? LESSOR_OPTION_VALUE
+                : (row.assigned_employee_id ?? 'unassigned')}
               onValueChange={(value) => setChargedParty(row, value)}
               disabled={!canEdit}
             >

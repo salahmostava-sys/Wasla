@@ -111,7 +111,7 @@ describe('ViolationReviewQueue', () => {
     });
   });
 
-  it('names the lessor on a rented plate, and marks an owned one as the company vehicle', async () => {
+  it('keeps the rental company and charged party in one table column', async () => {
     vi.mocked(violationService.getViolationReviews).mockResolvedValue([
       mockReviews[0],
       { ...mockReviews[0], id: 'rev-2', violation_number: 'V-1002', violation_plate_number: '9771 ب أ' },
@@ -132,8 +132,9 @@ describe('ViolationReviewQueue', () => {
       { wrapper: createWrapper() }
     );
 
-    expect(await screen.findByText('شركة الرياض للتأجير')).toBeInTheDocument();
-    expect(screen.getByText('مركبة الشركة')).toBeInTheDocument();
+    expect(await screen.findByText('V-1002')).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(10);
+    expect(screen.getAllByRole('row')[2].querySelectorAll('td')).toHaveLength(10);
   });
 
   it('triggers onImport callback when import button is clicked', async () => {
