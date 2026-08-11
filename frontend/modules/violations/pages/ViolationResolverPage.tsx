@@ -168,8 +168,8 @@ const ViolationResolverPage = () => {
         {/* ── Violations Management ── */}
         {v.activeTab === 'saved' && (
         <div className="overflow-hidden rounded-lg border border-border/70 bg-card shadow-sm">
-          <div className="px-5 py-3 border-b border-border/50 flex flex-wrap items-center justify-between gap-2">
-            <div>
+          <div className="flex flex-col gap-3 border-b border-border/50 px-5 py-3 lg:flex-row lg:flex-nowrap lg:items-center">
+            <div className="shrink-0">
               <h2 className="text-sm font-semibold text-foreground">
                 {t('stagedViolationsTitle')}
               </h2>
@@ -177,7 +177,21 @@ const ViolationResolverPage = () => {
                 {t('stagedViolationsDesc')}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <ViolationFilters
+              className="min-w-0 flex-1 border-0 p-0 lg:flex-nowrap"
+              savedSearch={v.savedSearch}
+              setSavedSearch={v.setSavedSearch}
+              savedStatusFilter={v.savedStatusFilter}
+              setSavedStatusFilter={v.setSavedStatusFilter}
+              resultLabel={v.violationsLoading
+                ? savedViolationsCountLabel(true, v.violations.length)
+                : `${v.filteredSortedViolations.length.toLocaleString('en-US')} من ${v.violations.length.toLocaleString('en-US')} سجل`}
+              onReset={() => {
+                v.setSavedSearch('');
+                v.setSavedStatusFilter('all');
+              }}
+            />
+            <div className="flex shrink-0 items-center gap-2">
               {/* Import is an extra item rather than FileActionsMenu's own `onImportFile`
                   because the violations import has its own review-before-saving dialog with
                   its own picker — letting the menu pick the file first would open two file
@@ -207,20 +221,6 @@ const ViolationResolverPage = () => {
               </Button>
             </div>
           </div>
-
-          <ViolationFilters
-            savedSearch={v.savedSearch}
-            setSavedSearch={v.setSavedSearch}
-            savedStatusFilter={v.savedStatusFilter}
-            setSavedStatusFilter={v.setSavedStatusFilter}
-            resultLabel={v.violationsLoading
-              ? savedViolationsCountLabel(true, v.violations.length)
-              : `${v.filteredSortedViolations.length.toLocaleString('en-US')} من ${v.violations.length.toLocaleString('en-US')} سجل`}
-            onReset={() => {
-              v.setSavedSearch('');
-              v.setSavedStatusFilter('all');
-            }}
-          />
 
           <div ref={tableWrapperRef}>
             <ViolationTable

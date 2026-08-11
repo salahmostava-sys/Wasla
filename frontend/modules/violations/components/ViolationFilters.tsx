@@ -3,6 +3,7 @@ import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { RotateCcw, Search } from 'lucide-react';
 import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
+import { cn } from '@shared/lib/utils';
 
 type ViolationStatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
 
@@ -13,6 +14,7 @@ type ViolationFiltersProps = Readonly<{
   setSavedStatusFilter: (v: ViolationStatusFilter) => void;
   resultLabel: string;
   onReset: () => void;
+  className?: string;
 }>;
 
 function isViolationStatusFilter(value: string): value is ViolationStatusFilter {
@@ -26,11 +28,15 @@ export default function ViolationFilters({
   setSavedStatusFilter,
   resultLabel,
   onReset,
+  className,
 }: Readonly<ViolationFiltersProps>) {
   const hasActiveFilters = Boolean(savedSearch.trim() || savedStatusFilter !== 'all');
 
   return (
-    <TableToolbar ariaLabel="أدوات جدول المخالفات" className="rounded-none border-x-0 border-t-0 shadow-none">
+    <TableToolbar
+      ariaLabel="أدوات جدول المخالفات"
+      className={cn('rounded-none border-x-0 border-t-0 shadow-none', className)}
+    >
       <TableToolbarPrimary className="relative sm:max-w-md">
         <Search size={14} className="pointer-events-none absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input

@@ -64,6 +64,8 @@ export type ViolationRecord = ViolationReportFields & {
   status: string; // approval_status
   /** مربوط بجدول السلف عند التحويل — المصدر الرسمي لحالة السلفة */
   linked_advance_id: string | null;
+  /** True when the plate belongs to a motorcycle currently registered as rental. */
+  is_rental_vehicle?: boolean;
 };
 
 export type ViolationForm = {

@@ -63,7 +63,9 @@ export function buildViolationCellText(
     // Without an imported description the old free-text note is the closest thing to one.
     description: description || parsed.remainder,
     plate: v.violation_plate_number ?? parsed.plateNumber ?? '',
-    brand: v.violation_vehicle_brand ?? '',
+    brand: v.is_rental_vehicle
+      ? [v.violation_vehicle_brand, 'إيجار'].filter(Boolean).join(' — ')
+      : (v.violation_vehicle_brand ?? ''),
     employee_name: v.employee_name ?? '',
     status: violationApprovalStatusLabel(v.status),
     advance: convertedAdv ? 'محوّلة إلى سلفة' : 'غير محوّلة',

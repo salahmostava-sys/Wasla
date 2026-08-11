@@ -18,6 +18,7 @@ import type {
   VehicleAssignmentForViolation,
 } from '@modules/violations/types/violation.types';
 import { getErrorMessage } from '@services/serviceError';
+import { normalizePlate } from '@core/fuelImportCore.js';
 import {
   assignmentStartMs,
   assignmentEndMs,
@@ -27,6 +28,19 @@ import {
 
 const VIOLATION_DATE_REQUIRED_TITLE = 'أدخل تاريخ المخالفة';
 const VIOLATION_DATE_REQUIRED_DESC = 'تاريخ المخالفة مطلوب';
+
+type RentalVehiclePlate = { plate_number: string | null; plate_number_en: string | null };
+
+const rentalPlateKeys = (plate: string | null | undefined) => {
+  const normalized = normalizePlate(plate);
+  if (!normalized) return [];
+  return [normalized.replace(/\s+/g, ''), normalized.split(' ').reverse().join('')];
+};
+
+const buildRentalPlateLookup = (vehicles: RentalVehiclePlate[]) => new Set(
+  vehicles.flatMap((vehicle) => [vehicle.plate_number, vehicle.plate_number_en])
+    .flatMap(rentalPlateKeys),
+);
 
 export function useViolationTable() {
   const { toast } = useToast();
@@ -62,7 +76,11 @@ export function useViolationTable() {
     queryKey: ['violation-resolver', uid, 'violations'],
     enabled,
     queryFn: async () => {
-      const rows: ViolationDataRow[] = await violationService.getViolations();
+      const [rows, rentalVehicles]: [ViolationDataRow[], RentalVehiclePlate[]] = await Promise.all([
+        violationService.getViolations(),
+        violationService.getRentalVehiclePlates(),
+      ]);
+      const rentalPlates = buildRentalPlateLookup(rentalVehicles);
       return (rows || []).map((v) => ({
         id: v.id,
         employee_id: v.employee_id,
@@ -80,6 +98,7 @@ export function useViolationTable() {
         violation_description: v.violation_description ?? null,
         violation_plate_number: v.violation_plate_number ?? null,
         violation_vehicle_brand: v.violation_vehicle_brand ?? null,
+        is_rental_vehicle: rentalPlateKeys(v.violation_plate_number).some((plate) => rentalPlates.has(plate)),
       }));
     },
     retry: defaultQueryRetry,

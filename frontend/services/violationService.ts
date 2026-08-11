@@ -58,6 +58,16 @@ export const violationService = {
     return data ?? [];
   },
 
+  getRentalVehiclePlates: async () => {
+    const { data, error } = await supabase
+      .from('vehicles')
+      .select('plate_number, plate_number_en')
+      .eq('type', 'motorcycle')
+      .eq('status', 'rental');
+    if (error) throw toServiceError(error, 'violationService.getRentalVehiclePlates');
+    return data ?? [];
+  },
+
   findVehiclesByPlateQuery: async (q: string) => {
     const { data, error } = await supabase
       .from('vehicles')

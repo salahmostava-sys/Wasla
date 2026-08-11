@@ -69,6 +69,20 @@ describe('violationService', () => {
     });
   });
 
+  describe('getRentalVehiclePlates', () => {
+    it('returns the Arabic and English plates for rental motorcycles', async () => {
+      tableResults.vehicles = {
+        data: [{ plate_number: '٩٧٦٦ ب أ', plate_number_en: '9766 BA' }],
+        error: null,
+      };
+
+      await expect(violationService.getRentalVehiclePlates()).resolves.toEqual([
+        { plate_number: '٩٧٦٦ ب أ', plate_number_en: '9766 BA' },
+      ]);
+      expect(fromMock).toHaveBeenCalledWith('vehicles');
+    });
+  });
+
   describe('findVehiclesByPlateQuery', () => {
     it('returns matches on success', async () => {
       tableResults.vehicles = {
