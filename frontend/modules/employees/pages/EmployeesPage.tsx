@@ -63,7 +63,7 @@ const Employees = () => {
   const [data, setData] = useState<Employee[]>([]);
   const {
     employees: employeesData,
-    allEmployees: allEmployeesData,
+    allEmployees: _allEmployeesData,
     activeEmployeeIdsInMonth,
     isLoading: loading,
     error: employeesError,

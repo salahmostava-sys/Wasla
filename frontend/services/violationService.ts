@@ -114,7 +114,13 @@ export const violationService = {
       .select('lessor_name, start_date, end_date, vehicles!inner(plate_number, plate_number_en, type)')
       .eq('vehicles.type', 'motorcycle');
     if (error) throw toServiceError(error, 'violationService.getRentalVehiclePlates');
-    return (data ?? []).map((rental: any) => ({
+    type RentalRow = {
+      lessor_name: string;
+      start_date: string;
+      end_date: string | null;
+      vehicles: { plate_number: string | null; plate_number_en: string | null; type: string } | null;
+    };
+    return ((data ?? []) as unknown as RentalRow[]).map((rental) => ({
       plate_number: rental.vehicles?.plate_number ?? null,
       plate_number_en: rental.vehicles?.plate_number_en ?? null,
       rental_lessor_name: rental.lessor_name,
