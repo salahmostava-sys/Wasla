@@ -148,9 +148,16 @@ describe('vehicleService', () => {
   describe('getActiveAssignments', () => {
     it('returns active assignments', async () => {
       fromMock.mockImplementation(() => {
+        const query = {
+          select: vi.fn(),
+          is: vi.fn(),
+        };
+        query.select.mockReturnValue(query);
+        query.is
+          .mockReturnValueOnce(query)
+          .mockResolvedValueOnce({ data: [{ vehicle_id: 'v1' }], error: null });
         return {
-          select: vi.fn().mockReturnThis(),
-          is: vi.fn().mockResolvedValue({ data: [{ vehicle_id: 'v1' }], error: null }),
+          ...query,
         };
       });
       const res = await vehicleService.getActiveAssignments();

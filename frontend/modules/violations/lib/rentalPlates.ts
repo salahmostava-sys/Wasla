@@ -16,6 +16,8 @@ export type RentalVehiclePlate = {
   plate_number: string | null;
   plate_number_en: string | null;
   rental_lessor_name: string | null;
+  rental_start_date: string;
+  rental_end_date: string | null;
 };
 
 /** Empty when the plate carries nothing recognisable, so it can never match. */
@@ -26,11 +28,13 @@ export const rentalPlateKeys = (plate: string | null | undefined): string[] => {
 };
 
 /** Every key a rented vehicle can be recognised by, mapped to its lessor's name. */
-export const buildRentalPlateLookup = (vehicles: RentalVehiclePlate[]): Map<string, string> => new Map(
-  vehicles.flatMap((vehicle) => [vehicle.plate_number, vehicle.plate_number_en]
-    .flatMap((plate) => rentalPlateKeys(plate)
-      .map((key) => [key, vehicle.rental_lessor_name ?? ''] as const))),
-);
+export const buildRentalPlateLookup = (vehicles: RentalVehiclePlate[]): Map<string, RentalVehiclePlate[]> => {
+  const lookup = new Map<string, RentalVehiclePlate[]>();
+  vehicles.forEach((vehicle) => [vehicle.plate_number, vehicle.plate_number_en].forEach((plate) => {
+    rentalPlateKeys(plate).forEach((key) => lookup.set(key, [...(lookup.get(key) ?? []), vehicle]));
+  }));
+  return lookup;
+};
 
 export type RentalMatch = {
   isRental: boolean;
@@ -45,11 +49,13 @@ export type RentalMatch = {
  */
 export function matchRentalPlate(
   plate: string | null | undefined,
-  lookup: Map<string, string>,
+  incidentDate: string,
+  lookup: Map<string, RentalVehiclePlate[]>,
 ): RentalMatch {
   for (const key of rentalPlateKeys(plate)) {
-    const lessorName = lookup.get(key);
-    if (lessorName !== undefined) return { isRental: true, lessorName };
+    const rental = lookup.get(key)?.find((item) => item.rental_start_date <= incidentDate
+      && (!item.rental_end_date || item.rental_end_date >= incidentDate));
+    if (rental) return { isRental: true, lessorName: rental.rental_lessor_name ?? '' };
   }
   return { isRental: false, lessorName: '' };
 }

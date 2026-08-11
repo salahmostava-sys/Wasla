@@ -65,7 +65,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
   const rows = useMemo<ViolationReviewDisplayRow[]>(() => {
     const lookup = buildRentalPlateLookup(rentalPlatesQuery.data ?? []);
     return (reviewsQuery.data ?? []).map((row) => {
-      const rental = matchRentalPlate(row.violation_plate_number, lookup);
+      const rental = matchRentalPlate(row.violation_plate_number, row.incident_date, lookup);
       return {
         ...row,
         is_rental_vehicle: rental.isRental,
@@ -78,7 +78,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
   // rider — leaving it out would strand every rental charge in the queue.
   const assignedIds = useMemo(
     () => rows
-      .filter((row) => row.assigned_employee_id || row.charged_lessor_name || row.rental_lessor_name)
+      .filter((row) => row.assigned_employee_id || row.charged_lessor_name || (row.is_rental_vehicle && row.rental_lessor_name))
       .map((row) => row.id),
     [rows],
   );

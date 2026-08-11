@@ -22,6 +22,7 @@ export type Database = {
           employee_id: string
           end_date: string | null
           id: string
+          is_active: boolean
           month_year: string
           notes: string | null
           start_date: string
@@ -34,6 +35,7 @@ export type Database = {
           employee_id: string
           end_date?: string | null
           id?: string
+          is_active?: boolean
           month_year: string
           notes?: string | null
           start_date: string
@@ -46,6 +48,7 @@ export type Database = {
           employee_id?: string
           end_date?: string | null
           id?: string
+          is_active?: boolean
           month_year?: string
           notes?: string | null
           start_date?: string
@@ -338,18 +341,21 @@ export type Database = {
           app_id: string
           created_at: string | null
           id: string
+          is_active: boolean
           month_year: string
         }
         Insert: {
           app_id: string
           created_at?: string | null
           id?: string
+          is_active?: boolean
           month_year: string
         }
         Update: {
           app_id?: string
           created_at?: string | null
           id?: string
+          is_active?: boolean
           month_year?: string
         }
         Relationships: [
@@ -1288,6 +1294,7 @@ export type Database = {
           linked_advance_id: string | null
           note: string | null
           payment_status: string | null
+          payment_date: string | null
           payroll_note: string | null
           source_app_id: string | null
           type: Database["public"]["Enums"]["deduction_type"]
@@ -1312,6 +1319,7 @@ export type Database = {
           linked_advance_id?: string | null
           note?: string | null
           payment_status?: string | null
+          payment_date?: string | null
           payroll_note?: string | null
           source_app_id?: string | null
           type?: Database["public"]["Enums"]["deduction_type"]
@@ -1336,6 +1344,7 @@ export type Database = {
           linked_advance_id?: string | null
           note?: string | null
           payment_status?: string | null
+          payment_date?: string | null
           payroll_note?: string | null
           source_app_id?: string | null
           type?: Database["public"]["Enums"]["deduction_type"]
@@ -3169,6 +3178,53 @@ export type Database = {
           },
           {
             foreignKeyName: "vehicle_assignments_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicle_rental_assignments: {
+        Row: {
+          id: string
+          vehicle_id: string
+          lessor_name: string
+          start_date: string
+          end_date: string | null
+          start_at: string | null
+          returned_at: string | null
+          notes: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          vehicle_id: string
+          lessor_name: string
+          start_date: string
+          end_date?: string | null
+          start_at?: string | null
+          returned_at?: string | null
+          notes?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          vehicle_id?: string
+          lessor_name?: string
+          start_date?: string
+          end_date?: string | null
+          start_at?: string | null
+          returned_at?: string | null
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_rental_assignments_vehicle_id_fkey"
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "vehicles"

@@ -34,20 +34,29 @@ export const appService = {
     return data ?? [];
   },
 
-  getMonthlyApps: async (_monthYear: string) => {
-    const { data: allApps, error: appsError } = await supabase
-      .from('apps')
-      .select('id, name, name_en, brand_color, text_color, is_active, is_archived, custom_columns, work_type, logo_url')
-      .eq('is_archived', false)
-      .order('name');
-    
+  getMonthlyApps: async (monthYear: string) => {
+    const [appsResult, activationsResult] = await Promise.all([
+      supabase
+        .from('apps')
+        .select('id, name, name_en, brand_color, text_color, is_active, is_archived, custom_columns, work_type, logo_url')
+        .eq('is_archived', false)
+        .order('name'),
+      supabase
+        .from('app_monthly_activations')
+        .select('app_id, is_active')
+        .eq('month_year', monthYear),
+    ]);
+    const { data: allApps, error: appsError } = appsResult;
     if (appsError) handleSupabaseError(appsError, 'appService.getMonthlyApps.apps');
+    if (activationsResult.error) handleSupabaseError(activationsResult.error, 'appService.getMonthlyApps.activations');
 
-    // 2. We'll consider an app "active this month" if it's generally active,
-    // until we have a formal monthly activation table.
+    const activationByAppId = new Map(
+      (activationsResult.data ?? []).map((activation) => [activation.app_id, activation.is_active]),
+    );
+
     return (allApps || []).map(app => ({
       ...app,
-      is_active_this_month: app.is_active
+      is_active_this_month: activationByAppId.get(app.id) ?? app.is_active,
     }));
   },
 
@@ -61,12 +70,10 @@ export const appService = {
     if (error) handleSupabaseError(error, 'appService.update');
   },
 
-  toggleMonthlyActive: async (appId: string, _monthYear: string, isActive: boolean) => {
-    // Fallback: Toggle global activity since monthly table is missing
+  toggleMonthlyActive: async (appId: string, monthYear: string, isActive: boolean) => {
     const { error } = await supabase
-      .from('apps')
-      .update({ is_active: isActive })
-      .eq('id', appId);
+      .from('app_monthly_activations')
+      .upsert({ app_id: appId, month_year: monthYear, is_active: isActive }, { onConflict: 'app_id,month_year' });
     if (error) handleSupabaseError(error, 'appService.toggleMonthlyActive');
   },
 

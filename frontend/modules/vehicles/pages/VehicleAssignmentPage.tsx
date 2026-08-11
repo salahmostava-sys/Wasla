@@ -17,6 +17,7 @@ import { printHtmlTable } from '@shared/lib/printTable';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 
 import { AssignmentFormModal } from '@modules/vehicles/components/AssignmentFormModal';
+import { RentalAssignmentDialog, ReturnRentalAssignmentDialog } from '@modules/vehicles/components/RentalAssignmentDialog';
 import { VehicleAssignmentTable } from '@modules/vehicles/components/VehicleAssignmentTable';
 import {
   BulkStartDateModal,
@@ -48,6 +49,8 @@ const VehicleAssignment = () => {
   const [statusParam, setStatusParam] = useUrlParamState('status', 'all');
   const showActive: AssignmentStatusFilter = isAssignmentStatusFilter(statusParam) ? statusParam : 'all';
   const [showAssignModal, setShowAssignModal] = useState(false);
+  const [showRentalModal, setShowRentalModal] = useState(false);
+  const [returnRental, setReturnRental] = useState<any>(null);
   const [returnAssignment, setReturnAssignment] = useState<Assignment | null>(null);
   const [deleteAssignmentTarget, setDeleteAssignmentTarget] = useState<Assignment | null>(null);
   const [editStartDateTarget, setEditStartDateTarget] = useState<Assignment | null>(null);
@@ -76,7 +79,10 @@ const VehicleAssignment = () => {
   // 1. Status must be 'active'
   // 2. Must NOT have any active (non-returned) assignment
   const assignedVehicleIds = new Set(
-    assignments.filter(a => !a.returned_at).map(a => a.vehicle_id)
+    [
+      ...assignments.filter((assignment) => !assignment.returned_at && !assignment.end_date),
+      ...(assignmentData?.rentalAssignments ?? []).filter((rental: any) => !rental.returned_at && !rental.end_date),
+    ].map((assignment) => assignment.vehicle_id)
   );
 
   const freeVehicles = vehicles.filter(
@@ -140,9 +146,7 @@ const VehicleAssignment = () => {
         actions={(
           <>
           {permissions.can_edit && (
-            <Button className="gap-2" onClick={() => setShowAssignModal(true)}>
-              <Plus size={16} aria-hidden="true" /> تسجيل تسليم جديد
-            </Button>
+            <><Button className="gap-2" onClick={() => setShowAssignModal(true)}><Plus size={16} aria-hidden="true" /> تسجيل تسليم جديد</Button><Button variant="outline" className="gap-2" onClick={() => setShowRentalModal(true)}><KeyRound size={16} aria-hidden="true" /> تسجيل إيجار</Button></>
           )}
           {permissions.can_edit && filtered.length > 0 && (
             <Button
@@ -259,6 +263,13 @@ const VehicleAssignment = () => {
         freeVehicles={freeVehicles}
         employees={employees}
       />
+
+      <section className="rounded-lg border bg-card p-4" aria-label="سجل إيجارات المركبات">
+        <h2 className="mb-3 font-semibold">سجل إيجارات المركبات</h2>
+        {(assignmentData?.rentalAssignments ?? []).length === 0 ? <p className="text-sm text-muted-foreground">لا توجد فترات إيجار مسجلة.</p> : <div className="space-y-2">{assignmentData!.rentalAssignments.map((rental: any) => <div key={rental.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm"><span className="font-mono font-semibold">{rental.vehicles?.plate_number ?? '—'}</span><span>{rental.lessor_name}</span><span className="text-muted-foreground">{rental.start_date} — {rental.end_date ?? 'جارٍ'}</span>{!rental.end_date && permissions.can_edit && <Button size="sm" variant="outline" onClick={() => setReturnRental(rental)}>إعادة الدباب</Button>}</div>)}</div>}
+      </section>
+      <RentalAssignmentDialog open={showRentalModal} onClose={() => setShowRentalModal(false)} onSaved={() => refetchAssignmentData().catch(() => {})} vehicles={vehicles} />
+      <ReturnRentalAssignmentDialog rental={returnRental} onClose={() => setReturnRental(null)} onSaved={() => refetchAssignmentData().catch(() => {})} />
       <ReturnModal
         open={!!returnAssignment}
         onClose={() => setReturnAssignment(null)}

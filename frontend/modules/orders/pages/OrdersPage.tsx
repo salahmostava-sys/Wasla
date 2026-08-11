@@ -39,7 +39,7 @@ class OrdersErrorBoundary extends Component<
           <AlertTriangle size={40} className="text-destructive" />
           <p className="text-lg font-semibold">{i18n.t('pageRuntimeError')}</p>
           <p className="text-sm text-muted-foreground">{this.state.error?.message || i18n.t('runtimeErrorHint')}</p>
-          <Button variant="outline" onClick={() => this.setState({ hasError: false, error: null })}>
+          <Button variant="outline" onClick={() => window.location.reload()}>
             {i18n.t('retry')}
           </Button>
         </div>

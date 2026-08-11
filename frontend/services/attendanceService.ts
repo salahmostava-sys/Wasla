@@ -65,7 +65,7 @@ const attendanceService = {
       else appLinksOffset += PAGE_SIZE;
     }
 
-    const employeeRows = allEmployees;
+    const employeeRows = filterOperationallyVisibleEmployees(allEmployees);
 
     if (appsRes.error) handleSupabaseError(appsRes.error, 'attendanceService.getDailyAttendanceBase.apps');
 
@@ -201,14 +201,16 @@ const attendanceService = {
     if (appsRes.error) handleSupabaseError(appsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.apps');
     if (empAppsRes.error) handleSupabaseError(empAppsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.empApps');
     const attendanceRows = attendanceRes.data ?? [];
-    const employeeIdsWithOrdersInMonth = new Set(
-      (ordersRes.data ?? []).map((row) => row.employee_id).filter(Boolean),
-    );
+    const employeeIdsWithMonthActivity = new Set<string>();
+    for (const row of attendanceRows) employeeIdsWithMonthActivity.add(row.employee_id);
+    for (const row of ordersRes.data ?? []) {
+      if (row.employee_id) employeeIdsWithMonthActivity.add(row.employee_id);
+    }
     return {
       employees: filterEmployeesForAttendanceMonth(
         employeesRes.data ?? [],
         startDate,
-        employeeIdsWithOrdersInMonth,
+        employeeIdsWithMonthActivity,
       ),
       attendanceRows,
       apps: appsRes.data ?? [],

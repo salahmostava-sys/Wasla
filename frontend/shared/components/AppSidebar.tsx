@@ -164,7 +164,9 @@ const SidebarNavLink = memo(function SidebarNavLink({
         collapsed && 'justify-center px-0',
         nested && !active && 'text-sidebar-muted font-medium',
         active
-          ? 'bg-sidebar-primary text-sidebar-primary-foreground font-bold'
+          ? nested
+            ? 'bg-sidebar-accent text-sidebar-primary font-bold'
+            : 'bg-sidebar-primary text-sidebar-primary-foreground font-bold'
           : !nested && 'text-sidebar-foreground font-semibold hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
         nested && !active && 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
       )}
@@ -172,7 +174,10 @@ const SidebarNavLink = memo(function SidebarNavLink({
     >
       {active && !collapsed && (
         <span
-          className="absolute top-1/2 -translate-y-1/2 w-1 h-5 rounded-full bg-white/80"
+          className={cn(
+            'absolute top-1/2 -translate-y-1/2 h-5 w-1 rounded-full',
+            nested ? 'bg-sidebar-primary' : 'bg-white/80',
+          )}
           style={{ [isRTL ? 'right' : 'left']: '-2px' }}
         />
       )}
@@ -364,6 +369,7 @@ const AppSidebar = () => {
             }
 
             const isOpen = sectionOpen[group.key] ?? true;
+            const hasActiveChild = group.items.some((item) => isActive(item.path));
 
             // مجموعة تحتوي على عنصر واحد فقط (مثل لوحة التحكم) — تُعرض مباشرةً بدون header قابل للطي
             if (group.items.length === 1) {
@@ -397,20 +403,26 @@ const AppSidebar = () => {
                 <CollapsibleTrigger
                   type="button"
                   className={cn(
-                    'flex h-11 w-full items-center gap-2.5 px-3 text-start transition-colors duration-150',
+                    'flex h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start transition-colors duration-150',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                    'text-sidebar-foreground hover:text-sidebar-primary'
+                    hasActiveChild
+                      ? 'bg-sidebar-primary text-sidebar-primary-foreground'
+                      : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-primary',
                   )}
                   style={{ fontWeight: 700 }}
                 >
-                  {group.groupIcon && <group.groupIcon size={16} className="flex-shrink-0 text-[var(--ds-primary)]" />}
+                  {group.groupIcon && <group.groupIcon size={16} className={cn(
+                    'flex-shrink-0',
+                    hasActiveChild ? 'text-sidebar-primary-foreground' : 'text-[var(--ds-primary)]',
+                  )} />}
                   <span className="min-w-0 flex-1 truncate text-sm">
                     {group.sectionLabel}
                   </span>
                   <ChevronDown
                     size={16}
                     className={cn(
-                      'flex-shrink-0 text-[var(--ds-primary)] transition-transform duration-200',
+                      'flex-shrink-0 transition-transform duration-200',
+                      hasActiveChild ? 'text-sidebar-primary-foreground' : 'text-[var(--ds-primary)]',
                       isOpen && '-rotate-180',
                     )}
                     aria-hidden

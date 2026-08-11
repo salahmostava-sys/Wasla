@@ -100,7 +100,7 @@ export const violationService = {
   getViolations: async () => {
     const { data, error } = await supabase
       .from('external_deductions')
-      .select('id, employee_id, amount, incident_date, apply_month, approval_status, payment_status, payroll_note, note, linked_advance_id, violation_number, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand, employees:employee_id(name, national_id)')
+      .select('id, employee_id, amount, incident_date, apply_month, approval_status, payment_status, payment_date, payroll_note, note, linked_advance_id, violation_number, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand, employees:employee_id(name, national_id)')
       .eq('type', 'fine')
       .order('created_at', { ascending: false })
       .limit(500);
@@ -110,12 +110,17 @@ export const violationService = {
 
   getRentalVehiclePlates: async () => {
     const { data, error } = await supabase
-      .from('vehicles')
-      .select('plate_number, plate_number_en, rental_lessor_name')
-      .eq('type', 'motorcycle')
-      .eq('status', 'rental');
+      .from('vehicle_rental_assignments')
+      .select('lessor_name, start_date, end_date, vehicles!inner(plate_number, plate_number_en, type)')
+      .eq('vehicles.type', 'motorcycle');
     if (error) throw toServiceError(error, 'violationService.getRentalVehiclePlates');
-    return data ?? [];
+    return (data ?? []).map((rental: any) => ({
+      plate_number: rental.vehicles?.plate_number ?? null,
+      plate_number_en: rental.vehicles?.plate_number_en ?? null,
+      rental_lessor_name: rental.lessor_name,
+      rental_start_date: rental.start_date,
+      rental_end_date: rental.end_date,
+    }));
   },
 
   findVehiclesByPlateQuery: async (q: string) => {

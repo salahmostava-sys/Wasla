@@ -409,8 +409,9 @@ export function buildSalarySlipHTML(options: BuildSalarySlipOptions): string {
   const { employee, fields: allFields, platforms, projectName, branding, template, analysis } = options;
 
   // Filter fields based on template selection if provided
-  const fields = template?.selected_columns && template.selected_columns.length > 0
-    ? allFields.filter(f => template.selected_columns?.includes(f.key) || f.type === 'total' || f.type === 'net')
+  const selectedColumns = template?.selected_columns;
+  const fields = selectedColumns
+    ? allFields.filter((field) => selectedColumns.includes(field.key))
     : allFields;
 
   const infoFields = fields.filter(f => f.type === 'info');
@@ -435,7 +436,7 @@ export function buildSalarySlipHTML(options: BuildSalarySlipOptions): string {
       ${buildHeader(employee, projectName, template?.header_html, branding)}
       ${buildRiskBanner(analysis)}
       ${buildInfoGrid(infoFields)}
-      ${buildPlatformsTable(platforms)}
+      ${!selectedColumns || selectedColumns.includes('orders') || selectedColumns.includes('platformTotal') ? buildPlatformsTable(platforms) : ''}
       ${buildEarningsTable(earningFields, totalFields)}
       ${buildDeductionsTable(deductionFields, totalFields)}
       ${buildNetTable(netFields)}

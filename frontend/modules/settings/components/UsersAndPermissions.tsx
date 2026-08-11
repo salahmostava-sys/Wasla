@@ -5,9 +5,11 @@ import {
   Shield,
   RefreshCw,
   AlertCircle,
+  Search,
   UserPlus,
 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
+import { Input } from '@shared/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@shared/components/ui/alert';
 import { getErrorMessage } from '@services/serviceError';
@@ -72,6 +74,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
     retry: defaultQueryRetry,
     staleTime: 60_000,
   });
+  const [activeTab, setActiveTab] = useState('users');
   const [searchQuery, setSearchQuery] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
   const [permUserId, setPermUserId] = useState<string | null>(null);
@@ -424,8 +427,9 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
 
   return (
     <div className="space-y-6" dir={direction}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div className="shrink-0">
           <h2 className={`${embedded ? 'text-lg' : 'text-xl'} font-bold flex items-center gap-2`}>
             <Shield size={18} className="me-1" />
             {t('usersPermissionsTitle')}
@@ -434,7 +438,24 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
             {t('usersPermissionsDescription')}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+          <TabsList className="grid w-full shrink-0 grid-cols-2 xl:w-80">
+            <TabsTrigger value="users">{t('users')}</TabsTrigger>
+            <TabsTrigger value="permissions">{t('permissions')}</TabsTrigger>
+          </TabsList>
+
+          {activeTab === 'users' && (
+            <div className="relative w-full xl:max-w-md xl:flex-1">
+              <Search className={searchClasses.icon} aria-hidden="true" />
+              <Input
+                placeholder={t('searchUsersPlaceholder')}
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                className={searchClasses.input}
+              />
+            </div>
+          )}
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
           {canEdit && (
             <Button type="button" className="gap-2" onClick={() => setCreateUserOpen(true)}>
               <UserPlus size={14} className="me-1" />
@@ -446,25 +467,16 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
             {t('refresh')}
           </Button>
         </div>
-      </div>
-
-      <Tabs defaultValue="users" className="space-y-4">
-        <TabsList className="grid w-full max-w-sm grid-cols-2">
-          <TabsTrigger value="users">{t('users')}</TabsTrigger>
-          <TabsTrigger value="permissions">{t('permissions')}</TabsTrigger>
-        </TabsList>
+        </div>
 
         <TabsContent value="users" className="space-y-4">
           <UsersManagementTab
             rows={filteredRows}
             selectedUserId={permUserId}
             currentUserId={currentUserId}
-            searchQuery={searchQuery}
-            searchClasses={searchClasses}
             savingUserId={savingId}
             canEdit={canEdit}
             canDelete={canDelete}
-            onSearchChange={setSearchQuery}
             onRoleChange={(userRow, newRole) => setRoleChangeTarget({ user: userRow, newRole })}
             onEdit={openEditModal}
             onDelete={setDeleteTarget}

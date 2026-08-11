@@ -111,10 +111,11 @@ const Employees = () => {
     refreshDependentQueries,
   });
 
-  // Always use allEmployeesData to display all employees including absconded and terminated
+  // Employees excluded from operations stay visible only when they have orders
+  // in the current month; this is the same visibility rule used by linked pages.
   useEffect(() => {
-    setData(allEmployeesData ?? []);
-  }, [allEmployeesData]);
+    setData(employeesData ?? []);
+  }, [employeesData]);
 
   useEffect(() => {
     if (!employeesError) return;
@@ -264,7 +265,7 @@ const Employees = () => {
 
       {/* ── KPI tab ── */}
       <TabsContent value="kpi" className="mt-0">
-        <EmployeeKPIs allEmployees={allEmployeesData} onSelectEmployee={setSelectedEmployee} />
+        <EmployeeKPIs allEmployees={employeesData} onSelectEmployee={setSelectedEmployee} />
       </TabsContent>
 
       {/* ── Table tab ── */}

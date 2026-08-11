@@ -1,4 +1,5 @@
 import { usePermissions } from '@shared/hooks/usePermissions';
+import { useLanguage } from '@app/providers/LanguageContext';
 import { useEmployeeTierPageData } from '@modules/employees/hooks/useEmployeeTierPageData';
 import { useTierTableView } from '@modules/employees/hooks/useTierTableView';
 import { useTierRowEditor } from '@modules/employees/hooks/useTierRowEditor';
@@ -13,6 +14,7 @@ import {
 } from '@modules/employees/components/tiers/TierPageSections';
 
 const EmployeeTiers = () => {
+  const { isRTL } = useLanguage();
   const { permissions: perms } = usePermissions('employee_tiers');
   const {
     tiers,
@@ -77,7 +79,7 @@ const EmployeeTiers = () => {
   });
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full gap-5" dir="rtl">
+    <div className="flex flex-col flex-1 min-h-0 w-full gap-5" dir={isRTL ? 'rtl' : 'ltr'}>
       <TierPageHeader
         addingRow={addingRow}
         canEdit={perms.can_edit}

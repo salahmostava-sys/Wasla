@@ -1,5 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 export interface VehicleReportRow {
   id: string;
@@ -56,35 +57,65 @@ export interface VehicleReportFilters {
   status?: VehicleReportRow['status'] | 'all';
 }
 
+type RiderAssignment = {
+  vehicle_id: string;
+  start_date: string;
+  employees: { name?: string } | null;
+};
+
+export const isMileageWithinVehicleAssignment = (
+  mileageDate: string,
+  startDate: string,
+  endDate: string | null,
+) => mileageDate >= startDate && (!endDate || mileageDate <= endDate);
+
+export const selectCurrentRider = (
+  assignments: readonly RiderAssignment[],
+  today: string,
+): Record<string, string> => {
+  const sorted = [...assignments].sort((first, second) => second.start_date.localeCompare(first.start_date));
+  return sorted.reduce<Record<string, string>>((riders, assignment) => {
+    const name = assignment.employees?.name;
+    if (assignment.start_date <= today && name && !riders[assignment.vehicle_id]) {
+      riders[assignment.vehicle_id] = name;
+    }
+    return riders;
+  }, {});
+};
+
 // eslint-disable-next-line sonarjs/cognitive-complexity
 export async function getVehicleReport(filters: VehicleReportFilters = {}): Promise<VehicleReportRow[]> {
   const { fromDate, toDate, vehicleType, status } = filters;
 
   // 1. Fetch all vehicles
-  let vehicleQuery = supabase.from('vehicles').select('*').order('plate_number');
-  if (vehicleType && vehicleType !== 'all') vehicleQuery = vehicleQuery.eq('type', vehicleType);
-  if (status && status !== 'all') vehicleQuery = vehicleQuery.eq('status', status);
+  const vehicles = await fetchAllPages(async (offset, limit) => {
+    let vehicleQuery = supabase
+      .from('vehicles')
+      .select('*')
+      .order('plate_number')
+      .order('id')
+      .range(offset, offset + limit - 1);
+    if (vehicleType && vehicleType !== 'all') vehicleQuery = vehicleQuery.eq('type', vehicleType);
+    if (status && status !== 'all') vehicleQuery = vehicleQuery.eq('status', status);
+    return await vehicleQuery;
+  }).catch((error: unknown) => handleSupabaseError(error, 'vehicleReportService.getVehicleReport.vehicles'));
 
-  const { data: vehicles, error: vErr } = await vehicleQuery;
-  if (vErr) handleSupabaseError(vErr, 'vehicleReportService.getVehicleReport.vehicles');
-
-  const vehicleIds = (vehicles ?? []).map((v) => v.id);
+  const vehicleIds = vehicles.map((v) => v.id);
   if (vehicleIds.length === 0) return [];
 
   // 2. Fetch current riders (active assignments)
   const { data: assignments, error: aErr } = await supabase
     .from('vehicle_assignments')
-    .select('vehicle_id, employees(name)')
+    .select('vehicle_id, start_date, employees(name)')
     .is('end_date', null)
     .is('returned_at', null)
     .in('vehicle_id', vehicleIds);
   if (aErr) handleSupabaseError(aErr, 'vehicleReportService.getVehicleReport.assignments');
 
-  const riderMap: Record<string, string> = {};
-  for (const a of assignments ?? []) {
-    const emp = a.employees as { name?: string } | null;
-    if (a.vehicle_id && emp?.name) riderMap[a.vehicle_id] = emp.name;
-  }
+  const riderMap = selectCurrentRider(
+    assignments ?? [],
+    new Date().toISOString().slice(0, 10),
+  );
 
   // 3. Fetch maintenance logs (with parts)
   let logsQuery = supabase
@@ -105,7 +136,7 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
   // 4. Fetch fuel/km data grouped by vehicle via active assignments
   //    vehicle_mileage_daily is per employee, we join via vehicle_assignments
   //    We get fuel data per vehicle via a join: vehicle_assignments + vehicle_mileage_daily
-  let fuelQuery = supabase
+  const fuelQuery = supabase
     .from('vehicle_assignments')
     .select(`
       vehicle_id,
@@ -117,11 +148,6 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
       )
     `)
     .in('vehicle_id', vehicleIds);
-
-  if (fromDate || toDate) {
-    // Filter by date overlap: assignment.start_date <= toDate AND (assignment.end_date >= fromDate OR end_date IS NULL)
-    if (fromDate) fuelQuery = fuelQuery.gte('start_date', fromDate);
-  }
 
   const { data: fuelAssignments, error: fErr } = await fuelQuery;
   if (fErr) handleSupabaseError(fErr, 'vehicleReportService.getVehicleReport.fuel');
@@ -173,6 +199,7 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
     for (const row of mileageRows) {
       if (fromDate && row.date < fromDate) continue;
       if (toDate && row.date > toDate) continue;
+      if (!isMileageWithinVehicleAssignment(row.date, assign.start_date, assign.end_date)) continue;
       if (!fuelMap[vid]) fuelMap[vid] = { km: 0, cost: 0 };
       fuelMap[vid].km += Number(row.km_total) || 0;
       fuelMap[vid].cost += Number(row.fuel_cost) || 0;
@@ -195,7 +222,7 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
   }
 
   // Assemble final rows
-  return (vehicles ?? []).map((v) => {
+  return vehicles.map((v) => {
     const vLogs = logsMap[v.id] ?? [];
     const vFuel = fuelMap[v.id] ?? { km: 0, cost: 0 };
     return {

@@ -27,6 +27,7 @@ type ViolationTableProps = Readonly<{
   handleDeleteViolation: (id: string) => void;
   deletingId: string | null;
   handleDeleteViolations: (ids: string[]) => Promise<void>;
+  handlePaymentStatusChange: (id: string, paymentStatus: 'paid' | 'unpaid') => Promise<void>;
 }>;
 
 export default function ViolationTable({
@@ -40,6 +41,7 @@ export default function ViolationTable({
   handleDeleteViolation,
   deletingId,
   handleDeleteViolations,
+  handlePaymentStatusChange,
 }: Readonly<ViolationTableProps>) {
   const [columnFilters, setColumnFilters] = useState<Record<ViolationColumnKey, string>>(EMPTY_VIOLATION_COLUMN_FILTERS);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -179,6 +181,7 @@ export default function ViolationTable({
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8" aria-label="إجراءات المخالفة"><MoreVertical size={17} /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem disabled={!perms.can_edit} onClick={() => openEditViolation(v)}><Edit size={14} /> تعديل</DropdownMenuItem>
+                      <DropdownMenuItem disabled={!perms.can_edit} onClick={() => handlePaymentStatusChange(v.id, v.payment_status === 'paid' ? 'unpaid' : 'paid')}><CheckCircle2 size={14} /> {v.payment_status === 'paid' ? 'تسجيل: لم يتم السداد' : 'تسجيل: تم السداد'}</DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={!perms.can_delete || deletingId === v.id} onClick={() => handleDeleteViolation(v.id)}><Trash2 size={14} /> {deleteViolationButtonLabel(deletingId, v.id)}</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

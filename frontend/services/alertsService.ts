@@ -97,17 +97,9 @@ export const alertsService = {
         .order("created_at", { ascending: false })
         .limit(500),
       Promise.resolve({ data: [], error: null }), // Disabled spare_parts query per user request
-      supabase
-        .from("employees")
-        .select(
-          `
-          id, name, sponsorship_status,
-          vehicle_assignments(end_date, vehicles(plate_number, type)),
-          employee_apps(status, apps(name))
-        `,
-        )
-        .eq("sponsorship_status", "absconded")
-        .eq("status", "active"),
+      // Operationally excluded employees must not surface in alerts. Their
+      // historical orders remain available through the orders page only.
+      Promise.resolve({ data: [], error: null }),
       supabase
         .from("commercial_records")
         .select("name, residency_renewal_monthly_cost, residency_renewal_cost_period"),

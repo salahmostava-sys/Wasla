@@ -119,7 +119,7 @@ describe('ViolationReviewQueue', () => {
     vi.mocked(advanceService.getEmployeesForViolationImport).mockResolvedValue([]);
     // The fleet stores this plate letters-first; the report writes it digits-first.
     vi.mocked(violationService.getRentalVehiclePlates).mockResolvedValue([
-      { plate_number: 'أ ب 9771', plate_number_en: null, rental_lessor_name: 'شركة الرياض للتأجير' },
+      { plate_number: 'أ ب 9771', plate_number_en: null, rental_lessor_name: 'شركة الرياض للتأجير', rental_start_date: '2026-01-01', rental_end_date: null },
     ]);
 
     render(

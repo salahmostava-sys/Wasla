@@ -112,7 +112,9 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
             return (
               <tr key={row.employee_id} className={`hover:bg-muted/30 transition-colors ${striped ? 'bg-muted/10' : ''}`}>
                 <td className="ta-td font-semibold sticky start-0 border-e-2 border-border/50 z-10 whitespace-nowrap bg-card">
-                  {row.employee_name}
+                  <a href={`/employees?employee=${row.employee_id}`} className="hover:text-primary hover:underline">
+                    {row.employee_name}
+                  </a>
                 </td>
                 {days.map((d) => {
                   const entry = fuelByEmpDay.get(row.employee_id)?.get(d);

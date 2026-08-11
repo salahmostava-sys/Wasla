@@ -7,14 +7,16 @@ export const useVehicleAssignmentData = (selectedMonth?: string) => {
   return useAuthedQuery({
     buildQueryKey: (uid) => vehicleAssignmentDataQueryKey(uid, selectedMonth),
     queryFn: async () => {
-      const [assignments, vehicles, employees] = await Promise.all([
+      const [assignments, rentalAssignments, vehicles, employees] = await Promise.all([
         vehicleService.getAssignmentsWithRelations(selectedMonth),
+        vehicleService.getRentalAssignmentsWithRelations(),
         vehicleService.getAll(),
         vehicleService.getActiveEmployees(),
       ]);
 
       return {
         assignments,
+        rentalAssignments,
         vehicles,
         employees,
       };

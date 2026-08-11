@@ -13,6 +13,7 @@ import attendanceService from '@services/attendanceService';
 import { useToast } from '@shared/hooks/use-toast';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
 import { useTemporalContext } from '@app/providers/TemporalContext';
+import { usePermissions } from '@shared/hooks/usePermissions';
 import { buildAttendanceMatrixSheetData, parseAttendanceImportMatrix } from '@modules/attendance/lib/attendanceDomain';
 
 const Attendance = () => {
@@ -24,6 +25,7 @@ const Attendance = () => {
   const { selectedMonth: globalMonth } = useTemporalContext();
   const monthlyTableRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const { permissions } = usePermissions('attendance');
   const [importing, setImporting] = useState(false);
 
   // Selected date is derived from Global Temporal Context (YYYY-MM)
@@ -75,6 +77,7 @@ const Attendance = () => {
 
   // eslint-disable-next-line sonarjs/cognitive-complexity
   const handleImportAttendance = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!permissions.can_edit) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -99,10 +102,12 @@ const Attendance = () => {
       // Fetch employee list to resolve names → UUIDs
       const employeesData = await attendanceService.getDailyAttendanceBase();
       const employees = employeesData.employees as Array<{ id: string; name: string }>;
-      const nameToId = new Map<string, string>();
+      const nameToId = new Map<string, string | null>();
       for (const emp of employees) {
-        nameToId.set(emp.name.trim(), emp.id);
-        nameToId.set(emp.name.trim().replaceAll(/\s+/g, ' '), emp.id);
+        for (const name of [emp.name.trim(), emp.name.trim().replaceAll(/\s+/g, ' ')]) {
+          const existing = nameToId.get(name);
+          nameToId.set(name, existing && existing !== emp.id ? null : emp.id);
+        }
       }
 
       const validPayloads: Array<{
@@ -210,6 +215,7 @@ const Attendance = () => {
               await handleImportAttendance(fakeEvent);
             }}
             onPrint={handlePrintTable}
+            hideImport={!permissions.can_edit}
             labels={{
               export: t('exportMonthlySummary'),
               template: t('downloadTemplate'),
@@ -224,7 +230,7 @@ const Attendance = () => {
 
       <div className="space-y-2">
         <div ref={monthlyTableRef}>
-          <MonthlyRecord selectedMonth={Number(selectedMonth)} selectedYear={Number(selectedYear)} />
+          <MonthlyRecord selectedMonth={Number(selectedMonth)} selectedYear={Number(selectedYear)} canEdit={permissions.can_edit} />
         </div>
       </div>
     </div>

@@ -61,6 +61,14 @@ export interface VehicleAssignmentPayload {
   notes?: string | null;
 }
 
+export interface VehicleRentalAssignmentPayload {
+  vehicle_id: string;
+  lessor_name: string;
+  start_date: string;
+  end_date?: string | null;
+  notes?: string | null;
+}
+
 export const vehicleService = {
   getAll: async () => {
     const { data, error } = await supabase
@@ -187,10 +195,39 @@ export const vehicleService = {
     return data ?? [];
   },
 
+  getRentalAssignmentsWithRelations: async () => {
+    const { data, error } = await supabase
+      .from('vehicle_rental_assignments')
+      .select('id, vehicle_id, lessor_name, start_date, end_date, notes, vehicles(plate_number, type)')
+      .order('start_date', { ascending: false })
+      .limit(VEHICLES_QUERY_MAX_ROWS);
+    if (error) handleSupabaseError(error, 'vehicleService.getRentalAssignmentsWithRelations');
+    return data ?? [];
+  },
+
+  createRentalAssignment: async (payload: VehicleRentalAssignmentPayload) => {
+    const { data, error } = await supabase
+      .from('vehicle_rental_assignments')
+      .insert(payload)
+      .select()
+      .single();
+    if (error) handleSupabaseError(error, 'vehicleService.createRentalAssignment');
+    return data;
+  },
+
+  closeRentalAssignment: async (id: string, returnedAt: string) => {
+    const { error } = await supabase
+      .from('vehicle_rental_assignments')
+      .update({ returned_at: returnedAt, end_date: returnedAt.slice(0, 10) })
+      .eq('id', id);
+    if (error) handleSupabaseError(error, 'vehicleService.closeRentalAssignment');
+  },
+
   getActiveAssignments: async () => {
     const { data, error } = await supabase
       .from('vehicle_assignments')
       .select('vehicle_id')
+      .is('end_date', null)
       .is('returned_at', null);
     if (error) handleSupabaseError(error, 'vehicleService.getActiveAssignments');
     return data ?? [];

@@ -41,8 +41,8 @@ const ViolationResolverPage = () => {
   const tableWrapperRef = useRef<HTMLDivElement>(null);
 
   const unpaidCount = useMemo(() => {
-    return v.violations.filter((item) => item.payment_status !== 'paid').length;
-  }, [v.violations]);
+    return v.filteredSortedViolations.filter((item) => item.payment_status !== 'paid').length;
+  }, [v.filteredSortedViolations]);
 
   /** Exports exactly the rows and columns currently on screen, filters included. */
   const handleExportViolations = async () => {
@@ -267,6 +267,7 @@ const ViolationResolverPage = () => {
                 openEditViolation={v.openEditViolation}
                 handleDeleteViolation={v.handleDeleteViolation}
                 handleDeleteViolations={v.handleDeleteViolations}
+                handlePaymentStatusChange={v.handlePaymentStatusChange}
                 deletingId={v.deletingId}
               />
             </div>
@@ -296,7 +297,7 @@ const ViolationResolverPage = () => {
         <SendUnpaidViolationsDialog
           open={sendUnpaidOpen}
           onOpenChange={setSendUnpaidOpen}
-          violations={v.violations}
+          violations={v.filteredSortedViolations}
         />
       </div>
     </div>

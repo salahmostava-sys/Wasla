@@ -73,7 +73,7 @@ export function useViolationTable() {
       ]);
       const rentalPlates = buildRentalPlateLookup(rentalVehicles);
       return (rows || []).map((v) => {
-        const rental = matchRentalPlate(v.violation_plate_number, rentalPlates);
+        const rental = matchRentalPlate(v.violation_plate_number, v.incident_date ?? '', rentalPlates);
         return {
           id: v.id,
           employee_id: v.employee_id,
@@ -565,6 +565,19 @@ export function useViolationTable() {
     toast({ title: 'تم تحويل لسلفة ✅', description: `رقم السلفة: ${advInserted.id.slice(0, 8)}…` });
   };
 
+  const handlePaymentStatusChange = async (id: string, paymentStatus: 'paid' | 'unpaid') => {
+    try {
+      await violationService.updateViolation(id, {
+        payment_status: paymentStatus,
+        payment_date: paymentStatus === 'paid' ? new Date().toISOString().slice(0, 10) : null,
+      });
+      await fetchViolations();
+      toast({ title: paymentStatus === 'paid' ? 'تم تسجيل السداد' : 'تم تسجيل عدم السداد' });
+    } catch (error) {
+      toast({ title: 'تعذّر تحديث حالة السداد', description: getErrorMessage(error), variant: 'destructive' });
+    }
+  };
+
   const sortedViolations = useMemo(() => {
     const rows = [...violations];
     rows.sort((a, b) => {
@@ -667,6 +680,7 @@ export function useViolationTable() {
     handleDeleteViolation,
     handleDeleteViolations,
     handleConvertToAdvance,
+    handlePaymentStatusChange,
     sortedViolations,
     filteredSortedViolations,
     violationStats,

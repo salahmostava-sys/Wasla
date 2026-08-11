@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Pencil, Search, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
-import { Input } from '@shared/components/ui/input';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import type { AppRole } from '@shared/hooks/usePermissions';
@@ -13,12 +12,9 @@ type UsersManagementTabProps = Readonly<{
   rows: UserRow[];
   selectedUserId: string | null;
   currentUserId: string | null;
-  searchQuery: string;
-  searchClasses: { icon: string; input: string };
   savingUserId: string | null;
   canEdit: boolean;
   canDelete: boolean;
-  onSearchChange: (query: string) => void;
   onRoleChange: (user: UserRow, role: AppRole) => void;
   onEdit: (user: UserRow) => void;
   onDelete: (user: UserRow) => void;
@@ -27,12 +23,7 @@ type UsersManagementTabProps = Readonly<{
 export function UsersManagementTab(props: UsersManagementTabProps) {
   const { t } = useTranslation();
   return (
-    <div className="space-y-4">
-      <div className="relative max-w-md">
-        <Search className={props.searchClasses.icon} aria-hidden="true" />
-        <Input placeholder={t('searchUsersPlaceholder')} value={props.searchQuery} onChange={(event) => props.onSearchChange(event.target.value)} className={props.searchClasses.input} />
-      </div>
-      <div className="rounded-2xl border bg-card overflow-hidden">
+    <div className="rounded-2xl border bg-card overflow-hidden">
         <ScrollArea orientation="horizontal" className="w-full">
           <table className="data-table w-full min-w-[820px] text-sm">
             <thead className="bg-muted/40">
@@ -51,7 +42,6 @@ export function UsersManagementTab(props: UsersManagementTabProps) {
             </tbody>
           </table>
         </ScrollArea>
-      </div>
     </div>
   );
 }

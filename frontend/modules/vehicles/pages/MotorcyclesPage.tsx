@@ -380,7 +380,7 @@ const Motorcycles = () => {
                                   hasFuelChip ? 'تم تسجيل وجود الشريحة' : 'تم تسجيل عدم وجود الشريحة',
                                 );
                               }}
-                              disabled={!permissions.can_edit || updatingVehicleId === v.id}
+                              disabled={!permissions.can_edit || updatingVehicleId !== null}
                               aria-label={`تغيير حالة شريحة المركبة ${v.plate_number}`}
                               size="sm"
                               color="success"
@@ -412,7 +412,7 @@ const Motorcycles = () => {
                                 `تم تغيير حالة الدباب إلى ${vehicleStatusLabel(nextStatus)}`,
                               );
                             }}
-                            disabled={!permissions.can_edit || updatingVehicleId === v.id}
+                            disabled={!permissions.can_edit || updatingVehicleId !== null}
                           >
                             <SelectTrigger
                               className={`relative mx-auto h-10 w-32 min-w-32 justify-center rounded-lg px-8 text-center text-xs font-bold shadow-none disabled:opacity-100 [&>svg]:absolute [&>svg]:left-2 [&>svg]:h-3 [&>svg]:w-3 ${VEHICLE_STATUS_BADGE_CLASSES[v.status]}`}
@@ -477,6 +477,7 @@ const Motorcycles = () => {
                               onClick={() => setDetailsVehicle(v)}
                               className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                               title="البيانات والمستندات"
+                              aria-label={`البيانات والمستندات للمركبة ${v.plate_number}`}
                             >
                               <FileText size={15} />
                             </Button>
@@ -486,6 +487,7 @@ const Motorcycles = () => {
                                 onClick={() => openEditForm(v)}
                                 className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                                 title="تعديل بيانات المركبة"
+                                aria-label={`تعديل المركبة ${v.plate_number}`}
                               >
                                 <Edit size={15} />
                               </Button>
@@ -496,6 +498,7 @@ const Motorcycles = () => {
                                 onClick={() => setDeleteVehicle(v)}
                                 className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                                 title="حذف"
+                                aria-label={`حذف المركبة ${v.plate_number}`}
                               >
                                 <Trash2 size={15} className="text-destructive" />
                               </Button>

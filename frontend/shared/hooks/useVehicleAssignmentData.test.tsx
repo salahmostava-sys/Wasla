@@ -7,6 +7,7 @@ import { vehicleAssignmentDataQueryKey, useVehicleAssignmentData } from './useVe
 vi.mock('@services/vehicleService', () => ({
   vehicleService: {
     getAssignmentsWithRelations: vi.fn(),
+    getRentalAssignmentsWithRelations: vi.fn(),
     getAll: vi.fn(),
     getActiveEmployees: vi.fn(),
   },
@@ -46,6 +47,7 @@ describe('useVehicleAssignmentData hook', () => {
     const mockEmployees = [{ id: 'e1', name: 'Rider 1' }];
 
     vi.mocked(vehicleService.getAssignmentsWithRelations).mockResolvedValue(mockAssignments as never);
+    vi.mocked(vehicleService.getRentalAssignmentsWithRelations).mockResolvedValue([]);
     vi.mocked(vehicleService.getAll).mockResolvedValue(mockVehicles as never);
     vi.mocked(vehicleService.getActiveEmployees).mockResolvedValue(mockEmployees as never);
 
@@ -54,6 +56,7 @@ describe('useVehicleAssignmentData hook', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual({
       assignments: mockAssignments,
+      rentalAssignments: [],
       vehicles: mockVehicles,
       employees: mockEmployees,
     });

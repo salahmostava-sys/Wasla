@@ -38,6 +38,7 @@ export interface Employee {
 interface MonthlyRecordProps {
   selectedMonth: number;
   selectedYear: number;
+  canEdit: boolean;
 }
 
 const STATUS_MAP: Record<AttendanceStatus, { color: string; labelKey: string; arChar: string; enChar: string }> = {
@@ -129,7 +130,7 @@ const CellEditorDialog = ({
 
 const MONTHLY_RECORD_SKELETON_ROW_KEYS = ['sk-row-1', 'sk-row-2', 'sk-row-3', 'sk-row-4', 'sk-row-5', 'sk-row-6'] as const;
 
-const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordProps>) => {
+const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit }: Readonly<MonthlyRecordProps>) => {
   const { isRTL, lang } = useLanguage();
   const { t } = useTranslation();
   const { enabled, userId } = useAuthQueryGate();
@@ -174,6 +175,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
 
   const bulkMutation = useMutation({
     mutationFn: async (payloads: Array<CellData>) => {
+      if (!canEdit) return;
       const validPayloads = payloads.filter(p => p.status !== 'none') as Array<Omit<CellData, 'status'> & {
         status: Exclude<AttendanceStatus, 'none'>;
       }>;
@@ -208,6 +210,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
       check_out: string | null;
       note: string | null;
     }) => {
+      if (!canEdit) return;
       if (payload.status === 'none') {
         await attendanceService.deleteDailyAttendanceByKeys(payload.employee_id, payload.date);
       } else {
@@ -291,9 +294,9 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
           </SelectContent>
         </Select>
         <div className="flex-1 sm:flex-none flex justify-end">
-          <Button onClick={() => setIsBulkDialogOpen(true)} variant="default">
+          {canEdit && <Button onClick={() => setIsBulkDialogOpen(true)} variant="default">
             {t('bulkAttendance') || 'حضور جماعي'}
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -340,6 +343,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
                         <td key={d} className="p-0 border-b border-l border-border relative align-middle">
                           <Button variant="ghost" type="button"
                             onClick={() => setEditingCell({ empId: row.id, empName: row.name, day: d, record: record || null })}
+                            disabled={!canEdit}
                             className={cn(
                               "w-full h-[40px] flex items-center justify-center transition-colors relative hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
                               config.color
@@ -393,7 +397,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear }: Readonly<MonthlyRecordPr
           }}
         />
       )}
-      {isBulkDialogOpen && (
+      {canEdit && isBulkDialogOpen && (
         <BulkAttendanceDialog
           open={isBulkDialogOpen}
           onOpenChange={setIsBulkDialogOpen}
