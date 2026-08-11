@@ -14,7 +14,7 @@ import type { Employee } from '@modules/employees/lib/employeeUtils';
 export function useEmployeesData() {
   const currentMonth = format(new Date(), 'yyyy-MM');
   const { data: activeIdsData } = useMonthlyActiveEmployeeIds(currentMonth);
-  const activeEmployeeIdsInMonth = activeIdsData?.employeeIds;
+  const activeEmployeeIdsInMonth = activeIdsData?.orderEmployeeIds;
 
   const {
     data: employeesData = [],

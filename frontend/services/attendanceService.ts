@@ -166,7 +166,7 @@ const attendanceService = {
 
 
   getMonthlyEmployeesAndAttendance: async (startDate: string, endDate: string) => {
-    const [employeesRes, attendanceRes, appsRes, empAppsRes] = await Promise.all([
+    const [employeesRes, attendanceRes, ordersRes, appsRes, empAppsRes] = await Promise.all([
       // No `.eq('status', 'active')` here on purpose: an employee whose status
       // was flipped when their escape was recorded must still reach the client
       // so filterEmployeesForAttendanceMonth() can keep them for a month they
@@ -182,6 +182,11 @@ const attendanceService = {
         .gte('date', startDate)
         .lte('date', endDate),
       supabase
+        .from('daily_orders')
+        .select('employee_id')
+        .gte('date', startDate)
+        .lte('date', endDate),
+      supabase
         .from('apps')
         .select('id, name, logo_url')
         .eq('is_active', true)
@@ -192,17 +197,18 @@ const attendanceService = {
     ]);
     if (employeesRes.error) handleSupabaseError(employeesRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.employees');
     if (attendanceRes.error) handleSupabaseError(attendanceRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.attendance');
+    if (ordersRes.error) handleSupabaseError(ordersRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.orders');
     if (appsRes.error) handleSupabaseError(appsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.apps');
     if (empAppsRes.error) handleSupabaseError(empAppsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.empApps');
     const attendanceRows = attendanceRes.data ?? [];
-    const employeeIdsWithAttendanceInMonth = new Set(
-      attendanceRows.map((row) => row.employee_id).filter(Boolean),
+    const employeeIdsWithOrdersInMonth = new Set(
+      (ordersRes.data ?? []).map((row) => row.employee_id).filter(Boolean),
     );
     return {
       employees: filterEmployeesForAttendanceMonth(
         employeesRes.data ?? [],
         startDate,
-        employeeIdsWithAttendanceInMonth,
+        employeeIdsWithOrdersInMonth,
       ),
       attendanceRows,
       apps: appsRes.data ?? [],

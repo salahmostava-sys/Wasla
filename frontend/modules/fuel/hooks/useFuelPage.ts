@@ -197,6 +197,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
       if (!employee.vehicle) return; // لا دباب
       if (isAdministrativeJobTitle(employee.job_title)) return;
       if (employeeIdsOnPlatform && !employeeIdsOnPlatform.has(employee.id)) return;
+      if (!isEmployeeVisibleInMonth(employee, activeEmployeeIdsInMonth)) return;
       employeesById.set(employee.id, employee);
     });
 
@@ -240,27 +241,13 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     [monthDailyRows, employeeIdsOnPlatform],
   );
 
-  /**
-   * كل من له بيانات في الشهر المعروض على هذه الصفحة: طلبات أو قراءة بنزين.
-   * Everyone with data in the displayed month on this page: orders or a fuel
-   * reading. Used so a rider whose escape was recorded mid-month keeps their
-   * row for the month their readings belong to.
-   */
-  const employeeIdsWithFuelPageDataInMonth = useMemo(() => {
-    const ids = new Set(activeEmployeeIdsInMonth);
-    mileageRowsRaw.forEach((row) => {
-      if (row.employee_id) ids.add(row.employee_id);
-    });
-    return ids;
-  }, [activeEmployeeIdsInMonth, mileageRowsRaw]);
-
   // النشطون دائماً، ومن سُجّل هروبه/إنهاء خدمته يبقى ما دامت له بيانات في الشهر.
   const employees = useMemo(
     () =>
       (fuelBaseData?.employees ?? []).filter((employee) =>
-        isEmployeeVisibleInMonth(employee, employeeIdsWithFuelPageDataInMonth),
+        isEmployeeVisibleInMonth(employee, activeEmployeeIdsInMonth),
       ),
-    [fuelBaseData, employeeIdsWithFuelPageDataInMonth],
+    [fuelBaseData, activeEmployeeIdsInMonth],
   );
 
   const monthlyRows = useMemo(() => {

@@ -71,7 +71,7 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
   const queryClient = useQueryClient();
 
   const { data: activeIdsData } = useMonthlyActiveEmployeeIds(selectedMonth);
-  const activeEmployeeIdsInMonth = activeIdsData?.employeeIds;
+  const activeEmployeeIdsInMonth = activeIdsData?.orderEmployeeIds;
 
   const isQueryEnabled = enabled && isValidSalaryMonthYear(selectedMonth) && !!user?.id;
 

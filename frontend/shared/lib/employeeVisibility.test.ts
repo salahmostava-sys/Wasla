@@ -147,8 +147,8 @@ describe('employeeVisibility', () => {
       expect(isOperationallyVisibleEmployee({ sponsorship_status: 'absconded' })).toBe(false);
     });
 
-    it('returns true if today is before effective date', () => {
-      expect(isOperationallyVisibleEmployee({ sponsorship_status: 'absconded', probation_end_date: '2026-06-01' }, new Date('2026-05-01'))).toBe(true);
+    it('returns false even when the effective date is in the future', () => {
+      expect(isOperationallyVisibleEmployee({ sponsorship_status: 'absconded', probation_end_date: '2026-06-01' }, new Date('2026-05-01'))).toBe(false);
     });
 
     it('returns false if today is after effective date', () => {
@@ -169,8 +169,8 @@ describe('employeeVisibility', () => {
       expect(isAttendanceRosterVisibleOnDate({ id: '1', sponsorship_status: 'absconded' }, new Date())).toBe(false);
     });
 
-    it('returns true if asOfDate is before effective date', () => {
-      expect(isAttendanceRosterVisibleOnDate({ id: '1', sponsorship_status: 'absconded', probation_end_date: '2026-06-01' }, new Date('2026-05-01'))).toBe(true);
+    it('returns false even if the effective date is in the future', () => {
+      expect(isAttendanceRosterVisibleOnDate({ id: '1', sponsorship_status: 'absconded', probation_end_date: '2026-06-01' }, new Date('2026-05-01'))).toBe(false);
     });
 
     it('returns false if asOfDate is after effective date', () => {
@@ -187,8 +187,9 @@ describe('employeeVisibility', () => {
       expect(isAttendanceRosterVisibleInMonth({ id: '1', sponsorship_status: 'absconded' }, '2026-05-01')).toBe(false);
     });
 
-    it('returns true if effective date is in or after monthStart', () => {
-      expect(isAttendanceRosterVisibleInMonth({ id: '1', sponsorship_status: 'absconded', probation_end_date: '2026-05-15' }, '2026-05-01')).toBe(true);
+    it('keeps an excluded employee only when they have orders in the month', () => {
+      expect(isAttendanceRosterVisibleInMonth({ id: '1', sponsorship_status: 'absconded', probation_end_date: '2026-05-15' }, '2026-05-01', new Set(['1']))).toBe(true);
+      expect(isAttendanceRosterVisibleInMonth({ id: '1', sponsorship_status: 'absconded', probation_end_date: '2026-05-15' }, '2026-05-01', new Set())).toBe(false);
     });
 
     it('returns false if effective date is before monthStart', () => {

@@ -183,14 +183,6 @@ export function filterRetainedEmployeesForSalaryMonth<T extends EmployeeLike>(
   );
 }
 
-function toDateOnlyIso(input: string | null | undefined): string | null {
-  if (!input) return null;
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-  if (trimmed.length >= 10) return trimmed.slice(0, 10);
-  return null;
-}
-
 /**
  * Unified operational visibility:
  * - Any non-excluded sponsorship status => visible.
@@ -200,14 +192,10 @@ function toDateOnlyIso(input: string | null | undefined): string | null {
  */
 export function isOperationallyVisibleEmployee(
   employee: Pick<EmployeeLike, 'sponsorship_status' | 'probation_end_date' | 'job_title' | 'status'> & { id?: string },
-  asOfDate: Date = new Date()
+  _asOfDate: Date = new Date()
 ): boolean {
   if (isInventoryJobTitle(employee.job_title ?? null) || employee.status === 'inactive' || employee.status === 'ended') return false;
-  if (!isExcludedSponsorshipStatus(employee.sponsorship_status ?? null)) return true;
-  const effectiveDateIso = toDateOnlyIso(employee.probation_end_date ?? null);
-  if (!effectiveDateIso) return false;
-  const todayIso = asOfDate.toISOString().slice(0, 10);
-  return todayIso < effectiveDateIso;
+  return !isExcludedSponsorshipStatus(employee.sponsorship_status ?? null);
 }
 
 export function filterOperationallyVisibleEmployees<T extends EmployeeLike>(
@@ -223,15 +211,10 @@ export function filterOperationallyVisibleEmployees<T extends EmployeeLike>(
  */
 export function isAttendanceRosterVisibleOnDate(
   employee: EmployeeLike,
-  asOfDate: Date
+  _asOfDate: Date
 ): boolean {
   if (isInventoryJobTitle(employee.job_title ?? null) || employee.status === 'inactive' || employee.status === 'ended') return false;
-  if (!isExcludedSponsorshipStatus(employee.sponsorship_status ?? null)) return true;
-  const effectiveDateIso = toDateOnlyIso(employee.probation_end_date ?? null);
-  // STRICT: no date = hide immediately (safe default)
-  if (!effectiveDateIso) return false;
-  const asOfIso = asOfDate.toISOString().slice(0, 10);
-  return asOfIso < effectiveDateIso;
+  return !isExcludedSponsorshipStatus(employee.sponsorship_status ?? null);
 }
 
 export function filterAttendanceRosterEmployees<T extends EmployeeLike>(
@@ -247,7 +230,7 @@ export function filterAttendanceRosterEmployees<T extends EmployeeLike>(
  */
 export function isAttendanceRosterVisibleInMonth(
   employee: EmployeeLike,
-  monthStartIso: string,
+  _monthStartIso: string,
   activeEmployeeIdsInMonth?: ReadonlySet<string> | null
 ): boolean {
   if (isInventoryJobTitle(employee.job_title ?? null)) return false;
@@ -257,11 +240,7 @@ export function isAttendanceRosterVisibleInMonth(
   if (hasRecordedMonthActivity(employee, activeEmployeeIdsInMonth)) return true;
   if (employee.status === 'inactive' || employee.status === 'ended') return false;
   if (!isExcludedSponsorshipStatus(employee.sponsorship_status ?? null)) return true;
-  const effectiveDateIso = toDateOnlyIso(employee.probation_end_date ?? null);
-  // STRICT: no date = hide immediately (safe default)
-  if (!effectiveDateIso) return false;
-  /** يُستبعد من الشهر فقط إذا انتهت الخدمة قبل أول يوم من الشهر؛ من ينتهي داخل الشهر يبقى لترحيل الطلبات للرواتب */
-  return effectiveDateIso >= monthStartIso;
+  return false;
 }
 
 export function filterEmployeesForAttendanceMonth<T extends EmployeeLike>(
