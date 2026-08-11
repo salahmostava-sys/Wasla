@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, Clock3, CreditCard, FileWarning, ListChecks, ArrowRight, UploadCloud } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
@@ -9,6 +10,7 @@ import ViolationFilters from '@modules/violations/components/ViolationFilters';
 import ViolationTable from '@modules/violations/components/ViolationTable';
 import ResolveViolationModal from '@modules/violations/components/ResolveViolationModal';
 import { ViolationImportDialog } from '@modules/violations/components/ViolationImportDialog';
+import { ViolationReviewQueue } from '@modules/violations/components/ViolationReviewQueue';
 import { savedViolationsCountLabel } from '@modules/violations/lib/violationUtils';
 import {
   VIOLATION_IMPORT_TEMPLATE_HEADERS,
@@ -29,6 +31,7 @@ const ViolationResolverPage = () => {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const v = useViolationTable();
+  const queryClient = useQueryClient();
   const [importOpen, setImportOpen] = useState(false);
   // Print needs the rendered table element; ViolationTable owns it, so reach it through
   // the wrapper rather than threading a ref through the component's props.
@@ -146,6 +149,7 @@ const ViolationResolverPage = () => {
         </div>
 
         {v.activeTab === 'search' && (
+          <div className="space-y-4">
           <ViolationSearchTab
             form={v.form}
             setForm={v.setForm}
@@ -170,6 +174,13 @@ const ViolationResolverPage = () => {
             setNoVehicle={v.setNoVehicle}
             setAssigningEmployeeId={v.setAssigningEmployeeId}
           />
+          <ViolationReviewQueue
+            canEdit={v.perms.can_edit}
+            canDelete={v.perms.can_delete}
+            onImport={() => setImportOpen(true)}
+            onTransferred={v.fetchViolations}
+          />
+          </div>
         )}
 
         {/* ── Violations Management ── */}
@@ -240,6 +251,7 @@ const ViolationResolverPage = () => {
               isViolationConvertedToAdvance={v.isViolationConvertedToAdvance}
               openEditViolation={v.openEditViolation}
               handleDeleteViolation={v.handleDeleteViolation}
+              handleDeleteViolations={v.handleDeleteViolations}
               handleConvertToAdvance={v.handleConvertToAdvance}
               deletingId={v.deletingId}
               convertingId={v.convertingId}
@@ -261,7 +273,10 @@ const ViolationResolverPage = () => {
         <ViolationImportDialog
           open={importOpen}
           onOpenChange={setImportOpen}
-          onImported={() => { v.refetchViolations().catch(() => {}); }}
+          onImported={() => {
+            v.refetchViolations().catch(() => {});
+            queryClient.invalidateQueries({ queryKey: ['violation-review-queue'] }).catch(() => {});
+          }}
         />
       </div>
 

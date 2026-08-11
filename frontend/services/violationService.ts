@@ -3,7 +3,49 @@ import { toServiceError } from '@services/serviceError';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import type { TablesInsert } from '@services/supabase/types';
 
+const VIOLATION_REVIEW_TABLE = 'violation_review_queue';
+
 export const violationService = {
+  getViolationReviews: async () => {
+    const { data, error } = await supabase
+      .from(VIOLATION_REVIEW_TABLE)
+      .select('id, violation_number, incident_date, violation_time, violation_city, amount, violation_description, violation_plate_number, violation_vehicle_brand, note, assigned_employee_id, assignment_source, status, employees:assigned_employee_id(id, name)')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false });
+    if (error) throw toServiceError(error, 'violationService.getViolationReviews');
+    return data ?? [];
+  },
+
+  bulkCreateViolationReviews: async (payloads: Record<string, unknown>[]) => {
+    const { error } = await supabase
+      .from(VIOLATION_REVIEW_TABLE)
+      .upsert(payloads as never, { onConflict: 'violation_number', ignoreDuplicates: true });
+    if (error) throw toServiceError(error, 'violationService.bulkCreateViolationReviews');
+    return payloads.length;
+  },
+
+  assignViolationReview: async (reviewId: string, employeeId: string) => {
+    const { error } = await supabase
+      .from(VIOLATION_REVIEW_TABLE)
+      .update({ assigned_employee_id: employeeId, assignment_source: 'manual' } as never)
+      .eq('id', reviewId);
+    if (error) throw toServiceError(error, 'violationService.assignViolationReview');
+  },
+
+  deleteViolationReviews: async (reviewIds: string[]) => {
+    if (reviewIds.length === 0) return;
+    const { error } = await supabase.from(VIOLATION_REVIEW_TABLE).delete().in('id', reviewIds);
+    if (error) throw toServiceError(error, 'violationService.deleteViolationReviews');
+  },
+
+  transferAssignedViolationReviews: async (reviewIds: string[]) => {
+    const { data, error } = await supabase.rpc('transfer_assigned_violation_reviews' as never, {
+      p_review_ids: reviewIds,
+    } as never);
+    if (error) throw toServiceError(error, 'violationService.transferAssignedViolationReviews');
+    return Number(data) || 0;
+  },
+
   getViolations: async () => {
     const { data, error } = await supabase
       .from('external_deductions')
@@ -101,6 +143,12 @@ export const violationService = {
   deleteViolation: async (id: string) => {
     const { error } = await supabase.from('external_deductions').delete().eq('id', id);
     if (error) throw toServiceError(error, 'violationService.deleteViolation');
+  },
+
+  deleteViolations: async (ids: string[]) => {
+    if (ids.length === 0) return;
+    const { error } = await supabase.from('external_deductions').delete().in('id', ids).eq('type', 'fine');
+    if (error) throw toServiceError(error, 'violationService.deleteViolations');
   },
 
   findMatchingAdvanceForFine: async (employeeId: string, applyMonth: string, amountMin: number, amountMax: number) => {

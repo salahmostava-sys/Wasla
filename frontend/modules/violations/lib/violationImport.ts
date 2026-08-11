@@ -88,9 +88,9 @@ export type ViolationImportRow = {
   plateNumber: string | null;
   vehicleBrand: string | null;
   notes: string | null;
-  employeeId: string;
+  employeeId: string | null;
   /** How the rider was identified, so the review dialog can show the basis. */
-  resolvedBy: 'plate' | 'name';
+  resolvedBy: 'plate' | 'name' | null;
 };
 
 export type ViolationImportIssue = {
@@ -162,7 +162,7 @@ export function parseViolationImportMatrix(params: {
       plateRaw, employeeName, assignmentHistory, employees,
       rawDate: cell('date'), rawAmount: cell('amount'),
     });
-    if ('reason' in outcome) {
+    if ('reason' in outcome && outcome.reason !== 'unresolved') {
       issues.push({ row: rowNumber, plate: plateRaw, employeeName, reason: outcome.reason });
       return;
     }
@@ -196,7 +196,8 @@ function classifyViolationRow(params: {
   employees: ViolationImportEmployee[];
 }):
   | { incidentDate: string; amount: number; employeeId: string; resolvedBy: 'plate' | 'name' }
-  | { reason: ViolationImportIssue['reason'] } {
+  | { incidentDate: string; amount: number; employeeId: null; resolvedBy: null; reason: 'unresolved' }
+  | { reason: Exclude<ViolationImportIssue['reason'], 'unresolved'> } {
   const { plateRaw, employeeName, rawDate, rawAmount, assignmentHistory, employees } = params;
 
   const incidentDate = toIsoDate(rawDate);
@@ -217,11 +218,28 @@ function classifyViolationRow(params: {
     const match = findBestMatch(employeeName, employees);
     if (match.match) return { incidentDate, amount, employeeId: match.match.id, resolvedBy: 'name' };
   }
-  return { reason: 'unresolved' };
+  return { incidentDate, amount, employeeId: null, resolvedBy: null, reason: 'unresolved' };
+}
+
+export function toViolationReviewPayload(row: ViolationImportRow): Record<string, unknown> {
+  return {
+    violation_number: row.violationNumber,
+    incident_date: row.incidentDate,
+    violation_time: row.time,
+    violation_city: row.city,
+    amount: row.amount,
+    violation_description: row.description,
+    violation_plate_number: row.plateNumber,
+    violation_vehicle_brand: row.vehicleBrand,
+    note: row.notes,
+    assigned_employee_id: row.employeeId,
+    assignment_source: row.resolvedBy,
+  };
 }
 
 /** Maps a parsed row onto the `external_deductions` insert payload. */
 export function toViolationDeductionPayload(row: ViolationImportRow): Record<string, unknown> {
+  if (!row.employeeId) throw new Error('Cannot create a deduction before assigning an employee');
   return {
     employee_id: row.employeeId,
     amount: row.amount,

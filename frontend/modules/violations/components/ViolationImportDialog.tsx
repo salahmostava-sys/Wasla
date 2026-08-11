@@ -20,7 +20,7 @@ import {
   buildViolationImportColumnMap,
   parseViolationImportMatrix,
   toIsoDate,
-  toViolationDeductionPayload,
+  toViolationReviewPayload,
   type ParsedViolationImport,
   type ViolationImportIssue,
 } from '@modules/violations/lib/violationImport';
@@ -123,14 +123,10 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
     if (!parsed || parsed.rows.length === 0) return;
     setBusy(true);
     try {
-      const { saved, failed } = await violationService.bulkCreateFineDeductions(
-        parsed.rows.map(toViolationDeductionPayload),
+      const saved = await violationService.bulkCreateViolationReviews(
+        parsed.rows.map(toViolationReviewPayload),
       );
-      if (failed > 0) {
-        toast.warning('تم الاستيراد مع أخطاء', { description: `نجح: ${saved} | فشل: ${failed}`, duration: 8000 });
-      } else {
-        toast.success('تم الاستيراد بنجاح', { description: `تمت إضافة ${saved} مخالفة` });
-      }
+      toast.success('تم الاستيراد للمراجعة', { description: `تمت إضافة ${saved} مخالفة إلى جدول الاستعلام` });
       onImported();
       onOpenChange(false);
       reset();

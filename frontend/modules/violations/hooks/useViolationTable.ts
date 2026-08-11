@@ -440,6 +440,19 @@ export function useViolationTable() {
     toast({ title: 'تم الحذف' });
   };
 
+  const handleDeleteViolations = async (ids: string[]) => {
+    if (!perms.can_delete || ids.length === 0) return;
+    if (!globalThis.confirm(`حذف ${ids.length} مخالفة محددة؟ لا يمكن التراجع.`)) return;
+    try {
+      await violationService.deleteViolations(ids);
+      await refetchViolations();
+      toast({ title: 'تم حذف المخالفات المحددة', description: `${ids.length} مخالفة` });
+    } catch (error) {
+      toast({ title: 'تعذّر الحذف', description: getErrorMessage(error), variant: 'destructive' });
+      throw error;
+    }
+  };
+
   const handleConvertToAdvance = async (v: ViolationRecord) => {
     if (!v.apply_month) { toast({ title: 'خطأ', description: 'بيانات القسط غير مكتملة', variant: 'destructive' }); return; }
     if (isViolationConvertedToAdvance(v)) {
@@ -630,6 +643,7 @@ export function useViolationTable() {
     openEditViolation,
     handleSaveEdit,
     handleDeleteViolation,
+    handleDeleteViolations,
     handleConvertToAdvance,
     sortedViolations,
     filteredSortedViolations,

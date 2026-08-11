@@ -100,3 +100,14 @@ export type ViolationAdvanceStatusCellProps = Readonly<{
   v: ViolationRecord;
   convertedAdv: boolean;
 }>;
+
+export type ViolationReviewRow = ViolationReportFields & {
+  id: string;
+  amount: number | string;
+  incident_date: string;
+  note: string | null;
+  assigned_employee_id: string | null;
+  assignment_source: 'plate' | 'name' | 'manual' | null;
+  status: 'pending' | 'transferred';
+  employees?: { id: string; name: string } | null;
+};

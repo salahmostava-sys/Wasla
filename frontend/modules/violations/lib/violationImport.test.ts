@@ -118,18 +118,25 @@ describe('parseViolationImportMatrix', () => {
     expect(parsed.duplicates).toEqual([{ row: 3, violationNumber: '6625766288' }]);
   });
 
-  it('reports each unusable row with its reason rather than dropping it', () => {
+  it('keeps an unresolved rider in the review queue', () => {
+    const parsed = parse([
+      row({ number: 'C', plate: 'لوحة-مجهولة', employeeName: 'شخص غير معروف' }),
+    ]);
+
+    expect(parsed.issues).toEqual([]);
+    expect(parsed.rows[0]).toMatchObject({ employeeId: null, resolvedBy: null, violationNumber: 'C' });
+  });
+
+  it('reports invalid rows with their reason rather than dropping them', () => {
     const parsed = parse([
       row({ number: 'A', date: '' }),
       row({ number: 'B', amount: 0 }),
-      row({ number: 'C', plate: 'لوحة-مجهولة', employeeName: 'شخص غير معروف' }),
     ]);
 
     expect(parsed.rows).toEqual([]);
     expect(parsed.issues.map((i) => ({ row: i.row, reason: i.reason }))).toEqual([
       { row: 2, reason: 'missing_date' },
       { row: 3, reason: 'missing_amount' },
-      { row: 4, reason: 'unresolved' },
     ]);
   });
 
