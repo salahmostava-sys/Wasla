@@ -144,12 +144,14 @@ const SidebarNavLink = memo(function SidebarNavLink({
   collapsed,
   isRTL,
   active,
+  nested = false,
   onNavigate,
 }: Readonly<{
   item: SidebarNavItemData;
   collapsed: boolean;
   isRTL: boolean;
   active: boolean;
+  nested?: boolean;
   onNavigate: () => void;
 }>) {
   const Icon = item.icon;
@@ -160,9 +162,11 @@ const SidebarNavLink = memo(function SidebarNavLink({
       className={cn(
         'relative flex h-11 items-center gap-2.5 px-3 rounded-lg text-sm font-medium transition-[background-color,color] duration-150 overflow-hidden',
         collapsed && 'justify-center px-0',
+        nested && !active && 'text-sidebar-muted font-medium',
         active
           ? 'bg-sidebar-primary text-sidebar-primary-foreground font-bold'
-          : 'text-sidebar-foreground font-semibold hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+          : !nested && 'text-sidebar-foreground font-semibold hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+        nested && !active && 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
       )}
       onClick={onNavigate}
     >
@@ -172,7 +176,7 @@ const SidebarNavLink = memo(function SidebarNavLink({
           style={{ [isRTL ? 'right' : 'left']: '-2px' }}
         />
       )}
-      <Icon size={16} className="flex-shrink-0" />
+      <Icon size={nested ? 15 : 16} className="flex-shrink-0" />
       {!collapsed && <span className="min-w-0 truncate">{item.label}</span>}
     </Link>
   );
@@ -393,12 +397,11 @@ const AppSidebar = () => {
                 <CollapsibleTrigger
                   type="button"
                   className={cn(
-                    'flex h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start transition-[background-color,color] duration-150',
-                    'hover:bg-[rgba(31,84,173,0.08)]',
+                    'flex h-11 w-full items-center gap-2.5 rounded-lg border border-sidebar-border/60 bg-sidebar-accent/45 px-3 text-start shadow-sm transition-[background-color,border-color,color] duration-150',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                    'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                    'text-sidebar-foreground hover:border-sidebar-primary/25 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                   )}
-                  style={{ fontWeight: 600 }}
+                  style={{ fontWeight: 700 }}
                 >
                   {group.groupIcon && <group.groupIcon size={16} className="flex-shrink-0 text-[var(--ds-primary)]" />}
                   <span className="min-w-0 flex-1 truncate text-sm">
@@ -413,10 +416,10 @@ const AppSidebar = () => {
                     aria-hidden
                   />
                 </CollapsibleTrigger>
-                <CollapsibleContent className="overflow-hidden space-y-0.5">
+                <CollapsibleContent className="overflow-hidden">
                   <div className={cn(
-                    "mt-1 space-y-0.5",
-                    isRTL ? "pe-4" : "ps-4"
+                    'mt-1.5 space-y-0.5 border-s border-sidebar-border/70 ps-2.5',
+                    isRTL ? 'me-3' : 'ms-3',
                   )}>
                     {group.items.map((item) => (
                       <SidebarNavLink
@@ -425,6 +428,7 @@ const AppSidebar = () => {
                         collapsed={collapsed}
                         isRTL={isRTL}
                         active={isActive(item.path)}
+                        nested
                         onNavigate={close}
                       />
                     ))}
