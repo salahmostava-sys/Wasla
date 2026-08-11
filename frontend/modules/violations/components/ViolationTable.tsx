@@ -141,7 +141,7 @@ export default function ViolationTable({
                   </div>
                 </th>
               ))}
-              <th className="border-s border-border/30 min-w-[230px]">إجراءات</th>
+              <th className="w-12 min-w-12 max-w-12 border-s border-border/30 px-1">إجراءات</th>
             </tr>
           </thead>
           <tbody>
@@ -165,7 +165,7 @@ export default function ViolationTable({
                 <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight">{cells.plate || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap">{cells.brand || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap font-semibold text-start">{cells.employee_name || '—'}</td>
-                <td className="border-s border-border/20">
+                <td className="w-12 min-w-12 max-w-12 border-s border-border/20 px-1 text-center">
                   <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${v.payment_status === 'paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
                     {cells.status}
                   </span>

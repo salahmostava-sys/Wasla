@@ -193,7 +193,7 @@ const ViolationResolverPage = () => {
         {/* ── Violations Management ── */}
         {v.activeTab === 'saved' && (
           <div className="overflow-hidden rounded-lg border border-border/70 bg-card shadow-sm">
-            <div className="flex flex-col gap-3 border-b border-border/50 px-5 py-3 lg:flex-row lg:flex-nowrap lg:items-center">
+            <div className="flex flex-col gap-3 border-b border-border/50 px-5 py-3 xl:flex-row xl:flex-nowrap xl:items-center">
               <div className="shrink-0">
                 <h2 className="text-sm font-semibold text-foreground">
                   {t('stagedViolationsTitle')}
@@ -203,7 +203,7 @@ const ViolationResolverPage = () => {
                 </p>
               </div>
               <ViolationFilters
-                className="min-w-0 flex-1 border-0 p-0 lg:flex-nowrap"
+                className="min-w-0 flex-1 border-0 p-0 xl:flex-nowrap"
                 savedSearch={v.savedSearch}
                 setSavedSearch={v.setSavedSearch}
                 savedStatusFilter={v.savedStatusFilter}

@@ -22,6 +22,8 @@ import {
 } from '@modules/violations/lib/violationReviewFilters';
 import { buildRentalPlateLookup, matchRentalPlate } from '@modules/violations/lib/rentalPlates';
 
+const LESSOR_OPTION_VALUE = '__lessor__';
+
 type Props = Readonly<{
   canEdit: boolean;
   canDelete: boolean;

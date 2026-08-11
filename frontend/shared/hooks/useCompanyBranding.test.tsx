@@ -7,6 +7,7 @@ import { useCompanyBranding } from './useCompanyBranding';
 vi.mock('@services/settingsHubService', () => ({
   settingsHubService: {
     getCompanyBranding: vi.fn(),
+    getSystemSettings: vi.fn(),
   },
 }));
 
@@ -42,5 +43,20 @@ describe('useCompanyBranding hook', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.branding).toBeDefined();
     expect(result.current.branding.nameAr).toBe('شركة المهمات السريعة للتوصيل');
+  });
+
+  it('uses the configured project name when no trade register name is available', async () => {
+    vi.mocked(settingsHubService.getCompanyBranding).mockResolvedValue(null);
+    vi.mocked(settingsHubService.getSystemSettings).mockResolvedValue({
+      project_name_ar: 'شركة التوصيل',
+      project_name_en: 'Delivery Company',
+      logo_url: null,
+    } as never);
+
+    const { result } = renderHook(() => useCompanyBranding(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.branding.nameAr).toBe('شركة التوصيل');
+    expect(result.current.branding.nameEn).toBe('Delivery Company');
   });
 });
