@@ -139,7 +139,7 @@ export function FuelMetricTable({ metric, employees, dailyRows, year, month, sea
             const striped = idx % 2 === 1;
             return (
               <tr key={emp.id} className={`hover:bg-muted/30 transition-colors ${striped ? 'bg-muted/10' : ''}`}>
-                <td className={`ta-td font-semibold sticky start-0 border-e-2 border-border/50 z-10 whitespace-nowrap ${striped ? 'bg-muted/10 backdrop-blur-sm' : 'bg-card'}`}>
+                <td className="ta-td font-semibold sticky start-0 border-e-2 border-border/50 z-10 whitespace-nowrap bg-card">
                   {emp.name}
                 </td>
                 {days.map((d) => {
