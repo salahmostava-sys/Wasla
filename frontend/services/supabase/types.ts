@@ -1383,12 +1383,14 @@ export type Database = {
           amount: number
           assigned_employee_id: string | null
           assignment_source: string | null
+          charged_lessor_name: string | null
           created_at: string
           id: string
           incident_date: string
           note: string | null
           status: string
           transferred_deduction_id: string | null
+          transferred_rental_charge_id: string | null
           updated_at: string
           violation_city: string | null
           violation_description: string | null
@@ -1401,12 +1403,14 @@ export type Database = {
           amount: number
           assigned_employee_id?: string | null
           assignment_source?: string | null
+          charged_lessor_name?: string | null
           created_at?: string
           id?: string
           incident_date: string
           note?: string | null
           status?: string
           transferred_deduction_id?: string | null
+          transferred_rental_charge_id?: string | null
           updated_at?: string
           violation_city?: string | null
           violation_description?: string | null
@@ -1419,12 +1423,14 @@ export type Database = {
           amount?: number
           assigned_employee_id?: string | null
           assignment_source?: string | null
+          charged_lessor_name?: string | null
           created_at?: string
           id?: string
           incident_date?: string
           note?: string | null
           status?: string
           transferred_deduction_id?: string | null
+          transferred_rental_charge_id?: string | null
           updated_at?: string
           violation_city?: string | null
           violation_description?: string | null
@@ -1446,6 +1452,81 @@ export type Database = {
             columns: ["transferred_deduction_id"]
             isOneToOne: false
             referencedRelation: "external_deductions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "violation_review_queue_transferred_rental_charge_id_fkey"
+            columns: ["transferred_rental_charge_id"]
+            isOneToOne: false
+            referencedRelation: "rental_violation_charges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rental_violation_charges: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          incident_date: string
+          lessor_name: string
+          note: string | null
+          settled_at: string | null
+          source_review_id: string | null
+          status: string
+          updated_at: string
+          vehicle_id: string | null
+          violation_city: string | null
+          violation_description: string | null
+          violation_number: string | null
+          violation_plate_number: string | null
+          violation_time: string | null
+          violation_vehicle_brand: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          incident_date: string
+          lessor_name: string
+          note?: string | null
+          settled_at?: string | null
+          source_review_id?: string | null
+          status?: string
+          updated_at?: string
+          vehicle_id?: string | null
+          violation_city?: string | null
+          violation_description?: string | null
+          violation_number?: string | null
+          violation_plate_number?: string | null
+          violation_time?: string | null
+          violation_vehicle_brand?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          incident_date?: string
+          lessor_name?: string
+          note?: string | null
+          settled_at?: string | null
+          source_review_id?: string | null
+          status?: string
+          updated_at?: string
+          vehicle_id?: string | null
+          violation_city?: string | null
+          violation_description?: string | null
+          violation_number?: string | null
+          violation_plate_number?: string | null
+          violation_time?: string | null
+          violation_vehicle_brand?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_violation_charges_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
             referencedColumns: ["id"]
           },
         ]

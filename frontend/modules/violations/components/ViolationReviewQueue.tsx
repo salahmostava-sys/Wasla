@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Trash2, UploadCloud, Send, FilterX } from 'lucide-react';
+import { Download, Trash2, UploadCloud, Send, FilterX, Building2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -9,13 +9,18 @@ import { violationService } from '@services/violationService';
 import { advanceService } from '@services/advanceService';
 import { downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { getErrorMessage } from '@services/serviceError';
-import type { ViolationReviewRow } from '@modules/violations/types/violation.types';
+import type {
+  ViolationReviewDisplayRow,
+  ViolationReviewRow,
+} from '@modules/violations/types/violation.types';
 import { ColumnFilterPopover, ColumnTextFilter } from '@shared/components/table/ColumnFilterPopover';
 import {
   EMPTY_REVIEW_FILTERS,
   REVIEW_FILTER_COLUMNS,
   filterViolationReviews,
+  reviewLessorText,
 } from '@modules/violations/lib/violationReviewFilters';
+import { buildRentalPlateLookup, matchRentalPlate } from '@modules/violations/lib/rentalPlates';
 
 type Props = Readonly<{
   canEdit: boolean;
@@ -23,6 +28,14 @@ type Props = Readonly<{
   onImport: () => void;
   onTransferred: () => void;
 }>;
+
+/**
+ * Marks "bill the lessor" in the culprit dropdown.
+ *
+ * Deliberately not a uuid: the dropdown otherwise holds employee ids, and a lessor
+ * has no row of its own, so the sentinel is what keeps the two apart.
+ */
+const LESSOR_OPTION_VALUE = '__lessor__';
 
 export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferred }: Props) {
   const queryClient = useQueryClient();
@@ -37,10 +50,32 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
     queryKey: ['violation-review-employees'],
     queryFn: () => advanceService.getEmployeesForViolationImport(),
   });
-  const rows = useMemo(() => reviewsQuery.data ?? [], [reviewsQuery.data]);
+  // The report identifies the vehicle, and a rented one is billed to its lessor
+  // rather than deducted from a rider — so the queue has to say which plates those
+  // are before anyone picks a culprit.
+  const rentalPlatesQuery = useQuery({
+    queryKey: ['violation-review-rental-plates'],
+    queryFn: () => violationService.getRentalVehiclePlates(),
+    staleTime: 60_000,
+  });
+  const rows = useMemo<ViolationReviewDisplayRow[]>(() => {
+    const lookup = buildRentalPlateLookup(rentalPlatesQuery.data ?? []);
+    return (reviewsQuery.data ?? []).map((row) => {
+      const rental = matchRentalPlate(row.violation_plate_number, lookup);
+      return {
+        ...row,
+        is_rental_vehicle: rental.isRental,
+        rental_lessor_name: rental.lessorName || null,
+      };
+    });
+  }, [reviewsQuery.data, rentalPlatesQuery.data]);
   const visibleRows = useMemo(() => filterViolationReviews(rows, columnFilters), [rows, columnFilters]);
+  // A ticket routed to a lessor is just as ready to transfer as one assigned to a
+  // rider — leaving it out would strand every rental charge in the queue.
   const assignedIds = useMemo(
-    () => rows.filter((row) => row.assigned_employee_id).map((row) => row.id),
+    () => rows
+      .filter((row) => row.assigned_employee_id || row.charged_lessor_name)
+      .map((row) => row.id),
     [rows],
   );
   const allSelected = visibleRows.length > 0 && visibleRows.every((row) => selectedIds.has(row.id));
@@ -62,13 +97,30 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
     });
   };
 
-  const assignEmployee = async (reviewId: string, employeeId: string) => {
-    if (!employeeId) return;
+  /**
+   * One control sets the charged party, because a ticket has exactly one.
+   *
+   * The lessor option carries the sentinel value rather than an id — the lessor is a
+   * name on the vehicle, not a row in employees — and picking either side clears the
+   * other, which is what the database constraint requires.
+   */
+  const setChargedParty = async (row: ViolationReviewDisplayRow, value: string) => {
+    if (!value || value === 'unassigned') return;
     try {
-      await violationService.assignViolationReview(reviewId, employeeId);
+      if (value === LESSOR_OPTION_VALUE) {
+        if (!row.rental_lessor_name) {
+          toast.error('لا يمكن التحميل على التأجير', {
+            description: 'المركبة مسجلة إيجار بدون اسم الشركة المأجرة. أضف الاسم في بيانات المركبة أولاً.',
+          });
+          return;
+        }
+        await violationService.chargeViolationReviewToLessor(row.id, row.rental_lessor_name);
+      } else {
+        await violationService.assignViolationReview(row.id, value);
+      }
       await refresh();
     } catch (error) {
-      toast.error('تعذّر إسناد المندوب', { description: getErrorMessage(error) });
+      toast.error('تعذّر تحديد المتسبب', { description: getErrorMessage(error) });
     }
   };
 
@@ -109,6 +161,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
       'الوقت': row.violation_time ?? '', 'المدينة': row.violation_city ?? '',
       'المبلغ': Number(row.amount), 'الوصف': row.violation_description ?? '',
       'رقم اللوحة': row.violation_plate_number ?? '', 'ماركة المركبة': row.violation_vehicle_brand ?? '',
+      'الشركة المأجرة': reviewLessorText(row),
       'اسم المندوب': row.employees?.name ?? '', 'ملاحظات': row.note ?? '',
     })), { sheetName: 'استعلام المخالفات', fileName: 'استعلام_المخالفات.xlsx' });
   };
@@ -161,10 +214,31 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
             <td>{row.violation_city ?? '—'}</td><td>{Number(row.amount).toLocaleString('en-US')} ر.س</td>
             <td className="max-w-72 truncate" title={row.violation_description ?? ''}>{row.violation_description ?? '—'}</td>
             <td>{row.violation_plate_number ?? '—'}</td><td>{row.violation_vehicle_brand ?? '—'}</td>
-            <td><Select value={row.assigned_employee_id ?? 'unassigned'} onValueChange={(value) => assignEmployee(row.id, value)} disabled={!canEdit}>
+            <td>
+              {row.is_rental_vehicle ? (
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
+                  <Building2 size={12} aria-hidden />
+                  {row.rental_lessor_name ?? 'الشركة غير مسجلة'}
+                </span>
+              ) : (
+                <span className="text-xs text-muted-foreground">مركبة الشركة</span>
+              )}
+            </td>
+            <td><Select
+              value={row.charged_lessor_name ? LESSOR_OPTION_VALUE : (row.assigned_employee_id ?? 'unassigned')}
+              onValueChange={(value) => setChargedParty(row, value)}
+              disabled={!canEdit}
+            >
               <SelectTrigger className="h-8 min-w-52" aria-label={`المتسبب في المخالفة ${row.violation_number ?? row.id}`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="unassigned" disabled>غير محدد</SelectItem>
+                {/* Offered only for a rented plate: charging an owned vehicle to a
+                    lessor would invent a debtor. */}
+                {row.is_rental_vehicle && (
+                  <SelectItem value={LESSOR_OPTION_VALUE}>
+                    {`التأجير — ${row.rental_lessor_name ?? 'الشركة غير مسجلة'}`}
+                  </SelectItem>
+                )}
                 {(employeesQuery.data ?? []).map((employee) => <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>)}
               </SelectContent>
             </Select></td>

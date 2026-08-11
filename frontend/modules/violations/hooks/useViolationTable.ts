@@ -18,7 +18,11 @@ import type {
   VehicleAssignmentForViolation,
 } from '@modules/violations/types/violation.types';
 import { getErrorMessage } from '@services/serviceError';
-import { normalizePlate } from '@core/fuelImportCore.js';
+import {
+  buildRentalPlateLookup,
+  matchRentalPlate,
+  type RentalVehiclePlate,
+} from '@modules/violations/lib/rentalPlates';
 import {
   assignmentStartMs,
   assignmentEndMs,
@@ -28,24 +32,6 @@ import {
 
 const VIOLATION_DATE_REQUIRED_TITLE = 'أدخل تاريخ المخالفة';
 const VIOLATION_DATE_REQUIRED_DESC = 'تاريخ المخالفة مطلوب';
-
-type RentalVehiclePlate = {
-  plate_number: string | null;
-  plate_number_en: string | null;
-  rental_lessor_name: string | null;
-};
-
-const rentalPlateKeys = (plate: string | null | undefined) => {
-  const normalized = normalizePlate(plate);
-  if (!normalized) return [];
-  return [normalized.replace(/\s+/g, ''), normalized.split(' ').reverse().join('')];
-};
-
-const buildRentalPlateLookup = (vehicles: RentalVehiclePlate[]) => new Map(
-  vehicles.flatMap((vehicle) => [vehicle.plate_number, vehicle.plate_number_en]
-    .flatMap((plate) => rentalPlateKeys(plate)
-      .map((key) => [key, vehicle.rental_lessor_name ?? ''] as const))),
-);
 
 export function useViolationTable() {
   const { toast } = useToast();
@@ -87,9 +73,7 @@ export function useViolationTable() {
       ]);
       const rentalPlates = buildRentalPlateLookup(rentalVehicles);
       return (rows || []).map((v) => {
-        const rentalLessorName = rentalPlateKeys(v.violation_plate_number)
-          .map((plate) => rentalPlates.get(plate))
-          .find((lessorName) => lessorName !== undefined);
+        const rental = matchRentalPlate(v.violation_plate_number, rentalPlates);
         return {
           id: v.id,
           employee_id: v.employee_id,
@@ -109,8 +93,8 @@ export function useViolationTable() {
           violation_description: v.violation_description ?? null,
           violation_plate_number: v.violation_plate_number ?? null,
           violation_vehicle_brand: v.violation_vehicle_brand ?? null,
-          is_rental_vehicle: rentalLessorName !== undefined,
-          rental_lessor_name: rentalLessorName || null,
+          is_rental_vehicle: rental.isRental,
+          rental_lessor_name: rental.lessorName || null,
         };
       });
     },
@@ -131,7 +115,7 @@ export function useViolationTable() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deletingSearchDeductionId, setDeletingSearchDeductionId] = useState<string | null>(null);
   const [convertingId, setConvertingId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'search' | 'review' | 'saved'>('search');
+  const [activeTab, setActiveTab] = useState<'search' | 'review' | 'saved' | 'rental'>('search');
   const [vSortField, setVSortField] = useState<ViolationSortFieldKey>('incident_date');
   const [vSortDir, setVSortDir] = useState<'asc' | 'desc'>('desc');
   const [savedSearch, setSavedSearch] = useState('');

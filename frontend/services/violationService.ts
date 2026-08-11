@@ -4,12 +4,13 @@ import { sanitizeLikeQuery } from '@shared/lib/security';
 import type { TablesInsert } from '@services/supabase/types';
 
 const VIOLATION_REVIEW_TABLE = 'violation_review_queue';
+const RENTAL_CHARGE_TABLE = 'rental_violation_charges';
 
 export const violationService = {
   getViolationReviews: async () => {
     const { data, error } = await supabase
       .from(VIOLATION_REVIEW_TABLE)
-      .select('id, violation_number, incident_date, violation_time, violation_city, amount, violation_description, violation_plate_number, violation_vehicle_brand, note, assigned_employee_id, assignment_source, status, employees:assigned_employee_id(id, name)')
+      .select('id, violation_number, incident_date, violation_time, violation_city, amount, violation_description, violation_plate_number, violation_vehicle_brand, note, assigned_employee_id, assignment_source, charged_lessor_name, status, employees:assigned_employee_id(id, name)')
       .eq('status', 'pending')
       .order('created_at', { ascending: false });
     if (error) throw toServiceError(error, 'violationService.getViolationReviews');
@@ -27,9 +28,59 @@ export const violationService = {
   assignViolationReview: async (reviewId: string, employeeId: string) => {
     const { error } = await supabase
       .from(VIOLATION_REVIEW_TABLE)
-      .update({ assigned_employee_id: employeeId, assignment_source: 'manual' })
+      // Clearing the lessor is what keeps the one-charged-party rule satisfiable:
+      // picking a rider after routing to the lessor is a correction, not a second charge.
+      .update({ assigned_employee_id: employeeId, assignment_source: 'manual', charged_lessor_name: null })
       .eq('id', reviewId);
     if (error) throw toServiceError(error, 'violationService.assignViolationReview');
+  },
+
+  /** Routes a queued review to the vehicle's lessor instead of a rider. */
+  chargeViolationReviewToLessor: async (reviewId: string, lessorName: string) => {
+    const { error } = await supabase
+      .from(VIOLATION_REVIEW_TABLE)
+      .update({ charged_lessor_name: lessorName, assigned_employee_id: null, assignment_source: 'manual' })
+      .eq('id', reviewId);
+    if (error) throw toServiceError(error, 'violationService.chargeViolationReviewToLessor');
+  },
+
+  getRentalViolationCharges: async () => {
+    const { data, error } = await supabase
+      .from(RENTAL_CHARGE_TABLE)
+      .select('id, violation_number, incident_date, violation_time, violation_city, amount, violation_description, violation_plate_number, violation_vehicle_brand, note, lessor_name, status, settled_at')
+      .order('incident_date', { ascending: false })
+      .limit(1000);
+    if (error) throw toServiceError(error, 'violationService.getRentalViolationCharges');
+    return data ?? [];
+  },
+
+  /**
+   * Moves charges through due → invoiced → settled.
+   *
+   * settled_at is stamped from the transition rather than the caller so the date a
+   * lessor actually cleared a ticket cannot be back-dated from the client, and is
+   * cleared again if the charge is reopened.
+   */
+  updateRentalViolationChargeStatus: async (
+    chargeIds: string[],
+    status: 'due' | 'invoiced' | 'settled',
+  ) => {
+    if (chargeIds.length === 0) return;
+    const { error } = await supabase
+      .from(RENTAL_CHARGE_TABLE)
+      .update({
+        status,
+        settled_at: status === 'settled' ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString(),
+      })
+      .in('id', chargeIds);
+    if (error) throw toServiceError(error, 'violationService.updateRentalViolationChargeStatus');
+  },
+
+  deleteRentalViolationCharges: async (chargeIds: string[]) => {
+    if (chargeIds.length === 0) return;
+    const { error } = await supabase.from(RENTAL_CHARGE_TABLE).delete().in('id', chargeIds);
+    if (error) throw toServiceError(error, 'violationService.deleteRentalViolationCharges');
   },
 
   deleteViolationReviews: async (reviewIds: string[]) => {

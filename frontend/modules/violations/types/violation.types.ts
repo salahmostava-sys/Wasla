@@ -116,6 +116,22 @@ export type ViolationReviewRow = ViolationReportFields & {
   note: string | null;
   assigned_employee_id: string | null;
   assignment_source: 'plate' | 'name' | 'manual' | null;
+  /** Set instead of assigned_employee_id when the ticket is billed to the lessor. */
+  charged_lessor_name?: string | null;
   status: 'pending' | 'transferred';
   employees?: { id: string; name: string } | null;
+};
+
+/**
+ * A queued review with the rental facts resolved from the plate.
+ *
+ * Derived on read rather than stored: the fleet is where a vehicle's rental state
+ * lives, so a bike handed back or newly rented is reflected the next time the queue
+ * is opened instead of freezing whatever was true at import.
+ */
+export type ViolationReviewDisplayRow = ViolationReviewRow & {
+  /** The plate belongs to a motorcycle currently registered as rented. */
+  is_rental_vehicle: boolean;
+  /** Null when the vehicle is rented but no lessor name was recorded against it. */
+  rental_lessor_name: string | null;
 };

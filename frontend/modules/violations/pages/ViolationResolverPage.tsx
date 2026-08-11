@@ -11,6 +11,7 @@ import ViolationTable from '@modules/violations/components/ViolationTable';
 import ResolveViolationModal from '@modules/violations/components/ResolveViolationModal';
 import { ViolationImportDialog } from '@modules/violations/components/ViolationImportDialog';
 import { ViolationReviewQueue } from '@modules/violations/components/ViolationReviewQueue';
+import { RentalViolationChargesTab } from '@modules/violations/components/RentalViolationChargesTab';
 import { SendUnpaidViolationsDialog } from '@modules/violations/components/SendUnpaidViolationsDialog';
 import { savedViolationsCountLabel } from '@modules/violations/lib/violationUtils';
 import {
@@ -133,6 +134,15 @@ const ViolationResolverPage = () => {
           >
             {t('stagedViolations')}
           </Button>
+          <Button
+            role="tab"
+            aria-selected={v.activeTab === 'rental'}
+            variant={v.activeTab === 'rental' ? 'default' : 'outline'}
+            className="h-10"
+            onClick={() => v.setActiveTab('rental')}
+          >
+            مخالفات التأجير
+          </Button>
         </div>
 
         {v.activeTab === 'search' && (
@@ -167,8 +177,17 @@ const ViolationResolverPage = () => {
             canEdit={v.perms.can_edit}
             canDelete={v.perms.can_delete}
             onImport={() => setImportOpen(true)}
-            onTransferred={v.fetchViolations}
+            onTransferred={() => {
+              v.fetchViolations();
+              // A transfer can create lessor charges as well as payroll deductions,
+              // so both destinations are refreshed rather than only the staged table.
+              queryClient.invalidateQueries({ queryKey: ['rental-violation-charges'] }).catch(() => {});
+            }}
           />
+        )}
+
+        {v.activeTab === 'rental' && (
+          <RentalViolationChargesTab canEdit={v.perms.can_edit} canDelete={v.perms.can_delete} />
         )}
 
         {/* ── Violations Management ── */}

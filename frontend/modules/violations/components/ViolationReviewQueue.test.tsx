@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ViolationReviewQueue } from './ViolationReviewQueue';
 import { violationService } from '@services/violationService';
 import { advanceService } from '@services/advanceService';
@@ -10,6 +10,7 @@ vi.mock('@services/violationService', () => ({
     getViolationReviews: vi.fn(),
     deleteViolationReviews: vi.fn(),
     assignViolationReview: vi.fn(),
+    getRentalVehiclePlates: vi.fn(),
   },
 }));
 
@@ -41,6 +42,7 @@ const mockReviews = [
     note: null,
     assigned_employee_id: 'emp-1',
     assignment_source: 'plate' as const,
+    charged_lessor_name: null,
     status: 'pending' as const,
     employees: {
       id: 'emp-1',
@@ -63,6 +65,10 @@ const createWrapper = () => {
 };
 
 describe('ViolationReviewQueue', () => {
+  beforeEach(() => {
+    vi.mocked(violationService.getRentalVehiclePlates).mockResolvedValue([]);
+  });
+
   it('renders queue controls and empty state initially', async () => {
     vi.mocked(violationService.getViolationReviews).mockResolvedValue([]);
     vi.mocked(advanceService.getEmployeesForViolationImport).mockResolvedValue([]);
@@ -103,6 +109,31 @@ describe('ViolationReviewQueue', () => {
     await waitFor(() => {
       expect(screen.getByText('V-1001')).toBeInTheDocument();
     });
+  });
+
+  it('names the lessor on a rented plate, and marks an owned one as the company vehicle', async () => {
+    vi.mocked(violationService.getViolationReviews).mockResolvedValue([
+      mockReviews[0],
+      { ...mockReviews[0], id: 'rev-2', violation_number: 'V-1002', violation_plate_number: '9771 ب أ' },
+    ]);
+    vi.mocked(advanceService.getEmployeesForViolationImport).mockResolvedValue([]);
+    // The fleet stores this plate letters-first; the report writes it digits-first.
+    vi.mocked(violationService.getRentalVehiclePlates).mockResolvedValue([
+      { plate_number: 'أ ب 9771', plate_number_en: null, rental_lessor_name: 'شركة الرياض للتأجير' },
+    ]);
+
+    render(
+      <ViolationReviewQueue
+        canEdit={true}
+        canDelete={true}
+        onImport={vi.fn()}
+        onTransferred={vi.fn()}
+      />,
+      { wrapper: createWrapper() }
+    );
+
+    expect(await screen.findByText('شركة الرياض للتأجير')).toBeInTheDocument();
+    expect(screen.getByText('مركبة الشركة')).toBeInTheDocument();
   });
 
   it('triggers onImport callback when import button is clicked', async () => {

@@ -1,35 +1,46 @@
-import type { ViolationReviewRow } from '@modules/violations/types/violation.types';
+import type { ViolationReviewDisplayRow } from '@modules/violations/types/violation.types';
 
 export type ViolationReviewFilterKey =
   | 'number' | 'date' | 'time' | 'city' | 'amount'
-  | 'description' | 'plate' | 'brand' | 'employee';
+  | 'description' | 'plate' | 'brand' | 'lessor' | 'employee';
 
 export const REVIEW_FILTER_COLUMNS: ReadonlyArray<{ key: ViolationReviewFilterKey; label: string }> = [
   { key: 'number', label: 'رقم المخالفة' }, { key: 'date', label: 'التاريخ' },
   { key: 'time', label: 'الوقت' }, { key: 'city', label: 'المدينة' },
   { key: 'amount', label: 'المبلغ' }, { key: 'description', label: 'الوصف' },
   { key: 'plate', label: 'رقم اللوحة' }, { key: 'brand', label: 'ماركة المركبة' },
+  { key: 'lessor', label: 'الشركة المأجرة' },
   { key: 'employee', label: 'المتسبب' },
 ];
 
 export const EMPTY_REVIEW_FILTERS: Record<ViolationReviewFilterKey, string> = {
   number: '', date: '', time: '', city: '', amount: '', description: '',
-  plate: '', brand: '', employee: '',
+  plate: '', brand: '', lessor: '', employee: '',
 };
 
-function reviewCellText(row: ViolationReviewRow): Record<ViolationReviewFilterKey, string> {
+/** What a rented vehicle's lessor cell reads when the fleet has no name for it. */
+export const RENTAL_LESSOR_MISSING_LABEL = 'إيجار — الشركة غير مسجلة';
+export const OWNED_VEHICLE_LABEL = 'مركبة الشركة';
+
+export function reviewLessorText(row: ViolationReviewDisplayRow): string {
+  if (!row.is_rental_vehicle) return OWNED_VEHICLE_LABEL;
+  return row.rental_lessor_name || RENTAL_LESSOR_MISSING_LABEL;
+}
+
+function reviewCellText(row: ViolationReviewDisplayRow): Record<ViolationReviewFilterKey, string> {
   return {
     number: row.violation_number ?? '', date: row.incident_date, time: row.violation_time ?? '',
     city: row.violation_city ?? '', amount: String(row.amount), description: row.violation_description ?? '',
     plate: row.violation_plate_number ?? '', brand: row.violation_vehicle_brand ?? '',
+    lessor: reviewLessorText(row),
     employee: row.employees?.name ?? 'غير محدد',
   };
 }
 
 export function filterViolationReviews(
-  rows: ViolationReviewRow[],
+  rows: ViolationReviewDisplayRow[],
   filters: Record<ViolationReviewFilterKey, string>,
-): ViolationReviewRow[] {
+): ViolationReviewDisplayRow[] {
   const activeFilters = Object.entries(filters).filter(([, term]) => term.trim());
   if (activeFilters.length === 0) return rows;
   return rows.filter((row) => {
