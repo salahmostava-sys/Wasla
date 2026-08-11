@@ -182,7 +182,7 @@ export async function sendTelegramMessage(botToken, chatId, text, options = {}) 
 async function findLinkedRider(adminClient, chatId) {
   const { data: employees, error } = await adminClient
     .from('employees')
-    .select('id, name, status, telegram_notifications_enabled')
+    .select('id, name, status, sponsorship_status, telegram_notifications_enabled')
     .eq('telegram_chat_id', String(chatId))
     .limit(2);
   if (error) throw new Error(error.message);
@@ -284,7 +284,7 @@ function menuText(employeeName) {
 
 async function replyToLinkedRider(context, employee, action, message) {
   const { adminClient, botToken, chatId, fetchImpl } = context;
-  if (employee.status === 'inactive' || employee.status === 'ended') {
+  if (employee.status === 'inactive' || employee.status === 'ended' || employee.sponsorship_status === 'absconded') {
     return sendTelegramMessage(botToken, chatId, 'حساب الموظف غير نشط. تواصل مع الإدارة.', { fetchImpl });
   }
   if (employee.telegram_notifications_enabled === false) {
@@ -336,6 +336,7 @@ async function acknowledgeViolationCallback(context, callbackQuery) {
   }
   await recordTelegramBotActivity(context, rider.employee, 'violation_acknowledgement');
   if (rider.employee.status === 'inactive' || rider.employee.status === 'ended'
+      || rider.employee.sponsorship_status === 'absconded'
       || rider.employee.telegram_notifications_enabled === false) {
     await callTelegramBot(botToken, 'answerCallbackQuery', {
       callback_query_id: callbackQuery.id,

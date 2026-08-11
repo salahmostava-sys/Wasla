@@ -444,6 +444,7 @@ const TELEGRAM_AUDIENCE_SELECT = [
   'id',
   'name',
   'status',
+  'sponsorship_status',
   'telegram_chat_id',
   'telegram_username',
   'telegram_notifications_enabled',
@@ -488,7 +489,8 @@ function isTelegramAudienceEligible(employee) {
   return Boolean(employee.telegram_chat_id)
     && employee.telegram_notifications_enabled !== false
     && employee.status !== 'inactive'
-    && employee.status !== 'ended';
+    && employee.status !== 'ended'
+    && employee.sponsorship_status !== 'absconded';
 }
 
 export async function readTelegramAudience(adminClient) {
