@@ -1,0 +1,68 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { SchemeFormModal } from './SchemeFormModal';
+import type { Scheme, Tier } from '@modules/salaries/types/scheme.ui.types';
+
+/**
+ * Reproduces the crash that took the whole schemes page down:
+ * "Cannot read properties of undefined (reading 'tierType')".
+ *
+ * `fields` (useFieldArray) and the watched tiers (useWatch) are two subscriptions
+ * that can land a render apart — removing a tier leaves the watched array one
+ * element short while the row list is still built from the longer `fields`. Mocking
+ * useWatch to lag by one makes that window deterministic; without the fallback in
+ * the row renderer, rendering throws instead of returning an element.
+ */
+vi.mock('react-hook-form', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-hook-form')>();
+  return {
+    ...actual,
+    useWatch: (options: { name?: string }) => {
+      const value: unknown = actual.useWatch(options as never);
+      if (options?.name === 'tiers' && Array.isArray(value) && value.length > 0) return value.slice(0, -1);
+      return value;
+    },
+  };
+});
+
+vi.mock('@shared/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@services/salarySchemeService', () => ({ salarySchemeService: {} }));
+vi.mock('@services/appService', () => ({ appService: {} }));
+
+const scheme: Scheme = {
+  id: 'scheme-1',
+  name: 'سكيمة الطلبات',
+  scheme_type: 'order_based',
+  monthly_amount: null,
+  status: 'active',
+};
+
+const tiers: Tier[] = [
+  { from: 1, to: 300, pricePerOrder: 3, tierType: 'per_order_band' },
+  { from: 301, to: 500, pricePerOrder: 4, tierType: 'per_order_band' },
+];
+
+describe('SchemeFormModal', () => {
+  it('renders every tier row even when the watched tiers lag behind the field array', () => {
+    render(
+      <MemoryRouter>
+        <HeroUiRootProvider>
+          <SchemeFormModal
+            open
+            onOpenChange={vi.fn()}
+            editing={scheme}
+            initialTiers={tiers}
+            apps={[]}
+            onSuccess={vi.fn()}
+          />
+        </HeroUiRootProvider>
+      </MemoryRouter>,
+    );
+
+    // Both rows survive: the last one falls back to the field's own values for the
+    // frame the two subscriptions disagree, rather than throwing on undefined.
+    expect(screen.getAllByLabelText('إزالة الشريحة')).toHaveLength(tiers.length);
+  });
+});

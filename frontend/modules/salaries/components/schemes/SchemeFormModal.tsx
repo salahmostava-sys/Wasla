@@ -232,7 +232,19 @@ export function SchemeFormModal({
                 </p>
                 {errors.tiers?.message && <p className="text-[13px] text-destructive">{errors.tiers.message}</p>}
                 {fields.map((t, i) => {
-                  const tier = watchedTiers[i];
+                  // `fields` and `watchedTiers` are two subscriptions that can land a
+                  // render apart — after remove(i) the watched array is briefly the
+                  // shorter one, so indexing it by a still-present field yielded
+                  // undefined and the row threw on `tier.tierType`, taking the whole
+                  // page down. The field carries the same values, so it stands in for
+                  // the one frame they disagree.
+                  // `fields` and `watchedTiers` are two subscriptions that can land a
+                  // render apart — after remove(i) the watched array is briefly the
+                  // shorter one, so indexing it by a still-present field yielded
+                  // undefined and the row threw on `tier.tierType`, taking the whole
+                  // page down. The field carries the same values, so it stands in for
+                  // the one frame they disagree.
+                  const tier = watchedTiers[i] ?? t;
                   const tierErrors = errors.tiers?.[i];
                   return (
                     <div key={t.id} className="bg-muted/50 rounded-lg p-3 space-y-2">

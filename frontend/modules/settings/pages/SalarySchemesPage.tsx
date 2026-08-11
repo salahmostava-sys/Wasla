@@ -410,7 +410,7 @@ const SalarySchemes = () => {
                     {/* Tiers */}
                     <div className="space-y-1.5 mb-3">
                       <p className="text-xs font-medium text-muted-foreground">الشرائح:</p>
-                      {(tiers[s.id] || []).map((t) => (
+                      {(tiers[s.id] || []).filter((tier): tier is Tier => Boolean(tier)).map((t) => (
                         <div key={`${s.id}-tier-${t.tierType}-${t.from}-${t.to}`} className="flex items-center gap-2 text-sm bg-muted/50 rounded-lg px-3 py-1.5">
                           <span className="text-xs bg-muted rounded px-1.5 py-0.5 text-muted-foreground">{tierTypeLabels[t.tierType] || t.tierType}</span>
                           <span className="text-muted-foreground">من {t.from} إلى {t.to >= 9999 ? '∞' : t.to}</span>
