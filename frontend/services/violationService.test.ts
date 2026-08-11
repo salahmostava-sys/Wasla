@@ -2,16 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 import { resetMockTableResults } from '@shared/test/mocks/serviceLayerTestUtils';
 
-const { tableResults, fromMock } = vi.hoisted(() => {
+const { tableResults, fromMock, rpcMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
   return {
     tableResults: tableResultsLocal,
     fromMock: vi.fn((table: string) => createQueryBuilder(tableResultsLocal[table] ?? { data: null, error: null })),
+    rpcMock: vi.fn(),
   };
 });
 
 vi.mock('@services/supabase/client', () => ({
-  supabase: { from: fromMock },
+  supabase: { from: fromMock, rpc: rpcMock },
 }));
 
 
@@ -21,6 +22,25 @@ describe('violationService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetMockTableResults(tableResults);
+    rpcMock.mockResolvedValue({ data: 0, error: null });
+  });
+
+  describe('violation review queue', () => {
+    it('loads pending review rows', async () => {
+      tableResults.violation_review_queue = { data: [{ id: 'r1', status: 'pending' }], error: null };
+      await expect(violationService.getViolationReviews()).resolves.toEqual([{ id: 'r1', status: 'pending' }]);
+    });
+
+    it('transfers only the review ids sent to the atomic RPC', async () => {
+      rpcMock.mockResolvedValue({ data: 2, error: null });
+      await expect(violationService.transferAssignedViolationReviews(['r1', 'r2'])).resolves.toBe(2);
+      expect(rpcMock).toHaveBeenCalledWith('transfer_assigned_violation_reviews', { p_review_ids: ['r1', 'r2'] });
+    });
+
+    it('does not issue a delete for an empty selection', async () => {
+      await violationService.deleteViolationReviews([]);
+      expect(fromMock).not.toHaveBeenCalled();
+    });
   });
 
   describe('getViolations', () => {

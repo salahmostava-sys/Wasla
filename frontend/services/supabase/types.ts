@@ -3438,6 +3438,10 @@ export type Database = {
       }
     }
     Functions: {
+      transfer_assigned_violation_reviews: {
+        Args: { p_review_ids: string[] }
+        Returns: number
+      }
       _const_approval_approved: { Args: never; Returns: string }
       _const_calc_calculated: { Args: never; Returns: string }
       _const_calc_method_mixed: { Args: never; Returns: string }

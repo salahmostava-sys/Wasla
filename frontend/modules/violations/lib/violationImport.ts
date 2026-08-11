@@ -1,5 +1,6 @@
 import { normalizePlate, resolveEmployeeForPlateOnDate, findBestMatch } from '@core/fuelImportCore.js';
 import type { VehicleAssignmentHistoryRow } from '@modules/fuel/lib/fuelSpreadsheetImport';
+import type { TablesInsert } from '@services/supabase/types';
 
 /**
  * Imports an official traffic-violations report (the Excel the traffic authority exports:
@@ -75,6 +76,34 @@ const toText = (value: unknown): string | null => {
   const text = String(value ?? '').trim();
   return text === '' ? null : text;
 };
+
+/** Normalises the numeric and Date values Excel commonly uses for time cells. */
+export function toViolationTime(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return `${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`;
+  }
+
+  const numeric = typeof value === 'number' ? value : Number.NaN;
+  if (Number.isFinite(numeric) && numeric >= 0 && numeric < 1) {
+    const minutes = Math.round(numeric * 24 * 60) % (24 * 60);
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  }
+
+  const text = String(value).trim();
+  const compact = /^(\d{1,4})$/u.exec(text);
+  if (compact) {
+    const padded = compact[1].padStart(4, '0');
+    const hours = Number(padded.slice(0, 2));
+    const minutes = Number(padded.slice(2));
+    if (hours < 24 && minutes < 60) return `${padded.slice(0, 2)}:${padded.slice(2)}`;
+  }
+  const clock = /^(\d{1,2}):(\d{1,2})/u.exec(text);
+  if (clock && Number(clock[1]) < 24 && Number(clock[2]) < 60) {
+    return `${clock[1].padStart(2, '0')}:${clock[2].padStart(2, '0')}`;
+  }
+  return text || null;
+}
 
 export type ViolationImportRow = {
   /** Spreadsheet row number (1-indexed, header included) so messages point at the real line. */
@@ -171,7 +200,7 @@ export function parseViolationImportMatrix(params: {
       row: rowNumber,
       violationNumber,
       incidentDate: outcome.incidentDate,
-      time: toText(cell('time')),
+      time: toViolationTime(cell('time')),
       city: toText(cell('city')),
       amount: outcome.amount,
       description: toText(cell('description')),
@@ -221,7 +250,7 @@ function classifyViolationRow(params: {
   return { incidentDate, amount, employeeId: null, resolvedBy: null, reason: 'unresolved' };
 }
 
-export function toViolationReviewPayload(row: ViolationImportRow): Record<string, unknown> {
+export function toViolationReviewPayload(row: ViolationImportRow): TablesInsert<'violation_review_queue'> {
   return {
     violation_number: row.violationNumber,
     incident_date: row.incidentDate,
@@ -234,25 +263,5 @@ export function toViolationReviewPayload(row: ViolationImportRow): Record<string
     note: row.notes,
     assigned_employee_id: row.employeeId,
     assignment_source: row.resolvedBy,
-  };
-}
-
-/** Maps a parsed row onto the `external_deductions` insert payload. */
-export function toViolationDeductionPayload(row: ViolationImportRow): Record<string, unknown> {
-  if (!row.employeeId) throw new Error('Cannot create a deduction before assigning an employee');
-  return {
-    employee_id: row.employeeId,
-    amount: row.amount,
-    type: 'fine',
-    apply_month: row.incidentDate.slice(0, 7),
-    incident_date: row.incidentDate,
-    approval_status: 'pending',
-    note: row.notes,
-    violation_number: row.violationNumber,
-    violation_time: row.time,
-    violation_city: row.city,
-    violation_description: row.description,
-    violation_plate_number: row.plateNumber,
-    violation_vehicle_brand: row.vehicleBrand,
   };
 }

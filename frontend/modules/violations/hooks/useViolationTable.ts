@@ -449,7 +449,6 @@ export function useViolationTable() {
       toast({ title: 'تم حذف المخالفات المحددة', description: `${ids.length} مخالفة` });
     } catch (error) {
       toast({ title: 'تعذّر الحذف', description: getErrorMessage(error), variant: 'destructive' });
-      throw error;
     }
   };
 

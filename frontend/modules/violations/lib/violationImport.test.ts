@@ -3,7 +3,8 @@ import {
   buildViolationImportColumnMap,
   parseViolationImportMatrix,
   toIsoDate,
-  toViolationDeductionPayload,
+  toViolationReviewPayload,
+  toViolationTime,
   type ParsedViolationImport,
 } from './violationImport';
 import type { VehicleAssignmentHistoryRow } from '@modules/fuel/lib/fuelSpreadsheetImport';
@@ -51,6 +52,16 @@ describe('buildViolationImportColumnMap', () => {
   });
 });
 
+describe('toViolationTime', () => {
+  it('normalises compact and Excel-fraction time cells', () => {
+    expect(toViolationTime(1744)).toBe('17:44');
+    expect(toViolationTime(320)).toBe('03:20');
+    expect(toViolationTime(25)).toBe('00:25');
+    expect(toViolationTime(0.5)).toBe('12:00');
+    expect(toViolationTime('0:00')).toBe('00:00');
+  });
+});
+
 describe('toIsoDate', () => {
   it('accepts the shapes Excel produces for a date cell', () => {
     expect(toIsoDate('2026-03-14')).toBe('2026-03-14');
@@ -75,7 +86,7 @@ describe('parseViolationImportMatrix', () => {
       row: 2,
       violationNumber: '6625766288',
       incidentDate: '2026-03-14',
-      time: '0:00',
+      time: '00:00',
       city: 'جدة',
       amount: 113,
       description: 'تجاوز السرعة المحددة بأكثر من 10 الى 20 كم/س - رصد آلي',
@@ -157,23 +168,14 @@ describe('parseViolationImportMatrix', () => {
   });
 });
 
-describe('toViolationDeductionPayload', () => {
-  it('carries every report field onto the deduction row', () => {
-    const parsed = parse([row()]);
-    expect(toViolationDeductionPayload(parsed.rows[0])).toEqual({
-      employee_id: 'emp-mahmoud',
-      amount: 113,
-      type: 'fine',
-      apply_month: '2026-03',
-      incident_date: '2026-03-14',
-      approval_status: 'pending',
-      note: 'ابريل',
+describe('toViolationReviewPayload', () => {
+  it('keeps unresolved tickets assignable without creating a deduction', () => {
+    const parsed = parse([row({ plate: 'لوحة-مجهولة', employeeName: 'غير معروف' })]);
+    expect(toViolationReviewPayload(parsed.rows[0])).toMatchObject({
       violation_number: '6625766288',
-      violation_time: '0:00',
-      violation_city: 'جدة',
-      violation_description: 'تجاوز السرعة المحددة بأكثر من 10 الى 20 كم/س - رصد آلي',
-      violation_plate_number: '5504 أ د',
-      violation_vehicle_brand: 'هوندا',
+      assigned_employee_id: null,
+      assignment_source: null,
+      violation_plate_number: 'لوحة-مجهولة',
     });
   });
 });

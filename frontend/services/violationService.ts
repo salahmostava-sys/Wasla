@@ -16,10 +16,10 @@ export const violationService = {
     return data ?? [];
   },
 
-  bulkCreateViolationReviews: async (payloads: Record<string, unknown>[]) => {
+  bulkCreateViolationReviews: async (payloads: TablesInsert<'violation_review_queue'>[]) => {
     const { error } = await supabase
       .from(VIOLATION_REVIEW_TABLE)
-      .upsert(payloads as never, { onConflict: 'violation_number', ignoreDuplicates: true });
+      .upsert(payloads, { onConflict: 'violation_number', ignoreDuplicates: true });
     if (error) throw toServiceError(error, 'violationService.bulkCreateViolationReviews');
     return payloads.length;
   },
@@ -27,7 +27,7 @@ export const violationService = {
   assignViolationReview: async (reviewId: string, employeeId: string) => {
     const { error } = await supabase
       .from(VIOLATION_REVIEW_TABLE)
-      .update({ assigned_employee_id: employeeId, assignment_source: 'manual' } as never)
+      .update({ assigned_employee_id: employeeId, assignment_source: 'manual' })
       .eq('id', reviewId);
     if (error) throw toServiceError(error, 'violationService.assignViolationReview');
   },
@@ -39,9 +39,9 @@ export const violationService = {
   },
 
   transferAssignedViolationReviews: async (reviewIds: string[]) => {
-    const { data, error } = await supabase.rpc('transfer_assigned_violation_reviews' as never, {
+    const { data, error } = await supabase.rpc('transfer_assigned_violation_reviews', {
       p_review_ids: reviewIds,
-    } as never);
+    });
     if (error) throw toServiceError(error, 'violationService.transferAssignedViolationReviews');
     return Number(data) || 0;
   },
@@ -112,27 +112,6 @@ export const violationService = {
       .not('violation_number', 'is', null);
     if (error) throw toServiceError(error, 'violationService.getExistingViolationNumbers');
     return new Set((data ?? []).map((r) => r.violation_number).filter((n): n is string => Boolean(n)));
-  },
-
-  /**
-   * Inserts imported violations in chunks so one oversized request can't fail the whole
-   * import, and reports per-chunk failures instead of throwing the successes away.
-   */
-  bulkCreateFineDeductions: async (
-    payloads: Record<string, unknown>[],
-    chunkSize = 200,
-  ): Promise<{ saved: number; failed: number }> => {
-    let saved = 0;
-    let failed = 0;
-    for (let start = 0; start < payloads.length; start += chunkSize) {
-      const chunk = payloads.slice(start, start + chunkSize);
-      const { error } = await supabase
-        .from('external_deductions')
-        .insert(chunk as unknown as TablesInsert<'external_deductions'>[]);
-      if (error) failed += chunk.length;
-      else saved += chunk.length;
-    }
-    return { saved, failed };
   },
 
   updateViolation: async (id: string, payload: Record<string, unknown>) => {
