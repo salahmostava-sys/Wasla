@@ -844,6 +844,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['uploadFullFile', 'رفع ملف كامل', 'Upload Full File'],
   ['operations', 'العمليات', 'Operations'],
   ['violationQuery', 'استعلام المخالفات', 'Violation Query'],
+  ['violationReview', 'مراجعة وإسناد', 'Review and Assignment'],
   ['totalViolations', 'إجمالي المخالفات', 'Total Violations'],
   ['pending', 'قيد المراجعة', 'Pending'],
   ['approved', 'تمت الموافقة', 'Approved'],

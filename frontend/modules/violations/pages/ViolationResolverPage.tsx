@@ -1,6 +1,6 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, Clock3, CreditCard, FileWarning, ListChecks, ArrowRight, UploadCloud } from 'lucide-react';
+import { FileWarning, ArrowRight, UploadCloud } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
@@ -80,13 +80,6 @@ const ViolationResolverPage = () => {
     });
   };
 
-  const statItems = useMemo(() => [
-    { key: 'total' as const, label: t('totalViolations'), icon: ListChecks, tone: 'text-primary bg-primary/10' },
-    { key: 'pending' as const, label: t('pending'), icon: Clock3, tone: 'text-warning bg-warning/10' },
-    { key: 'approved' as const, label: t('approved'), icon: BadgeCheck, tone: 'text-success bg-success/10' },
-    { key: 'converted' as const, label: t('convertedToAdvance'), icon: CreditCard, tone: 'text-violet-700 bg-violet-100 dark:text-violet-300 dark:bg-violet-950/40' },
-  ], [t]);
-
   if (v.violationsError && !v.violationsLoading) {
     return (
       <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
@@ -115,25 +108,16 @@ const ViolationResolverPage = () => {
       />
 
       <div className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {statItems.map(({ key, label, icon: Icon, tone }) => (
-            <div key={key} className="flex min-h-24 items-center justify-between rounded-lg border border-border/70 bg-card px-4 py-3 shadow-sm">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">{label}</p>
-                <p className="mt-1 text-2xl font-bold text-foreground">{v.violationStats[key].toLocaleString('en-US')}</p>
-              </div>
-              <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${tone}`}>
-                <Icon size={19} />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-3">
-          <Button variant={v.activeTab === 'search' ? 'default' : 'outline'} className="h-10" onClick={() => v.setActiveTab('search')}>
+        <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-3" role="tablist" aria-label={t('violationQuery')}>
+          <Button role="tab" aria-selected={v.activeTab === 'search'} variant={v.activeTab === 'search' ? 'default' : 'outline'} className="h-10" onClick={() => v.setActiveTab('search')}>
             {t('violationQuery')}
           </Button>
+          <Button role="tab" aria-selected={v.activeTab === 'review'} variant={v.activeTab === 'review' ? 'default' : 'outline'} className="h-10" onClick={() => v.setActiveTab('review')}>
+            {t('violationReview')}
+          </Button>
           <Button
+            role="tab"
+            aria-selected={v.activeTab === 'saved'}
             variant={v.activeTab === 'saved' ? 'default' : 'outline'}
             className="h-10"
             onClick={() => {
@@ -143,13 +127,9 @@ const ViolationResolverPage = () => {
           >
             {t('stagedViolations')}
           </Button>
-          <span className="hidden text-sm text-muted-foreground lg:inline">
-            {t('queryTabHint')}
-          </span>
         </div>
 
         {v.activeTab === 'search' && (
-          <div className="space-y-4">
           <ViolationSearchTab
             form={v.form}
             setForm={v.setForm}
@@ -174,13 +154,15 @@ const ViolationResolverPage = () => {
             setNoVehicle={v.setNoVehicle}
             setAssigningEmployeeId={v.setAssigningEmployeeId}
           />
+        )}
+
+        {v.activeTab === 'review' && (
           <ViolationReviewQueue
             canEdit={v.perms.can_edit}
             canDelete={v.perms.can_delete}
             onImport={() => setImportOpen(true)}
             onTransferred={v.fetchViolations}
           />
-          </div>
         )}
 
         {/* ── Violations Management ── */}
@@ -276,6 +258,7 @@ const ViolationResolverPage = () => {
           onImported={() => {
             v.refetchViolations().catch(() => {});
             queryClient.invalidateQueries({ queryKey: ['violation-review-queue'] }).catch(() => {});
+            v.setActiveTab('review');
           }}
         />
       </div>

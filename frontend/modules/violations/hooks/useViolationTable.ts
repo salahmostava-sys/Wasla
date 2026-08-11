@@ -98,7 +98,7 @@ export function useViolationTable() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deletingSearchDeductionId, setDeletingSearchDeductionId] = useState<string | null>(null);
   const [convertingId, setConvertingId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'search' | 'saved'>('search');
+  const [activeTab, setActiveTab] = useState<'search' | 'review' | 'saved'>('search');
   const [vSortField, setVSortField] = useState<ViolationSortFieldKey>('incident_date');
   const [vSortDir, setVSortDir] = useState<'asc' | 'desc'>('desc');
   const [savedSearch, setSavedSearch] = useState('');
