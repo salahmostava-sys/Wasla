@@ -1,0 +1,87 @@
+import { useEffect } from 'react';
+
+const ACTION_HEADER = /^(إجراءات|الاجراءات|actions?|select|اختيار)$/i;
+const collator = new Intl.Collator('ar', { numeric: true, sensitivity: 'base' });
+
+function isSortableHeader(header: HTMLTableCellElement): boolean {
+  const label = header.textContent?.trim() ?? '';
+  return !header.dataset.noSort && !ACTION_HEADER.test(label) && !header.querySelector('input, select, button');
+}
+
+function comparableCellValue(cell: HTMLTableCellElement): string | number {
+  const text = cell.textContent?.trim() ?? '';
+  const numeric = Number(text.replace(/[^٠-٩\d.-]/g, '').replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))));
+  if (text && Number.isFinite(numeric) && /[\d٠-٩]/.test(text)) return numeric;
+  const timestamp = Date.parse(text);
+  return Number.isNaN(timestamp) ? text : timestamp;
+}
+
+/** Adds keyboard-accessible sorting to legacy `data-table` markup that has no page-owned sorter yet. */
+export function GlobalDataTableSorting() {
+  useEffect(() => {
+    const sort = (header: HTMLTableCellElement) => {
+      if (!isSortableHeader(header)) return;
+      const row = header.parentElement;
+      const table = header.closest('table.data-table');
+      const body = table?.tBodies.item(0);
+      if (!row || !table || !body) return;
+      const index = Array.from(row.cells).indexOf(header);
+      if (index < 0) return;
+      const nextDirection = header.dataset.globalSortDirection === 'asc' ? 'desc' : 'asc';
+      Array.from(row.cells).forEach((cell) => {
+        if (cell !== header) {
+          delete cell.dataset.globalSortDirection;
+          cell.removeAttribute('aria-sort');
+        }
+      });
+      header.dataset.globalSortDirection = nextDirection;
+      header.setAttribute('aria-sort', nextDirection === 'asc' ? 'ascending' : 'descending');
+      header.title = `فرز ${nextDirection === 'asc' ? 'تصاعدي' : 'تنازلي'}`;
+
+      const rows = Array.from(body.rows).filter((candidate) => candidate.cells.length > index && !candidate.querySelector('[colspan]'));
+      rows.sort((a, b) => {
+        const aValue = comparableCellValue(a.cells[index]);
+        const bValue = comparableCellValue(b.cells[index]);
+        const compare = typeof aValue === 'number' && typeof bValue === 'number'
+          ? aValue - bValue
+          : collator.compare(String(aValue), String(bValue));
+        return nextDirection === 'asc' ? compare : -compare;
+      });
+      rows.forEach((candidate) => body.append(candidate));
+    };
+
+    const initialize = () => {
+      document.querySelectorAll<HTMLTableCellElement>('table.data-table thead th').forEach((header) => {
+        if (!isSortableHeader(header)) return;
+        header.tabIndex = 0;
+        header.setAttribute('role', 'button');
+        header.setAttribute('aria-sort', 'none');
+        header.title = 'اضغط للفرز';
+      });
+    };
+    const onClick = (event: MouseEvent) => {
+      const header = (event.target as Element | null)?.closest<HTMLTableCellElement>('table.data-table thead th');
+      if (header) sort(header);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const header = (event.target as Element | null)?.closest<HTMLTableCellElement>('table.data-table thead th');
+      if (!header) return;
+      event.preventDefault();
+      sort(header);
+    };
+
+    initialize();
+    const observer = new MutationObserver(initialize);
+    observer.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('click', onClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('click', onClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  return null;
+}

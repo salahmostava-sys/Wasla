@@ -190,4 +190,23 @@ describe('applyFilters', () => {
     );
     expect(result).toHaveLength(0);
   });
+
+  it('combines text search with checkbox-style selections', () => {
+    const result = applyFilters(
+      SAMPLE_DATA,
+      { search: ['أحمد'], status: ['active', 'pending'] },
+      { search: ['name', 'branch'], status: 'status' },
+    );
+    expect(result.map((row) => row.id)).toEqual(['1']);
+  });
+
+  it('compares numeric ranges as numbers rather than text', () => {
+    const result = applyFilters(
+      [{ id: '1', name: 'A', status: 'active', branch: 'makkah', date: '2026-03-01', salary: 9, sponsorship_status: null },
+       { id: '2', name: 'B', status: 'active', branch: 'makkah', date: '2026-03-01', salary: 100, sponsorship_status: null }],
+      { salary_range: ['20', '200'] },
+      { salary_range: 'salary' },
+    );
+    expect(result.map((row) => row.id)).toEqual(['2']);
+  });
 });

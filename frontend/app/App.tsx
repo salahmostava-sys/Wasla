@@ -24,6 +24,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { Navigate, RouterProvider, createBrowserRouter, Outlet, useLocation } from "react-router-dom";
 import { emitAuthFailure, isStrictUnauthenticatedError } from "@shared/lib/auth/authFailureBus";
 import { UndoProvider } from "@shared/context/UndoContext";
+import { GlobalDataTableSorting } from "@shared/components/table/GlobalDataTableSorting";
 
 const Login = lazy(() => import("@modules/auth/pages/LoginPage"));
 
@@ -189,6 +190,7 @@ const App = () => {
     <ThemeProvider>
       <TooltipProvider>
         <Toaster />
+        <GlobalDataTableSorting />
         <ErrorBoundary>
           <RouterProvider router={router} />
         </ErrorBoundary>
