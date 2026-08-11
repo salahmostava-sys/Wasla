@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@shared/components/ui/button';
-import { CheckCircle2, Edit, Trash2, CreditCard, FilterX } from 'lucide-react';
+import { CheckCircle2, Edit, Trash2, FilterX, MoreVertical } from 'lucide-react';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { sortArrowOrNeutral } from '@shared/lib/sortTableIndicators';
 import { ColumnFilterPopover, ColumnTextFilter } from '@shared/components/table/ColumnFilterPopover';
 import type { ViolationRecord, ViolationSortFieldKey } from '@modules/violations/types/violation.types';
-import { ViolationAdvanceStatusCell } from '@modules/violations/components/ViolationAdvanceStatusCell';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import {
   EMPTY_VIOLATION_COLUMN_FILTERS,
   VIOLATION_COLUMNS,
@@ -13,10 +13,7 @@ import {
   type ViolationColumnKey,
 } from '@modules/violations/lib/violationTableColumns';
 import {
-  convertToAdvanceTitle,
-  convertToAdvanceButtonLabel,
   deleteViolationButtonLabel,
-  violationApprovalBadgeClasses,
 } from '@modules/violations/lib/violationUtils';
 
 type ViolationTableProps = Readonly<{
@@ -26,12 +23,9 @@ type ViolationTableProps = Readonly<{
   vSortField: ViolationSortFieldKey;
   vSortDir: 'asc' | 'desc';
   perms: { can_edit: boolean; can_delete: boolean };
-  isViolationConvertedToAdvance: (v: ViolationRecord) => boolean;
   openEditViolation: (v: ViolationRecord) => void;
   handleDeleteViolation: (id: string) => void;
-  handleConvertToAdvance: (v: ViolationRecord) => void;
   deletingId: string | null;
-  convertingId: string | null;
   handleDeleteViolations: (ids: string[]) => Promise<void>;
 }>;
 
@@ -42,12 +36,9 @@ export default function ViolationTable({
   vSortField,
   vSortDir,
   perms,
-  isViolationConvertedToAdvance,
   openEditViolation,
   handleDeleteViolation,
-  handleConvertToAdvance,
   deletingId,
-  convertingId,
   handleDeleteViolations,
 }: Readonly<ViolationTableProps>) {
   const [columnFilters, setColumnFilters] = useState<Record<ViolationColumnKey, string>>(EMPTY_VIOLATION_COLUMN_FILTERS);
@@ -55,10 +46,9 @@ export default function ViolationTable({
 
   const rows = useMemo(
     () => filteredSortedViolations.map((v) => {
-      const convertedAdv = isViolationConvertedToAdvance(v);
-      return { violation: v, convertedAdv, cells: buildViolationCellText(v, convertedAdv) };
+      return { violation: v, cells: buildViolationCellText(v) };
     }),
-    [filteredSortedViolations, isViolationConvertedToAdvance],
+    [filteredSortedViolations],
   );
 
   const visibleRows = useMemo(() => {
@@ -155,7 +145,7 @@ export default function ViolationTable({
             </tr>
           </thead>
           <tbody>
-            {visibleRows.map(({ violation: v, convertedAdv, cells }) => (
+            {visibleRows.map(({ violation: v, cells }) => (
               <tr key={v.id} className="hover:bg-muted/20 transition-colors">
                 <td><Checkbox checked={selectedIds.has(v.id)} onCheckedChange={(value) => setSelectedIds((current) => {
                   const next = new Set(current);
@@ -176,47 +166,22 @@ export default function ViolationTable({
                 <td className="border-s border-border/20 whitespace-nowrap">{cells.brand || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap font-semibold text-start">{cells.employee_name || '—'}</td>
                 <td className="border-s border-border/20">
-                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${violationApprovalBadgeClasses(v.status)}`}>
+                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${v.payment_status === 'paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
                     {cells.status}
                   </span>
                 </td>
-                <td className="border-s border-border/20">
-                  <ViolationAdvanceStatusCell v={v} convertedAdv={convertedAdv} />
-                </td>
+                <td className="border-s border-border/20 whitespace-nowrap font-mono tabular-nums">{cells.month || '—'}</td>
                 <td className="border-s border-border/20 text-start text-muted-foreground">
                   <span className="block max-w-[260px] truncate" title={cells.notes}>{cells.notes || '—'}</span>
                 </td>
                 <td className="border-s border-border/20">
-                  <div className="flex items-center justify-center gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 px-1.5 text-xs"
-                      disabled={!perms.can_edit}
-                      onClick={() => openEditViolation(v)}
-                    >
-                      <Edit size={13} /> تعديل
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 px-1.5 text-xs text-destructive hover:text-destructive"
-                      disabled={!perms.can_delete || deletingId === v.id}
-                      onClick={() => handleDeleteViolation(v.id)}
-                    >
-                      <Trash2 size={13} className="text-destructive" /> {deleteViolationButtonLabel(deletingId, v.id)}
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="h-7 px-1.5 text-xs gap-1"
-                      disabled={!perms.can_edit || convertingId === v.id || convertedAdv}
-                      onClick={() => handleConvertToAdvance(v)}
-                      title={convertToAdvanceTitle(convertedAdv)}
-                    >
-                      <CreditCard size={13} />
-                      {convertToAdvanceButtonLabel(convertingId, v.id, convertedAdv)}
-                    </Button>
-                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8" aria-label="إجراءات المخالفة"><MoreVertical size={17} /></Button></DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem disabled={!perms.can_edit} onClick={() => openEditViolation(v)}><Edit size={14} /> تعديل</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={!perms.can_delete || deletingId === v.id} onClick={() => handleDeleteViolation(v.id)}><Trash2 size={14} /> {deleteViolationButtonLabel(deletingId, v.id)}</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </td>
               </tr>
             ))}

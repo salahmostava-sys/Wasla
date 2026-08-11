@@ -100,6 +100,8 @@ export function useViolationTable() {
           amount: Number(v.amount) || 0,
           apply_month: v.apply_month,
           status: v.approval_status,
+          payment_status: v.payment_status === 'paid' ? 'paid' as const : 'unpaid' as const,
+          payroll_note: v.payroll_note ?? '',
           linked_advance_id: v.linked_advance_id ?? null,
           violation_number: v.violation_number ?? null,
           violation_time: v.violation_time ?? null,
@@ -122,7 +124,8 @@ export function useViolationTable() {
     amount: '',
     incident_date: '',
     note: '',
-    approval_status: 'pending',
+    apply_month: '',
+    payment_status: 'unpaid' as 'unpaid' | 'paid',
   });
   const [editSaving, setEditSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -132,7 +135,7 @@ export function useViolationTable() {
   const [vSortField, setVSortField] = useState<ViolationSortFieldKey>('incident_date');
   const [vSortDir, setVSortDir] = useState<'asc' | 'desc'>('desc');
   const [savedSearch, setSavedSearch] = useState('');
-  const [savedStatusFilter, setSavedStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+  const [savedStatusFilter, setSavedStatusFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
 
   const isAdvanceLegacyNote = useCallback(
     (details: string) => /تم التحويل لسلفة|معرّف السلفة:/u.test(details || ''),
@@ -345,7 +348,9 @@ export function useViolationTable() {
         apply_month: violationDate.substring(0, 7),
         incident_date: violationDate,
         note: noteText,
-        approval_status: 'pending',
+        payroll_note: form.note.trim() || null,
+        payment_status: 'unpaid',
+        approval_status: 'approved',
       });
     } catch (e: unknown) {
       setAssigningEmployeeId(null);
@@ -416,8 +421,9 @@ export function useViolationTable() {
     setEditForm({
       amount: String(v.amount ?? ''),
       incident_date: v.incident_date ?? '',
-      note: v.violation_details ?? '',
-      approval_status: v.status || 'pending',
+      note: v.payroll_note ?? '',
+      apply_month: v.apply_month,
+      payment_status: v.payment_status ?? 'unpaid',
     });
     setEditDialogOpen(true);
   };
@@ -427,14 +433,17 @@ export function useViolationTable() {
     const amount = Number.parseFloat(editForm.amount);
     if (!amount || amount <= 0) { toast({ title: 'خطأ', description: 'أدخل مبلغ صحيح', variant: 'destructive' }); return; }
     if (!editForm.incident_date) { toast({ title: 'خطأ', description: VIOLATION_DATE_REQUIRED_TITLE, variant: 'destructive' }); return; }
+    if (!/^\d{4}-\d{2}$/.test(editForm.apply_month)) { toast({ title: 'خطأ', description: 'اختر شهر الخصم', variant: 'destructive' }); return; }
 
     setEditSaving(true);
     try {
       await violationService.updateViolation(editViolationId, {
         amount,
         incident_date: editForm.incident_date,
-        note: editForm.note,
-        approval_status: editForm.approval_status,
+        payroll_note: editForm.note.trim() || null,
+        apply_month: editForm.apply_month,
+        payment_status: editForm.payment_status,
+        approval_status: 'approved',
       });
     } catch (e: unknown) {
       setEditSaving(false);
@@ -587,7 +596,7 @@ export function useViolationTable() {
   const filteredSortedViolations = useMemo(() => {
     const query = savedSearch.trim().toLowerCase();
     const baseFiltered = sortedViolations.filter((row) => {
-      if (savedStatusFilter !== 'all' && row.status !== savedStatusFilter) return false;
+      if (savedStatusFilter !== 'all' && row.payment_status !== savedStatusFilter) return false;
       if (!query) return true;
       return row.employee_name.toLowerCase().includes(query)
         || row.violation_details.toLowerCase().includes(query);

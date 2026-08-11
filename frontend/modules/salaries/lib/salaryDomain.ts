@@ -869,7 +869,7 @@ export async function prepareSalaryState({
   salariesDraftKey?: string;
 }): Promise<PreparedSalaryState> {
   const { monthlyContext, previewData } = salaryBaseContext;
-  const { employees: empRows, orders, appsWithSchemeRes, attendanceRows, fuelRes, savedRecords, allAdvances } = monthlyContext;
+  const { employees: empRows, extRes, orders, appsWithSchemeRes, attendanceRows, fuelRes, savedRecords, allAdvances } = monthlyContext;
   const savedMap = buildSavedMap(
     savedRecords as Array<{ employee_id: string } & SavedSalaryRecord> | null | undefined,
   );
@@ -946,7 +946,27 @@ export async function prepareSalaryState({
     kilometersMap,
     advanceDataUnavailable,
   });
-  const hydratedRows = await hydrateRowsWithDraft(newRows, selectedMonth, _salariesDraftKey);
+  const deductionRows = (extRes || []) as Array<{ employee_id: string; amount: number | string; type: string; payroll_note?: string | null }>;
+  const violationAmountMap: Record<string, number> = {};
+  const violationNotesMap: Record<string, string[]> = {};
+  const otherDeductionMap: Record<string, number> = {};
+  for (const deduction of deductionRows) {
+    const amount = Number(deduction.amount) || 0;
+    if (deduction.type === 'fine') {
+      violationAmountMap[deduction.employee_id] = (violationAmountMap[deduction.employee_id] || 0) + amount;
+      const note = deduction.payroll_note?.trim();
+      if (note) (violationNotesMap[deduction.employee_id] ||= []).push(note);
+    } else {
+      otherDeductionMap[deduction.employee_id] = (otherDeductionMap[deduction.employee_id] || 0) + amount;
+    }
+  }
+  const rowsWithViolations = newRows.map((row) => row.status === 'approved' || row.status === 'paid' ? row : ({
+    ...row,
+    violations: violationAmountMap[row.employeeId] || 0,
+    violationNotes: violationNotesMap[row.employeeId] || [],
+    externalDeduction: otherDeductionMap[row.employeeId] || 0,
+  }));
+  const hydratedRows = await hydrateRowsWithDraft(rowsWithViolations, selectedMonth, _salariesDraftKey);
   const { appsWithoutPricingRules, appsWithoutScheme } = buildPlatformSetupWarnings({
     apps: appsFromApi,
     rulesMap,

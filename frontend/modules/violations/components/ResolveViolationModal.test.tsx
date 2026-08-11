@@ -7,7 +7,8 @@ describe('ResolveViolationModal', () => {
     amount: '150',
     incident_date: '2026-03-01',
     note: 'ملاحظة المخالفة',
-    approval_status: 'approved',
+    apply_month: '2026-03',
+    payment_status: 'unpaid' as const,
   };
 
   it('renders modal header and input values', () => {

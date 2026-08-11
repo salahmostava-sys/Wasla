@@ -106,7 +106,7 @@ export function parseRiderSelfServiceAction(message) {
     ?? ibanAction(text, command);
 }
 
-function riyadhDate(now = new Date()) {
+export function riyadhDate(now = new Date()) {
   const dateParts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit',
   }).formatToParts(now);

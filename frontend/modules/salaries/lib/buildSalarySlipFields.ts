@@ -9,6 +9,7 @@
 import type { SalaryRow, MergedPdfComputed } from '@modules/salaries/types/salary.types';
 import type { SlipTranslations } from '@shared/lib/salarySlipTranslations';
 import type { SlipField, SlipPlatformRow, SlipEmployeeInfo } from './buildSalarySlipHTML';
+import { isAdministrativeJobTitle } from './salaryUtils';
 
 // ─── Field Builder ───────────────────────────────────────────────────────────
 
@@ -68,6 +69,9 @@ export function buildSlipFieldsFromRow(
 
   if (row.violations > 0) {
     fields.push({ key: 'violations', label: t.violations, value: row.violations, type: 'deduction', color: 'red' });
+  }
+  if (!isAdministrativeJobTitle(row.jobTitle) && row.violationNotes?.length) {
+    fields.push({ key: 'violationNotes', label: 'ملاحظات المخالفات', value: row.violationNotes.join(' • '), type: 'info' });
   }
 
   // Custom columns (dynamic from DB — can be deductions or earnings)

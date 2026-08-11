@@ -1287,6 +1287,8 @@ export type Database = {
           incident_date: string | null
           linked_advance_id: string | null
           note: string | null
+          payment_status: string | null
+          payroll_note: string | null
           source_app_id: string | null
           type: Database["public"]["Enums"]["deduction_type"]
           updated_by: string | null
@@ -1309,6 +1311,8 @@ export type Database = {
           incident_date?: string | null
           linked_advance_id?: string | null
           note?: string | null
+          payment_status?: string | null
+          payroll_note?: string | null
           source_app_id?: string | null
           type?: Database["public"]["Enums"]["deduction_type"]
           updated_by?: string | null
@@ -1331,6 +1335,8 @@ export type Database = {
           incident_date?: string | null
           linked_advance_id?: string | null
           note?: string | null
+          payment_status?: string | null
+          payroll_note?: string | null
           source_app_id?: string | null
           type?: Database["public"]["Enums"]["deduction_type"]
           updated_by?: string | null

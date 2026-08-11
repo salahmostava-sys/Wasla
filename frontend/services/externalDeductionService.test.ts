@@ -109,7 +109,7 @@ describe('externalDeductionService', () => {
       await externalDeductionService.getApprovedByMonth('2026-03');
 
       expect(fromMock).toHaveBeenCalledWith('external_deductions');
-      expect(builder.select).toHaveBeenCalledWith('employee_id, amount');
+      expect(builder.select).toHaveBeenCalledWith('employee_id, amount, type, payroll_note, payment_status');
       expect(builder.eq).toHaveBeenNthCalledWith(1, 'apply_month', '2026-03');
       expect(builder.eq).toHaveBeenNthCalledWith(2, 'approval_status', 'approved');
     });

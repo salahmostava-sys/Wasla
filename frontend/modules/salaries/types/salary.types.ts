@@ -32,6 +32,7 @@ export interface SalaryRow {
   incentives: number;
   sickAllowance: number;
   violations: number;
+  violationNotes?: string[];
   customDeductions: Record<string, number>;
   transfer: number;
   advanceDeduction: number;

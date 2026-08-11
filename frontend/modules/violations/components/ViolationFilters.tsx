@@ -5,7 +5,7 @@ import { RotateCcw, Search } from 'lucide-react';
 import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
 import { cn } from '@shared/lib/utils';
 
-type ViolationStatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
+type ViolationStatusFilter = 'all' | 'unpaid' | 'paid';
 
 type ViolationFiltersProps = Readonly<{
   savedSearch: string;
@@ -18,7 +18,7 @@ type ViolationFiltersProps = Readonly<{
 }>;
 
 function isViolationStatusFilter(value: string): value is ViolationStatusFilter {
-  return ['all', 'pending', 'approved', 'rejected'].includes(value);
+  return ['all', 'unpaid', 'paid'].includes(value);
 }
 
 export default function ViolationFilters({
@@ -60,9 +60,8 @@ export default function ViolationFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">كل الحالات</SelectItem>
-            <SelectItem value="pending">قيد المراجعة</SelectItem>
-            <SelectItem value="approved">موافَق</SelectItem>
-            <SelectItem value="rejected">مرفوض</SelectItem>
+            <SelectItem value="unpaid">لم يتم السداد</SelectItem>
+            <SelectItem value="paid">تم السداد</SelectItem>
           </SelectContent>
         </Select>
         {hasActiveFilters ? (

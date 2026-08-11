@@ -1,6 +1,5 @@
 import type { ViolationRecord, ViolationSortFieldKey } from '@modules/violations/types/violation.types';
 import { parseViolationNote } from '@modules/violations/lib/violationNote';
-import { violationApprovalStatusLabel } from '@modules/violations/lib/violationUtils';
 
 /**
  * One definition of the violations table's columns, shared by the on-screen table, the
@@ -9,7 +8,7 @@ import { violationApprovalStatusLabel } from '@modules/violations/lib/violationU
 
 export type ViolationColumnKey =
   | 'number' | 'incident_date' | 'time' | 'city' | 'amount' | 'description'
-  | 'plate' | 'brand' | 'employee_name' | 'status' | 'advance' | 'notes';
+  | 'plate' | 'brand' | 'employee_name' | 'status' | 'month' | 'notes';
 
 export type ViolationColumnDef = {
   key: ViolationColumnKey;
@@ -30,14 +29,14 @@ export const VIOLATION_COLUMNS: ViolationColumnDef[] = [
   { key: 'plate', label: 'رقم اللوحة', className: 'min-w-[110px]' },
   { key: 'brand', label: 'ماركة المركبة', className: 'min-w-[110px]' },
   { key: 'employee_name', label: 'اسم المندوب', sortField: 'employee_name', className: 'min-w-[140px]' },
-  { key: 'status', label: 'الحالة', sortField: 'status', className: 'min-w-[105px]' },
-  { key: 'advance', label: 'حالة السلفة', sortField: 'advance_status', className: 'min-w-[125px]' },
+  { key: 'status', label: 'حالة السداد', sortField: 'status', className: 'min-w-[115px]' },
+  { key: 'month', label: 'الشهر', sortField: 'apply_month', className: 'min-w-[105px]' },
   { key: 'notes', label: 'ملاحظات', className: 'min-w-[130px]' },
 ];
 
 export const EMPTY_VIOLATION_COLUMN_FILTERS: Record<ViolationColumnKey, string> = {
   number: '', incident_date: '', time: '', city: '', amount: '', description: '',
-  plate: '', brand: '', employee_name: '', status: '', advance: '', notes: '',
+  plate: '', brand: '', employee_name: '', status: '', month: '', notes: '',
 };
 
 /**
@@ -48,10 +47,7 @@ export const EMPTY_VIOLATION_COLUMN_FILTERS: Record<ViolationColumnKey, string> 
  * form (and everything predating those columns) only have them packed into the note, so
  * the plate/city/notes fall back to parsing it.
  */
-export function buildViolationCellText(
-  v: ViolationRecord,
-  convertedAdv: boolean,
-): Record<ViolationColumnKey, string> {
+export function buildViolationCellText(v: ViolationRecord): Record<ViolationColumnKey, string> {
   const parsed = parseViolationNote(v.violation_details);
   const description = v.violation_description ?? '';
   return {
@@ -67,20 +63,19 @@ export function buildViolationCellText(
       ? [v.violation_vehicle_brand, v.rental_lessor_name ? `إيجار: ${v.rental_lessor_name}` : 'إيجار'].filter(Boolean).join(' — ')
       : (v.violation_vehicle_brand ?? ''),
     employee_name: v.employee_name ?? '',
-    status: violationApprovalStatusLabel(v.status),
-    advance: convertedAdv ? 'محوّلة إلى سلفة' : 'غير محوّلة',
+    status: v.payment_status === 'paid' ? 'تم السداد' : 'لم يتم السداد',
+    month: v.apply_month,
     // Avoid printing the same text twice when it already filled the description column.
-    notes: description ? parsed.remainder : '',
+    notes: v.payroll_note ?? '',
   };
 }
 
 /** Rows for `XLSX.utils.json_to_sheet`, keyed by the same Arabic headers shown on screen. */
 export function buildViolationExportRows(
   violations: ViolationRecord[],
-  isConverted: (v: ViolationRecord) => boolean,
 ): Record<string, string>[] {
   return violations.map((v) => {
-    const cells = buildViolationCellText(v, isConverted(v));
+    const cells = buildViolationCellText(v);
     return Object.fromEntries(VIOLATION_COLUMNS.map((col) => [col.label, cells[col.key]]));
   });
 }

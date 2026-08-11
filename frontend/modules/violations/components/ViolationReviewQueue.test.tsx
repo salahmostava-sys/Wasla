@@ -87,7 +87,7 @@ describe('ViolationReviewQueue', () => {
   it('renders rows returned from getViolationReviews', async () => {
     vi.mocked(violationService.getViolationReviews).mockResolvedValue(mockReviews);
     vi.mocked(advanceService.getEmployeesForViolationImport).mockResolvedValue([
-      { id: 'emp-1', name: 'أحمد محمود', national_id: '10001' },
+      { id: 'emp-1', name: 'أحمد محمود', national_id: '10001', status: 'active', sponsorship_status: 'sponsored', probation_end_date: null },
     ]);
 
     render(

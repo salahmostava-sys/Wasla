@@ -150,6 +150,16 @@ const riderDailyRequestShape = {
   notification_date: isoDateOnlySchema,
 };
 
+const violationNoticeRequestShape = {
+  // Which riders to notify. The fines themselves are NOT accepted from the client
+  // — the server reads every unpaid fine for these riders itself, so the notice
+  // can never disagree with the payroll figures or be forged by a caller.
+  employee_ids: z.array(uuidSchema).min(1).max(2_000),
+  // Optional line the operator adds to this send only. It is shown to the rider
+  // and stored on the delivery log; it never overwrites the payslip note.
+  note: z.string().trim().max(500).optional(),
+};
+
 const telegramRequestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('get_settings') }).strict(),
   z.object({ action: z.literal('get_audience') }).strict(),
@@ -195,6 +205,16 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
     action: z.literal('rider_daily_batch'),
     ...riderDailyRequestShape,
     // Admin-triggered correction: supersedes an existing send for that day.
+    force: z.boolean().optional(),
+  }).strict(),
+  z.object({
+    action: z.literal('violation_notice_preview'),
+    ...violationNoticeRequestShape,
+  }).strict(),
+  z.object({
+    action: z.literal('violation_notice_batch'),
+    ...violationNoticeRequestShape,
+    // Admin-triggered correction: supersedes today's notice for that rider.
     force: z.boolean().optional(),
   }).strict(),
   z.object({ action: z.literal('get_telegram_dashboard_stats') }).strict(),

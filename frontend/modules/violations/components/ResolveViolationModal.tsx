@@ -12,13 +12,15 @@ type ResolveViolationModalProps = Readonly<{
     amount: string;
     incident_date: string;
     note: string;
-    approval_status: string;
+    apply_month: string;
+    payment_status: 'unpaid' | 'paid';
   };
   setEditForm: React.Dispatch<React.SetStateAction<{
     amount: string;
     incident_date: string;
     note: string;
-    approval_status: string;
+    apply_month: string;
+    payment_status: 'unpaid' | 'paid';
   }>>;
   editSaving: boolean;
   handleSaveEdit: () => void | Promise<void>;
@@ -55,17 +57,21 @@ export default function ResolveViolationModal({
 
           <div className="space-y-1.5">
             <Label>الحالة</Label>
-            <Select value={editForm.approval_status} onValueChange={val => setEditForm(p => ({ ...p, approval_status: val }))}>
+            <Select value={editForm.payment_status} onValueChange={(val) => setEditForm(p => ({ ...p, payment_status: val === 'paid' ? 'paid' : 'unpaid' }))}>
               <SelectTrigger>
                 <SelectValue placeholder="اختر الحالة" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="pending">قيد المراجعة</SelectItem>
-                <SelectItem value="approved">موافَق</SelectItem>
-                <SelectItem value="rejected">مرفوض</SelectItem>
+                <SelectItem value="unpaid">لم يتم السداد</SelectItem>
+                <SelectItem value="paid">تم السداد</SelectItem>
               </SelectContent>
             </Select>
           </div>
+
+          <BaseInput label="شهر الخصم في الراتب" type="month"
+              value={editForm.apply_month}
+              onChange={e => setEditForm(p => ({ ...p, apply_month: e.target.value }))}
+              className="h-10" />
 
           <ResizableTextarea
             label="ملاحظات / تفاصيل"

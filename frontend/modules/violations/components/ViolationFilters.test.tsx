@@ -11,7 +11,7 @@ describe('ViolationFilters', () => {
       <ViolationFilters
         savedSearch="أحمد"
         setSavedSearch={setSavedSearch}
-        savedStatusFilter="pending"
+        savedStatusFilter="unpaid"
         setSavedStatusFilter={vi.fn()}
         resultLabel="2 من 8 سجل"
         onReset={onReset}

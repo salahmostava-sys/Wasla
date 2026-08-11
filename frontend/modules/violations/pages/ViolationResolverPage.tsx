@@ -1,6 +1,6 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { FileWarning, ArrowRight, UploadCloud } from 'lucide-react';
+import { FileWarning, ArrowRight, UploadCloud, Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
@@ -11,6 +11,7 @@ import ViolationTable from '@modules/violations/components/ViolationTable';
 import ResolveViolationModal from '@modules/violations/components/ResolveViolationModal';
 import { ViolationImportDialog } from '@modules/violations/components/ViolationImportDialog';
 import { ViolationReviewQueue } from '@modules/violations/components/ViolationReviewQueue';
+import { SendUnpaidViolationsDialog } from '@modules/violations/components/SendUnpaidViolationsDialog';
 import { savedViolationsCountLabel } from '@modules/violations/lib/violationUtils';
 import {
   VIOLATION_IMPORT_TEMPLATE_HEADERS,
@@ -33,14 +34,19 @@ const ViolationResolverPage = () => {
   const v = useViolationTable();
   const queryClient = useQueryClient();
   const [importOpen, setImportOpen] = useState(false);
+  const [sendUnpaidOpen, setSendUnpaidOpen] = useState(false);
   // Print needs the rendered table element; ViolationTable owns it, so reach it through
   // the wrapper rather than threading a ref through the component's props.
   const tableWrapperRef = useRef<HTMLDivElement>(null);
 
+  const unpaidCount = useMemo(() => {
+    return v.violations.filter((item) => item.payment_status !== 'paid').length;
+  }, [v.violations]);
+
   /** Exports exactly the rows and columns currently on screen, filters included. */
   const handleExportViolations = async () => {
     try {
-      const rows = buildViolationExportRows(v.filteredSortedViolations, v.isViolationConvertedToAdvance);
+      const rows = buildViolationExportRows(v.filteredSortedViolations);
       if (rows.length === 0) {
         toast.error('لا توجد بيانات للتصدير');
         return;
@@ -167,79 +173,81 @@ const ViolationResolverPage = () => {
 
         {/* ── Violations Management ── */}
         {v.activeTab === 'saved' && (
-        <div className="overflow-hidden rounded-lg border border-border/70 bg-card shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-border/50 px-5 py-3 lg:flex-row lg:flex-nowrap lg:items-center">
-            <div className="shrink-0">
-              <h2 className="text-sm font-semibold text-foreground">
-                {t('stagedViolationsTitle')}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t('stagedViolationsDesc')}
-              </p>
-            </div>
-            <ViolationFilters
-              className="min-w-0 flex-1 border-0 p-0 lg:flex-nowrap"
-              savedSearch={v.savedSearch}
-              setSavedSearch={v.setSavedSearch}
-              savedStatusFilter={v.savedStatusFilter}
-              setSavedStatusFilter={v.setSavedStatusFilter}
-              resultLabel={v.violationsLoading
-                ? savedViolationsCountLabel(true, v.violations.length)
-                : `${v.filteredSortedViolations.length.toLocaleString('en-US')} من ${v.violations.length.toLocaleString('en-US')} سجل`}
-              onReset={() => {
-                v.setSavedSearch('');
-                v.setSavedStatusFilter('all');
-              }}
-            />
-            <div className="flex shrink-0 items-center gap-2">
-              {/* Import is an extra item rather than FileActionsMenu's own `onImportFile`
-                  because the violations import has its own review-before-saving dialog with
-                  its own picker — letting the menu pick the file first would open two file
-                  dialogs and throw the chosen file away. */}
-              <FileActionsMenu
-                onExport={handleExportViolations}
-                onDownloadTemplate={handleViolationTemplate}
-                onPrint={handlePrintViolations}
-                hideImport
-                labels={{
-                  export: 'تصدير Excel',
-                  template: 'تحميل قالب الاستيراد',
-                  print: 'طباعة السجل',
+          <div className="overflow-hidden rounded-lg border border-border/70 bg-card shadow-sm">
+            <div className="flex flex-col gap-3 border-b border-border/50 px-5 py-3 lg:flex-row lg:flex-nowrap lg:items-center">
+              <div className="shrink-0">
+                <h2 className="text-sm font-semibold text-foreground">
+                  {t('stagedViolationsTitle')}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t('stagedViolationsDesc')}
+                </p>
+              </div>
+              <ViolationFilters
+                className="min-w-0 flex-1 border-0 p-0 lg:flex-nowrap"
+                savedSearch={v.savedSearch}
+                setSavedSearch={v.setSavedSearch}
+                savedStatusFilter={v.savedStatusFilter}
+                setSavedStatusFilter={v.setSavedStatusFilter}
+                resultLabel={v.violationsLoading
+                  ? savedViolationsCountLabel(true, v.violations.length)
+                  : `${v.filteredSortedViolations.length.toLocaleString('en-US')} من ${v.violations.length.toLocaleString('en-US')} سجل`}
+                onReset={() => {
+                  v.setSavedSearch('');
+                  v.setSavedStatusFilter('all');
                 }}
-                extraMenuItems={v.perms.can_edit ? (
-                  <DropdownMenuItem
-                    onClick={() => setImportOpen(true)}
-                    className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer"
-                  >
-                    <UploadCloud size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span>استيراد ملف المخالفات</span>
-                  </DropdownMenuItem>
-                ) : null}
               />
-              <Button type="button" variant="outline" size="sm" className="h-8 text-xs gap-1" onClick={() => v.setActiveTab('search')}>
-                <ArrowRight size={13} aria-hidden /> {t('backToQuery')}
-              </Button>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  className="h-8 text-xs gap-1.5"
+                  onClick={() => setSendUnpaidOpen(true)}
+                >
+                  <Send size={13} aria-hidden /> إرسال إشعار للمناديب ({unpaidCount})
+                </Button>
+                <FileActionsMenu
+                  onExport={handleExportViolations}
+                  onDownloadTemplate={handleViolationTemplate}
+                  onPrint={handlePrintViolations}
+                  hideImport
+                  labels={{
+                    export: 'تصدير Excel',
+                    template: 'تحميل قالب الاستيراد',
+                    print: 'طباعة السجل',
+                  }}
+                  extraMenuItems={v.perms.can_edit ? (
+                    <DropdownMenuItem
+                      onClick={() => setImportOpen(true)}
+                      className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer"
+                    >
+                      <UploadCloud size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                      <span>استيراد ملف المخالفات</span>
+                    </DropdownMenuItem>
+                  ) : null}
+                />
+                <Button type="button" variant="outline" size="sm" className="h-8 text-xs gap-1" onClick={() => v.setActiveTab('search')}>
+                  <ArrowRight size={13} aria-hidden /> {t('backToQuery')}
+                </Button>
+              </div>
+            </div>
+
+            <div ref={tableWrapperRef}>
+              <ViolationTable
+                violationsLoading={v.violationsLoading}
+                filteredSortedViolations={v.filteredSortedViolations}
+                toggleVSort={v.toggleVSort}
+                vSortField={v.vSortField}
+                vSortDir={v.vSortDir}
+                perms={v.perms}
+                openEditViolation={v.openEditViolation}
+                handleDeleteViolation={v.handleDeleteViolation}
+                handleDeleteViolations={v.handleDeleteViolations}
+                deletingId={v.deletingId}
+              />
             </div>
           </div>
-
-          <div ref={tableWrapperRef}>
-            <ViolationTable
-              violationsLoading={v.violationsLoading}
-              filteredSortedViolations={v.filteredSortedViolations}
-              toggleVSort={v.toggleVSort}
-              vSortField={v.vSortField}
-              vSortDir={v.vSortDir}
-              perms={v.perms}
-              isViolationConvertedToAdvance={v.isViolationConvertedToAdvance}
-              openEditViolation={v.openEditViolation}
-              handleDeleteViolation={v.handleDeleteViolation}
-              handleDeleteViolations={v.handleDeleteViolations}
-              handleConvertToAdvance={v.handleConvertToAdvance}
-              deletingId={v.deletingId}
-              convertingId={v.convertingId}
-            />
-          </div>
-        </div>
         )}
 
         <ResolveViolationModal
@@ -261,8 +269,13 @@ const ViolationResolverPage = () => {
             v.setActiveTab('review');
           }}
         />
-      </div>
 
+        <SendUnpaidViolationsDialog
+          open={sendUnpaidOpen}
+          onOpenChange={setSendUnpaidOpen}
+          violations={v.violations}
+        />
+      </div>
     </div>
   );
 };

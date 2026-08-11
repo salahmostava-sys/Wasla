@@ -49,8 +49,7 @@ export const violationService = {
   getViolations: async () => {
     const { data, error } = await supabase
       .from('external_deductions')
-      // Avoid joins/columns that may differ across deployments until schema is stabilized.
-      .select('id, employee_id, amount, incident_date, apply_month, approval_status, note, violation_number, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand')
+      .select('id, employee_id, amount, incident_date, apply_month, approval_status, payment_status, payroll_note, note, linked_advance_id, violation_number, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand, employees:employee_id(name, national_id)')
       .eq('type', 'fine')
       .order('created_at', { ascending: false })
       .limit(500);

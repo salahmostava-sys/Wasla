@@ -36,6 +36,8 @@ export type ViolationDataRow = ViolationReportFields & {
   amount: number | string | null;
   apply_month: string;
   approval_status: string;
+  payment_status?: string | null;
+  payroll_note?: string | null;
   linked_advance_id?: string | null;
   employees?: { name?: string | null; national_id?: string | null } | null;
 };
@@ -62,6 +64,8 @@ export type ViolationRecord = ViolationReportFields & {
   amount: number;
   apply_month: string;
   status: string; // approval_status
+  payment_status?: 'unpaid' | 'paid';
+  payroll_note?: string;
   /** مربوط بجدول السلف عند التحويل — المصدر الرسمي لحالة السلفة */
   linked_advance_id: string | null;
   /** True when the plate belongs to a motorcycle currently registered as rental. */
@@ -86,6 +90,7 @@ export type ViolationSortFieldKey =
   | 'incident_date'
   | 'amount'
   | 'status'
+  | 'apply_month'
   | 'advance_status';
 
 export type VehicleAssignmentForViolation = {

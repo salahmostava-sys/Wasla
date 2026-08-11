@@ -7,6 +7,7 @@ import { validateTelegramRequest } from '../requestValidation.js';
 import { checkRateLimit } from '../rateLimit.js';
 import { readRiderDailyRows } from '../riderDailyRows.js';
 import { readTelegramSettings } from '../telegramSettings.js';
+import { riyadhDate } from '../telegramRiderSelfService.js';
 import {
   configureTelegramRiderMenu,
   resolveTelegramWebhookOrigin,
@@ -32,6 +33,8 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   employee_test: ['employees', 'can_edit'],
   rider_daily_preview: ['orders', 'can_edit'],
   rider_daily_batch: ['orders', 'can_edit'],
+  violation_notice_preview: ['violation_resolver', 'can_view'],
+  violation_notice_batch: ['violation_resolver', 'can_edit'],
   get_telegram_dashboard_stats: ['settings', 'can_view'],
   get_rider_requests: ['settings', 'can_view'],
   resolve_rider_request: ['settings', 'can_edit'],
@@ -185,6 +188,8 @@ async function callSendMessage(botToken, delivery, parseMode) {
         chat_id: delivery.chatId,
         text: delivery.text,
         ...(parseMode ? { parse_mode: parseMode } : {}),
+        // Only the violations notice sets this, to attach its "تم الاطلاع" buttons.
+        ...(delivery.replyMarkup ? { reply_markup: delivery.replyMarkup } : {}),
       }),
     });
   } catch (error) {
@@ -404,25 +409,32 @@ async function mapWithConcurrency(items, limit, worker) {
 
 const TELEGRAM_LOG_LOOKUP_CHUNK = 100;
 
-async function readExistingDailySendEmployeeIds(adminClient, date, employeeIds) {
-  const chunks = [];
-  for (let index = 0; index < employeeIds.length; index += TELEGRAM_LOG_LOOKUP_CHUNK) {
-    chunks.push(employeeIds.slice(index, index + TELEGRAM_LOG_LOOKUP_CHUNK));
-  }
+// Keep each PostgREST `in` filter comfortably below URL limits. The maximum batch
+// is 2,000 riders, so a single filter containing every UUID is too large.
+const chunkEmployeeIds = (employeeIds) => Array.from(
+  { length: Math.ceil(employeeIds.length / TELEGRAM_LOG_LOOKUP_CHUNK) },
+  (_, index) => employeeIds.slice(
+    index * TELEGRAM_LOG_LOOKUP_CHUNK,
+    (index + 1) * TELEGRAM_LOG_LOOKUP_CHUNK,
+  ),
+);
 
-  // Keep each PostgREST `in` filter comfortably below URL limits. The maximum
-  // batch is 2,000 riders, so a single filter containing every UUID is too large.
-  const pages = await mapWithConcurrency(chunks, BATCH_SEND_CONCURRENCY, async (chunk) => {
-    const { data, error } = await adminClient
-      .from('telegram_notification_logs')
-      .select('employee_id')
-      .eq('notification_date', date)
-      .eq('message_type', 'daily_orders')
-      .in('status', ['pending', 'sent'])
-      .in('employee_id', chunk);
-    if (error) throw new Error(error.message);
-    return Array.isArray(data) ? data : [];
-  });
+async function readExistingSendEmployeeIds(adminClient, date, messageType, employeeIds) {
+  const pages = await mapWithConcurrency(
+    chunkEmployeeIds(employeeIds),
+    BATCH_SEND_CONCURRENCY,
+    async (chunk) => {
+      const { data, error } = await adminClient
+        .from('telegram_notification_logs')
+        .select('employee_id')
+        .eq('notification_date', date)
+        .eq('message_type', messageType)
+        .in('status', ['pending', 'sent'])
+        .in('employee_id', chunk);
+      if (error) throw new Error(error.message);
+      return Array.isArray(data) ? data : [];
+    },
+  );
 
   return new Set(pages.flat().map((row) => row.employee_id));
 }
@@ -443,15 +455,7 @@ const TELEGRAM_AUDIENCE_SELECT = [
 
 async function readTelegramAudienceRows(adminClient, employeeIds) {
   const requestedIds = employeeIds ? uniqueEmployeeIds(employeeIds) : null;
-  const chunks = requestedIds
-    ? Array.from(
-      { length: Math.ceil(requestedIds.length / TELEGRAM_LOG_LOOKUP_CHUNK) },
-      (_, index) => requestedIds.slice(
-        index * TELEGRAM_LOG_LOOKUP_CHUNK,
-        (index + 1) * TELEGRAM_LOG_LOOKUP_CHUNK,
-      ),
-    )
-    : [null];
+  const chunks = requestedIds ? chunkEmployeeIds(requestedIds) : [null];
 
   const pages = [];
   for (const chunk of chunks) {
@@ -597,6 +601,258 @@ export async function executeTelegramBroadcast(adminClient, settings, request) {
   };
 }
 
+// ─── Unpaid violations notice ────────────────────────────────────────────────
+
+const VIOLATION_NOTICE_MESSAGE_TYPE = 'unpaid_violation_notice';
+
+// Enough detail for the rider to recognise each fine without turning the message
+// into a wall of text. The count and total always cover every unpaid fine, listed
+// or not, so a capped list never understates what is owed.
+const NOTICE_MAX_LISTED_FINES = 8;
+const NOTICE_DESCRIPTION_LIMIT = 160;
+const NOTICE_NOTE_LIMIT = 200;
+const TELEGRAM_MAX_MESSAGE_LENGTH = 4_096;
+
+const UNPAID_FINE_SELECT = [
+  'id', 'employee_id', 'amount', 'incident_date', 'apply_month', 'violation_number',
+  'violation_city', 'violation_description', 'violation_plate_number', 'payroll_note',
+].join(', ');
+
+const fineAmount = (fine) => Number(fine.amount) || 0;
+
+const formatFineAmount = (amount) => amount.toLocaleString('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Every fine the rider still owes, grouped by rider.
+ *
+ * Mirrors the "المخالفات المرحلة" table exactly — every fine whose payment_status
+ * is not 'paid' — so the notice can never list something different from the screen
+ * the operator pressed the button on. NULL counts as unpaid: the column was added
+ * after fines already existed, and a fine with no settlement state recorded has
+ * certainly not been settled.
+ */
+async function readUnpaidFinesByEmployee(adminClient, employeeIds) {
+  const pages = await mapWithConcurrency(
+    chunkEmployeeIds(employeeIds),
+    BATCH_SEND_CONCURRENCY,
+    async (chunk) => {
+      const { data, error } = await adminClient
+        .from('external_deductions')
+        .select(UNPAID_FINE_SELECT)
+        .eq('type', 'fine')
+        .in('employee_id', chunk)
+        .or('payment_status.is.null,payment_status.eq.unpaid')
+        .order('incident_date', { ascending: true })
+        .limit(5_000);
+      if (error) throw new Error(error.message);
+      return Array.isArray(data) ? data : [];
+    },
+  );
+
+  const finesByEmployee = new Map();
+  for (const fine of pages.flat()) {
+    const rows = finesByEmployee.get(fine.employee_id) ?? [];
+    rows.push(fine);
+    finesByEmployee.set(fine.employee_id, rows);
+  }
+  return finesByEmployee;
+}
+
+function violationNoticeFineLines(fine, position) {
+  const detail = (label, value) => (value ? `${label}: ${stripTelegramMarkdown(value)}` : null);
+  return [
+    `${position}) *${formatFineAmount(fineAmount(fine))} ر.س* — ${fine.incident_date ?? 'بدون تاريخ'}`,
+    detail('رقم المخالفة', fine.violation_number),
+    detail('المدينة', fine.violation_city),
+    detail('اللوحة', fine.violation_plate_number),
+    detail('الوصف', fine.violation_description?.slice(0, NOTICE_DESCRIPTION_LIMIT)),
+    detail('الملاحظة', fine.payroll_note?.slice(0, NOTICE_NOTE_LIMIT)),
+  ].filter(Boolean);
+}
+
+/**
+ * The notice one rider receives, with an acknowledgement button per listed fine.
+ *
+ * The buttons reuse the existing `violation_ack:<id>` callback, which re-checks
+ * that the fine belongs to the rider before recording anything — so the follow-up
+ * is tracked in telegram_violation_acknowledgements rather than left to a phone call.
+ */
+export function buildViolationNoticeMessage(employee, fines, adminNote) {
+  const total = fines.reduce((sum, fine) => sum + fineAmount(fine), 0);
+  const listed = fines.slice(0, NOTICE_MAX_LISTED_FINES);
+  const lines = [
+    '⚠️ *مخالفات مرورية لم يتم سدادها*',
+    `عزيزي ${stripTelegramMarkdown(employee.name)}، المسجّل على حسابك ${fines.length.toLocaleString('en-US')} مخالفة غير مسددة بإجمالي *${formatFineAmount(total)} ر.س*:`,
+  ];
+  listed.forEach((fine, index) => {
+    lines.push('', ...violationNoticeFineLines(fine, index + 1));
+  });
+  if (fines.length > listed.length) {
+    lines.push('', `و${(fines.length - listed.length).toLocaleString('en-US')} مخالفة أخرى — اختر «⚠️ المخالفات» من قائمة البوت لعرضها كلها.`);
+  }
+  if (adminNote) lines.push('', `📌 ملاحظة الإدارة: ${stripTelegramMarkdown(adminNote)}`);
+  lines.push('', 'يرجى مراجعة الإدارة لتسوية المخالفات، واضغط «تم الاطلاع» أدناه لتأكيد استلامك هذا الإشعار.');
+
+  return {
+    text: lines.join('\n').slice(0, TELEGRAM_MAX_MESSAGE_LENGTH),
+    replyMarkup: {
+      inline_keyboard: listed.map((fine, index) => [{
+        text: `تم الاطلاع على المخالفة ${index + 1}`,
+        callback_data: `violation_ack:${fine.id}`,
+      }]),
+    },
+  };
+}
+
+/** Why a rider would not receive the notice, or 'ready' when they will. */
+export function violationNoticeStatus(employee, fineCount) {
+  if (!employee.telegram_chat_id) return 'not_linked';
+  if (employee.telegram_notifications_enabled === false) return 'notifications_disabled';
+  if (employee.status === 'inactive' || employee.status === 'ended') return 'inactive';
+  if (fineCount === 0) return 'no_unpaid_violations';
+  return 'ready';
+}
+
+function violationNoticeRows(employees, finesByEmployee, existingSendIds) {
+  return employees.map((employee) => {
+    const fines = finesByEmployee.get(employee.id) ?? [];
+    const baseStatus = violationNoticeStatus(employee, fines.length);
+    return {
+      employee_id: employee.id,
+      employee_name: employee.name,
+      unpaid_count: fines.length,
+      unpaid_total: fines.reduce((sum, fine) => sum + fineAmount(fine), 0),
+      status: baseStatus === 'ready' && existingSendIds.has(employee.id)
+        ? 'already_sent'
+        : baseStatus,
+    };
+  });
+}
+
+async function readViolationNoticeState(adminClient, employeeIds) {
+  const [employees, finesByEmployee] = await Promise.all([
+    readTelegramAudienceRows(adminClient, employeeIds),
+    readUnpaidFinesByEmployee(adminClient, employeeIds),
+  ]);
+  return { employees, finesByEmployee };
+}
+
+/**
+ * Reads exactly who would be notified and about what, without contacting Telegram
+ * or claiming a delivery slot.
+ */
+export async function executeViolationNoticePreview(adminClient, settings, request) {
+  const employeeIds = uniqueEmployeeIds(request.employee_ids);
+  const date = riyadhDate();
+  const [{ employees, finesByEmployee }, existingSendIds] = await Promise.all([
+    readViolationNoticeState(adminClient, employeeIds),
+    readExistingSendEmployeeIds(adminClient, date, VIOLATION_NOTICE_MESSAGE_TYPE, employeeIds),
+  ]);
+  const rows = violationNoticeRows(employees, finesByEmployee, existingSendIds);
+  const readyRows = rows.filter((row) => row.status === 'ready');
+
+  const configurationIssue = !settings?.bot_token
+    ? 'bot_not_configured'
+    : !settings.enabled
+      ? 'notifications_disabled'
+      : null;
+
+  return {
+    date,
+    requested: employeeIds.length,
+    // Ids that matched no employee row at all, so the counts add up to `requested`.
+    unknown: employeeIds.length - employees.length,
+    ready: readyRows.length,
+    already_sent: rows.filter((row) => row.status === 'already_sent').length,
+    no_unpaid_violations: rows.filter((row) => row.status === 'no_unpaid_violations').length,
+    total_amount: readyRows.reduce((sum, row) => sum + row.unpaid_total, 0),
+    can_send: configurationIssue === null,
+    configuration_issue: configurationIssue,
+    rows,
+  };
+}
+
+async function sendViolationNoticeRow(adminClient, settings, employee, fines, request, date) {
+  const message = buildViolationNoticeMessage(employee, fines, request.note);
+  const delivery = {
+    chatId: employee.telegram_chat_id,
+    text: message.text,
+    replyMarkup: message.replyMarkup,
+    employeeId: employee.id,
+    messageType: VIOLATION_NOTICE_MESSAGE_TYPE,
+    notificationDate: date,
+    force: request.force === true,
+  };
+
+  try {
+    const claimId = await claimDailySend(adminClient, delivery);
+    if (claimId === null) return { outcome: 'already_sent' };
+    const sent = await sendClaimedDelivery(adminClient, settings.bot_token, delivery, claimId);
+    return { outcome: 'sent', unformatted: sent.unformatted === true };
+  } catch (error) {
+    const failure = getErrorMessage(error);
+    logError('Violation notice send failed', { employee_id: employee.id, error: failure });
+    return { outcome: 'failed', error: failure };
+  }
+}
+
+/**
+ * Sends each rider their own unpaid fines, on demand.
+ *
+ * The client says who; the server decides what — the fines, amounts and notes all
+ * come from external_deductions, so the notice cannot be forged and cannot drift
+ * from the payroll figures the same rows drive.
+ */
+export async function executeViolationNoticeBatch(adminClient, settings, request) {
+  if (!settings?.bot_token) {
+    throw new TelegramRequestError('Telegram bot token is not configured', 503);
+  }
+  if (!settings.enabled) {
+    throw new TelegramRequestError('Telegram notifications are disabled', 409);
+  }
+
+  const employeeIds = uniqueEmployeeIds(request.employee_ids);
+  const date = riyadhDate();
+  const { employees, finesByEmployee } = await readViolationNoticeState(adminClient, employeeIds);
+  // Nothing is dropped silently: every requested rider is either sent to or
+  // counted under the reason they were held back.
+  //
+  // Riders who already received today's notice are NOT filtered out here — the
+  // per-rider claim below is what deduplicates, which is also what lets `force`
+  // supersede the earlier send instead of being quietly ignored.
+  const sendable = [];
+  const skipped = {};
+  for (const employee of employees) {
+    const fines = finesByEmployee.get(employee.id) ?? [];
+    const status = violationNoticeStatus(employee, fines.length);
+    if (status === 'ready') sendable.push(employee);
+    else skipped[status] = (skipped[status] ?? 0) + 1;
+  }
+  const outcomes = await mapWithConcurrency(
+    sendable,
+    BATCH_SEND_CONCURRENCY,
+    (employee) => sendViolationNoticeRow(
+      adminClient, settings, employee, finesByEmployee.get(employee.id) ?? [], request, date,
+    ),
+  );
+  const failures = outcomes.filter((result) => result?.outcome === 'failed');
+
+  return {
+    date,
+    requested: employeeIds.length,
+    unknown: employeeIds.length - employees.length,
+    sent: outcomes.filter((result) => result?.outcome === 'sent').length,
+    already_sent: outcomes.filter((result) => result?.outcome === 'already_sent').length,
+    failed: failures.length,
+    failure_reason: failures[0]?.error ?? null,
+    unformatted: outcomes.filter((result) => result?.unformatted === true).length,
+    skipped,
+  };
+}
+
 async function sendBatchRow(adminClient, settings, row, request) {
   try {
     const result = await sendTelegramDelivery(adminClient, settings, {
@@ -652,7 +908,7 @@ async function executeRiderDailyPreview(adminClient, settings, request) {
     readRiderDailyRows(adminClient, {
       monthYear, date: request.notification_date, employeeIds,
     }),
-    readExistingDailySendEmployeeIds(adminClient, request.notification_date, employeeIds),
+    readExistingSendEmployeeIds(adminClient, request.notification_date, 'daily_orders', employeeIds),
   ]);
 
   const previewRows = rows.map((row) => {
@@ -865,6 +1121,12 @@ async function executeTelegramAction(adminClient, settings, request) {
   }
   if (request.action === 'broadcast') {
     return executeTelegramBroadcast(adminClient, settings, request);
+  }
+  if (request.action === 'violation_notice_preview') {
+    return executeViolationNoticePreview(adminClient, settings, request);
+  }
+  if (request.action === 'violation_notice_batch') {
+    return executeViolationNoticeBatch(adminClient, settings, request);
   }
   return sendTelegramDelivery(adminClient, settings, request);
 }
