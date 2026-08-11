@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 
 
-const { tableResults, fromMock, authMock } = vi.hoisted(() => {
+const { tableResults, fromMock, authMock, rpcMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
   return {
     tableResults: tableResultsLocal,
@@ -10,6 +10,7 @@ const { tableResults, fromMock, authMock } = vi.hoisted(() => {
     authMock: {
       getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
     },
+    rpcMock: vi.fn(),
   };
 });
 
@@ -17,6 +18,7 @@ vi.mock('@services/supabase/client', () => ({
   supabase: {
     from: fromMock,
     auth: authMock,
+    rpc: rpcMock,
   },
 }));
 
@@ -30,6 +32,7 @@ describe('maintenanceService', () => {
     fromMock.mockImplementation((table: string) =>
       createQueryBuilder(tableResults[table] ?? { data: null, error: null }),
     );
+    rpcMock.mockResolvedValue({ data: null, error: null });
   });
 
   describe('throwMaintenanceSchemaError', () => {
@@ -79,6 +82,40 @@ describe('maintenanceService', () => {
     it('throws on error', async () => {
       tableResults.spare_parts = { data: null, error: new Error('create err') };
       await expect(maintenanceService.createSparePart({ name_ar: 'test' })).rejects.toThrow('create err');
+    });
+  });
+
+  describe('createMaintenanceInvoiceWithItems', () => {
+    it('creates all invoice items through the atomic database function', async () => {
+      rpcMock.mockResolvedValue({
+        data: [{
+          id: 'invoice-1', invoice_number: 'INV-001', invoice_date: '2026-08-11',
+          supplier: 'المورد', attachment_url: 'invoices/1.pdf', created_at: '2026-08-11T00:00:00Z',
+        }],
+        error: null,
+      });
+
+      const invoice = await maintenanceService.createMaintenanceInvoiceWithItems({
+        invoice_number: 'INV-001',
+        invoice_date: '2026-08-11',
+        supplier: 'المورد',
+        attachment_url: 'invoices/1.pdf',
+        items: [{ name_ar: 'فلتر زيت', quantity: 2, unit_cost: 35 }],
+      });
+
+      expect(invoice.id).toBe('invoice-1');
+      expect(rpcMock).toHaveBeenCalledWith('create_maintenance_invoice_with_items', expect.objectContaining({
+        p_invoice_number: 'INV-001',
+        p_items: [{ name_ar: 'فلتر زيت', quantity: 2, unit_cost: 35 }],
+      }));
+    });
+
+    it('throws when the database function rejects the invoice', async () => {
+      rpcMock.mockResolvedValue({ data: null, error: new Error('missing invoice') });
+      await expect(maintenanceService.createMaintenanceInvoiceWithItems({
+        invoice_number: 'INV-001', invoice_date: '2026-08-11', supplier: 'المورد',
+        attachment_url: 'invoices/1.pdf', items: [{ name_ar: 'فلتر زيت', quantity: 1, unit_cost: 35 }],
+      })).rejects.toThrow('missing invoice');
     });
   });
 

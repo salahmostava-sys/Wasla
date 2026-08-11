@@ -3,6 +3,7 @@ import {
   cycleSortState,
   sortArrowGlyph,
   sortArrowOrNeutral,
+  sortTableRows,
 } from './sortTableIndicators';
 
 describe('sortTableIndicators utility', () => {
@@ -51,6 +52,18 @@ describe('sortTableIndicators utility', () => {
     it('returns arrow when column is active sort key', () => {
       expect(sortArrowOrNeutral('age', 'age', 'asc', '↕')).toBe('↑');
       expect(sortArrowOrNeutral('age', 'age', 'desc', '↕')).toBe('↓');
+    });
+  });
+
+  describe('sortTableRows', () => {
+    it('sorts values while keeping missing values last', () => {
+      const rows = [{ value: 10 }, { value: null }, { value: 2 }];
+      expect(sortTableRows(rows, 'asc', (row) => row.value).map((row) => row.value)).toEqual([2, 10, null]);
+    });
+
+    it('keeps the source order when values are equal', () => {
+      const rows = [{ id: 'a', value: 'same' }, { id: 'b', value: 'same' }];
+      expect(sortTableRows(rows, 'desc', (row) => row.value).map((row) => row.id)).toEqual(['a', 'b']);
     });
   });
 });

@@ -1802,6 +1802,36 @@ export type Database = {
           },
         ]
       }
+      maintenance_invoices: {
+        Row: {
+          attachment_url: string
+          created_at: string
+          id: string
+          invoice_date: string
+          invoice_number: string
+          supplier: string
+          updated_at: string
+        }
+        Insert: {
+          attachment_url: string
+          created_at?: string
+          id?: string
+          invoice_date: string
+          invoice_number: string
+          supplier: string
+          updated_at?: string
+        }
+        Update: {
+          attachment_url?: string
+          created_at?: string
+          id?: string
+          invoice_date?: string
+          invoice_number?: string
+          supplier?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       maintenance_parts: {
         Row: {
           cost_at_time: number
@@ -2570,6 +2600,7 @@ export type Database = {
           id: string
           invoice_attachment_url: string | null
           invoice_date: string | null
+          invoice_id: string | null
           invoice_number: string | null
           min_stock_alert: number | null
           name_ar: string
@@ -2586,6 +2617,7 @@ export type Database = {
           id?: string
           invoice_attachment_url?: string | null
           invoice_date?: string | null
+          invoice_id?: string | null
           invoice_number?: string | null
           min_stock_alert?: number | null
           name_ar: string
@@ -2602,6 +2634,7 @@ export type Database = {
           id?: string
           invoice_attachment_url?: string | null
           invoice_date?: string | null
+          invoice_id?: string | null
           invoice_number?: string | null
           min_stock_alert?: number | null
           name_ar?: string
@@ -2613,7 +2646,15 @@ export type Database = {
           unit_cost?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "spare_parts_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_invoices"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       supervisor_employee_assignments: {
         Row: {
@@ -3584,6 +3625,23 @@ export type Database = {
       }
     }
     Functions: {
+      create_maintenance_invoice_with_items: {
+        Args: {
+          p_attachment_url: string
+          p_invoice_date: string
+          p_invoice_number: string
+          p_items: Json
+          p_supplier: string
+        }
+        Returns: {
+          attachment_url: string
+          created_at: string
+          id: string
+          invoice_date: string
+          invoice_number: string
+          supplier: string
+        }[]
+      }
       transfer_assigned_violation_reviews: {
         Args: { p_review_ids: string[] }
         Returns: number

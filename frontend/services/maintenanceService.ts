@@ -160,7 +160,7 @@ export async function getSpareparts(): Promise<SparePart[]> {
     .order('name_ar');
   if (error) throwMaintenanceSchemaError(error, 'maintenanceService.getSpareparts');
   return (data ?? []).map((row) => {
-    const part = row as SparePart & { maintenance_invoices?: MaintenanceInvoice | null };
+    const part = row as unknown as SparePart & { maintenance_invoices?: MaintenanceInvoice | null };
     const invoice = part.maintenance_invoices;
     return {
       ...part,
@@ -188,7 +188,11 @@ export async function createMaintenanceInvoiceWithItems(
     })),
   });
   if (error) throwMaintenanceSchemaError(error, 'maintenanceService.createMaintenanceInvoiceWithItems');
-  return row as MaintenanceInvoice;
+  const invoice = Array.isArray(row) ? row[0] : null;
+  if (!invoice) {
+    throw new Error('لم يتم إنشاء الفاتورة.');
+  }
+  return invoice as unknown as MaintenanceInvoice;
 }
 
 export async function createSparePart(data: CreateSparePartInput): Promise<SparePart> {

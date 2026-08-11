@@ -33,3 +33,29 @@ export function sortArrowOrNeutral(
   if (activeSortKey !== columnKey) return neutral;
   return dir === 'asc' ? '↑' : '↓';
 }
+
+export type TableSortDirection = 'asc' | 'desc';
+
+/** Stable, locale-aware sorting for table rows after filters are applied. */
+export function sortTableRows<T>(
+  rows: readonly T[],
+  direction: TableSortDirection,
+  getValue: (row: T) => string | number | Date | null | undefined,
+): T[] {
+  const collator = new Intl.Collator('ar', { numeric: true, sensitivity: 'base' });
+  const factor = direction === 'asc' ? 1 : -1;
+
+  return rows.map((row, index) => ({ row, index })).sort((left, right) => {
+    const a = getValue(left.row);
+    const b = getValue(right.row);
+    if (a == null && b == null) return left.index - right.index;
+    if (a == null) return 1;
+    if (b == null) return -1;
+    const aValue = a instanceof Date ? a.getTime() : a;
+    const bValue = b instanceof Date ? b.getTime() : b;
+    const comparison = typeof aValue === 'number' && typeof bValue === 'number'
+      ? aValue - bValue
+      : collator.compare(String(aValue), String(bValue));
+    return comparison === 0 ? left.index - right.index : comparison * factor;
+  }).map(({ row }) => row);
+}
