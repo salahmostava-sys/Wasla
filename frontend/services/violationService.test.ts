@@ -71,15 +71,26 @@ describe('violationService', () => {
 
   describe('getRentalVehiclePlates', () => {
     it('returns the Arabic and English plates for rental motorcycles', async () => {
-      tableResults.vehicles = {
-        data: [{ plate_number: '٩٧٦٦ ب أ', plate_number_en: '9766 BA', rental_lessor_name: 'شركة النقل السريع' }],
+      tableResults.vehicle_rental_assignments = {
+        data: [{
+          lessor_name: 'شركة النقل السريع',
+          start_date: '2026-03-01',
+          end_date: null,
+          vehicles: { plate_number: '٩٧٦٦ ب أ', plate_number_en: '9766 BA', type: 'motorcycle' },
+        }],
         error: null,
       };
 
       await expect(violationService.getRentalVehiclePlates()).resolves.toEqual([
-        { plate_number: '٩٧٦٦ ب أ', plate_number_en: '9766 BA', rental_lessor_name: 'شركة النقل السريع' },
+        {
+          plate_number: '٩٧٦٦ ب أ',
+          plate_number_en: '9766 BA',
+          rental_lessor_name: 'شركة النقل السريع',
+          rental_start_date: '2026-03-01',
+          rental_end_date: null,
+        },
       ]);
-      expect(fromMock).toHaveBeenCalledWith('vehicles');
+      expect(fromMock).toHaveBeenCalledWith('vehicle_rental_assignments');
     });
   });
 

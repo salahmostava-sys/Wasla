@@ -65,7 +65,7 @@ describe('appService', () => {
   describe('toggleMonthlyActive', () => {
     it('updates is_active', async () => {
       await appService.toggleMonthlyActive('a1', '2024-01', true);
-      expect(fromMock).toHaveBeenCalledWith('apps');
+      expect(fromMock).toHaveBeenCalledWith('app_monthly_activations');
     });
   });
 
