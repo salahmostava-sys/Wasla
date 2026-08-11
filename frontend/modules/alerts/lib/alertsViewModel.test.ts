@@ -16,6 +16,7 @@ import {
   getSeverityLabel,
   getWorkflowLabel,
   getResidencyCostCardViewModel,
+  getResidencyCostCardForAlerts,
   getStatsFilters,
   hasActiveAlertFilters,
   isAlertAttentionFilter,
@@ -196,6 +197,17 @@ describe('alerts view model', () => {
       missingCostCount: 0,
       filterType: 'residency',
     });
+  });
+
+  it('calculates the residency cost card from only the alerts left visible by the filters', () => {
+    const visible = createAlert({ id: 'visible', type: 'residency', daysLeft: -4, residencyRenewalCost: 2_400 });
+    const filteredOut = createAlert({ id: 'filtered-out', type: 'residency', daysLeft: -2, residencyRenewalCost: 9_600 });
+
+    expect(getResidencyCostCardForAlerts([visible], false)).toMatchObject({
+      cost: 2_400,
+      missingCostCount: 0,
+    });
+    expect(getResidencyCostCardForAlerts([visible, filteredOut], false).cost).toBe(12_000);
   });
 
   it('makes the residency cost card apply a filter that matches the total it displays', () => {

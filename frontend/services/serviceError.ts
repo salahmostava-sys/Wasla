@@ -34,6 +34,9 @@ function sanitizePostgresMessage(rawMessage: string): string {
   if (lowerMsg.includes('violates unique constraint') || lowerMsg.includes('duplicate key')) {
     return 'هذا السجل موجود مسبقاً.';
   }
+  if (lowerMsg.includes('vehicle already has a custodian during this period')) {
+    return 'لا يمكن تسليم المركبة لأنها مسلّمة حالياً لمندوب أو لجهة إيجار. سجّل الإعادة أولاً ثم حاول مرة أخرى.';
+  }
   if (lowerMsg.includes('timeout') || lowerMsg.includes('statement timeout')) {
     return 'انتهى وقت الاتصال بالخادم، يرجى المحاولة لاحقاً.';
   }

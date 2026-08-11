@@ -30,8 +30,10 @@ import {
   type Assignment,
   type AssignmentStatusFilter,
   type Employee,
+  type RentalAssignment,
   type Vehicle,
 } from '@modules/vehicles/types/vehicleAssignment';
+import { getAvailableVehicles } from '@modules/vehicles/lib/vehicleAvailability';
 
 const VehicleAssignment = () => {
   const { toast } = useToast();
@@ -50,7 +52,7 @@ const VehicleAssignment = () => {
   const showActive: AssignmentStatusFilter = isAssignmentStatusFilter(statusParam) ? statusParam : 'all';
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showRentalModal, setShowRentalModal] = useState(false);
-  const [returnRental, setReturnRental] = useState<any>(null);
+  const [returnRental, setReturnRental] = useState<RentalAssignment | null>(null);
   const [returnAssignment, setReturnAssignment] = useState<Assignment | null>(null);
   const [deleteAssignmentTarget, setDeleteAssignmentTarget] = useState<Assignment | null>(null);
   const [editStartDateTarget, setEditStartDateTarget] = useState<Assignment | null>(null);
@@ -78,15 +80,10 @@ const VehicleAssignment = () => {
   // Vehicles that are TRULY free:
   // 1. Status must be 'active'
   // 2. Must NOT have any active (non-returned) assignment
-  const assignedVehicleIds = new Set(
-    [
-      ...assignments.filter((assignment) => !assignment.returned_at && !assignment.end_date),
-      ...(assignmentData?.rentalAssignments ?? []).filter((rental: any) => !rental.returned_at && !rental.end_date),
-    ].map((assignment) => assignment.vehicle_id)
-  );
-
-  const freeVehicles = vehicles.filter(
-    v => v.status === 'active' && !assignedVehicleIds.has(v.id)
+  const freeVehicles = getAvailableVehicles(
+    vehicles,
+    assignments,
+    assignmentData?.rentalAssignments ?? [],
   );
 
   // All vehicles grouped by availability for the stats
@@ -266,9 +263,9 @@ const VehicleAssignment = () => {
 
       <section className="rounded-lg border bg-card p-4" aria-label="سجل إيجارات المركبات">
         <h2 className="mb-3 font-semibold">سجل إيجارات المركبات</h2>
-        {(assignmentData?.rentalAssignments ?? []).length === 0 ? <p className="text-sm text-muted-foreground">لا توجد فترات إيجار مسجلة.</p> : <div className="space-y-2">{assignmentData!.rentalAssignments.map((rental: any) => <div key={rental.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm"><span className="font-mono font-semibold">{rental.vehicles?.plate_number ?? '—'}</span><span>{rental.lessor_name}</span><span className="text-muted-foreground">{rental.start_date} — {rental.end_date ?? 'جارٍ'}</span>{!rental.end_date && permissions.can_edit && <Button size="sm" variant="outline" onClick={() => setReturnRental(rental)}>إعادة الدباب</Button>}</div>)}</div>}
+        {(assignmentData?.rentalAssignments ?? []).length === 0 ? <p className="text-sm text-muted-foreground">لا توجد فترات إيجار مسجلة.</p> : <div className="space-y-2">{assignmentData!.rentalAssignments.map((rental) => <div key={rental.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm"><span className="font-mono font-semibold">{rental.vehicles?.plate_number ?? '—'}</span><span>{rental.lessor_name}</span><span className="text-muted-foreground">{rental.start_date} — {rental.end_date ?? 'جارٍ'}</span>{!rental.end_date && permissions.can_edit && <Button size="sm" variant="outline" onClick={() => setReturnRental(rental)}>إعادة الدباب</Button>}</div>)}</div>}
       </section>
-      <RentalAssignmentDialog open={showRentalModal} onClose={() => setShowRentalModal(false)} onSaved={() => refetchAssignmentData().catch(() => {})} vehicles={vehicles} />
+      <RentalAssignmentDialog open={showRentalModal} onClose={() => setShowRentalModal(false)} onSaved={() => refetchAssignmentData().catch(() => {})} vehicles={freeVehicles} />
       <ReturnRentalAssignmentDialog rental={returnRental} onClose={() => setReturnRental(null)} onSaved={() => refetchAssignmentData().catch(() => {})} />
       <ReturnModal
         open={!!returnAssignment}

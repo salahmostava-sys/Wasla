@@ -49,9 +49,8 @@ import {
 import {
   ALERT_TYPE_FILTERS,
   calculateAlertStats,
-  calculateResidencyRenewalCost,
   countHiddenSnoozedAlerts,
-  getResidencyCostCardViewModel,
+  getResidencyCostCardForAlerts,
   compareAlerts,
   filterAlerts,
   formatAlertDate,
@@ -170,20 +169,11 @@ const Alerts = () => {
     [activeAlerts, todayIso],
   );
   const statsForCards = useMemo(() => calculateAlertStats(statsSource), [statsSource]);
-  const {
-    activeCount: activeAlertsCount,
-    expiredResidencyCost,
-    expiredResidencyMissingCostCount,
-  } = statsForCards;
+  const { activeCount: activeAlertsCount } = statsForCards;
   const hasDueDateRangeFilter = Boolean(dueDateFrom || dueDateTo);
-  const residencyRenewalCost = useMemo(() => calculateResidencyRenewalCost(statsSource), [statsSource]);
   const residencyCostCard = useMemo(
-    () => getResidencyCostCardViewModel(
-      hasDueDateRangeFilter,
-      { expiredResidencyCost, expiredResidencyMissingCostCount },
-      residencyRenewalCost,
-    ),
-    [hasDueDateRangeFilter, expiredResidencyCost, expiredResidencyMissingCostCount, residencyRenewalCost],
+    () => getResidencyCostCardForAlerts(filtered, hasDueDateRangeFilter),
+    [filtered, hasDueDateRangeFilter],
   );
   const resetFilters = () => {
     setSearch('');

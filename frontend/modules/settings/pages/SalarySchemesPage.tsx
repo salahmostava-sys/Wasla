@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit, Archive, ArchiveRestore, X, Loader2, Link2, Settings, Calendar, Package, Target, TriangleAlert, FolderArchive } from 'lucide-react';
+import { Plus, Edit, Archive, ArchiveRestore, X, Loader2, Link2, Settings, Calendar, Package, Target, TriangleAlert, FolderArchive, Eye } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -33,6 +33,7 @@ import {
 import { SchemeFormModal } from '@modules/salaries/components/schemes/SchemeFormModal';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { partitionSalarySchemes } from '@modules/salaries/lib/salarySchemeArchive';
+import { ArchivedSchemePreviewDialog } from '@modules/salaries/components/schemes/ArchivedSchemePreviewDialog';
 
 const currentMonth = format(new Date(), 'yyyy-MM');
 
@@ -113,6 +114,7 @@ const SalarySchemes = () => {
   const [assignAppId, setAssignAppId] = useState('');
   const [assigning, setAssigning] = useState(false);
   const [schemeView, setSchemeView] = useState<'active' | 'archived'>('active');
+  const [previewScheme, setPreviewScheme] = useState<Scheme | null>(null);
 
   // Local state mirrors React Query data — kept intentionally because handleArchive,
   // handleSnapshot, handleUnpinSnapshot, and handleUnassignApp perform optimistic local
@@ -381,11 +383,16 @@ const SalarySchemes = () => {
                         {isFixed ? 'راتب شهري ثابت' : `${(tiers[s.id] || []).length} شرائح`} · {assignedApps.length} منصات مرتبطة
                       </p>
                     </div>
-                    {perms.can_edit && (
-                      <Button type="button" variant="outline" className="gap-2" onClick={() => handleArchive(s.id, s.status)}>
-                        <ArchiveRestore size={16} aria-hidden /> استعادة إلى المخططات النشطة
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button type="button" variant="ghost" className="gap-2" onClick={() => setPreviewScheme(s)}>
+                        <Eye size={16} aria-hidden /> معاينة المخطط
                       </Button>
-                    )}
+                      {perms.can_edit && (
+                        <Button type="button" variant="outline" className="gap-2" onClick={() => handleArchive(s.id, s.status)}>
+                          <ArchiveRestore size={16} aria-hidden /> استعادة إلى المخططات النشطة
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </article>
               );
@@ -508,6 +515,15 @@ const SalarySchemes = () => {
         initialTiers={editingTiers}
         apps={apps}
         onSuccess={handleFormSuccess}
+      />
+
+      <ArchivedSchemePreviewDialog
+        open={Boolean(previewScheme)}
+        onOpenChange={(open) => { if (!open) setPreviewScheme(null); }}
+        scheme={previewScheme}
+        tiers={previewScheme ? (tiers[previewScheme.id] || []) : []}
+        apps={previewScheme ? getAssignedApps(previewScheme.id) : []}
+        snapshotCount={previewScheme ? (snapshots[previewScheme.id] || []).length : 0}
       />
 
       {/* Assign App Modal */}

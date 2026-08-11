@@ -26,6 +26,17 @@ export function useSpareParts() {
   });
 }
 
+export function useMaintenanceInvoices() {
+  const { enabled, userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
+  return useQuery({
+    queryKey: ['maintenance_invoices', uid],
+    queryFn: () => maintenanceService.getMaintenanceInvoices(),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 export function useInvalidateMaintenanceQueries() {
   const qc = useQueryClient();
   const { userId } = useAuthQueryGate();
@@ -33,6 +44,7 @@ export function useInvalidateMaintenanceQueries() {
   return useCallback(() => {
     qc.invalidateQueries({ queryKey: ['maintenance_logs', uid] }).catch(() => {});
     qc.invalidateQueries({ queryKey: ['spare_parts', uid] }).catch(() => {});
+    qc.invalidateQueries({ queryKey: ['maintenance_invoices', uid] }).catch(() => {});
     qc.invalidateQueries({ queryKey: alertQueryKeys.pageDataRoot(uid) }).catch(() => {});
     qc.invalidateQueries({ queryKey: alertQueryKeys.summaries(uid) }).catch(() => {});
   }, [qc, uid]);

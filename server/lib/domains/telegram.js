@@ -1043,10 +1043,10 @@ async function getTelegramDashboardStats(adminClient, settings) {
   };
 }
 
-async function getRiderRequests(adminClient, statusFilter) {
+export async function getRiderRequests(adminClient, statusFilter) {
   let query = adminClient
     .from('telegram_rider_requests')
-    .select('*, employees!telegram_rider_requests_employee_id_fkey(name, phone_number, telegram_username), vehicles!telegram_rider_requests_vehicle_id_fkey(plate_number, plate_number_en)');
+    .select('*');
 
   if (statusFilter && statusFilter !== 'all') {
     query = query.eq('status', statusFilter);
@@ -1057,7 +1057,35 @@ async function getRiderRequests(adminClient, statusFilter) {
     logError('getRiderRequests failed', { error: error.message });
     throw new TelegramRequestError('تعذر تحميل طلبات المناديب', 500);
   }
-  return data || [];
+  const requests = data || [];
+  if (requests.length === 0) return [];
+
+  const employeeIds = [...new Set(requests.map((row) => row.employee_id).filter(Boolean))];
+  const vehicleIds = [...new Set(requests.map((row) => row.vehicle_id).filter(Boolean))];
+  const [employeesResult, vehiclesResult] = await Promise.all([
+    employeeIds.length
+      ? adminClient.from('employees').select('id, name, phone_number, telegram_username').in('id', employeeIds)
+      : Promise.resolve({ data: [], error: null }),
+    vehicleIds.length
+      ? adminClient.from('vehicles').select('id, plate_number, plate_number_en').in('id', vehicleIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (employeesResult.error) {
+    logError('getRiderRequests employee enrichment failed', { error: employeesResult.error.message });
+  }
+  if (vehiclesResult.error) {
+    logError('getRiderRequests vehicle enrichment failed', { error: vehiclesResult.error.message });
+  }
+
+  const employeeById = new Map((employeesResult.data || []).map((employee) => [employee.id, employee]));
+  const vehicleById = new Map((vehiclesResult.data || []).map((vehicle) => [vehicle.id, vehicle]));
+
+  return requests.map((request) => ({
+    ...request,
+    employees: employeeById.get(request.employee_id) || null,
+    vehicles: request.vehicle_id ? vehicleById.get(request.vehicle_id) || null : null,
+  }));
 }
 
 async function executeTelegramAction(adminClient, settings, request) {

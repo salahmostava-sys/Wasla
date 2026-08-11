@@ -2,7 +2,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
 import { Suspense, lazy, useEffect } from 'react';
-import { Edit, Trash2, Bike, FileText, Car, Loader2, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, Fuel, type LucideIcon } from 'lucide-react';
+import { Edit, Trash2, Bike, FileText, Car, Loader2, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, Fuel, MoreVertical, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
@@ -38,6 +38,7 @@ import {
   VehicleQueryLimitNotice,
 } from '@modules/vehicles/components/MotorcyclePageSections';
 import { DateRangeField } from '@shared/components/DateRangeField';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 
 const loadVehicleFormModal = () => import('@modules/vehicles/components/VehicleFormModal');
 
@@ -318,7 +319,11 @@ const Motorcycles = () => {
           }
           return (
             <div className="overflow-x-auto bg-card">
-              <table className="vehicles-table w-full min-w-[1520px] text-sm">
+              <table className="vehicles-table w-full min-w-[1820px] table-fixed text-sm">
+                <colgroup>
+                  {VEHICLE_TABLE_COLUMNS.map((column) => <col key={column.key} />)}
+                  <col className="w-14" />
+                </colgroup>
                 <thead className="bg-muted/70">
                   <tr className="border-b border-border/60">
                     {VEHICLE_TABLE_COLUMNS.map((column) => {
@@ -342,7 +347,9 @@ const Motorcycles = () => {
                         </th>
                       );
                     })}
-                    <th className="ta-th text-center">الإجراءات</th>
+                    <th className="ta-th w-14 text-center">
+                      <span className="sr-only">الإجراءات</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -393,6 +400,10 @@ const Motorcycles = () => {
                             <Link to={`/vehicle-assignment?search=${encodeURIComponent(v.current_rider)}`} className="font-semibold text-primary hover:underline">
                               {v.current_rider}
                             </Link>
+                          ) : v.status === 'rental' && v.rental_lessor_name ? (
+                            <span className="font-semibold text-blue-700 dark:text-blue-300">
+                              {v.rental_lessor_name}
+                            </span>
                           ) : (
                             <span className="text-muted-foreground">بدون مندوب</span>
                           )}
@@ -445,11 +456,6 @@ const Motorcycles = () => {
                         <td className="ta-td whitespace-nowrap">
                           {v.status === 'rental' && (v.rental_start_date || v.rental_monthly_amount) ? (
                             <div className="text-xs">
-                              {v.rental_lessor_name && (
-                                <p className="font-semibold text-blue-700 dark:text-blue-300">
-                                  {v.rental_lessor_name}
-                                </p>
-                              )}
                               {v.rental_start_date && (
                                 <p className="flex items-center gap-1 text-blue-700 dark:text-blue-400 font-medium">
                                   <Calendar size={11} aria-hidden /> {formatDateCell(v.rental_start_date)}
@@ -470,40 +476,37 @@ const Motorcycles = () => {
                             <span className="text-muted-foreground">—</span>
                           )}
                         </td>
-                        <td className="ta-td">
-                          <div className="flex items-center justify-center gap-1">
-                            <Button variant="ghost"
-                              type="button"
-                              onClick={() => setDetailsVehicle(v)}
-                              className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                              title="البيانات والمستندات"
-                              aria-label={`البيانات والمستندات للمركبة ${v.plate_number}`}
-                            >
-                              <FileText size={15} />
-                            </Button>
-                            {permissions.can_edit && (
-                              <Button variant="ghost"
-                                type="button"
-                                onClick={() => openEditForm(v)}
-                                className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                title="تعديل بيانات المركبة"
-                                aria-label={`تعديل المركبة ${v.plate_number}`}
+                        <td className="ta-td w-14 text-center">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="mx-auto h-8 w-8"
+                                aria-label={`إجراءات المركبة ${v.plate_number}`}
                               >
-                                <Edit size={15} />
+                                <MoreVertical size={17} aria-hidden />
                               </Button>
-                            )}
-                            {permissions.can_delete && (
-                              <Button variant="ghost"
-                                type="button"
-                                onClick={() => setDeleteVehicle(v)}
-                                className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                                title="حذف"
-                                aria-label={`حذف المركبة ${v.plate_number}`}
-                              >
-                                <Trash2 size={15} className="text-destructive" />
-                              </Button>
-                            )}
-                          </div>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="min-w-44">
+                              <DropdownMenuItem onClick={() => setDetailsVehicle(v)}>
+                                <FileText size={15} aria-hidden />
+                                البيانات والمستندات
+                              </DropdownMenuItem>
+                              {permissions.can_edit && (
+                                <DropdownMenuItem onClick={() => openEditForm(v)}>
+                                  <Edit size={15} aria-hidden />
+                                  تعديل بيانات المركبة
+                                </DropdownMenuItem>
+                              )}
+                              {permissions.can_delete && (
+                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteVehicle(v)}>
+                                  <Trash2 size={15} aria-hidden />
+                                  حذف المركبة
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </td>
                       </tr>
                     );

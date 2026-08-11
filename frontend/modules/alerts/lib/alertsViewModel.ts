@@ -370,3 +370,19 @@ export const getResidencyCostCardViewModel = (
     missingCostCount: expiredStats.expiredResidencyMissingCostCount,
     filterType: 'expired_residency_cost',
   });
+
+/** Builds the card strictly from the alerts currently left by the page filters. */
+export const getResidencyCostCardForAlerts = (
+  visibleAlerts: Alert[],
+  hasDueDateRangeFilter: boolean,
+): ResidencyCostCardViewModel => {
+  const visibleStats = calculateAlertStats(visibleAlerts);
+  return getResidencyCostCardViewModel(
+    hasDueDateRangeFilter,
+    {
+      expiredResidencyCost: visibleStats.expiredResidencyCost,
+      expiredResidencyMissingCostCount: visibleStats.expiredResidencyMissingCostCount,
+    },
+    calculateResidencyRenewalCost(visibleAlerts),
+  );
+};

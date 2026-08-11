@@ -160,19 +160,19 @@ const SidebarNavLink = memo(function SidebarNavLink({
       to={item.path}
       title={collapsed ? item.label : undefined}
       className={cn(
-        'relative flex h-11 items-center gap-2.5 px-3 rounded-lg text-sm font-medium transition-[background-color,color] duration-150 overflow-hidden',
+        'relative flex h-11 items-center gap-2.5 px-3 rounded-lg text-sm font-medium motion-safe:transition-[background-color,color] motion-safe:duration-200 motion-safe:ease-out overflow-hidden',
         collapsed && 'justify-center px-0',
         nested && !active && 'text-sidebar-muted font-medium',
         active
           ? nested
-            ? 'bg-sidebar-accent text-sidebar-primary font-bold'
+            ? 'text-sidebar-primary font-bold'
             : 'bg-sidebar-primary text-sidebar-primary-foreground font-bold'
           : !nested && 'text-sidebar-foreground font-semibold hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-        nested && !active && 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+        nested && !active && 'hover:text-sidebar-primary',
       )}
       onClick={onNavigate}
     >
-      {active && !collapsed && (
+      {active && !nested && !collapsed && (
         <span
           className={cn(
             'absolute top-1/2 -translate-y-1/2 h-5 w-1 rounded-full',

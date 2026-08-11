@@ -25,6 +25,14 @@ export interface MaintenanceInvoice {
   supplier: string;
   attachment_url: string;
   created_at?: string;
+  maintenance_invoice_items?: MaintenanceInvoiceItem[];
+}
+
+export interface MaintenanceInvoiceItem {
+  id: string;
+  item_name: string;
+  quantity: number;
+  unit_cost: number;
 }
 
 export interface MaintenanceInvoiceItemInput {
@@ -137,7 +145,8 @@ function isMissingFleetMaintenanceSchemaError(error: unknown): boolean {
   return (
     msg.includes("Could not find the table 'public.spare_parts'") ||
     msg.includes("Could not find the table 'public.maintenance_parts'") ||
-    msg.includes("Could not find the table 'public.maintenance_logs'")
+    msg.includes("Could not find the table 'public.maintenance_logs'") ||
+    msg.includes("Could not find the table 'public.maintenance_invoice_items'")
   );
 }
 
@@ -173,6 +182,16 @@ export async function getSpareparts(): Promise<SparePart[]> {
   });
 }
 
+export async function getMaintenanceInvoices(): Promise<MaintenanceInvoice[]> {
+  const { data, error } = await supabase
+    .from('maintenance_invoices')
+    .select('id, invoice_number, invoice_date, supplier, attachment_url, created_at, maintenance_invoice_items(id, item_name, quantity, unit_cost)')
+    .order('invoice_date', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) throwMaintenanceSchemaError(error, 'maintenanceService.getMaintenanceInvoices');
+  return (data ?? []) as unknown as MaintenanceInvoice[];
+}
+
 export async function createMaintenanceInvoiceWithItems(
   data: CreateMaintenanceInvoiceInput,
 ): Promise<MaintenanceInvoice> {
@@ -192,7 +211,7 @@ export async function createMaintenanceInvoiceWithItems(
   if (!invoice) {
     throw new Error('لم يتم إنشاء الفاتورة.');
   }
-  return invoice as unknown as MaintenanceInvoice;
+  return invoice;
 }
 
 export async function createSparePart(data: CreateSparePartInput): Promise<SparePart> {

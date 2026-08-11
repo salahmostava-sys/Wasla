@@ -9,6 +9,17 @@ export type Vehicle = {
 
 export type Employee = { id: string; name: string };
 
+export type RentalAssignment = {
+  id: string;
+  vehicle_id: string;
+  lessor_name: string;
+  start_date: string;
+  end_date: string | null;
+  returned_at?: string | null;
+  notes: string | null;
+  vehicles?: { plate_number?: string; type?: string } | null;
+};
+
 export type Assignment = {
   id: string;
   vehicle_id: string;
