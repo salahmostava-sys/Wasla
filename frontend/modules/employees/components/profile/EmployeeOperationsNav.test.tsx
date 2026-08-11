@@ -1,28 +1,20 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 
 import { EmployeeOperationsNav } from './EmployeeOperationsNav';
 
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
-}
-
 describe('EmployeeOperationsNav', () => {
-  it('opens the employee orders grid with the employee search applied', () => {
+  it('exposes employee operations as links that can open in a new tab', () => {
     render(
       <MemoryRouter initialEntries={['/employees']}>
         <EmployeeOperationsNav employeeName="أحمد محمد" activeTab="orders" />
-        <LocationProbe />
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole('button', { name: /الرواتب/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /السلف/ })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /فتح صفحة الطلبات/ }));
-
-    expect(screen.getByTestId('location')).toHaveTextContent(
+    expect(screen.queryByRole('link', { name: /الرواتب/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /السلف/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /فتح صفحة الطلبات/ })).toHaveAttribute(
+      'href',
       `/orders?tab=grid&search=${encodeURIComponent('أحمد محمد')}`,
     );
   });
@@ -34,7 +26,10 @@ describe('EmployeeOperationsNav', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('button', { name: /العهدة/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /العهدة/ })).toHaveAttribute(
+      'href',
+      `/vehicle-assignment?search=${encodeURIComponent('أحمد محمد')}`,
+    );
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 });

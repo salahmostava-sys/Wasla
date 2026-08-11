@@ -8,8 +8,7 @@ import {
   type ElementType,
   type LazyExoticComponent,
 } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button } from '@shared/components/ui/button';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Building2,
   FileText,
@@ -192,23 +191,23 @@ export default function SettingsHub() {
                 // the contrast. The active tab switches to the "default" app variant
                 // (HeroUI variant="solid" color="primary"), which renders solid primary
                 // + white foreground by construction — no color override needed.
-                <Button
-                  variant={isActive ? 'default' : 'ghost'}
+                <Link
+                  to={`/settings?tab=${tab.key}`}
                   key={tab.key}
-                  type="button"
-                  onClick={() => switchTab(tab.key)}
                   onFocus={() => prefetchTab(tab.key)}
                   onMouseEnter={() => prefetchTab(tab.key)}
                   onTouchStart={() => prefetchTab(tab.key)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
                     'flex min-h-11 w-full items-center justify-start gap-3 rounded-lg px-3 py-2.5 text-start text-sm transition-colors duration-150',
-                    isActive ? 'font-semibold' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                    isActive
+                      ? 'bg-primary font-semibold text-primary-foreground'
+                      : 'font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >
                   <tab.icon size={16} className="flex-shrink-0" />
                   <span className="truncate">{isRTL ? tab.labelAr : tab.labelEn}</span>
-                </Button>
+                </Link>
               );
             })}
           </nav>

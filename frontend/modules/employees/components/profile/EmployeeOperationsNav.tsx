@@ -1,7 +1,5 @@
 import { Bike, DollarSign, ExternalLink, HandCoins, ShoppingBag } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-
-import { Button } from '@shared/components/ui/button';
+import { Link } from 'react-router-dom';
 
 type EmployeeOperationsNavProps = Readonly<{
   employeeName: string;
@@ -21,7 +19,6 @@ const vehicleAssignmentOperation = {
 } as const;
 
 export function EmployeeOperationsNav({ employeeName, activeTab }: EmployeeOperationsNavProps) {
-  const navigate = useNavigate();
   const activeOperation = operationByTab[activeTab as keyof typeof operationByTab];
   const operations = activeOperation
     ? [activeOperation, vehicleAssignmentOperation]
@@ -33,17 +30,15 @@ export function EmployeeOperationsNav({ employeeName, activeTab }: EmployeeOpera
         const separator = path.includes('?') ? '&' : '?';
         const destination = `${path}${separator}search=${encodeURIComponent(employeeName)}`;
         return (
-          <Button
+          <Link
+            to={destination}
             key={path}
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5"
-            onClick={() => navigate(destination)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 text-sm font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Icon size={14} />
             {label}
             <ExternalLink size={12} />
-          </Button>
+          </Link>
         );
       })}
     </nav>

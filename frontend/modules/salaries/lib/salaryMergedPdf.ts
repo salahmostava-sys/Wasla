@@ -4,6 +4,8 @@ import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
 import { getManualDeductionTotal } from '@modules/salaries/lib/salaryDomain';
 import { getPlatformActivitySummary } from '@modules/salaries/lib/salaryUtils';
 import type { MergedPdfComputed, SalaryRow } from '@modules/salaries/types/salary.types';
+import { renderSalarySlipTemplateSection } from './buildSalarySlipHTML';
+import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 
 export const MERGED_PDF_STYLES = `
   @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
@@ -93,11 +95,13 @@ export function buildMergedSalaryPageHtml({
   computed,
   index,
   monthLabel,
+  template,
 }: {
   row: SalaryRow;
   computed: MergedPdfComputed;
   index: number;
   monthLabel: string;
+  template?: Pick<SalarySlipTemplate, 'header_html' | 'footer_html'>;
 }): string {
   const statusLabel = { pending: 'معلّق', approved: 'معتمد', paid: 'مصروف' }[row.status];
   const paymentMethodLabel = row.paymentMethod === 'bank' ? '🏦 تحويل بنكي' : '💵 نقدي';
@@ -112,6 +116,7 @@ export function buildMergedSalaryPageHtml({
 
   return `
     <div class="page-break${index > 0 ? ' break-before' : ''}">
+      ${renderSalarySlipTemplateSection(template?.header_html, 'header')}
       <div class="header">
         <div>
           <div class="title">🚀 كشف راتب شهري</div>
@@ -152,5 +157,6 @@ export function buildMergedSalaryPageHtml({
         <div>اعتماد المدير: _______________________</div>
         <div>التاريخ: ${formatStandardDateTime()}</div>
       </div>
+      ${renderSalarySlipTemplateSection(template?.footer_html, 'footer')}
     </div>`;
 }

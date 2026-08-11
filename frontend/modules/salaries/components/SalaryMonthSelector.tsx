@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { Wallet, TrendingUp, Users, Building2, Package, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@shared/components/ui/button';
+import { Link } from 'react-router-dom';
 import { SalaryEngineStatusBadge } from '@modules/salaries/components/SalaryEngineStatusBadge';
 import { isAdministrativeJobTitle } from '@modules/salaries/lib/salaryUtils';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
@@ -15,7 +14,6 @@ interface SalaryMonthSelectorProps {
 
 export function SalaryMonthSelector(props: Readonly<SalaryMonthSelectorProps>) {
   const { loadingData, previewBackendError, isRefreshingPreview = false } = props;
-  const navigate = useNavigate();
   const { t } = useTranslation();
 
   return (
@@ -36,24 +34,20 @@ export function SalaryMonthSelector(props: Readonly<SalaryMonthSelectorProps>) {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          className="gap-1.5 h-8 text-xs"
-          onClick={() => navigate('/orders')}
+        <Link
+          to="/orders"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 text-xs font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Package size={13} />
           {t('orders')}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          className="gap-1.5 h-8 text-xs"
-          onClick={() => navigate('/orders?tab=shifts')}
+        </Link>
+        <Link
+          to="/orders?tab=shifts"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 text-xs font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Clock size={13} />
           {t('shifts')}
-        </Button>
+        </Link>
       </div>
     </div>
   );

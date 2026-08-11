@@ -4,6 +4,7 @@ import { months } from '@modules/salaries/lib/salaryMonths';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type JSZip from 'jszip';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
+import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 
 // FIX P4: pre-warm the buildBatchSlipHTML module once at module load time.
 // Previously it was dynamic-imported inside the setTimeout on EVERY iteration,
@@ -21,13 +22,14 @@ export function useBatchPdfExport(params: {
   batchZip: JSZip | null;
   selectedMonth: string;
   projectName: string;
+  template: SalarySlipTemplate | null;
   setBatchQueue: React.Dispatch<React.SetStateAction<SalaryRow[]>>;
   setBatchIndex: React.Dispatch<React.SetStateAction<number>>;
   setBatchZip: React.Dispatch<React.SetStateAction<JSZip | null>>;
   toast: (opts: { title: string }) => unknown;
 }) {
   const {
-    batchQueue, batchIndex, batchZip, selectedMonth, projectName,
+    batchQueue, batchIndex, batchZip, selectedMonth, projectName, template,
     setBatchQueue, setBatchIndex, setBatchZip, toast,
   } = params;
   const { branding } = useCompanyBranding();
@@ -78,7 +80,7 @@ export function useBatchPdfExport(params: {
         const row = batchQueue[batchIndex];
         const { buildBatchSlipHTML } = await buildBatchSlipHTMLPromise;
         const monthLabel = months.find(m => m.v === selectedMonth)?.l || selectedMonth;
-        const html = buildBatchSlipHTML(row, monthLabel, projectName, branding);
+        const html = buildBatchSlipHTML(row, monthLabel, projectName, branding, template ?? undefined);
 
         const JsPdf = await loadJsPdf();
         const pdf = new JsPdf({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -128,5 +130,5 @@ export function useBatchPdfExport(params: {
         activeIframeRef.current = null;
       }
     };
-  }, [batchIndex, batchQueue, batchZip, selectedMonth, toast, projectName, branding, setBatchQueue, setBatchIndex, setBatchZip]);
+  }, [batchIndex, batchQueue, batchZip, selectedMonth, toast, projectName, branding, template, setBatchQueue, setBatchIndex, setBatchZip]);
 }

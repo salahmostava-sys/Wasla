@@ -1,6 +1,6 @@
 import React from 'react';
 import { TrendingUp, Wallet } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { OrdersSummaryTable } from '@modules/orders/components/OrdersSummaryTable';
 import { useAppColors } from '@shared/hooks/useAppColors';
@@ -8,13 +8,11 @@ import { useMonthSummaryTab } from '@modules/orders/hooks/useMonthSummaryTab';
 import { monthLabel } from '@modules/orders/lib/dateMonth';
 import { shortName } from '@modules/orders/lib/text';
 import { MonthSummaryStats } from '@modules/orders/components/MonthSummaryStats';
-import { Button } from '@shared/components/ui/button';
 import { useTranslation } from 'react-i18next';
 
 export const MonthSummaryTab = React.memo(() => {
   const m = useMonthSummaryTab();
   const { apps: appColorsList } = useAppColors();
-  const navigate = useNavigate();
   const { t } = useTranslation();
 
   return (
@@ -25,15 +23,13 @@ export const MonthSummaryTab = React.memo(() => {
           <span className="text-sm font-semibold text-foreground">{t('monthSummary')}</span>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-1.5 h-8 text-xs border-primary/40 text-primary hover:bg-primary/5"
-            onClick={() => navigate('/salaries')}
+          <Link
+            to="/salaries"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary/40 bg-[var(--ds-field-bg)] px-3 text-xs font-bold text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Wallet size={13} />
             {t('calculatePayroll')}
-          </Button>
+          </Link>
           <OrdersMonthNavigator label={monthLabel(m.year, m.month)} onPrev={m.prevMonth} onNext={m.nextMonth} />
         </div>
       </div>

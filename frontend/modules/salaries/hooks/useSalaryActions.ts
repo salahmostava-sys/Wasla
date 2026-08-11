@@ -24,6 +24,7 @@ import { useSalaryPrint } from '@modules/salaries/hooks/useSalaryPrint';
 import { useSalaryPersistence } from '@modules/salaries/hooks/useSalaryPersistence';
 import { allocateSalaryByPlatformOrders } from '@modules/salaries/lib/salaryDomain';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
+import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 
 // ─── Params (kept identical to the original for backward-compat) ─────────────
 
@@ -59,6 +60,7 @@ export interface UseSalaryActionsParams {
   pricingRulesByAppId: Record<string, PricingRule[]>;
   empPlatformScheme: Record<string, Record<string, SchemeData | null>>;
   setDetailRow: React.Dispatch<React.SetStateAction<SalaryRow | null>>;
+  salarySlipTemplate: SalarySlipTemplate | null;
 }
 
 type TieredScheme = SchemeData & {
@@ -184,6 +186,7 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
     platforms, platformColors, projectName, toast,
     setSalaryActionLoading,
     setBatchQueue, setBatchIndex, setBatchZip, setBatchMonth,
+    template: params.salarySlipTemplate,
   });
 
   const persistence = useSalaryPersistence({

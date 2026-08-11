@@ -6,11 +6,10 @@ import { useAppColors } from '@shared/hooks/useAppColors';
 import { useAuth } from '@app/providers/AuthContext';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
-import { useNavigate } from 'react-router-dom';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { useLanguage } from '@app/providers/LanguageContext';
 import type { PricingRule } from '@services/salaryService';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Loading from '@shared/components/Loading';
 import { CardErrorBoundary } from '@shared/components/CardErrorBoundary';
 import { Button } from '@shared/components/ui/button';
@@ -37,6 +36,7 @@ import type { SalaryRow, SchemeData, SortDir } from '@modules/salaries/types/sal
 import type JSZip from 'jszip';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
+import { salarySlipTemplateService } from '@services/salarySlipTemplateService';
 
 const PayslipModal = lazy(() =>
   import('@modules/salaries/components/PayslipModal').then((module) => ({
@@ -65,12 +65,17 @@ const Salaries = () => {
   const { user } = useAuth();
   const { enabled: _enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
-  const navigate = useNavigate();
   const { permissions } = usePermissions('salaries');
   const { projectName } = useSystemSettings();
   const { apps: appColorsList } = useAppColors();
   const { selectedMonth } = useTemporalContext();
   const queryClient = useQueryClient();
+  const { data: salarySlipTemplate = null } = useQuery({
+    queryKey: ['salary-slip-template', 'default', uid],
+    queryFn: () => salarySlipTemplateService.getDefault(),
+    enabled: _enabled,
+    staleTime: 60_000,
+  });
 
   // ── UI-only state (local to the page) ────────────────────────────────────
   const [rows, setRows] = useState<SalaryRow[]>([]);
@@ -235,6 +240,7 @@ const Salaries = () => {
     salaryToolbarImportRef, employeeFieldSaving, setEmployeeFieldSaving,
     appIdByName, pricingRulesByAppId: salaryMeta.pricingRulesByAppId, empPlatformScheme,
     setDetailRow,
+    salarySlipTemplate,
   });
 
   const wps = useWpsExport({
@@ -254,7 +260,7 @@ const Salaries = () => {
 
   // ── Batch ZIP export ──────────────────────────────────────────────────────
   useBatchPdfExport({
-    batchQueue, batchIndex, batchZip, selectedMonth, projectName,
+    batchQueue, batchIndex, batchZip, selectedMonth, projectName, template: salarySlipTemplate,
     setBatchQueue, setBatchIndex, setBatchZip, toast,
   });
 
@@ -355,7 +361,7 @@ const Salaries = () => {
       <SalarySchemeSelector
         appsWithoutScheme={salaryMeta.appsWithoutScheme}
         appsWithoutPricingRulesDeduped={appsWithoutPricingRulesDeduped}
-        onOpenSettings={() => navigate('/salary-schemes')}
+        settingsHref="/salary-schemes"
       />
 
       <SalaryActionsBar
@@ -455,6 +461,7 @@ const Salaries = () => {
             selectedMonth={selectedMonth}
             companyName={projectName}
             canApprove={permissions.can_approve === true}
+            template={salarySlipTemplate}
             onClose={() => setPayslipRow(null)}
             onApprove={() => { actions.approveRow(payslipRow.id); setPayslipRow(null); }}
           />

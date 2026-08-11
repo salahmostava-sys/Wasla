@@ -4,6 +4,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { Button } from '@shared/components/ui/button';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import {
@@ -46,10 +47,16 @@ function daysLeftClass(daysLeft: number): string {
   return 'text-muted-foreground';
 }
 
-export function AlertCard({ alert, canEdit, onOpen, onManage, onDefer, onResolve }: Readonly<{
+function getAlertEntityHref(alert: Alert): string | null {
+  if (!alert.entityId) return null;
+  if (alert.entityType === 'employee') return `/employees?employee=${encodeURIComponent(alert.entityId)}`;
+  if (alert.entityType === 'vehicle') return '/motorcycles';
+  return null;
+}
+
+export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Readonly<{
   alert: Alert;
   canEdit: boolean;
-  onOpen: (alert: Alert) => void;
   onManage: (alert: Alert) => void;
   onDefer: (alert: Alert) => void;
   onResolve: (alert: Alert) => void;
@@ -58,6 +65,7 @@ export function AlertCard({ alert, canEdit, onOpen, onManage, onDefer, onResolve
   const workflowStatus = getWorkflowStatus(alert);
   const alertCost = getAlertCost(alert);
   const renewalDuration = getRenewalDurationLabel(alert.renewalDurationUnit, alert.renewalDurationCount);
+  const entityHref = getAlertEntityHref(alert);
   return (
     <article className={`bg-card rounded-lg border shadow-card p-4 transition-shadow hover:shadow-card-hover ${severityBorderClass(alert.severity)}`}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
@@ -83,7 +91,16 @@ export function AlertCard({ alert, canEdit, onOpen, onManage, onDefer, onResolve
         </div>
         {/* h-11 على الجوال = حد الـ 44px الذي يعرّفه المشروع في .touch-target؛ صف من أربعة أزرار بـ h-8 كان أصغر منه. */}
         <div className="flex flex-wrap items-center gap-2 lg:flex-shrink-0">
-          {canOpenAlertEntity(alert) ? <Button size="icon" variant="ghost" className="h-11 w-11 sm:h-8 sm:w-8" onClick={() => onOpen(alert)} title={t('alertCardOpenRecord')} aria-label={t('alertCardOpenRecord')}><ExternalLink /></Button> : null}
+          {canOpenAlertEntity(alert) && entityHref ? (
+            <Link
+              to={entityHref}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-8 sm:w-8"
+              title={t('alertCardOpenRecord')}
+              aria-label={t('alertCardOpenRecord')}
+            >
+              <ExternalLink />
+            </Link>
+          ) : null}
           {canEdit ? <>
             <Button size="sm" variant="outline" className="gap-1 text-xs h-11 sm:h-8" onClick={() => onManage(alert)}><UserRoundCog /> {t('alertCardManage')}</Button>
             <Button size="sm" variant="outline" className="gap-1 text-xs h-11 sm:h-8" onClick={() => onDefer(alert)}><Clock /> {t('alertCardDefer')}</Button>

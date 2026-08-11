@@ -21,7 +21,7 @@ const SANITIZE_CONFIG: Config = {
   ALLOW_UNKNOWN_PROTOCOLS: false,
 };
 
-const sanitizeTemplateHtml = (html?: string, section: 'header' | 'footer' = 'header'): string => {
+export const renderSalarySlipTemplateSection = (html?: string, section: 'header' | 'footer' = 'header'): string => {
   if (!html) return '';
   const trimmed = html.trim();
   if (!trimmed) return '';
@@ -184,7 +184,7 @@ const buildHeader = (
 ): string => {
   // The official bilingual company header (data-driven) always leads the slip.
   const companyHeader = branding ? buildCompanyHeaderHtml(branding) : '';
-  const customHeader = templateHeader ? sanitizeTemplateHtml(templateHeader, 'header') : '';
+  const customHeader = templateHeader ? renderSalarySlipTemplateSection(templateHeader, 'header') : '';
   const standardHeader = `
     <div class="header">
       <div>
@@ -313,7 +313,7 @@ const buildMiscTable = (miscTotals: SlipField[]): string => {
 
 const buildFooter = (templateFooter?: string, branding?: CompanyBranding): string => {
   const addressFooter = branding ? buildCompanyFooterHtml(branding) : '';
-  const customFooter = templateFooter ? sanitizeTemplateHtml(templateFooter, 'footer') : '';
+  const customFooter = templateFooter ? renderSalarySlipTemplateSection(templateFooter, 'footer') : '';
   const standardSignatures = `
     <div class="footer">
       <div class="signature-box">

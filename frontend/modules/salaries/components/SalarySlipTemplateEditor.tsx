@@ -103,14 +103,14 @@ export function SalarySlipTemplateEditor() {
     return () => { cancelled = true; };
   }, []);
 
-  const loadTemplates = async () => {
+  const loadTemplates = async (preferredTemplateId?: string) => {
     try {
       setLoading(true);
       const data = await salarySlipTemplateService.getAll();
       setTemplates(data);
       if (data.length > 0) {
-        const def = data.find(t => t.is_default) || data[0];
-        setCurrentTemplate(def);
+        const preferred = data.find(t => t.id === preferredTemplateId);
+        setCurrentTemplate(preferred || data.find(t => t.is_default) || data[0]);
       }
     } catch {
       toast.error('فشل تحميل القوالب');
@@ -120,27 +120,32 @@ export function SalarySlipTemplateEditor() {
   };
 
   const handleSave = async () => {
-    if (!currentTemplate.name) {
+    const templateName = currentTemplate.name?.trim();
+    if (!templateName) {
       toast.error('يرجى إدخال اسم القالب');
       return;
     }
     setSaving(true);
     try {
+      let savedTemplate: SalarySlipTemplate;
       if (currentTemplate.id) {
-        await salarySlipTemplateService.update(currentTemplate.id, currentTemplate);
+        savedTemplate = await salarySlipTemplateService.update(currentTemplate.id, {
+          ...currentTemplate,
+          name: templateName,
+        });
         toast.success('تم تحديث القالب بنجاح');
       } else {
-        const created = await salarySlipTemplateService.create({
-          name: currentTemplate.name ?? '',
+        savedTemplate = await salarySlipTemplateService.create({
+          name: templateName,
           header_html: currentTemplate.header_html ?? '',
           footer_html: currentTemplate.footer_html ?? '',
           selected_columns: currentTemplate.selected_columns ?? [],
           is_default: currentTemplate.is_default ?? false,
         });
-        setCurrentTemplate(created);
         toast.success('تم إنشاء القالب بنجاح');
       }
-      loadTemplates();
+      setCurrentTemplate(savedTemplate);
+      await loadTemplates(savedTemplate.id);
     } catch {
       toast.error('فشل حفظ القالب');
     } finally {
@@ -148,7 +153,7 @@ export function SalarySlipTemplateEditor() {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = (id: string) => {
     setDeleteTemplateId(id);
   };
 
@@ -157,7 +162,7 @@ export function SalarySlipTemplateEditor() {
     try {
       await salarySlipTemplateService.delete(deleteTemplateId);
       toast.success('تم حذف القالب');
-      loadTemplates();
+      await loadTemplates();
     } catch {
       toast.error('فشل حذف القالب');
     } finally {
@@ -236,10 +241,10 @@ export function SalarySlipTemplateEditor() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-4">
+      <div className="grid grid-cols-1 gap-4 p-0 sm:p-4 lg:grid-cols-12 lg:gap-6">
       {/* Sidebar: Template List */}
       <div className="lg:col-span-3 space-y-4">
-        <Card className="border-primary/20 shadow-sm overflow-hidden bg-white/50 backdrop-blur-sm">
+        <Card className="overflow-hidden border-primary/20 bg-card/80 shadow-sm backdrop-blur-sm">
           <CardHeader className="pb-3 bg-primary/5">
             <CardTitle className="text-sm font-bold flex items-center gap-2">
               <Layout size={16} /> القوالب المتاحة
@@ -247,35 +252,40 @@ export function SalarySlipTemplateEditor() {
           </CardHeader>
           <CardContent className="p-2 space-y-1">
             {templates.map(t => (
-              <Button variant="ghost"
+              <div
                 key={t.id}
-                type="button"
-                className={`w-full flex items-center justify-between p-2 rounded-md transition-colors text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+                className={`flex w-full items-center gap-1 rounded-md transition-colors ${
                   currentTemplate.id === t.id ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-muted'
                 }`}
-                onClick={() => setCurrentTemplate(t)}
               >
+                <Button
+                  variant="ghost"
+                  type="button"
+                  className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 p-2 text-start hover:bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  onClick={() => setCurrentTemplate(t)}
+                  aria-pressed={currentTemplate.id === t.id}
+                >
                 <div className="flex items-center gap-2 truncate">
                   {t.is_default && <CheckCircle2 size={12} className="text-green-500 shrink-0" />}
                   <span className="truncate text-sm">{t.name}</span>
                 </div>
+                </Button>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (t.id) handleDelete(t.id);
-                  }}
+                  onClick={() => { if (t.id) handleDelete(t.id); }}
+                  disabled={t.is_default}
+                  title={t.is_default ? 'عيّن قالباً افتراضياً آخر قبل الحذف' : undefined}
                   aria-label={`حذف قالب ${t.name}`}
                 >
                   <Trash2 size={14} className="text-destructive" />
                 </Button>
-              </Button>
+              </div>
             ))}
             <Button
-              variant="default"
-              className="w-full mt-2 gap-2 text-primary border-primary/20 hover:bg-primary/5"
+              variant="outline"
+              className="mt-2 w-full gap-2 border-primary/20 text-primary hover:bg-primary/5 hover:text-primary"
               size="sm"
               onClick={() => setCurrentTemplate({
                 name: 'قالب جديد',
@@ -319,21 +329,22 @@ export function SalarySlipTemplateEditor() {
       {/* Main Content: Editor & Preview */}
       <div className="lg:col-span-9 space-y-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="flex justify-between items-center bg-white p-2 rounded-t-lg border border-b-0">
-            <TabsList className="grid w-[400px] grid-cols-2">
+          <div className="flex flex-col gap-2 rounded-t-lg border border-b-0 bg-card p-2 sm:flex-row sm:items-center sm:justify-between">
+            <TabsList className="grid w-full grid-cols-2 sm:max-w-[400px]">
               <TabsTrigger value="editor" className="gap-2"><Settings2 size={16} /> المحرر</TabsTrigger>
               <TabsTrigger value="preview" className="gap-2"><Eye size={16} /> المعاينة</TabsTrigger>
             </TabsList>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2 sm:justify-end">
               <Button
                 variant={currentTemplate.is_default ? 'secondary' : 'outline'}
                 size="sm"
-                className="gap-2"
-                onClick={() => setCurrentTemplate({ ...currentTemplate, is_default: !currentTemplate.is_default })}
+                className="min-h-10 flex-1 gap-2 sm:flex-none"
+                onClick={() => setCurrentTemplate({ ...currentTemplate, is_default: true })}
+                disabled={Boolean(currentTemplate.is_default)}
               >
                 {currentTemplate.is_default ? 'قالب افتراضي' : 'تعيين كافتراضي'}
               </Button>
-              <Button size="sm" className="gap-2 shadow-card rounded-2xl" onClick={handleSave} disabled={saving}>
+              <Button size="sm" className="min-h-10 flex-1 gap-2 shadow-card sm:flex-none" onClick={handleSave} disabled={saving}>
                 {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
                 حفظ التغييرات
               </Button>
@@ -341,7 +352,7 @@ export function SalarySlipTemplateEditor() {
           </div>
 
           <Card className="rounded-t-none border-t-0 shadow-xl min-h-[600px]">
-            <TabsContent value="editor" className="m-0 p-6 space-y-6">
+            <TabsContent value="editor" className="m-0 space-y-6 p-4 sm:p-6">
               <div className="space-y-2">
                 <label htmlFor="template_name" className="text-sm font-bold flex items-center gap-2"><Type size={14} /> اسم القالب</label>
                 <Input

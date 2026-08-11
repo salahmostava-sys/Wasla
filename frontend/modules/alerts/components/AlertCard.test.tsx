@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
 import type { Alert } from '@shared/lib/alertsBuilder';
+import { MemoryRouter } from 'react-router-dom';
 import { AlertCard, AlertTypeIcon } from './AlertCard';
 
 describe('AlertTypeIcon', () => {
@@ -34,15 +35,16 @@ const createAlert = (overrides: Partial<Alert> = {}): Alert => ({
 const noop = () => {};
 
 const renderCard = (alert: Alert, overrides: Partial<Parameters<typeof AlertCard>[0]> = {}) => render(
-  <AlertCard
-    alert={alert}
-    canEdit
-    onOpen={noop}
-    onManage={noop}
-    onDefer={noop}
-    onResolve={noop}
-    {...overrides}
-  />,
+  <MemoryRouter>
+    <AlertCard
+      alert={alert}
+      canEdit
+      onManage={noop}
+      onDefer={noop}
+      onResolve={noop}
+      {...overrides}
+    />
+  </MemoryRouter>,
 );
 
 describe('AlertCard', () => {
@@ -111,10 +113,13 @@ describe('AlertCard', () => {
 
   it('offers the open-record action only for an entity the app can navigate to', () => {
     const { unmount } = renderCard(createAlert({ entityId: 'emp-1', entityType: 'employee' }));
-    expect(screen.getByRole('button', { name: 'فتح السجل المرتبط' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'فتح السجل المرتبط' })).toHaveAttribute(
+      'href',
+      '/employees?employee=emp-1',
+    );
     unmount();
 
     renderCard(createAlert({ entityId: 'acc-1', entityType: 'platform_account' }));
-    expect(screen.queryByRole('button', { name: 'فتح السجل المرتبط' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'فتح السجل المرتبط' })).not.toBeInTheDocument();
   });
 });

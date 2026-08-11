@@ -30,7 +30,6 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@app/providers/AuthContext';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { usePersistentState } from '@shared/hooks/usePersistentState';
 import { useDebouncedValue } from '@shared/hooks/useDebouncedValue';
@@ -111,7 +110,6 @@ const Alerts = () => {
   const { isRTL } = useLanguage();
   const { permissions } = usePermissions('alerts');
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const debouncedHorizon = useDebouncedValue(dueDateTo, HORIZON_DEBOUNCE_MS);
   const alertsQuery = useAlerts({ minHorizonDate: debouncedHorizon || undefined });
   const todayIso = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
@@ -316,15 +314,6 @@ const Alerts = () => {
     }
   };
 
-  const openAlertEntity = (alert: Alert) => {
-    if (!alert.entityId) return;
-    if (alert.entityType === 'employee') {
-      navigate(`/employees?employee=${encodeURIComponent(alert.entityId)}`);
-    } else if (alert.entityType === 'vehicle') {
-      navigate('/motorcycles');
-    }
-  };
-
   /** أعمدة التقرير والتصدير — مترجمة مرة واحدة لتبقى الطباعة وExcel والقالب على نفس الترتيب والتسمية. */
   const reportColumns = () => [
     t('alertColType'),
@@ -436,7 +425,6 @@ const Alerts = () => {
               <AlertCard
                 alert={alert}
                 canEdit={permissions.can_edit}
-                onOpen={openAlertEntity}
                 onManage={setWorkflowDialog}
                 onDefer={setDeferDialog}
                 onResolve={setResolveDialog}

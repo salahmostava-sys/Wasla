@@ -7,6 +7,7 @@ import { months } from '@modules/salaries/lib/salaryMonths';
 import { loadJsZip } from '@modules/salaries/lib/salaryPdfLoaders';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { computeSalaryRow } from '@modules/salaries/hooks/useSalaryTable';
+import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 
 // ─── Params ──────────────────────────────────────────────────────────────────
 
@@ -23,6 +24,7 @@ export interface UseSalaryPrintParams {
   setBatchIndex: React.Dispatch<React.SetStateAction<number>>;
   setBatchZip: React.Dispatch<React.SetStateAction<JSZip | null>>;
   setBatchMonth: (month: string) => void;
+  template: SalarySlipTemplate | null;
 }
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
@@ -41,6 +43,7 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
     setBatchIndex,
     setBatchZip,
     setBatchMonth,
+    template,
   } = params;
 
   // FIX Q3 (replaces M6 useMemo): build the computeRow map lazily at call time,
@@ -106,6 +109,7 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
           computed: map.get(row.id) ?? computeRow(row),
           index: idx,
           monthLabel,
+          template: template ?? undefined,
         }),
       )
       .join('\n');
@@ -127,7 +131,7 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
       setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
     }
     toast.success(`📄 تم فتح ملف PDF مدمج لـ ${toPrint.length} مندوب`);
-  }, [filtered, selectedMonth, computeRow, toast, getComputedRowsMap]);
+  }, [filtered, selectedMonth, computeRow, toast, getComputedRowsMap, template]);
 
   // ── Batch ZIP export ──────────────────────────────────────────────────────
 

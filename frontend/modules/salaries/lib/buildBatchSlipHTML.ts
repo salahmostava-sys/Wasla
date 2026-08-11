@@ -4,8 +4,15 @@ import { buildSlipFieldsFromRow, buildSlipEmployeeInfo } from '@modules/salaries
 import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { CompanyBranding } from '@shared/lib/documentBranding';
+import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 
-export function buildBatchSlipHTML(row: SalaryRow, batchMonth: string, projectName: string, branding?: CompanyBranding): string {
+export function buildBatchSlipHTML(
+  row: SalaryRow,
+  batchMonth: string,
+  projectName: string,
+  branding?: CompanyBranding,
+  template?: Pick<SalarySlipTemplate, 'header_html' | 'footer_html' | 'selected_columns'>,
+): string {
   const t = getSlipTranslations(row.preferredLanguage);
 
   const platformRows = row.registeredApps
@@ -53,5 +60,6 @@ export function buildBatchSlipHTML(row: SalaryRow, batchMonth: string, projectNa
     platforms: platformRows,
     projectName,
     branding,
+    template,
   });
 }

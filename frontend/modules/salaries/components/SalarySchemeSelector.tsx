@@ -1,13 +1,13 @@
 import { AlertTriangle, Settings2 } from 'lucide-react';
-import { Button } from '@shared/components/ui/button';
+import { Link } from 'react-router-dom';
 
 /** شريط تنبيه عند غياب سكيمة أو قواعد تسعير لمنصات — مع رابط سريع للإعدادات */
 export function SalarySchemeSelector(props: Readonly<{
   appsWithoutScheme: string[];
   appsWithoutPricingRulesDeduped: string[];
-  onOpenSettings: () => void;
+  settingsHref: string;
 }>) {
-  const { appsWithoutScheme, appsWithoutPricingRulesDeduped, onOpenSettings } = props;
+  const { appsWithoutScheme, appsWithoutPricingRulesDeduped, settingsHref } = props;
   if (appsWithoutScheme.length === 0 && appsWithoutPricingRulesDeduped.length === 0) return null;
   return (
     <div className="flex items-center gap-3 bg-warning/10 border border-warning/30 rounded-xl px-4 py-3">
@@ -27,16 +27,13 @@ export function SalarySchemeSelector(props: Readonly<{
           </p>
         )}
       </div>
-      <Button
-        size="sm"
-        variant="outline"
-        className="gap-1.5 text-xs border-warning/40 text-warning hover:bg-warning/10 flex-shrink-0"
-        onClick={onOpenSettings}
-        type="button"
+      <Link
+        to={settingsHref}
+        className="inline-flex h-8 flex-shrink-0 items-center gap-1.5 rounded-lg border border-warning/40 bg-[var(--ds-field-bg)] px-3 text-xs font-bold text-warning transition-colors hover:bg-warning/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning"
       >
         <Settings2 size={13} />
         <span>فتح الإعداد</span>
-      </Button>
+      </Link>
     </div>
   );
 }

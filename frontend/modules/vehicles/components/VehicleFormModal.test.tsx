@@ -1,0 +1,157 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { VehicleFormModal } from './VehicleFormModal';
+import { vehicleService } from '@services/vehicleService';
+import type { Vehicle } from '../types';
+
+vi.mock('@services/vehicleService', () => ({
+  vehicleService: {
+    create: vi.fn(),
+    update: vi.fn(),
+  },
+}));
+
+vi.mock('@shared/hooks/use-toast', () => ({
+  useToast: () => ({
+    toast: vi.fn(),
+  }),
+}));
+
+const mockVehicle: Vehicle = {
+  id: 'veh-1',
+  plate_number: 'أ ب ج 1234',
+  type: 'motorcycle',
+  status: 'active',
+  brand: 'Yamaha',
+  model: '2023',
+  year: 2023,
+  has_fuel_chip: true,
+  insurance_expiry: '2026-12-31',
+  registration_expiry: '2026-12-31',
+  authorization_expiry: null,
+  chassis_number: 'CH123',
+  serial_number: 'SN123',
+  notes: 'ملاحظات',
+  rental_start_date: '2026-01-01',
+  rental_monthly_amount: 1200,
+  rental_lessor_name: 'شركة الإيجار',
+};
+
+const mockVehicleServiceReturn = {
+  ...mockVehicle,
+  plate_number_en: null,
+  chassis_number: 'CH123',
+  serial_number: 'SN123',
+  current_rider: null,
+  rental_start_date: '2026-01-01',
+  rental_monthly_amount: 1200,
+  rental_lessor_name: 'شركة الإيجار',
+  created_at: '2026-01-01',
+  updated_at: '2026-01-01',
+};
+
+describe('VehicleFormModal', () => {
+  it('renders modal title correctly for new vehicle creation', () => {
+    render(
+      <VehicleFormModal
+        open={true}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('إضافة مركبة جديدة')).toBeInTheDocument();
+  });
+
+  it('renders modal title and populates fields when editing a vehicle', () => {
+    render(
+      <VehicleFormModal
+        open={true}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+        editVehicle={mockVehicle}
+      />
+    );
+
+    expect(screen.getByText('تعديل بيانات المركبة')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('أ ب ج 1234')).toBeInTheDocument();
+  });
+
+  it('calls vehicleService.create on valid form submit for new vehicle', async () => {
+    vi.mocked(vehicleService.create).mockResolvedValueOnce(mockVehicleServiceReturn);
+
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <VehicleFormModal
+        open={true}
+        onClose={onClose}
+        onSaved={onSaved}
+      />
+    );
+
+    const plateInput = screen.getByPlaceholderText('مثال: أ ب ج 1234');
+    fireEvent.change(plateInput, {
+      target: { value: 'س ص ع 5678' },
+    });
+
+    const submitBtn = screen.getByRole('button', { name: /حفظ البيانات|إضافة المركبة/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(vehicleService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          plate_number: 'س ص ع 5678',
+        })
+      );
+      expect(onSaved).toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalled();
+    });
+  });
+
+  it('calls vehicleService.update on submit when editing', async () => {
+    vi.mocked(vehicleService.update).mockResolvedValueOnce(mockVehicleServiceReturn);
+
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <VehicleFormModal
+        open={true}
+        onClose={onClose}
+        onSaved={onSaved}
+        editVehicle={mockVehicle}
+      />
+    );
+
+    const submitBtn = screen.getByRole('button', { name: /حفظ البيانات|حفظ التعديلات/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(vehicleService.update).toHaveBeenCalledWith(
+        'veh-1',
+        expect.objectContaining({
+          plate_number: 'أ ب ج 1234',
+        })
+      );
+      expect(onSaved).toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalled();
+    });
+  });
+
+  it('calls onClose when cancel button is clicked', () => {
+    const onClose = vi.fn();
+
+    render(
+      <VehicleFormModal
+        open={true}
+        onClose={onClose}
+        onSaved={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /إلغاء/i }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});

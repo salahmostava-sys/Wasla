@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, X, Users, Car, CreditCard, Loader2 } from 'lucide-react';
 import { useLanguage } from '@app/providers/LanguageContext';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { searchService } from '@services/searchService';
 import { logError } from '@shared/lib/logger';
 import { cn } from '@shared/lib/utils';
@@ -26,7 +26,6 @@ export default function GlobalSearch() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
-  const navigate = useNavigate();
 
   const search = useCallback(async (q: string) => {
     if (!q.trim() || q.length < 2) { setResults([]); return; }
@@ -100,10 +99,9 @@ export default function GlobalSearch() {
     return <CreditCard size={13} className="text-warning" />;
   };
 
-  const handleSelect = (r: SearchResult) => {
+  const handleSelect = () => {
     setOpen(false);
     setQuery('');
-    navigate(r.href);
   };
 
   return (
@@ -155,8 +153,9 @@ export default function GlobalSearch() {
             <ul className="py-1">
               {results.map(r => (
                 <li key={r.id}>
-                  <Button type="button" variant="ghost"
-                    onClick={() => handleSelect(r)}
+                  <Link
+                    to={r.href}
+                    onClick={handleSelect}
                     className="w-full text-start px-3 py-2 text-xs flex items-center gap-2 hover:bg-muted/70 rounded-none h-auto justify-start"
                   >
                     <span className="shrink-0">{typeIcon(r.type)}</span>
@@ -164,7 +163,7 @@ export default function GlobalSearch() {
                       <p className="font-semibold text-foreground truncate">{r.label}</p>
                       {r.sub && <p className="text-[11px] text-muted-foreground truncate">{r.sub}</p>}
                     </div>
-                  </Button>
+                  </Link>
                 </li>
               ))}
             </ul>

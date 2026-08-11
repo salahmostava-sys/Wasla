@@ -11,7 +11,7 @@ import { buildSlipFieldsFromRow, buildSlipPlatformRows, buildSlipEmployeeInfo } 
 import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 import { previewSlipInIframe, exportSlipPDF } from '@modules/salaries/lib/salarySlipActions';
 import { aiService, type SalaryAnalysisResponse } from '@services/aiService';
-import { salarySlipTemplateService, type SalarySlipTemplate } from '@services/salarySlipTemplateService';
+import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 import { toast } from '@shared/components/ui/sonner';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 
@@ -22,6 +22,7 @@ export type PayslipModalProps = Readonly<{
   selectedMonth: string;
   companyName?: string;
   canApprove: boolean;
+  template: SalarySlipTemplate | null;
 }>;
 
 export function PayslipModal({
@@ -31,6 +32,7 @@ export function PayslipModal({
   selectedMonth,
   companyName,
   canApprove,
+  template,
 }: Readonly<PayslipModalProps>) {
   const t = getSlipTranslations(row.preferredLanguage);
   const meta = LANGUAGE_META[row.preferredLanguage];
@@ -38,7 +40,6 @@ export function PayslipModal({
   const previewRef = useRef<HTMLDivElement>(null);
   const { branding } = useCompanyBranding();
   const [exporting, setExporting] = useState(false);
-  const [template, setTemplate] = useState<SalarySlipTemplate | null>(null);
   const [analysis, setAnalysis] = useState<SalaryAnalysisResponse | null>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
 
@@ -77,16 +78,6 @@ export function PayslipModal({
   if (monthField) monthField.value = monthLabel;
 
   const employeeInfo = buildSlipEmployeeInfo(row, monthLabel, companyName);
-
-  useEffect(() => {
-    let cancelled = false;
-    salarySlipTemplateService.getDefault().then((value) => {
-      if (!cancelled) setTemplate(value);
-    }).catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;

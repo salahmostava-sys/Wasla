@@ -43,7 +43,10 @@ describe('SettingsHubPage layout', () => {
     const navigation = screen.getByRole('navigation', { name: /أقسام الإعدادات|Settings sections/i });
     const aside = navigation.closest('aside');
     expect(aside).toHaveClass('hidden', 'md:flex', 'md:sticky');
-    expect(within(navigation).getAllByRole('button')).toHaveLength(8);
+    const sectionLinks = within(navigation).getAllByRole('link');
+    expect(sectionLinks).toHaveLength(8);
+    expect(sectionLinks[0]).toHaveAttribute('href', '/settings?tab=general');
+    expect(sectionLinks[4]).toHaveAttribute('href', '/settings?tab=payslip');
     expect(within(navigation).queryByText(/المنشأة والتكاملات|Organization & Integrations/)).not.toBeInTheDocument();
     expect(within(navigation).queryByText(/الرواتب والمالية|Payroll & Finance/)).not.toBeInTheDocument();
     expect(within(navigation).queryByText(/الحسابات والرقابة|Accounts & Governance/)).not.toBeInTheDocument();
