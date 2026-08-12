@@ -3,10 +3,11 @@
 -- Clean Reference & Configuration Data for Fresh Database
 -- ==================================================
 
--- 1. Roles
+-- 1. Roles Seeding
 INSERT INTO public.roles (name, display_name_ar, display_name_en, description)
 VALUES 
   ('admin', 'مدير النظام', 'Administrator', 'Full system control'),
+  ('hr', 'الموارد البشرية', 'Human Resources', 'HR and employee management'),
   ('supervisor', 'مشرف', 'Supervisor', 'Operational supervisor'),
   ('operations', 'تشغيل', 'Operations Staff', 'Day to day operations'),
   ('finance', 'مالية', 'Finance Manager', 'Financial management & payroll'),

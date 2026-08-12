@@ -1,6 +1,6 @@
 -- ==================================================
 -- WASLA BASELINE - 001 CORE SCHEMA
--- Core Extensions, Custom Enums, and Infrastructure Tables
+-- Core Extensions, Custom Enums, Infrastructure & System Tables
 -- ==================================================
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
@@ -8,6 +8,10 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 
 -- Custom Enums
+DO $$ BEGIN
+  CREATE TYPE public.app_role AS ENUM ('admin', 'hr', 'operations', 'finance', 'supervisor', 'rider', 'viewer');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
 DO $$ BEGIN
   CREATE TYPE public.app_type AS ENUM ('hungerstation', 'jahez', 'toyou', 'ninja', 'keeta', 'other');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
@@ -37,19 +41,23 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
-  CREATE TYPE public.advance_status AS ENUM ('pending', 'approved', 'rejected', 'paid', 'deducted');
+  CREATE TYPE public.advance_status AS ENUM ('pending', 'approved', 'rejected', 'paid', 'deducted', 'active');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
-  CREATE TYPE public.payroll_status AS ENUM ('draft', 'processing', 'approved', 'paid', 'locked');
+  CREATE TYPE public.installment_status AS ENUM ('pending', 'paid', 'cancelled');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE public.deduction_type AS ENUM ('fine', 'advance', 'other');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE public.approval_status AS ENUM ('pending', 'approved', 'rejected');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
   CREATE TYPE public.shift_type AS ENUM ('morning', 'evening', 'full_day', 'hybrid');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-  CREATE TYPE public.user_role AS ENUM ('admin', 'supervisor', 'operations', 'finance', 'rider', 'viewer');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
@@ -76,8 +84,8 @@ CREATE TABLE IF NOT EXISTS public.telegram_settings (
   updated_at timestamptz DEFAULT now()
 );
 
--- 3. Audit Logs
-CREATE TABLE IF NOT EXISTS public.audit_logs (
+-- 3. Audit Log
+CREATE TABLE IF NOT EXISTS public.audit_log (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   table_name text NOT NULL,
   record_id text NOT NULL,
@@ -88,13 +96,13 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
   created_at timestamptz DEFAULT now()
 );
 
--- 4. Admin Action Logs
-CREATE TABLE IF NOT EXISTS public.admin_action_logs (
+-- 4. Admin Action Log (Singular)
+CREATE TABLE IF NOT EXISTS public.admin_action_log (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   action_type text NOT NULL,
   target_resource text NOT NULL,
   details jsonb,
-  performed_by uuid NOT NULL,
+  performed_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at timestamptz DEFAULT now()
 );
 
@@ -109,11 +117,30 @@ CREATE TABLE IF NOT EXISTS public.attendance_status_configs (
   created_at timestamptz DEFAULT now()
 );
 
--- 6. WPS Establishments
-CREATE TABLE IF NOT EXISTS public.wps_establishments (
+-- 6. Trade Registers
+CREATE TABLE IF NOT EXISTS public.trade_registers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  establishment_name text NOT NULL,
-  establishment_number text UNIQUE NOT NULL,
-  bank_iban text NOT NULL,
+  cr_number text UNIQUE NOT NULL,
+  entity_name text NOT NULL,
+  created_at timestamptz DEFAULT now()
+);
+
+-- 7. Edge Rate Limits
+CREATE TABLE IF NOT EXISTS public.edge_rate_limits (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  identifier text NOT NULL,
+  endpoint text NOT NULL,
+  request_count integer DEFAULT 1,
+  window_start timestamptz DEFAULT now(),
+  UNIQUE(identifier, endpoint)
+);
+
+-- 8. Order Import Batches
+CREATE TABLE IF NOT EXISTS public.order_import_batches (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  batch_name text NOT NULL,
+  uploaded_by uuid REFERENCES auth.users(id),
+  total_records integer DEFAULT 0,
+  status text DEFAULT 'completed',
   created_at timestamptz DEFAULT now()
 );

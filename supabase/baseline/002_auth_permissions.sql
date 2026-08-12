@@ -3,17 +3,16 @@
 -- Profiles, Roles, User Roles, Permissions & Auth Helpers
 -- ==================================================
 
--- Profiles Table (Links to auth.users)
+-- Profiles Table (Linked to auth.users)
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  full_name text NOT NULL,
   email text,
-  phone text,
+  name text,
+  name_en text,
   avatar_url text,
-  role public.user_role DEFAULT 'rider'::public.user_role,
-  is_active boolean DEFAULT true,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now()
+  is_active boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 -- Roles Table
@@ -38,10 +37,10 @@ CREATE TABLE IF NOT EXISTS public.permissions (
 -- User Roles Bridge
 CREATE TABLE IF NOT EXISTS public.user_roles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  role_id uuid NOT NULL REFERENCES public.roles(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  role public.app_role NOT NULL,
   created_at timestamptz DEFAULT now(),
-  UNIQUE(user_id, role_id)
+  UNIQUE(user_id, role)
 );
 
 -- Role Permissions Bridge
@@ -56,35 +55,67 @@ CREATE TABLE IF NOT EXISTS public.role_permissions (
 -- User Permissions Source of Truth
 CREATE TABLE IF NOT EXISTS public.user_permissions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   permission_code text NOT NULL,
   is_granted boolean DEFAULT true,
   created_at timestamptz DEFAULT now(),
   UNIQUE(user_id, permission_code)
 );
 
--- Auth Helper: Get My Role
+-- Auth Helper: Get My Role (Returns text to match final production signature)
 CREATE OR REPLACE FUNCTION public.get_my_role()
-RETURNS public.user_role
-LANGUAGE plpgsql
+RETURNS text
+LANGUAGE sql
+STABLE
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-DECLARE
-  v_role public.user_role;
-BEGIN
-  SELECT r.name::public.user_role INTO v_role
-  FROM public.user_roles ur
-  JOIN public.roles r ON r.id = ur.role_id
-  WHERE ur.user_id = auth.uid()
-  LIMIT 1;
+  SELECT COALESCE(
+    (
+      SELECT ur.role::text
+      FROM public.user_roles ur
+      WHERE ur.user_id = auth.uid()
+      ORDER BY CASE ur.role
+        WHEN 'admin'::public.app_role THEN 1
+        WHEN 'hr'::public.app_role THEN 2
+        WHEN 'finance'::public.app_role THEN 3
+        WHEN 'operations'::public.app_role THEN 4
+        WHEN 'supervisor'::public.app_role THEN 5
+        WHEN 'rider'::public.app_role THEN 6
+        ELSE 7
+      END
+      LIMIT 1
+    ),
+    'viewer'
+  );
+$$;
 
-  IF v_role IS NULL THEN
-    SELECT role INTO v_role FROM public.profiles WHERE id = auth.uid();
-  END IF;
+-- Auth Helper: Has Role
+CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid, _role public.app_role)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = _user_id AND role = _role
+  );
+$$;
 
-  RETURN COALESCE(v_role, 'rider'::public.user_role);
-END;
+-- Auth Helper: Is Active User
+CREATE OR REPLACE FUNCTION public.is_active_user(_user_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = _user_id AND is_active = true
+  );
 $$;
 
 -- Auth Helper: Has Permission
@@ -99,20 +130,42 @@ DECLARE
 BEGIN
   IF auth.uid() IS NULL THEN RETURN false; END IF;
 
-  -- Check explicit user permission
   SELECT is_granted INTO v_granted
   FROM public.user_permissions
   WHERE user_id = auth.uid() AND permission_code = p_permission;
 
   IF v_granted IS NOT NULL THEN RETURN v_granted; END IF;
 
-  -- Check role permissions
   SELECT true INTO v_granted
   FROM public.user_roles ur
-  JOIN public.role_permissions rp ON rp.role_id = ur.role_id
+  JOIN public.role_permissions rp ON rp.role_id = (SELECT id FROM public.roles WHERE name = ur.role::text)
   JOIN public.permissions p ON p.id = rp.permission_id
   WHERE ur.user_id = auth.uid() AND p.code = p_permission;
 
   RETURN COALESCE(v_granted, false);
+END;
+$$;
+
+-- Auth Trigger: Handle New User Registration
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  INSERT INTO public.profiles (id, email, name, avatar_url, is_active)
+  VALUES (
+    new.id,
+    new.email,
+    COALESCE(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', new.email),
+    new.raw_user_meta_data->>'avatar_url',
+    false
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    email = EXCLUDED.email,
+    name = COALESCE(EXCLUDED.name, public.profiles.name),
+    avatar_url = COALESCE(EXCLUDED.avatar_url, public.profiles.avatar_url);
+  RETURN new;
 END;
 $$;

@@ -34,17 +34,43 @@ CREATE TABLE IF NOT EXISTS public.vehicle_assignments (
   created_at timestamptz DEFAULT now()
 );
 
--- Fuel Logs
-CREATE TABLE IF NOT EXISTS public.fuel_logs (
+CREATE TABLE IF NOT EXISTS public.vehicle_rental_assignments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   vehicle_id uuid NOT NULL REFERENCES public.vehicles(id) ON DELETE CASCADE,
-  employee_id uuid REFERENCES public.employees(id),
-  refuel_date timestamptz NOT NULL DEFAULT now(),
-  fuel_type public.fuel_type DEFAULT 'gasoline_91'::public.fuel_type,
-  liters numeric(8,2) NOT NULL,
-  cost numeric(10,2) NOT NULL,
+  employee_id uuid NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  assigned_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.vehicle_documents (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  vehicle_id uuid NOT NULL REFERENCES public.vehicles(id) ON DELETE CASCADE,
+  document_type text NOT NULL,
+  document_url text NOT NULL,
+  expiry_date date,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.vehicle_mileage (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  vehicle_id uuid REFERENCES public.vehicles(id),
   mileage integer NOT NULL,
-  receipt_url text,
+  recorded_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.vehicle_mileage_daily (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  vehicle_id uuid REFERENCES public.vehicles(id),
+  reading_date date NOT NULL,
+  mileage integer NOT NULL,
+  UNIQUE(vehicle_id, reading_date)
+);
+
+CREATE TABLE IF NOT EXISTS public.telegram_pending_fuel_imports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  vehicle_id uuid REFERENCES public.vehicles(id),
+  liters numeric(8,2),
+  cost numeric(10,2),
+  status text DEFAULT 'pending',
   created_at timestamptz DEFAULT now()
 );
 
@@ -59,6 +85,15 @@ CREATE TABLE IF NOT EXISTS public.maintenance_invoices (
   invoice_url text,
   notes text,
   created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.maintenance_invoice_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  invoice_id uuid NOT NULL REFERENCES public.maintenance_invoices(id) ON DELETE CASCADE,
+  item_name text NOT NULL,
+  quantity integer DEFAULT 1,
+  unit_price numeric(10,2) NOT NULL,
+  total_price numeric(10,2) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public.maintenance_logs (
@@ -81,17 +116,27 @@ CREATE TABLE IF NOT EXISTS public.spare_parts (
   created_at timestamptz DEFAULT now()
 );
 
--- Traffic Violations
-CREATE TABLE IF NOT EXISTS public.traffic_violations (
+CREATE TABLE IF NOT EXISTS public.maintenance_parts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  maintenance_log_id uuid REFERENCES public.maintenance_logs(id),
+  part_id uuid REFERENCES public.spare_parts(id),
+  quantity integer DEFAULT 1
+);
+
+-- Violations
+CREATE TABLE IF NOT EXISTS public.violation_review_queue (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   violation_number text UNIQUE NOT NULL,
+  amount numeric(10,2) NOT NULL,
+  status text DEFAULT 'pending',
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.rental_violation_charges (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   vehicle_id uuid REFERENCES public.vehicles(id),
   employee_id uuid REFERENCES public.employees(id),
-  violation_date timestamptz NOT NULL,
-  amount numeric(10,2) NOT NULL,
-  violation_type text,
-  location text,
-  is_deducted boolean DEFAULT false,
-  payment_date date,
+  charge_amount numeric(10,2) NOT NULL,
+  charge_date date NOT NULL,
   created_at timestamptz DEFAULT now()
 );
