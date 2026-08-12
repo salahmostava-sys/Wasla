@@ -778,7 +778,14 @@ CREATE POLICY "unified_insert_policy" ON public."locked_months" FOR INSERT
   WITH CHECK ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)))) );
 
 CREATE POLICY "unified_select_policy" ON public."locked_months" FOR SELECT
-  USING ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+  TO authenticated
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::public.app_role)
+      OR has_role(auth.uid(), 'finance'::public.app_role)
+    )
+  );
 
 CREATE POLICY "unified_update_policy" ON public."locked_months" FOR UPDATE
   USING ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)))) )
@@ -1375,30 +1382,6 @@ CREATE POLICY "Authenticated users can view vehicle documents"
   ON public.vehicle_documents FOR SELECT
   TO authenticated
   USING (public.has_permission('vehicles', 'view'));
-
-CREATE POLICY "Admin/operations can manage vehicle_mileage"
-  ON public.vehicle_mileage FOR ALL
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
-    )
-  );
-
-CREATE POLICY "Ops/admin can view vehicle_mileage"
-  ON public.vehicle_mileage FOR SELECT
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
-    )
-  );
 
 CREATE POLICY "unified_delete_policy" ON public."vehicle_mileage" FOR DELETE
   USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
