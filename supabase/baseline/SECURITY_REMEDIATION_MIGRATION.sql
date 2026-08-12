@@ -1,7 +1,8 @@
 -- ==================================================
 -- SECURITY REMEDIATION MIGRATION (CANDIDATE ONLY)
 -- DO NOT place in supabase/migrations/ until human review approves.
--- Targets: public.vehicle_mileage, public.locked_months
+-- Targets: public.vehicle_mileage, public.locked_months,
+--          public.maintenance_logs, public.vehicle_mileage_daily
 -- ==================================================
 
 -- --------------------------------------------------------------------------
@@ -46,5 +47,62 @@ CREATE POLICY "unified_select_policy"
     AND (
       has_role(auth.uid(), 'admin'::public.app_role)
       OR has_role(auth.uid(), 'finance'::public.app_role)
+    )
+  );
+
+-- --------------------------------------------------------------------------
+-- public.maintenance_logs
+-- --------------------------------------------------------------------------
+
+-- Reason: unified_select_policy trailing `OR is_active_user()` re-broadened
+--         SELECT after deliberate narrowing in restrict_pii.
+-- Source history: Narrowed 20260320100000_restrict_pii_rls.sql (admin/ops);
+--                 table recreated broad 20260328221000; unified OR-tail
+--                 20260606000007 / 20260628130500.
+-- Intended effective access:
+--   SELECT → is_active_user AND (admin OR operations)
+--   INSERT/UPDATE/DELETE → unchanged (admin OR operations)
+
+DROP POLICY IF EXISTS "unified_select_policy" ON public.maintenance_logs;
+
+CREATE POLICY "unified_select_policy"
+  ON public.maintenance_logs
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::public.app_role)
+      OR has_role(auth.uid(), 'operations'::public.app_role)
+    )
+  );
+
+-- --------------------------------------------------------------------------
+-- public.vehicle_mileage_daily
+-- --------------------------------------------------------------------------
+
+-- Reason: unified_select_policy trailing `OR is_active_user()` re-broadened
+--         SELECT after deliberate role-scoped policies.
+-- Source history: Narrowed 20260320100000 (admin/ops); expanded intentionally
+--                 20260324120001_vehicle_mileage_daily_rls_finance.sql to
+--                 admin + operations + finance + hr; OR-tail introduced
+--                 20260606000006 / 20260606000007 / 20260628130500.
+-- Intended effective access:
+--   SELECT → is_active_user AND (admin OR operations OR finance OR hr)
+--   INSERT/UPDATE/DELETE → unchanged (admin OR operations OR finance)
+
+DROP POLICY IF EXISTS "unified_select_policy" ON public.vehicle_mileage_daily;
+
+CREATE POLICY "unified_select_policy"
+  ON public.vehicle_mileage_daily
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::public.app_role)
+      OR has_role(auth.uid(), 'operations'::public.app_role)
+      OR has_role(auth.uid(), 'finance'::public.app_role)
+      OR has_role(auth.uid(), 'hr'::public.app_role)
     )
   );
