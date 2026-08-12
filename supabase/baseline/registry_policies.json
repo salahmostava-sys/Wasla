@@ -1,0 +1,954 @@
+{
+  "\"Active users can view alerts\"@public.alerts": {
+    "name": "Active users can view alerts",
+    "table": "public.alerts",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view app_targets\"@public.app_targets": {
+    "name": "Active users can view app_targets",
+    "table": "public.app_targets",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view apps\"@public.apps": {
+    "name": "Active users can view apps",
+    "table": "public.apps",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view departments\"@public.departments": {
+    "name": "Active users can view departments",
+    "table": "public.departments",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view employee_roles\"@public.employee_roles": {
+    "name": "Active users can view employee_roles",
+    "table": "public.employee_roles",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "\"Active users can view locked_months\"@public.locked_months": {
+    "name": "Active users can view locked_months",
+    "table": "public.locked_months",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql"
+  },
+  "\"Active users can view maintenance invoice items\"@public.maintenance_invoice_items": {
+    "name": "Active users can view maintenance invoice items",
+    "table": "public.maintenance_invoice_items",
+    "command": "select",
+    "roles": "authenticated",
+    "created_in": "20260812003000_maintenance_invoice_item_history.sql"
+  },
+  "\"Active users can view maintenance_invoices\"@public.maintenance_invoices": {
+    "name": "Active users can view maintenance_invoices",
+    "table": "public.maintenance_invoices",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260812001000_maintenance_invoices_required.sql"
+  },
+  "\"Active users can view positions\"@public.positions": {
+    "name": "Active users can view positions",
+    "table": "public.positions",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view pricing_rules\"@public.pricing_rules": {
+    "name": "Active users can view pricing_rules",
+    "table": "public.pricing_rules",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260324140000_pricing_rules.sql"
+  },
+  "\"Active users can view profiles\"@public.profiles": {
+    "name": "Active users can view profiles",
+    "table": "public.profiles",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view salary_schemes\"@public.salary_schemes": {
+    "name": "Active users can view salary_schemes",
+    "table": "public.salary_schemes",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view salary_tiers\"@public.salary_tiers": {
+    "name": "Active users can view salary_tiers",
+    "table": "public.salary_tiers",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "\"Active users can view spare_parts\"@public.spare_parts": {
+    "name": "Active users can view spare_parts",
+    "table": "public.spare_parts",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260329123000_ensure_spare_parts_exists.sql"
+  },
+  "\"Active users can view supervisor_employee_assignments\"@public.supervisor_employee_assignments": {
+    "name": "Active users can view supervisor_employee_assignments",
+    "table": "public.supervisor_employee_assignments",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "\"Active users can view supervisor_targets\"@public.supervisor_targets": {
+    "name": "Active users can view supervisor_targets",
+    "table": "public.supervisor_targets",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "\"Active users can view trade_registers\"@public.trade_registers": {
+    "name": "Active users can view trade_registers",
+    "table": "public.trade_registers",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view vehicle_mileage_daily\"@public.vehicle_mileage_daily": {
+    "name": "Active users can view vehicle_mileage_daily",
+    "table": "public.vehicle_mileage_daily",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql"
+  },
+  "\"Admin operations can create maintenance invoice items\"@public.maintenance_invoice_items": {
+    "name": "Admin operations can create maintenance invoice items",
+    "table": "public.maintenance_invoice_items",
+    "command": "insert",
+    "roles": "authenticated",
+    "created_in": "20260812003000_maintenance_invoice_item_history.sql"
+  },
+  "\"Admin/finance can manage locked_months\"@public.locked_months": {
+    "name": "Admin/finance can manage locked_months",
+    "table": "public.locked_months",
+    "command": "ALL",
+    "roles": "public",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql"
+  },
+  "\"Admin/operations can manage maintenance_invoices\"@public.maintenance_invoices": {
+    "name": "Admin/operations can manage maintenance_invoices",
+    "table": "public.maintenance_invoices",
+    "command": "ALL",
+    "roles": "authenticated",
+    "created_in": "20260812001000_maintenance_invoices_required.sql"
+  },
+  "\"Admin/operations can manage spare_parts\"@public.spare_parts": {
+    "name": "Admin/operations can manage spare_parts",
+    "table": "public.spare_parts",
+    "command": "ALL",
+    "roles": "authenticated",
+    "created_in": "20260329123000_ensure_spare_parts_exists.sql"
+  },
+  "\"Admin/ops/finance can manage app_targets\"@public.app_targets": {
+    "name": "Admin/ops/finance can manage app_targets",
+    "table": "public.app_targets",
+    "command": "ALL",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admin/ops/finance can manage vehicle_mileage_daily\"@public.vehicle_mileage_daily": {
+    "name": "Admin/ops/finance can manage vehicle_mileage_daily",
+    "table": "public.vehicle_mileage_daily",
+    "command": "ALL",
+    "roles": "public",
+    "created_in": "20260324120001_vehicle_mileage_daily_rls_finance.sql"
+  },
+  "\"Admins can delete profiles\"@public.profiles": {
+    "name": "Admins can delete profiles",
+    "table": "public.profiles",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can manage apps\"@public.apps": {
+    "name": "Admins can manage apps",
+    "table": "public.apps",
+    "command": "ALL",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can manage permissions\"@public.user_permissions": {
+    "name": "Admins can manage permissions",
+    "table": "public.user_permissions",
+    "command": "ALL",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can view all permissions\"@public.user_permissions": {
+    "name": "Admins can view all permissions",
+    "table": "public.user_permissions",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Advance installments: select own company\"@public.advance_installments": {
+    "name": "Advance installments: select own company",
+    "table": "public.advance_installments",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Advances: select own company\"@public.advances": {
+    "name": "Advances: select own company",
+    "table": "public.advances",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"App managers can delete app activations\"@public.app_monthly_activations": {
+    "name": "App managers can delete app activations",
+    "table": "public.app_monthly_activations",
+    "command": "DELETE",
+    "roles": "authenticated",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"App managers can insert app activations\"@public.app_monthly_activations": {
+    "name": "App managers can insert app activations",
+    "table": "public.app_monthly_activations",
+    "command": "INSERT",
+    "roles": "authenticated",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"App managers can update app activations\"@public.app_monthly_activations": {
+    "name": "App managers can update app activations",
+    "table": "public.app_monthly_activations",
+    "command": "UPDATE",
+    "roles": "authenticated",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"Authenticated users can delete advance attachments\"@storage.objects": {
+    "name": "Authenticated users can delete advance attachments",
+    "table": "storage.objects",
+    "command": "DELETE",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can delete app_hybrid_rules\"@public.app_hybrid_rules": {
+    "name": "Authenticated users can delete app_hybrid_rules",
+    "table": "public.app_hybrid_rules",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can delete daily_shifts\"@public.daily_shifts": {
+    "name": "Authenticated users can delete daily_shifts",
+    "table": "public.daily_shifts",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can delete invoice attachments\"@storage.objects": {
+    "name": "Authenticated users can delete invoice attachments",
+    "table": "storage.objects",
+    "command": "DELETE",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can delete vehicle documents\"@public.vehicle_documents": {
+    "name": "Authenticated users can delete vehicle documents",
+    "table": "public.vehicle_documents",
+    "command": "DELETE",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can delete vehicle documents\"@storage.objects": {
+    "name": "Authenticated users can delete vehicle documents",
+    "table": "storage.objects",
+    "command": "DELETE",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can insert app_hybrid_rules\"@public.app_hybrid_rules": {
+    "name": "Authenticated users can insert app_hybrid_rules",
+    "table": "public.app_hybrid_rules",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can insert daily_shifts\"@public.daily_shifts": {
+    "name": "Authenticated users can insert daily_shifts",
+    "table": "public.daily_shifts",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can insert vehicle documents\"@public.vehicle_documents": {
+    "name": "Authenticated users can insert vehicle documents",
+    "table": "public.vehicle_documents",
+    "command": "INSERT",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can update app_hybrid_rules\"@public.app_hybrid_rules": {
+    "name": "Authenticated users can update app_hybrid_rules",
+    "table": "public.app_hybrid_rules",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can update daily_shifts\"@public.daily_shifts": {
+    "name": "Authenticated users can update daily_shifts",
+    "table": "public.daily_shifts",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can update invoice attachments\"@storage.objects": {
+    "name": "Authenticated users can update invoice attachments",
+    "table": "storage.objects",
+    "command": "UPDATE",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can update their advance attachments\"@storage.objects": {
+    "name": "Authenticated users can update their advance attachments",
+    "table": "storage.objects",
+    "command": "UPDATE",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can update their vehicle documents\"@storage.objects": {
+    "name": "Authenticated users can update their vehicle documents",
+    "table": "storage.objects",
+    "command": "UPDATE",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can update vehicle documents\"@public.vehicle_documents": {
+    "name": "Authenticated users can update vehicle documents",
+    "table": "public.vehicle_documents",
+    "command": "UPDATE",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can upload advance attachments\"@storage.objects": {
+    "name": "Authenticated users can upload advance attachments",
+    "table": "storage.objects",
+    "command": "INSERT",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can upload invoice attachments\"@storage.objects": {
+    "name": "Authenticated users can upload invoice attachments",
+    "table": "storage.objects",
+    "command": "INSERT",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can upload vehicle documents\"@storage.objects": {
+    "name": "Authenticated users can upload vehicle documents",
+    "table": "storage.objects",
+    "command": "INSERT",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can view advance attachments\"@storage.objects": {
+    "name": "Authenticated users can view advance attachments",
+    "table": "storage.objects",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can view app_hybrid_rules\"@public.app_hybrid_rules": {
+    "name": "Authenticated users can view app_hybrid_rules",
+    "table": "public.app_hybrid_rules",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can view daily_shifts\"@public.daily_shifts": {
+    "name": "Authenticated users can view daily_shifts",
+    "table": "public.daily_shifts",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can view invoice attachments\"@storage.objects": {
+    "name": "Authenticated users can view invoice attachments",
+    "table": "storage.objects",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can view vehicle document files\"@storage.objects": {
+    "name": "Authenticated users can view vehicle document files",
+    "table": "storage.objects",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can view vehicle documents\"@public.vehicle_documents": {
+    "name": "Authenticated users can view vehicle documents",
+    "table": "public.vehicle_documents",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authorized users can read app activations\"@public.app_monthly_activations": {
+    "name": "Authorized users can read app activations",
+    "table": "public.app_monthly_activations",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"Daily orders: select own company\"@public.daily_orders": {
+    "name": "Daily orders: select own company",
+    "table": "public.daily_orders",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Employee apps: manage own company\"@public.employee_apps": {
+    "name": "Employee apps: manage own company",
+    "table": "public.employee_apps",
+    "command": "ALL",
+    "roles": "authenticated",
+    "created_in": "20260325163000_tenant_rls_platform_accounts_and_employee_links.sql"
+  },
+  "\"Employee apps: select own company\"@public.employee_apps": {
+    "name": "Employee apps: select own company",
+    "table": "public.employee_apps",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260325163000_tenant_rls_platform_accounts_and_employee_links.sql"
+  },
+  "\"Employee scheme: manage own company\"@public.employee_scheme": {
+    "name": "Employee scheme: manage own company",
+    "table": "public.employee_scheme",
+    "command": "ALL",
+    "roles": "authenticated",
+    "created_in": "20260325163000_tenant_rls_platform_accounts_and_employee_links.sql"
+  },
+  "\"Employee scheme: select own company\"@public.employee_scheme": {
+    "name": "Employee scheme: select own company",
+    "table": "public.employee_scheme",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260325163000_tenant_rls_platform_accounts_and_employee_links.sql"
+  },
+  "\"Employees docs: delete by employee permissions\"@storage.objects": {
+    "name": "Employees docs: delete by employee permissions",
+    "table": "storage.objects",
+    "command": "DELETE",
+    "roles": "authenticated",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "\"Employees docs: update by employee permissions\"@storage.objects": {
+    "name": "Employees docs: update by employee permissions",
+    "table": "storage.objects",
+    "command": "UPDATE",
+    "roles": "authenticated",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "\"Employees docs: upload by employee permissions\"@storage.objects": {
+    "name": "Employees docs: upload by employee permissions",
+    "table": "storage.objects",
+    "command": "INSERT",
+    "roles": "authenticated",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "\"Employees docs: view by employee permissions\"@storage.objects": {
+    "name": "Employees docs: view by employee permissions",
+    "table": "storage.objects",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "\"Enable read access for all users\"@public.salary_slip_templates": {
+    "name": "Enable read access for all users",
+    "table": "public.salary_slip_templates",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260330120000_salary_slip_templates.sql"
+  },
+  "\"Enable write access for authenticated users\"@public.salary_slip_templates": {
+    "name": "Enable write access for authenticated users",
+    "table": "public.salary_slip_templates",
+    "command": "ALL",
+    "roles": "public",
+    "created_in": "20260330120000_salary_slip_templates.sql"
+  },
+  "\"External deductions: select own company\"@public.external_deductions": {
+    "name": "External deductions: select own company",
+    "table": "public.external_deductions",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"HR/admin can delete employee documents\"@storage.objects": {
+    "name": "HR/admin can delete employee documents",
+    "table": "storage.objects",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql"
+  },
+  "\"HR/admin can view employee documents\"@storage.objects": {
+    "name": "HR/admin can view employee documents",
+    "table": "storage.objects",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql"
+  },
+  "\"HR/admin can view employee_tiers\"@public.employee_tiers": {
+    "name": "HR/admin can view employee_tiers",
+    "table": "public.employee_tiers",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320100000_restrict_pii_rls.sql"
+  },
+  "\"Notification users can insert telegram notification logs\"@public.telegram_notification_logs": {
+    "name": "Notification users can insert telegram notification logs",
+    "table": "public.telegram_notification_logs",
+    "command": "INSERT",
+    "roles": "authenticated",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"Operations/admin can manage supervisor_employee_assignments\"@public.supervisor_employee_assignments": {
+    "name": "Operations/admin can manage supervisor_employee_assignments",
+    "table": "public.supervisor_employee_assignments",
+    "command": "ALL",
+    "roles": "authenticated",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "\"Operations/admin can manage supervisor_targets\"@public.supervisor_targets": {
+    "name": "Operations/admin can manage supervisor_targets",
+    "table": "public.supervisor_targets",
+    "command": "ALL",
+    "roles": "authenticated",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "\"Ops/admin can view vehicle_mileage\"@public.vehicle_mileage": {
+    "name": "Ops/admin can view vehicle_mileage",
+    "table": "public.vehicle_mileage",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320100000_restrict_pii_rls.sql"
+  },
+  "\"Ops/admin/finance/hr can view vehicle_mileage_daily\"@public.vehicle_mileage_daily": {
+    "name": "Ops/admin/finance/hr can view vehicle_mileage_daily",
+    "table": "public.vehicle_mileage_daily",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260324120001_vehicle_mileage_daily_rls_finance.sql"
+  },
+  "\"Ops/admin/hr can view vehicle_assignments\"@public.vehicle_assignments": {
+    "name": "Ops/admin/hr can view vehicle_assignments",
+    "table": "public.vehicle_assignments",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320100000_restrict_pii_rls.sql"
+  },
+  "\"Ops/admin/hr can view vehicles\"@public.vehicles": {
+    "name": "Ops/admin/hr can view vehicles",
+    "table": "public.vehicles",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320100000_restrict_pii_rls.sql"
+  },
+  "\"Public can view avatars\"@storage.objects": {
+    "name": "Public can view avatars",
+    "table": "storage.objects",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260308074955_1cb7258b-936c-4f15-a48f-8bbda5531813.sql"
+  },
+  "\"Salary records: select own company\"@public.salary_records": {
+    "name": "Salary records: select own company",
+    "table": "public.salary_records",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Settings viewers can read telegram notification logs\"@public.telegram_notification_logs": {
+    "name": "Settings viewers can read telegram notification logs",
+    "table": "public.telegram_notification_logs",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"Users can delete own avatar\"@storage.objects": {
+    "name": "Users can delete own avatar",
+    "table": "storage.objects",
+    "command": "DELETE",
+    "roles": "authenticated",
+    "created_in": "20260308074955_1cb7258b-936c-4f15-a48f-8bbda5531813.sql"
+  },
+  "\"Users can update own avatar\"@storage.objects": {
+    "name": "Users can update own avatar",
+    "table": "storage.objects",
+    "command": "UPDATE",
+    "roles": "authenticated",
+    "created_in": "20260308074955_1cb7258b-936c-4f15-a48f-8bbda5531813.sql"
+  },
+  "\"Users can upload own avatar\"@storage.objects": {
+    "name": "Users can upload own avatar",
+    "table": "storage.objects",
+    "command": "INSERT",
+    "roles": "authenticated",
+    "created_in": "20260308074955_1cb7258b-936c-4f15-a48f-8bbda5531813.sql"
+  },
+  "\"Users can view own permissions\"@public.user_permissions": {
+    "name": "Users can view own permissions",
+    "table": "public.user_permissions",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"account_assignments_insert_update\"@public.account_assignments": {
+    "name": "account_assignments_insert_update",
+    "table": "public.account_assignments",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260404000000_remove_company_id_from_platform_accounts.sql"
+  },
+  "\"account_assignments_select\"@public.account_assignments": {
+    "name": "account_assignments_select",
+    "table": "public.account_assignments",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260404000000_remove_company_id_from_platform_accounts.sql"
+  },
+  "\"account_assignments_update_only\"@public.account_assignments": {
+    "name": "account_assignments_update_only",
+    "table": "public.account_assignments",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260404000000_remove_company_id_from_platform_accounts.sql"
+  },
+  "\"admin can manage configs\"@public.attendance_status_configs": {
+    "name": "admin can manage configs",
+    "table": "public.attendance_status_configs",
+    "command": "ALL",
+    "roles": "authenticated",
+    "created_in": "20260411000000_attendance_status_configs.sql"
+  },
+  "\"authenticated users can read configs\"@public.attendance_status_configs": {
+    "name": "authenticated users can read configs",
+    "table": "public.attendance_status_configs",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260411000000_attendance_status_configs.sql"
+  },
+  "\"finance_transactions_delete\"@public.finance_transactions": {
+    "name": "finance_transactions_delete",
+    "table": "public.finance_transactions",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"finance_transactions_insert\"@public.finance_transactions": {
+    "name": "finance_transactions_insert",
+    "table": "public.finance_transactions",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"finance_transactions_select\"@public.finance_transactions": {
+    "name": "finance_transactions_select",
+    "table": "public.finance_transactions",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"finance_transactions_update\"@public.finance_transactions": {
+    "name": "finance_transactions_update",
+    "table": "public.finance_transactions",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"locked_months_manage\"@public.locked_months": {
+    "name": "locked_months_manage",
+    "table": "public.locked_months",
+    "command": "ALL",
+    "roles": "public",
+    "created_in": "20260323150000_locked_months.sql"
+  },
+  "\"locked_months_select\"@public.locked_months": {
+    "name": "locked_months_select",
+    "table": "public.locked_months",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260323150000_locked_months.sql"
+  },
+  "\"platform_accounts_manage\"@public.platform_accounts": {
+    "name": "platform_accounts_manage",
+    "table": "public.platform_accounts",
+    "command": "ALL",
+    "roles": "public",
+    "created_in": "20260404000000_remove_company_id_from_platform_accounts.sql"
+  },
+  "\"platform_accounts_select\"@public.platform_accounts": {
+    "name": "platform_accounts_select",
+    "table": "public.platform_accounts",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260404000000_remove_company_id_from_platform_accounts.sql"
+  },
+  "\"service_role_full_access\"@public.edge_rate_limits": {
+    "name": "service_role_full_access",
+    "table": "public.edge_rate_limits",
+    "command": "ALL",
+    "roles": "public",
+    "created_in": "20260411010000_rls_edge_rate_limits.sql"
+  },
+  "\"treasury_accounts_delete\"@public.treasury_accounts": {
+    "name": "treasury_accounts_delete",
+    "table": "public.treasury_accounts",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_accounts_insert\"@public.treasury_accounts": {
+    "name": "treasury_accounts_insert",
+    "table": "public.treasury_accounts",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_accounts_select\"@public.treasury_accounts": {
+    "name": "treasury_accounts_select",
+    "table": "public.treasury_accounts",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_accounts_update\"@public.treasury_accounts": {
+    "name": "treasury_accounts_update",
+    "table": "public.treasury_accounts",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_categories_delete\"@public.treasury_categories": {
+    "name": "treasury_categories_delete",
+    "table": "public.treasury_categories",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_categories_insert\"@public.treasury_categories": {
+    "name": "treasury_categories_insert",
+    "table": "public.treasury_categories",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_categories_select\"@public.treasury_categories": {
+    "name": "treasury_categories_select",
+    "table": "public.treasury_categories",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_categories_update\"@public.treasury_categories": {
+    "name": "treasury_categories_update",
+    "table": "public.treasury_categories",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_transactions_delete\"@public.treasury_transactions": {
+    "name": "treasury_transactions_delete",
+    "table": "public.treasury_transactions",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_transactions_insert\"@public.treasury_transactions": {
+    "name": "treasury_transactions_insert",
+    "table": "public.treasury_transactions",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_transactions_select\"@public.treasury_transactions": {
+    "name": "treasury_transactions_select",
+    "table": "public.treasury_transactions",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_transactions_update\"@public.treasury_transactions": {
+    "name": "treasury_transactions_update",
+    "table": "public.treasury_transactions",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"unified_delete_policy\"@public.app_hybrid_rules": {
+    "name": "unified_delete_policy",
+    "table": "public.app_hybrid_rules",
+    "command": "DELETE",
+    "roles": "authenticated",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_delete_policy\"@public.daily_shifts": {
+    "name": "unified_delete_policy",
+    "table": "public.daily_shifts",
+    "command": "DELETE",
+    "roles": "authenticated",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_delete_policy\"@public.employee_apps": {
+    "name": "unified_delete_policy",
+    "table": "public.employee_apps",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_delete_policy\"@public.employee_tiers": {
+    "name": "unified_delete_policy",
+    "table": "public.employee_tiers",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_delete_policy\"@public.employees": {
+    "name": "unified_delete_policy",
+    "table": "public.employees",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_insert_policy\"@public.app_hybrid_rules": {
+    "name": "unified_insert_policy",
+    "table": "public.app_hybrid_rules",
+    "command": "INSERT",
+    "roles": "authenticated",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_insert_policy\"@public.daily_shifts": {
+    "name": "unified_insert_policy",
+    "table": "public.daily_shifts",
+    "command": "INSERT",
+    "roles": "authenticated",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_insert_policy\"@public.employee_apps": {
+    "name": "unified_insert_policy",
+    "table": "public.employee_apps",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_insert_policy\"@public.employee_tiers": {
+    "name": "unified_insert_policy",
+    "table": "public.employee_tiers",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_insert_policy\"@public.employees": {
+    "name": "unified_insert_policy",
+    "table": "public.employees",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_select_policy\"@public.app_hybrid_rules": {
+    "name": "unified_select_policy",
+    "table": "public.app_hybrid_rules",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_select_policy\"@public.daily_shifts": {
+    "name": "unified_select_policy",
+    "table": "public.daily_shifts",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_select_policy\"@public.profiles": {
+    "name": "unified_select_policy",
+    "table": "public.profiles",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260725233000_restrict_profile_directory_access.sql"
+  },
+  "\"unified_select_policy\"@public.trade_registers": {
+    "name": "unified_select_policy",
+    "table": "public.trade_registers",
+    "command": "SELECT",
+    "roles": "authenticated",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_update_policy\"@public.app_hybrid_rules": {
+    "name": "unified_update_policy",
+    "table": "public.app_hybrid_rules",
+    "command": "UPDATE",
+    "roles": "authenticated",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_update_policy\"@public.daily_shifts": {
+    "name": "unified_update_policy",
+    "table": "public.daily_shifts",
+    "command": "UPDATE",
+    "roles": "authenticated",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_update_policy\"@public.employee_apps": {
+    "name": "unified_update_policy",
+    "table": "public.employee_apps",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_update_policy\"@public.employee_tiers": {
+    "name": "unified_update_policy",
+    "table": "public.employee_tiers",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_update_policy\"@public.employees": {
+    "name": "unified_update_policy",
+    "table": "public.employees",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"wallet_delete_policy\"@public.employee_wallet_transactions": {
+    "name": "wallet_delete_policy",
+    "table": "public.employee_wallet_transactions",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260703000002_fix_wallet_rls.sql"
+  },
+  "\"wallet_insert_policy\"@public.employee_wallet_transactions": {
+    "name": "wallet_insert_policy",
+    "table": "public.employee_wallet_transactions",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260703000002_fix_wallet_rls.sql"
+  },
+  "\"wallet_select_policy\"@public.employee_wallet_transactions": {
+    "name": "wallet_select_policy",
+    "table": "public.employee_wallet_transactions",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260703000002_fix_wallet_rls.sql"
+  },
+  "\"wallet_update_policy\"@public.employee_wallet_transactions": {
+    "name": "wallet_update_policy",
+    "table": "public.employee_wallet_transactions",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260703000002_fix_wallet_rls.sql"
+  }
+}

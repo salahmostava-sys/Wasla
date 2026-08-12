@@ -1,202 +1,379 @@
 -- ==================================================
 -- WASLA BASELINE - 003 OPERATIONS
--- Employees, Apps, Daily Orders, Attendance, Shifts & Leaves
+-- Employees, Apps, Orders, Attendance, Platform Accounts
+-- Generated from migration source of truth
 -- ==================================================
 
--- Employees Table
+-- DEPARTMENTS
+CREATE TABLE IF NOT EXISTS public.departments (
+  id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT NOT NULL,
+  name_en TEXT,
+  description TEXT,
+  manager_id UUID,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
+ALTER TABLE public.departments ENABLE ROW LEVEL SECURITY;
+
+-- POSITIONS
+CREATE TABLE IF NOT EXISTS public.positions (
+  id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT NOT NULL,
+  name_en TEXT,
+  department_id UUID REFERENCES public.departments(id) ON DELETE SET NULL,
+  description TEXT,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
+ALTER TABLE public.positions ENABLE ROW LEVEL SECURITY;
+
+-- EMPLOYEES
 CREATE TABLE IF NOT EXISTS public.employees (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  full_name text NOT NULL,
-  national_id text UNIQUE NOT NULL,
-  iqama_number text,
-  commercial_record_number text,
-  phone text,
-  city public.city_enum DEFAULT 'riyadh'::public.city_enum,
-  status public.employee_status DEFAULT 'active'::public.employee_status,
-  joined_date date DEFAULT CURRENT_DATE,
-  bank_iban text,
-  bank_name text,
-  sponsor_name text,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now()
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  name_en TEXT,
+  phone TEXT,
+  national_id TEXT UNIQUE,
+  iban TEXT,
+  is_sponsored BOOLEAN NOT NULL DEFAULT false,
+  dob DATE,
+  residency_expiry DATE,
+  license_has BOOLEAN NOT NULL DEFAULT false,
+  license_expiry DATE,
+  email TEXT,
+  salary_type public.salary_type NOT NULL DEFAULT 'orders',
+  base_salary NUMERIC(10,2) NOT NULL DEFAULT 0,
+  allowances JSONB DEFAULT '{}',
+  status public.employee_status NOT NULL DEFAULT 'active',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  job_title text,,
+  preferred_language text NOT NULL DEFAULT 'ar' CHECK (preferred_language IN ('ar', 'en', 'ur')),
+  nationality text,
+  department_id UUID REFERENCES public.departments(id) ON DELETE SET NULL,,
+  probation_end_date date NULL,
+  health_insurance_expiry date,
+  role_id UUID REFERENCES public.roles(id) ON DELETE SET NULL,
+  created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  commercial_record TEXT,
+  cities text[],
+  iqama_photo_url text,
+  telegram_chat_id BIGINT,,
+  telegram_first_used_at timestamptz,,
+  CONSTRAINT employees_name_not_empty CHECK (name IS NOT NULL AND length(btrim(name)) > 0)
 );
+ALTER TABLE public.employees ENABLE ROW LEVEL SECURITY;
 
--- Apps Table (Platforms)
-CREATE TABLE IF NOT EXISTS public.apps (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text UNIQUE NOT NULL,
-  code text UNIQUE NOT NULL,
-  app_type public.app_type DEFAULT 'other'::public.app_type,
-  icon_url text,
-  brand_color text,
-  text_color text,
-  is_active boolean DEFAULT true,
-  is_archived boolean DEFAULT false,
-  created_at timestamptz DEFAULT now()
-);
-
--- Employee Apps Relation
+-- EMPLOYEE_APPS
 CREATE TABLE IF NOT EXISTS public.employee_apps (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  employee_id uuid NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
-  app_id uuid NOT NULL REFERENCES public.apps(id) ON DELETE CASCADE,
-  platform_driver_id text,
-  is_active boolean DEFAULT true,
-  created_at timestamptz DEFAULT now(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  employee_id UUID NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  app_id UUID NOT NULL REFERENCES public.apps(id),
+  username TEXT,
+  status TEXT NOT NULL DEFAULT 'active',
+  joined_date DATE,
   UNIQUE(employee_id, app_id)
 );
+ALTER TABLE public.employee_apps ENABLE ROW LEVEL SECURITY;
 
--- Platform Accounts
-CREATE TABLE IF NOT EXISTS public.platform_accounts (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  app_id uuid NOT NULL REFERENCES public.apps(id) ON DELETE CASCADE,
-  account_name text NOT NULL,
-  account_identifier text NOT NULL,
-  is_active boolean DEFAULT true,
-  created_at timestamptz DEFAULT now()
+-- APPS
+CREATE TABLE IF NOT EXISTS public.apps (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  name_en TEXT,
+  logo_url TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  brand_color TEXT NOT NULL DEFAULT '#6366f1', /* NOSONAR */,
+  scheme_id UUID REFERENCES public.salary_schemes(id) ON DELETE SET NULL,
+  custom_columns JSONB DEFAULT '[]'::jsonb,
+  is_archived BOOLEAN DEFAULT FALSE,
+  work_type TEXT DEFAULT 'orders'
 );
+ALTER TABLE public.apps ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE IF NOT EXISTS public.account_assignments (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  account_id uuid NOT NULL REFERENCES public.platform_accounts(id) ON DELETE CASCADE,
-  employee_id uuid NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
-  assigned_at timestamptz DEFAULT now(),
-  unassigned_at timestamptz
-);
-
--- Daily Shifts
-CREATE TABLE IF NOT EXISTS public.daily_shifts (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text NOT NULL,
-  shift_type public.shift_type DEFAULT 'morning'::public.shift_type,
-  start_time time NOT NULL,
-  end_time time NOT NULL,
-  target_orders integer DEFAULT 0,
-  min_hours numeric(5,2) DEFAULT 8.0,
-  created_at timestamptz DEFAULT now()
-);
-
--- Daily Orders Table
-CREATE TABLE IF NOT EXISTS public.daily_orders (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_date date NOT NULL,
-  employee_id uuid NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
-  app_id uuid NOT NULL REFERENCES public.apps(id) ON DELETE CASCADE,
-  order_count integer NOT NULL DEFAULT 0,
-  rejected_count integer DEFAULT 0,
-  revenue numeric(10,2) DEFAULT 0.00,
-  notes text,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now(),
-  UNIQUE(order_date, employee_id, app_id)
-);
-
--- Attendance Table
-CREATE TABLE IF NOT EXISTS public.attendance (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  attendance_date date NOT NULL,
-  employee_id uuid NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
-  check_in timestamptz,
-  check_out timestamptz,
-  hours_worked numeric(5,2) DEFAULT 0.00,
-  status_code text DEFAULT 'PRESENT',
-  shift_id uuid REFERENCES public.daily_shifts(id),
-  notes text,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now(),
-  UNIQUE(attendance_date, employee_id)
-);
-
--- Leave Management
-CREATE TABLE IF NOT EXISTS public.leave_types (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text NOT NULL,
-  code text UNIQUE NOT NULL,
-  days_allowed integer DEFAULT 21,
-  created_at timestamptz DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.leave_policies (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  leave_type_id uuid REFERENCES public.leave_types(id),
-  policy_name text NOT NULL,
-  created_at timestamptz DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.leave_requests (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  employee_id uuid NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
-  leave_type public.leave_type NOT NULL,
-  start_date date NOT NULL,
-  end_date date NOT NULL,
-  days_count integer NOT NULL,
-  status public.leave_status DEFAULT 'pending'::public.leave_status,
-  reason text,
-  approved_by uuid REFERENCES auth.users(id),
-  approved_at timestamptz,
-  created_at timestamptz DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS public.leave_ledger (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  employee_id uuid NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
-  change_amount numeric(5,2) NOT NULL,
-  reason text,
-  created_at timestamptz DEFAULT now()
-);
-
--- Targets & Assignments
+-- APP_TARGETS
 CREATE TABLE IF NOT EXISTS public.app_targets (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  app_id uuid REFERENCES public.apps(id),
-  target_orders integer NOT NULL,
+  id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+  app_id uuid NOT NULL REFERENCES public.apps(id) ON DELETE CASCADE,
+  month_year text NOT NULL,
+  target_orders integer NOT NULL DEFAULT 0,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  UNIQUE (app_id, month_year)
+);
+ALTER TABLE public.app_targets ENABLE ROW LEVEL SECURITY;
+
+-- APP_HYBRID_RULES
+CREATE TABLE IF NOT EXISTS public.app_hybrid_rules (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  app_id UUID NOT NULL REFERENCES apps(id) ON DELETE CASCADE UNIQUE,
+  min_hours_for_shift DECIMAL(4,2) NOT NULL CHECK (min_hours_for_shift > 0),
+  shift_rate DECIMAL(10,2) NOT NULL CHECK (shift_rate >= 0),
+  fallback_to_orders BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE public.app_hybrid_rules ENABLE ROW LEVEL SECURITY;
+
+-- APP_MONTHLY_ACTIVATIONS
+CREATE TABLE IF NOT EXISTS public.app_monthly_activations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  app_id UUID NOT NULL REFERENCES public.apps(id) ON DELETE CASCADE,
+  month_year TEXT NOT NULL, -- Format: YYYY-MM,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  UNIQUE(app_id, month_year)
+);
+ALTER TABLE public.app_monthly_activations ENABLE ROW LEVEL SECURITY;
+
+-- DAILY_ORDERS
+CREATE TABLE IF NOT EXISTS public.daily_orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  employee_id UUID NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  date DATE NOT NULL,
+  app_id UUID NOT NULL REFERENCES public.apps(id),
+  orders_count INT NOT NULL DEFAULT 0,
+  created_by UUID REFERENCES auth.users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  status TEXT NOT NULL DEFAULT 'confirmed',
+  source TEXT NOT NULL DEFAULT 'manual',
+  updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  import_batch_id UUID REFERENCES public.order_import_batches(id) ON DELETE SET NULL,
+  UNIQUE(employee_id, date, app_id)
+);
+ALTER TABLE public.daily_orders ENABLE ROW LEVEL SECURITY;
+
+-- DAILY_SHIFTS
+CREATE TABLE IF NOT EXISTS public.daily_shifts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  app_id UUID NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+  date DATE NOT NULL,
+  hours_worked DECIMAL(4,2) NOT NULL CHECK (hours_worked >= 0 AND hours_worked <= 24),
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT daily_shifts_unique_employee_app_date UNIQUE(employee_id, app_id, date)
+);
+ALTER TABLE public.daily_shifts ENABLE ROW LEVEL SECURITY;
+
+-- ORDER_IMPORT_BATCHES
+CREATE TABLE IF NOT EXISTS public.order_import_batches (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  month_year TEXT NOT NULL CHECK (month_year ~ '^\d{4}-\d{2}$'),
+  source_type TEXT NOT NULL DEFAULT 'manual',
+  file_name TEXT,
+  target_app_id UUID REFERENCES public.apps(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  total_rows INTEGER NOT NULL DEFAULT 0 CHECK (total_rows >= 0),
+  imported_rows INTEGER NOT NULL DEFAULT 0 CHECK (imported_rows >= 0),
+  skipped_rows INTEGER NOT NULL DEFAULT 0 CHECK (skipped_rows >= 0),
+  error_count INTEGER NOT NULL DEFAULT 0 CHECK (error_count >= 0),
+  error_summary JSONB NOT NULL DEFAULT '[]'::jsonb,
+  meta JSONB NOT NULL DEFAULT '{}'::jsonb,
+  started_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  completed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (source_type IN ('manual', 'excel', 'api')),
+  CHECK (status IN ('pending', 'completed', 'failed'))
+);
+ALTER TABLE public.order_import_batches ENABLE ROW LEVEL SECURITY;
+
+-- ATTENDANCE
+CREATE TABLE IF NOT EXISTS public.attendance (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  employee_id UUID NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  date DATE NOT NULL,
+  status public.attendance_status NOT NULL DEFAULT 'present',
+  note TEXT,
+  created_by UUID REFERENCES auth.users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  total_hours NUMERIC(6,2),,
+  updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  check_in TIME,
+  check_out TIME,
+  UNIQUE(employee_id, date),
+  CONSTRAINT attendance_check_out_after_check_in_chk CHECK (check_out IS NULL OR check_in IS NULL OR check_out >= check_in)
+);
+ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
+
+-- ATTENDANCE_STATUS_CONFIGS
+CREATE TABLE IF NOT EXISTS public.attendance_status_configs (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  name text NOT NULL,
+  color text NOT NULL DEFAULT '#6366f1', /* NOSONAR */,
   created_at timestamptz DEFAULT now()
 );
+ALTER TABLE public.attendance_status_configs ENABLE ROW LEVEL SECURITY;
 
+-- PLATFORM_ACCOUNTS
+CREATE TABLE IF NOT EXISTS public.platform_accounts (
+  id UUID        NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+  app_id UUID        NOT NULL REFERENCES public.apps(id) ON DELETE CASCADE,
+  employee_id UUID        REFERENCES public.employees(id) ON DELETE SET NULL,
+  account_username TEXT        NOT NULL,
+  account_id_on_platform TEXT,
+  iqama_number TEXT,
+  iqama_expiry_date DATE,
+  status TEXT        NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.platform_accounts ENABLE ROW LEVEL SECURITY;
+
+-- ACCOUNT_ASSIGNMENTS
+CREATE TABLE IF NOT EXISTS public.account_assignments (
+  id UUID        NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+  account_id UUID        NOT NULL REFERENCES public.platform_accounts(id) ON DELETE CASCADE,
+  employee_id UUID        NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  start_date DATE        NOT NULL DEFAULT CURRENT_DATE,
+  end_date DATE,
+  month_year TEXT        NOT NULL,
+  notes TEXT,
+  created_by UUID        REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.account_assignments ENABLE ROW LEVEL SECURITY;
+
+-- EMPLOYEE_TARGETS
 CREATE TABLE IF NOT EXISTS public.employee_targets (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  employee_id uuid REFERENCES public.employees(id),
-  target_orders integer NOT NULL,
-  created_at timestamptz DEFAULT now()
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  employee_id UUID NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  month_year TEXT NOT NULL CHECK (month_year ~ '^\d{4}-\d{2}$'),
+  monthly_target_orders INTEGER NOT NULL DEFAULT 0 CHECK (monthly_target_orders >= 0),
+  daily_target_orders INTEGER NOT NULL DEFAULT 0 CHECK (daily_target_orders >= 0),
+  created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (employee_id, month_year)
 );
+ALTER TABLE public.employee_targets ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE IF NOT EXISTS public.supervisor_targets (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  supervisor_id uuid REFERENCES auth.users(id),
-  target_orders integer NOT NULL,
-  created_at timestamptz DEFAULT now()
-);
-
+-- SUPERVISOR_EMPLOYEE_ASSIGNMENTS
 CREATE TABLE IF NOT EXISTS public.supervisor_employee_assignments (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  supervisor_id uuid NOT NULL REFERENCES auth.users(id),
-  employee_id uuid NOT NULL REFERENCES public.employees(id),
-  assigned_at timestamptz DEFAULT now(),
-  UNIQUE(supervisor_id, employee_id)
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  supervisor_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  start_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  end_date DATE,
+  notes TEXT,
+  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT supervisor_employee_assignments_dates_chk,
+  CHECK (end_date IS NULL OR end_date >= start_date),
+  CONSTRAINT supervisor_employee_assignments_unique_open UNIQUE (supervisor_id, employee_id, start_date)
 );
+ALTER TABLE public.supervisor_employee_assignments ENABLE ROW LEVEL SECURITY;
 
--- Operational Documents & Alerts
-CREATE TABLE IF NOT EXISTS public.departments (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text UNIQUE NOT NULL
+-- EMPLOYEE_TIERS
+CREATE TABLE IF NOT EXISTS public.employee_tiers (
+  id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+  employee_id UUID NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  package_type TEXT NOT NULL DEFAULT 'شريحة أساسية',
+  start_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  renewal_date DATE NOT NULL,
+  delivery_status TEXT NOT NULL DEFAULT 'pending',
+  notes TEXT,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  sim_number text,
 );
+ALTER TABLE public.employee_tiers ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE IF NOT EXISTS public.positions (
+-- SYSTEM_SETTINGS
+CREATE TABLE IF NOT EXISTS public.system_settings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  title text UNIQUE NOT NULL
+  project_name_ar text NOT NULL DEFAULT 'نظام التوصيل',
+  project_name_en text NOT NULL DEFAULT 'Delivery System',
+  project_subtitle_ar text NOT NULL DEFAULT 'إدارة المناديب',
+  project_subtitle_en text NOT NULL DEFAULT 'Rider Management',
+  logo_url text,
+  default_language text NOT NULL DEFAULT 'ar',
+  theme text NOT NULL DEFAULT 'light',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  iqama_alert_days INTEGER NOT NULL DEFAULT 90
 );
+ALTER TABLE public.system_settings ENABLE ROW LEVEL SECURITY;
 
+-- COMMERCIAL_RECORDS
 CREATE TABLE IF NOT EXISTS public.commercial_records (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  cr_number text UNIQUE NOT NULL,
-  company_name text NOT NULL
+  name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  registration_number text,,
+  CONSTRAINT commercial_records_name_not_blank CHECK (btrim(name) <> '')
 );
+ALTER TABLE public.commercial_records ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE IF NOT EXISTS public.alerts (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  title text NOT NULL,
-  message text NOT NULL,
-  alert_type text NOT NULL,
-  is_resolved boolean DEFAULT false,
-  created_at timestamptz DEFAULT now()
+-- TRADE_REGISTERS
+CREATE TABLE IF NOT EXISTS public.trade_registers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  name_en TEXT,
+  cr_number TEXT,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  mol_establishment_number text,,
+  address text
 );
+ALTER TABLE public.trade_registers ENABLE ROW LEVEL SECURITY;
+
+-- EDGE_RATE_LIMITS
+CREATE TABLE IF NOT EXISTS public.edge_rate_limits (
+  key text PRIMARY KEY,
+  window_start timestamptz NOT NULL,
+  request_count integer NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.edge_rate_limits ENABLE ROW LEVEL SECURITY;
+
+-- ADMIN_ACTION_LOG
+CREATE TABLE IF NOT EXISTS public.admin_action_log (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  user_id uuid NULL REFERENCES auth.users(id) ON DELETE SET NULL,
+  action text NOT NULL,
+  table_name text NULL,
+  record_id text NULL,
+  meta jsonb NOT NULL DEFAULT '{}'::jsonb
+);
+ALTER TABLE public.admin_action_log ENABLE ROW LEVEL SECURITY;
+
+-- AUDIT_LOG
+CREATE TABLE IF NOT EXISTS public.audit_log (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id),
+  action TEXT NOT NULL,
+  table_name TEXT NOT NULL,
+  record_id UUID,
+  old_value JSONB,
+  new_value JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
+
+-- ALERTS
+CREATE TABLE IF NOT EXISTS public.alerts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  type TEXT NOT NULL,
+  entity_id UUID,
+  entity_type TEXT,
+  due_date DATE,
+  is_resolved BOOLEAN NOT NULL DEFAULT false,
+  resolved_by UUID REFERENCES auth.users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  message TEXT,,
+  source_key TEXT,
+);
+ALTER TABLE public.alerts ENABLE ROW LEVEL SECURITY;
+
