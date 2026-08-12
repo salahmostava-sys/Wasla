@@ -115,30 +115,7 @@ CREATE TABLE IF NOT EXISTS public.maintenance_invoices (
 );
 ALTER TABLE public.maintenance_invoices ENABLE ROW LEVEL SECURITY;
 
--- MAINTENANCE_INVOICE_ITEMS
-CREATE TABLE IF NOT EXISTS public.maintenance_invoice_items (
-  id uuid primary key default gen_random_uuid(),
-  invoice_id uuid not null references public.maintenance_invoices(id) on delete cascade,
-  spare_part_id uuid unique references public.spare_parts(id) on delete set null,
-  item_name text not null check (length(btrim(item_name)) > 0),
-  quantity numeric not null check (quantity >= 0),
-  unit_cost numeric not null check (unit_cost >= 0),
-  created_at timestamptz not null default now()
-);
-ALTER TABLE public.maintenance_invoice_items ENABLE ROW LEVEL SECURITY;
-
--- MAINTENANCE_PARTS
-CREATE TABLE IF NOT EXISTS public.maintenance_parts (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  maintenance_log_id UUID NOT NULL REFERENCES public.maintenance_logs(id) ON DELETE CASCADE, -- NOSONAR,
-  part_id UUID NOT NULL REFERENCES public.spare_parts(id) ON DELETE RESTRICT,
-  quantity_used NUMERIC(10, 2) NOT NULL,
-  cost_at_time NUMERIC(10, 2) NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-ALTER TABLE public.maintenance_parts ENABLE ROW LEVEL SECURITY;
-
--- SPARE_PARTS
+-- SPARE_PARTS (before maintenance_invoice_items.part_id and maintenance_parts.part_id)
 CREATE TABLE IF NOT EXISTS public.spare_parts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name_ar TEXT NOT NULL,
@@ -158,7 +135,51 @@ CREATE TABLE IF NOT EXISTS public.spare_parts (
 );
 ALTER TABLE public.spare_parts ENABLE ROW LEVEL SECURITY;
 
--- VIOLATION_REVIEW_QUEUE
+-- MAINTENANCE_INVOICE_ITEMS
+CREATE TABLE IF NOT EXISTS public.maintenance_invoice_items (
+  id uuid primary key default gen_random_uuid(),
+  invoice_id uuid not null references public.maintenance_invoices(id) on delete cascade,
+  spare_part_id uuid unique references public.spare_parts(id) on delete set null,
+  item_name text not null check (length(btrim(item_name)) > 0),
+  quantity numeric not null check (quantity >= 0),
+  unit_cost numeric not null check (unit_cost >= 0),
+  created_at timestamptz not null default now()
+);
+ALTER TABLE public.maintenance_invoice_items ENABLE ROW LEVEL SECURITY;
+
+-- MAINTENANCE_LOGS (before maintenance_parts.maintenance_log_id FK)
+CREATE TABLE IF NOT EXISTS public.maintenance_logs ( -- NOSONAR
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  vehicle_id UUID NOT NULL REFERENCES public.vehicles(id) ON DELETE CASCADE,
+  employee_id UUID REFERENCES public.employees(id) ON DELETE SET NULL,
+  maintenance_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  type TEXT NOT NULL
+    CHECK (type IN ( /* NOSONAR */
+      '???? ???', '????? ?????', '??????', '??????', '?????', '?????', '????' /* NOSONAR */
+    )), /* NOSONAR */
+  odometer_reading NUMERIC(10, 0),
+  total_cost NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT '??????'
+    CHECK (status IN ('??????', '?????', '?????')), /* NOSONAR */
+  notes TEXT, /* NOSONAR */
+  created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.maintenance_logs ENABLE ROW LEVEL SECURITY;
+
+-- MAINTENANCE_PARTS
+CREATE TABLE IF NOT EXISTS public.maintenance_parts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  maintenance_log_id UUID NOT NULL REFERENCES public.maintenance_logs(id) ON DELETE CASCADE, -- NOSONAR,
+  part_id UUID NOT NULL REFERENCES public.spare_parts(id) ON DELETE RESTRICT,
+  quantity_used NUMERIC(10, 2) NOT NULL,
+  cost_at_time NUMERIC(10, 2) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.maintenance_parts ENABLE ROW LEVEL SECURITY;
+
+-- VIOLATION_REVIEW_QUEUE (transferred_deduction_id FK deferred to 005)
 CREATE TABLE IF NOT EXISTS public.violation_review_queue (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   violation_number text,
@@ -173,7 +194,7 @@ CREATE TABLE IF NOT EXISTS public.violation_review_queue (
   assigned_employee_id uuid REFERENCES public.employees(id) ON DELETE SET NULL,
   assignment_source text CHECK (assignment_source IN ('plate', 'name', 'manual')),
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'transferred')),
-  transferred_deduction_id uuid REFERENCES public.external_deductions(id) ON DELETE SET NULL,
+  transferred_deduction_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   charged_lessor_name text,,

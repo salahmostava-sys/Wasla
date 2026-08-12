@@ -17,6 +17,17 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 );
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
+-- ROLES (must exist before user_roles.role_id FK)
+CREATE TABLE IF NOT EXISTS public.roles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL UNIQUE CHECK (title IN ('admin', 'hr', 'finance', 'accountant', 'viewer', 'operations')),
+  permissions JSONB NOT NULL DEFAULT '{}'::jsonb,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.roles ENABLE ROW LEVEL SECURITY;
+
 -- USER_ROLES
 CREATE TABLE IF NOT EXISTS public.user_roles (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -25,10 +36,13 @@ CREATE TABLE IF NOT EXISTS public.user_roles (
   role_id UUID,
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-  UNIQUE(user_id, role),
-  CONSTRAINT user_roles_role_id_fkey FOREIGN KEY (role_id) REFERENCES public.roles(id) ON DELETE CASCADE
+  UNIQUE(user_id, role)
 );
 ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.user_roles
+  ADD CONSTRAINT user_roles_role_id_fkey
+  FOREIGN KEY (role_id) REFERENCES public.roles(id) ON DELETE CASCADE;
 
 -- USER_PERMISSIONS
 CREATE TABLE IF NOT EXISTS public.user_permissions (
@@ -42,27 +56,4 @@ CREATE TABLE IF NOT EXISTS public.user_permissions (
   UNIQUE(user_id, permission_key)
 );
 ALTER TABLE public.user_permissions ENABLE ROW LEVEL SECURITY;
-
--- ROLES
-CREATE TABLE IF NOT EXISTS public.roles (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  title TEXT NOT NULL UNIQUE CHECK (title IN ('admin', 'hr', 'accountant', 'viewer', 'operations')),
-  permissions JSONB NOT NULL DEFAULT '{}'::jsonb,
-  is_active BOOLEAN NOT NULL DEFAULT true,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-ALTER TABLE public.roles ENABLE ROW LEVEL SECURITY;
-
--- EMPLOYEE_ROLES
-CREATE TABLE IF NOT EXISTS public.employee_roles (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  employee_id UUID NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
-  role_id UUID NOT NULL REFERENCES public.roles(id) ON DELETE RESTRICT,
-  assigned_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  assigned_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-  is_primary BOOLEAN NOT NULL DEFAULT false,
-  UNIQUE (employee_id, role_id)
-);
-ALTER TABLE public.employee_roles ENABLE ROW LEVEL SECURITY;
 

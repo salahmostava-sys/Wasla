@@ -78,144 +78,66 @@ ALTER TABLE public.vehicle_rental_assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vehicles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.violation_review_queue ENABLE ROW LEVEL SECURITY;
 
--- ============================================================
--- RLS POLICIES (185 final policies)
--- ============================================================
 
--- public.account_assignments
-CREATE POLICY "account_assignments_insert_update"
-  ON public.account_assignments FOR INSERT
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  );
+-- Final active public schema policies (chronological migration replay)
+-- Policy count: 258
 
-CREATE POLICY "account_assignments_select"
-  ON public.account_assignments FOR SELECT
+CREATE POLICY "unified_insert_policy" ON public."account_assignments" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."account_assignments" FOR SELECT
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_update_policy" ON public."account_assignments" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."admin_action_log" FOR INSERT
+  WITH CHECK ( (is_internal_user() AND (NOT (user_id IS DISTINCT FROM auth.uid()))) );
+
+CREATE POLICY "unified_select_policy" ON "public"."admin_action_log" FOR SELECT
   USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')    OR
-      has_role(auth.uid(), 'operations') OR
-      has_role(auth.uid(), 'finance')
-    )
+    ((is_internal_user() AND has_permission('audit'::text, 'view'::text)))
   );
 
-CREATE POLICY "account_assignments_update_only"
-  ON public.account_assignments FOR UPDATE
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  );
+CREATE POLICY "unified_delete_policy" ON public."advance_installments" FOR DELETE
+  USING ( ((is_active_user(auth.uid()) AND advance_in_my_company(advance_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'delete'::text))) );
 
--- public.advance_installments
-CREATE POLICY "Advance installments: manage own company"
-ON public.advance_installments
-FOR ALL TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.advance_in_my_company(advance_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'finance')
-  )
-)
-WITH CHECK (
-  is_active_user(auth.uid())
-  AND public.advance_in_my_company(advance_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
+CREATE POLICY "unified_insert_policy" ON public."advance_installments" FOR INSERT
+  WITH CHECK ( ((is_active_user(auth.uid()) AND advance_in_my_company(advance_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'write'::text))) );
 
-CREATE POLICY "Advance installments: select own company"
-ON public.advance_installments
-FOR SELECT TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.advance_in_my_company(advance_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
+CREATE POLICY "unified_select_policy" ON public."advance_installments" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND advance_in_my_company(advance_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR ((is_internal_user() AND has_permission('financials'::text, 'view'::text)) OR (is_active_user(auth.uid()) AND advance_in_my_company(advance_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))))) );
 
--- public.advances
-CREATE POLICY "Advances: manage own company"
-ON public.advances
-FOR ALL TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'finance')
-  )
-)
-WITH CHECK (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
+CREATE POLICY "unified_update_policy" ON public."advance_installments" FOR UPDATE
+  USING ( ((is_active_user(auth.uid()) AND advance_in_my_company(advance_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'write'::text))) )
+  WITH CHECK ( ((is_active_user(auth.uid()) AND advance_in_my_company(advance_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'write'::text))) );
 
-CREATE POLICY "Advances: select own company"
-ON public.advances
-FOR SELECT TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
+CREATE POLICY "unified_delete_policy" ON public."advances" FOR DELETE
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'delete'::text))) );
 
--- public.alerts
-CREATE POLICY "Active users can view alerts"
-  ON public.alerts FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY "unified_insert_policy" ON public."advances" FOR INSERT
+  WITH CHECK ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'write'::text))) );
 
-CREATE POLICY "HR/admin can manage alerts"
-  ON public.alerts FOR ALL
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  );
+CREATE POLICY "unified_select_policy" ON public."advances" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR ((is_internal_user() AND has_permission('financials'::text, 'view'::text)) OR (is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))))) );
 
--- public.app_hybrid_rules
-CREATE POLICY "Authenticated users can delete app_hybrid_rules"
-  ON app_hybrid_rules FOR DELETE
-  USING (public.is_active_user(auth.uid()));
+CREATE POLICY "unified_update_policy" ON public."advances" FOR UPDATE
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'write'::text))) )
+  WITH CHECK ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'write'::text))) );
 
-CREATE POLICY "Authenticated users can insert app_hybrid_rules"
-  ON app_hybrid_rules FOR INSERT
-  WITH CHECK (public.is_active_user(auth.uid()));
+CREATE POLICY "unified_delete_policy" ON public."alerts" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
-CREATE POLICY "Authenticated users can update app_hybrid_rules"
-  ON app_hybrid_rules FOR UPDATE
-  USING (public.is_active_user(auth.uid()));
+CREATE POLICY "unified_insert_policy" ON public."alerts" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
-CREATE POLICY "Authenticated users can view app_hybrid_rules"
-  ON app_hybrid_rules FOR SELECT
-  USING (public.is_active_user(auth.uid()));
+CREATE POLICY "unified_select_policy" ON public."alerts" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."alerts" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
 CREATE POLICY "unified_delete_policy"
   ON public.app_hybrid_rules FOR DELETE
@@ -268,7 +190,6 @@ CREATE POLICY "unified_update_policy"
     )
   );
 
--- public.app_monthly_activations
 CREATE POLICY "App managers can delete app activations"
   ON public.app_monthly_activations
   FOR DELETE
@@ -312,170 +233,119 @@ CREATE POLICY "Authorized users can read app activations"
     )
   );
 
--- public.app_targets
-CREATE POLICY "Active users can view app_targets"
-  ON public.app_targets FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY "unified_delete_policy" ON public."app_targets" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
 
-CREATE POLICY "Admin/ops/finance can manage app_targets"
-  ON public.app_targets FOR ALL
+CREATE POLICY "unified_insert_policy" ON public."app_targets" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."app_targets" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."app_targets" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."apps" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
+
+CREATE POLICY "unified_insert_policy" ON public."apps" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
+
+CREATE POLICY "unified_select_policy" ON public."apps" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."apps" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
+
+CREATE POLICY "unified_delete_policy" ON public."attendance" FOR DELETE
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR (is_internal_user() AND has_permission('attendance'::text, 'delete'::text))) );
+
+CREATE POLICY "unified_insert_policy" ON public."attendance" FOR INSERT
+  WITH CHECK ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR (is_internal_user() AND has_permission('attendance'::text, 'write'::text))) );
+
+CREATE POLICY "unified_select_policy" ON public."attendance" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('attendance'::text, 'view'::text))) );
+
+CREATE POLICY "unified_update_policy" ON public."attendance" FOR UPDATE
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR (is_internal_user() AND has_permission('attendance'::text, 'write'::text))) )
+  WITH CHECK ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR (is_internal_user() AND has_permission('attendance'::text, 'write'::text))) );
+
+CREATE POLICY "unified_delete_policy" ON public."attendance_status_configs" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
+
+CREATE POLICY "unified_insert_policy" ON public."attendance_status_configs" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
+
+CREATE POLICY "unified_select_policy" ON public."attendance_status_configs" FOR SELECT
+  USING ( is_active_user(auth.uid()) );
+
+CREATE POLICY "unified_update_policy" ON public."attendance_status_configs" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
+
+CREATE POLICY "unified_insert_policy" ON public."audit_log" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (auth.uid() = user_id)) );
+
+CREATE POLICY "unified_select_policy" ON public."audit_log" FOR SELECT
+  USING ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
+
+CREATE POLICY "unified_delete_policy" ON "public"."commercial_records" FOR DELETE
   USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations') OR
-      has_role(auth.uid(), 'finance')
-    )
+    ((is_internal_user() AND has_permission('employees'::text, 'write'::text)))
+  );
+
+CREATE POLICY "unified_insert_policy" ON "public"."commercial_records" FOR INSERT
+  WITH CHECK (
+    ((is_internal_user() AND has_permission('employees'::text, 'write'::text)))
+  );
+
+CREATE POLICY "unified_select_policy" ON "public"."commercial_records" FOR SELECT
+  USING (
+    ((is_internal_user() AND has_permission('employees'::text, 'view'::text)))
+  );
+
+CREATE POLICY "unified_update_policy" ON "public"."commercial_records" FOR UPDATE
+  USING (
+    ((is_internal_user() AND has_permission('employees'::text, 'write'::text)))
   )
   WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations') OR
-      has_role(auth.uid(), 'finance')
-    )
+    ((is_internal_user() AND has_permission('employees'::text, 'write'::text)))
   );
 
--- public.apps
-CREATE POLICY "Active users can view apps"
-  ON public.apps FOR SELECT
-  USING (is_active_user(auth.uid()));
-
-CREATE POLICY "Admins can manage apps"
-  ON public.apps FOR ALL
-  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'))
-  WITH CHECK (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));
-
--- public.attendance
-CREATE POLICY "Attendance: delete own company"
-ON public.attendance
-FOR DELETE TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-  )
-);
-
-CREATE POLICY "Attendance: insert own company"
-ON public.attendance
-FOR INSERT TO authenticated
-WITH CHECK (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-  )
-);
-
-CREATE POLICY "Attendance: select own company"
-ON public.attendance
-FOR SELECT TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-    OR has_role(auth.uid(), 'operations')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
-
-CREATE POLICY "Attendance: update own company"
-ON public.attendance
-FOR UPDATE TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-  )
-)
-WITH CHECK (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-  )
-);
-
--- public.attendance_status_configs
-CREATE POLICY "admin can manage configs"
-  ON public.attendance_status_configs FOR ALL
-  TO authenticated USING (
-    is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin')
+CREATE POLICY "unified_delete_policy" ON public."daily_orders" FOR DELETE
+  USING (
+    ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) 
+    OR 
+    (is_internal_user() AND (has_permission('work_orders'::text, 'delete'::text) OR has_permission('work_orders'::text, 'write'::text))))
   );
 
-CREATE POLICY "authenticated users can read configs"
-  ON public.attendance_status_configs FOR SELECT
-  TO authenticated USING (true);
+CREATE POLICY "unified_insert_policy" ON public."daily_orders" FOR INSERT
+  WITH CHECK (
+    ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) 
+    OR 
+    (is_internal_user() AND has_permission('work_orders'::text, 'write'::text)))
+  );
 
--- public.audit_log
-CREATE POLICY "Active users can insert audit_log"
-  ON public.audit_log FOR INSERT
-  WITH CHECK (is_active_user(auth.uid()) AND auth.uid() = user_id);
+CREATE POLICY "unified_select_policy" ON public."daily_orders" FOR SELECT
+  USING (
+    ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) 
+    OR 
+    ((is_internal_user() AND has_permission('work_orders'::text, 'view'::text)) OR (is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role)))))
+  );
 
-CREATE POLICY "Admins can view audit_log"
-  ON public.audit_log FOR SELECT
-  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));
-
--- public.daily_orders
-CREATE POLICY "Daily orders: manage own company"
-ON public.daily_orders
-FOR ALL TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-    OR has_role(auth.uid(), 'operations')
+CREATE POLICY "unified_update_policy" ON public."daily_orders" FOR UPDATE
+  USING (
+    ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) 
+    OR 
+    (is_internal_user() AND has_permission('work_orders'::text, 'write'::text)))
   )
-)
-WITH CHECK (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-    OR has_role(auth.uid(), 'operations')
-  )
-);
-
-CREATE POLICY "Daily orders: select own company"
-ON public.daily_orders
-FOR SELECT TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-    OR has_role(auth.uid(), 'operations')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
-
--- public.daily_shifts
-CREATE POLICY "Authenticated users can delete daily_shifts"
-  ON daily_shifts FOR DELETE
-  USING (public.is_active_user(auth.uid()));
-
-CREATE POLICY "Authenticated users can insert daily_shifts"
-  ON daily_shifts FOR INSERT
-  WITH CHECK (public.is_active_user(auth.uid()));
-
-CREATE POLICY "Authenticated users can update daily_shifts"
-  ON daily_shifts FOR UPDATE
-  USING (public.is_active_user(auth.uid()));
-
-CREATE POLICY "Authenticated users can view daily_shifts"
-  ON daily_shifts FOR SELECT
-  USING (public.is_active_user(auth.uid()));
+  WITH CHECK (
+    ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) 
+    OR 
+    (is_internal_user() AND has_permission('work_orders'::text, 'write'::text)))
+  );
 
 CREATE POLICY "unified_delete_policy"
   ON public.daily_shifts FOR DELETE
@@ -518,31 +388,18 @@ CREATE POLICY "unified_update_policy"
     AND public.has_permission('orders', 'write')
   );
 
--- public.departments
-CREATE POLICY "Active users can view departments"
-  ON public.departments FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY "unified_delete_policy" ON public."departments" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
-CREATE POLICY "HR/admin can manage departments"
-  ON public.departments FOR ALL
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  );
+CREATE POLICY "unified_insert_policy" ON public."departments" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
--- public.edge_rate_limits
-CREATE POLICY "service_role_full_access" ON public.edge_rate_limits
-  FOR ALL
-  USING (auth.role() = 'service_role')
-  WITH CHECK (auth.role() = 'service_role');
+CREATE POLICY "unified_select_policy" ON public."departments" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."departments" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
 CREATE POLICY "unified_delete_policy" ON public.edge_rate_limits FOR DELETE
   USING (
@@ -571,42 +428,6 @@ CREATE POLICY "unified_update_policy" ON public.edge_rate_limits FOR UPDATE
     is_active_user(auth.uid()) AND
     has_role(auth.uid(), 'admin'::public.app_role)
   );
-
--- public.employee_apps
-CREATE POLICY "Employee apps: manage own company"
-ON public.employee_apps
-FOR ALL
-TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-  )
-)
-WITH CHECK (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-  )
-);
-
-CREATE POLICY "Employee apps: select own company"
-ON public.employee_apps
-FOR SELECT
-TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-    OR has_role(auth.uid(), 'operations')
-  )
-);
 
 CREATE POLICY "unified_delete_policy" ON public.employee_apps FOR DELETE
 USING (
@@ -638,6 +459,9 @@ WITH CHECK (
   )
 );
 
+CREATE POLICY "unified_select_policy" ON public."employee_apps" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR (is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role)))) );
+
 CREATE POLICY "unified_update_policy" ON public.employee_apps FOR UPDATE
 USING (
   is_active_user(auth.uid()) AND (
@@ -666,82 +490,44 @@ WITH CHECK (
   )
 );
 
--- public.employee_roles
-CREATE POLICY "Active users can view employee_roles"
-  ON public.employee_roles FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY "unified_delete_policy" ON public."employee_roles" FOR DELETE
+  USING ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role)) );
 
-CREATE POLICY "Admin or HR can manage employee_roles"
-  ON public.employee_roles FOR ALL
-  USING (
-    has_role(auth.uid(), 'admin') OR
-    has_role(auth.uid(), 'hr')
-  )
-  WITH CHECK (
-    has_role(auth.uid(), 'admin') OR
-    has_role(auth.uid(), 'hr')
-  );
+CREATE POLICY "unified_insert_policy" ON public."employee_roles" FOR INSERT
+  WITH CHECK ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role)) );
 
--- public.employee_scheme
-CREATE POLICY "Employee scheme: manage own company"
-ON public.employee_scheme
-FOR ALL
-TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-  )
-)
-WITH CHECK (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-  )
-);
+CREATE POLICY "unified_select_policy" ON public."employee_roles" FOR SELECT
+  USING ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR is_active_user(auth.uid())) );
 
-CREATE POLICY "Employee scheme: select own company"
-ON public.employee_scheme
-FOR SELECT
-TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'hr')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
+CREATE POLICY "unified_update_policy" ON public."employee_roles" FOR UPDATE
+  USING ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role)) )
+  WITH CHECK ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role)) );
 
--- public.employee_tiers
-CREATE POLICY "HR/admin can manage employee_tiers"
-  ON public.employee_tiers FOR ALL
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  );
+CREATE POLICY "unified_delete_policy" ON public."employee_scheme" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
-CREATE POLICY "HR/admin can view employee_tiers"
-  ON public.employee_tiers FOR SELECT
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  );
+CREATE POLICY "unified_insert_policy" ON public."employee_scheme" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."employee_scheme" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR (is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role)))) );
+
+CREATE POLICY "unified_update_policy" ON public."employee_scheme" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."employee_targets" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."employee_targets" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."employee_targets" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."employee_targets" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
 
 CREATE POLICY "unified_delete_policy" ON public.employee_tiers FOR DELETE
 USING (
@@ -773,6 +559,25 @@ WITH CHECK (
   )
 );
 
+CREATE POLICY "unified_select_policy" ON public."employee_tiers"
+  FOR SELECT
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      -- default: admin or hr roles can always read
+      has_role(auth.uid(), 'admin'::app_role)
+      OR has_role(auth.uid(), 'hr'::app_role)
+      -- custom override: user has explicit can_view permission for this page
+      OR EXISTS (
+        SELECT 1
+        FROM public.user_permissions up
+        WHERE up.user_id       = auth.uid()
+          AND up.permission_key = 'employee_tiers'
+          AND up.can_view       = true
+      )
+    )
+  );
+
 CREATE POLICY "unified_update_policy" ON public.employee_tiers FOR UPDATE
 USING (
   is_active_user(auth.uid()) AND (
@@ -801,7 +606,6 @@ WITH CHECK (
   )
 );
 
--- public.employee_wallet_transactions
 CREATE POLICY "wallet_delete_policy" ON public.employee_wallet_transactions FOR DELETE
   USING (
     is_active_user(auth.uid()) AND
@@ -835,7 +639,6 @@ CREATE POLICY "wallet_update_policy" ON public.employee_wallet_transactions FOR 
      has_role(auth.uid(), 'finance'::public.app_role))
   );
 
--- public.employees
 CREATE POLICY "unified_delete_policy" ON public.employees FOR DELETE
 USING (
   is_active_user(auth.uid()) AND (
@@ -866,6 +669,11 @@ WITH CHECK (
   )
 );
 
+CREATE POLICY "unified_select_policy" ON "public"."employees" FOR SELECT
+  USING (
+    ((is_internal_user() AND (has_permission('employees'::text, 'view'::text) OR has_permission('attendance'::text, 'view'::text))))
+  );
+
 CREATE POLICY "unified_update_policy" ON public.employees FOR UPDATE
 USING (
   is_active_user(auth.uid()) AND (
@@ -894,40 +702,19 @@ WITH CHECK (
   )
 );
 
--- public.external_deductions
-CREATE POLICY "External deductions: manage own company"
-ON public.external_deductions
-FOR ALL TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'finance')
-  )
-)
-WITH CHECK (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
+CREATE POLICY "unified_delete_policy" ON public."external_deductions" FOR DELETE
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'delete'::text))) );
 
-CREATE POLICY "External deductions: select own company"
-ON public.external_deductions
-FOR SELECT TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
+CREATE POLICY "unified_insert_policy" ON public."external_deductions" FOR INSERT
+  WITH CHECK ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'write'::text))) );
 
--- public.finance_transactions
+CREATE POLICY "unified_select_policy" ON public."external_deductions" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'view'::text)))) );
+
+CREATE POLICY "unified_update_policy" ON public."external_deductions" FOR UPDATE
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'write'::text))) )
+  WITH CHECK ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('financials'::text, 'write'::text))) );
+
 CREATE POLICY "finance_transactions_delete" ON public.finance_transactions FOR DELETE
   USING (is_active_user(auth.uid()) AND 
          (has_role(auth.uid(), 'admin'::public.app_role) OR 
@@ -951,32 +738,52 @@ CREATE POLICY "finance_transactions_update" ON public.finance_transactions FOR U
              (has_role(auth.uid(), 'admin'::public.app_role) OR 
               has_role(auth.uid(), 'finance'::public.app_role)));
 
--- public.locked_months
-CREATE POLICY "Active users can view locked_months"
-  ON public.locked_months FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY leave_ledger_insert ON public.leave_ledger
+  FOR INSERT WITH CHECK (public.has_permission('leaves', 'write'));
 
-CREATE POLICY "Admin/finance can manage locked_months"
-  ON public.locked_months FOR ALL
-  USING (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'finance')))
-  WITH CHECK (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'finance')));
+CREATE POLICY leave_ledger_select ON public.leave_ledger
+  FOR SELECT USING (public.has_permission('leaves', 'view'));
 
-CREATE POLICY "locked_months_manage"
-  ON public.locked_months FOR ALL
-  USING (
-    is_active_user(auth.uid()) AND
-    has_role(auth.uid(), 'admin')
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND
-    has_role(auth.uid(), 'admin')
-  );
+CREATE POLICY leave_policies_select ON public.leave_policies
+  FOR SELECT USING (public.has_permission('leaves', 'view'));
 
-CREATE POLICY "locked_months_select"
-  ON public.locked_months FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY leave_policies_write ON public.leave_policies
+  FOR ALL USING (public.has_permission('leaves', 'write'))
+  WITH CHECK (public.has_permission('leaves', 'write'));
 
--- public.maintenance_invoice_items
+CREATE POLICY leave_requests_delete ON public.leave_requests
+  FOR DELETE USING (public.has_permission('leaves', 'delete'));
+
+CREATE POLICY leave_requests_insert ON public.leave_requests
+  FOR INSERT WITH CHECK (public.has_permission('leaves', 'write'));
+
+CREATE POLICY leave_requests_select ON public.leave_requests
+  FOR SELECT USING (public.has_permission('leaves', 'view'));
+
+CREATE POLICY leave_requests_update ON public.leave_requests
+  FOR UPDATE USING (public.has_permission('leaves', 'write'))
+  WITH CHECK (public.has_permission('leaves', 'write'));
+
+CREATE POLICY leave_types_select ON public.leave_types
+  FOR SELECT USING (public.has_permission('leaves', 'view'));
+
+CREATE POLICY leave_types_write ON public.leave_types
+  FOR ALL USING (public.has_permission('leaves', 'write'))
+  WITH CHECK (public.has_permission('leaves', 'write'));
+
+CREATE POLICY "unified_delete_policy" ON public."locked_months" FOR DELETE
+  USING ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)))) );
+
+CREATE POLICY "unified_insert_policy" ON public."locked_months" FOR INSERT
+  WITH CHECK ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)))) );
+
+CREATE POLICY "unified_select_policy" ON public."locked_months" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."locked_months" FOR UPDATE
+  USING ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)))) )
+  WITH CHECK ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)))) );
+
 create policy "Active users can view maintenance invoice items"
   on public.maintenance_invoice_items for select to authenticated
   using (is_active_user((select auth.uid())));
@@ -988,7 +795,6 @@ create policy "Admin operations can create maintenance invoice items"
     and (has_role((select auth.uid()), 'admin') or has_role((select auth.uid()), 'operations'))
   );
 
--- public.maintenance_invoices
 CREATE POLICY "Active users can view maintenance_invoices"
   ON public.maintenance_invoices FOR SELECT TO authenticated
   USING (is_active_user(auth.uid()));
@@ -1004,93 +810,112 @@ CREATE POLICY "Admin/operations can manage maintenance_invoices"
     AND (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'operations'))
   );
 
--- public.platform_accounts
-CREATE POLICY "platform_accounts_manage"
-  ON public.platform_accounts FOR ALL
+CREATE POLICY "unified_delete_policy" ON public."maintenance_logs" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."maintenance_logs" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."maintenance_logs" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."maintenance_logs" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."maintenance_parts" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."maintenance_parts" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."maintenance_parts" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."maintenance_parts" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."order_import_batches" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."order_import_batches" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."order_import_batches" FOR SELECT
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_update_policy" ON public."order_import_batches" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON "public"."pl_records" FOR DELETE
   USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
+    ((is_internal_user() AND has_permission('financials'::text, 'delete'::text)))
+  );
+
+CREATE POLICY "unified_insert_policy" ON "public"."pl_records" FOR INSERT
+  WITH CHECK (
+    ((is_internal_user() AND has_permission('financials'::text, 'write'::text)))
+  );
+
+CREATE POLICY "unified_select_policy" ON "public"."pl_records" FOR SELECT
+  USING (
+    ((is_internal_user() AND has_permission('financials'::text, 'view'::text)))
+  );
+
+CREATE POLICY "unified_update_policy" ON "public"."pl_records" FOR UPDATE
+  USING (
+    ((is_internal_user() AND has_permission('financials'::text, 'write'::text)))
   )
   WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
+    ((is_internal_user() AND has_permission('financials'::text, 'write'::text)))
   );
 
-CREATE POLICY "platform_accounts_select"
-  ON public.platform_accounts FOR SELECT
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')    OR
-      has_role(auth.uid(), 'operations') OR
-      has_role(auth.uid(), 'finance')
-    )
-  );
+CREATE POLICY "unified_delete_policy" ON public."platform_accounts" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
--- public.positions
-CREATE POLICY "Active users can view positions"
-  ON public.positions FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY "unified_insert_policy" ON public."platform_accounts" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
-CREATE POLICY "HR/admin can manage positions"
-  ON public.positions FOR ALL
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')
-    )
-  );
+CREATE POLICY "unified_select_policy" ON public."platform_accounts" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role)))) );
 
--- public.pricing_rules
-CREATE POLICY "Active users can view pricing_rules"
-  ON public.pricing_rules FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY "unified_update_policy" ON public."platform_accounts" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
-CREATE POLICY "Finance/admin can manage pricing_rules"
-  ON public.pricing_rules FOR ALL
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'finance')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'finance')
-    )
-  );
+CREATE POLICY "unified_delete_policy" ON public."positions" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
--- public.profiles
-CREATE POLICY "Active users can view profiles"
-  ON public.profiles FOR SELECT
-  USING (is_active_user(auth.uid()) OR auth.uid() = id);
+CREATE POLICY "unified_insert_policy" ON public."positions" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
-CREATE POLICY "Admins can delete profiles"
-  ON public.profiles FOR DELETE
-  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));
+CREATE POLICY "unified_select_policy" ON public."positions" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR is_active_user(auth.uid())) );
 
-CREATE POLICY "Admins can insert profiles"
-  ON public.profiles FOR INSERT
-  WITH CHECK (has_role(auth.uid(), 'admin'));
+CREATE POLICY "unified_update_policy" ON public."positions" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) );
 
-CREATE POLICY "Admins can update all profiles"
-  ON public.profiles FOR UPDATE
-  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));
+CREATE POLICY "unified_delete_policy" ON public."pricing_rules" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
 
-CREATE POLICY "Users can update own profile"
-  ON public.profiles FOR UPDATE
-  USING (auth.uid() = id);
+CREATE POLICY "unified_insert_policy" ON public."pricing_rules" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."pricing_rules" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."pricing_rules" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."profiles" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
+
+CREATE POLICY "unified_insert_policy" ON public."profiles" FOR INSERT
+  WITH CHECK ( has_role(auth.uid(), 'admin'::app_role) );
 
 CREATE POLICY "unified_select_policy"
 ON public.profiles
@@ -1104,103 +929,127 @@ USING (
   )
 );
 
--- public.salary_drafts
-CREATE POLICY "Users can delete own drafts"
-ON public.salary_drafts FOR DELETE
-USING (auth.uid() = user_id);
+CREATE POLICY "unified_update_policy" ON public."profiles" FOR UPDATE
+  USING ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR (auth.uid() = id)) )
+  WITH CHECK ( ((is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) OR (auth.uid() = id)) );
 
-CREATE POLICY "Users can insert own drafts"
-ON public.salary_drafts FOR INSERT
-WITH CHECK (auth.uid() = user_id);
+CREATE POLICY public_holidays_select ON public.public_holidays
+  FOR SELECT USING (public.has_permission('leaves', 'view'));
 
-CREATE POLICY "Users can update own drafts"
-ON public.salary_drafts FOR UPDATE
-USING (auth.uid() = user_id)
-WITH CHECK (auth.uid() = user_id);
+CREATE POLICY public_holidays_write ON public.public_holidays
+  FOR ALL USING (public.has_permission('leaves', 'write'))
+  WITH CHECK (public.has_permission('leaves', 'write'));
 
-CREATE POLICY "Users can view own drafts"
-ON public.salary_drafts FOR SELECT
-USING (auth.uid() = user_id);
-
--- public.salary_records
-CREATE POLICY "Salary records: manage own company"
-ON public.salary_records
-FOR ALL TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'finance')
-  )
-)
-WITH CHECK (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
-
-CREATE POLICY "Salary records: select own company"
-ON public.salary_records
-FOR SELECT TO authenticated
-USING (
-  is_active_user(auth.uid())
-  AND public.employee_in_my_company(employee_id)
-  AND (
-    has_role(auth.uid(), 'admin')
-    OR has_role(auth.uid(), 'finance')
-  )
-);
-
--- public.salary_scheme_tiers
-CREATE POLICY "Active users can view salary_scheme_tiers"
-  ON public.salary_scheme_tiers FOR SELECT
-  USING (is_active_user(auth.uid()));
-
-CREATE POLICY "Admins/finance can manage salary_scheme_tiers"
-  ON public.salary_scheme_tiers FOR ALL
+CREATE POLICY rental_violation_charges_delete ON public.rental_violation_charges
+  FOR DELETE TO authenticated
   USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'finance')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'finance')
+    public.is_internal_user()
+    AND (
+      public.has_permission('violation_resolver', 'delete')
+      OR public.has_permission('violation_resolver', 'write')
     )
   );
 
--- public.salary_schemes
-CREATE POLICY "Active users can view salary_schemes"
-  ON public.salary_schemes FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY rental_violation_charges_insert ON public.rental_violation_charges
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_internal_user() AND public.has_permission('violation_resolver', 'write'));
 
-CREATE POLICY "Admins/finance can manage salary_schemes"
-  ON public.salary_schemes FOR ALL
+CREATE POLICY rental_violation_charges_select ON public.rental_violation_charges
+  FOR SELECT TO authenticated
+  USING (public.is_internal_user() AND public.has_permission('violation_resolver', 'view'));
+
+CREATE POLICY rental_violation_charges_update ON public.rental_violation_charges
+  FOR UPDATE TO authenticated
+  USING (public.is_internal_user() AND public.has_permission('violation_resolver', 'write'))
+  WITH CHECK (public.is_internal_user() AND public.has_permission('violation_resolver', 'write'));
+
+CREATE POLICY "unified_delete_policy" ON "public"."roles" FOR DELETE
   USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'finance')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'finance')
-    )
+    ((is_internal_user() AND has_permission('roles'::text, 'delete'::text)))
   );
 
--- public.salary_slip_templates
-CREATE POLICY "Enable read access for all users" ON public.salary_slip_templates
-    FOR SELECT USING (true);
+CREATE POLICY "unified_insert_policy" ON "public"."roles" FOR INSERT
+  WITH CHECK (
+    ((is_internal_user() AND has_permission('roles'::text, 'write'::text)))
+  );
 
-CREATE POLICY "Enable write access for authenticated users" ON public.salary_slip_templates
-    FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "unified_select_policy" ON "public"."roles" FOR SELECT
+  USING (
+    ((is_internal_user() AND has_permission('roles'::text, 'view'::text)))
+  );
+
+CREATE POLICY "unified_update_policy" ON "public"."roles" FOR UPDATE
+  USING (
+    ((is_internal_user() AND has_permission('roles'::text, 'write'::text)))
+  )
+  WITH CHECK (
+    ((is_internal_user() AND has_permission('roles'::text, 'write'::text)))
+  );
+
+CREATE POLICY "unified_delete_policy" ON public."salary_drafts" FOR DELETE
+  USING ( (auth.uid() = user_id) );
+
+CREATE POLICY "unified_insert_policy" ON public."salary_drafts" FOR INSERT
+  WITH CHECK ( (auth.uid() = user_id) );
+
+CREATE POLICY "unified_select_policy" ON public."salary_drafts" FOR SELECT
+  USING ( (auth.uid() = user_id) );
+
+CREATE POLICY "unified_update_policy" ON public."salary_drafts" FOR UPDATE
+  USING ( (auth.uid() = user_id) )
+  WITH CHECK ( (auth.uid() = user_id) );
+
+CREATE POLICY "unified_delete_policy" ON public."salary_month_snapshots" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."salary_month_snapshots" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."salary_month_snapshots" FOR SELECT
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_update_policy" ON public."salary_month_snapshots" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."salary_records" FOR DELETE
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('salary'::text, 'delete'::text))) );
+
+CREATE POLICY "unified_insert_policy" ON public."salary_records" FOR INSERT
+  WITH CHECK ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('salary'::text, 'write'::text))) );
+
+CREATE POLICY "unified_select_policy" ON public."salary_records" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR ((is_internal_user() AND has_permission('salary'::text, 'view'::text)) OR (is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))))) );
+
+CREATE POLICY "unified_update_policy" ON public."salary_records" FOR UPDATE
+  USING ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('salary'::text, 'write'::text))) )
+  WITH CHECK ( ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR (is_internal_user() AND has_permission('salary'::text, 'write'::text))) );
+
+CREATE POLICY "unified_delete_policy" ON public."salary_scheme_tiers" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."salary_scheme_tiers" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."salary_scheme_tiers" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."salary_scheme_tiers" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."salary_schemes" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."salary_schemes" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."salary_schemes" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."salary_schemes" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
 
 CREATE POLICY "unified_delete_policy" ON public.salary_slip_templates FOR DELETE
   USING (
@@ -1241,100 +1090,83 @@ CREATE POLICY "unified_update_policy" ON public.salary_slip_templates FOR UPDATE
     )
   );
 
--- public.salary_tiers
-CREATE POLICY "Active users can view salary_tiers"
-  ON public.salary_tiers FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY "unified_delete_policy" ON public."salary_tiers" FOR DELETE
+  USING ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)) );
 
-CREATE POLICY "Finance admin can manage salary_tiers"
-  ON public.salary_tiers FOR ALL
+CREATE POLICY "unified_insert_policy" ON public."salary_tiers" FOR INSERT
+  WITH CHECK ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)) );
+
+CREATE POLICY "unified_select_policy" ON public."salary_tiers" FOR SELECT
+  USING ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."salary_tiers" FOR UPDATE
+  USING ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)) )
+  WITH CHECK ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)) );
+
+CREATE POLICY "unified_delete_policy" ON public."scheme_month_snapshots" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."scheme_month_snapshots" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."scheme_month_snapshots" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."scheme_month_snapshots" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."spare_parts" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."spare_parts" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."spare_parts" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."spare_parts" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."supervisor_employee_assignments" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."supervisor_employee_assignments" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."supervisor_employee_assignments" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."supervisor_employee_assignments" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."supervisor_targets" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."supervisor_targets" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."supervisor_targets" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) OR is_active_user(auth.uid())) );
+
+CREATE POLICY "unified_update_policy" ON public."supervisor_targets" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."system_settings" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
+
+CREATE POLICY "unified_select_policy" ON "public"."system_settings" FOR SELECT
   USING (
-    has_role(auth.uid(), 'admin') OR
-    has_role(auth.uid(), 'finance')
-  )
-  WITH CHECK (
-    has_role(auth.uid(), 'admin') OR
-    has_role(auth.uid(), 'finance')
+    (true)
   );
 
--- public.scheme_month_snapshots
-CREATE POLICY "Active users can view scheme_month_snapshots"
-  ON public.scheme_month_snapshots FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY "unified_update_policy" ON public."system_settings" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
 
-CREATE POLICY "Admins/finance can manage scheme_month_snapshots"
-  ON public.scheme_month_snapshots FOR ALL
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'finance')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'finance')
-    )
-  );
-
--- public.spare_parts
-CREATE POLICY "Active users can view spare_parts"
-  ON public.spare_parts FOR SELECT
-  TO authenticated
-  USING (is_active_user(auth.uid()));
-
-CREATE POLICY "Admin/operations can manage spare_parts"
-  ON public.spare_parts FOR ALL
-  TO authenticated
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
-    )
-  );
-
--- public.supervisor_employee_assignments
-CREATE POLICY "Active users can view supervisor_employee_assignments"
-  ON public.supervisor_employee_assignments FOR SELECT
-  TO authenticated
-  USING (is_active_user(auth.uid()));
-
-CREATE POLICY "Operations/admin can manage supervisor_employee_assignments"
-  ON public.supervisor_employee_assignments FOR ALL
-  TO authenticated
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
-    )
-  );
-
--- public.system_settings
-CREATE POLICY "Admins can insert system_settings"
-  ON public.system_settings FOR INSERT
-  WITH CHECK (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));
-
-CREATE POLICY "Admins can update system_settings"
-  ON public.system_settings FOR UPDATE
-  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));
-
-CREATE POLICY "Anyone can view system_settings"
-  ON public.system_settings FOR SELECT
-  USING (true);
-
--- public.telegram_notification_logs
 CREATE POLICY "Notification users can insert telegram notification logs"
   ON public.telegram_notification_logs
   FOR INSERT
@@ -1358,15 +1190,11 @@ CREATE POLICY "Settings viewers can read telegram notification logs"
     AND public.has_permission('settings', 'view')
   );
 
--- public.trade_registers
-CREATE POLICY "Active users can view trade_registers"
-  ON public.trade_registers FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY "unified_delete_policy" ON public."trade_registers" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
 
-CREATE POLICY "Admins can manage trade_registers"
-  ON public.trade_registers FOR ALL
-  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'))
-  WITH CHECK (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));
+CREATE POLICY "unified_insert_policy" ON public."trade_registers" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
 
 CREATE POLICY "unified_select_policy"
   ON public.trade_registers FOR SELECT
@@ -1379,7 +1207,10 @@ CREATE POLICY "unified_select_policy"
     )
   );
 
--- public.treasury_accounts
+CREATE POLICY "unified_update_policy" ON public."trade_registers" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'::app_role)) );
+
 CREATE POLICY "treasury_accounts_delete" ON public.treasury_accounts FOR DELETE
   USING (is_active_user(auth.uid()) AND 
          (has_role(auth.uid(), 'admin'::public.app_role) OR 
@@ -1403,7 +1234,6 @@ CREATE POLICY "treasury_accounts_update" ON public.treasury_accounts FOR UPDATE
              (has_role(auth.uid(), 'admin'::public.app_role) OR 
               has_role(auth.uid(), 'finance'::public.app_role)));
 
--- public.treasury_categories
 CREATE POLICY "treasury_categories_delete" ON public.treasury_categories FOR DELETE
   USING (is_active_user(auth.uid()) AND 
          (has_role(auth.uid(), 'admin'::public.app_role) OR 
@@ -1427,7 +1257,6 @@ CREATE POLICY "treasury_categories_update" ON public.treasury_categories FOR UPD
              (has_role(auth.uid(), 'admin'::public.app_role) OR 
               has_role(auth.uid(), 'finance'::public.app_role)));
 
--- public.treasury_transactions
 CREATE POLICY "treasury_transactions_delete" ON public.treasury_transactions FOR DELETE
   USING (is_active_user(auth.uid()) AND 
          (has_role(auth.uid(), 'admin'::public.app_role) OR 
@@ -1451,47 +1280,81 @@ CREATE POLICY "treasury_transactions_update" ON public.treasury_transactions FOR
              (has_role(auth.uid(), 'admin'::public.app_role) OR 
               has_role(auth.uid(), 'finance'::public.app_role)));
 
--- public.user_permissions
-CREATE POLICY "Admins can manage permissions"
-  ON public.user_permissions FOR ALL
-  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'))
-  WITH CHECK (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));
+CREATE POLICY "unified_delete_policy" ON public."user_permissions" FOR DELETE
+  USING ( is_active_user(auth.uid()) AND public.has_settings_management_access() );
 
-CREATE POLICY "Admins can view all permissions"
-  ON public.user_permissions FOR SELECT
-  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));
+CREATE POLICY "unified_insert_policy" ON public."user_permissions" FOR INSERT
+  WITH CHECK (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::app_role)
+      OR (public.has_settings_management_access() AND user_id <> auth.uid())
+    )
+  );
 
-CREATE POLICY "Users can view own permissions"
-  ON public.user_permissions FOR SELECT
-  USING (auth.uid() = user_id);
+CREATE POLICY "unified_select_policy" ON public."user_permissions" FOR SELECT
+  USING ( (auth.uid() = user_id) OR public.has_settings_management_access() );
 
--- public.vehicle_assignments
-CREATE POLICY "Operations/admin can manage vehicle_assignments"
-  ON public.vehicle_assignments FOR ALL
+CREATE POLICY "unified_update_policy" ON public."user_permissions" FOR UPDATE
   USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::app_role)
+      OR (public.has_settings_management_access() AND user_id <> auth.uid())
     )
   )
   WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::app_role)
+      OR (public.has_settings_management_access() AND user_id <> auth.uid())
     )
   );
 
-CREATE POLICY "Ops/admin/hr can view vehicle_assignments"
-  ON public.vehicle_assignments FOR SELECT
+CREATE POLICY "unified_delete_policy" ON "public"."user_roles" FOR DELETE
   USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')    OR
-      has_role(auth.uid(), 'operations')
+    ((is_internal_user() AND has_permission('roles'::text, 'delete'::text)))
+  );
+
+CREATE POLICY "unified_insert_policy" ON public."user_roles" FOR INSERT
+  WITH CHECK (
+    has_role(auth.uid(), 'admin'::app_role)
+    OR (
+      public.has_settings_management_access()
+      AND role <> 'admin'::app_role
+      AND NOT EXISTS (
+        SELECT 1 FROM public.user_roles ur
+        WHERE ur.user_id = user_roles.user_id AND ur.role = 'admin'::app_role
+      )
     )
   );
 
--- public.vehicle_documents
+CREATE POLICY "unified_select_policy" ON public."user_roles" FOR SELECT
+  USING ( (auth.uid() = user_id) OR public.has_settings_management_access() );
+
+CREATE POLICY "unified_update_policy" ON public."user_roles" FOR UPDATE
+  USING (
+    has_role(auth.uid(), 'admin'::app_role)
+    OR (public.has_settings_management_access() AND role <> 'admin'::app_role)
+  )
+  WITH CHECK (
+    has_role(auth.uid(), 'admin'::app_role)
+    OR (public.has_settings_management_access() AND role <> 'admin'::app_role)
+  );
+
+CREATE POLICY "unified_delete_policy" ON public."vehicle_assignments" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."vehicle_assignments" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."vehicle_assignments" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role)))) );
+
+CREATE POLICY "unified_update_policy" ON public."vehicle_assignments" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
 CREATE POLICY "Authenticated users can delete vehicle documents"
   ON public.vehicle_documents FOR DELETE
   TO authenticated
@@ -1513,7 +1376,6 @@ CREATE POLICY "Authenticated users can view vehicle documents"
   TO authenticated
   USING (public.has_permission('vehicles', 'view'));
 
--- public.vehicle_mileage
 CREATE POLICY "Admin/operations can manage vehicle_mileage"
   ON public.vehicle_mileage FOR ALL
   USING (
@@ -1538,62 +1400,72 @@ CREATE POLICY "Ops/admin can view vehicle_mileage"
     )
   );
 
--- public.vehicle_mileage_daily
-CREATE POLICY "Active users can view vehicle_mileage_daily"
-  ON public.vehicle_mileage_daily FOR SELECT
-  USING (is_active_user(auth.uid()));
+CREATE POLICY "unified_delete_policy" ON public."vehicle_mileage" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
 
-CREATE POLICY "Admin/ops/finance can manage vehicle_mileage_daily"
-  ON public.vehicle_mileage_daily FOR ALL
+CREATE POLICY "unified_insert_policy" ON public."vehicle_mileage" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."vehicle_mileage" FOR SELECT
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_update_policy" ON public."vehicle_mileage" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_delete_policy" ON public."vehicle_mileage_daily" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."vehicle_mileage_daily" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."vehicle_mileage_daily" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role) OR has_role(auth.uid(), 'hr'::app_role))) OR is_active_user(auth.uid()))) );
+
+CREATE POLICY "unified_update_policy" ON public."vehicle_mileage_daily" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
+
+CREATE POLICY vehicle_rental_assignments_select ON public.vehicle_rental_assignments
+  FOR SELECT TO authenticated USING (public.is_active_user(auth.uid()));
+
+CREATE POLICY vehicle_rental_assignments_write ON public.vehicle_rental_assignments
+  FOR ALL TO authenticated
+  USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'operations'))
+  WITH CHECK (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'operations'));
+
+CREATE POLICY "unified_delete_policy" ON public."vehicles" FOR DELETE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_insert_policy" ON public."vehicles" FOR INSERT
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY "unified_select_policy" ON public."vehicles" FOR SELECT
+  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) OR (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role)))) );
+
+CREATE POLICY "unified_update_policy" ON public."vehicles" FOR UPDATE
+  USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) )
+  WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
+
+CREATE POLICY violation_review_queue_delete ON public.violation_review_queue
+  FOR DELETE TO authenticated
   USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations') OR
-      has_role(auth.uid(), 'finance')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations') OR
-      has_role(auth.uid(), 'finance')
+    public.is_internal_user()
+    AND (
+      public.has_permission('violation_resolver', 'delete')
+      OR public.has_permission('violation_resolver', 'write')
     )
   );
 
-CREATE POLICY "Ops/admin/finance/hr can view vehicle_mileage_daily"
-  ON public.vehicle_mileage_daily FOR SELECT
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations') OR
-      has_role(auth.uid(), 'finance') OR
-      has_role(auth.uid(), 'hr')
-    )
-  );
+CREATE POLICY violation_review_queue_insert ON public.violation_review_queue
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_internal_user() AND public.has_permission('violation_resolver', 'write'));
 
--- public.vehicles
-CREATE POLICY "Operations/admin can manage vehicles"
-  ON public.vehicles FOR ALL
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
-    )
-  )
-  WITH CHECK (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'operations')
-    )
-  );
+CREATE POLICY violation_review_queue_select ON public.violation_review_queue
+  FOR SELECT TO authenticated
+  USING (public.is_internal_user() AND public.has_permission('violation_resolver', 'view'));
 
-CREATE POLICY "Ops/admin/hr can view vehicles"
-  ON public.vehicles FOR SELECT
-  USING (
-    is_active_user(auth.uid()) AND (
-      has_role(auth.uid(), 'admin') OR
-      has_role(auth.uid(), 'hr')    OR
-      has_role(auth.uid(), 'operations')
-    )
-  );
-
+CREATE POLICY violation_review_queue_update ON public.violation_review_queue
+  FOR UPDATE TO authenticated
+  USING (public.is_internal_user() AND public.has_permission('violation_resolver', 'write'))
+  WITH CHECK (public.is_internal_user() AND public.has_permission('violation_resolver', 'write'));

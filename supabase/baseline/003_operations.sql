@@ -66,6 +66,34 @@ CREATE TABLE IF NOT EXISTS public.employees (
 );
 ALTER TABLE public.employees ENABLE ROW LEVEL SECURITY;
 
+-- EMPLOYEE_ROLES (requires employees + roles from 002)
+CREATE TABLE IF NOT EXISTS public.employee_roles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  employee_id UUID NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  role_id UUID NOT NULL REFERENCES public.roles(id) ON DELETE RESTRICT,
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  assigned_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  is_primary BOOLEAN NOT NULL DEFAULT false,
+  UNIQUE (employee_id, role_id)
+);
+ALTER TABLE public.employee_roles ENABLE ROW LEVEL SECURITY;
+
+-- APPS (scheme_id FK deferred to 005 after salary_schemes)
+CREATE TABLE IF NOT EXISTS public.apps (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  name_en TEXT,
+  logo_url TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  brand_color TEXT NOT NULL DEFAULT '#6366f1', /* NOSONAR */,
+  scheme_id UUID,
+  custom_columns JSONB DEFAULT '[]'::jsonb,
+  is_archived BOOLEAN DEFAULT FALSE,
+  work_type TEXT DEFAULT 'orders'
+);
+ALTER TABLE public.apps ENABLE ROW LEVEL SECURITY;
+
 -- EMPLOYEE_APPS
 CREATE TABLE IF NOT EXISTS public.employee_apps (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -77,22 +105,6 @@ CREATE TABLE IF NOT EXISTS public.employee_apps (
   UNIQUE(employee_id, app_id)
 );
 ALTER TABLE public.employee_apps ENABLE ROW LEVEL SECURITY;
-
--- APPS
-CREATE TABLE IF NOT EXISTS public.apps (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name TEXT NOT NULL,
-  name_en TEXT,
-  logo_url TEXT,
-  is_active BOOLEAN NOT NULL DEFAULT true,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  brand_color TEXT NOT NULL DEFAULT '#6366f1', /* NOSONAR */,
-  scheme_id UUID REFERENCES public.salary_schemes(id) ON DELETE SET NULL,
-  custom_columns JSONB DEFAULT '[]'::jsonb,
-  is_archived BOOLEAN DEFAULT FALSE,
-  work_type TEXT DEFAULT 'orders'
-);
-ALTER TABLE public.apps ENABLE ROW LEVEL SECURITY;
 
 -- APP_TARGETS
 CREATE TABLE IF NOT EXISTS public.app_targets (
@@ -129,6 +141,30 @@ CREATE TABLE IF NOT EXISTS public.app_monthly_activations (
 );
 ALTER TABLE public.app_monthly_activations ENABLE ROW LEVEL SECURITY;
 
+-- ORDER_IMPORT_BATCHES (before daily_orders.import_batch_id FK)
+CREATE TABLE IF NOT EXISTS public.order_import_batches (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  month_year TEXT NOT NULL CHECK (month_year ~ '^\d{4}-\d{2}$'),
+  source_type TEXT NOT NULL DEFAULT 'manual',
+  file_name TEXT,
+  target_app_id UUID REFERENCES public.apps(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  total_rows INTEGER NOT NULL DEFAULT 0 CHECK (total_rows >= 0),
+  imported_rows INTEGER NOT NULL DEFAULT 0 CHECK (imported_rows >= 0),
+  skipped_rows INTEGER NOT NULL DEFAULT 0 CHECK (skipped_rows >= 0),
+  error_count INTEGER NOT NULL DEFAULT 0 CHECK (error_count >= 0),
+  error_summary JSONB NOT NULL DEFAULT '[]'::jsonb,
+  meta JSONB NOT NULL DEFAULT '{}'::jsonb,
+  started_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  completed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (source_type IN ('manual', 'excel', 'api')),
+  CHECK (status IN ('pending', 'completed', 'failed'))
+);
+ALTER TABLE public.order_import_batches ENABLE ROW LEVEL SECURITY;
+
 -- DAILY_ORDERS
 CREATE TABLE IF NOT EXISTS public.daily_orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -160,30 +196,6 @@ CREATE TABLE IF NOT EXISTS public.daily_shifts (
   CONSTRAINT daily_shifts_unique_employee_app_date UNIQUE(employee_id, app_id, date)
 );
 ALTER TABLE public.daily_shifts ENABLE ROW LEVEL SECURITY;
-
--- ORDER_IMPORT_BATCHES
-CREATE TABLE IF NOT EXISTS public.order_import_batches (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  month_year TEXT NOT NULL CHECK (month_year ~ '^\d{4}-\d{2}$'),
-  source_type TEXT NOT NULL DEFAULT 'manual',
-  file_name TEXT,
-  target_app_id UUID REFERENCES public.apps(id) ON DELETE SET NULL,
-  status TEXT NOT NULL DEFAULT 'pending',
-  total_rows INTEGER NOT NULL DEFAULT 0 CHECK (total_rows >= 0),
-  imported_rows INTEGER NOT NULL DEFAULT 0 CHECK (imported_rows >= 0),
-  skipped_rows INTEGER NOT NULL DEFAULT 0 CHECK (skipped_rows >= 0),
-  error_count INTEGER NOT NULL DEFAULT 0 CHECK (error_count >= 0),
-  error_summary JSONB NOT NULL DEFAULT '[]'::jsonb,
-  meta JSONB NOT NULL DEFAULT '{}'::jsonb,
-  started_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
-  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  completed_at TIMESTAMPTZ,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK (source_type IN ('manual', 'excel', 'api')),
-  CHECK (status IN ('pending', 'completed', 'failed'))
-);
-ALTER TABLE public.order_import_batches ENABLE ROW LEVEL SECURITY;
 
 -- ATTENDANCE
 CREATE TABLE IF NOT EXISTS public.attendance (

@@ -527,3 +527,15 @@ CREATE TABLE IF NOT EXISTS public.telegram_pending_fuel_imports (
 );
 ALTER TABLE public.telegram_pending_fuel_imports ENABLE ROW LEVEL SECURITY;
 
+-- ============================================================
+-- DEFERRED FOREIGN KEYS (cross-file dependencies)
+-- ============================================================
+
+ALTER TABLE public.apps
+  ADD CONSTRAINT apps_scheme_id_fkey
+  FOREIGN KEY (scheme_id) REFERENCES public.salary_schemes(id) ON DELETE SET NULL;
+
+ALTER TABLE public.violation_review_queue
+  ADD CONSTRAINT violation_review_queue_transferred_deduction_id_fkey
+  FOREIGN KEY (transferred_deduction_id) REFERENCES public.external_deductions(id) ON DELETE SET NULL;
+
