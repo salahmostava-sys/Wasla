@@ -10,7 +10,7 @@ set -e
 
 TOKEN="${1:-}"
 OWNER="salahmostava-sys"
-REPO="MuhimmatAltawseel"
+REPO="Wasla"
 REMOTE="https://${OWNER}:${TOKEN}@github.com/${OWNER}/${REPO}.git"
 API="https://api.github.com/repos/${OWNER}/${REPO}"
 

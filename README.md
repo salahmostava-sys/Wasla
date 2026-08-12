@@ -25,7 +25,7 @@
 ```bash
 # 1. Clone
 git clone <repo-url>
-cd MuhimmatAltawseel
+cd Wasla
 
 # 2. Install (من الجذر — يثبّت frontend و server معًا)
 npm install
@@ -47,7 +47,7 @@ npm run dev
 ## 📁 هيكل المشروع
 
 ```
-MuhimmatAltawseel/                 ← npm workspaces (frontend + server)
+Wasla/                             ← npm workspaces (frontend + server)
 │
 ├── frontend/                  ← React SPA (Vite · port 5173)
 │   ├── app/                   ← Routing, providers, i18n, layout
