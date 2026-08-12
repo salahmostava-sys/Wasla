@@ -3,7 +3,6 @@ import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
-import { cn } from '@shared/lib/utils';
 
 /**
  * عنوان لوحة التحكم مع مسار التنقل (breadcrumb) والتاريخ الحالي — مشترك بين
@@ -43,13 +42,5 @@ export function SelectedMonthBadge({ selectedMonth }: Readonly<{ selectedMonth: 
         {format(new Date(`${selectedMonth}-01`), 'MMMM yyyy', { locale })}
       </span>
     </div>
-  );
-}
-
-/** فئات Tailwind المشتركة لأزرار تبويبات رأس لوحة التحكم. */
-export function dashboardTabButtonClass(isActive: boolean): string {
-  return cn(
-    'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap',
-    isActive ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground/75',
   );
 }

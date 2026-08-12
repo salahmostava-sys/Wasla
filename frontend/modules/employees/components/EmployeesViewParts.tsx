@@ -7,7 +7,7 @@ import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
 import { cityLabel } from '@modules/employees/lib/employeeCity';
 import { useTranslation } from 'react-i18next';
 
-export const CityBadge = ({ city }: { city?: string | null }) => {
+const CityBadge = ({ city }: { city?: string | null }) => {
   if (!city) return <span className="text-muted-foreground/40">•</span>;
   return (
     <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-muted text-muted-foreground">

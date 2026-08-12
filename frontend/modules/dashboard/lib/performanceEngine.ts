@@ -96,7 +96,7 @@ const SCORE_WEIGHTS = {
  * Compute growth rate between two values.
  * Returns growth percentage, direction arrow, and Arabic label.
  */
-export function computeGrowthRate(current: number, previous: number): GrowthResult {
+function computeGrowthRate(current: number, previous: number): GrowthResult {
   if (previous <= 0 && current <= 0) {
     return { rate: 0, direction: '→', label: 'لا يوجد بيانات سابقة' };
   }
@@ -126,7 +126,7 @@ export function computeGrowthRate(current: number, previous: number): GrowthResu
  *         + attendance    * 0.15
  *         + target_bonus  * 0.10
  */
-export function computePerformanceScore(entry: {
+function computePerformanceScore(entry: {
   totalOrders: number;
   avgOrdersPerDay: number;
   activeDays: number;

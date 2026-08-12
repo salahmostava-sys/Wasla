@@ -288,7 +288,7 @@ const ALERT_BUILDERS = [
 /**
  * Generate AI-powered alerts for individual riders.
  */
-export function generateAlerts(riders: RiderPerformanceProfile[]): AIAlert[] {
+function generateAlerts(riders: RiderPerformanceProfile[]): AIAlert[] {
   const alerts: AIAlert[] = [];
 
   for (const rider of riders) {
@@ -315,7 +315,7 @@ export function generateAlerts(riders: RiderPerformanceProfile[]): AIAlert[] {
 /**
  * Generate AI recommendations based on rider performance data.
  */
-export function generateRecommendations(
+function generateRecommendations(
   riders: RiderPerformanceProfile[],
 ): AIRecommendation[] {
   const recommendations: AIRecommendation[] = [];

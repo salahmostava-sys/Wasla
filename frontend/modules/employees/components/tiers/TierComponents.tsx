@@ -3,16 +3,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@shared/components/ui/p
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Check, ChevronsUpDown, ChevronUp, ChevronDown } from 'lucide-react';
-import { differenceInDays, parseISO } from 'date-fns';
 import { AppRow, Employee, SortDir } from '@modules/employees/types/tier.types';
 
-export const RenewalBadge = ({ date }: { date: string }) => {
-  const days = differenceInDays(parseISO(date), new Date());
-  if (days < 0)  return <span className="text-xs text-destructive font-medium">{date} <span className="text-[10px]">(منتهية)</span></span>;
-  if (days <= 7)  return <span className="text-xs text-destructive font-medium">{date} <span className="text-[10px]">({days}د)</span></span>;
-  if (days <= 30) return <span className="text-xs text-warning font-medium">{date} <span className="text-[10px]">({days}د)</span></span>;
-  return <span className="text-xs text-foreground">{date}</span>;
-};
 
 export const AppMultiSelect = ({
   apps, selected, onChange,
