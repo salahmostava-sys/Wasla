@@ -22,7 +22,6 @@ function resolveVendorChunk(id: string): string | undefined {
   if (id.includes('lucide-react')) return 'vendor-icons';
   if (id.includes('@supabase')) return 'vendor-supabase';
   if (id.includes('@tanstack') || id.includes('react-query')) return 'vendor-query';
-  if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
   return undefined;
 }
 

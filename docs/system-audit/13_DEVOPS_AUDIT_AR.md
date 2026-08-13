@@ -140,9 +140,8 @@ jobs:
 - **الخطورة:** **High** · **الأولوية:** **P1**
 - **الثقة:** Confirmed للمستودع · **Requires Runtime Verification** لإعدادات Supabase
 - **الدليل:** بحثت في المستودع كله — صفر ذكر لـ `backup` أو `restore` أو `pg_dump` في أي workflow. الموجود:
-  - `pg-dump-restore-nodejs` في `package.json` (تبعية جذر) — لكن **لا سكربت يستخدمها**
-  - `scripts/dump_schema.mjs` — يصدّر **السكيما فقط** لا البيانات
-  - `scripts/baseline/data-snapshot.sql` — لقطة بيانات، تُستخدم في `supabase-baseline.yml` (يدوي `workflow_dispatch`)
+  - `scripts/baseline/data-snapshot.sql` — لقطة بيانات، تُستخدم في baseline audit workflows (`workflow_dispatch`)
+  - للتحقق المحلي من السكيما: `supabase db dump --local` (لا تستخدم سكربتات يدوية باتصال إنتاج مُثبَّت)
 - **ما قد يكون موجودًا خارج المستودع:** Supabase توفّر نسخًا احتياطية تلقائية (يومية على الخطط المدفوعة، PITR على Pro+). **لا أعرف الخطة المستخدمة.**
 - **⚠️ التحقق المطلوب (أعلى أولوية تشغيلية):**
   - لوحة Supabase → Database → Backups: ما تكرار النسخ؟ ما مدة الاحتفاظ؟ هل PITR مُفعَّل؟

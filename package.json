@@ -29,8 +29,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.97.0",
-    "exceljs": "^4.4.0",
-    "pg-dump-restore-nodejs": "^0.0.10"
+    "exceljs": "^4.4.0"
   },
   "optionalDependencies": {
     "@esbuild/linux-x64": "0.25.12",
