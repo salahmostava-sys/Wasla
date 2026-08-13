@@ -1,0 +1,1112 @@
+{
+  "\"Active users can insert audit_log\"@public.audit_log": {
+    "name": "Active users can insert audit_log",
+    "table": "public.audit_log",
+    "full_text": "CREATE POLICY \"Active users can insert audit_log\"\n  ON public.audit_log FOR INSERT\n  WITH CHECK (is_active_user(auth.uid()) AND auth.uid() = user_id);",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view alerts\"@public.alerts": {
+    "name": "Active users can view alerts",
+    "table": "public.alerts",
+    "full_text": "CREATE POLICY \"Active users can view alerts\"\n  ON public.alerts FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view app_targets\"@public.app_targets": {
+    "name": "Active users can view app_targets",
+    "table": "public.app_targets",
+    "full_text": "CREATE POLICY \"Active users can view app_targets\"\n  ON public.app_targets FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view apps\"@public.apps": {
+    "name": "Active users can view apps",
+    "table": "public.apps",
+    "full_text": "CREATE POLICY \"Active users can view apps\"\n  ON public.apps FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view departments\"@public.departments": {
+    "name": "Active users can view departments",
+    "table": "public.departments",
+    "full_text": "CREATE POLICY \"Active users can view departments\"\n  ON public.departments FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view employee_roles\"@public.employee_roles": {
+    "name": "Active users can view employee_roles",
+    "table": "public.employee_roles",
+    "full_text": "CREATE POLICY \"Active users can view employee_roles\"\n  ON public.employee_roles FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "\"Active users can view locked_months\"@public.locked_months": {
+    "name": "Active users can view locked_months",
+    "table": "public.locked_months",
+    "full_text": "CREATE POLICY \"Active users can view locked_months\"\n  ON public.locked_months FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql"
+  },
+  "\"Active users can view maintenance invoice items\"@public.maintenance_invoice_items": {
+    "name": "Active users can view maintenance invoice items",
+    "table": "public.maintenance_invoice_items",
+    "full_text": "create policy \"Active users can view maintenance invoice items\"\n  on public.maintenance_invoice_items for select to authenticated\n  using (is_active_user((select auth.uid())));",
+    "created_in": "20260812003000_maintenance_invoice_item_history.sql"
+  },
+  "\"Active users can view maintenance_invoices\"@public.maintenance_invoices": {
+    "name": "Active users can view maintenance_invoices",
+    "table": "public.maintenance_invoices",
+    "full_text": "CREATE POLICY \"Active users can view maintenance_invoices\"\n  ON public.maintenance_invoices FOR SELECT TO authenticated\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260812001000_maintenance_invoices_required.sql"
+  },
+  "\"Active users can view positions\"@public.positions": {
+    "name": "Active users can view positions",
+    "table": "public.positions",
+    "full_text": "CREATE POLICY \"Active users can view positions\"\n  ON public.positions FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view pricing_rules\"@public.pricing_rules": {
+    "name": "Active users can view pricing_rules",
+    "table": "public.pricing_rules",
+    "full_text": "CREATE POLICY \"Active users can view pricing_rules\"\n  ON public.pricing_rules FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260324140000_pricing_rules.sql"
+  },
+  "\"Active users can view profiles\"@public.profiles": {
+    "name": "Active users can view profiles",
+    "table": "public.profiles",
+    "full_text": "CREATE POLICY \"Active users can view profiles\"\n  ON public.profiles FOR SELECT\n  USING (is_active_user(auth.uid()) OR auth.uid() = id);",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view salary_scheme_tiers\"@public.salary_scheme_tiers": {
+    "name": "Active users can view salary_scheme_tiers",
+    "table": "public.salary_scheme_tiers",
+    "full_text": "CREATE POLICY \"Active users can view salary_scheme_tiers\"\n  ON public.salary_scheme_tiers FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view salary_schemes\"@public.salary_schemes": {
+    "name": "Active users can view salary_schemes",
+    "table": "public.salary_schemes",
+    "full_text": "CREATE POLICY \"Active users can view salary_schemes\"\n  ON public.salary_schemes FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view salary_tiers\"@public.salary_tiers": {
+    "name": "Active users can view salary_tiers",
+    "table": "public.salary_tiers",
+    "full_text": "CREATE POLICY \"Active users can view salary_tiers\"\n  ON public.salary_tiers FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "\"Active users can view scheme_month_snapshots\"@public.scheme_month_snapshots": {
+    "name": "Active users can view scheme_month_snapshots",
+    "table": "public.scheme_month_snapshots",
+    "full_text": "CREATE POLICY \"Active users can view scheme_month_snapshots\"\n  ON public.scheme_month_snapshots FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view spare_parts\"@public.spare_parts": {
+    "name": "Active users can view spare_parts",
+    "table": "public.spare_parts",
+    "full_text": "CREATE POLICY \"Active users can view spare_parts\"\n  ON public.spare_parts FOR SELECT\n  TO authenticated\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260329123000_ensure_spare_parts_exists.sql"
+  },
+  "\"Active users can view supervisor_employee_assignments\"@public.supervisor_employee_assignments": {
+    "name": "Active users can view supervisor_employee_assignments",
+    "table": "public.supervisor_employee_assignments",
+    "full_text": "CREATE POLICY \"Active users can view supervisor_employee_assignments\"\n  ON public.supervisor_employee_assignments FOR SELECT\n  TO authenticated\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "\"Active users can view supervisor_targets\"@public.supervisor_targets": {
+    "name": "Active users can view supervisor_targets",
+    "table": "public.supervisor_targets",
+    "full_text": "CREATE POLICY \"Active users can view supervisor_targets\"\n  ON public.supervisor_targets FOR SELECT\n  TO authenticated\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "\"Active users can view trade_registers\"@public.trade_registers": {
+    "name": "Active users can view trade_registers",
+    "table": "public.trade_registers",
+    "full_text": "CREATE POLICY \"Active users can view trade_registers\"\n  ON public.trade_registers FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Active users can view vehicle_mileage_daily\"@public.vehicle_mileage_daily": {
+    "name": "Active users can view vehicle_mileage_daily",
+    "table": "public.vehicle_mileage_daily",
+    "full_text": "CREATE POLICY \"Active users can view vehicle_mileage_daily\"\n  ON public.vehicle_mileage_daily FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql"
+  },
+  "\"Admin operations can create maintenance invoice items\"@public.maintenance_invoice_items": {
+    "name": "Admin operations can create maintenance invoice items",
+    "table": "public.maintenance_invoice_items",
+    "full_text": "create policy \"Admin operations can create maintenance invoice items\"\n  on public.maintenance_invoice_items for insert to authenticated\n  with check (\n    is_active_user((select auth.uid()))\n    and (has_role((select auth.uid()), 'admin') or has_role((select auth.uid()), 'operations'))\n  );",
+    "created_in": "20260812003000_maintenance_invoice_item_history.sql"
+  },
+  "\"Admin or HR can manage employee_roles\"@public.employee_roles": {
+    "name": "Admin or HR can manage employee_roles",
+    "table": "public.employee_roles",
+    "full_text": "CREATE POLICY \"Admin or HR can manage employee_roles\"\n  ON public.employee_roles FOR ALL\n  USING (\n    has_role(auth.uid(), 'admin') OR\n    has_role(auth.uid(), 'hr')\n  )\n  WITH CHECK (\n    has_role(auth.uid(), 'admin') OR\n    has_role(auth.uid(), 'hr')\n  );",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "\"Admin/finance can manage locked_months\"@public.locked_months": {
+    "name": "Admin/finance can manage locked_months",
+    "table": "public.locked_months",
+    "full_text": "CREATE POLICY \"Admin/finance can manage locked_months\"\n  ON public.locked_months FOR ALL\n  USING (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'finance')))\n  WITH CHECK (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'finance')));",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql"
+  },
+  "\"Admin/operations can manage maintenance_invoices\"@public.maintenance_invoices": {
+    "name": "Admin/operations can manage maintenance_invoices",
+    "table": "public.maintenance_invoices",
+    "full_text": "CREATE POLICY \"Admin/operations can manage maintenance_invoices\"\n  ON public.maintenance_invoices FOR ALL TO authenticated\n  USING (\n    is_active_user(auth.uid())\n    AND (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'operations'))\n  )\n  WITH CHECK (\n    is_active_user(auth.uid())\n    AND (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'operations'))\n  );",
+    "created_in": "20260812001000_maintenance_invoices_required.sql"
+  },
+  "\"Admin/operations can manage spare_parts\"@public.spare_parts": {
+    "name": "Admin/operations can manage spare_parts",
+    "table": "public.spare_parts",
+    "full_text": "CREATE POLICY \"Admin/operations can manage spare_parts\"\n  ON public.spare_parts FOR ALL\n  TO authenticated\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  );",
+    "created_in": "20260329123000_ensure_spare_parts_exists.sql"
+  },
+  "\"Admin/operations can manage vehicle_mileage\"@public.vehicle_mileage": {
+    "name": "Admin/operations can manage vehicle_mileage",
+    "table": "public.vehicle_mileage",
+    "full_text": "CREATE POLICY \"Admin/operations can manage vehicle_mileage\"\n  ON public.vehicle_mileage FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admin/ops/finance can manage app_targets\"@public.app_targets": {
+    "name": "Admin/ops/finance can manage app_targets",
+    "table": "public.app_targets",
+    "full_text": "CREATE POLICY \"Admin/ops/finance can manage app_targets\"\n  ON public.app_targets FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations') OR\n      has_role(auth.uid(), 'finance')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations') OR\n      has_role(auth.uid(), 'finance')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admin/ops/finance can manage vehicle_mileage_daily\"@public.vehicle_mileage_daily": {
+    "name": "Admin/ops/finance can manage vehicle_mileage_daily",
+    "table": "public.vehicle_mileage_daily",
+    "full_text": "CREATE POLICY \"Admin/ops/finance can manage vehicle_mileage_daily\"\n  ON public.vehicle_mileage_daily FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations') OR\n      has_role(auth.uid(), 'finance')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations') OR\n      has_role(auth.uid(), 'finance')\n    )\n  );",
+    "created_in": "20260324120001_vehicle_mileage_daily_rls_finance.sql"
+  },
+  "\"Admins can delete profiles\"@public.profiles": {
+    "name": "Admins can delete profiles",
+    "table": "public.profiles",
+    "full_text": "CREATE POLICY \"Admins can delete profiles\"\n  ON public.profiles FOR DELETE\n  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can insert profiles\"@public.profiles": {
+    "name": "Admins can insert profiles",
+    "table": "public.profiles",
+    "full_text": "CREATE POLICY \"Admins can insert profiles\"\n  ON public.profiles FOR INSERT\n  WITH CHECK (has_role(auth.uid(), 'admin'));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can insert system_settings\"@public.system_settings": {
+    "name": "Admins can insert system_settings",
+    "table": "public.system_settings",
+    "full_text": "CREATE POLICY \"Admins can insert system_settings\"\n  ON public.system_settings FOR INSERT\n  WITH CHECK (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can manage apps\"@public.apps": {
+    "name": "Admins can manage apps",
+    "table": "public.apps",
+    "full_text": "CREATE POLICY \"Admins can manage apps\"\n  ON public.apps FOR ALL\n  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'))\n  WITH CHECK (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can manage permissions\"@public.user_permissions": {
+    "name": "Admins can manage permissions",
+    "table": "public.user_permissions",
+    "full_text": "CREATE POLICY \"Admins can manage permissions\"\n  ON public.user_permissions FOR ALL\n  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'))\n  WITH CHECK (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can manage trade_registers\"@public.trade_registers": {
+    "name": "Admins can manage trade_registers",
+    "table": "public.trade_registers",
+    "full_text": "CREATE POLICY \"Admins can manage trade_registers\"\n  ON public.trade_registers FOR ALL\n  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'))\n  WITH CHECK (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can update all profiles\"@public.profiles": {
+    "name": "Admins can update all profiles",
+    "table": "public.profiles",
+    "full_text": "CREATE POLICY \"Admins can update all profiles\"\n  ON public.profiles FOR UPDATE\n  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can update system_settings\"@public.system_settings": {
+    "name": "Admins can update system_settings",
+    "table": "public.system_settings",
+    "full_text": "CREATE POLICY \"Admins can update system_settings\"\n  ON public.system_settings FOR UPDATE\n  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can view all permissions\"@public.user_permissions": {
+    "name": "Admins can view all permissions",
+    "table": "public.user_permissions",
+    "full_text": "CREATE POLICY \"Admins can view all permissions\"\n  ON public.user_permissions FOR SELECT\n  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins can view audit_log\"@public.audit_log": {
+    "name": "Admins can view audit_log",
+    "table": "public.audit_log",
+    "full_text": "CREATE POLICY \"Admins can view audit_log\"\n  ON public.audit_log FOR SELECT\n  USING (is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin'));",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins/finance can manage salary_scheme_tiers\"@public.salary_scheme_tiers": {
+    "name": "Admins/finance can manage salary_scheme_tiers",
+    "table": "public.salary_scheme_tiers",
+    "full_text": "CREATE POLICY \"Admins/finance can manage salary_scheme_tiers\"\n  ON public.salary_scheme_tiers FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'finance')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'finance')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins/finance can manage salary_schemes\"@public.salary_schemes": {
+    "name": "Admins/finance can manage salary_schemes",
+    "table": "public.salary_schemes",
+    "full_text": "CREATE POLICY \"Admins/finance can manage salary_schemes\"\n  ON public.salary_schemes FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'finance')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'finance')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Admins/finance can manage scheme_month_snapshots\"@public.scheme_month_snapshots": {
+    "name": "Admins/finance can manage scheme_month_snapshots",
+    "table": "public.scheme_month_snapshots",
+    "full_text": "CREATE POLICY \"Admins/finance can manage scheme_month_snapshots\"\n  ON public.scheme_month_snapshots FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'finance')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'finance')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Advance installments: manage own company\"@public.advance_installments": {
+    "name": "Advance installments: manage own company",
+    "table": "public.advance_installments",
+    "full_text": "CREATE POLICY \"Advance installments: manage own company\"\nON public.advance_installments\nFOR ALL TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.advance_in_my_company(advance_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'finance')\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid())\n  AND public.advance_in_my_company(advance_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Advance installments: select own company\"@public.advance_installments": {
+    "name": "Advance installments: select own company",
+    "table": "public.advance_installments",
+    "full_text": "CREATE POLICY \"Advance installments: select own company\"\nON public.advance_installments\nFOR SELECT TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.advance_in_my_company(advance_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Advances: manage own company\"@public.advances": {
+    "name": "Advances: manage own company",
+    "table": "public.advances",
+    "full_text": "CREATE POLICY \"Advances: manage own company\"\nON public.advances\nFOR ALL TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'finance')\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Advances: select own company\"@public.advances": {
+    "name": "Advances: select own company",
+    "table": "public.advances",
+    "full_text": "CREATE POLICY \"Advances: select own company\"\nON public.advances\nFOR SELECT TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Anyone can view system_settings\"@public.system_settings": {
+    "name": "Anyone can view system_settings",
+    "table": "public.system_settings",
+    "full_text": "CREATE POLICY \"Anyone can view system_settings\"\n  ON public.system_settings FOR SELECT\n  USING (true);",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"App managers can delete app activations\"@public.app_monthly_activations": {
+    "name": "App managers can delete app activations",
+    "table": "public.app_monthly_activations",
+    "full_text": "CREATE POLICY \"App managers can delete app activations\"\n  ON public.app_monthly_activations\n  FOR DELETE\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND public.has_permission('apps', 'delete')\n  );",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"App managers can insert app activations\"@public.app_monthly_activations": {
+    "name": "App managers can insert app activations",
+    "table": "public.app_monthly_activations",
+    "full_text": "CREATE POLICY \"App managers can insert app activations\"\n  ON public.app_monthly_activations\n  FOR INSERT\n  TO authenticated\n  WITH CHECK (\n    public.is_active_user(auth.uid())\n    AND public.has_permission('apps', 'write')\n  );",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"App managers can update app activations\"@public.app_monthly_activations": {
+    "name": "App managers can update app activations",
+    "table": "public.app_monthly_activations",
+    "full_text": "CREATE POLICY \"App managers can update app activations\"\n  ON public.app_monthly_activations\n  FOR UPDATE\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND public.has_permission('apps', 'write')\n  )\n  WITH CHECK (\n    public.is_active_user(auth.uid())\n    AND public.has_permission('apps', 'write')\n  );",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"Attendance: delete own company\"@public.attendance": {
+    "name": "Attendance: delete own company",
+    "table": "public.attendance",
+    "full_text": "CREATE POLICY \"Attendance: delete own company\"\nON public.attendance\nFOR DELETE TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Attendance: insert own company\"@public.attendance": {
+    "name": "Attendance: insert own company",
+    "table": "public.attendance",
+    "full_text": "CREATE POLICY \"Attendance: insert own company\"\nON public.attendance\nFOR INSERT TO authenticated\nWITH CHECK (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Attendance: select own company\"@public.attendance": {
+    "name": "Attendance: select own company",
+    "table": "public.attendance",
+    "full_text": "CREATE POLICY \"Attendance: select own company\"\nON public.attendance\nFOR SELECT TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n    OR has_role(auth.uid(), 'operations')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Attendance: update own company\"@public.attendance": {
+    "name": "Attendance: update own company",
+    "table": "public.attendance",
+    "full_text": "CREATE POLICY \"Attendance: update own company\"\nON public.attendance\nFOR UPDATE TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Authenticated users can delete advance attachments\"@storage.objects": {
+    "name": "Authenticated users can delete advance attachments",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can delete advance attachments\"\n  ON storage.objects FOR DELETE\n  TO authenticated\n  USING (\n    bucket_id = 'advance-attachments'\n    AND (\n      public.has_permission('advances', 'delete')\n      OR public.has_permission('finance', 'delete')\n    )\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can delete app_hybrid_rules\"@public.app_hybrid_rules": {
+    "name": "Authenticated users can delete app_hybrid_rules",
+    "table": "public.app_hybrid_rules",
+    "full_text": "CREATE POLICY \"Authenticated users can delete app_hybrid_rules\"\n  ON app_hybrid_rules FOR DELETE\n  USING (public.is_active_user(auth.uid()));",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can delete daily_shifts\"@public.daily_shifts": {
+    "name": "Authenticated users can delete daily_shifts",
+    "table": "public.daily_shifts",
+    "full_text": "CREATE POLICY \"Authenticated users can delete daily_shifts\"\n  ON daily_shifts FOR DELETE\n  USING (public.is_active_user(auth.uid()));",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can delete invoice attachments\"@storage.objects": {
+    "name": "Authenticated users can delete invoice attachments",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can delete invoice attachments\"\n  ON storage.objects FOR DELETE\n  TO authenticated\n  USING (\n    bucket_id = 'invoice-attachments'\n    AND public.has_permission('maintenance', 'delete')\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can delete vehicle documents\"@public.vehicle_documents": {
+    "name": "Authenticated users can delete vehicle documents",
+    "table": "public.vehicle_documents",
+    "full_text": "CREATE POLICY \"Authenticated users can delete vehicle documents\"\n  ON public.vehicle_documents FOR DELETE\n  TO authenticated\n  USING (public.has_permission('vehicles', 'delete'));",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can delete vehicle documents\"@storage.objects": {
+    "name": "Authenticated users can delete vehicle documents",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can delete vehicle documents\"\n  ON storage.objects FOR DELETE\n  TO authenticated\n  USING (\n    bucket_id = 'vehicle-documents'\n    AND public.has_permission('vehicles', 'delete')\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can insert app_hybrid_rules\"@public.app_hybrid_rules": {
+    "name": "Authenticated users can insert app_hybrid_rules",
+    "table": "public.app_hybrid_rules",
+    "full_text": "CREATE POLICY \"Authenticated users can insert app_hybrid_rules\"\n  ON app_hybrid_rules FOR INSERT\n  WITH CHECK (public.is_active_user(auth.uid()));",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can insert daily_shifts\"@public.daily_shifts": {
+    "name": "Authenticated users can insert daily_shifts",
+    "table": "public.daily_shifts",
+    "full_text": "CREATE POLICY \"Authenticated users can insert daily_shifts\"\n  ON daily_shifts FOR INSERT\n  WITH CHECK (public.is_active_user(auth.uid()));",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can insert vehicle documents\"@public.vehicle_documents": {
+    "name": "Authenticated users can insert vehicle documents",
+    "table": "public.vehicle_documents",
+    "full_text": "CREATE POLICY \"Authenticated users can insert vehicle documents\"\n  ON public.vehicle_documents FOR INSERT\n  TO authenticated\n  WITH CHECK (public.has_permission('vehicles', 'write'));",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can update app_hybrid_rules\"@public.app_hybrid_rules": {
+    "name": "Authenticated users can update app_hybrid_rules",
+    "table": "public.app_hybrid_rules",
+    "full_text": "CREATE POLICY \"Authenticated users can update app_hybrid_rules\"\n  ON app_hybrid_rules FOR UPDATE\n  USING (public.is_active_user(auth.uid()));",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can update daily_shifts\"@public.daily_shifts": {
+    "name": "Authenticated users can update daily_shifts",
+    "table": "public.daily_shifts",
+    "full_text": "CREATE POLICY \"Authenticated users can update daily_shifts\"\n  ON daily_shifts FOR UPDATE\n  USING (public.is_active_user(auth.uid()));",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can update invoice attachments\"@storage.objects": {
+    "name": "Authenticated users can update invoice attachments",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can update invoice attachments\"\n  ON storage.objects FOR UPDATE\n  TO authenticated\n  USING (\n    bucket_id = 'invoice-attachments'\n    AND public.has_permission('maintenance', 'write')\n  )\n  WITH CHECK (\n    bucket_id = 'invoice-attachments'\n    AND public.has_permission('maintenance', 'write')\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can update their advance attachments\"@storage.objects": {
+    "name": "Authenticated users can update their advance attachments",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can update their advance attachments\"\n  ON storage.objects FOR UPDATE\n  TO authenticated\n  USING (\n    bucket_id = 'advance-attachments'\n    AND (\n      public.has_permission('advances', 'write')\n      OR public.has_permission('finance', 'write')\n    )\n  )\n  WITH CHECK (\n    bucket_id = 'advance-attachments'\n    AND (\n      public.has_permission('advances', 'write')\n      OR public.has_permission('finance', 'write')\n    )\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can update their vehicle documents\"@storage.objects": {
+    "name": "Authenticated users can update their vehicle documents",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can update their vehicle documents\"\n  ON storage.objects FOR UPDATE\n  TO authenticated\n  USING (\n    bucket_id = 'vehicle-documents'\n    AND public.has_permission('vehicles', 'write')\n  )\n  WITH CHECK (\n    bucket_id = 'vehicle-documents'\n    AND public.has_permission('vehicles', 'write')\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can update vehicle documents\"@public.vehicle_documents": {
+    "name": "Authenticated users can update vehicle documents",
+    "table": "public.vehicle_documents",
+    "full_text": "CREATE POLICY \"Authenticated users can update vehicle documents\"\n  ON public.vehicle_documents FOR UPDATE\n  TO authenticated\n  USING (public.has_permission('vehicles', 'write'))\n  WITH CHECK (public.has_permission('vehicles', 'write'));",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can upload advance attachments\"@storage.objects": {
+    "name": "Authenticated users can upload advance attachments",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can upload advance attachments\"\n  ON storage.objects FOR INSERT\n  TO authenticated\n  WITH CHECK (\n    bucket_id = 'advance-attachments'\n    AND (\n      public.has_permission('advances', 'write')\n      OR public.has_permission('finance', 'write')\n    )\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can upload invoice attachments\"@storage.objects": {
+    "name": "Authenticated users can upload invoice attachments",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can upload invoice attachments\"\n  ON storage.objects FOR INSERT\n  TO authenticated\n  WITH CHECK (\n    bucket_id = 'invoice-attachments'\n    AND public.has_permission('maintenance', 'write')\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can upload vehicle documents\"@storage.objects": {
+    "name": "Authenticated users can upload vehicle documents",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can upload vehicle documents\"\n  ON storage.objects FOR INSERT\n  TO authenticated\n  WITH CHECK (\n    bucket_id = 'vehicle-documents'\n    AND public.has_permission('vehicles', 'write')\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can view advance attachments\"@storage.objects": {
+    "name": "Authenticated users can view advance attachments",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can view advance attachments\"\n  ON storage.objects FOR SELECT\n  TO authenticated\n  USING (\n    bucket_id = 'advance-attachments'\n    AND (\n      public.has_permission('advances', 'view')\n      OR public.has_permission('finance', 'view')\n    )\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can view app_hybrid_rules\"@public.app_hybrid_rules": {
+    "name": "Authenticated users can view app_hybrid_rules",
+    "table": "public.app_hybrid_rules",
+    "full_text": "CREATE POLICY \"Authenticated users can view app_hybrid_rules\"\n  ON app_hybrid_rules FOR SELECT\n  USING (public.is_active_user(auth.uid()));",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can view daily_shifts\"@public.daily_shifts": {
+    "name": "Authenticated users can view daily_shifts",
+    "table": "public.daily_shifts",
+    "full_text": "CREATE POLICY \"Authenticated users can view daily_shifts\"\n  ON daily_shifts FOR SELECT\n  USING (public.is_active_user(auth.uid()));",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "\"Authenticated users can view invoice attachments\"@storage.objects": {
+    "name": "Authenticated users can view invoice attachments",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can view invoice attachments\"\n  ON storage.objects FOR SELECT\n  TO authenticated\n  USING (\n    bucket_id = 'invoice-attachments'\n    AND public.has_permission('maintenance', 'view')\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can view vehicle document files\"@storage.objects": {
+    "name": "Authenticated users can view vehicle document files",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Authenticated users can view vehicle document files\"\n  ON storage.objects FOR SELECT\n  TO authenticated\n  USING (\n    bucket_id = 'vehicle-documents'\n    AND public.has_permission('vehicles', 'view')\n  );",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authenticated users can view vehicle documents\"@public.vehicle_documents": {
+    "name": "Authenticated users can view vehicle documents",
+    "table": "public.vehicle_documents",
+    "full_text": "CREATE POLICY \"Authenticated users can view vehicle documents\"\n  ON public.vehicle_documents FOR SELECT\n  TO authenticated\n  USING (public.has_permission('vehicles', 'view'));",
+    "created_in": "20260716000000_harden_active_users_and_file_access.sql"
+  },
+  "\"Authorized users can read app activations\"@public.app_monthly_activations": {
+    "name": "Authorized users can read app activations",
+    "table": "public.app_monthly_activations",
+    "full_text": "CREATE POLICY \"Authorized users can read app activations\"\n  ON public.app_monthly_activations\n  FOR SELECT\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND (\n      public.has_permission('apps', 'view')\n      OR public.has_permission('salary_schemes', 'view')\n    )\n  );",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"Daily orders: manage own company\"@public.daily_orders": {
+    "name": "Daily orders: manage own company",
+    "table": "public.daily_orders",
+    "full_text": "CREATE POLICY \"Daily orders: manage own company\"\nON public.daily_orders\nFOR ALL TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n    OR has_role(auth.uid(), 'operations')\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n    OR has_role(auth.uid(), 'operations')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Daily orders: select own company\"@public.daily_orders": {
+    "name": "Daily orders: select own company",
+    "table": "public.daily_orders",
+    "full_text": "CREATE POLICY \"Daily orders: select own company\"\nON public.daily_orders\nFOR SELECT TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n    OR has_role(auth.uid(), 'operations')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Employee apps: manage own company\"@public.employee_apps": {
+    "name": "Employee apps: manage own company",
+    "table": "public.employee_apps",
+    "full_text": "CREATE POLICY \"Employee apps: manage own company\"\nON public.employee_apps\nFOR ALL\nTO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n  )\n);",
+    "created_in": "20260325163000_tenant_rls_platform_accounts_and_employee_links.sql"
+  },
+  "\"Employee apps: select own company\"@public.employee_apps": {
+    "name": "Employee apps: select own company",
+    "table": "public.employee_apps",
+    "full_text": "CREATE POLICY \"Employee apps: select own company\"\nON public.employee_apps\nFOR SELECT\nTO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n    OR has_role(auth.uid(), 'operations')\n  )\n);",
+    "created_in": "20260325163000_tenant_rls_platform_accounts_and_employee_links.sql"
+  },
+  "\"Employee scheme: manage own company\"@public.employee_scheme": {
+    "name": "Employee scheme: manage own company",
+    "table": "public.employee_scheme",
+    "full_text": "CREATE POLICY \"Employee scheme: manage own company\"\nON public.employee_scheme\nFOR ALL\nTO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n  )\n);",
+    "created_in": "20260325163000_tenant_rls_platform_accounts_and_employee_links.sql"
+  },
+  "\"Employee scheme: select own company\"@public.employee_scheme": {
+    "name": "Employee scheme: select own company",
+    "table": "public.employee_scheme",
+    "full_text": "CREATE POLICY \"Employee scheme: select own company\"\nON public.employee_scheme\nFOR SELECT\nTO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'hr')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260325163000_tenant_rls_platform_accounts_and_employee_links.sql"
+  },
+  "\"Employees docs: delete by employee permissions\"@storage.objects": {
+    "name": "Employees docs: delete by employee permissions",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Employees docs: delete by employee permissions\"\n  ON storage.objects FOR DELETE\n  TO authenticated\n  USING (\n    bucket_id = 'employee-documents' /* NOSONAR */\n    AND public.is_internal_user()\n    AND public.has_permission('employees', 'write') /* NOSONAR */\n  );",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "\"Employees docs: update by employee permissions\"@storage.objects": {
+    "name": "Employees docs: update by employee permissions",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Employees docs: update by employee permissions\"\n  ON storage.objects FOR UPDATE\n  TO authenticated\n  USING (\n    bucket_id = 'employee-documents' /* NOSONAR */\n    AND public.is_internal_user()\n    AND public.has_permission('employees', 'write') /* NOSONAR */\n  )\n  WITH CHECK (\n    bucket_id = 'employee-documents' /* NOSONAR */\n    AND public.is_internal_user()\n    AND public.has_permission('employees', 'write') /* NOSONAR */\n  );",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "\"Employees docs: upload by employee permissions\"@storage.objects": {
+    "name": "Employees docs: upload by employee permissions",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Employees docs: upload by employee permissions\"\n  ON storage.objects FOR INSERT\n  TO authenticated\n  WITH CHECK (\n    bucket_id = 'employee-documents' /* NOSONAR */\n    AND public.is_internal_user()\n    AND public.has_permission('employees', 'write') /* NOSONAR */\n  );",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "\"Employees docs: view by employee permissions\"@storage.objects": {
+    "name": "Employees docs: view by employee permissions",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Employees docs: view by employee permissions\"\n  ON storage.objects FOR SELECT\n  TO authenticated\n  USING (\n    bucket_id = 'employee-documents' /* NOSONAR */\n    AND public.is_internal_user()\n    AND public.has_permission('employees', 'view') /* NOSONAR */\n  );",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "\"Enable read access for all users\"@public.salary_slip_templates": {
+    "name": "Enable read access for all users",
+    "table": "public.salary_slip_templates",
+    "full_text": "CREATE POLICY \"Enable read access for all users\" ON public.salary_slip_templates\n    FOR SELECT USING (true);",
+    "created_in": "20260330120000_salary_slip_templates.sql"
+  },
+  "\"Enable write access for authenticated users\"@public.salary_slip_templates": {
+    "name": "Enable write access for authenticated users",
+    "table": "public.salary_slip_templates",
+    "full_text": "CREATE POLICY \"Enable write access for authenticated users\" ON public.salary_slip_templates\n    FOR ALL USING (auth.role() = 'authenticated');",
+    "created_in": "20260330120000_salary_slip_templates.sql"
+  },
+  "\"External deductions: manage own company\"@public.external_deductions": {
+    "name": "External deductions: manage own company",
+    "table": "public.external_deductions",
+    "full_text": "CREATE POLICY \"External deductions: manage own company\"\nON public.external_deductions\nFOR ALL TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'finance')\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"External deductions: select own company\"@public.external_deductions": {
+    "name": "External deductions: select own company",
+    "table": "public.external_deductions",
+    "full_text": "CREATE POLICY \"External deductions: select own company\"\nON public.external_deductions\nFOR SELECT TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Finance admin can manage salary_tiers\"@public.salary_tiers": {
+    "name": "Finance admin can manage salary_tiers",
+    "table": "public.salary_tiers",
+    "full_text": "CREATE POLICY \"Finance admin can manage salary_tiers\"\n  ON public.salary_tiers FOR ALL\n  USING (\n    has_role(auth.uid(), 'admin') OR\n    has_role(auth.uid(), 'finance')\n  )\n  WITH CHECK (\n    has_role(auth.uid(), 'admin') OR\n    has_role(auth.uid(), 'finance')\n  );",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "\"Finance/admin can manage pricing_rules\"@public.pricing_rules": {
+    "name": "Finance/admin can manage pricing_rules",
+    "table": "public.pricing_rules",
+    "full_text": "CREATE POLICY \"Finance/admin can manage pricing_rules\"\n  ON public.pricing_rules FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'finance')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'finance')\n    )\n  );",
+    "created_in": "20260324140000_pricing_rules.sql"
+  },
+  "\"HR/admin can delete employee documents\"@storage.objects": {
+    "name": "HR/admin can delete employee documents",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"HR/admin can delete employee documents\"\nON storage.objects FOR DELETE\nUSING (\n  bucket_id = 'employee-documents'\n  AND (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'hr'))\n);",
+    "created_in": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql"
+  },
+  "\"HR/admin can manage alerts\"@public.alerts": {
+    "name": "HR/admin can manage alerts",
+    "table": "public.alerts",
+    "full_text": "CREATE POLICY \"HR/admin can manage alerts\"\n  ON public.alerts FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"HR/admin can manage departments\"@public.departments": {
+    "name": "HR/admin can manage departments",
+    "table": "public.departments",
+    "full_text": "CREATE POLICY \"HR/admin can manage departments\"\n  ON public.departments FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"HR/admin can manage employee_tiers\"@public.employee_tiers": {
+    "name": "HR/admin can manage employee_tiers",
+    "table": "public.employee_tiers",
+    "full_text": "CREATE POLICY \"HR/admin can manage employee_tiers\"\n  ON public.employee_tiers FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"HR/admin can manage positions\"@public.positions": {
+    "name": "HR/admin can manage positions",
+    "table": "public.positions",
+    "full_text": "CREATE POLICY \"HR/admin can manage positions\"\n  ON public.positions FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"HR/admin can view employee documents\"@storage.objects": {
+    "name": "HR/admin can view employee documents",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"HR/admin can view employee documents\"\nON storage.objects FOR SELECT\nUSING (\n  bucket_id = 'employee-documents'\n  AND (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'hr'))\n);",
+    "created_in": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql"
+  },
+  "\"HR/admin can view employee_tiers\"@public.employee_tiers": {
+    "name": "HR/admin can view employee_tiers",
+    "table": "public.employee_tiers",
+    "full_text": "CREATE POLICY \"HR/admin can view employee_tiers\"\n  ON public.employee_tiers FOR SELECT\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  );",
+    "created_in": "20260320100000_restrict_pii_rls.sql"
+  },
+  "\"Notification users can insert telegram notification logs\"@public.telegram_notification_logs": {
+    "name": "Notification users can insert telegram notification logs",
+    "table": "public.telegram_notification_logs",
+    "full_text": "CREATE POLICY \"Notification users can insert telegram notification logs\"\n  ON public.telegram_notification_logs\n  FOR INSERT\n  TO authenticated\n  WITH CHECK (\n    public.is_active_user(auth.uid())\n    AND employee_id IS NOT NULL\n    AND public.employee_in_my_company(employee_id)\n    AND (\n      public.has_permission('orders', 'write')\n      OR public.has_permission('employees', 'write')\n    )\n  );",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"Operations/admin can manage supervisor_employee_assignments\"@public.supervisor_employee_assignments": {
+    "name": "Operations/admin can manage supervisor_employee_assignments",
+    "table": "public.supervisor_employee_assignments",
+    "full_text": "CREATE POLICY \"Operations/admin can manage supervisor_employee_assignments\"\n  ON public.supervisor_employee_assignments FOR ALL\n  TO authenticated\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  );",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "\"Operations/admin can manage supervisor_targets\"@public.supervisor_targets": {
+    "name": "Operations/admin can manage supervisor_targets",
+    "table": "public.supervisor_targets",
+    "full_text": "CREATE POLICY \"Operations/admin can manage supervisor_targets\"\n  ON public.supervisor_targets FOR ALL\n  TO authenticated\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  );",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "\"Operations/admin can manage vehicle_assignments\"@public.vehicle_assignments": {
+    "name": "Operations/admin can manage vehicle_assignments",
+    "table": "public.vehicle_assignments",
+    "full_text": "CREATE POLICY \"Operations/admin can manage vehicle_assignments\"\n  ON public.vehicle_assignments FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Operations/admin can manage vehicles\"@public.vehicles": {
+    "name": "Operations/admin can manage vehicles",
+    "table": "public.vehicles",
+    "full_text": "CREATE POLICY \"Operations/admin can manage vehicles\"\n  ON public.vehicles FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  );",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Ops/admin can view vehicle_mileage\"@public.vehicle_mileage": {
+    "name": "Ops/admin can view vehicle_mileage",
+    "table": "public.vehicle_mileage",
+    "full_text": "CREATE POLICY \"Ops/admin can view vehicle_mileage\"\n  ON public.vehicle_mileage FOR SELECT\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations')\n    )\n  );",
+    "created_in": "20260320100000_restrict_pii_rls.sql"
+  },
+  "\"Ops/admin/finance/hr can view vehicle_mileage_daily\"@public.vehicle_mileage_daily": {
+    "name": "Ops/admin/finance/hr can view vehicle_mileage_daily",
+    "table": "public.vehicle_mileage_daily",
+    "full_text": "CREATE POLICY \"Ops/admin/finance/hr can view vehicle_mileage_daily\"\n  ON public.vehicle_mileage_daily FOR SELECT\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'operations') OR\n      has_role(auth.uid(), 'finance') OR\n      has_role(auth.uid(), 'hr')\n    )\n  );",
+    "created_in": "20260324120001_vehicle_mileage_daily_rls_finance.sql"
+  },
+  "\"Ops/admin/hr can view vehicle_assignments\"@public.vehicle_assignments": {
+    "name": "Ops/admin/hr can view vehicle_assignments",
+    "table": "public.vehicle_assignments",
+    "full_text": "CREATE POLICY \"Ops/admin/hr can view vehicle_assignments\"\n  ON public.vehicle_assignments FOR SELECT\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')    OR\n      has_role(auth.uid(), 'operations')\n    )\n  );",
+    "created_in": "20260320100000_restrict_pii_rls.sql"
+  },
+  "\"Ops/admin/hr can view vehicles\"@public.vehicles": {
+    "name": "Ops/admin/hr can view vehicles",
+    "table": "public.vehicles",
+    "full_text": "CREATE POLICY \"Ops/admin/hr can view vehicles\"\n  ON public.vehicles FOR SELECT\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')    OR\n      has_role(auth.uid(), 'operations')\n    )\n  );",
+    "created_in": "20260320100000_restrict_pii_rls.sql"
+  },
+  "\"Public can view avatars\"@storage.objects": {
+    "name": "Public can view avatars",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Public can view avatars\"\n  ON storage.objects FOR SELECT\n  USING (bucket_id = 'avatars');",
+    "created_in": "20260308074955_1cb7258b-936c-4f15-a48f-8bbda5531813.sql"
+  },
+  "\"Salary records: manage own company\"@public.salary_records": {
+    "name": "Salary records: manage own company",
+    "table": "public.salary_records",
+    "full_text": "CREATE POLICY \"Salary records: manage own company\"\nON public.salary_records\nFOR ALL TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'finance')\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Salary records: select own company\"@public.salary_records": {
+    "name": "Salary records: select own company",
+    "table": "public.salary_records",
+    "full_text": "CREATE POLICY \"Salary records: select own company\"\nON public.salary_records\nFOR SELECT TO authenticated\nUSING (\n  is_active_user(auth.uid())\n  AND public.employee_in_my_company(employee_id)\n  AND (\n    has_role(auth.uid(), 'admin')\n    OR has_role(auth.uid(), 'finance')\n  )\n);",
+    "created_in": "20260327120000_finalize_remove_company_id_single_org.sql"
+  },
+  "\"Settings viewers can read telegram notification logs\"@public.telegram_notification_logs": {
+    "name": "Settings viewers can read telegram notification logs",
+    "table": "public.telegram_notification_logs",
+    "full_text": "CREATE POLICY \"Settings viewers can read telegram notification logs\"\n  ON public.telegram_notification_logs\n  FOR SELECT\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND public.has_permission('settings', 'view')\n  );",
+    "created_in": "20260726001000_fix_supabase_linter_findings.sql"
+  },
+  "\"Users can delete own avatar\"@storage.objects": {
+    "name": "Users can delete own avatar",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Users can delete own avatar\"\n  ON storage.objects FOR DELETE\n  TO authenticated\n  USING (\n    bucket_id = 'avatars' AND\n    (storage.foldername(name))[1] = auth.uid()::text\n  );",
+    "created_in": "20260308074955_1cb7258b-936c-4f15-a48f-8bbda5531813.sql"
+  },
+  "\"Users can delete own drafts\"@public.salary_drafts": {
+    "name": "Users can delete own drafts",
+    "table": "public.salary_drafts",
+    "full_text": "CREATE POLICY \"Users can delete own drafts\"\nON public.salary_drafts FOR DELETE\nUSING (auth.uid() = user_id);",
+    "created_in": "20260407000000_concurrent_editing_protection.sql"
+  },
+  "\"Users can insert own drafts\"@public.salary_drafts": {
+    "name": "Users can insert own drafts",
+    "table": "public.salary_drafts",
+    "full_text": "CREATE POLICY \"Users can insert own drafts\"\nON public.salary_drafts FOR INSERT\nWITH CHECK (auth.uid() = user_id);",
+    "created_in": "20260407000000_concurrent_editing_protection.sql"
+  },
+  "\"Users can update own avatar\"@storage.objects": {
+    "name": "Users can update own avatar",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Users can update own avatar\"\n  ON storage.objects FOR UPDATE\n  TO authenticated\n  USING (\n    bucket_id = 'avatars' AND\n    (storage.foldername(name))[1] = auth.uid()::text\n  );",
+    "created_in": "20260308074955_1cb7258b-936c-4f15-a48f-8bbda5531813.sql"
+  },
+  "\"Users can update own drafts\"@public.salary_drafts": {
+    "name": "Users can update own drafts",
+    "table": "public.salary_drafts",
+    "full_text": "CREATE POLICY \"Users can update own drafts\"\nON public.salary_drafts FOR UPDATE\nUSING (auth.uid() = user_id)\nWITH CHECK (auth.uid() = user_id);",
+    "created_in": "20260407000000_concurrent_editing_protection.sql"
+  },
+  "\"Users can update own profile\"@public.profiles": {
+    "name": "Users can update own profile",
+    "table": "public.profiles",
+    "full_text": "CREATE POLICY \"Users can update own profile\"\n  ON public.profiles FOR UPDATE\n  USING (auth.uid() = id);",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"Users can upload own avatar\"@storage.objects": {
+    "name": "Users can upload own avatar",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"Users can upload own avatar\"\n  ON storage.objects FOR INSERT\n  TO authenticated\n  WITH CHECK (\n    bucket_id = 'avatars' AND\n    (storage.foldername(name))[1] = auth.uid()::text\n  );",
+    "created_in": "20260308074955_1cb7258b-936c-4f15-a48f-8bbda5531813.sql"
+  },
+  "\"Users can view own drafts\"@public.salary_drafts": {
+    "name": "Users can view own drafts",
+    "table": "public.salary_drafts",
+    "full_text": "CREATE POLICY \"Users can view own drafts\"\nON public.salary_drafts FOR SELECT\nUSING (auth.uid() = user_id);",
+    "created_in": "20260407000000_concurrent_editing_protection.sql"
+  },
+  "\"Users can view own permissions\"@public.user_permissions": {
+    "name": "Users can view own permissions",
+    "table": "public.user_permissions",
+    "full_text": "CREATE POLICY \"Users can view own permissions\"\n  ON public.user_permissions FOR SELECT\n  USING (auth.uid() = user_id);",
+    "created_in": "20260320000002_rls_comprehensive_fix.sql"
+  },
+  "\"account_assignments_insert_update\"@public.account_assignments": {
+    "name": "account_assignments_insert_update",
+    "table": "public.account_assignments",
+    "full_text": "CREATE POLICY \"account_assignments_insert_update\"\n  ON public.account_assignments FOR INSERT\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  );",
+    "created_in": "20260404000000_remove_company_id_from_platform_accounts.sql"
+  },
+  "\"account_assignments_select\"@public.account_assignments": {
+    "name": "account_assignments_select",
+    "table": "public.account_assignments",
+    "full_text": "CREATE POLICY \"account_assignments_select\"\n  ON public.account_assignments FOR SELECT\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')    OR\n      has_role(auth.uid(), 'operations') OR\n      has_role(auth.uid(), 'finance')\n    )\n  );",
+    "created_in": "20260404000000_remove_company_id_from_platform_accounts.sql"
+  },
+  "\"account_assignments_update_only\"@public.account_assignments": {
+    "name": "account_assignments_update_only",
+    "table": "public.account_assignments",
+    "full_text": "CREATE POLICY \"account_assignments_update_only\"\n  ON public.account_assignments FOR UPDATE\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  );",
+    "created_in": "20260404000000_remove_company_id_from_platform_accounts.sql"
+  },
+  "\"admin can manage configs\"@public.attendance_status_configs": {
+    "name": "admin can manage configs",
+    "table": "public.attendance_status_configs",
+    "full_text": "CREATE POLICY \"admin can manage configs\"\n  ON public.attendance_status_configs FOR ALL\n  TO authenticated USING (\n    is_active_user(auth.uid()) AND has_role(auth.uid(), 'admin')\n  );",
+    "created_in": "20260411000000_attendance_status_configs.sql"
+  },
+  "\"authenticated users can read configs\"@public.attendance_status_configs": {
+    "name": "authenticated users can read configs",
+    "table": "public.attendance_status_configs",
+    "full_text": "CREATE POLICY \"authenticated users can read configs\"\n  ON public.attendance_status_configs FOR SELECT\n  TO authenticated USING (true);",
+    "created_in": "20260411000000_attendance_status_configs.sql"
+  },
+  "\"finance_transactions_delete\"@public.finance_transactions": {
+    "name": "finance_transactions_delete",
+    "table": "public.finance_transactions",
+    "full_text": "CREATE POLICY \"finance_transactions_delete\" ON public.finance_transactions FOR DELETE\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"finance_transactions_insert\"@public.finance_transactions": {
+    "name": "finance_transactions_insert",
+    "table": "public.finance_transactions",
+    "full_text": "CREATE POLICY \"finance_transactions_insert\" ON public.finance_transactions FOR INSERT\n  WITH CHECK (is_active_user(auth.uid()) AND \n             (has_role(auth.uid(), 'admin'::public.app_role) OR \n              has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"finance_transactions_select\"@public.finance_transactions": {
+    "name": "finance_transactions_select",
+    "table": "public.finance_transactions",
+    "full_text": "CREATE POLICY \"finance_transactions_select\" ON public.finance_transactions FOR SELECT\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"finance_transactions_update\"@public.finance_transactions": {
+    "name": "finance_transactions_update",
+    "table": "public.finance_transactions",
+    "full_text": "CREATE POLICY \"finance_transactions_update\" ON public.finance_transactions FOR UPDATE\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)))\n  WITH CHECK (is_active_user(auth.uid()) AND \n             (has_role(auth.uid(), 'admin'::public.app_role) OR \n              has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"locked_months_manage\"@public.locked_months": {
+    "name": "locked_months_manage",
+    "table": "public.locked_months",
+    "full_text": "CREATE POLICY \"locked_months_manage\"\n  ON public.locked_months FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND\n    has_role(auth.uid(), 'admin')\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND\n    has_role(auth.uid(), 'admin')\n  );",
+    "created_in": "20260323150000_locked_months.sql"
+  },
+  "\"locked_months_select\"@public.locked_months": {
+    "name": "locked_months_select",
+    "table": "public.locked_months",
+    "full_text": "CREATE POLICY \"locked_months_select\"\n  ON public.locked_months FOR SELECT\n  USING (is_active_user(auth.uid()));",
+    "created_in": "20260323150000_locked_months.sql"
+  },
+  "\"platform_accounts_manage\"@public.platform_accounts": {
+    "name": "platform_accounts_manage",
+    "table": "public.platform_accounts",
+    "full_text": "CREATE POLICY \"platform_accounts_manage\"\n  ON public.platform_accounts FOR ALL\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')\n    )\n  );",
+    "created_in": "20260404000000_remove_company_id_from_platform_accounts.sql"
+  },
+  "\"platform_accounts_select\"@public.platform_accounts": {
+    "name": "platform_accounts_select",
+    "table": "public.platform_accounts",
+    "full_text": "CREATE POLICY \"platform_accounts_select\"\n  ON public.platform_accounts FOR SELECT\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin') OR\n      has_role(auth.uid(), 'hr')    OR\n      has_role(auth.uid(), 'operations') OR\n      has_role(auth.uid(), 'finance')\n    )\n  );",
+    "created_in": "20260404000000_remove_company_id_from_platform_accounts.sql"
+  },
+  "\"service_role_full_access\"@public.edge_rate_limits": {
+    "name": "service_role_full_access",
+    "table": "public.edge_rate_limits",
+    "full_text": "CREATE POLICY \"service_role_full_access\" ON public.edge_rate_limits\n  FOR ALL\n  USING (auth.role() = 'service_role')\n  WITH CHECK (auth.role() = 'service_role');",
+    "created_in": "20260411010000_rls_edge_rate_limits.sql"
+  },
+  "\"treasury_accounts_delete\"@public.treasury_accounts": {
+    "name": "treasury_accounts_delete",
+    "table": "public.treasury_accounts",
+    "full_text": "CREATE POLICY \"treasury_accounts_delete\" ON public.treasury_accounts FOR DELETE\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_accounts_insert\"@public.treasury_accounts": {
+    "name": "treasury_accounts_insert",
+    "table": "public.treasury_accounts",
+    "full_text": "CREATE POLICY \"treasury_accounts_insert\" ON public.treasury_accounts FOR INSERT\n  WITH CHECK (is_active_user(auth.uid()) AND \n             (has_role(auth.uid(), 'admin'::public.app_role) OR \n              has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_accounts_select\"@public.treasury_accounts": {
+    "name": "treasury_accounts_select",
+    "table": "public.treasury_accounts",
+    "full_text": "CREATE POLICY \"treasury_accounts_select\" ON public.treasury_accounts FOR SELECT\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_accounts_update\"@public.treasury_accounts": {
+    "name": "treasury_accounts_update",
+    "table": "public.treasury_accounts",
+    "full_text": "CREATE POLICY \"treasury_accounts_update\" ON public.treasury_accounts FOR UPDATE\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)))\n  WITH CHECK (is_active_user(auth.uid()) AND \n             (has_role(auth.uid(), 'admin'::public.app_role) OR \n              has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_categories_delete\"@public.treasury_categories": {
+    "name": "treasury_categories_delete",
+    "table": "public.treasury_categories",
+    "full_text": "CREATE POLICY \"treasury_categories_delete\" ON public.treasury_categories FOR DELETE\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_categories_insert\"@public.treasury_categories": {
+    "name": "treasury_categories_insert",
+    "table": "public.treasury_categories",
+    "full_text": "CREATE POLICY \"treasury_categories_insert\" ON public.treasury_categories FOR INSERT\n  WITH CHECK (is_active_user(auth.uid()) AND \n             (has_role(auth.uid(), 'admin'::public.app_role) OR \n              has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_categories_select\"@public.treasury_categories": {
+    "name": "treasury_categories_select",
+    "table": "public.treasury_categories",
+    "full_text": "CREATE POLICY \"treasury_categories_select\" ON public.treasury_categories FOR SELECT\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_categories_update\"@public.treasury_categories": {
+    "name": "treasury_categories_update",
+    "table": "public.treasury_categories",
+    "full_text": "CREATE POLICY \"treasury_categories_update\" ON public.treasury_categories FOR UPDATE\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)))\n  WITH CHECK (is_active_user(auth.uid()) AND \n             (has_role(auth.uid(), 'admin'::public.app_role) OR \n              has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_transactions_delete\"@public.treasury_transactions": {
+    "name": "treasury_transactions_delete",
+    "table": "public.treasury_transactions",
+    "full_text": "CREATE POLICY \"treasury_transactions_delete\" ON public.treasury_transactions FOR DELETE\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_transactions_insert\"@public.treasury_transactions": {
+    "name": "treasury_transactions_insert",
+    "table": "public.treasury_transactions",
+    "full_text": "CREATE POLICY \"treasury_transactions_insert\" ON public.treasury_transactions FOR INSERT\n  WITH CHECK (is_active_user(auth.uid()) AND \n             (has_role(auth.uid(), 'admin'::public.app_role) OR \n              has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_transactions_select\"@public.treasury_transactions": {
+    "name": "treasury_transactions_select",
+    "table": "public.treasury_transactions",
+    "full_text": "CREATE POLICY \"treasury_transactions_select\" ON public.treasury_transactions FOR SELECT\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"treasury_transactions_update\"@public.treasury_transactions": {
+    "name": "treasury_transactions_update",
+    "table": "public.treasury_transactions",
+    "full_text": "CREATE POLICY \"treasury_transactions_update\" ON public.treasury_transactions FOR UPDATE\n  USING (is_active_user(auth.uid()) AND \n         (has_role(auth.uid(), 'admin'::public.app_role) OR \n          has_role(auth.uid(), 'finance'::public.app_role)))\n  WITH CHECK (is_active_user(auth.uid()) AND \n             (has_role(auth.uid(), 'admin'::public.app_role) OR \n              has_role(auth.uid(), 'finance'::public.app_role)));",
+    "created_in": "20260705000000_fix_critical_financial_rls_vulnerability.sql"
+  },
+  "\"unified_delete_policy\"@public.": {
+    "name": "unified_delete_policy",
+    "table": "public.",
+    "full_text": "CREATE POLICY \"unified_delete_policy\" ON public.\"daily_orders\" FOR DELETE\n  USING (\n    ((is_active_user(auth.uid()) AND employee_in_my_company(employee_id) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) \n    OR \n    (is_internal_user() AND (has_permission('work_orders'::text, 'delete'::text) OR has_permission('work_orders'::text, 'write'::text))))\n  );",
+    "created_in": "20260710195130_fix_daily_orders_internal_user_rls.sql"
+  },
+  "\"unified_delete_policy\"@public.app_hybrid_rules": {
+    "name": "unified_delete_policy",
+    "table": "public.app_hybrid_rules",
+    "full_text": "CREATE POLICY \"unified_delete_policy\"\n  ON public.app_hybrid_rules FOR DELETE\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND (\n      public.has_permission('apps', 'write')\n      OR public.has_permission('salary_schemes', 'write')\n    )\n  );",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_delete_policy\"@public.daily_shifts": {
+    "name": "unified_delete_policy",
+    "table": "public.daily_shifts",
+    "full_text": "CREATE POLICY \"unified_delete_policy\"\n  ON public.daily_shifts FOR DELETE\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND public.employee_in_my_company(employee_id)\n    AND public.has_permission('orders', 'write')\n  );",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_delete_policy\"@public.edge_rate_limits": {
+    "name": "unified_delete_policy",
+    "table": "public.edge_rate_limits",
+    "full_text": "CREATE POLICY \"unified_delete_policy\" ON public.edge_rate_limits FOR DELETE\n  USING (\n    is_active_user(auth.uid()) AND\n    has_role(auth.uid(), 'admin'::public.app_role)\n  );",
+    "created_in": "20260704000000_fix_salary_slip_templates_rls.sql"
+  },
+  "\"unified_delete_policy\"@public.employee_apps": {
+    "name": "unified_delete_policy",
+    "table": "public.employee_apps",
+    "full_text": "CREATE POLICY \"unified_delete_policy\" ON public.employee_apps FOR DELETE\nUSING (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key IN ('employees', 'apps', 'employee_apps')\n        AND up.can_edit = true\n    )\n  )\n);",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_delete_policy\"@public.employee_tiers": {
+    "name": "unified_delete_policy",
+    "table": "public.employee_tiers",
+    "full_text": "CREATE POLICY \"unified_delete_policy\" ON public.employee_tiers FOR DELETE\nUSING (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key = 'employee_tiers'\n        AND up.can_delete = true\n    )\n  )\n);",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_delete_policy\"@public.employees": {
+    "name": "unified_delete_policy",
+    "table": "public.employees",
+    "full_text": "CREATE POLICY \"unified_delete_policy\" ON public.employees FOR DELETE\nUSING (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key = 'employees'\n        AND up.can_delete = true\n    )\n  )\n);",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_delete_policy\"@public.salary_slip_templates": {
+    "name": "unified_delete_policy",
+    "table": "public.salary_slip_templates",
+    "full_text": "CREATE POLICY \"unified_delete_policy\" ON public.salary_slip_templates FOR DELETE\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin'::public.app_role) OR\n      has_role(auth.uid(), 'operations'::public.app_role)\n    )\n  );",
+    "created_in": "20260704000000_fix_salary_slip_templates_rls.sql"
+  },
+  "\"unified_insert_policy\"@public.": {
+    "name": "unified_insert_policy",
+    "table": "public.",
+    "full_text": "CREATE POLICY \"unified_insert_policy\" ON public.\"user_permissions\" FOR INSERT\n  WITH CHECK (\n    is_active_user(auth.uid())\n    AND (\n      has_role(auth.uid(), 'admin'::app_role)\n      OR (public.has_settings_management_access() AND user_id <> auth.uid())\n    )\n  );",
+    "created_in": "20260801200000_close_settings_delegate_privilege_escalation.sql"
+  },
+  "\"unified_insert_policy\"@public.app_hybrid_rules": {
+    "name": "unified_insert_policy",
+    "table": "public.app_hybrid_rules",
+    "full_text": "CREATE POLICY \"unified_insert_policy\"\n  ON public.app_hybrid_rules FOR INSERT\n  TO authenticated\n  WITH CHECK (\n    public.is_active_user(auth.uid())\n    AND (\n      public.has_permission('apps', 'write')\n      OR public.has_permission('salary_schemes', 'write')\n    )\n  );",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_insert_policy\"@public.daily_shifts": {
+    "name": "unified_insert_policy",
+    "table": "public.daily_shifts",
+    "full_text": "CREATE POLICY \"unified_insert_policy\"\n  ON public.daily_shifts FOR INSERT\n  TO authenticated\n  WITH CHECK (\n    public.is_active_user(auth.uid())\n    AND public.employee_in_my_company(employee_id)\n    AND public.has_permission('orders', 'write')\n  );",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_insert_policy\"@public.edge_rate_limits": {
+    "name": "unified_insert_policy",
+    "table": "public.edge_rate_limits",
+    "full_text": "CREATE POLICY \"unified_insert_policy\" ON public.edge_rate_limits FOR INSERT\n  WITH CHECK (\n    is_active_user(auth.uid()) AND\n    has_role(auth.uid(), 'admin'::public.app_role)\n  );",
+    "created_in": "20260704000000_fix_salary_slip_templates_rls.sql"
+  },
+  "\"unified_insert_policy\"@public.employee_apps": {
+    "name": "unified_insert_policy",
+    "table": "public.employee_apps",
+    "full_text": "CREATE POLICY \"unified_insert_policy\" ON public.employee_apps FOR INSERT\nWITH CHECK (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key IN ('employees', 'apps', 'employee_apps')\n        AND up.can_edit = true\n    )\n  )\n);",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_insert_policy\"@public.employee_tiers": {
+    "name": "unified_insert_policy",
+    "table": "public.employee_tiers",
+    "full_text": "CREATE POLICY \"unified_insert_policy\" ON public.employee_tiers FOR INSERT\nWITH CHECK (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key = 'employee_tiers'\n        AND up.can_edit = true\n    )\n  )\n);",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_insert_policy\"@public.employees": {
+    "name": "unified_insert_policy",
+    "table": "public.employees",
+    "full_text": "CREATE POLICY \"unified_insert_policy\" ON public.employees FOR INSERT\nWITH CHECK (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key = 'employees'\n        AND up.can_edit = true\n    )\n  )\n);",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_insert_policy\"@public.salary_slip_templates": {
+    "name": "unified_insert_policy",
+    "table": "public.salary_slip_templates",
+    "full_text": "CREATE POLICY \"unified_insert_policy\" ON public.salary_slip_templates FOR INSERT\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin'::public.app_role) OR\n      has_role(auth.uid(), 'operations'::public.app_role)\n    )\n  );",
+    "created_in": "20260704000000_fix_salary_slip_templates_rls.sql"
+  },
+  "\"unified_select_policy\"@public.": {
+    "name": "unified_select_policy",
+    "table": "public.",
+    "full_text": "CREATE POLICY \"unified_select_policy\" ON public.\"attendance_status_configs\" FOR SELECT\n  USING ( is_active_user(auth.uid()) );",
+    "created_in": "20260801200200_clarify_attendance_status_configs_select_policy.sql"
+  },
+  "\"unified_select_policy\"@public.app_hybrid_rules": {
+    "name": "unified_select_policy",
+    "table": "public.app_hybrid_rules",
+    "full_text": "CREATE POLICY \"unified_select_policy\"\n  ON public.app_hybrid_rules FOR SELECT\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND (\n      public.has_permission('apps', 'view')\n      OR public.has_permission('salaries', 'view')\n    )\n  );",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_select_policy\"@public.daily_shifts": {
+    "name": "unified_select_policy",
+    "table": "public.daily_shifts",
+    "full_text": "CREATE POLICY \"unified_select_policy\"\n  ON public.daily_shifts FOR SELECT\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND public.employee_in_my_company(employee_id)\n    AND public.has_permission('orders', 'view')\n  );",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_select_policy\"@public.edge_rate_limits": {
+    "name": "unified_select_policy",
+    "table": "public.edge_rate_limits",
+    "full_text": "CREATE POLICY \"unified_select_policy\" ON public.edge_rate_limits FOR SELECT\n  USING (\n    is_active_user(auth.uid()) AND\n    has_role(auth.uid(), 'admin'::public.app_role)\n  );",
+    "created_in": "20260704000000_fix_salary_slip_templates_rls.sql"
+  },
+  "\"unified_select_policy\"@public.profiles": {
+    "name": "unified_select_policy",
+    "table": "public.profiles",
+    "full_text": "CREATE POLICY \"unified_select_policy\"\nON public.profiles\nFOR SELECT\nTO authenticated\nUSING (\n  auth.uid() = id\n  OR (\n    public.is_active_user(auth.uid())\n    AND public.has_settings_management_access()\n  )\n);",
+    "created_in": "20260725233000_restrict_profile_directory_access.sql"
+  },
+  "\"unified_select_policy\"@public.salary_slip_templates": {
+    "name": "unified_select_policy",
+    "table": "public.salary_slip_templates",
+    "full_text": "CREATE POLICY \"unified_select_policy\" ON public.salary_slip_templates FOR SELECT\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin'::public.app_role) OR\n      has_role(auth.uid(), 'finance'::public.app_role) OR\n      has_role(auth.uid(), 'operations'::public.app_role)\n    )\n  );",
+    "created_in": "20260704000000_fix_salary_slip_templates_rls.sql"
+  },
+  "\"unified_select_policy\"@public.trade_registers": {
+    "name": "unified_select_policy",
+    "table": "public.trade_registers",
+    "full_text": "CREATE POLICY \"unified_select_policy\"\n  ON public.trade_registers FOR SELECT\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND (\n      public.has_permission('settings', 'view')\n      OR public.has_permission('salaries', 'view')\n    )\n  );",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_update_policy\"@public.": {
+    "name": "unified_update_policy",
+    "table": "public.",
+    "full_text": "CREATE POLICY \"unified_update_policy\" ON public.\"user_permissions\" FOR UPDATE\n  USING (\n    is_active_user(auth.uid())\n    AND (\n      has_role(auth.uid(), 'admin'::app_role)\n      OR (public.has_settings_management_access() AND user_id <> auth.uid())\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid())\n    AND (\n      has_role(auth.uid(), 'admin'::app_role)\n      OR (public.has_settings_management_access() AND user_id <> auth.uid())\n    )\n  );",
+    "created_in": "20260801200000_close_settings_delegate_privilege_escalation.sql"
+  },
+  "\"unified_update_policy\"@public.app_hybrid_rules": {
+    "name": "unified_update_policy",
+    "table": "public.app_hybrid_rules",
+    "full_text": "CREATE POLICY \"unified_update_policy\"\n  ON public.app_hybrid_rules FOR UPDATE\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND (\n      public.has_permission('apps', 'write')\n      OR public.has_permission('salary_schemes', 'write')\n    )\n  )\n  WITH CHECK (\n    public.is_active_user(auth.uid())\n    AND (\n      public.has_permission('apps', 'write')\n      OR public.has_permission('salary_schemes', 'write')\n    )\n  );",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_update_policy\"@public.daily_shifts": {
+    "name": "unified_update_policy",
+    "table": "public.daily_shifts",
+    "full_text": "CREATE POLICY \"unified_update_policy\"\n  ON public.daily_shifts FOR UPDATE\n  TO authenticated\n  USING (\n    public.is_active_user(auth.uid())\n    AND public.employee_in_my_company(employee_id)\n    AND public.has_permission('orders', 'write')\n  )\n  WITH CHECK (\n    public.is_active_user(auth.uid())\n    AND public.employee_in_my_company(employee_id)\n    AND public.has_permission('orders', 'write')\n  );",
+    "created_in": "20260725230000_harden_financial_inputs_rls.sql"
+  },
+  "\"unified_update_policy\"@public.edge_rate_limits": {
+    "name": "unified_update_policy",
+    "table": "public.edge_rate_limits",
+    "full_text": "CREATE POLICY \"unified_update_policy\" ON public.edge_rate_limits FOR UPDATE\n  USING (\n    is_active_user(auth.uid()) AND\n    has_role(auth.uid(), 'admin'::public.app_role)\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND\n    has_role(auth.uid(), 'admin'::public.app_role)\n  );",
+    "created_in": "20260704000000_fix_salary_slip_templates_rls.sql"
+  },
+  "\"unified_update_policy\"@public.employee_apps": {
+    "name": "unified_update_policy",
+    "table": "public.employee_apps",
+    "full_text": "CREATE POLICY \"unified_update_policy\" ON public.employee_apps FOR UPDATE\nUSING (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key IN ('employees', 'apps', 'employee_apps')\n        AND up.can_edit = true\n    )\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key IN ('employees', 'apps', 'employee_apps')\n        AND up.can_edit = true\n    )\n  )\n);",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_update_policy\"@public.employee_tiers": {
+    "name": "unified_update_policy",
+    "table": "public.employee_tiers",
+    "full_text": "CREATE POLICY \"unified_update_policy\" ON public.employee_tiers FOR UPDATE\nUSING (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key = 'employee_tiers'\n        AND up.can_edit = true\n    )\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key = 'employee_tiers'\n        AND up.can_edit = true\n    )\n  )\n);",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_update_policy\"@public.employees": {
+    "name": "unified_update_policy",
+    "table": "public.employees",
+    "full_text": "CREATE POLICY \"unified_update_policy\" ON public.employees FOR UPDATE\nUSING (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key = 'employees'\n        AND up.can_edit = true\n    )\n  )\n)\nWITH CHECK (\n  is_active_user(auth.uid()) AND (\n    has_role(auth.uid(), 'admin'::app_role)\n    OR has_role(auth.uid(), 'hr'::app_role)\n    OR has_role(auth.uid(), 'operations'::app_role)\n    OR EXISTS (\n      SELECT 1 FROM public.user_permissions up\n      WHERE up.user_id = auth.uid()\n        AND up.permission_key = 'employees'\n        AND up.can_edit = true\n    )\n  )\n);",
+    "created_in": "20260709224000_fix_all_rls_definitively.sql"
+  },
+  "\"unified_update_policy\"@public.salary_slip_templates": {
+    "name": "unified_update_policy",
+    "table": "public.salary_slip_templates",
+    "full_text": "CREATE POLICY \"unified_update_policy\" ON public.salary_slip_templates FOR UPDATE\n  USING (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin'::public.app_role) OR\n      has_role(auth.uid(), 'operations'::public.app_role)\n    )\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND (\n      has_role(auth.uid(), 'admin'::public.app_role) OR\n      has_role(auth.uid(), 'operations'::public.app_role)\n    )\n  );",
+    "created_in": "20260704000000_fix_salary_slip_templates_rls.sql"
+  },
+  "\"wallet_delete_policy\"@public.employee_wallet_transactions": {
+    "name": "wallet_delete_policy",
+    "table": "public.employee_wallet_transactions",
+    "full_text": "CREATE POLICY \"wallet_delete_policy\" ON public.employee_wallet_transactions FOR DELETE\n  USING (\n    is_active_user(auth.uid()) AND\n    (has_role(auth.uid(), 'admin'::public.app_role) OR\n     has_role(auth.uid(), 'finance'::public.app_role))\n  );",
+    "created_in": "20260703000002_fix_wallet_rls.sql"
+  },
+  "\"wallet_insert_policy\"@public.employee_wallet_transactions": {
+    "name": "wallet_insert_policy",
+    "table": "public.employee_wallet_transactions",
+    "full_text": "CREATE POLICY \"wallet_insert_policy\" ON public.employee_wallet_transactions FOR INSERT\n  WITH CHECK (\n    is_active_user(auth.uid()) AND\n    (has_role(auth.uid(), 'admin'::public.app_role) OR\n     has_role(auth.uid(), 'finance'::public.app_role))\n  );",
+    "created_in": "20260703000002_fix_wallet_rls.sql"
+  },
+  "\"wallet_select_policy\"@public.employee_wallet_transactions": {
+    "name": "wallet_select_policy",
+    "table": "public.employee_wallet_transactions",
+    "full_text": "CREATE POLICY \"wallet_select_policy\" ON public.employee_wallet_transactions FOR SELECT\n  USING (\n    is_active_user(auth.uid()) AND\n    (has_role(auth.uid(), 'admin'::public.app_role) OR\n     has_role(auth.uid(), 'finance'::public.app_role))\n  );",
+    "created_in": "20260703000002_fix_wallet_rls.sql"
+  },
+  "\"wallet_update_policy\"@public.employee_wallet_transactions": {
+    "name": "wallet_update_policy",
+    "table": "public.employee_wallet_transactions",
+    "full_text": "CREATE POLICY \"wallet_update_policy\" ON public.employee_wallet_transactions FOR UPDATE\n  USING (\n    is_active_user(auth.uid()) AND\n    (has_role(auth.uid(), 'admin'::public.app_role) OR\n     has_role(auth.uid(), 'finance'::public.app_role))\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND\n    (has_role(auth.uid(), 'admin'::public.app_role) OR\n     has_role(auth.uid(), 'finance'::public.app_role))\n  );",
+    "created_in": "20260703000002_fix_wallet_rls.sql"
+  }
+}

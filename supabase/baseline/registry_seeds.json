@@ -1,0 +1,386 @@
+[
+  {
+    "table": "public.profiles",
+    "columns": "id, email, name",
+    "values_snippet": "(NEW.id, NEW.email, COALESCE(NEW.raw_user_meta_data->>'name', NEW.email))",
+    "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql"
+  },
+  {
+    "table": "public.apps",
+    "columns": "name, name_en, is_active",
+    "values_snippet": "('هنقر', 'Hunger Station', true),\r\n  ('كيتا', 'Keeta', true),\r\n  ('طبو', 'Tobo', true),\r\n  ('جاهز', 'Jahiz', true),\r\n  ('نينجا', 'Ninja', true)",
+    "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql"
+  },
+  {
+    "table": "storage.buckets",
+    "columns": "id, name, public, file_size_limit, allowed_mime_types",
+    "values_snippet": "(\r\n  'employee-documents', -- NOSONAR\r\n  'employee-documents',\r\n  false,\r\n  5242880,\r\n  ARRAY['image/jpeg', 'image/png', 'image/webp', 'application/pdf']\r\n)",
+    "file": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql"
+  },
+  {
+    "table": "storage.buckets",
+    "columns": "id, name, public, file_size_limit, allowed_mime_types",
+    "values_snippet": "('avatars', 'avatars', true, 2097152, ARRAY['image/jpeg','image/png','image/webp']) -- NOSONAR",
+    "file": "20260308074955_1cb7258b-936c-4f15-a48f-8bbda5531813.sql"
+  },
+  {
+    "table": "public.system_settings",
+    "columns": "project_name_ar, project_name_en, project_subtitle_ar, project_subtitle_en",
+    "values_snippet": "('نظام التوصيل', 'Delivery System', 'إدارة المناديب', 'Rider Management')",
+    "file": "20260308075948_985c6682-cdd2-4600-b9e6-5cd61215cebd.sql"
+  },
+  {
+    "table": "public.user_roles",
+    "columns": "user_id, role",
+    "values_snippet": "(NEW.id, 'viewer')",
+    "file": "20260308155337_5db0959b-43e7-44ac-ba3b-7b3c1b1c8824.sql"
+  },
+  {
+    "table": "public.audit_log",
+    "columns": "user_id, table_name, action, record_id, old_value, new_value",
+    "values_snippet": "(\r\n    auth.uid(),\r\n    TG_TABLE_NAME,\r\n    TG_OP,\r\n    CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END,\r\n    CASE WHEN TG_OP IN ('UPDATE','DELETE') THEN to_jsonb(OLD) ELSE NULL END,\r\n    CASE WHEN TG_OP IN ('INSERT','UPDATE') THEN to_jsonb(NEW) ELSE NULL END\r\n  )",
+    "file": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql"
+  },
+  {
+    "table": "public.alerts",
+    "columns": "type,\r\n      entity_id,\r\n      entity_type,\r\n      due_date,\r\n      message,\r\n      details",
+    "values_snippet": "(\r\n      CASE WHEN status = 'absconded' THEN 'employee_absconded' ELSE 'employee_terminated' END,\r\n      NEW.id,\r\n      'employee',\r\n      CURRENT_DATE,\r\n      msg,\r\n      JSONB_BUILD_OBJECT(\r\n        'employee_id', NEW.id,\r\n        'employee_name', NEW.name,\r\n        'national_id', NEW.national_id,\r\n        'sponsorship_status', status,\r\n        'platform_accounts', accounts_json,\r\n        'vehicle_count', COALESCE(vehicle_count, 0),\r\n        'vehicle_plates', COALESCE(vehicle_plate_list, ''),\r",
+    "file": "20260323170000_platform_accounts_employee_id_and_alerts_trigger.sql"
+  },
+  {
+    "table": "public.profiles",
+    "columns": "id, email, name, is_active",
+    "values_snippet": "(\r\n    NEW.id,\r\n    NEW.email,\r\n    COALESCE(NEW.raw_user_meta_data->>'name', NEW.email),\r\n    false\r\n  )",
+    "file": "20260324123500_signup_pii_rls_fix.sql"
+  },
+  {
+    "table": "public.roles",
+    "columns": "title, permissions",
+    "values_snippet": "('admin', '{\"*\": {\"view\": true, \"edit\": true, \"delete\": true}}'::jsonb),\r\n  ('hr', '{\"employees\": {\"view\": true, \"edit\": true}, \"attendance\": {\"view\": true, \"edit\": true}}'::jsonb),\r\n  ('accountant', '{\"salary\": {\"view\": true, \"edit\": true}, \"orders\": {\"view\": true}}'::jsonb),\r\n  ('viewer', '{\"*\": {\"view\": true, \"edit\": false, \"delete\": false}}'::jsonb),\r\n  ('operations', '{\"orders\": {\"view\": true, \"edit\": true}, \"platform_accounts\": {\"view\": true, \"edit\": true}}'::jsonb)",
+    "file": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id,\r\n    month_year,\r\n    base_salary,\r\n    attendance_deduction,\r\n    external_deduction,\r\n    advance_deduction,\r\n    manual_deduction,\r\n    manual_deduction_note,\r\n    net_salary,\r\n    payment_method,\r\n    calc_status,\r\n    calc_source,\r\n    is_approved",
+    "values_snippet": "(\r\n    p_employee_id,\r\n    p_month_year,\r\n    v_base_salary,\r\n    v_attendance_deduction,\r\n    v_external_deduction,\r\n    v_advance_deduction,\r\n    v_manual_deduction,\r\n    p_manual_deduction_note,\r\n    v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), 'cash'),\r\n    'calculated',\r\n    'engine_v2',\r\n    false\r\n  )",
+    "file": "20260324200000_salary_engine_rpc.sql"
+  },
+  {
+    "table": "public.roles",
+    "columns": "title, permissions, is_active",
+    "values_snippet": "('admin', '{}'::jsonb, true),\r\n  ('hr', '{}'::jsonb, true),\r\n  ('finance', '{}'::jsonb, true),\r\n  ('accountant', '{}'::jsonb, true),\r\n  ('operations', '{}'::jsonb, true),\r\n  ('viewer', '{}'::jsonb, true)",
+    "file": "20260324220000_roles_upsert_and_permissions_bootstrap.sql"
+  },
+  {
+    "table": "public.alerts",
+    "columns": "type,\r\n      entity_id,\r\n      entity_type,\r\n      due_date,\r\n      message,\r\n      details",
+    "values_snippet": "(\r\n      CASE WHEN status = 'absconded' THEN 'employee_absconded' ELSE 'employee_terminated' END,\r\n      NEW.id,\r\n      'employee',\r\n      CURRENT_DATE,\r\n      msg,\r\n      JSONB_BUILD_OBJECT(\r\n        'employee_id', NEW.id,\r\n        'employee_name', NEW.name,\r\n        'national_id', NEW.national_id,\r\n        'sponsorship_status', status,\r\n        'platform_accounts', accounts_json,\r\n        'vehicle_count', COALESCE(vehicle_count, 0),\r\n        'vehicle_plates', COALESCE(vehicle_plate_list, ''),\r",
+    "file": "20260325160000_drop_legacy_trade_register_id_on_employees.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "company_id,\r\n    employee_id,\r\n    month_year,\r\n    base_salary,\r\n    attendance_deduction,\r\n    external_deduction,\r\n    advance_deduction,\r\n    manual_deduction,\r\n    manual_deduction_note,\r\n    net_salary,\r\n    payment_method,\r\n    calc_status,\r\n    calc_source,\r\n    is_approved",
+    "values_snippet": "(\r\n    v_company_id,\r\n    p_employee_id,\r\n    p_month_year,\r\n    v_base_salary,\r\n    v_attendance_deduction,\r\n    v_external_deduction,\r\n    v_advance_deduction,\r\n    v_manual_deduction,\r\n    p_manual_deduction_note,\r\n    v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), 'cash'),\r\n    'calculated',\r\n    'engine_v3',\r\n    false\r\n  )",
+    "file": "20260325190000_salary_engine_tenant_secure.sql"
+  },
+  {
+    "table": "public.roles",
+    "columns": "title, permissions, is_active",
+    "values_snippet": "('admin' /* NOSONAR */, '{}'::jsonb, true),\r\n  ('hr' /* NOSONAR */, '{}'::jsonb, true),\r\n  ('finance' /* NOSONAR */, '{}'::jsonb, true),\r\n  ('accountant' /* NOSONAR */, '{}'::jsonb, true),\r\n  ('operations' /* NOSONAR */, '{}'::jsonb, true),\r\n  ('viewer' /* NOSONAR */, '{}'::jsonb, true)",
+    "file": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql"
+  },
+  {
+    "table": "public.admin_action_log",
+    "columns": "user_id, action, table_name, record_id, meta",
+    "values_snippet": "(\r\n      v_actor,\r\n      lower(TG_OP),\r\n      TG_TABLE_NAME,\r\n      v_record_id,\r\n      jsonb_build_object /* NOSONAR */('old', to_jsonb(OLD)) -- NOSONAR\r\n    )",
+    "file": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql"
+  },
+  {
+    "table": "public.admin_action_log",
+    "columns": "user_id, action, table_name, record_id, meta",
+    "values_snippet": "(\r\n      v_actor,\r\n      lower(TG_OP),\r\n      TG_TABLE_NAME,\r\n      v_record_id,\r\n      CASE\r\n        WHEN TG_OP = 'INSERT' THEN jsonb_build_object /* NOSONAR */('new', to_jsonb(NEW)) -- NOSONAR\r\n        ELSE jsonb_build_object /* NOSONAR */('old', to_jsonb(OLD), 'new', to_jsonb(NEW)) -- NOSONAR\r\n      END\r\n    )",
+    "file": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql"
+  },
+  {
+    "table": "public.attendance",
+    "columns": "employee_id, date, status, check_in, late",
+    "values_snippet": "(p_employee_id, v_date, 'present'::public.attendance_status, v_time, v_time > v_start) /* NOSONAR */",
+    "file": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id,\r\n    month_year,\r\n    base_salary,\r\n    attendance_deduction,\r\n    external_deduction,\r\n    advance_deduction,\r\n    manual_deduction,\r\n    manual_deduction_note,\r\n    net_salary,\r\n    payment_method,\r\n    calc_status,\r\n    calc_source,\r\n    is_approved",
+    "values_snippet": "(\r\n    p_employee_id,\r\n    p_month_year,\r\n    v_base_salary,\r\n    v_attendance_deduction,\r\n    v_external_deduction,\r\n    v_advance_deduction,\r\n    v_manual_deduction,\r\n    p_manual_deduction_note,\r\n    v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), 'cash'),\r\n    'calculated',\r\n    'engine_v3',\r\n    false\r\n  )",
+    "file": "20260327092500_restore_single_org_salary_functions.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id,\r\n    month_year,\r\n    base_salary,\r\n    attendance_deduction,\r\n    external_deduction,\r\n    advance_deduction,\r\n    manual_deduction,\r\n    manual_deduction_note,\r\n    net_salary,\r\n    payment_method,\r\n    calc_status,\r\n    calc_source,\r\n    is_approved",
+    "values_snippet": "(\r\n    p_employee_id,\r\n    p_month_year,\r\n    v_base_salary,\r\n    v_attendance_deduction,\r\n    v_external_deduction,\r\n    v_advance_deduction,\r\n    v_manual_deduction,\r\n    p_manual_deduction_note,\r\n    v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), 'cash'),\r\n    'calculated',\r\n    'engine_v3',\r\n    false\r\n  )",
+    "file": "20260327113000_fix_salary_employee_id_ambiguity.sql"
+  },
+  {
+    "table": "public.salary_slip_templates",
+    "columns": "name, header_html, footer_html, selected_columns, is_default",
+    "values_snippet": "(\r\n    'Default Enterprise Template',\r\n    '<div class=\"header\"><div><div class=\"header-brand\">Muhimmat Delivery</div><div class=\"header-subtitle\">Monthly Salary Slip</div></div></div>',\r\n    '<div class=\"footer\"><div class=\"signature-box\"><div class=\"signature-line\"></div><div>Employee Signature</div></div><div class=\"signature-box\"><div class=\"signature-line\"></div><div>Management Approval</div></div></div>',\r\n    '[\"employeeName\", \"nationalId\", \"totalOrders\", \"baseSalary\", \"incentives\", \"netS",
+    "file": "20260330120000_salary_slip_templates.sql"
+  },
+  {
+    "table": "public.account_assignments",
+    "columns": "account_id,\r\n    employee_id,\r\n    start_date,\r\n    end_date,\r\n    month_year,\r\n    notes,\r\n    created_by",
+    "values_snippet": "(\r\n    p_account_id,\r\n    p_employee_id,\r\n    p_start_date,\r\n    NULL,\r\n    to_char(p_start_date, 'YYYY-MM'),\r\n    NULLIF(btrim(COALESCE(p_notes, '')), ''),\r\n    COALESCE(p_created_by, auth.uid())\r\n  )\r\n  RETURNING * INTO v_assignment",
+    "file": "20260402010000_assign_platform_account_rpc.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id,\r\n    month_year,\r\n    base_salary,\r\n    attendance_deduction,\r\n    external_deduction,\r\n    advance_deduction,\r\n    manual_deduction,\r\n    manual_deduction_note,\r\n    net_salary,\r\n    payment_method,\r\n    calc_status,\r\n    calc_source,\r\n    is_approved",
+    "values_snippet": "(\r\n    p_employee_id,\r\n    p_month_year,\r\n    v_base_salary,\r\n    v_attendance_deduction,\r\n    v_external_deduction,\r\n    v_advance_deduction,\r\n    v_manual_deduction,\r\n    p_manual_deduction_note,\r\n    v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), 'cash'),\r\n    'calculated',\r\n    'engine_v4_shifts',\r\n    false\r\n  )",
+    "file": "20260403000001_update_salary_engine_for_shifts.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id,\r\n    month_year,\r\n    base_salary,\r\n    attendance_deduction,\r\n    external_deduction,\r\n    advance_deduction,\r\n    manual_deduction,\r\n    manual_deduction_note,\r\n    net_salary,\r\n    payment_method,\r\n    calc_status,\r\n    calc_source,\r\n    is_approved,\r\n    sheet_snapshot",
+    "values_snippet": "(\r\n    p_employee_id,\r\n    p_month_year,\r\n    v_base_salary,\r\n    v_attendance_deduction,\r\n    v_external_deduction,\r\n    v_advance_deduction,\r\n    v_manual_deduction,\r\n    p_manual_deduction_note,\r\n    v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), 'cash'),\r\n    'calculated',\r\n    'engine_v5_sheet_aligned',\r\n    false,\r\n    NULL\r\n  )",
+    "file": "20260408000000_align_salary_engine_with_sheet_and_admin_titles.sql"
+  },
+  {
+    "table": "public.order_import_batches",
+    "columns": "month_year,\r\n    source_type,\r\n    file_name,\r\n    target_app_id,\r\n    status,\r\n    total_rows,\r\n    started_by,\r\n    meta",
+    "values_snippet": "(\r\n    p_month_year,\r\n    p_source_type,\r\n    NULLIF(BTRIM(p_file_name), ''),\r\n    p_target_app_id,\r\n    'pending',\r\n    v_total_rows,\r\n    auth.uid(),\r\n    jsonb_build_object(\r\n      'replace_mode', 'month',\r\n      'input_rows', v_total_rows\r\n    )\r\n  )\r\n  RETURNING id INTO v_batch_id",
+    "file": "20260410000000_performance_engine_foundation.sql"
+  },
+  {
+    "table": "public.salary_month_snapshots",
+    "columns": "month_year,\r\n    snapshot,\r\n    summary,\r\n    captured_by,\r\n    captured_at",
+    "values_snippet": "(\r\n    p_month_year,\r\n    COALESCE(v_snapshot, '[]'::jsonb),\r\n    COALESCE(v_summary, '{}'::jsonb),\r\n    auth.uid(),\r\n    now()\r\n  )",
+    "file": "20260410000000_performance_engine_foundation.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id, month_year, base_salary, attendance_deduction, external_deduction,\r\n    advance_deduction, manual_deduction, manual_deduction_note, net_salary,\r\n    payment_method, calc_status, calc_source, is_approved, sheet_snapshot",
+    "values_snippet": "(\r\n    p_employee_id, p_month_year, v_base_salary, v_attendance_deduction, v_external_deduction,\r\n    v_advance_deduction, v_manual_deduction, p_manual_deduction_note, v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), 'cash'), 'calculated', 'engine_v5_sheet_aligned', false, NULL\r\n  )",
+    "file": "20260410030000_fix_salary_engine_ambiguous_column.sql"
+  },
+  {
+    "table": "public.alerts",
+    "columns": "type,\r\n      entity_id,\r\n      entity_type,\r\n      due_date,\r\n      message,\r\n      details",
+    "values_snippet": "(\r\n      CASE WHEN status = 'absconded' THEN 'employee_absconded' ELSE 'employee_terminated' END,\r\n      NEW.id,\r\n      'employee',\r\n      CURRENT_DATE,\r\n      msg,\r\n      JSONB_BUILD_OBJECT(\r\n        'employee_id', NEW.id,\r\n        'employee_name', NEW.name,\r\n        'national_id', NEW.national_id,\r\n        'sponsorship_status', status,\r\n        'platform_accounts', accounts_json,\r\n        'vehicle_count', COALESCE(vehicle_count, 0),\r\n        'vehicle_plates', COALESCE(vehicle_plate_list, ''),\r",
+    "file": "20260410060000_fix_sponsorship_alerts_company_id.sql"
+  },
+  {
+    "table": "public.alerts",
+    "columns": "type,\r\n      entity_id,\r\n      entity_type,\r\n      due_date,\r\n      message,\r\n      details",
+    "values_snippet": "(\r\n      CASE WHEN status = 'absconded' THEN 'employee_absconded' ELSE 'employee_terminated' END,\r\n      NEW.id,\r\n      'employee',\r\n      CURRENT_DATE,\r\n      msg,\r\n      JSONB_BUILD_OBJECT(\r\n        'employee_id', NEW.id,\r\n        'employee_name', NEW.name,\r\n        'national_id', NEW.national_id,\r\n        'sponsorship_status', status,\r\n        'platform_accounts', accounts_json,\r\n        'vehicle_count', COALESCE(vehicle_count, 0),\r\n        'vehicle_plates', COALESCE(vehicle_plate_list, ''),\r",
+    "file": "20260413000000_fix_sponsorship_alert_cr_number.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id, month_year, base_salary, attendance_deduction, external_deduction,\r\n    advance_deduction, manual_deduction, manual_deduction_note, net_salary,\r\n    payment_method, calc_status, calc_source, is_approved, sheet_snapshot",
+    "values_snippet": "(\r\n    p_employee_id, p_month_year, v_base_salary, v_attendance_deduction, v_external_deduction,\r\n    v_advance_deduction, v_manual_deduction, p_manual_deduction_note, v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), _const_payment_cash()), _const_calc_calculated(), _const_calc_source_v6(), false, NULL\r\n  )",
+    "file": "20260415210000_shift_salary_fallback_full_month.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id, month_year, base_salary, attendance_deduction, external_deduction,\r\n    advance_deduction, manual_deduction, manual_deduction_note, net_salary,\r\n    payment_method, calc_status, calc_source, is_approved, sheet_snapshot",
+    "values_snippet": "(\r\n    p_employee_id, p_month_year, v_base_salary, v_attendance_deduction, v_external_deduction,\r\n    v_advance_deduction, v_manual_deduction, p_manual_deduction_note, v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), _const_payment_cash()), _const_calc_calculated(), _const_calc_source_v7(), false, NULL\r\n  )",
+    "file": "20260415220000_shift_salary_always_full_month.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id, month_year, base_salary, attendance_deduction, external_deduction,\r\n    advance_deduction, manual_deduction, manual_deduction_note, net_salary,\r\n    payment_method, calc_status, calc_source, is_approved, sheet_snapshot",
+    "values_snippet": "(\r\n    p_employee_id, p_month_year, v_base_salary, v_attendance_deduction, v_external_deduction,\r\n    v_advance_deduction, v_manual_deduction, p_manual_deduction_note, v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), c_cash), c_calculated, _const_calc_source_v7(), false, NULL\r\n  )",
+    "file": "20260416000001_refactor_shift_salary_with_constants.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id, month_year, total_orders, total_shift_days,\r\n    base_salary, external_deduction, advance_deduction,\r\n    manual_deduction, manual_deduction_note,\r\n    net_salary, status, platform_breakdown, payment_method,\r\n    created_at, updated_at",
+    "values_snippet": "(\r\n    p_employee_id, p_month_year, v_total_orders, v_total_shift_days,\r\n    v_base_salary, v_external_deduction, v_advance_deduction,\r\n    COALESCE(p_manual_deduction, 0), p_manual_deduction_note,\r\n    v_net, 'pending', v_platform_breakdown, p_payment_method,\r\n    NOW(), NOW()\r\n  )\r\n  RETURNING id INTO v_salary_record_id",
+    "file": "20260628000005_fix_preview_salary_for_month_to_use_app_salary.sql"
+  },
+  {
+    "table": "storage.buckets",
+    "columns": "id, name, public, file_size_limit, allowed_mime_types",
+    "values_snippet": "(\r\n    'advance-attachments',\r\n    'advance-attachments',\r\n    false, -- Private bucket\r\n    5242880, -- 5 MB limit\r\n    ARRAY['image/jpeg', 'image/png', 'application/pdf', 'image/webp']\r\n)",
+    "file": "20260703000000_advances_attachment.sql"
+  },
+  {
+    "table": "public.treasury_categories",
+    "columns": "name, type",
+    "values_snippet": "('Ø±ÙˆØ§ØªØ¨', 'expense'),\r\n('ØªØ¬Ø¯ÙŠØ¯ Ø§Ø´ØªØ±Ø§ÙƒØ§Øª', 'expense'),\r\n('Ø¨Ù†Ø²ÙŠÙ†', 'expense'),\r\n('ØµÙŠØ§Ù†Ø© Ø³ÙŠØ§Ø±Ø§Øª', 'expense'),\r\n('Ù…ØµØ±ÙˆÙØ§Øª Ù…ÙƒØªØ¨ÙŠØ©', 'expense'),\r\n('Ø¥ÙŠØ±Ø§Ø¯Ø§Øª Ù…Ù†ØµØ§Øª', 'income'),\r\n('Ø¥ÙŠØ±Ø§Ø¯Ø§Øª ÙƒØ§Ø´', 'income')",
+    "file": "20260703000001_treasury.sql"
+  },
+  {
+    "table": "public.treasury_accounts",
+    "columns": "name, type",
+    "values_snippet": "('Ø¨Ù†Ùƒ Ø§Ù„Ø±Ø§Ø¬ØÙŠ', 'bank'),\r\n('Ø¨Ù†Ùƒ Ø§Ù„Ø±ÙŠØ§Ø¶', 'bank'),\r\n('Ø§Ù„ÙƒØ§Ø´', 'cash'),\r\n('Ø¹Ù‡Ø¯Ø© Ø¹Ø¨Ø¯Ø§Ù„Ù„Ù‡', 'custody'),\r\n('Ø¹Ù‡Ø¯Ø© Ø§Ù„Ù…Ø´Ø±ÙÙŠÙ†', 'custody')",
+    "file": "20260703000001_treasury.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id,\r\n    month_year,\r\n    base_salary,\r\n    attendance_deduction,\r\n    external_deduction,\r\n    advance_deduction,\r\n    manual_deduction,\r\n    manual_deduction_note,\r\n    net_salary,\r\n    payment_method,\r\n    calc_status,\r\n    calc_source,\r\n    is_approved,\r\n    sheet_snapshot",
+    "values_snippet": "(\r\n    p_employee_id,\r\n    p_month_year,\r\n    v_base_salary,\r\n    v_attendance_deduction,\r\n    v_external_deduction,\r\n    v_advance_deduction,\r\n    COALESCE(p_manual_deduction, 0),\r\n    p_manual_deduction_note,\r\n    v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), _const_payment_cash()),\r\n    _const_calc_calculated(),\r\n    'engine_v6_platform_breakdown',\r\n    false,\r\n    NULL\r\n  )\r\n  -- FIX: was missing this upsert clause, even though the table has a\r\n  -- UNIQUE(employee_id, month_year)",
+    "file": "20260706100000_fix_salary_engine_insert_columns.sql"
+  },
+  {
+    "table": "storage.buckets",
+    "columns": "id, name, public, file_size_limit, allowed_mime_types",
+    "values_snippet": "(\r\n    'invoice-attachments',\r\n    'invoice-attachments',\r\n    false, -- Private bucket\r\n    8388608, -- 8 MB limit (matches OCR endpoint cap)\r\n    ARRAY['image/jpeg', 'image/png', 'application/pdf', 'image/webp']\r\n)",
+    "file": "20260707010000_spare_parts_invoice_reference.sql"
+  },
+  {
+    "table": "storage.buckets",
+    "columns": "id, name, public, file_size_limit, allowed_mime_types",
+    "values_snippet": "(\r\n    'vehicle-documents',\r\n    'vehicle-documents',\r\n    false, -- Private bucket\r\n    8388608, -- 8 MB limit\r\n    ARRAY['image/jpeg', 'image/png', 'application/pdf', 'image/webp']\r\n)",
+    "file": "20260708000000_vehicle_documents.sql"
+  },
+  {
+    "table": "public.alerts",
+    "columns": "type,\r\n      entity_id,\r\n      entity_type,\r\n      due_date,\r\n      message,\r\n      details",
+    "values_snippet": "(\r\n      CASE WHEN status = 'absconded' THEN 'employee_absconded' ELSE 'employee_terminated' END,\r\n      NEW.id,\r\n      'employee',\r\n      CURRENT_DATE,\r\n      msg,\r\n      JSONB_BUILD_OBJECT(\r\n        'employee_id', NEW.id,\r\n        'employee_name', NEW.name,\r\n        'national_id', NEW.national_id,\r\n        'sponsorship_status', status,\r\n        'platform_accounts', accounts_json,\r\n        'vehicle_count', COALESCE(vehicle_count, 0),\r\n        'vehicle_plates', COALESCE(vehicle_plate_list, ''),\r",
+    "file": "20260710000000_fix_alert_trigger_security.sql"
+  },
+  {
+    "table": "public.audit_log",
+    "columns": "user_id, table_name, action, record_id, old_value, new_value",
+    "values_snippet": "(\r\n    auth.uid(),\r\n    TG_TABLE_NAME,\r\n    TG_OP,\r\n    v_record_id,\r\n    CASE WHEN TG_OP IN ('UPDATE', 'DELETE') THEN to_jsonb(OLD) ELSE NULL END,\r\n    CASE WHEN TG_OP IN ('INSERT', 'UPDATE') THEN to_jsonb(NEW) ELSE NULL END\r\n  )",
+    "file": "20260710195200_audit_all_application_tables.sql"
+  },
+  {
+    "table": "public.alerts",
+    "columns": "type,\r\n      entity_id,\r\n      entity_type,\r\n      due_date,\r\n      message,\r\n      details",
+    "values_snippet": "(\r\n      CASE WHEN status = 'absconded' THEN 'employee_absconded' ELSE 'employee_terminated' END,\r\n      NEW.id,\r\n      'employee',\r\n      CURRENT_DATE,\r\n      msg,\r\n      JSONB_BUILD_OBJECT(\r\n        'employee_id', NEW.id,\r\n        'employee_name', NEW.name,\r\n        'national_id', NEW.national_id,\r\n        'sponsorship_status', status,\r\n        'platform_accounts', accounts_json,\r\n        'vehicle_count', COALESCE(vehicle_count, 0),\r\n        'vehicle_plates', COALESCE(vehicle_plate_list, ''),\r",
+    "file": "20260712051000_fix_alert_trigger_registration_number.sql"
+  },
+  {
+    "table": "public.audit_log",
+    "columns": "user_id, table_name, action, record_id, old_value, new_value",
+    "values_snippet": "(\r\n    auth.uid(),\r\n    TG_TABLE_NAME,\r\n    TG_OP,\r\n    v_record_id,\r\n    CASE WHEN TG_OP IN ('UPDATE', 'DELETE') THEN to_jsonb(OLD) ELSE NULL END,\r\n    CASE WHEN TG_OP IN ('INSERT', 'UPDATE') THEN to_jsonb(NEW) ELSE NULL END\r\n  )",
+    "file": "20260712231000_skip_high_volume_audit_updates.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id,\r\n    month_year,\r\n    base_salary,\r\n    attendance_deduction,\r\n    external_deduction,\r\n    advance_deduction,\r\n    manual_deduction,\r\n    manual_deduction_note,\r\n    net_salary,\r\n    payment_method,\r\n    calc_status,\r\n    calc_source,\r\n    is_approved,\r\n    sheet_snapshot",
+    "values_snippet": "(\r\n    p_employee_id,\r\n    p_month_year,\r\n    v_base_salary,\r\n    v_attendance_deduction,\r\n    v_external_deduction,\r\n    v_advance_deduction,\r\n    COALESCE(p_manual_deduction, 0),\r\n    p_manual_deduction_note,\r\n    v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), _const_payment_cash()),\r\n    _const_calc_calculated(),\r\n    'engine_v6_platform_breakdown',\r\n    false,\r\n    NULL\r\n  )\r\n  -- FIX: was missing this upsert clause, even though the table has a\r\n  -- UNIQUE(employee_id, month_year)",
+    "file": "20260714000000_system_integration_performance.sql"
+  },
+  {
+    "table": "public.order_import_batches",
+    "columns": "month_year,\r\n    source_type,\r\n    file_name,\r\n    target_app_id,\r\n    status,\r\n    total_rows,\r\n    started_by,\r\n    meta",
+    "values_snippet": "(\r\n    p_month_year,\r\n    p_source_type,\r\n    NULLIF(BTRIM(p_file_name), ''),\r\n    p_target_app_id,\r\n    _const_installment_pending(),\r\n    v_total_rows,\r\n    auth.uid(),\r\n    jsonb_build_object(\r\n      'replace_mode', 'month',\r\n      'input_rows', v_total_rows\r\n    )\r\n  )\r\n  RETURNING id INTO v_batch_id",
+    "file": "20260714000000_system_integration_performance.sql"
+  },
+  {
+    "table": "public.salary_records",
+    "columns": "employee_id,\r\n    month_year,\r\n    base_salary,\r\n    attendance_deduction,\r\n    external_deduction,\r\n    advance_deduction,\r\n    manual_deduction,\r\n    manual_deduction_note,\r\n    net_salary,\r\n    payment_method,\r\n    calc_status,\r\n    calc_source,\r\n    is_approved,\r\n    sheet_snapshot",
+    "values_snippet": "(\r\n    p_employee_id,\r\n    p_month_year,\r\n    COALESCE(v_platform_pay.base_salary, 0),\r\n    v_attendance_deduction,\r\n    v_external_deduction,\r\n    v_advance_deduction,\r\n    COALESCE(p_manual_deduction, 0),\r\n    p_manual_deduction_note,\r\n    v_net,\r\n    COALESCE(NULLIF(TRIM(p_payment_method), ''), _const_payment_cash()),\r\n    _const_calc_calculated(),\r\n    'engine_v7_grouped_scheme_orders',\r\n    false,\r\n    NULL\r\n  )",
+    "file": "20260716010000_group_platform_orders_by_salary_scheme.sql"
+  },
+  {
+    "table": "public.telegram_bot_activity",
+    "columns": "update_id,\r\n      employee_id,\r\n      telegram_chat_id,\r\n      action",
+    "values_snippet": "(\r\n      p_update_id,\r\n      p_employee_id,\r\n      p_telegram_chat_id,\r\n      normalized_action\r\n    )",
+    "file": "20260801193341_telegram_bot_usage_and_broadcast.sql"
+  },
+  {
+    "table": "public.user_permissions",
+    "columns": "user_id, permission_key, can_edit",
+    "values_snippet": "(auth.uid(), 'finance', true)",
+    "file": "20260801200000_close_settings_delegate_privilege_escalation.sql"
+  },
+  {
+    "table": "public.leave_types",
+    "columns": "code, name_ar, name_en, is_paid, affects_balance, requires_attachment, max_days_per_year, sort_order",
+    "values_snippet": "('annual',    'سنوية',       'Annual',    true,  true,  false, NULL, 1),\r\n  ('sick',      'مرضية',       'Sick',      true,  false, true,  120,  2),\r\n  ('emergency', 'اضطرارية',    'Emergency', true,  false, false, NULL, 3),\r\n  ('unpaid',    'بدون أجر',    'Unpaid',    false, false, false, NULL, 4),\r\n  ('hajj',      'حج',          'Hajj',      true,  false, false, 15,   5),\r\n  ('maternity', 'وضع',         'Maternity', true,  false, true,  70,   6),\r\n  ('marriage',  'زواج',        'Marriage',  tr",
+    "file": "20260810120000_leave_management_system.sql"
+  },
+  {
+    "table": "public.leave_policies",
+    "columns": "name",
+    "values_snippet": "('السياسة الافتراضية — نظام العمل السعودي')",
+    "file": "20260810120000_leave_management_system.sql"
+  },
+  {
+    "table": "public.public_holidays",
+    "columns": "name_ar, start_date, end_date",
+    "values_snippet": "('اليوم الوطني 2026',  '2026-09-23', '2026-09-23'),\r\n  ('يوم التأسيس 2026',   '2026-02-22', '2026-02-22'),\r\n  ('اليوم الوطني 2027',  '2027-09-23', '2027-09-23'),\r\n  ('يوم التأسيس 2027',   '2027-02-22', '2027-02-22')",
+    "file": "20260810120000_leave_management_system.sql"
+  },
+  {
+    "table": "public.leave_ledger",
+    "columns": "employee_id, entry_date, days, source, ref_id, note, created_by",
+    "values_snippet": "(\r\n      v_req.employee_id,\r\n      v_req.start_date,\r\n      -v_req.deducted_days,\r\n      'request',\r\n      p_request_id,\r\n      format('إجازة معتمدة من %s إلى %s', v_req.start_date, v_req.end_date),\r\n      auth.uid()\r\n    )",
+    "file": "20260810130000_leave_request_actions.sql"
+  },
+  {
+    "table": "public.leave_ledger",
+    "columns": "employee_id, entry_date, days, source, ref_id, note, created_by",
+    "values_snippet": "(\r\n      v_req.employee_id,\r\n      CURRENT_DATE,\r\n      v_deducted,\r\n      'adjustment',\r\n      p_request_id,\r\n      COALESCE(p_note, format('إعادة رصيد بعد إلغاء إجازة %s → %s', v_req.start_date, v_req.end_date)),\r\n      auth.uid()\r\n    )",
+    "file": "20260810130000_leave_request_actions.sql"
+  },
+  {
+    "table": "public.leave_ledger",
+    "columns": "employee_id, entry_date, days, source, ref_id, note, created_by",
+    "values_snippet": "(\r\n      v_req.employee_id,\r\n      v_req.start_date,\r\n      -v_req.deducted_days,\r\n      'request',\r\n      p_request_id,\r\n      format('إجازة معتمدة من %s إلى %s', v_req.start_date, v_req.end_date),\r\n      auth.uid()\r\n    )",
+    "file": "20260810140000_leave_attendance_and_settlement.sql"
+  },
+  {
+    "table": "public.leave_ledger",
+    "columns": "employee_id, entry_date, days, source, ref_id, note, created_by",
+    "values_snippet": "(\r\n      v_req.employee_id,\r\n      CURRENT_DATE,\r\n      v_deducted,\r\n      'adjustment',\r\n      p_request_id,\r\n      COALESCE(p_note, format('إعادة رصيد بعد إلغاء إجازة %s → %s', v_req.start_date, v_req.end_date)),\r\n      auth.uid()\r\n    )",
+    "file": "20260810140000_leave_attendance_and_settlement.sql"
+  },
+  {
+    "table": "public.leave_ledger",
+    "columns": "employee_id, entry_date, days, source, note, created_by",
+    "values_snippet": "(\r\n    p_employee_id,\r\n    CURRENT_DATE,\r\n    -v_balance,\r\n    'encashment',\r\n    COALESCE(\r\n      p_note,\r\n      format('تصفية المادة 111: %s يوم × %s ر.س', v_balance, p_daily_wage)\r\n    ),\r\n    auth.uid()\r\n  )",
+    "file": "20260810140000_leave_attendance_and_settlement.sql"
+  },
+  {
+    "table": "public.external_deductions",
+    "columns": "employee_id, amount, type, apply_month, incident_date, approval_status, note,\n      violation_number, violation_time, violation_city, violation_description,\n      violation_plate_number, violation_vehicle_brand",
+    "values_snippet": "(\n      review_row.assigned_employee_id, review_row.amount, 'fine',\n      to_char(review_row.incident_date, 'YYYY-MM'), review_row.incident_date, 'pending', review_row.note,\n      review_row.violation_number, review_row.violation_time, review_row.violation_city,\n      review_row.violation_description, review_row.violation_plate_number,\n      review_row.violation_vehicle_brand\n    )\n    RETURNING id INTO deduction_id",
+    "file": "20260811074623_violation_review_queue.sql"
+  },
+  {
+    "table": "public.external_deductions",
+    "columns": "employee_id, amount, type, apply_month, incident_date, approval_status, payment_status, note, payroll_note,\r\n      violation_number, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand",
+    "values_snippet": "(\r\n      review_row.assigned_employee_id, review_row.amount, 'fine', to_char(review_row.incident_date, 'YYYY-MM'),\r\n      review_row.incident_date, 'approved', 'unpaid', review_row.note, review_row.note, review_row.violation_number,\r\n      review_row.violation_time, review_row.violation_city, review_row.violation_description,\r\n      review_row.violation_plate_number, review_row.violation_vehicle_brand\r\n    ) RETURNING id INTO deduction_id",
+    "file": "20260811093647_add_violation_payroll_fields.sql"
+  },
+  {
+    "table": "public.external_deductions",
+    "columns": "employee_id, amount, type, apply_month, incident_date, approval_status, payment_status, note, payroll_note,\n      violation_number, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand",
+    "values_snippet": "(\n      review_row.assigned_employee_id, review_row.amount, 'fine', to_char(review_row.incident_date, 'YYYY-MM'),\n      review_row.incident_date, 'approved', 'unpaid', review_row.note, review_row.note, review_row.violation_number,\n      review_row.violation_time, review_row.violation_city, review_row.violation_description,\n      review_row.violation_plate_number, review_row.violation_vehicle_brand\n    ) RETURNING id INTO deduction_id",
+    "file": "20260811133000_apply_violation_payroll_fields.sql"
+  },
+  {
+    "table": "public.external_deductions",
+    "columns": "employee_id, amount, type, apply_month, incident_date, approval_status, payment_status, note, payroll_note,\n        violation_number, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand",
+    "values_snippet": "(\n        review_row.assigned_employee_id, review_row.amount, 'fine', to_char(review_row.incident_date, 'YYYY-MM'),\n        review_row.incident_date, 'approved', 'unpaid', review_row.note, review_row.note, review_row.violation_number,\n        review_row.violation_time, review_row.violation_city, review_row.violation_description,\n        review_row.violation_plate_number, review_row.violation_vehicle_brand\n      ) RETURNING id INTO deduction_id",
+    "file": "20260811143000_rental_violation_charges.sql"
+  },
+  {
+    "table": "public.rental_violation_charges",
+    "columns": "violation_number, incident_date, violation_time, violation_city, amount, violation_description,\n        violation_plate_number, violation_vehicle_brand, note, lessor_name, vehicle_id, status, source_review_id",
+    "values_snippet": "(\n        review_row.violation_number, review_row.incident_date, review_row.violation_time, review_row.violation_city,\n        review_row.amount, review_row.violation_description, review_row.violation_plate_number,\n        review_row.violation_vehicle_brand, review_row.note, btrim(review_row.charged_lessor_name),\n        -- Resolved here rather than trusted from the client, and left NULL when the\n        -- plate matches no single rented bike.\n        (SELECT v.id FROM public.vehicles v\n        ",
+    "file": "20260811143000_rental_violation_charges.sql"
+  },
+  {
+    "table": "public.maintenance_invoices",
+    "columns": "invoice_number, invoice_date, supplier, attachment_url",
+    "values_snippet": "(btrim(p_invoice_number), p_invoice_date, btrim(p_supplier), btrim(p_attachment_url))\n  RETURNING maintenance_invoices.id INTO v_invoice_id",
+    "file": "20260812001000_maintenance_invoices_required.sql"
+  },
+  {
+    "table": "public.spare_parts",
+    "columns": "name_ar, stock_quantity, min_stock_alert, unit, unit_cost, supplier,\n      invoice_id, invoice_number, invoice_date, invoice_attachment_url",
+    "values_snippet": "(\n      v_name, v_quantity, 5, 'قطعة', v_unit_cost, btrim(p_supplier),\n      v_invoice_id, btrim(p_invoice_number), p_invoice_date, btrim(p_attachment_url)\n    )",
+    "file": "20260812001000_maintenance_invoices_required.sql"
+  },
+  {
+    "table": "public.maintenance_invoice_items",
+    "columns": "invoice_id, spare_part_id, item_name, quantity, unit_cost",
+    "values_snippet": "(\n      new.invoice_id, new.id, new.name_ar, new.stock_quantity, new.unit_cost\n    )",
+    "file": "20260812003000_maintenance_invoice_item_history.sql"
+  }
+]

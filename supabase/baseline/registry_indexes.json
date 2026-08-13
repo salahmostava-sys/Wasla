@@ -1,0 +1,788 @@
+{
+  "system_settings_singleton": {
+    "name": "system_settings_singleton",
+    "table": "public.system_settings",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS system_settings_singleton ON public.system_settings ((true));",
+    "created_in": "20260308075948_985c6682-cdd2-4600-b9e6-5cd61215cebd.sql"
+  },
+  "idx_account_assignments_account_id": {
+    "name": "idx_account_assignments_account_id",
+    "table": "public.account_assignments",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_account_assignments_account_id ON public.account_assignments(account_id);",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql"
+  },
+  "idx_account_assignments_employee_id": {
+    "name": "idx_account_assignments_employee_id",
+    "table": "public.account_assignments",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_account_assignments_employee_id ON public.account_assignments(employee_id);",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql"
+  },
+  "idx_account_assignments_open": {
+    "name": "idx_account_assignments_open",
+    "table": "public.account_assignments",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_account_assignments_open ON public.account_assignments(end_date) WHERE end_date IS NULL;",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql"
+  },
+  "idx_vehicle_mileage_daily_employee_date": {
+    "name": "idx_vehicle_mileage_daily_employee_date",
+    "table": "public.vehicle_mileage_daily",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_vehicle_mileage_daily_employee_date\r\n  ON public.vehicle_mileage_daily(employee_id, date);",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql"
+  },
+  "idx_pricing_rules_app_id": {
+    "name": "idx_pricing_rules_app_id",
+    "table": "public.pricing_rules",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_pricing_rules_app_id ON public.pricing_rules(app_id);",
+    "created_in": "20260324140000_pricing_rules.sql"
+  },
+  "idx_pricing_rules_active_priority": {
+    "name": "idx_pricing_rules_active_priority",
+    "table": "public.pricing_rules",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_pricing_rules_active_priority ON public.pricing_rules(is_active, priority DESC);",
+    "created_in": "20260324140000_pricing_rules.sql"
+  },
+  "idx_employee_roles_employee": {
+    "name": "idx_employee_roles_employee",
+    "table": "public.employee_roles",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employee_roles_employee ON public.employee_roles(employee_id);",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "idx_employee_roles_role": {
+    "name": "idx_employee_roles_role",
+    "table": "public.employee_roles",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employee_roles_role ON public.employee_roles(role_id);",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "idx_employees_role_id": {
+    "name": "idx_employees_role_id",
+    "table": "public.employees",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employees_role_id ON public.employees(role_id);",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "idx_daily_orders_employee_date": {
+    "name": "idx_daily_orders_employee_date",
+    "table": "public.daily_orders",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_orders_employee_date ON public.daily_orders(employee_id, date);",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "idx_daily_orders_app_date": {
+    "name": "idx_daily_orders_app_date",
+    "table": "public.daily_orders",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_orders_app_date ON public.daily_orders(app_id, date);",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "idx_attendance_employee_status_date": {
+    "name": "idx_attendance_employee_status_date",
+    "table": "public.attendance",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_attendance_employee_status_date\r\n  ON public.attendance(employee_id, status, date);",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "idx_salary_tiers_app_priority": {
+    "name": "idx_salary_tiers_app_priority",
+    "table": "public.salary_tiers",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_salary_tiers_app_priority\r\n  ON public.salary_tiers(app_id, is_active, priority DESC);",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "idx_salary_records_employee_month": {
+    "name": "idx_salary_records_employee_month",
+    "table": "public.salary_records",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_salary_records_employee_month\r\n  ON public.salary_records(employee_id, month_year);",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "idx_salary_records_calc_status": {
+    "name": "idx_salary_records_calc_status",
+    "table": "public.salary_records",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_salary_records_calc_status\r\n  ON public.salary_records(calc_status);",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql"
+  },
+  "uq_user_roles_user_role_id": {
+    "name": "uq_user_roles_user_role_id",
+    "table": "public.user_roles",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS uq_user_roles_user_role_id\r\n  ON public.user_roles(user_id, role_id)\r\n  WHERE role_id IS NOT NULL;",
+    "created_in": "20260324235500_user_roles_role_id_bridge.sql"
+  },
+  "idx_user_roles_role_id": {
+    "name": "idx_user_roles_role_id",
+    "table": "public.user_roles",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_user_roles_role_id\r\n  ON public.user_roles(role_id);",
+    "created_in": "20260324235500_user_roles_role_id_bridge.sql"
+  },
+  "idx_attendance_employee_date_late": {
+    "name": "idx_attendance_employee_date_late",
+    "table": "public.attendance",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_attendance_employee_date_late\r\n  ON public.attendance (employee_id, date, late);",
+    "created_in": "20260325001000_attendance_checkin_checkout_metrics.sql"
+  },
+  "idx_attendance_employee_date_early_leave": {
+    "name": "idx_attendance_employee_date_early_leave",
+    "table": "public.attendance",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_attendance_employee_date_early_leave\r\n  ON public.attendance (employee_id, date, early_leave);",
+    "created_in": "20260325001000_attendance_checkin_checkout_metrics.sql"
+  },
+  "idx_external_deductions_linked_advance_id": {
+    "name": "idx_external_deductions_linked_advance_id",
+    "table": "public.external_deductions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_external_deductions_linked_advance_id\r\n  ON public.external_deductions(linked_advance_id)\r\n  WHERE linked_advance_id IS NOT NULL;",
+    "created_in": "20260325120000_external_deductions_linked_advance.sql"
+  },
+  "idx_employees_company_id": {
+    "name": "idx_employees_company_id",
+    "table": "public.employees",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employees_company_id\r\n  ON public.employees (company_id);",
+    "created_in": "20260325154500_unify_company_id_on_employees.sql"
+  },
+  "idx_profiles_company_id": {
+    "name": "idx_profiles_company_id",
+    "table": "public.profiles",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_profiles_company_id ON public.profiles(company_id);",
+    "created_in": "20260325174500_add_company_id_to_operational_tables.sql"
+  },
+  "idx_attendance_company_id": {
+    "name": "idx_attendance_company_id",
+    "table": "public.attendance",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_attendance_company_id ON public.attendance(company_id);",
+    "created_in": "20260325174500_add_company_id_to_operational_tables.sql"
+  },
+  "idx_daily_orders_company_id": {
+    "name": "idx_daily_orders_company_id",
+    "table": "public.daily_orders",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_orders_company_id ON public.daily_orders(company_id);",
+    "created_in": "20260325174500_add_company_id_to_operational_tables.sql"
+  },
+  "idx_advances_company_id": {
+    "name": "idx_advances_company_id",
+    "table": "public.advances",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_advances_company_id ON public.advances(company_id);",
+    "created_in": "20260325174500_add_company_id_to_operational_tables.sql"
+  },
+  "idx_advance_installments_company_id": {
+    "name": "idx_advance_installments_company_id",
+    "table": "public.advance_installments",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_advance_installments_company_id ON public.advance_installments(company_id);",
+    "created_in": "20260325174500_add_company_id_to_operational_tables.sql"
+  },
+  "idx_external_deductions_company_id": {
+    "name": "idx_external_deductions_company_id",
+    "table": "public.external_deductions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_external_deductions_company_id ON public.external_deductions(company_id);",
+    "created_in": "20260325174500_add_company_id_to_operational_tables.sql"
+  },
+  "idx_salary_records_company_id": {
+    "name": "idx_salary_records_company_id",
+    "table": "public.salary_records",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_salary_records_company_id ON public.salary_records(company_id);",
+    "created_in": "20260325174500_add_company_id_to_operational_tables.sql"
+  },
+  "idx_user_roles_company_id": {
+    "name": "idx_user_roles_company_id",
+    "table": "public.user_roles",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_user_roles_company_id ON public.user_roles(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_user_permissions_company_id": {
+    "name": "idx_user_permissions_company_id",
+    "table": "public.user_permissions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_user_permissions_company_id ON public.user_permissions(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_departments_company_id": {
+    "name": "idx_departments_company_id",
+    "table": "public.departments",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_departments_company_id ON public.departments(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_positions_company_id": {
+    "name": "idx_positions_company_id",
+    "table": "public.positions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_positions_company_id ON public.positions(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_apps_company_id": {
+    "name": "idx_apps_company_id",
+    "table": "public.apps",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_apps_company_id ON public.apps(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_app_targets_company_id": {
+    "name": "idx_app_targets_company_id",
+    "table": "public.app_targets",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_app_targets_company_id ON public.app_targets(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_salary_schemes_company_id": {
+    "name": "idx_salary_schemes_company_id",
+    "table": "public.salary_schemes",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_salary_schemes_company_id ON public.salary_schemes(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_salary_scheme_tiers_company_id": {
+    "name": "idx_salary_scheme_tiers_company_id",
+    "table": "public.salary_scheme_tiers",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_salary_scheme_tiers_company_id ON public.salary_scheme_tiers(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_scheme_month_snapshots_company_id": {
+    "name": "idx_scheme_month_snapshots_company_id",
+    "table": "public.scheme_month_snapshots",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_scheme_month_snapshots_company_id ON public.scheme_month_snapshots(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_employee_scheme_company_id": {
+    "name": "idx_employee_scheme_company_id",
+    "table": "public.employee_scheme",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employee_scheme_company_id ON public.employee_scheme(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_employee_apps_company_id": {
+    "name": "idx_employee_apps_company_id",
+    "table": "public.employee_apps",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employee_apps_company_id ON public.employee_apps(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_employee_tiers_company_id": {
+    "name": "idx_employee_tiers_company_id",
+    "table": "public.employee_tiers",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employee_tiers_company_id ON public.employee_tiers(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_vehicles_company_id": {
+    "name": "idx_vehicles_company_id",
+    "table": "public.vehicles",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_vehicles_company_id ON public.vehicles(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_vehicle_assignments_company_id": {
+    "name": "idx_vehicle_assignments_company_id",
+    "table": "public.vehicle_assignments",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_vehicle_assignments_company_id ON public.vehicle_assignments(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_maintenance_logs_company_id": {
+    "name": "idx_maintenance_logs_company_id",
+    "table": "public.maintenance_logs",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_maintenance_logs_company_id ON public.maintenance_logs(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_vehicle_mileage_company_id": {
+    "name": "idx_vehicle_mileage_company_id",
+    "table": "public.vehicle_mileage",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_vehicle_mileage_company_id ON public.vehicle_mileage(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_vehicle_mileage_daily_company_id": {
+    "name": "idx_vehicle_mileage_daily_company_id",
+    "table": "public.vehicle_mileage_daily",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_vehicle_mileage_daily_company_id ON public.vehicle_mileage_daily(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_pl_records_company_id": {
+    "name": "idx_pl_records_company_id",
+    "table": "public.pl_records",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_pl_records_company_id ON public.pl_records(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_alerts_company_id": {
+    "name": "idx_alerts_company_id",
+    "table": "public.alerts",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_alerts_company_id ON public.alerts(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_locked_months_company_id": {
+    "name": "idx_locked_months_company_id",
+    "table": "public.locked_months",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_locked_months_company_id ON public.locked_months(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_system_settings_company_id": {
+    "name": "idx_system_settings_company_id",
+    "table": "public.system_settings",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_system_settings_company_id ON public.system_settings(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_audit_log_company_id": {
+    "name": "idx_audit_log_company_id",
+    "table": "public.audit_log",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_audit_log_company_id ON public.audit_log(company_id);",
+    "created_in": "20260325181500_company_id_rollout_remaining_tables.sql"
+  },
+  "idx_admin_action_log_table_record": {
+    "name": "idx_admin_action_log_table_record",
+    "table": "public.admin_action_log",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_admin_action_log_table_record\r\n  ON public.admin_action_log (table_name, record_id);",
+    "created_in": "20260325234500_admin_action_log.sql"
+  },
+  "idx_maintenance_logs_vehicle_id": {
+    "name": "idx_maintenance_logs_vehicle_id",
+    "table": "public.maintenance_logs",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_maintenance_logs_vehicle_id ON public.maintenance_logs(vehicle_id);",
+    "created_in": "20260328221000_fleet_maintenance_logs_and_parts.sql"
+  },
+  "idx_maintenance_logs_maintenance_date": {
+    "name": "idx_maintenance_logs_maintenance_date",
+    "table": "public.maintenance_logs",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_maintenance_logs_maintenance_date ON public.maintenance_logs(maintenance_date DESC);",
+    "created_in": "20260328221000_fleet_maintenance_logs_and_parts.sql"
+  },
+  "idx_maintenance_parts_log_id": {
+    "name": "idx_maintenance_parts_log_id",
+    "table": "public.maintenance_parts",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_maintenance_parts_log_id ON public.maintenance_parts(maintenance_log_id);",
+    "created_in": "20260328221000_fleet_maintenance_logs_and_parts.sql"
+  },
+  "idx_maintenance_parts_part_id": {
+    "name": "idx_maintenance_parts_part_id",
+    "table": "public.maintenance_parts",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_maintenance_parts_part_id ON public.maintenance_parts(part_id);",
+    "created_in": "20260328221000_fleet_maintenance_logs_and_parts.sql"
+  },
+  "idx_supervisor_employee_assignments_supervisor": {
+    "name": "idx_supervisor_employee_assignments_supervisor",
+    "table": "public.supervisor_employee_assignments",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_supervisor_employee_assignments_supervisor\r\n  ON public.supervisor_employee_assignments (supervisor_id, start_date DESC);",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "idx_supervisor_employee_assignments_employee": {
+    "name": "idx_supervisor_employee_assignments_employee",
+    "table": "public.supervisor_employee_assignments",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_supervisor_employee_assignments_employee\r\n  ON public.supervisor_employee_assignments (employee_id, start_date DESC);",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "idx_supervisor_targets_month": {
+    "name": "idx_supervisor_targets_month",
+    "table": "public.supervisor_targets",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_supervisor_targets_month ON public.supervisor_targets (month_year);",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql"
+  },
+  "idx_monthly_activations_month": {
+    "name": "idx_monthly_activations_month",
+    "table": "public.app_monthly_activations",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_monthly_activations_month ON public.app_monthly_activations(month_year);",
+    "created_in": "20260330000000_monthly_app_archives.sql"
+  },
+  "idx_monthly_activations_app": {
+    "name": "idx_monthly_activations_app",
+    "table": "public.app_monthly_activations",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_monthly_activations_app ON public.app_monthly_activations(app_id);",
+    "created_in": "20260330000000_monthly_app_archives.sql"
+  },
+  "idx_daily_shifts_employee_date": {
+    "name": "idx_daily_shifts_employee_date",
+    "table": "public.daily_shifts",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_shifts_employee_date ON daily_shifts(employee_id, date);",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "idx_daily_shifts_app_date": {
+    "name": "idx_daily_shifts_app_date",
+    "table": "public.daily_shifts",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_shifts_app_date ON daily_shifts(app_id, date);",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "idx_daily_shifts_date": {
+    "name": "idx_daily_shifts_date",
+    "table": "public.daily_shifts",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_shifts_date ON daily_shifts(date);",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql"
+  },
+  "idx_salary_drafts_user_month": {
+    "name": "idx_salary_drafts_user_month",
+    "table": "public.salary_drafts",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_salary_drafts_user_month \r\nON public.salary_drafts(user_id, month_year);",
+    "created_in": "20260407000000_concurrent_editing_protection.sql"
+  },
+  "idx_commercial_records_name_ci": {
+    "name": "idx_commercial_records_name_ci",
+    "table": "public.commercial_records",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS idx_commercial_records_name_ci\r\n  ON public.commercial_records (lower(btrim(name)));",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "idx_employees_commercial_record": {
+    "name": "idx_employees_commercial_record",
+    "table": "public.employees",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employees_commercial_record\r\n  ON public.employees (commercial_record)\r\n  WHERE commercial_record IS NOT NULL;",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "idx_employees_residency_expiry": {
+    "name": "idx_employees_residency_expiry",
+    "table": "public.employees",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employees_residency_expiry\r\n  ON public.employees (residency_expiry)\r\n  WHERE residency_expiry IS NOT NULL;",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql"
+  },
+  "idx_employee_targets_employee_month": {
+    "name": "idx_employee_targets_employee_month",
+    "table": "public.employee_targets",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employee_targets_employee_month\r\n  ON public.employee_targets(employee_id, month_year);",
+    "created_in": "20260410000000_performance_engine_foundation.sql"
+  },
+  "idx_employee_targets_month": {
+    "name": "idx_employee_targets_month",
+    "table": "public.employee_targets",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employee_targets_month\r\n  ON public.employee_targets(month_year);",
+    "created_in": "20260410000000_performance_engine_foundation.sql"
+  },
+  "idx_order_import_batches_month_year": {
+    "name": "idx_order_import_batches_month_year",
+    "table": "public.order_import_batches",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_order_import_batches_month_year\r\n  ON public.order_import_batches(month_year, started_at DESC);",
+    "created_in": "20260410000000_performance_engine_foundation.sql"
+  },
+  "idx_order_import_batches_status": {
+    "name": "idx_order_import_batches_status",
+    "table": "public.order_import_batches",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_order_import_batches_status\r\n  ON public.order_import_batches(status);",
+    "created_in": "20260410000000_performance_engine_foundation.sql"
+  },
+  "idx_daily_orders_import_batch_id": {
+    "name": "idx_daily_orders_import_batch_id",
+    "table": "public.daily_orders",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_orders_import_batch_id\r\n  ON public.daily_orders(import_batch_id);",
+    "created_in": "20260410000000_performance_engine_foundation.sql"
+  },
+  "idx_salary_month_snapshots_month": {
+    "name": "idx_salary_month_snapshots_month",
+    "table": "public.salary_month_snapshots",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_salary_month_snapshots_month\r\n  ON public.salary_month_snapshots(month_year);",
+    "created_in": "20260410000000_performance_engine_foundation.sql"
+  },
+  "idx_daily_orders_perf_date_employee": {
+    "name": "idx_daily_orders_perf_date_employee",
+    "table": "public.daily_orders",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_orders_perf_date_employee\r\n  ON public.daily_orders(date, employee_id, app_id)\r\n  WHERE orders_count > 0;",
+    "created_in": "20260410010000_performance_dashboard_rpcs.sql"
+  },
+  "idx_salary_records_month_employee": {
+    "name": "idx_salary_records_month_employee",
+    "table": "public.salary_records",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_salary_records_month_employee\r\n  ON public.salary_records(month_year, employee_id);",
+    "created_in": "20260410010000_performance_dashboard_rpcs.sql"
+  },
+  "idx_finance_transactions_month": {
+    "name": "idx_finance_transactions_month",
+    "table": "public.finance_transactions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_finance_transactions_month ON public.finance_transactions(month_year);",
+    "created_in": "20260411050000_finance_transactions.sql"
+  },
+  "idx_finance_transactions_type": {
+    "name": "idx_finance_transactions_type",
+    "table": "public.finance_transactions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_finance_transactions_type ON public.finance_transactions(type);",
+    "created_in": "20260411050000_finance_transactions.sql"
+  },
+  "idx_finance_transactions_date": {
+    "name": "idx_finance_transactions_date",
+    "table": "public.finance_transactions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_finance_transactions_date ON public.finance_transactions(date);",
+    "created_in": "20260411050000_finance_transactions.sql"
+  },
+  "idx_audit_log_created_at": {
+    "name": "idx_audit_log_created_at",
+    "table": "public.audit_log",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON public.audit_log(created_at DESC);",
+    "created_in": "20260415000000_audit_log_performance.sql"
+  },
+  "idx_audit_log_action": {
+    "name": "idx_audit_log_action",
+    "table": "public.audit_log",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_audit_log_action ON public.audit_log(action);",
+    "created_in": "20260415000000_audit_log_performance.sql"
+  },
+  "idx_audit_log_table_name": {
+    "name": "idx_audit_log_table_name",
+    "table": "public.audit_log",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_audit_log_table_name ON public.audit_log(table_name);",
+    "created_in": "20260415000000_audit_log_performance.sql"
+  },
+  "idx_salary_slip_templates_single_default": {
+    "name": "idx_salary_slip_templates_single_default",
+    "table": "public.salary_slip_templates",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS idx_salary_slip_templates_single_default\r\n  ON salary_slip_templates (is_default)\r\n  WHERE is_default = true;",
+    "created_in": "20260416000003_unique_default_slip_template.sql"
+  },
+  "idx_leave_requests_employee": {
+    "name": "idx_leave_requests_employee",
+    "table": "public.leave_requests",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_leave_requests_employee ON public.leave_requests (employee_id);",
+    "created_in": "20260810120000_leave_management_system.sql"
+  },
+  "idx_leave_requests_status": {
+    "name": "idx_leave_requests_status",
+    "table": "public.leave_requests",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_leave_requests_status   ON public.leave_requests (status);",
+    "created_in": "20260810120000_leave_management_system.sql"
+  },
+  "idx_leave_requests_start_date": {
+    "name": "idx_leave_requests_start_date",
+    "table": "public.leave_requests",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_leave_requests_start_date ON public.leave_requests(start_date DESC);",
+    "created_in": "20260503000000_leave_requests.sql"
+  },
+  "idx_leave_requests_type": {
+    "name": "idx_leave_requests_type",
+    "table": "public.leave_requests",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_leave_requests_type       ON public.leave_requests(type);",
+    "created_in": "20260503000000_leave_requests.sql"
+  },
+  "idx_hr_reviews_employee": {
+    "name": "idx_hr_reviews_employee",
+    "table": "public.hr_performance_reviews",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_hr_reviews_employee  ON public.hr_performance_reviews(employee_id);",
+    "created_in": "20260503000001_performance_reviews.sql"
+  },
+  "idx_hr_reviews_month": {
+    "name": "idx_hr_reviews_month",
+    "table": "public.hr_performance_reviews",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_hr_reviews_month     ON public.hr_performance_reviews(month_year);",
+    "created_in": "20260503000001_performance_reviews.sql"
+  },
+  "idx_apps_is_archived": {
+    "name": "idx_apps_is_archived",
+    "table": "public.apps",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_apps_is_archived ON public.apps(is_archived);",
+    "created_in": "20260503000004_add_is_archived_to_apps.sql"
+  },
+  "idx_employees_name": {
+    "name": "idx_employees_name",
+    "table": "public.employees",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employees_name ON public.employees(name);",
+    "created_in": "20260628135000_add_performance_indexes.sql"
+  },
+  "idx_daily_orders_date": {
+    "name": "idx_daily_orders_date",
+    "table": "public.daily_orders",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_orders_date ON public.daily_orders(date);",
+    "created_in": "20260628135000_add_performance_indexes.sql"
+  },
+  "idx_treasury_transactions_date": {
+    "name": "idx_treasury_transactions_date",
+    "table": "public.treasury_transactions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_treasury_transactions_date ON public.treasury_transactions(transaction_date);",
+    "created_in": "20260703000001_treasury.sql"
+  },
+  "idx_treasury_transactions_account": {
+    "name": "idx_treasury_transactions_account",
+    "table": "public.treasury_transactions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_treasury_transactions_account ON public.treasury_transactions(account_id);",
+    "created_in": "20260703000001_treasury.sql"
+  },
+  "idx_vehicle_documents_vehicle_id": {
+    "name": "idx_vehicle_documents_vehicle_id",
+    "table": "public.vehicle_documents",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_vehicle_documents_vehicle_id ON public.vehicle_documents(vehicle_id);",
+    "created_in": "20260708000000_vehicle_documents.sql"
+  },
+  "idx_user_permissions_user_page_view": {
+    "name": "idx_user_permissions_user_page_view",
+    "table": "public.user_permissions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_user_permissions_user_page_view\r\n  ON public.user_permissions (user_id, permission_key, can_view);",
+    "created_in": "20260709220001_idx_user_permissions_for_rls.sql"
+  },
+  "idx_user_permissions_user_page_edit": {
+    "name": "idx_user_permissions_user_page_edit",
+    "table": "public.user_permissions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_user_permissions_user_page_edit\r\n  ON public.user_permissions (user_id, permission_key, can_edit);",
+    "created_in": "20260709223000_fix_employee_apps_assignment_rls.sql"
+  },
+  "user_roles_one_role_per_user_idx": {
+    "name": "user_roles_one_role_per_user_idx",
+    "table": "public.user_roles",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS user_roles_one_role_per_user_idx\n  ON public.user_roles (user_id);",
+    "created_in": "20260712034500_enforce_single_user_role.sql"
+  },
+  "idx_alerts_source_key": {
+    "name": "idx_alerts_source_key",
+    "table": "public.alerts",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS idx_alerts_source_key\r\n  ON public.alerts (source_key);",
+    "created_in": "20260714020000_alert_workflow_center.sql"
+  },
+  "idx_alerts_workflow_status_due_date": {
+    "name": "idx_alerts_workflow_status_due_date",
+    "table": "public.alerts",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_alerts_workflow_status_due_date\r\n  ON public.alerts (status, due_date)\r\n  WHERE status <> 'resolved';",
+    "created_in": "20260714020000_alert_workflow_center.sql"
+  },
+  "idx_alerts_assigned_to": {
+    "name": "idx_alerts_assigned_to",
+    "table": "public.alerts",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_alerts_assigned_to\r\n  ON public.alerts (assigned_to)\r\n  WHERE assigned_to IS NOT NULL;",
+    "created_in": "20260714020000_alert_workflow_center.sql"
+  },
+  "idx_daily_orders_perf_lookup": {
+    "name": "idx_daily_orders_perf_lookup",
+    "table": "public.daily_orders",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_orders_perf_lookup\r\n  ON public.daily_orders (employee_id, date, app_id)\r\n  INCLUDE (orders_count)\r\n  WHERE (status IS NULL OR status <> 'cancelled');",
+    "created_in": "20260722000000_optimize_dashboard_performance.sql"
+  },
+  "idx_daily_orders_date_orders": {
+    "name": "idx_daily_orders_date_orders",
+    "table": "public.daily_orders",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_daily_orders_date_orders\r\n  ON public.daily_orders (date, orders_count)\r\n  WHERE (status IS NULL OR status <> 'cancelled');",
+    "created_in": "20260722000000_optimize_dashboard_performance.sql"
+  },
+  "idx_mv_rider_daily_perf_pk": {
+    "name": "idx_mv_rider_daily_perf_pk",
+    "table": "public.mv_rider_daily_performance",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_rider_daily_perf_pk\r\n  ON public.mv_rider_daily_performance (employee_id, date);",
+    "created_in": "20260722000000_optimize_dashboard_performance.sql"
+  },
+  "idx_mv_rider_daily_perf_date": {
+    "name": "idx_mv_rider_daily_perf_date",
+    "table": "public.mv_rider_daily_performance",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_mv_rider_daily_perf_date\r\n  ON public.mv_rider_daily_performance (date);",
+    "created_in": "20260722000000_optimize_dashboard_performance.sql"
+  },
+  "idx_mv_rider_daily_perf_orders": {
+    "name": "idx_mv_rider_daily_perf_orders",
+    "table": "public.mv_rider_daily_performance",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_mv_rider_daily_perf_orders\r\n  ON public.mv_rider_daily_performance (total_orders DESC);",
+    "created_in": "20260722000000_optimize_dashboard_performance.sql"
+  },
+  "idx_employees_telegram_chat_id": {
+    "name": "idx_employees_telegram_chat_id",
+    "table": "public.employees",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_employees_telegram_chat_id ON public.employees(telegram_chat_id);",
+    "created_in": "20260725220000_telegram_integration.sql"
+  },
+  "idx_telegram_notification_logs_emp": {
+    "name": "idx_telegram_notification_logs_emp",
+    "table": "public.telegram_notification_logs",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_telegram_notification_logs_emp ON public.telegram_notification_logs(employee_id);",
+    "created_in": "20260725220000_telegram_integration.sql"
+  },
+  "telegram_notification_logs_daily_once": {
+    "name": "telegram_notification_logs_daily_once",
+    "table": "public.telegram_notification_logs",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS telegram_notification_logs_daily_once\r\n  ON public.telegram_notification_logs (employee_id, notification_date, message_type)\r\n  WHERE message_type = 'daily_orders'\r\n    AND status IN ('pending', 'sent')\r\n    AND employee_id IS NOT NULL\r\n    AND notification_date IS NOT NULL;",
+    "created_in": "20260726011000_telegram_daily_send_idempotency.sql"
+  },
+  "telegram_rider_requests_employee_created_idx": {
+    "name": "telegram_rider_requests_employee_created_idx",
+    "table": "public.telegram_rider_requests",
+    "definition": "CREATE INDEX telegram_rider_requests_employee_created_idx\r\n  ON public.telegram_rider_requests (employee_id, created_at DESC);",
+    "created_in": "20260801013156_telegram_rider_self_service.sql"
+  },
+  "telegram_rider_requests_pending_idx": {
+    "name": "telegram_rider_requests_pending_idx",
+    "table": "public.telegram_rider_requests",
+    "definition": "CREATE INDEX telegram_rider_requests_pending_idx\r\n  ON public.telegram_rider_requests (created_at)\r\n  WHERE status = 'pending';",
+    "created_in": "20260801013156_telegram_rider_self_service.sql"
+  },
+  "telegram_notification_logs_rider_alert_once": {
+    "name": "telegram_notification_logs_rider_alert_once",
+    "table": "public.telegram_notification_logs",
+    "definition": "CREATE UNIQUE INDEX telegram_notification_logs_rider_alert_once\r\n  ON public.telegram_notification_logs (employee_id, notification_date, message_type)\r\n  WHERE message_type IN ('document_expiry', 'unacknowledged_violations')\r\n    AND status IN ('pending', 'sent')\r\n    AND employee_id IS NOT NULL\r\n    AND notification_date IS NOT NULL;",
+    "created_in": "20260801013156_telegram_rider_self_service.sql"
+  },
+  "employees_telegram_last_used_idx": {
+    "name": "employees_telegram_last_used_idx",
+    "table": "public.employees",
+    "definition": "CREATE INDEX IF NOT EXISTS employees_telegram_last_used_idx\r\n  ON public.employees (telegram_last_used_at DESC)\r\n  WHERE telegram_chat_id IS NOT NULL;",
+    "created_in": "20260801193341_telegram_bot_usage_and_broadcast.sql"
+  },
+  "telegram_bot_activity_employee_occurred_idx": {
+    "name": "telegram_bot_activity_employee_occurred_idx",
+    "table": "public.telegram_bot_activity",
+    "definition": "CREATE INDEX telegram_bot_activity_employee_occurred_idx\r\n  ON public.telegram_bot_activity (employee_id, occurred_at DESC);",
+    "created_in": "20260801193341_telegram_bot_usage_and_broadcast.sql"
+  },
+  "external_deductions_violation_number_key": {
+    "name": "external_deductions_violation_number_key",
+    "table": "public.external_deductions",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS external_deductions_violation_number_key\r\n  ON public.external_deductions (violation_number)\r\n  WHERE violation_number IS NOT NULL;",
+    "created_in": "20260806120000_traffic_violation_detail_columns.sql"
+  },
+  "leave_policies_single_active": {
+    "name": "leave_policies_single_active",
+    "table": "public.leave_policies",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS leave_policies_single_active\r\n  ON public.leave_policies (is_active) WHERE is_active;",
+    "created_in": "20260810120000_leave_management_system.sql"
+  },
+  "idx_public_holidays_range": {
+    "name": "idx_public_holidays_range",
+    "table": "public.public_holidays",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_public_holidays_range ON public.public_holidays (start_date, end_date)\r\n  WHERE is_active;",
+    "created_in": "20260810120000_leave_management_system.sql"
+  },
+  "idx_leave_requests_dates": {
+    "name": "idx_leave_requests_dates",
+    "table": "public.leave_requests",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_leave_requests_dates    ON public.leave_requests (start_date, end_date);",
+    "created_in": "20260810120000_leave_management_system.sql"
+  },
+  "idx_leave_ledger_employee": {
+    "name": "idx_leave_ledger_employee",
+    "table": "public.leave_ledger",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_leave_ledger_employee ON public.leave_ledger (employee_id, entry_date);",
+    "created_in": "20260810120000_leave_management_system.sql"
+  },
+  "idx_leave_ledger_source": {
+    "name": "idx_leave_ledger_source",
+    "table": "public.leave_ledger",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_leave_ledger_source   ON public.leave_ledger (source);",
+    "created_in": "20260810120000_leave_management_system.sql"
+  },
+  "idx_leave_ledger_ref": {
+    "name": "idx_leave_ledger_ref",
+    "table": "public.leave_ledger",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_leave_ledger_ref      ON public.leave_ledger (ref_id) WHERE ref_id IS NOT NULL;",
+    "created_in": "20260810120000_leave_management_system.sql"
+  },
+  "leave_ledger_accrual_unique": {
+    "name": "leave_ledger_accrual_unique",
+    "table": "public.leave_ledger",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS leave_ledger_accrual_unique\r\n  ON public.leave_ledger (employee_id, entry_date) WHERE source = 'accrual';",
+    "created_in": "20260810120000_leave_management_system.sql"
+  },
+  "leave_ledger_opening_unique": {
+    "name": "leave_ledger_opening_unique",
+    "table": "public.leave_ledger",
+    "definition": "CREATE UNIQUE INDEX IF NOT EXISTS leave_ledger_opening_unique\r\n  ON public.leave_ledger (employee_id) WHERE source = 'opening';",
+    "created_in": "20260810120000_leave_management_system.sql"
+  },
+  "leave_ledger_request_unique": {
+    "name": "leave_ledger_request_unique",
+    "table": "public.leave_ledger",
+    "definition": "CREATE UNIQUE INDEX leave_ledger_request_unique\r\n  ON public.leave_ledger (ref_id) WHERE source = 'request';",
+    "created_in": "20260810130000_leave_request_actions.sql"
+  },
+  "violation_review_queue_status_created_idx": {
+    "name": "violation_review_queue_status_created_idx",
+    "table": "public.violation_review_queue",
+    "definition": "CREATE INDEX violation_review_queue_status_created_idx\n  ON public.violation_review_queue (status, created_at DESC);",
+    "created_in": "20260811074623_violation_review_queue.sql"
+  },
+  "idx_external_deductions_payroll_fines": {
+    "name": "idx_external_deductions_payroll_fines",
+    "table": "public.external_deductions",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_external_deductions_payroll_fines ON public.external_deductions (apply_month, employee_id)\n  WHERE type = 'fine' AND approval_status = 'approved' AND payment_status = 'unpaid';",
+    "created_in": "20260811133000_apply_violation_payroll_fields.sql"
+  },
+  "telegram_notification_logs_violation_notice_once": {
+    "name": "telegram_notification_logs_violation_notice_once",
+    "table": "public.telegram_notification_logs",
+    "definition": "CREATE UNIQUE INDEX telegram_notification_logs_violation_notice_once\r\n  ON public.telegram_notification_logs (employee_id, notification_date, message_type)\r\n  WHERE message_type = 'unpaid_violation_notice'\r\n    AND status IN ('pending', 'sent')\r\n    AND employee_id IS NOT NULL\r\n    AND notification_date IS NOT NULL;",
+    "created_in": "20260811120000_unpaid_violation_notice_once.sql"
+  },
+  "rental_violation_charges_lessor_status_idx": {
+    "name": "rental_violation_charges_lessor_status_idx",
+    "table": "public.rental_violation_charges",
+    "definition": "CREATE INDEX rental_violation_charges_lessor_status_idx\n  ON public.rental_violation_charges (lessor_name, status, incident_date DESC);",
+    "created_in": "20260811143000_rental_violation_charges.sql"
+  },
+  "vehicle_rental_assignments_vehicle_dates_idx": {
+    "name": "vehicle_rental_assignments_vehicle_dates_idx",
+    "table": "public.vehicle_rental_assignments",
+    "definition": "CREATE INDEX vehicle_rental_assignments_vehicle_dates_idx\n  ON public.vehicle_rental_assignments (vehicle_id, start_date, end_date);",
+    "created_in": "20260811172451_add_vehicle_rental_assignments.sql"
+  },
+  "idx_spare_parts_invoice_id": {
+    "name": "idx_spare_parts_invoice_id",
+    "table": "public.spare_parts",
+    "definition": "CREATE INDEX IF NOT EXISTS idx_spare_parts_invoice_id ON public.spare_parts(invoice_id);",
+    "created_in": "20260812001000_maintenance_invoices_required.sql"
+  },
+  "maintenance_invoice_items_invoice_id_idx": {
+    "name": "maintenance_invoice_items_invoice_id_idx",
+    "table": "public.maintenance_invoice_items",
+    "definition": "create index if not exists maintenance_invoice_items_invoice_id_idx\n  on public.maintenance_invoice_items(invoice_id);",
+    "created_in": "20260812003000_maintenance_invoice_item_history.sql"
+  }
+}

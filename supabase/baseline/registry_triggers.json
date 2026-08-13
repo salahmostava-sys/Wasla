@@ -1,0 +1,1178 @@
+{
+  "trg_profiles_updated_at@public.profiles": {
+    "name": "trg_profiles_updated_at",
+    "table": "public.profiles",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "status": "ACTIVE"
+  },
+  "trg_employees_updated_at@public.employees": {
+    "name": "trg_employees_updated_at",
+    "table": "public.employees",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "status": "ACTIVE"
+  },
+  "trg_vehicles_updated_at@public.vehicles": {
+    "name": "trg_vehicles_updated_at",
+    "table": "public.vehicles",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "status": "ACTIVE"
+  },
+  "trg_advances_updated_at@public.advances": {
+    "name": "trg_advances_updated_at",
+    "table": "public.advances",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "status": "ACTIVE"
+  },
+  "trg_salary_records_updated_at@public.salary_records": {
+    "name": "trg_salary_records_updated_at",
+    "table": "public.salary_records",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "status": "ACTIVE"
+  },
+  "trg_salary_schemes_updated_at@public.salary_schemes": {
+    "name": "trg_salary_schemes_updated_at",
+    "table": "public.salary_schemes",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "status": "ACTIVE"
+  },
+  "trg_daily_orders_updated_at@public.daily_orders": {
+    "name": "trg_daily_orders_updated_at",
+    "table": "public.daily_orders",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "status": "ACTIVE"
+  },
+  "on_auth_user_created@auth.users": {
+    "name": "on_auth_user_created",
+    "table": "auth.users",
+    "timing": "AFTER",
+    "events": [
+      "INSERT"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.handle_new_user",
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "status": "ACTIVE"
+  },
+  "update_system_settings_updated_at@public.system_settings": {
+    "name": "update_system_settings_updated_at",
+    "table": "public.system_settings",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260308075948_985c6682-cdd2-4600-b9e6-5cd61215cebd.sql",
+    "status": "ACTIVE"
+  },
+  "on_auth_user_created_assign_role@auth.users": {
+    "name": "on_auth_user_created_assign_role",
+    "table": "auth.users",
+    "timing": "AFTER",
+    "events": [
+      "INSERT"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.handle_new_user_role",
+    "created_in": "20260308155337_5db0959b-43e7-44ac-ba3b-7b3c1b1c8824.sql",
+    "status": "ACTIVE"
+  },
+  "update_departments_updated_at@public.departments": {
+    "name": "update_departments_updated_at",
+    "table": "public.departments",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260309004512_08955870-3030-4d1b-841a-781651a23ca5.sql",
+    "status": "ACTIVE"
+  },
+  "update_positions_updated_at@public.positions": {
+    "name": "update_positions_updated_at",
+    "table": "public.positions",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260309004512_08955870-3030-4d1b-841a-781651a23ca5.sql",
+    "status": "ACTIVE"
+  },
+  "update_employee_tiers_updated_at@public.employee_tiers": {
+    "name": "update_employee_tiers_updated_at",
+    "table": "public.employee_tiers",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260318010209_91b4f4a3-6035-43db-aa04-230b6ecf97b6.sql",
+    "status": "ACTIVE"
+  },
+  "audit_employees@public.employees": {
+    "name": "audit_employees",
+    "table": "public.employees",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
+    "status": "ACTIVE"
+  },
+  "audit_advances@public.advances": {
+    "name": "audit_advances",
+    "table": "public.advances",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
+    "status": "ACTIVE"
+  },
+  "audit_salary_records@public.salary_records": {
+    "name": "audit_salary_records",
+    "table": "public.salary_records",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
+    "status": "ACTIVE"
+  },
+  "audit_attendance@public.attendance": {
+    "name": "audit_attendance",
+    "table": "public.attendance",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
+    "status": "ACTIVE"
+  },
+  "audit_daily_orders@public.daily_orders": {
+    "name": "audit_daily_orders",
+    "table": "public.daily_orders",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
+    "status": "ACTIVE"
+  },
+  "audit_vehicles@public.vehicles": {
+    "name": "audit_vehicles",
+    "table": "public.vehicles",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
+    "status": "ACTIVE"
+  },
+  "audit_vehicle_assignments@public.vehicle_assignments": {
+    "name": "audit_vehicle_assignments",
+    "table": "public.vehicle_assignments",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
+    "status": "ACTIVE"
+  },
+  "audit_apps@public.apps": {
+    "name": "audit_apps",
+    "table": "public.apps",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
+    "status": "ACTIVE"
+  },
+  "audit_user_roles@public.user_roles": {
+    "name": "audit_user_roles",
+    "table": "public.user_roles",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
+    "status": "ACTIVE"
+  },
+  "audit_system_settings@public.system_settings": {
+    "name": "audit_system_settings",
+    "table": "public.system_settings",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
+    "status": "ACTIVE"
+  },
+  "update_vehicle_mileage_daily_updated_at@public.vehicle_mileage_daily": {
+    "name": "update_vehicle_mileage_daily_updated_at",
+    "table": "public.vehicle_mileage_daily",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql",
+    "status": "ACTIVE"
+  },
+  "update_platform_accounts_updated_at@public.platform_accounts": {
+    "name": "update_platform_accounts_updated_at",
+    "table": "public.platform_accounts",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260324002310_e120f636-1ae5-460a-8e63-d591737abd62.sql",
+    "status": "ACTIVE"
+  },
+  "update_account_assignments_updated_at@public.account_assignments": {
+    "name": "update_account_assignments_updated_at",
+    "table": "public.account_assignments",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260321000001_platform_accounts.sql",
+    "status": "ACTIVE"
+  },
+  "update_pricing_rules_updated_at@public.pricing_rules": {
+    "name": "update_pricing_rules_updated_at",
+    "table": "public.pricing_rules",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260324140000_pricing_rules.sql",
+    "status": "ACTIVE"
+  },
+  "update_roles_updated_at@public.roles": {
+    "name": "update_roles_updated_at",
+    "table": "public.roles",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql",
+    "status": "ACTIVE"
+  },
+  "update_salary_tiers_updated_at@public.salary_tiers": {
+    "name": "update_salary_tiers_updated_at",
+    "table": "public.salary_tiers",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260324193000_erd_foundation_roles_salary_structure.sql",
+    "status": "ACTIVE"
+  },
+  "trg_employees_set_audit_columns@public.employees": {
+    "name": "trg_employees_set_audit_columns",
+    "table": "public.employees",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.set_audit_columns",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_daily_orders_set_audit_columns@public.daily_orders": {
+    "name": "trg_daily_orders_set_audit_columns",
+    "table": "public.daily_orders",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.set_audit_columns",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_attendance_set_audit_columns@public.attendance": {
+    "name": "trg_attendance_set_audit_columns",
+    "table": "public.attendance",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.set_audit_columns",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_advances_set_audit_columns@public.advances": {
+    "name": "trg_advances_set_audit_columns",
+    "table": "public.advances",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.set_audit_columns",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_advance_installments_set_audit_columns@public.advance_installments": {
+    "name": "trg_advance_installments_set_audit_columns",
+    "table": "public.advance_installments",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.set_audit_columns",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_external_deductions_set_audit_columns@public.external_deductions": {
+    "name": "trg_external_deductions_set_audit_columns",
+    "table": "public.external_deductions",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.set_audit_columns",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_salary_records_set_audit_columns@public.salary_records": {
+    "name": "trg_salary_records_set_audit_columns",
+    "table": "public.salary_records",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.set_audit_columns",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_pl_records_set_audit_columns@public.pl_records": {
+    "name": "trg_pl_records_set_audit_columns",
+    "table": "public.pl_records",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.set_audit_columns",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_user_roles_set_audit_columns@public.user_roles": {
+    "name": "trg_user_roles_set_audit_columns",
+    "table": "public.user_roles",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.set_audit_columns",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_employees_admin_log@public.employees": {
+    "name": "trg_employees_admin_log",
+    "table": "public.employees",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_admin_action_cud",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_daily_orders_admin_log@public.daily_orders": {
+    "name": "trg_daily_orders_admin_log",
+    "table": "public.daily_orders",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_admin_action_cud",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_attendance_admin_log@public.attendance": {
+    "name": "trg_attendance_admin_log",
+    "table": "public.attendance",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_admin_action_cud",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_advances_admin_log@public.advances": {
+    "name": "trg_advances_admin_log",
+    "table": "public.advances",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_admin_action_cud",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_advance_installments_admin_log@public.advance_installments": {
+    "name": "trg_advance_installments_admin_log",
+    "table": "public.advance_installments",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_admin_action_cud",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_external_deductions_admin_log@public.external_deductions": {
+    "name": "trg_external_deductions_admin_log",
+    "table": "public.external_deductions",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_admin_action_cud",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_salary_records_admin_log@public.salary_records": {
+    "name": "trg_salary_records_admin_log",
+    "table": "public.salary_records",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_admin_action_cud",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_pl_records_admin_log@public.pl_records": {
+    "name": "trg_pl_records_admin_log",
+    "table": "public.pl_records",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_admin_action_cud",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "trg_user_roles_admin_log@public.user_roles": {
+    "name": "trg_user_roles_admin_log",
+    "table": "public.user_roles",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_admin_action_cud",
+    "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+    "status": "ACTIVE"
+  },
+  "update_spare_parts_updated_at@public.spare_parts": {
+    "name": "update_spare_parts_updated_at",
+    "table": "public.spare_parts",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260329123000_ensure_spare_parts_exists.sql",
+    "status": "ACTIVE"
+  },
+  "trg_fill_maintenance_employee@public.maintenance_logs": {
+    "name": "trg_fill_maintenance_employee",
+    "table": "public.maintenance_logs",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.fill_maintenance_employee",
+    "created_in": "20260328222000_fleet_maintenance_triggers.sql",
+    "status": "ACTIVE"
+  },
+  "trg_deduct_stock@public.maintenance_parts": {
+    "name": "trg_deduct_stock",
+    "table": "public.maintenance_parts",
+    "timing": "AFTER",
+    "events": [
+      "INSERT"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.deduct_spare_part_stock",
+    "created_in": "20260328222000_fleet_maintenance_triggers.sql",
+    "status": "ACTIVE"
+  },
+  "trg_restore_stock@public.maintenance_parts": {
+    "name": "trg_restore_stock",
+    "table": "public.maintenance_parts",
+    "timing": "AFTER",
+    "events": [
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.restore_spare_part_stock",
+    "created_in": "20260328222000_fleet_maintenance_triggers.sql",
+    "status": "ACTIVE"
+  },
+  "trg_update_total_cost@public.maintenance_parts": {
+    "name": "trg_update_total_cost",
+    "table": "public.maintenance_parts",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_maintenance_total_cost",
+    "created_in": "20260328222000_fleet_maintenance_triggers.sql",
+    "status": "ACTIVE"
+  },
+  "update_supervisor_employee_assignments_updated_at@public.supervisor_employee_assignments": {
+    "name": "update_supervisor_employee_assignments_updated_at",
+    "table": "public.supervisor_employee_assignments",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql",
+    "status": "ACTIVE"
+  },
+  "update_supervisor_targets_updated_at@public.supervisor_targets": {
+    "name": "update_supervisor_targets_updated_at",
+    "table": "public.supervisor_targets",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260329143000_supervisor_targets_and_assignments.sql",
+    "status": "ACTIVE"
+  },
+  "update_salary_slip_templates_updated_at@public.salary_slip_templates": {
+    "name": "update_salary_slip_templates_updated_at",
+    "table": "public.salary_slip_templates",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "update_updated_at_column",
+    "created_in": "20260330120000_salary_slip_templates.sql",
+    "status": "ACTIVE"
+  },
+  "prevent_orders_shifts_overlap_on_orders@public.daily_orders": {
+    "name": "prevent_orders_shifts_overlap_on_orders",
+    "table": "public.daily_orders",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "check_no_overlap_orders_shifts",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql",
+    "status": "ACTIVE"
+  },
+  "prevent_orders_shifts_overlap_on_shifts@public.daily_shifts": {
+    "name": "prevent_orders_shifts_overlap_on_shifts",
+    "table": "public.daily_shifts",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "check_no_overlap_orders_shifts",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql",
+    "status": "ACTIVE"
+  },
+  "daily_shifts_updated_at@public.daily_shifts": {
+    "name": "daily_shifts_updated_at",
+    "table": "public.daily_shifts",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "update_daily_shifts_updated_at",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql",
+    "status": "ACTIVE"
+  },
+  "app_hybrid_rules_updated_at@public.app_hybrid_rules": {
+    "name": "app_hybrid_rules_updated_at",
+    "table": "public.app_hybrid_rules",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "update_daily_shifts_updated_at",
+    "created_in": "20260405000000_add_shifts_and_hybrid_work_types.sql",
+    "status": "ACTIVE"
+  },
+  "salary_drafts_updated_at@public.salary_drafts": {
+    "name": "salary_drafts_updated_at",
+    "table": "public.salary_drafts",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_salary_drafts_updated_at",
+    "created_in": "20260407000000_concurrent_editing_protection.sql",
+    "status": "ACTIVE"
+  },
+  "salary_records_version_increment@public.salary_records": {
+    "name": "salary_records_version_increment",
+    "table": "public.salary_records",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.increment_salary_record_version",
+    "created_in": "20260407000000_concurrent_editing_protection.sql",
+    "status": "ACTIVE"
+  },
+  "trg_commercial_records_updated_at@public.commercial_records": {
+    "name": "trg_commercial_records_updated_at",
+    "table": "public.commercial_records",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260407110000_employee_commercial_records_and_iqama_docs.sql",
+    "status": "ACTIVE"
+  },
+  "trg_employee_targets_updated_at@public.employee_targets": {
+    "name": "trg_employee_targets_updated_at",
+    "table": "public.employee_targets",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260410000000_performance_engine_foundation.sql",
+    "status": "ACTIVE"
+  },
+  "trg_order_import_batches_updated_at@public.order_import_batches": {
+    "name": "trg_order_import_batches_updated_at",
+    "table": "public.order_import_batches",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260410000000_performance_engine_foundation.sql",
+    "status": "ACTIVE"
+  },
+  "trg_salary_month_snapshots_updated_at@public.salary_month_snapshots": {
+    "name": "trg_salary_month_snapshots_updated_at",
+    "table": "public.salary_month_snapshots",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260410000000_performance_engine_foundation.sql",
+    "status": "ACTIVE"
+  },
+  "finance_transactions_updated_at@public.finance_transactions": {
+    "name": "finance_transactions_updated_at",
+    "table": "public.finance_transactions",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260411050000_finance_transactions.sql",
+    "status": "ACTIVE"
+  },
+  "treasury_accounts_updated_at@public.treasury_accounts": {
+    "name": "treasury_accounts_updated_at",
+    "table": "public.treasury_accounts",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260703000001_treasury.sql",
+    "status": "ACTIVE"
+  },
+  "treasury_categories_updated_at@public.treasury_categories": {
+    "name": "treasury_categories_updated_at",
+    "table": "public.treasury_categories",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260703000001_treasury.sql",
+    "status": "ACTIVE"
+  },
+  "treasury_transactions_updated_at@public.treasury_transactions": {
+    "name": "treasury_transactions_updated_at",
+    "table": "public.treasury_transactions",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260703000001_treasury.sql",
+    "status": "ACTIVE"
+  },
+  "audit_treasury_transactions@public.treasury_transactions": {
+    "name": "audit_treasury_transactions",
+    "table": "public.treasury_transactions",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260707064833_audit_missing_tables.sql",
+    "status": "ACTIVE"
+  },
+  "audit_treasury_accounts@public.treasury_accounts": {
+    "name": "audit_treasury_accounts",
+    "table": "public.treasury_accounts",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260707064833_audit_missing_tables.sql",
+    "status": "ACTIVE"
+  },
+  "audit_treasury_categories@public.treasury_categories": {
+    "name": "audit_treasury_categories",
+    "table": "public.treasury_categories",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260707064833_audit_missing_tables.sql",
+    "status": "ACTIVE"
+  },
+  "audit_maintenance_logs@public.maintenance_logs": {
+    "name": "audit_maintenance_logs",
+    "table": "public.maintenance_logs",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260707064833_audit_missing_tables.sql",
+    "status": "ACTIVE"
+  },
+  "audit_spare_parts@public.spare_parts": {
+    "name": "audit_spare_parts",
+    "table": "public.spare_parts",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260707064833_audit_missing_tables.sql",
+    "status": "ACTIVE"
+  },
+  "audit_external_deductions@public.external_deductions": {
+    "name": "audit_external_deductions",
+    "table": "public.external_deductions",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260707064833_audit_missing_tables.sql",
+    "status": "ACTIVE"
+  },
+  "audit_employee_wallet_transactions@public.employee_wallet_transactions": {
+    "name": "audit_employee_wallet_transactions",
+    "table": "public.employee_wallet_transactions",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260707064833_audit_missing_tables.sql",
+    "status": "ACTIVE"
+  },
+  "trg_alerts_updated_at@public.alerts": {
+    "name": "trg_alerts_updated_at",
+    "table": "public.alerts",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260714020000_alert_workflow_center.sql",
+    "status": "ACTIVE"
+  },
+  "protect_approved_salary_record@public.salary_records": {
+    "name": "protect_approved_salary_record",
+    "table": "public.salary_records",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.protect_approved_salary_record",
+    "created_in": "20260726000000_salary_approval_endpoint.sql",
+    "status": "ACTIVE"
+  },
+  "telegram_rider_requests_updated_at@public.telegram_rider_requests": {
+    "name": "telegram_rider_requests_updated_at",
+    "table": "public.telegram_rider_requests",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260801013156_telegram_rider_self_service.sql",
+    "status": "ACTIVE"
+  },
+  "validate_telegram_violation_acknowledgement@public.telegram_violation_acknowledgements": {
+    "name": "validate_telegram_violation_acknowledgement",
+    "table": "public.telegram_violation_acknowledgements",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.validate_telegram_violation_acknowledgement",
+    "created_in": "20260801013156_telegram_rider_self_service.sql",
+    "status": "ACTIVE"
+  },
+  "audit_telegram_rider_requests@public.telegram_rider_requests": {
+    "name": "audit_telegram_rider_requests",
+    "table": "public.telegram_rider_requests",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260801013156_telegram_rider_self_service.sql",
+    "status": "ACTIVE"
+  },
+  "audit_telegram_violation_acknowledgements@public.telegram_violation_acknowledgements": {
+    "name": "audit_telegram_violation_acknowledgements",
+    "table": "public.telegram_violation_acknowledgements",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260801013156_telegram_rider_self_service.sql",
+    "status": "ACTIVE"
+  },
+  "trg_leave_requests_reject_overlap@public.leave_requests": {
+    "name": "trg_leave_requests_reject_overlap",
+    "table": "public.leave_requests",
+    "timing": "BEFORE",
+    "events": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.leave_requests_reject_overlap",
+    "created_in": "20260810120000_leave_management_system.sql",
+    "status": "ACTIVE"
+  },
+  "trg_leave_ledger_append_only@public.leave_ledger": {
+    "name": "trg_leave_ledger_append_only",
+    "table": "public.leave_ledger",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.leave_ledger_block_mutation",
+    "created_in": "20260810120000_leave_management_system.sql",
+    "status": "ACTIVE"
+  },
+  "audit_rental_violation_charges@public.rental_violation_charges": {
+    "name": "audit_rental_violation_charges",
+    "table": "public.rental_violation_charges",
+    "timing": "AFTER",
+    "events": [
+      "INSERT",
+      "DELETE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.log_audit_event",
+    "created_in": "20260811143000_rental_violation_charges.sql",
+    "status": "ACTIVE"
+  },
+  "update_maintenance_invoices_updated_at@public.maintenance_invoices": {
+    "name": "update_maintenance_invoices_updated_at",
+    "table": "public.maintenance_invoices",
+    "timing": "BEFORE",
+    "events": [
+      "UPDATE"
+    ],
+    "for_each": "ROW",
+    "when_clause": null,
+    "function": "public.update_updated_at_column",
+    "created_in": "20260812001000_maintenance_invoices_required.sql",
+    "status": "ACTIVE"
+  },
+  "snapshot_maintenance_invoice_item@public.spare_parts": {
+    "name": "snapshot_maintenance_invoice_item",
+    "table": "public.spare_parts",
+    "timing": "after",
+    "events": [
+      "insert"
+    ],
+    "for_each": "row",
+    "when_clause": null,
+    "function": "public.snapshot_maintenance_invoice_item",
+    "created_in": "20260812003000_maintenance_invoice_item_history.sql",
+    "status": "ACTIVE"
+  }
+}

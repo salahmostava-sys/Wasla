@@ -1,0 +1,638 @@
+[
+  {
+    "file": "types",
+    "object": "public.approval_status",
+    "classification": "A-MATCHES",
+    "details": "Values match"
+  },
+  {
+    "file": "tables",
+    "object": "public.profiles",
+    "classification": "A-MATCHES",
+    "details": "8 columns match"
+  },
+  {
+    "file": "tables",
+    "object": "public.salary_tiers",
+    "classification": "A-MATCHES",
+    "details": "12 columns match"
+  },
+  {
+    "file": "tables",
+    "object": "public.salary_records",
+    "classification": "A-MATCHES",
+    "details": "23 columns match"
+  },
+  {
+    "file": "types",
+    "object": "public.app_role",
+    "classification": "B-PARTIAL",
+    "details": "Missing: [], Extra: [supervisor,rider]"
+  },
+  {
+    "file": "types",
+    "object": "public.employee_status",
+    "classification": "B-PARTIAL",
+    "details": "Missing: [ended], Extra: [on_leave,terminated,absconded]"
+  },
+  {
+    "file": "types",
+    "object": "public.vehicle_status",
+    "classification": "B-PARTIAL",
+    "details": "Missing: [active,inactive,breakdown,rental,ended], Extra: [available,assigned,out_of_service]"
+  },
+  {
+    "file": "types",
+    "object": "public.advance_status",
+    "classification": "B-PARTIAL",
+    "details": "Missing: [completed,paused], Extra: [pending,approved,rejected,paid,deducted]"
+  },
+  {
+    "file": "types",
+    "object": "public.installment_status",
+    "classification": "B-PARTIAL",
+    "details": "Missing: [deducted,deferred], Extra: [paid,cancelled]"
+  },
+  {
+    "file": "types",
+    "object": "public.deduction_type",
+    "classification": "B-PARTIAL",
+    "details": "Missing: [return,delay,accident], Extra: [advance]"
+  },
+  {
+    "file": "types",
+    "object": "public.city_enum",
+    "classification": "B-PARTIAL",
+    "details": "Missing: [makkah], Extra: [riyadh,dammam,khobar,mecca,medina,other]"
+  },
+  {
+    "file": "006",
+    "object": "FUNCTION COUNT",
+    "classification": "B-PARTIAL",
+    "details": "Baseline has 35 function definitions, registry has 125"
+  },
+  {
+    "file": "007",
+    "object": "POLICY COUNT",
+    "classification": "B-PARTIAL",
+    "details": "200 policies in baseline 007"
+  },
+  {
+    "file": "008",
+    "object": "SEED COUNT",
+    "classification": "B-PARTIAL",
+    "details": "3 INSERT statements in baseline 008"
+  },
+  {
+    "file": "types",
+    "object": "public.app_type",
+    "classification": "C-FABRICATED",
+    "details": "Type does not exist in any migration"
+  },
+  {
+    "file": "types",
+    "object": "public.fuel_type",
+    "classification": "C-FABRICATED",
+    "details": "Type does not exist in any migration"
+  },
+  {
+    "file": "types",
+    "object": "public.maintenance_status",
+    "classification": "C-FABRICATED",
+    "details": "Type does not exist in any migration"
+  },
+  {
+    "file": "types",
+    "object": "public.leave_type",
+    "classification": "C-FABRICATED",
+    "details": "Type does not exist in any migration"
+  },
+  {
+    "file": "types",
+    "object": "public.leave_status",
+    "classification": "C-FABRICATED",
+    "details": "Type does not exist in any migration"
+  },
+  {
+    "file": "types",
+    "object": "public.shift_type",
+    "classification": "C-FABRICATED",
+    "details": "Type does not exist in any migration"
+  },
+  {
+    "file": "tables",
+    "object": "public.permissions",
+    "classification": "C-FABRICATED",
+    "details": "Table does not exist in any migration"
+  },
+  {
+    "file": "tables",
+    "object": "public.role_permissions",
+    "classification": "C-FABRICATED",
+    "details": "Table does not exist in any migration"
+  },
+  {
+    "file": "tables",
+    "object": "public.leave_requests",
+    "classification": "C-FABRICATED",
+    "details": "Table does not exist in any migration"
+  },
+  {
+    "file": "tables",
+    "object": "public.supervisor_targets",
+    "classification": "C-FABRICATED",
+    "details": "Table does not exist in any migration"
+  },
+  {
+    "file": "tables",
+    "object": "public.maintenance_logs",
+    "classification": "C-FABRICATED",
+    "details": "Table does not exist in any migration"
+  },
+  {
+    "file": "tables",
+    "object": "public.system_settings",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [project_name_ar, project_name_en, project_subtitle_ar, project_subtitle_en, logo_url, default_language, theme, created_at, iqama_alert_days], Extra in baseline: [key, value, description, updated_by]"
+  },
+  {
+    "file": "tables",
+    "object": "public.telegram_settings",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [admin_group_id, rider_message_template, enabled, created_at], Extra in baseline: [channel_id, is_enabled]"
+  },
+  {
+    "file": "tables",
+    "object": "public.audit_log",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [user_id, old_value, new_value], Extra in baseline: [old_data, new_data, performed_by]"
+  },
+  {
+    "file": "tables",
+    "object": "public.admin_action_log",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [user_id, action, table_name, record_id, meta], Extra in baseline: [action_type, target_resource, details, performed_by]"
+  },
+  {
+    "file": "tables",
+    "object": "public.attendance_status_configs",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name, color], Extra in baseline: [status_code, display_name_ar, display_name_en, is_deductible, deduction_multiplier]"
+  },
+  {
+    "file": "tables",
+    "object": "public.trade_registers",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name, name_en, notes, mol_establishment_number, address], Extra in baseline: [entity_name]"
+  },
+  {
+    "file": "tables",
+    "object": "public.edge_rate_limits",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [key, updated_at], Extra in baseline: [id, identifier, endpoint]"
+  },
+  {
+    "file": "tables",
+    "object": "public.order_import_batches",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [month_year, source_type, file_name, target_app_id, total_rows, imported_rows, skipped_rows, error_count, error_summary, meta, started_by, started_at, completed_at, updated_at], Extra in baseline: [batch_name, uploaded_by, total_records]"
+  },
+  {
+    "file": "tables",
+    "object": "public.roles",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [title, permissions, is_active, updated_at], Extra in baseline: [name, display_name_ar, display_name_en, description]"
+  },
+  {
+    "file": "tables",
+    "object": "public.user_roles",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [role_id, created_by, updated_by], Extra in baseline: [created_at]"
+  },
+  {
+    "file": "tables",
+    "object": "public.user_permissions",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [permission_key, can_view, can_edit, can_delete, can_approve], Extra in baseline: [permission_code, is_granted, created_at]"
+  },
+  {
+    "file": "tables",
+    "object": "public.employees",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name, name_en, iban, is_sponsored, dob, residency_expiry, license_has, license_expiry, email, salary_type, base_salary, allowances, job_title, preferred_language, nationality, department_id, probation_end_date, health_insurance_expiry, role_id, created_by, updated_by, commercial_record, cities, iqama_photo_url, telegram_chat_id, telegram_first_used_at], Extra in baseline: [full_name, iqama_number, commercial_record_number, city, joined_date, bank_iban, bank_name, sponsor_name]"
+  },
+  {
+    "file": "tables",
+    "object": "public.apps",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name_en, logo_url, scheme_id, custom_columns, work_type], Extra in baseline: [code, app_type, icon_url, text_color]"
+  },
+  {
+    "file": "tables",
+    "object": "public.employee_apps",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [username, status, joined_date], Extra in baseline: [platform_driver_id, is_active, created_at]"
+  },
+  {
+    "file": "tables",
+    "object": "public.platform_accounts",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [employee_id, account_username, account_id_on_platform, iqama_number, iqama_expiry_date, status, notes, updated_at], Extra in baseline: [account_name, account_identifier, is_active]"
+  },
+  {
+    "file": "tables",
+    "object": "public.account_assignments",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [start_date, end_date, month_year, notes, created_by, created_at], Extra in baseline: [assigned_at, unassigned_at]"
+  },
+  {
+    "file": "tables",
+    "object": "public.daily_shifts",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [employee_id, app_id, date, hours_worked, notes, updated_at], Extra in baseline: [name, shift_type, start_time, end_time, target_orders, min_hours]"
+  },
+  {
+    "file": "tables",
+    "object": "public.daily_orders",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [date, orders_count, created_by, status, source, updated_by, import_batch_id], Extra in baseline: [order_date, order_count, rejected_count, revenue, notes]"
+  },
+  {
+    "file": "tables",
+    "object": "public.attendance",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [date, status, note, created_by, total_hours, updated_by], Extra in baseline: [attendance_date, check_in, check_out, hours_worked, status_code, shift_id, notes, updated_at]"
+  },
+  {
+    "file": "tables",
+    "object": "public.leave_types",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name_ar, name_en, is_paid, affects_balance, requires_attachment, max_days_per_year, is_active, sort_order], Extra in baseline: [name, days_allowed]"
+  },
+  {
+    "file": "tables",
+    "object": "public.leave_policies",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name, days_before_threshold, days_after_threshold, seniority_threshold_years, max_carryover_days, carryover_expiry_months, count_weekly_rest, extend_on_holiday, is_active, updated_at], Extra in baseline: [leave_type_id, policy_name]"
+  },
+  {
+    "file": "tables",
+    "object": "public.leave_ledger",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [entry_date, days, source, ref_id, note, created_by], Extra in baseline: [change_amount, reason]"
+  },
+  {
+    "file": "tables",
+    "object": "public.app_targets",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [month_year, updated_at], Extra in baseline: []"
+  },
+  {
+    "file": "tables",
+    "object": "public.employee_targets",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [month_year, monthly_target_orders, daily_target_orders, created_by, updated_at], Extra in baseline: [target_orders]"
+  },
+  {
+    "file": "tables",
+    "object": "public.supervisor_employee_assignments",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [start_date, end_date, notes, created_by, created_at, updated_at], Extra in baseline: [assigned_at]"
+  },
+  {
+    "file": "tables",
+    "object": "public.departments",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name_en, description, manager_id, created_at, updated_at], Extra in baseline: []"
+  },
+  {
+    "file": "tables",
+    "object": "public.positions",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name, name_en, department_id, description, created_at, updated_at], Extra in baseline: [title]"
+  },
+  {
+    "file": "tables",
+    "object": "public.commercial_records",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name, created_at, updated_at, registration_number], Extra in baseline: [cr_number, company_name]"
+  },
+  {
+    "file": "tables",
+    "object": "public.alerts",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [type, entity_id, entity_type, due_date, resolved_by, source_key], Extra in baseline: [title, alert_type]"
+  },
+  {
+    "file": "tables",
+    "object": "public.vehicles",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [type, brand, insurance_expiry, registration_expiry, notes, authorization_expiry, plate_number_en, has_fuel_chip, rental_start_date, rental_lessor_name], Extra in baseline: [make, vin, current_mileage, rental_lessor, is_rental, monthly_rental_rate]"
+  },
+  {
+    "file": "tables",
+    "object": "public.vehicle_assignments",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [reason, created_by, returned_at, start_at], Extra in baseline: [start_mileage, end_mileage, is_active]"
+  },
+  {
+    "file": "tables",
+    "object": "public.vehicle_rental_assignments",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [lessor_name, start_date, end_date, start_at, returned_at, notes, created_by, created_at, updated_at], Extra in baseline: [employee_id, assigned_at]"
+  },
+  {
+    "file": "tables",
+    "object": "public.vehicle_documents",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [doc_type, title, file_path, file_name, notes, created_by], Extra in baseline: [document_type, document_url, expiry_date]"
+  },
+  {
+    "file": "tables",
+    "object": "public.vehicle_mileage",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [employee_id, month_year, km_total, fuel_cost, cost_per_km, notes, created_at], Extra in baseline: [vehicle_id, mileage, recorded_at]"
+  },
+  {
+    "file": "tables",
+    "object": "public.vehicle_mileage_daily",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [employee_id, date, km_total, fuel_cost, notes, created_at, updated_at], Extra in baseline: [vehicle_id, reading_date, mileage]"
+  },
+  {
+    "file": "tables",
+    "object": "public.telegram_pending_fuel_imports",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [telegram_chat_id, metric, year, month, day, expires_at], Extra in baseline: [id, vehicle_id, liters, cost, status]"
+  },
+  {
+    "file": "tables",
+    "object": "public.maintenance_invoices",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [supplier, attachment_url, updated_at], Extra in baseline: [vehicle_id, vendor_name, total_amount, invoice_url, notes]"
+  },
+  {
+    "file": "tables",
+    "object": "public.maintenance_invoice_items",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [spare_part_id, unit_cost, created_at], Extra in baseline: [unit_price, total_price]"
+  },
+  {
+    "file": "tables",
+    "object": "public.spare_parts",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name_ar, stock_quantity, min_stock_alert, unit, supplier, notes, updated_at, invoice_number, invoice_date, invoice_attachment_url, invoice_id], Extra in baseline: [part_name, quantity_in_stock]"
+  },
+  {
+    "file": "tables",
+    "object": "public.maintenance_parts",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [quantity_used, cost_at_time, created_at], Extra in baseline: [quantity]"
+  },
+  {
+    "file": "tables",
+    "object": "public.violation_review_queue",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [incident_date, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand, note, assigned_employee_id, assignment_source, transferred_deduction_id, updated_at, charged_lessor_name], Extra in baseline: []"
+  },
+  {
+    "file": "tables",
+    "object": "public.rental_violation_charges",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [violation_number, incident_date, violation_time, violation_city, amount, violation_description, violation_plate_number, violation_vehicle_brand, note, lessor_name, status, settled_at, source_review_id, updated_at], Extra in baseline: [employee_id, charge_amount, charge_date]"
+  },
+  {
+    "file": "tables",
+    "object": "public.salary_schemes",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name_en, status, scheme_type], Extra in baseline: [description, base_salary]"
+  },
+  {
+    "file": "tables",
+    "object": "public.salary_scheme_tiers",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [tier_type], Extra in baseline: []"
+  },
+  {
+    "file": "tables",
+    "object": "public.pricing_rules",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [max_orders, rule_type, fixed_salary, bonus_target_orders, bonus_amount, is_active, priority, updated_at], Extra in baseline: [effective_date]"
+  },
+  {
+    "file": "tables",
+    "object": "public.app_hybrid_rules",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [min_hours_for_shift, shift_rate, fallback_to_orders, updated_at], Extra in baseline: [rule_name]"
+  },
+  {
+    "file": "tables",
+    "object": "public.app_monthly_activations",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [created_at], Extra in baseline: []"
+  },
+  {
+    "file": "tables",
+    "object": "public.employee_scheme",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [assigned_date, assigned_by], Extra in baseline: [assigned_at]"
+  },
+  {
+    "file": "tables",
+    "object": "public.employee_tiers",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [package_type, start_date, renewal_date, delivery_status, notes, created_at, updated_at, sim_number], Extra in baseline: [tier_id, assigned_at]"
+  },
+  {
+    "file": "tables",
+    "object": "public.advances",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [is_written_off, created_by, updated_by, attachment_url], Extra in baseline: []"
+  },
+  {
+    "file": "tables",
+    "object": "public.advance_installments",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [notes, created_by, updated_by], Extra in baseline: []"
+  },
+  {
+    "file": "tables",
+    "object": "public.external_deductions",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [linked_advance_id, created_by, updated_by, violation_number, payment_status, payroll_note, payment_date], Extra in baseline: []"
+  },
+  {
+    "file": "tables",
+    "object": "public.salary_drafts",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [user_id, updated_at], Extra in baseline: []"
+  },
+  {
+    "file": "tables",
+    "object": "public.salary_month_snapshots",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [snapshot, summary, captured_by, captured_at, updated_at], Extra in baseline: [snapshot_data]"
+  },
+  {
+    "file": "tables",
+    "object": "public.scheme_month_snapshots",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [scheme_id, snapshot], Extra in baseline: [snapshot_data]"
+  },
+  {
+    "file": "tables",
+    "object": "public.salary_slip_templates",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [header_html, footer_html, selected_columns, updated_at], Extra in baseline: [template_html]"
+  },
+  {
+    "file": "tables",
+    "object": "public.locked_months",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [month_year], Extra in baseline: [month]"
+  },
+  {
+    "file": "tables",
+    "object": "public.pl_records",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [revenue_riders, revenue_other, cost_salaries, cost_vehicles, cost_deductions, cost_other, notes, created_by, updated_by], Extra in baseline: [revenue, expenses, net_profit]"
+  },
+  {
+    "file": "tables",
+    "object": "public.treasury_categories",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [name, type, is_active, created_at, updated_at], Extra in baseline: [category_name]"
+  },
+  {
+    "file": "tables",
+    "object": "public.treasury_transactions",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [transaction_date, account_id, type, description, attachment_url, transfer_to_account_id, created_by, updated_at, app_id], Extra in baseline: [notes]"
+  },
+  {
+    "file": "tables",
+    "object": "public.employee_wallet_transactions",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Missing from baseline: [transaction_date, notes, created_by, updated_at], Extra in baseline: []"
+  },
+  {
+    "file": "002",
+    "object": "user_permissions",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Uses fabricated column \"permission_code\" — actual column is \"permission_key\""
+  },
+  {
+    "file": "002",
+    "object": "user_permissions",
+    "classification": "G-WRONG_COLUMNS",
+    "details": "Uses fabricated column \"is_granted\" — actual columns are can_view/can_edit/can_delete"
+  },
+  {
+    "file": "006",
+    "object": "ALL FUNCTIONS",
+    "classification": "I-WRONG_BODY",
+    "details": "35 functions have empty stub bodies (AS;)"
+  },
+  {
+    "file": "types",
+    "object": "public.salary_type",
+    "classification": "L-MISSING",
+    "details": "Type exists in migrations but not in baseline"
+  },
+  {
+    "file": "types",
+    "object": "public.attendance_status",
+    "classification": "L-MISSING",
+    "details": "Type exists in migrations but not in baseline"
+  },
+  {
+    "file": "types",
+    "object": "public.vehicle_type",
+    "classification": "L-MISSING",
+    "details": "Type exists in migrations but not in baseline"
+  },
+  {
+    "file": "types",
+    "object": "public.maintenance_type",
+    "classification": "L-MISSING",
+    "details": "Type exists in migrations but not in baseline"
+  },
+  {
+    "file": "types",
+    "object": "public.scheme_status",
+    "classification": "L-MISSING",
+    "details": "Type exists in migrations but not in baseline"
+  },
+  {
+    "file": "types",
+    "object": "public.license_status_enum",
+    "classification": "L-MISSING",
+    "details": "Type exists in migrations but not in baseline"
+  },
+  {
+    "file": "types",
+    "object": "public.sponsorship_status_enum",
+    "classification": "L-MISSING",
+    "details": "Type exists in migrations but not in baseline"
+  },
+  {
+    "file": "tables",
+    "object": "public.employee_roles",
+    "classification": "L-MISSING",
+    "details": "Table exists in migrations (6 cols) but NOT in any baseline file"
+  },
+  {
+    "file": "tables",
+    "object": "public.finance_transactions",
+    "classification": "L-MISSING",
+    "details": "Table exists in migrations (14 cols) but NOT in any baseline file"
+  },
+  {
+    "file": "tables",
+    "object": "public.hr_performance_reviews",
+    "classification": "L-MISSING",
+    "details": "Table exists in migrations (11 cols) but NOT in any baseline file"
+  },
+  {
+    "file": "tables",
+    "object": "public.leave_requests_archived_20260503",
+    "classification": "L-MISSING",
+    "details": "Table exists in migrations (17 cols) but NOT in any baseline file"
+  },
+  {
+    "file": "tables",
+    "object": "public.public_holidays",
+    "classification": "L-MISSING",
+    "details": "Table exists in migrations (6 cols) but NOT in any baseline file"
+  },
+  {
+    "file": "tables",
+    "object": "public.telegram_bot_activity",
+    "classification": "L-MISSING",
+    "details": "Table exists in migrations (6 cols) but NOT in any baseline file"
+  },
+  {
+    "file": "tables",
+    "object": "public.telegram_notification_logs",
+    "classification": "L-MISSING",
+    "details": "Table exists in migrations (9 cols) but NOT in any baseline file"
+  },
+  {
+    "file": "tables",
+    "object": "public.telegram_rider_requests",
+    "classification": "L-MISSING",
+    "details": "Table exists in migrations (16 cols) but NOT in any baseline file"
+  },
+  {
+    "file": "tables",
+    "object": "public.telegram_violation_acknowledgements",
+    "classification": "L-MISSING",
+    "details": "Table exists in migrations (5 cols) but NOT in any baseline file"
+  },
+  {
+    "file": "tables",
+    "object": "public.treasury_accounts",
+    "classification": "L-MISSING",
+    "details": "Table exists in migrations (7 cols) but NOT in any baseline file"
+  }
+]

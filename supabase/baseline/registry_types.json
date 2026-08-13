@@ -1,0 +1,344 @@
+{
+  "public.app_role": {
+    "name": "public.app_role",
+    "values": [
+      "admin",
+      "hr",
+      "finance",
+      "operations",
+      "viewer"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "admin",
+          "hr",
+          "finance",
+          "operations",
+          "viewer"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.salary_type": {
+    "name": "public.salary_type",
+    "values": [
+      "shift",
+      "orders"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "shift",
+          "orders"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.employee_status": {
+    "name": "public.employee_status",
+    "values": [
+      "active",
+      "inactive",
+      "ended"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "active",
+          "inactive",
+          "ended"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.attendance_status": {
+    "name": "public.attendance_status",
+    "values": [
+      "present",
+      "absent",
+      "leave",
+      "sick",
+      "late"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "present",
+          "absent",
+          "leave",
+          "sick",
+          "late"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.vehicle_type": {
+    "name": "public.vehicle_type",
+    "values": [
+      "motorcycle",
+      "car"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "motorcycle",
+          "car"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.vehicle_status": {
+    "name": "public.vehicle_status",
+    "values": [
+      "active",
+      "maintenance",
+      "inactive",
+      "breakdown",
+      "rental",
+      "ended"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "active",
+          "maintenance",
+          "inactive",
+          "breakdown",
+          "rental",
+          "ended"
+        ]
+      },
+      {
+        "file": "20260308071338_da5633c6-2d3d-45dc-b7c1-1d1bc9be8bd6.sql",
+        "action": "ADD VALUE",
+        "value": "breakdown"
+      },
+      {
+        "file": "20260308071338_da5633c6-2d3d-45dc-b7c1-1d1bc9be8bd6.sql",
+        "action": "ADD VALUE",
+        "value": "rental"
+      },
+      {
+        "file": "20260308071338_da5633c6-2d3d-45dc-b7c1-1d1bc9be8bd6.sql",
+        "action": "ADD VALUE",
+        "value": "ended"
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.advance_status": {
+    "name": "public.advance_status",
+    "values": [
+      "active",
+      "completed",
+      "paused"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "active",
+          "completed",
+          "paused"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.installment_status": {
+    "name": "public.installment_status",
+    "values": [
+      "pending",
+      "deducted",
+      "deferred"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "pending",
+          "deducted",
+          "deferred"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.deduction_type": {
+    "name": "public.deduction_type",
+    "values": [
+      "fine",
+      "return",
+      "delay",
+      "accident",
+      "other"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "fine",
+          "return",
+          "delay",
+          "accident",
+          "other"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.approval_status": {
+    "name": "public.approval_status",
+    "values": [
+      "pending",
+      "approved",
+      "rejected"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "pending",
+          "approved",
+          "rejected"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.maintenance_type": {
+    "name": "public.maintenance_type",
+    "values": [
+      "routine",
+      "breakdown",
+      "accident"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "routine",
+          "breakdown",
+          "accident"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.scheme_status": {
+    "name": "public.scheme_status",
+    "values": [
+      "active",
+      "archived"
+    ],
+    "created_in": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+    "mutations": [
+      {
+        "file": "20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql",
+        "action": "CREATE",
+        "values": [
+          "active",
+          "archived"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.city_enum": {
+    "name": "public.city_enum",
+    "values": [
+      "makkah",
+      "jeddah"
+    ],
+    "created_in": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql",
+    "mutations": [
+      {
+        "file": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql",
+        "action": "CREATE",
+        "values": [
+          "makkah",
+          "jeddah"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.license_status_enum": {
+    "name": "public.license_status_enum",
+    "values": [
+      "has_license",
+      "no_license",
+      "applied"
+    ],
+    "created_in": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql",
+    "mutations": [
+      {
+        "file": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql",
+        "action": "CREATE",
+        "values": [
+          "has_license",
+          "no_license",
+          "applied"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  },
+  "public.sponsorship_status_enum": {
+    "name": "public.sponsorship_status_enum",
+    "values": [
+      "sponsored",
+      "not_sponsored",
+      "absconded",
+      "terminated"
+    ],
+    "created_in": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql",
+    "mutations": [
+      {
+        "file": "20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql",
+        "action": "CREATE",
+        "values": [
+          "sponsored",
+          "not_sponsored",
+          "absconded",
+          "terminated"
+        ]
+      }
+    ],
+    "status": "ACTIVE"
+  }
+}
