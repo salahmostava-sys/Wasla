@@ -26,17 +26,24 @@ import { defaultQueryRetry } from '@shared/lib/query';
 import {
   EMPTY_NEW_USER_FORM,
   EMPTY_USER_ROWS,
+  cloneMatrix,
+  computeCustomPermissionUserIds,
+  countActiveSuperAdmins,
   fetchUserRows,
+  filterUserRows,
   getDefaultPermissionUpserts,
   getDirection,
-  getPermissionUpserts,
   getSearchClasses,
   handleUserDeletion,
   isPermissionFieldApplicable,
+  matricesEqual,
   mergeMatrix,
   validateUserForm,
+  type ActiveFilter,
+  type RoleFilter,
   type UserRow,
 } from '@modules/settings/lib/usersAndPermissions';
+import { permissionService } from '@services/permissionService';
 import { CreateUserDialog } from '@modules/settings/components/CreateUserDialog';
 import { UsersManagementTab } from '@modules/settings/components/UsersManagementTab';
 import { PermissionsMatrixTab } from '@modules/settings/components/PermissionsMatrixTab';
@@ -45,6 +52,7 @@ import {
   ApplyRoleDefaultsDialog,
   DeleteUserDialog,
   RoleChangeDialog,
+  UnsavedPermissionChangesDialog,
 } from '@modules/settings/components/UserPermissionConfirmDialogs';
 
 interface UsersAndPermissionsProps {
@@ -55,11 +63,14 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const { toast } = useToast();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, isSuperAdmin: callerIsSuperAdmin } = useAuth();
   const queryClient = useQueryClient();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { permissions: settingsPerm } = usePermissions('settings');
+  const canView = settingsPerm.can_view;
+  const canEdit = settingsPerm.can_edit;
+  const canDelete = settingsPerm.can_delete;
 
   const [rows, setRows] = useState<UserRow[]>([]);
   const {
@@ -76,9 +87,12 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
   });
   const [activeTab, setActiveTab] = useState('users');
   const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
+  const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
   const [savingId, setSavingId] = useState<string | null>(null);
   const [permUserId, setPermUserId] = useState<string | null>(null);
   const [matrix, setMatrix] = useState<Record<string, PagePermission>>({});
+  const [savedMatrix, setSavedMatrix] = useState<Record<string, PagePermission>>({});
   const [matrixLoading, setMatrixLoading] = useState(false);
   const [savingMatrix, setSavingMatrix] = useState(false);
   const [createUserOpen, setCreateUserOpen] = useState(false);
@@ -88,20 +102,40 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
 
   const [editTarget, setEditTarget] = useState<UserRow | null>(null);
-  const [editUserForm, setEditUserForm] = useState<EditUserForm>({ name: '', email: '', password: '', role: 'viewer', isActive: true });
+  const [editUserForm, setEditUserForm] = useState<EditUserForm>({ name: '', email: '', password: '', role: 'viewer', isActive: true, isSuperAdmin: false });
   const [editingUser, setEditingUser] = useState(false);
 
   const [roleChangeTarget, setRoleChangeTarget] = useState<{ user: UserRow; newRole: AppRole } | null>(null);
   const [applyingRole, setApplyingRole] = useState(false);
   const [applyDefaultsOpen, setApplyDefaultsOpen] = useState(false);
   const [applyingDefaults, setApplyingDefaults] = useState(false);
+  const [pendingUserSwitch, setPendingUserSwitch] = useState<string | null>(null);
+  const [pendingTabSwitch, setPendingTabSwitch] = useState<string | null>(null);
+
+  const {
+    data: allPermissionRows = [],
+    refetch: refetchAllPermissions,
+  } = useQuery({
+    queryKey: ['users-and-permissions', uid, 'all-permission-rows'],
+    enabled: enabled && canView,
+    queryFn: () => permissionService.getAllUserPermissionRows(),
+    retry: defaultQueryRetry,
+    staleTime: 60_000,
+  });
+
+  const customPermissionUserIds = useMemo(
+    () => computeCustomPermissionUserIds(rows, allPermissionRows),
+    [rows, allPermissionRows],
+  );
+
+  const isMatrixDirty = useMemo(
+    () => Object.keys(savedMatrix).length > 0 && !matricesEqual(matrix, savedMatrix),
+    [matrix, savedMatrix],
+  );
 
   // Access to this page (viewing and managing other users' roles/permissions) is driven by the
   // "settings" permission itself, not hardcoded to the admin role — an admin can delegate it to
   // anyone via the permissions matrix below (see supabase/migrations/*_allow_settings_delegate_*).
-  const canView = settingsPerm.can_view;
-  const canEdit = settingsPerm.can_edit;
-  const canDelete = settingsPerm.can_delete;
   const currentUserId = user?.id ?? null;
   const direction = getDirection(isRTL);
   const searchClasses = getSearchClasses(isRTL);
@@ -121,22 +155,22 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
   }, [usersError, t, toast]);
 
   const selectedUser = useMemo(() => rows.find((r) => r.id === permUserId) ?? null, [rows, permUserId]);
+  const activeSuperAdminCount = useMemo(() => countActiveSuperAdmins(rows), [rows]);
+  const matrixCanEdit = canEdit && !selectedUser?.isSuperAdmin;
 
-  const filteredRows = useMemo(() => {
-    if (!searchQuery.trim()) return rows;
-    const q = searchQuery.toLowerCase();
-    return rows.filter((r) => 
-      r.name.toLowerCase().includes(q) || 
-      r.email?.toLowerCase().includes(q)
-    );
-  }, [rows, searchQuery]);
+  const filteredRows = useMemo(
+    () => filterUserRows(rows, searchQuery, roleFilter, activeFilter),
+    [rows, searchQuery, roleFilter, activeFilter],
+  );
 
   const loadMatrix = useCallback(async (userId: string, role: AppRole) => {
     if (!canView) return;
     setMatrixLoading(true);
     try {
       const data = await userPermissionService.getUserPermissions(userId);
-      setMatrix(mergeMatrix(role, (data || [])));
+      const merged = mergeMatrix(role, data || []);
+      setMatrix(merged);
+      setSavedMatrix(cloneMatrix(merged));
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('permissionsLoadError'));
       toast({ title: t('errorLoading'), description: message, variant: 'destructive' });
@@ -144,6 +178,50 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       setMatrixLoading(false);
     }
   }, [canView, t, toast]);
+
+  const requestUserSwitch = (userId: string) => {
+    if (isMatrixDirty) {
+      setPendingUserSwitch(userId);
+      return;
+    }
+    setPermUserId(userId);
+  };
+
+  const requestTabSwitch = (tab: string) => {
+    if (isMatrixDirty && activeTab === 'permissions') {
+      setPendingTabSwitch(tab);
+      return;
+    }
+    setActiveTab(tab);
+  };
+
+  const discardMatrixChanges = () => {
+    setMatrix(cloneMatrix(savedMatrix));
+    setPendingUserSwitch(null);
+    setPendingTabSwitch(null);
+  };
+
+  const confirmDiscardAndContinue = () => {
+    setMatrix(cloneMatrix(savedMatrix));
+    if (pendingUserSwitch) {
+      setPermUserId(pendingUserSwitch);
+      setPendingUserSwitch(null);
+    }
+    if (pendingTabSwitch) {
+      setActiveTab(pendingTabSwitch);
+      setPendingTabSwitch(null);
+    }
+  };
+
+  const openPermissionsForUser = (user: UserRow) => {
+    if (isMatrixDirty) {
+      if (user.id !== permUserId) setPendingUserSwitch(user.id);
+      if (activeTab !== 'permissions') setPendingTabSwitch('permissions');
+      if (user.id !== permUserId || activeTab !== 'permissions') return;
+    }
+    setPermUserId(user.id);
+    setActiveTab('permissions');
+  };
 
   useEffect(() => {
     if (rows.length && !permUserId) {
@@ -206,7 +284,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
     if (!canEdit || !selectedUser) return;
     setApplyingDefaults(true);
     try {
-      await Promise.all(getDefaultPermissionUpserts(selectedUser.id, selectedUser.role));
+      await permissionService.resetUserPermissionsToRoleDefaults(selectedUser.id, selectedUser.role);
       await auditService.logAdminAction({
         action: 'permissions.reset_to_role_defaults',
         table_name: 'user_permissions',
@@ -215,6 +293,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       });
       toast({ title: t('roleDefaultsApplied') });
       await queryClient.invalidateQueries({ queryKey: ['permissions', selectedUser.id] });
+      await refetchAllPermissions();
       await loadMatrix(selectedUser.id, selectedUser.role);
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('permissionsSaveFailed'));
@@ -251,12 +330,10 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       .every(({ key }) => matrix[key]?.[field]);
 
   const saveMatrix = async () => {
-    if (!canEdit || !selectedUser) return;
+    if (!canEdit || !selectedUser || !isMatrixDirty) return;
     setSavingMatrix(true);
     try {
-      // Persist the full frontend-selected matrix. Role defaults are only templates for
-      // first-time setup, not the source of truth after the admin saves permissions.
-      await Promise.all(getPermissionUpserts(matrix, selectedUser.id));
+      await permissionService.updateUserPermissions(selectedUser.id, matrix);
       await auditService.logAdminAction({
         action: 'permissions.update',
         table_name: 'user_permissions',
@@ -265,6 +342,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       });
       toast({ title: t('permissionsSaved') });
       await queryClient.invalidateQueries({ queryKey: ['permissions', selectedUser.id] });
+      await refetchAllPermissions();
       await loadMatrix(selectedUser.id, selectedUser.role);
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('permissionsSaveFailed'));
@@ -335,6 +413,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       password: '',
       role: row.role,
       isActive: row.isActive,
+      isSuperAdmin: row.isSuperAdmin,
     });
   };
 
@@ -351,8 +430,24 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       return;
     }
 
+    const superAdminChanged = editUserForm.isSuperAdmin !== editTarget.isSuperAdmin;
+    if (superAdminChanged) {
+      if (!callerIsSuperAdmin) {
+        toast({ title: t('superAdminGrantHint'), variant: 'destructive' });
+        return;
+      }
+      if (editTarget.isSuperAdmin && activeSuperAdminCount <= 1 && !editUserForm.isSuperAdmin) {
+        toast({ title: t('lastSuperAdminWarning'), variant: 'destructive' });
+        return;
+      }
+    }
+
     setEditingUser(true);
     try {
+      if (superAdminChanged) {
+        await userPermissionService.updateSuperAdminStatus(editTarget.id, editUserForm.isSuperAdmin);
+      }
+
       await authService.updateManagedUser(editTarget.id, {
         name,
         email,
@@ -364,7 +459,13 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
         action: 'users.update',
         table_name: 'auth.users',
         record_id: editTarget.id,
-        meta: { name, email, role: editUserForm.role, is_active: editUserForm.isActive },
+        meta: {
+          name,
+          email,
+          role: editUserForm.role,
+          is_active: editUserForm.isActive,
+          is_super_admin: editUserForm.isSuperAdmin,
+        },
       });
       toast({ title: t('userUpdated') });
       setEditTarget(null);
@@ -427,7 +528,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
 
   return (
     <div className="space-y-6" dir={direction}>
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+      <Tabs value={activeTab} onValueChange={requestTabSwitch} className="space-y-4">
         <div className="space-y-4 border-b border-border pb-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
@@ -478,9 +579,15 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
             savingUserId={savingId}
             canEdit={canEdit}
             canDelete={canDelete}
+            customPermissionUserIds={customPermissionUserIds}
+            roleFilter={roleFilter}
+            activeFilter={activeFilter}
+            onRoleFilterChange={setRoleFilter}
+            onActiveFilterChange={setActiveFilter}
             onRoleChange={(userRow, newRole) => setRoleChangeTarget({ user: userRow, newRole })}
             onEdit={openEditModal}
             onDelete={setDeleteTarget}
+            onManagePermissions={openPermissionsForUser}
           />
         </TabsContent>
 
@@ -492,10 +599,12 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
             loading={matrixLoading}
             saving={savingMatrix}
             applyingDefaults={applyingDefaults}
-            canEdit={canEdit}
-            onSelectUser={setPermUserId}
+            canEdit={matrixCanEdit}
+            isDirty={isMatrixDirty}
+            onSelectUser={requestUserSwitch}
             onApplyDefaults={() => setApplyDefaultsOpen(true)}
             onSave={saveMatrix}
+            onCancel={discardMatrixChanges}
             onSetColumn={setColumnAll}
             onSetCell={setCell}
             isColumnChecked={isColumnAllChecked}
@@ -518,6 +627,8 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
         direction={direction}
         form={editUserForm}
         saving={editingUser}
+        canManageSuperAdmin={callerIsSuperAdmin}
+        activeSuperAdminCount={activeSuperAdminCount}
         onClose={() => setEditTarget(null)}
         onFormChange={setEditUserForm}
         onSave={saveEditUser}
@@ -543,6 +654,16 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
         busy={applyingDefaults}
         onClose={() => setApplyDefaultsOpen(false)}
         onConfirm={applyRoleDefaults}
+      />
+      <UnsavedPermissionChangesDialog
+        open={pendingUserSwitch !== null || pendingTabSwitch !== null}
+        direction={direction}
+        busy={false}
+        onClose={() => {
+          setPendingUserSwitch(null);
+          setPendingTabSwitch(null);
+        }}
+        onConfirm={confirmDiscardAndContinue}
       />
     </div>
   );

@@ -12,7 +12,10 @@ export type PagePermissionRow = {
 
 export const userPermissionService = {
   getProfiles: async () => {
-    const { data, error } = await supabase.from('profiles').select('id, name, email, is_active').order('name');
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, name, email, is_active, is_super_admin')
+      .order('name');
     if (error) throw toServiceError(error, 'userPermissionService.getProfiles');
     return data ?? [];
   },
@@ -29,6 +32,14 @@ export const userPermissionService = {
       .select('permission_key, can_view, can_edit, can_delete, can_approve')
       .eq('user_id', userId);
     if (error) throw toServiceError(error, 'userPermissionService.getUserPermissions');
+    return data ?? [];
+  },
+
+  getAllUserPermissions: async () => {
+    const { data, error } = await supabase
+      .from('user_permissions')
+      .select('user_id, permission_key, can_view, can_edit, can_delete, can_approve');
+    if (error) throw toServiceError(error, 'userPermissionService.getAllUserPermissions');
     return data ?? [];
   },
 
@@ -55,6 +66,14 @@ export const userPermissionService = {
   deletePermission: async (userId: string, permissionKey: string) => {
     const { error } = await supabase.from('user_permissions').delete().eq('user_id', userId).eq('permission_key', permissionKey);
     if (error) throw toServiceError(error, 'userPermissionService.deletePermission');
+  },
+
+  updateSuperAdminStatus: async (userId: string, isSuperAdmin: boolean) => {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ is_super_admin: isSuperAdmin })
+      .eq('id', userId);
+    if (error) throw toServiceError(error, 'userPermissionService.updateSuperAdminStatus');
   },
 
   upsertRole: async (userId: string, role: string) => {

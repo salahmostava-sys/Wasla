@@ -48,6 +48,7 @@ export interface UserProfile {
   email: string | null;
   avatar_url: string | null;
   is_active: boolean;
+  is_super_admin: boolean;
 }
 
 export interface AdminCreateUserInput {
@@ -189,12 +190,19 @@ export const authService = {
   fetchProfile: async (userId: string): Promise<UserProfile | null> => {
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, name, email, avatar_url, is_active")
+      .select("id, name, email, avatar_url, is_active, is_super_admin")
       .eq("id", userId)
       .maybeSingle();
     throwIfError(error, "authService.fetchProfile");
-    return data;
+    if (!data) return null;
+    return { ...data, is_super_admin: data.is_super_admin === true };
   },
+
+  fetchIsSuperAdmin: (userId: string): Promise<boolean> =>
+    dedupe(`superadmin:${userId}`, async () => {
+      const profile = await authService.fetchProfile(userId);
+      return profile?.is_super_admin === true && profile.is_active === true;
+    }),
 
   updatePassword: async (newPassword: string): Promise<void> => {
     const { error } = await supabase.auth.updateUser({ password: newPassword });

@@ -6,12 +6,17 @@ import { DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 import type { AppLanguage } from '@app/i18n/language';
 import { cn } from '@shared/lib/utils';
+import {
+  getDefaultPermissionUpserts as sharedGetDefaultPermissionUpserts,
+  getPermissionUpserts as sharedGetPermissionUpserts,
+} from '@shared/lib/permissionUpserts';
 
 export type ProfileRow = {
   id: string;
   name: string | null;
   email: string | null;
   is_active: boolean | null;
+  is_super_admin?: boolean | null;
 };
 
 export type UserRow = {
@@ -19,6 +24,7 @@ export type UserRow = {
   name: string;
   email: string | null;
   isActive: boolean;
+  isSuperAdmin: boolean;
   role: AppRole;
 };
 
@@ -29,6 +35,10 @@ type UserRoleRow = {
   role: AppRole | null;
 };
 
+export function countActiveSuperAdmins(rows: UserRow[]): number {
+  return rows.filter((row) => row.isSuperAdmin && row.isActive).length;
+}
+
 export function mergeProfilesWithRoles(profiles: ProfileRow[], roles: UserRoleRow[]): UserRow[] {
   const rolesByUserId = new Map(roles.map((roleRow) => [roleRow.user_id, roleRow.role ?? 'viewer']));
 
@@ -37,6 +47,7 @@ export function mergeProfilesWithRoles(profiles: ProfileRow[], roles: UserRoleRo
     name: profile.name ?? '',
     email: profile.email,
     isActive: profile.is_active ?? true,
+    isSuperAdmin: profile.is_super_admin === true,
     role: rolesByUserId.get(profile.id) ?? 'viewer',
   }));
 }
@@ -75,6 +86,134 @@ export const PERMISSION_COLUMNS: { field: PermissionField; labelKey: string }[] 
   { field: 'can_delete', labelKey: 'delete' },
   { field: 'can_approve', labelKey: 'approve' },
 ];
+
+export type DbPermissionRow = {
+  permission_key: string;
+  can_view: boolean;
+  can_edit: boolean;
+  can_delete: boolean;
+  can_approve: boolean;
+};
+
+export type PermissionOverrideState = 'inherited' | 'custom_allow' | 'custom_deny';
+
+export const PERMISSION_GROUPS: { id: string; labelKey: string; keys: string[] }[] = [
+  {
+    id: 'hr',
+    labelKey: 'permissionGroupHr',
+    keys: ['employees', 'attendance', 'leaves'],
+  },
+  {
+    id: 'operations',
+    labelKey: 'permissionGroupOperations',
+    keys: [
+      'orders',
+      'apps',
+      'app_settings',
+      'vehicles',
+      'maintenance',
+      'vehicle_assignment',
+      'fuel',
+      'vehicle_report',
+      'violation_resolver',
+    ],
+  },
+  {
+    id: 'finance',
+    labelKey: 'permissionGroupFinance',
+    keys: ['salaries', 'salary_schemes', 'advances', 'finance', 'wallet', 'treasury', 'employee_tiers'],
+  },
+  {
+    id: 'administration',
+    labelKey: 'permissionGroupAdministration',
+    keys: ['settings', 'dashboard', 'alerts', 'ai_analytics'],
+  },
+];
+
+export function getRoleDefaultValue(role: AppRole, pageKey: string, field: PermissionField): boolean {
+  const def = DEFAULT_PERMISSIONS[role]?.[pageKey]?.[field];
+  if (field === 'can_approve' && pageKey !== 'salaries') return false;
+  return Boolean(def);
+}
+
+export function getCellOverrideState(
+  role: AppRole,
+  effectiveValue: boolean,
+  pageKey: string,
+  field: PermissionField,
+): PermissionOverrideState {
+  const roleDefault = getRoleDefaultValue(role, pageKey, field);
+  if (effectiveValue === roleDefault) return 'inherited';
+  return effectiveValue ? 'custom_allow' : 'custom_deny';
+}
+
+export function permissionRowDiffersFromRole(role: AppRole, row: DbPermissionRow): boolean {
+  for (const { field } of PERMISSION_COLUMNS) {
+    if (!isPermissionFieldApplicable(row.permission_key, field)) continue;
+    const roleVal = getRoleDefaultValue(role, row.permission_key, field);
+    const rowVal =
+      field === 'can_approve'
+        ? row.permission_key === 'salaries' && row.can_approve
+        : Boolean(row[field]);
+    if (roleVal !== rowVal) return true;
+  }
+  return false;
+}
+
+export function computeCustomPermissionUserIds(
+  users: UserRow[],
+  rows: { user_id: string; permission_key: string; can_view: boolean; can_edit: boolean; can_delete: boolean; can_approve: boolean }[],
+): Set<string> {
+  const roleByUser = new Map(users.map((u) => [u.id, u.role]));
+  const custom = new Set<string>();
+  for (const row of rows) {
+    const role = roleByUser.get(row.user_id) ?? 'viewer';
+    if (permissionRowDiffersFromRole(role, row)) {
+      custom.add(row.user_id);
+    }
+  }
+  return custom;
+}
+
+export function cloneMatrix(matrix: Record<string, PagePermission>): Record<string, PagePermission> {
+  const out: Record<string, PagePermission> = {};
+  for (const [key, value] of Object.entries(matrix)) {
+    out[key] = { ...value };
+  }
+  return out;
+}
+
+export function matricesEqual(a: Record<string, PagePermission>, b: Record<string, PagePermission>): boolean {
+  for (const { key } of PERMISSION_PAGE_ENTRIES) {
+    const left = a[key];
+    const right = b[key];
+    if (!left || !right) continue;
+    for (const { field } of PERMISSION_COLUMNS) {
+      if (!isPermissionFieldApplicable(key, field)) continue;
+      if (Boolean(left[field]) !== Boolean(right[field])) return false;
+    }
+  }
+  return true;
+}
+
+export type ActiveFilter = 'all' | 'active' | 'inactive';
+export type RoleFilter = 'all' | AppRole;
+
+export function filterUserRows(
+  rows: UserRow[],
+  searchQuery: string,
+  roleFilter: RoleFilter,
+  activeFilter: ActiveFilter,
+): UserRow[] {
+  const q = searchQuery.trim().toLowerCase();
+  return rows.filter((row) => {
+    if (roleFilter !== 'all' && row.role !== roleFilter) return false;
+    if (activeFilter === 'active' && !row.isActive) return false;
+    if (activeFilter === 'inactive' && row.isActive) return false;
+    if (!q) return true;
+    return row.name.toLowerCase().includes(q) || row.email?.toLowerCase().includes(q);
+  });
+}
 
 /** Only the salaries page exposes an approval step; every other page hides the column. */
 export function isPermissionFieldApplicable(pageKey: string, field: PermissionField): boolean {
@@ -161,27 +300,11 @@ export function mergeMatrix(
 }
 
 export function getPermissionUpserts(matrix: Record<string, PagePermission>, userId: string) {
-  return PERMISSION_PAGE_ENTRIES.map(({ key }) => {
-    const cur = matrix[key];
-    if (!cur) return Promise.resolve();
-    return userPermissionService.upsertPermission(userId, key, cur);
-  });
+  return sharedGetPermissionUpserts(matrix, userId);
 }
 
 export function getDefaultPermissionUpserts(userId: string, role: AppRole) {
-  const defaults = DEFAULT_PERMISSIONS[role] || DEFAULT_PERMISSIONS.viewer;
-  return PERMISSION_PAGE_ENTRIES.map(({ key }) =>
-    userPermissionService.upsertPermission(
-      userId,
-      key,
-      defaults[key] ?? {
-        can_view: false,
-        can_edit: false,
-        can_delete: false,
-        can_approve: false,
-      },
-    )
-  );
+  return sharedGetDefaultPermissionUpserts(userId, role);
 }
 
 export function validateUserForm(t: TFunction, name: string, email: string, password?: string): string | null {

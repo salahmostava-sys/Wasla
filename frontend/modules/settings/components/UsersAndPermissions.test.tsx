@@ -215,13 +215,13 @@ describe('UsersAndPermissions', () => {
     fireEvent.mouseDown(permissionsTab, { button: 0 });
     fireEvent.click(permissionsTab);
 
-    const applyButton = await screen.findByRole('button', { name: 'تطبيق إعدادات الدور' });
+    const applyButton = await screen.findByRole('button', { name: 'استعادة صلاحيات الدور الافتراضية' });
     fireEvent.click(applyButton);
 
     // Confirm dialog opens; nothing written before confirming.
     expect(userPermissionServiceMock.upsertPermission).not.toHaveBeenCalled();
 
-    const confirmButton = await screen.findByRole('button', { name: 'تطبيق الدور' });
+    const confirmButton = await screen.findByRole('button', { name: 'استعادة صلاحيات الدور الافتراضية' });
     fireEvent.click(confirmButton);
 
     await waitFor(() => expect(userPermissionServiceMock.upsertPermission).toHaveBeenCalled());
@@ -241,9 +241,9 @@ describe('UsersAndPermissions', () => {
 
     // The checkbox is a real `<input type="checkbox">`, so its state is the `checked`
     // property. It used to be a button with `aria-checked`, which is null here.
-    const headerCheckboxView = await screen.findByRole<HTMLInputElement>('checkbox', {
-      name: /تحديد الكل — عرض/,
-    });
+    const headerCheckboxView = (await screen.findAllByRole<HTMLInputElement>('checkbox', {
+      name: /Select all — View — Human Resources|تحديد الكل — عرض — الموارد البشرية/,
+    }))[0];
     const initial = headerCheckboxView.checked;
     fireEvent.click(headerCheckboxView);
 
@@ -268,8 +268,8 @@ describe('UsersAndPermissions', () => {
     fireEvent.mouseDown(permissionsTab, { button: 0, ctrlKey: false });
     fireEvent.click(permissionsTab);
 
-    expect(await screen.findByRole('columnheader', { name: 'Page' })).toBeInTheDocument();
-    expect(screen.getByText('Employees')).toBeInTheDocument();
+    expect((await screen.findAllByRole('columnheader', { name: 'Page' })).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Employees').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Save Permissions' })).toBeInTheDocument();
   });
 });

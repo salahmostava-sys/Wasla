@@ -133,10 +133,18 @@ function classifyAdminError(message) {
 }
 
 // Returns the caller's user-management access level:
-//   { allowed, isAdmin }
-// A true `admin` can manage everyone; a non-admin with delegated
-// `settings.can_edit` can manage regular users only (see assertDelegateAllowed).
+//   { allowed, isSuperAdmin, isAdmin, isDelegate }
 async function resolveUserManagementAccess(callerClient, callerUserId) {
+  const { data: profileRow, error: profileError } = await callerClient
+    .from('profiles')
+    .select('is_super_admin')
+    .eq('id', callerUserId)
+    .maybeSingle();
+  if (profileError) throw new Error(profileError.message);
+  if (profileRow?.is_super_admin === true) {
+    return { allowed: true, isSuperAdmin: true, isAdmin: false, isDelegate: false };
+  }
+
   const { data: roleRows, error: roleError } = await callerClient
     .from('user_roles')
     .select('role')
@@ -144,10 +152,10 @@ async function resolveUserManagementAccess(callerClient, callerUserId) {
   if (roleError) throw new Error(roleError.message);
 
   const callerRoles = new Set((roleRows ?? []).map(r => r.role));
-  if (callerRoles.has('admin')) return { allowed: true, isAdmin: true };
+  if (callerRoles.has('admin')) {
+    return { allowed: true, isSuperAdmin: false, isAdmin: true, isDelegate: false };
+  }
 
-  // Delegated access: a non-admin can be granted "settings" edit permission via the
-  // permissions matrix (user_permissions), which unlocks regular-user management.
   const { data: settingsPerm, error: settingsPermError } = await callerClient
     .from('user_permissions')
     .select('can_edit')
@@ -155,20 +163,33 @@ async function resolveUserManagementAccess(callerClient, callerUserId) {
     .eq('permission_key', 'settings')
     .maybeSingle();
   if (settingsPermError) throw new Error(settingsPermError.message);
-  return { allowed: Boolean(settingsPerm?.can_edit), isAdmin: false };
+  const isDelegate = Boolean(settingsPerm?.can_edit);
+  return { allowed: isDelegate, isSuperAdmin: false, isAdmin: false, isDelegate };
+}
+
+async function assertSuperAdminTargetProtected(supabaseAdmin, user_id) {
+  if (!user_id) return;
+  const { data: targetProfile, error } = await supabaseAdmin
+    .from('profiles')
+    .select('is_super_admin')
+    .eq('id', user_id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (targetProfile?.is_super_admin === true) {
+    throw new Error('Only Super Admin can modify a Super Admin account');
+  }
 }
 
 // Guardrail: a delegated (non-admin) user manager must NOT be able to grant the
 // admin role or touch an existing admin account — otherwise "settings" delegation
 // silently becomes full admin (privilege escalation / account takeover).
 async function assertDelegateAllowed(supabaseAdmin, action, { user_id, role }) {
-  // Cannot create or assign the admin role.
   if ((action === 'create_user' || action === 'update_user') && role === 'admin') {
     throw new Error('Only admins can assign the admin role');
   }
-  // Cannot modify/delete/reset an account that is itself an admin.
   const targetsExistingUser = ['update_user', 'update_password', 'delete_user', 'revoke_session'].includes(action);
   if (targetsExistingUser && user_id) {
+    await assertSuperAdminTargetProtected(supabaseAdmin, user_id);
     const { data: targetRoles, error } = await supabaseAdmin
       .from('user_roles')
       .select('role')
@@ -207,8 +228,13 @@ export async function adminUpdateUserHandler(req, res) {
 
     // Delegated (non-admin) managers may only manage regular users — never grant
     // the admin role or modify an admin account (prevents privilege escalation).
-    if (!access.isAdmin) {
+    if (!access.isSuperAdmin && !access.isAdmin) {
       await assertDelegateAllowed(supabaseAdmin, normalizedAction, { user_id, role });
+    } else if (!access.isSuperAdmin && access.isAdmin) {
+      const targetsExistingUser = ['update_user', 'update_password', 'delete_user', 'revoke_session'].includes(normalizedAction);
+      if (targetsExistingUser && user_id) {
+        await assertSuperAdminTargetProtected(supabaseAdmin, user_id);
+      }
     }
 
     logInfo('Admin update user request', { request_id: requestId, admin_user_id: callerUser.id, action: normalizedAction });
