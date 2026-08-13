@@ -93,6 +93,12 @@ scratch/
 graphify-out/
 public/assets/
 
+# Local production-parity migration diagnostics (manual only; do not commit)
+supabase/oneoff/production_parity_131400_only_fixture.sql
+supabase/oneoff/production_parity_advance_helper_fixture.sql
+supabase/oneoff/production_parity_reset_to_131400_only.sql
+supabase/oneoff/production_post_131500_validation.sql
+
 # Root-level public/ is generated build output.
 /public/
 
