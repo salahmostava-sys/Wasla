@@ -5,6 +5,9 @@
 **/credentials/
 **/vision-key.json
 
+# Local database backups (may contain production data)
+.backups/
+
 # Logs
 logs
 *.log
@@ -96,3 +99,7 @@ public/assets/
 # Local test artifacts and stale deploy markers
 frontend/bad_orders.xlsx
 frontend/deployment.json
+.tmp/
+.backups/
+.tmp/
+.backups/
