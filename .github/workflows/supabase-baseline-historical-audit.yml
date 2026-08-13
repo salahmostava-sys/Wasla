@@ -1,0 +1,58 @@
+name: Supabase Historical Migration Audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-historical-replay:
+    name: Optional full-history replay audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_CLI_VERSION: 2.109.1
+      BASELINE_VERSION: '20260722160000'
+      SUPABASE_DB_CONTAINER: supabase_db_plxpehtkabmfkdlgjyin
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+          github-token: ${{ github.token }}
+
+      - name: Prepare artifact directory
+        run: mkdir -p baseline-artifacts
+
+      - name: Audit omitted DML
+        run: node scripts/baseline/audit-dml.mjs --output-dir baseline-artifacts
+
+      - name: Prepare immutable history for clean-room replay
+        run: node scripts/baseline/prepare-history.mjs --report baseline-artifacts/replay-adjustments.json
+
+      - name: Start database from full migration history
+        run: supabase start --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Capture historical catalog
+        run: supabase db query --local --output-format json --file scripts/baseline/catalog-snapshot.sql > baseline-artifacts/historical-catalog.json
+
+      - name: Upload baseline evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-historical-audit-${{ github.run_id }}
+          path: baseline-artifacts/
+          retention-days: 14
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup

@@ -47,10 +47,10 @@ test('finds repeated definitions across newly added migrations', () => {
 
 test('blocks edits to applied history and backdated additions', () => {
   const errors = evaluateChanges({
-    immutableThrough: '20260722000000',
+    immutableThrough: '20260813150000',
     changes: [
-      { status: 'M', path: 'supabase/migrations/20260721000000_old.sql' },
-      { status: 'A', path: 'supabase/migrations/20260701000000_backdated.sql' },
+      { status: 'M', path: 'supabase/migrations/20260813140000_effective_permission_precedence.sql' },
+      { status: 'A', path: 'supabase/migrations/20260812003000_backdated.sql' },
     ],
     newFiles: [],
   });
@@ -62,11 +62,11 @@ test('blocks edits to applied history and backdated additions', () => {
 
 test('allows one forward-only migration for one object', () => {
   const errors = evaluateChanges({
-    immutableThrough: '20260722000000',
-    changes: [{ status: 'A', path: 'supabase/migrations/20260723000000_dashboard.sql' }],
+    immutableThrough: '20260813150000',
+    changes: [{ status: 'A', path: 'supabase/migrations/20260813160000_dashboard.sql' }],
     newFiles: [
       {
-        name: 'supabase/migrations/20260723000000_dashboard.sql',
+        name: 'supabase/migrations/20260813160000_dashboard.sql',
         sql: 'CREATE OR REPLACE VIEW public.dashboard AS SELECT 1;',
       },
     ],

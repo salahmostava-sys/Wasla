@@ -47,6 +47,9 @@ jobs:
       - name: Test migration history guard
         run: npm run test:migrations
 
+      - name: Test baseline tooling
+        run: npm run test:baseline-tools
+
       - name: Check migration history
         env:
           MIGRATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

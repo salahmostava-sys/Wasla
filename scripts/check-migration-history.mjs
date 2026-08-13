@@ -251,18 +251,64 @@ function parseNameStatus(output) {
   });
 }
 
-function changedMigrations(base) {
-  const migrationsPath = 'supabase/migrations';
-  if (isValidGitRef(base)) {
-    return parseNameStatus(git(['diff', '--name-status', `${base}...HEAD`, '--', migrationsPath]));
-  }
+const BASELINE_SQL = /^00[1-8]_[a-z0-9_]+\.sql$/iu;
 
-  const tracked = parseNameStatus(git(['diff', '--name-status', 'HEAD', '--', migrationsPath]));
-  const untracked = git(['ls-files', '--others', '--exclude-standard', '--', migrationsPath]);
+function changedPaths(base, globPath) {
+  if (isValidGitRef(base)) {
+    return parseNameStatus(git(['diff', '--name-status', `${base}...HEAD`, '--', globPath]));
+  }
+  const tracked = parseNameStatus(git(['diff', '--name-status', 'HEAD', '--', globPath]));
+  const untracked = git(['ls-files', '--others', '--exclude-standard', '--', globPath]);
   const additions = untracked
     ? untracked.split(/\r?\n/u).map((filePath) => ({ status: 'A', path: filePath }))
     : [];
   return [...tracked, ...additions];
+}
+
+function evaluateBaselineChanges(changes, { allowBaselineMaintenance }) {
+  if (allowBaselineMaintenance) return [];
+  const errors = [];
+  for (const change of changes) {
+    for (const candidate of [change.oldPath, change.path].filter(Boolean)) {
+      if (!candidate.startsWith('supabase/baseline/')) continue;
+      const basename = path.basename(candidate);
+      if (!BASELINE_SQL.test(basename)) continue;
+      errors.push(`Baseline SQL is protected (${change.status}): ${candidate}`);
+    }
+  }
+  return errors;
+}
+
+function evaluateSupabasePathChanges(changes, approvedPaths) {
+  const approved = new Set(approvedPaths);
+  const errors = [];
+  for (const change of changes) {
+    for (const candidate of [change.oldPath, change.path].filter(Boolean)) {
+      if (!candidate.startsWith('supabase/') || !candidate.endsWith('.sql')) continue;
+      const allowed = [...approved].some((prefix) => candidate.startsWith(`${prefix}/`));
+      if (!allowed) errors.push(`SQL change outside approved Supabase paths: ${candidate}`);
+    }
+  }
+  return errors;
+}
+
+function evaluateOneoffSafety(changes) {
+  const errors = [];
+  for (const change of changes) {
+    if (change.status === 'A' && change.path?.startsWith('supabase/oneoff/')) {
+      if (change.path.includes('migrations')) {
+        errors.push(`Oneoff fixture must not live under migrations: ${change.path}`);
+      }
+    }
+    if (change.path?.startsWith('supabase/migrations/') && change.path.includes('oneoff')) {
+      errors.push(`Migration path must not reference oneoff: ${change.path}`);
+    }
+  }
+  return errors;
+}
+
+function changedMigrations(base) {
+  return changedPaths(base, 'supabase/migrations');
 }
 
 function migrationVersion(filePath) {
@@ -316,8 +362,13 @@ function main() {
   const migrationsDirectory = path.join(REPO_ROOT, policy.migrationsDirectory);
   const baseIndex = process.argv.indexOf('--base');
   const base = baseIndex >= 0 ? process.argv[baseIndex + 1] : '';
-  const changes = changedMigrations(base);
-  const addedPaths = [...new Set(changes.filter((item) => item.status === 'A').map((item) => item.path))];
+  const migrationChanges = changedMigrations(base);
+  const baselineChanges = changedPaths(base, 'supabase/baseline');
+  const supabaseSqlChanges = changedPaths(base, 'supabase');
+  const allowBaselineMaintenance = process.env.BASELINE_MAINTENANCE === '1';
+  const addedPaths = [
+    ...new Set(migrationChanges.filter((item) => item.status === 'A').map((item) => item.path)),
+  ];
   const newFiles = addedPaths
     .filter((filePath) => existsSync(path.join(REPO_ROOT, filePath)))
     .map((filePath) => ({
@@ -326,7 +377,14 @@ function main() {
     }));
   const errors = [
     ...validateAllVersions(migrationsDirectory),
-    ...evaluateChanges({ changes, immutableThrough: policy.immutableThrough, newFiles }),
+    ...evaluateChanges({
+      changes: migrationChanges,
+      immutableThrough: policy.immutableThrough,
+      newFiles,
+    }),
+    ...evaluateBaselineChanges(baselineChanges, { allowBaselineMaintenance }),
+    ...evaluateSupabasePathChanges(supabaseSqlChanges, policy.approvedSqlPaths ?? []),
+    ...evaluateOneoffSafety(supabaseSqlChanges),
   ];
 
   if (errors.length > 0) {

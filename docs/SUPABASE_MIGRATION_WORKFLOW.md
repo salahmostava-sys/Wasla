@@ -3,13 +3,15 @@
 This repository treats migrations already applied to the linked project as immutable.
 The rule prevents a tidy local folder from silently diverging from production history.
 
+Policy: `DATABASE_CHANGE_POLICY.md` · Checklist: `MIGRATION_CHECKLIST.md` · Config: `supabase/migration-policy.json`
+
 ## Daily changes
 
-1. Run `supabase migration list` before creating database changes.
+1. Run `supabase migration list --linked` (read-only) before creating database changes.
 2. If the latest owning migration is still unapplied, extend that file instead of adding
    another correction file.
 3. If it is already applied, create one forward-only migration containing the complete
-   change for that object.
+   change for that object. Timestamp must be **greater than** `20260813150000`.
 4. Keep all definitions of the same function, view, trigger, policy, or index in one new
    migration for the current pull request.
 5. Run:
@@ -17,39 +19,56 @@ The rule prevents a tidy local folder from silently diverging from production hi
    ```powershell
    npm run test:migrations
    npm run audit:migrations
-   npx supabase db push --dry-run
+   npm run db:baseline-reset
    ```
 
 The migration guard reads `supabase/migration-policy.json`. It rejects changes to versions
-at or below `immutableThrough`, backdated additions, duplicate timestamps, and repeated SQL
-object definitions across newly added migration files.
+at or below `immutableThrough`, backdated additions, duplicate timestamps, repeated SQL
+object definitions across newly added migration files, and unapproved SQL path changes.
 
 After a successful production migration, update `immutableThrough` in the same deployment
 commit (or an immediate follow-up commit) to the newest applied version.
 
-## Reducing the existing file count
+## Fresh local databases (baseline adoption)
 
-Historical migrations are an audit log, not runtime code. Their count does not add query
-load to Supabase. Reduce them only as a full baseline operation:
+**Do not** use `supabase db reset` from the repository root — full historical replay is
+broken (`20260226083236_*.sql`) and unnecessary.
 
-1. Create a production restore point.
-2. Export the canonical `public` and `private` schemas with the official Supabase CLI.
-3. Generate the baseline from that export. Do not concatenate historical SQL or select
-   definitions with a regular expression.
-4. Restore one disposable database from all historical migrations.
-5. Restore a second disposable database from the baseline only.
-6. Compare tables, columns, constraints, functions, views, triggers, RLS policies, grants,
-   indexes, publications, and generated TypeScript types.
-7. Restore DML omitted by `supabase migration squash`, including seed rows, cron jobs,
-   storage setup, and Vault configuration.
-8. Run application tests and smoke tests against the baseline database.
-9. Archive old files and repair remote history only after the schemas are identical and a
-   separate production approval has been given.
+**Do not** move historical migrations out of `supabase/migrations/`. Production and the
+Supabase CLI require all 287 applied files to remain in place.
 
-Until these gates pass, consolidated output stays out of `supabase/migrations`
-entirely — keep it on a branch or as a CI artifact. The old
-`supabase/migrations_consolidated_draft/` holding directory was deleted on
-2026-07-27: it had held an abandoned attempt whose two entries never left "needs
-manual review", and a stale draft next to the real migrations is a liability, not
-a safety net. See `SUPABASE_MIGRATION_BASELINE_ASSESSMENT.md` for why the squash
-is not being pursued.
+Use the isolated bootstrap instead:
+
+```powershell
+npm run db:baseline-reset
+```
+
+This creates `.tmp/supabase-baseline-runtime/`, applies baseline `001→008`, runs
+local fidelity repairs (`scripts/baseline/fidelity-repairs.sql`), seeds local
+migration tracking through the **baseline history coverage cutoff** (`20260812003000`),
+applies post-cutoff forward migrations via psql, validates, and destroys the disposable stack.
+
+See `DATABASE_CHANGE_POLICY.md` for terminology and safety rules.
+
+## Baseline history coverage cutoff
+
+**BASELINE HISTORY COVERAGE CUTOFF:** `20260812003000`
+
+`supabase/baseline/001–008` is the validated canonical fresh-database state derived from
+historical migrations through that cutoff, including documented execution, fidelity, and
+security repairs. It is **not** claimed to be a literal byte-for-byte Production snapshot.
+
+Manifest (no duplicate SQL archive): `supabase/baseline/LEGACY_MIGRATION_MANIFEST.md`,
+`supabase/baseline/legacy-migrations.json`.
+
+## Historical migration audit (optional)
+
+The workflow `.github/workflows/supabase-baseline-historical-audit.yml` (manual dispatch)
+runs the legacy full-history replay for audit comparison when needed. It is **not** the
+default fresh-database path.
+
+## References
+
+- `docs/SUPABASE_MIGRATION_BASELINE_ASSESSMENT.md` — prior squash assessment (superseded by validated 001–008 baseline)
+- `supabase/baseline/LOCAL_RUNTIME_VALIDATION.md` — baseline replay evidence
+- `supabase/baseline/BEHAVIORAL_VALIDATION.md` — behavioral harness results

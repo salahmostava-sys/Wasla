@@ -1,4 +1,28 @@
 {
-  "immutableThrough": "20260722153804",
-  "migrationsDirectory": "supabase/migrations"
+  "immutableThrough": "20260813150000",
+  "baselineHistoryCoverageCutoff": "20260812003000",
+  "migrationsDirectory": "supabase/migrations",
+  "baselineDirectory": "supabase/baseline",
+  "baselineSqlFiles": [
+    "001_core_schema.sql",
+    "002_auth_permissions.sql",
+    "003_operations.sql",
+    "004_fleet.sql",
+    "005_finance_payroll.sql",
+    "006_functions_triggers_views.sql",
+    "007_final_rls.sql",
+    "008_reference_data.sql"
+  ],
+  "forwardMigrationsAfterCutoff": [
+    "20260813000000_production_security_hardening.sql",
+    "20260813140000_effective_permission_precedence.sql",
+    "20260813150000_profiles_super_admin.sql"
+  ],
+  "approvedSqlPaths": [
+    "supabase/migrations",
+    "supabase/baseline",
+    "supabase/tests",
+    "supabase/oneoff"
+  ],
+  "productionProjectRef": "plxpehtkabmfkdlgjyin"
 }

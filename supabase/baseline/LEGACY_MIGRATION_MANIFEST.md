@@ -1,0 +1,71 @@
+# Legacy Migration Manifest
+
+**Read-only index — no duplicate SQL archive.**
+
+Historical migration **files remain in** `supabase/migrations/`. This manifest records
+metadata for audit and baseline bootstrap seeding only.
+
+---
+
+## Summary
+
+| Field | Value |
+|-------|-------|
+| **Total migrations** | 287 |
+| **BASELINE HISTORY COVERAGE CUTOFF** | `20260812003000` |
+| **Cutoff file** | `20260812003000_maintenance_invoice_item_history.sql` |
+| **Covered historical count** | 284 |
+| **Forward after cutoff** | 3 |
+| **Earliest version** | `20260106000000` |
+| **Immutable through (Production)** | `20260813150000` |
+| **Generated** | 2026-08-13T13:10:58.842Z |
+
+---
+
+## Terminology
+
+**BASELINE HISTORY COVERAGE CUTOFF:** `20260812003000`
+
+`supabase/baseline/001–008` is the validated canonical fresh-database state derived from
+historical migrations through this cutoff, including documented execution, fidelity, and
+security repairs. It is **not** a literal byte-for-byte Production snapshot at this timestamp.
+
+---
+
+## Forward migrations (after cutoff)
+
+- `20260813000000` — `20260813000000_production_security_hardening.sql`
+- `20260813140000` — `20260813140000_effective_permission_precedence.sql`
+- `20260813150000` — `20260813150000_profiles_super_admin.sql`
+
+---
+
+## Validation references
+
+- `supabase/baseline/MIGRATION_INVENTORY.md`
+- `supabase/baseline/LOCAL_RUNTIME_VALIDATION.md`
+- `supabase/baseline/BEHAVIORAL_VALIDATION.md`
+- `supabase/baseline/TIMESTAMPED_FORWARD_MIGRATION_VALIDATION.md`
+
+---
+
+## Covered historical migrations (284)
+
+See `legacy-migrations.json` for the full list with SHA-256 hashes.
+
+| Version | Filename | SHA-256 (prefix) |
+| --- | --- | --- |
+| `20260106000000` | `20260106000000_update_salary_engine_for_shifts.sql` | `d33aa10b02836b61…` |
+| `20260226083236` | `20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql` | `6d28d943aeb665d3…` |
+| `20260305073335` | `20260305073335_6a77e95f-f6cd-4721-bd47-d67009b898d8.sql` | `f4a547fc7a685207…` |
+| `20260308070643` | `20260308070643_7e8e693c-d0d3-4d54-bb98-f628d77acadb.sql` | `d07e43142a1ec360…` |
+| `20260308071338` | `20260308071338_da5633c6-2d3d-45dc-b7c1-1d1bc9be8bd6.sql` | `127bdfc4c6322c51…` |
+| `20260308074600` | `20260308074600_505a58f7-de3a-4e55-9d20-96bced1928fb.sql` | `4e3c353a42f1d857…` |
+| `20260308074955` | `20260308074955_1cb7258b-936c-4f15-a48f-8bbda5531813.sql` | `8ca9dcff7a0c1445…` |
+| `20260308075948` | `20260308075948_985c6682-cdd2-4600-b9e6-5cd61215cebd.sql` | `56e087def27b0bdf…` |
+| `20260308084923` | `20260308084923_1221af4a-eb12-4835-96fb-9562bcc2249c.sql` | `e7615b25f929a0a9…` |
+| `20260308111611` | `20260308111611_3a71d7dd-4a79-494c-aa33-73b5f4dbd9fd.sql` | `eab7b04193b21e37…` |
+| … | … | … |
+| `20260812003000` | `20260812003000_maintenance_invoice_item_history.sql` | `f340d4b614bd22c8…` |
+
+*Full manifest: `legacy-migrations.json`*

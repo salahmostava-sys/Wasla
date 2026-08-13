@@ -1,0 +1,50 @@
+name: Supabase Baseline Adoption
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'supabase/baseline/**'
+      - 'supabase/migrations/**'
+      - 'supabase/migration-policy.json'
+      - 'scripts/baseline/**'
+      - 'scripts/check-migration-history.mjs'
+      - '.github/workflows/supabase-baseline-adoption.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-baseline-adoption:
+    name: Isolated baseline bootstrap
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_CLI_VERSION: 2.109.1
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+          github-token: ${{ github.token }}
+
+      - name: Migration guard tests
+        run: |
+          npm run test:migrations
+          npm run test:baseline-tools
+
+      - name: Verify legacy manifest is current
+        run: |
+          npm run manifest:legacy-migrations
+          git diff --exit-code -- supabase/baseline/legacy-migrations.json supabase/baseline/LEGACY_MIGRATION_MANIFEST.md
+
+      - name: Bootstrap fresh database (isolated workdir)
+        run: npm run db:baseline-reset

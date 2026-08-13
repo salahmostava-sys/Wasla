@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(22);
+select plan(23);
 
 -- Create all fixtures as the database owner. The test user starts active but
 -- without page permissions, so each permission transition is explicit below.
@@ -370,39 +370,40 @@ select throws_ok(
   'direct salary approval is rejected'
 );
 
-select results_eq(
-  $$with approved as materialized (
-      select *
-      from public.approve_salary_records(
-        jsonb_build_array(
-          jsonb_build_object(
-            'employee_id', '30000000-0000-0000-0000-000000000001',
-            'month_year', '2099-01',
-            'base_salary', 5000,
-            'allowances', 0,
-            'attendance_deduction', 0,
-            'advance_deduction', 0,
-            'external_deduction', 0,
-            'manual_deduction', 0,
-            'net_salary', 5000,
-            'payment_method', 'cash',
-            'sheet_snapshot', jsonb_build_object('net_salary', 5000),
-            'expected_version', (
-              select version
-              from public.salary_records
-              where id = '70000000-0000-0000-0000-000000000001'
-            )
+select lives_ok(
+  $$select count(*)
+    from public.approve_salary_records(
+      jsonb_build_array(
+        jsonb_build_object(
+          'employee_id', '30000000-0000-0000-0000-000000000001',
+          'month_year', '2099-01',
+          'base_salary', 5000,
+          'allowances', 0,
+          'attendance_deduction', 0,
+          'advance_deduction', 0,
+          'external_deduction', 0,
+          'manual_deduction', 0,
+          'net_salary', 5000,
+          'payment_method', 'cash',
+          'sheet_snapshot', jsonb_build_object('net_salary', 5000),
+          'expected_version', (
+            select version
+            from public.salary_records
+            where id = '70000000-0000-0000-0000-000000000001'
           )
         )
       )
-    )
-    select
+    )$$,
+  'approval endpoint accepts the authenticated salary approval request'
+);
+
+select results_eq(
+  $$select
       salary.is_approved
       and salary.approved_by = '10000000-0000-0000-0000-000000000001'
       and salary.approved_at is not null
       and salary.sheet_snapshot is not null
     from public.salary_records as salary
-    cross join approved
     where salary.id = '70000000-0000-0000-0000-000000000001'$$,
   array[true],
   'approval endpoint stamps the authenticated actor, time, and snapshot'
