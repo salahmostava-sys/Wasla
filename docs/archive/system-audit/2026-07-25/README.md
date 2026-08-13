@@ -1,3 +1,11 @@
+# System audit archive (2026-07-25)
+
+**Historical audit.** Findings reflect the system as reviewed in July 2026 — **not** current production status.
+
+For current state see [docs/CURRENT_SYSTEM_STATUS.md](../../CURRENT_SYSTEM_STATUS.md).
+
+---
+
 # تدقيق النظام — لقطة زمنية
 
 > ⚠️ **الملفات دي سجل تاريخي، مش توثيق حالي.**
@@ -14,16 +22,19 @@
 
 | في التقرير | الحالي | ملاحظة |
 |---|---|---|
-| ٢٤٠ migration | 253 | زادت بعد التدقيق |
+| ٢٤٠ migration | 287 | زادت بعد التدقيق |
 | `api/functions/*.js` | `api/*.js` | الملفات اتنقلت لجذر `api/` |
 | التغطية | ~22-27% | القياس نفسه اتصحّح بعد التقرير — القديم كان بيقيس الملفات المختبَرة بس |
 
 ## فين التوثيق الحالي
 
 - `README.md` في جذر المشروع — البنية والتشغيل
-- `docs/SUPABASE_MIGRATION_BASELINE_ASSESSMENT.md` — حالة المايجريشنز (محدَّث 2026-07-27)
+- `docs/CURRENT_SYSTEM_STATUS.md` — حالة النظام الحالية
 - `docs/SUPABASE_MIGRATION_WORKFLOW.md` — قواعد التعامل مع المايجريشنز
+- `DATABASE_CHANGE_POLICY.md` · `MIGRATION_CHECKLIST.md`
 - `docs/UI_STANDARDS.md` · `docs/PERMISSIONS.md` · `docs/architecture.md`
+
+**أرشيف:** `docs/archive/supabase/SUPABASE_MIGRATION_BASELINE_ASSESSMENT.md` — تقييم squash (2026-07-27، تاريخي)
 
 ## الملفات
 

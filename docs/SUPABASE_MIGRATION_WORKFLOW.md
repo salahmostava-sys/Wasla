@@ -69,6 +69,6 @@ default fresh-database path.
 
 ## References
 
-- `docs/SUPABASE_MIGRATION_BASELINE_ASSESSMENT.md` — prior squash assessment (superseded by validated 001–008 baseline)
+- [docs/archive/supabase/SUPABASE_MIGRATION_BASELINE_ASSESSMENT.md](./archive/supabase/SUPABASE_MIGRATION_BASELINE_ASSESSMENT.md) — prior squash assessment (superseded by validated 001–008 baseline)
 - `supabase/baseline/LOCAL_RUNTIME_VALIDATION.md` — baseline replay evidence
 - `supabase/baseline/BEHAVIORAL_VALIDATION.md` — behavioral harness results

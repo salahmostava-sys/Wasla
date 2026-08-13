@@ -45,4 +45,4 @@ Below is the mapping of all 284 migrations into the 35 standard project domains:
 | 35 | Migration-history maintenance | 8 | `20260327124500_assert_no_company_id_leftovers.sql`, `20260722153804_archive_pre_fleet_maintenance_cleanup.sql` |
 
 ## Complete Detailed Classification Mapping
-For exhaustive mapping of each migration timestamp to its specific domains, see `MIGRATION_INVENTORY.md`.
+For exhaustive mapping of each migration timestamp to its specific domains, see `../MIGRATION_INVENTORY.md`.

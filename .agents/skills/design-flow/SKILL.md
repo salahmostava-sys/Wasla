@@ -94,7 +94,7 @@ The review requires built code to examine. If no components or pages have been b
 
 When triggered, read the `design-review` skill (design-review/SKILL.md) and follow its instructions. The review will capture screenshots of the running application using Playwright MCP (preferred), the Cursor IDE Browser (fallback), or by asking the user to provide them manually if no browser tool is available.
 
-**Produces**: `.design/<feature-slug>/DESIGN_REVIEW.md` + screenshots saved in `.design/<feature-slug>/screenshots/`.
+**Produces**: `.design/<feature-slug>/DESIGN_REVIEW.md` + screenshots saved in `.design/<feature-slug>/screenshots/`. If no `.design/` folder exists, save the review to `docs/archive/design/<YYYY-MM-DD>-<feature-slug>-design-review.md` — never at the repository root. Living design rules remain in `DESIGN.md`.
 **Transition**: "Review is done. Screenshots are saved in `.design/<feature-slug>/screenshots/`. If there are must-fix items, I can address them now."
 
 ## Project Files Structure
@@ -116,6 +116,8 @@ All design flow artifacts are saved under `.design/<feature-slug>/` where `<feat
         ├── review-[page]-dark-mode-*.png
         └── review-[component]-[state].png
 ```
+
+If no `.design/<feature-slug>/` folder exists, save the Phase 7 review to `docs/archive/design/<YYYY-MM-DD>-<feature-slug>-design-review.md` instead. **Never** write `DESIGN_REVIEW.md` at the repository root. Living design rules stay in `DESIGN.md`.
 
 The `screenshots/` subfolder is created during the design review phase. All visual evidence of the review (responsive breakpoints, interactive states, dark mode) is saved here with descriptive filenames so findings in `DESIGN_REVIEW.md` are traceable.
 

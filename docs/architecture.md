@@ -1,6 +1,6 @@
 # System Architecture Documentation
 
-This document outlines the high-level architecture, data flows, and module dependencies for the Delivery Driver Management System (Muhimmat Altawseel). The system handles rider management, attendance, daily orders, and automated salary calculations using a modern React frontend and Supabase backend.
+This document outlines the high-level architecture, data flows, and module dependencies for **Wasla** — delivery-company operations (employees, orders, payroll, vehicles). The system uses a React frontend and Supabase backend.
 
 ## 1. System Architecture Diagram
 
@@ -9,34 +9,50 @@ This diagram illustrates the high-level infrastructure of the system, showing ho
 ```mermaid
 flowchart TD
     User([User / Admin]) --> Frontend
-    
+
     subgraph FrontendApp [Frontend]
         React[React + TypeScript App]
     end
-    
+
     Frontend --> React
     React --> SupaAPI
     React --> SupaAuth
-    React --> EdgeFunctions
-    
-    subgraph SupabaseBackend [Backend (Supabase)]
+    React --> NodeAPI
+
+    subgraph SupabaseBackend [Supabase]
         SupaAuth[Supabase Auth]
         SupaAPI[Supabase API / PostgREST]
-        EdgeFunctions[Edge Functions]
-        SalaryEngine[Salary Engine]
         DB[(PostgreSQL Database)]
+        RPC[PostgreSQL RPC / RLS]
     end
-    
+
+    subgraph NodeBackend [Node API]
+        Express[Express dev server]
+        VercelFn[Vercel Serverless api/*.js]
+        Handlers[server/lib/handlers.js]
+    end
+
     subgraph External [External Services]
-        Groq[Groq Proxy / AI Insights]
+        Groq[Groq LLM]
+        FastAPI[FastAPI AI backend]
     end
-    
+
     SupaAPI --> DB
     SupaAuth --> DB
-    EdgeFunctions --> SalaryEngine
-    SalaryEngine --> DB
-    EdgeFunctions --> Groq
+    RPC --> DB
+    React --> NodeAPI
+    Express --> Handlers
+    VercelFn --> Handlers
+    Handlers --> DB
+    Handlers --> Groq
+    Handlers --> FastAPI
 ```
+
+**Runtime notes (verified in repo):**
+
+- There is **no** `supabase/functions/` directory — Supabase Edge Functions are **not** deployed.
+- Custom backend logic lives in `server/lib/handlers.js`, served locally via Express (`server/index.js`) and in production via Vercel Serverless Functions (`api/*.js`).
+- The frontend calls these endpoints through `fetch('/api/<name>')` (`frontend/services/serverFunction.ts`), not `supabase.functions.invoke()`.
 
 ---
 

@@ -112,8 +112,12 @@ Wasla/                             ← npm workspaces (frontend + server)
 ├── docs/                      ← توثيق النظام والتدقيق
 │
 └── supabase/                  ← Database only
-    └── migrations/            ← SQL migrations (مرتّبة بالتاريخ · ٢٥٣ ملفًا)
+    └── migrations/            ← SQL migrations (مرتّبة بالتاريخ · ٢٨٧ ملفًا)
 ```
+
+**التوثيق الحالي:** [docs/CURRENT_SYSTEM_STATUS.md](docs/CURRENT_SYSTEM_STATUS.md) · [docs/PERMISSIONS.md](docs/PERMISSIONS.md) · [DATABASE_CHANGE_POLICY.md](DATABASE_CHANGE_POLICY.md) · [MIGRATION_CHECKLIST.md](MIGRATION_CHECKLIST.md) · [docs/SUPABASE_MIGRATION_WORKFLOW.md](docs/SUPABASE_MIGRATION_WORKFLOW.md)
+
+**تدقيق تاريخي (ليس حالة النظام الحالية):** [docs/archive/system-audit/2026-07-25/](docs/archive/system-audit/2026-07-25/)
 
 **اتفاقيات التسمية:**
 - صفحات الـ router تنتهي بـ `Page.tsx` (مثل `MotorcyclesPage.tsx`) وتعيش في `modules/<feature>/pages/`
@@ -199,7 +203,7 @@ Page → Hook → Service → Supabase
 كلها تمرّ بـ `requireAuth` (تحقّق JWT + فحص أن الحساب نشط) ثم `enforce_rate_limit` في قاعدة البيانات.
 
 ### Security
-- **RLS** مُفعّل على كل الجداول الـ ٦٠ — لكن **تفعيل RLS ليس دليلًا على صحة السياسات**؛ راجِع `docs/system-audit/04_SUPABASE_RLS_AUDIT_AR.md`
+- **RLS** مُفعّل على كل الجداول — السياسات تستخدم `has_permission()` على الجداول المُ hardened. راجع [docs/PERMISSIONS.md](docs/PERMISSIONS.md) و[docs/CURRENT_SYSTEM_STATUS.md](docs/CURRENT_SYSTEM_STATUS.md)
 - **Role-based access**: admin, hr, finance, operations, viewer
 - **Rate limiting**: `enforce_rate_limit` RPC لكل مستخدم (٣٠/٦٠ث للرواتب · ١٥/٦٠ث للذكاء الاصطناعي) — fail-closed
 - **Audit logging**: triggers على مستوى قاعدة البيانات · السجل غير قابل للتعديل أو الحذف من العميل
@@ -263,13 +267,13 @@ Page → Hook → Service → Supabase
 npx supabase db push
 ```
 
-> ⚠️ **قبل أي migration تمسّ بيانات:** خُذ نسخة احتياطية. لا يوجد في المشروع مسار تراجع لأي من الـ ٢٤٠ migration، ولا سكربت استعادة مُجرَّب. راجِع `docs/system-audit/13_DEVOPS_AUDIT_AR.md`.
+> ⚠️ **قبل أي migration تمسّ بيانات:** خُذ نسخة احتياطية. لا يوجد في المشروع مسار تراجع تلقائي لـ ٢٨٧ migration. راجع [MIGRATION_CHECKLIST.md](MIGRATION_CHECKLIST.md) و[docs/SUPABASE_MIGRATION_WORKFLOW.md](docs/SUPABASE_MIGRATION_WORKFLOW.md).
 
 ---
 
 ## 📝 ملاحظات للصيانة
 
-1. **نظام الصلاحيات**: الأدوار والصلاحيات مُعرّفة في `shared/hooks/usePermissions.ts` و `shared/constants/permissionPages.ts`
+1. **نظام الصلاحيات:** per-user effective permissions منشورة — راجع [docs/PERMISSIONS.md](docs/PERMISSIONS.md)
 2. **الشهر المحدد**: يُدار مركزياً عبر `TemporalContext` — كل الصفحات تتزامن
 3. **Employee visibility**: موظفين الهروب/إنهاء الخدمة يُخفون تلقائياً — المنطق في `shared/lib/employeeVisibility.ts`
 4. **Salary engine**: حساب الرواتب يمر عبر `POST /api/salary-engine` (منطقه في `server/lib/handlers.js`) → PostgreSQL RPC. لا توجد Edge Functions — راجع الملاحظة أعلاه.

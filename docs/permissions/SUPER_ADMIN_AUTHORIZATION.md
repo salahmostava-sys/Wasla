@@ -1,10 +1,9 @@
 # Super Admin Authorization Design
 
-**Status:** Design approved — implemented in `20260813150000_profiles_super_admin.sql`  
-**Branch:** `feature/user-permissions-ui`  
+**Status:** Deployed — implemented in `20260813150000_profiles_super_admin.sql` (Production)
 **Date:** 2026-08-13  
 
-This document satisfies the requirement to define Super Admin **before** any implementing migration. It replaces the interim approach that inferred Super Admin from `user_roles.role = 'admin'`.
+Authoritative design for Super Admin. Replaces the interim approach that inferred Super Admin from `user_roles.role = 'admin'`.
 
 ---
 

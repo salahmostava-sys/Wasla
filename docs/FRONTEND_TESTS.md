@@ -1,6 +1,8 @@
-# اختبارات المرحلة 1 - Utils & Core Logic ✅
+# Frontend tests
 
-## الملفات المُختبرة (15 ملف)
+> **Note:** Test counts below are from an early phase snapshot. Run `npm run test` in `frontend/` for the current suite size.
+
+## Phase 1 — Utils & Core Logic
 
 ### 1. Core Utils (5 ملفات)
 - ✅ `shared/lib/validation.ts` - التحقق من الملفات، الهاتف، البريد، UUID

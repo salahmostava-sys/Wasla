@@ -1,9 +1,8 @@
-# Per-User Permissions UI — Implementation Report
+# Per-User Permissions — Implementation (current)
 
-**Branch:** `feature/user-permissions-ui`  
 **Date:** 2026-08-13  
-**Status:** Implemented (frontend + migrations `20260813140000`, `20260813150000`)  
-**Super Admin:** See `SUPER_ADMIN_AUTHORIZATION.md` — `profiles.is_super_admin` is explicit; admin role is not Super Admin.
+**Status:** Deployed — frontend + migrations `20260813140000`, `20260813150000` applied in Production
+**Super Admin:** See [SUPER_ADMIN_AUTHORIZATION.md](./SUPER_ADMIN_AUTHORIZATION.md) — `profiles.is_super_admin` is explicit; admin role is not Super Admin.
 
 ---
 
@@ -46,10 +45,10 @@ Example: HR role default allows `salaries:view`. Admin sets `user_permissions.ca
 **Product decision (authoritative):**
 
 1. **Inactive user** (`profiles.is_active = false`) → always **DENY**
-2. **Explicit `user_permissions` row** for `(user_id, permission_key)` → authoritative **TRUE or FALSE**
-3. **No row** → fall back to **role template** (`private.role_permission_templates` / `DEFAULT_PERMISSIONS` in frontend)
-4. **Super-admin break-glass** — pending explicit `profiles.is_super_admin` ([SUPER_ADMIN_AUTHORIZATION.md](./SUPER_ADMIN_AUTHORIZATION.md)); **not** inferred from `admin` role
-5. **RLS** — no `has_role(finance|hr|operations|viewer)` bypass; policies use `has_permission()` only
+2. **Super Admin** (`profiles.is_super_admin`) → **ALLOW** (bypasses explicit DENY) — see [SUPER_ADMIN_AUTHORIZATION.md](./SUPER_ADMIN_AUTHORIZATION.md)
+3. **Explicit `user_permissions` row** for `(user_id, permission_key)` → authoritative **TRUE or FALSE**
+4. **No row** → fall back to **role template** (`private.role_permission_templates` / `DEFAULT_PERMISSIONS` in frontend)
+5. **RLS** — policies use `has_permission()`; role-based bypasses removed on hardened tables
 
 **Example (finance user, custom salaries:view = false):**
 
@@ -136,17 +135,12 @@ Existing modules use `usePermissions(pageKey)` for edit/delete/approve buttons. 
 
 ---
 
-## 13. Database Changes Required
+## 13. Database migrations (applied)
 
-**YES** — forward migration on feature branch only:
+- `supabase/migrations/20260813140000_effective_permission_precedence.sql` — role templates, `has_permission()` precedence, RLS hardening
+- `supabase/migrations/20260813150000_profiles_super_admin.sql` — explicit Super Admin flag
 
-`supabase/migrations/20260813140000_effective_permission_precedence.sql`
-
-- Adds `private.role_permission_templates` (DB role defaults)
-- Updates `private.has_permission()` with precedence + admin break-glass
-- Removes role-based RLS bypasses on salary, finance, HR, ops, and production-hardening SELECT policies
-
-Does **not** modify `database-baseline` or `20260813000000_production_security_hardening.sql`.
+These migrations are applied in Production. New database work must follow `DATABASE_CHANGE_POLICY.md` (forward-only after `20260813150000`).
 
 ---
 

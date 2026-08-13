@@ -9,5 +9,7 @@ This folder follows a domain-first structure for easier onboarding and ownership
 
 Implementation note:
 
-- Legacy route wrappers still live under `modules/pages/*` during migration.
-- Prefer importing concrete feature files from domain folders instead of keeping unused barrel layers.
+- Route entries in `frontend/app/App.tsx` import pages directly from `@modules/<feature>/pages/*Page.tsx`.
+- There is **no** `modules/pages/` legacy wrapper layer in the current tree.
+
+Prefer importing concrete feature files from domain folders instead of unused barrel layers.

@@ -4,7 +4,7 @@
 - **Total Migrations Analyzed**: 284
 - **Total Database Objects Discovered**: 74 Active Tables, 153 Functions, 360 RLS Policies, 32 Triggers, 15 Views
 - **Total Duplicate / Superseded Objects Resolved**: 92
-- **Cross-File Inconsistencies Discovered & Fixed**: 8 Major Inconsistency Categories (documented in `BASELINE_CONSISTENCY_AUDIT.md`)
+- **Cross-File Inconsistencies Discovered & Fixed**: 8 Major Inconsistency Categories (documented in `../BASELINE_CONSISTENCY_AUDIT.md`)
 - **Unresolved Conflicts Requiring Human Review**: 4 (documented in `REVIEW_REQUIRED.md`)
 
 ## 2. Validation Performed
