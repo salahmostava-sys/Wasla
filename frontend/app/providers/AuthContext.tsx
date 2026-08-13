@@ -14,6 +14,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   role: AppRole | null;
+  isSuperAdmin: boolean;
   /** Initial auth resolution + session refresh in flight — use for UI spinners. */
   loading: boolean;
   /** Same as `loading` — use for React Query `enabled: … && !authLoading`. */
@@ -27,6 +28,7 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   session: null,
   role: null,
+  isSuperAdmin: false,
   loading: true,
   authLoading: true,
   recoverSessionSilently: () => Promise.resolve(false),
@@ -61,6 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const queryClient = useQueryClient();
@@ -99,6 +102,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setSession(null);
     setUser(null);
     setRole(null);
+    setIsSuperAdmin(false);
     logError('[Auth] transitioning to unauthenticated state', { reason }, { level: 'warn' });
     redirectToLoginIfNeeded();
   }, [queryClient, redirectToLoginIfNeeded]);
@@ -115,6 +119,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
     setSession(null);
     setRole(null);
+    setIsSuperAdmin(false);
     // Clear session-scoped data so next login starts fresh
     sessionStorage.removeItem('global_selected_month');
     redirectToLoginIfNeeded();
@@ -123,7 +128,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // FIX: cache the fetched role per userId to prevent redundant DB calls on every
   // tab focus, visibility change, and token refresh. The role almost never changes
   // during a session. Cache is invalidated on user switch (different userId).
-  const cachedRoleRef = useRef<{ userId: string; role: AppRole | null } | null>(null);
+  const cachedRoleRef = useRef<{ userId: string; role: AppRole | null; isSuperAdmin: boolean } | null>(null);
 
   const verifyCurrentUserActive = useCallback(async (
     userId: string,
@@ -167,19 +172,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       setSession(sessionToApply);
       setUser(sessionToApply.user);
-      // Use cached role if same user — avoids redundant DB/RPC call on every tab focus
       let r: AppRole | null;
+      let superAdmin = false;
       if (cachedRoleRef.current?.userId === userId) {
         r = cachedRoleRef.current.role;
+        superAdmin = cachedRoleRef.current.isSuperAdmin;
       } else {
-        r = await withTimeout(
-          fetchRole(userId),
-          AUTH_ACTIVE_CHECK_TIMEOUT_MS,
-          'authService.fetchUserRole',
-        );
-        cachedRoleRef.current = { userId, role: r };
+        const [fetchedRole, fetchedSuperAdmin] = await Promise.all([
+          withTimeout(fetchRole(userId), AUTH_ACTIVE_CHECK_TIMEOUT_MS, 'authService.fetchUserRole'),
+          withTimeout(authService.fetchIsSuperAdmin(userId), AUTH_ACTIVE_CHECK_TIMEOUT_MS, 'authService.fetchIsSuperAdmin'),
+        ]);
+        r = fetchedRole;
+        superAdmin = fetchedSuperAdmin;
+        cachedRoleRef.current = { userId, role: r, isSuperAdmin: superAdmin };
       }
       setRole(r);
+      setIsSuperAdmin(superAdmin);
       return true;
     } catch (e) {
       logError(`[Auth] checkActiveAndApplySession failed (${context})`, e);
@@ -254,6 +262,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setSession(null);
             setUser(null);
             setRole(null);
+            setIsSuperAdmin(false);
           }
         } catch (e) {
           logError('[Auth] onAuthStateChange handler failed', e);
@@ -413,12 +422,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     user,
     session,
     role,
+    isSuperAdmin,
     loading: busy,
     authLoading: busy,
     recoverSessionSilently,
     signIn,
     signOut,
-  }), [user, session, role, busy, recoverSessionSilently, signIn, signOut]);
+  }), [user, session, role, isSuperAdmin, busy, recoverSessionSilently, signIn, signOut]);
 
   return (
     <AuthContext.Provider value={contextValue}>

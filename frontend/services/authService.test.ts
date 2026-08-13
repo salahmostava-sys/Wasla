@@ -208,9 +208,9 @@ describe('authService', () => {
 
   describe('fetchProfile', () => {
     it('returns profile', async () => {
-      tableResults.profiles = { data: { id: 'u1', name: 'John' }, error: null };
+      tableResults.profiles = { data: { id: 'u1', name: 'John', is_super_admin: false }, error: null };
       const res = await authService.fetchProfile('u1');
-      expect(res).toEqual({ id: 'u1', name: 'John' });
+      expect(res).toEqual({ id: 'u1', name: 'John', is_super_admin: false });
     });
     it('throws on error', async () => {
       tableResults.profiles = { data: null, error: new Error('profile err') };

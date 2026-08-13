@@ -4,12 +4,19 @@ import type { AppRole } from '@shared/hooks/usePermissions';
 import {
   buildApplyDefaultsMessage,
   buildRoleChangeMessage,
+  cloneMatrix,
+  computeCustomPermissionUserIds,
+  countActiveSuperAdmins,
+  filterUserRows,
+  getCellOverrideState,
   getDirection,
   getPermissionPageLabel,
   getSearchClasses,
   isPermissionFieldApplicable,
+  matricesEqual,
   mergeProfilesWithRoles,
   mergeMatrix,
+  permissionRowDiffersFromRole,
   validateUserForm,
   type UserRow,
 } from './usersAndPermissions';
@@ -25,8 +32,8 @@ describe('mergeProfilesWithRoles', () => {
     );
 
     expect(rows).toEqual([
-      { id: 'admin-user', name: 'Admin', email: 'admin@example.com', isActive: true, role: 'admin' },
-      { id: 'new-user', name: '', email: null, isActive: true, role: 'viewer' },
+      { id: 'admin-user', name: 'Admin', email: 'admin@example.com', isActive: true, isSuperAdmin: false, role: 'admin' },
+      { id: 'new-user', name: '', email: null, isActive: true, isSuperAdmin: false, role: 'viewer' },
     ]);
   });
 });
@@ -56,8 +63,19 @@ const user = (overrides: Partial<UserRow> = {}): UserRow => ({
   name: 'Ahmed',
   email: 'ahmed@example.com',
   isActive: true,
+  isSuperAdmin: false,
   role: 'viewer',
   ...overrides,
+});
+
+describe('countActiveSuperAdmins', () => {
+  it('counts only active super admins', () => {
+    expect(countActiveSuperAdmins([
+      user({ id: '1', isSuperAdmin: true, isActive: true }),
+      user({ id: '2', isSuperAdmin: true, isActive: false }),
+      user({ id: '3', isSuperAdmin: false, isActive: true }),
+    ])).toBe(1);
+  });
 });
 
 describe('isPermissionFieldApplicable', () => {
@@ -160,6 +178,102 @@ describe('validateUserForm', () => {
 
   it('passes with a valid name, email and password', () => {
     expect(validateUserForm(t, 'Ahmed', 'a@b.com', 'longenough')).toBeNull();
+  });
+});
+
+describe('getCellOverrideState', () => {
+  it('marks inherited when effective value matches role default', () => {
+    expect(getCellOverrideState('hr', true, 'employees', 'can_view')).toBe('inherited');
+    expect(getCellOverrideState('operations', false, 'salaries', 'can_view')).toBe('inherited');
+  });
+
+  it('marks custom_allow when user extends beyond role default', () => {
+    expect(getCellOverrideState('operations', true, 'salaries', 'can_view')).toBe('custom_allow');
+  });
+
+  it('marks custom_deny when user is restricted below role default', () => {
+    expect(getCellOverrideState('hr', false, 'salaries', 'can_view')).toBe('custom_deny');
+  });
+});
+
+describe('permissionRowDiffersFromRole', () => {
+  it('detects a deny override on a role-allowed page', () => {
+    expect(
+      permissionRowDiffersFromRole('hr', {
+        permission_key: 'salaries',
+        can_view: false,
+        can_edit: false,
+        can_delete: false,
+        can_approve: false,
+      }),
+    ).toBe(true);
+  });
+
+  it('treats rows matching role defaults as non-custom', () => {
+    expect(
+      permissionRowDiffersFromRole('hr', {
+        permission_key: 'employees',
+        can_view: true,
+        can_edit: true,
+        can_delete: false,
+        can_approve: false,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('computeCustomPermissionUserIds', () => {
+  it('flags users with any row that differs from their role template', () => {
+    const users: UserRow[] = [
+      user({ id: 'hr-1', role: 'hr' }),
+      user({ id: 'ops-1', role: 'operations' }),
+    ];
+    const ids = computeCustomPermissionUserIds(users, [
+      {
+        user_id: 'hr-1',
+        permission_key: 'salaries',
+        can_view: false,
+        can_edit: false,
+        can_delete: false,
+        can_approve: false,
+      },
+      {
+        user_id: 'ops-1',
+        permission_key: 'vehicles',
+        can_view: true,
+        can_edit: true,
+        can_delete: false,
+        can_approve: false,
+      },
+    ]);
+    expect(ids.has('hr-1')).toBe(true);
+    expect(ids.has('ops-1')).toBe(false);
+  });
+});
+
+describe('filterUserRows', () => {
+  const sample: UserRow[] = [
+    user({ id: '1', name: 'Ahmed Ali', email: 'ahmed@example.com', role: 'hr', isActive: true }),
+    user({ id: '2', name: 'Sara', email: 'sara@example.com', role: 'operations', isActive: false }),
+  ];
+
+  it('filters by role and active state', () => {
+    expect(filterUserRows(sample, '', 'hr', 'all')).toHaveLength(1);
+    expect(filterUserRows(sample, '', 'all', 'inactive')).toHaveLength(1);
+  });
+
+  it('filters by search query', () => {
+    expect(filterUserRows(sample, 'ahmed', 'all', 'all')).toHaveLength(1);
+  });
+});
+
+describe('matricesEqual and cloneMatrix', () => {
+  it('detects dirty matrices and clones safely', () => {
+    const base = mergeMatrix('viewer', []);
+    const copy = cloneMatrix(base);
+    expect(matricesEqual(base, copy)).toBe(true);
+    copy.employees.can_view = true;
+    expect(matricesEqual(base, copy)).toBe(false);
   });
 });
 

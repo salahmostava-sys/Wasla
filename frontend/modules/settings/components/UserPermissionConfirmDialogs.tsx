@@ -51,7 +51,25 @@ export function ApplyRoleDefaultsDialog({ open, user, direction, busy, onClose, 
         <AlertDialogHeader><AlertDialogTitle>{t('applyRoleDefaultsTitle')}</AlertDialogTitle><AlertDialogDescription>{buildApplyDefaultsMessage(t, user)}</AlertDialogDescription></AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>{t('cancel')}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} disabled={busy}>{busy ? t('applyingRole') : t('applyRole')}</AlertDialogAction>
+          <AlertDialogAction onClick={onConfirm} disabled={busy}>{busy ? t('applyingRole') : t('restoreRoleDefaults')}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+export function UnsavedPermissionChangesDialog({ direction, busy, onClose, onConfirm, open }: CommonDialogProps & Readonly<{ open: boolean }>) {
+  const { t } = useTranslation();
+  return (
+    <AlertDialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen && !busy) onClose(); }}>
+      <AlertDialogContent dir={direction}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('unsavedPermissionChangesTitle')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('unsavedPermissionChangesConfirm')}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy}>{t('cancel')}</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm} disabled={busy}>{t('discardChanges')}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

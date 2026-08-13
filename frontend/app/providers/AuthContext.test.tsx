@@ -10,6 +10,7 @@ vi.mock('@services/authService', () => ({
   authService: {
     fetchUserRole: vi.fn(),
     fetchIsActive: vi.fn(),
+    fetchIsSuperAdmin: vi.fn(),
     signIn: vi.fn(),
     signOut: vi.fn(),
     removeRealtimeChannel: vi.fn(),
@@ -90,6 +91,7 @@ describe('AuthContext', () => {
     vi.mocked(authService.getSession).mockResolvedValue(mockSession as any);
     vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
     vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
+    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
 
     renderWithProviders(<TestConsumer />);
     
@@ -126,6 +128,7 @@ describe('AuthContext', () => {
     vi.mocked(authService.getSession).mockResolvedValue(mockSession as any);
     vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
     vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
+    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
     vi.mocked(authService.signOut).mockResolvedValue({ error: null } as any);
 
     renderWithProviders(<TestConsumer />);

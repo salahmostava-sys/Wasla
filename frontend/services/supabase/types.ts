@@ -2152,6 +2152,7 @@ export type Database = {
           email: string | null
           id: string
           is_active: boolean
+          is_super_admin: boolean
           name: string | null
           name_en: string | null
           updated_at: string
@@ -2162,6 +2163,7 @@ export type Database = {
           email?: string | null
           id: string
           is_active?: boolean
+          is_super_admin?: boolean
           name?: string | null
           name_en?: string | null
           updated_at?: string
@@ -2172,6 +2174,7 @@ export type Database = {
           email?: string | null
           id?: string
           is_active?: boolean
+          is_super_admin?: boolean
           name?: string | null
           name_en?: string | null
           updated_at?: string

@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { useAuth } from '@app/providers/AuthContext';
 import {
   permissionsService,
   type PagePermission,
   type PermissionMap,
 } from '@services/permissionsService';
+import { can, type PermissionAction } from '@services/permissionService';
+import { mergeEffectivePermissions } from '@shared/lib/effectivePermissions';
 
 type AppRole = 'admin' | 'hr' | 'finance' | 'operations' | 'viewer';
 
@@ -16,18 +19,10 @@ const DENY_ALL: PagePermission = {
 };
 
 /**
- * DEFAULT_PERMISSIONS — UI-only permission fallbacks.
+ * DEFAULT_PERMISSIONS — role templates for seeding user_permissions and UI fallback
+ * when a per-user row is missing. Effective checks always prefer explicit user rows.
  *
- * هذه الصلاحيات تُستخدم فقط لتحديد ظهور/اختفاء الأزرار والعناصر في الواجهة.
- * الصلاحيات الحقيقية تُفرض على مستوى:
- * 1. قاعدة البيانات عبر RLS Policies (supabase/migrations/*_rls_*.sql)
- * 2. Edge Functions عبر role-checking في الدوال الخلفية
- *
- * إذا تعارضت هذه القيم مع RLS/Edge، فالـ backend هو الحَكَم النهائي.
- *
- * @see supabase/migrations/ — RLS policy definitions
- * @see server/lib/handlers.js — role checks in the five backend endpoints
- *      (there are no Supabase Edge Functions in this project)
+ * Database enforcement: private.has_permission() + RLS (no finance/hr/operations bypass).
  */
 const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
   admin: {
@@ -158,14 +153,15 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
 };
 
 export const usePermissionMap = () => {
-  const { user } = useAuth();
+  const { user, role, isSuperAdmin } = useAuth();
   const query = useQuery({
-    queryKey: ['permissions', user?.id ?? '__none__'] as const,
+    queryKey: ['permissions', user?.id ?? '__none__', role ?? 'viewer', isSuperAdmin] as const,
     enabled: Boolean(user?.id),
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<PermissionMap> => {
       if (!user?.id) return {};
-      return permissionsService.getUserPermissions(user.id);
+      const dbMap = await permissionsService.getUserPermissions(user.id);
+      return mergeEffectivePermissions(role ?? 'viewer', dbMap, isSuperAdmin);
     },
   });
 
@@ -181,6 +177,19 @@ export const usePermissions = (pageKey: string) => {
 
   return { permissions, loading };
 };
+
+/** Central effective-permission check: can('employees', 'view'), can('salaries', 'approve'), … */
+export const useCan = () => {
+  const { permissionsByPage, loading } = usePermissionMap();
+  const check = useCallback(
+    (resource: string, action: PermissionAction) => can(permissionsByPage, resource, action),
+    [permissionsByPage],
+  );
+  return { can: check, loading, permissionsByPage };
+};
+
+export { can };
+export type { PermissionAction };
 
 export { DEFAULT_PERMISSIONS };
 export type { PagePermission } from '@services/permissionsService';
