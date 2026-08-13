@@ -48,20 +48,29 @@ CREATE TABLE IF NOT EXISTS public.employees (
   status public.employee_status NOT NULL DEFAULT 'active',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  job_title text,,
+  job_title text,
+  join_date date,
+  bank_account_number text,
+  license_status public.license_status_enum DEFAULT 'no_license',
+  sponsorship_status public.sponsorship_status_enum DEFAULT 'not_sponsored',
+  id_photo_url text,
+  license_photo_url text,
+  personal_photo_url text,
   preferred_language text NOT NULL DEFAULT 'ar' CHECK (preferred_language IN ('ar', 'en', 'ur')),
   nationality text,
-  department_id UUID REFERENCES public.departments(id) ON DELETE SET NULL,,
+  department_id UUID REFERENCES public.departments(id) ON DELETE SET NULL,
   probation_end_date date NULL,
   health_insurance_expiry date,
   role_id UUID REFERENCES public.roles(id) ON DELETE SET NULL,
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   commercial_record TEXT,
+  city public.city_enum,
   cities text[],
   iqama_photo_url text,
-  telegram_chat_id BIGINT,,
-  telegram_first_used_at timestamptz,,
+  telegram_chat_id BIGINT,
+  telegram_notifications_enabled BOOLEAN DEFAULT true,
+  telegram_first_used_at timestamptz,
   CONSTRAINT employees_name_not_empty CHECK (name IS NOT NULL AND length(btrim(name)) > 0)
 );
 ALTER TABLE public.employees ENABLE ROW LEVEL SECURITY;
@@ -86,7 +95,7 @@ CREATE TABLE IF NOT EXISTS public.apps (
   logo_url TEXT,
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  brand_color TEXT NOT NULL DEFAULT '#6366f1', /* NOSONAR */,
+  brand_color TEXT NOT NULL DEFAULT '#6366f1', /* NOSONAR */
   scheme_id UUID,
   custom_columns JSONB DEFAULT '[]'::jsonb,
   is_archived BOOLEAN DEFAULT FALSE,
@@ -206,7 +215,7 @@ CREATE TABLE IF NOT EXISTS public.attendance (
   note TEXT,
   created_by UUID REFERENCES auth.users(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  total_hours NUMERIC(6,2),,
+  total_hours NUMERIC(6,2),
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   check_in TIME,
   check_out TIME,
@@ -219,7 +228,7 @@ ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS public.attendance_status_configs (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   name text NOT NULL,
-  color text NOT NULL DEFAULT '#6366f1', /* NOSONAR */,
+  color text NOT NULL DEFAULT '#6366f1', /* NOSONAR */
   created_at timestamptz DEFAULT now()
 );
 ALTER TABLE public.attendance_status_configs ENABLE ROW LEVEL SECURITY;
@@ -279,11 +288,26 @@ CREATE TABLE IF NOT EXISTS public.supervisor_employee_assignments (
   created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT supervisor_employee_assignments_dates_chk,
-  CHECK (end_date IS NULL OR end_date >= start_date),
+  CONSTRAINT supervisor_employee_assignments_dates_chk CHECK (end_date IS NULL OR end_date >= start_date),
   CONSTRAINT supervisor_employee_assignments_unique_open UNIQUE (supervisor_id, employee_id, start_date)
 );
 ALTER TABLE public.supervisor_employee_assignments ENABLE ROW LEVEL SECURITY;
+
+-- SUPERVISOR_TARGETS
+CREATE TABLE IF NOT EXISTS public.supervisor_targets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  supervisor_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  month_year TEXT NOT NULL,
+  target_orders NUMERIC(10, 0) NOT NULL DEFAULT 0,
+  notes TEXT,
+  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT supervisor_targets_month_fmt_chk CHECK (month_year ~ '^\d{4}-\d{2}$'),
+  CONSTRAINT supervisor_targets_target_non_negative_chk CHECK (target_orders >= 0),
+  CONSTRAINT supervisor_targets_unique UNIQUE (supervisor_id, month_year)
+);
+ALTER TABLE public.supervisor_targets ENABLE ROW LEVEL SECURITY;
 
 -- EMPLOYEE_TIERS
 CREATE TABLE IF NOT EXISTS public.employee_tiers (
@@ -296,7 +320,7 @@ CREATE TABLE IF NOT EXISTS public.employee_tiers (
   notes TEXT,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-  sim_number text,
+  sim_number text
 );
 ALTER TABLE public.employee_tiers ENABLE ROW LEVEL SECURITY;
 
@@ -322,7 +346,7 @@ CREATE TABLE IF NOT EXISTS public.commercial_records (
   name text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  registration_number text,,
+  registration_number text,
   CONSTRAINT commercial_records_name_not_blank CHECK (btrim(name) <> '')
 );
 ALTER TABLE public.commercial_records ENABLE ROW LEVEL SECURITY;
@@ -335,8 +359,11 @@ CREATE TABLE IF NOT EXISTS public.trade_registers (
   cr_number TEXT,
   notes TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  mol_establishment_number text,,
-  address text
+  mol_establishment_number text,
+  address text,
+  employer_iban text,
+  employer_bank_code text,
+  tax_number text
 );
 ALTER TABLE public.trade_registers ENABLE ROW LEVEL SECURITY;
 
@@ -384,8 +411,8 @@ CREATE TABLE IF NOT EXISTS public.alerts (
   is_resolved BOOLEAN NOT NULL DEFAULT false,
   resolved_by UUID REFERENCES auth.users(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  message TEXT,,
-  source_key TEXT,
+  message TEXT,
+  source_key TEXT
 );
 ALTER TABLE public.alerts ENABLE ROW LEVEL SECURITY;
 

@@ -2,196 +2,181 @@
 
 **STATIC VALIDATION ONLY — EXECUTABILITY NOT PROVEN.**
 
-Approved remediation targets: `vehicle_mileage`, `locked_months`, `maintenance_logs`, `vehicle_mileage_daily`
+Approved remediation targets (11): `vehicle_mileage`, `locked_months`, `maintenance_logs`, `vehicle_mileage_daily`, `salary_scheme_tiers`, `pricing_rules`, `salary_tiers`, `scheme_month_snapshots`, `employee_roles`, `maintenance_invoices`, `maintenance_invoice_items`
 
 ---
 
-## public.vehicle_mileage
+## 1. public.vehicle_mileage
 
-### Before
-
-| Cmd | Parallel policies | Effective expression |
-|-----|-------------------|---------------------|
-| SELECT | Ops/admin can view, unified_select, ALL (via manage) | `is_active_user AND (admin OR operations)` |
-| INSERT | Admin/operations manage (ALL), unified_insert | `is_active_user AND (admin OR operations)` |
-| UPDATE | Admin/operations manage (ALL), unified_update | `is_active_user AND (admin OR operations)` |
-| DELETE | Admin/operations manage (ALL), unified_delete | `is_active_user AND (admin OR operations)` |
-
-### After
-
-| Cmd | Policies | Effective expression |
-|-----|----------|---------------------|
-| SELECT | unified_select_policy only | `is_active_user AND (admin OR operations)` |
-| INSERT | unified_insert_policy only | `is_active_user AND (admin OR operations)` |
-| UPDATE | unified_update_policy only | `is_active_user AND (admin OR operations)` |
-| DELETE | unified_delete_policy only | `is_active_user AND (admin OR operations)` |
-
-### Changes
-
-| Action | Policy |
-|--------|--------|
-| **Dropped** | Admin/operations can manage vehicle_mileage |
-| **Dropped** | Ops/admin can view vehicle_mileage |
-| **Created** | — (unified_* retained) |
-
-### Final effective access
-
-| Cmd | Expression |
-|-----|------------|
-| SELECT | `is_active_user AND (admin OR operations)` |
-| WRITE | `is_active_user AND (admin OR operations)` |
-
-**Remaining bypass:** NO
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | Parallel policies OR'd: `is_active_user AND (admin OR operations)` effective, but obsolete parallel policies created audit noise |
+| **AFTER SELECT** | `is_active_user AND (admin OR operations)` via `unified_select_policy` only |
+| **ALLOWED ROLES/PERMISSIONS** | admin, operations |
+| **DENIED ROLES** | hr, finance, viewer, unprivileged active users |
+| **WRITE POLICY CHANGED** | NO — dropped obsolete parallel ALL/view policies only |
+| **REMAINING BROAD BYPASS** | NO |
 
 ---
 
-## public.locked_months
+## 2. public.locked_months
 
-### Before
-
-| Cmd | Policies | Effective expression |
-|-----|----------|---------------------|
-| SELECT | unified_select | **`is_active_user(uid)`** (any active user) |
-| INSERT | unified_insert | `is_active_user AND (admin OR finance)` |
-| UPDATE | unified_update | `is_active_user AND (admin OR finance)` |
-| DELETE | unified_delete | `is_active_user AND (admin OR finance)` |
-
-### After
-
-| Cmd | Policies | Effective expression |
-|-----|----------|---------------------|
-| SELECT | unified_select_policy (recreated) | `is_active_user AND (admin OR finance)` |
-| INSERT | unified_insert_policy | `is_active_user AND (admin OR finance)` |
-| UPDATE | unified_update_policy | `is_active_user AND (admin OR finance)` |
-| DELETE | unified_delete_policy | `is_active_user AND (admin OR finance)` |
-
-### Changes
-
-| Action | Policy |
-|--------|--------|
-| **Dropped** | unified_select_policy (broad version) |
-| **Created** | unified_select_policy (admin/finance only) |
-
-### Final effective access
-
-| Cmd | Expression |
-|-----|------------|
-| SELECT | `is_active_user AND (admin OR finance)` |
-| WRITE | `is_active_user AND (admin OR finance)` |
-
-**Remaining bypass:** NO
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | `is_active_user(uid)` — any active user |
+| **AFTER SELECT** | `is_active_user AND (admin OR finance)` |
+| **ALLOWED ROLES/PERMISSIONS** | admin, finance |
+| **DENIED ROLES** | hr, operations, viewer, other active users |
+| **WRITE POLICY CHANGED** | NO |
+| **REMAINING BROAD BYPASS** | NO |
 
 ---
 
-## public.maintenance_logs
+## 3. public.maintenance_logs
 
-### Before
-
-| Cmd | Policies | Effective expression |
-|-----|----------|---------------------|
-| SELECT | unified_select | **`is_active_user(uid)`** — OR-tail regression |
-| INSERT | unified_insert | `is_active_user AND (admin OR operations)` |
-| UPDATE | unified_update | `is_active_user AND (admin OR operations)` |
-| DELETE | unified_delete | `is_active_user AND (admin OR operations)` |
-
-**Migration chronology:**
-1. `20260320100000_restrict_pii_rls.sql` — narrowed SELECT to admin + operations
-2. `20260328221000_fleet_maintenance_logs_and_parts.sql` — table recreated with broad SELECT
-3. `20260606000007_unified_rls_policies.sql` — unified with `OR is_active_user` tail
-4. `20260628130500_fix_all_remaining_rls.sql` — copied OR-tail forward
-5. No later migration changed product intent
-
-### After
-
-| Cmd | Policies | Effective expression |
-|-----|----------|---------------------|
-| SELECT | unified_select_policy (recreated) | `is_active_user AND (admin OR operations)` |
-| INSERT | unified_insert_policy (unchanged) | `is_active_user AND (admin OR operations)` |
-| UPDATE | unified_update_policy (unchanged) | `is_active_user AND (admin OR operations)` |
-| DELETE | unified_delete_policy (unchanged) | `is_active_user AND (admin OR operations)` |
-
-### Changes
-
-| Action | Policy |
-|--------|--------|
-| **Dropped** | unified_select_policy (broad OR-tail version) |
-| **Created** | unified_select_policy (admin/operations only) |
-
-### Final effective access
-
-| Cmd | Expression |
-|-----|------------|
-| SELECT | `is_active_user AND (admin OR operations)` |
-| WRITE | `is_active_user AND (admin OR operations)` |
-
-**Remaining bypass:** NO
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | `is_active_user(uid)` — OR-tail regression |
+| **AFTER SELECT** | `is_active_user AND (admin OR operations)` |
+| **ALLOWED ROLES/PERMISSIONS** | admin, operations |
+| **DENIED ROLES** | hr, finance, viewer, other active users |
+| **WRITE POLICY CHANGED** | NO |
+| **REMAINING BROAD BYPASS** | NO |
 
 ---
 
-## public.vehicle_mileage_daily
+## 4. public.vehicle_mileage_daily
 
-### Before
-
-| Cmd | Policies | Effective expression |
-|-----|----------|---------------------|
-| SELECT | unified_select | **`is_active_user(uid)`** — OR-tail regression |
-| INSERT | unified_insert | `is_active_user AND (admin OR operations OR finance)` |
-| UPDATE | unified_update | `is_active_user AND (admin OR operations OR finance)` |
-| DELETE | unified_delete | `is_active_user AND (admin OR operations OR finance)` |
-
-**Migration chronology:**
-1. `20260320100000_restrict_pii_rls.sql` — admin + operations
-2. `20260324120001_vehicle_mileage_daily_rls_finance.sql` — **last intentional role set:** admin + operations + finance + hr (SELECT)
-3. `20260606000006_consolidate_rls_policies.sql` — `combined_select_policy` added `OR is_active_user` tail
-4. `20260606000007_unified_rls_policies.sql` — unified with same OR-tail
-5. `20260628130500_fix_all_remaining_rls.sql` — copied forward
-6. No later migration changed product intent
-
-### After
-
-| Cmd | Policies | Effective expression |
-|-----|----------|---------------------|
-| SELECT | unified_select_policy (recreated) | `is_active_user AND (admin OR operations OR finance OR hr)` |
-| INSERT | unified_insert_policy (unchanged) | `is_active_user AND (admin OR operations OR finance)` |
-| UPDATE | unified_update_policy (unchanged) | `is_active_user AND (admin OR operations OR finance)` |
-| DELETE | unified_delete_policy (unchanged) | `is_active_user AND (admin OR operations OR finance)` |
-
-### Changes
-
-| Action | Policy |
-|--------|--------|
-| **Dropped** | unified_select_policy (broad OR-tail version) |
-| **Created** | unified_select_policy (admin/operations/finance/hr) |
-
-### Final effective access
-
-| Cmd | Expression |
-|-----|------------|
-| SELECT | `is_active_user AND (admin OR operations OR finance OR hr)` |
-| WRITE | `is_active_user AND (admin OR operations OR finance)` |
-
-**Remaining bypass:** NO — hr can SELECT but not INSERT/UPDATE/DELETE (matches pre-regression intent: hr read-only on daily mileage)
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | `is_active_user(uid)` — OR-tail regression |
+| **AFTER SELECT** | `is_active_user AND (admin OR operations OR finance OR hr)` |
+| **ALLOWED ROLES/PERMISSIONS** | admin, operations, finance, hr (SELECT only) |
+| **DENIED ROLES** | viewer, other active users |
+| **WRITE POLICY CHANGED** | NO — WRITE remains admin OR operations OR finance (hr read-only) |
+| **REMAINING BROAD BYPASS** | NO |
 
 ---
 
-## Post-remediation policy counts
+## 5. public.salary_scheme_tiers
 
-| Table | SELECT | INSERT | UPDATE | DELETE |
-|-------|--------|--------|--------|--------|
-| vehicle_mileage | 1 | 1 | 1 | 1 |
-| locked_months | 1 | 1 | 1 | 1 |
-| maintenance_logs | 1 | 1 | 1 | 1 |
-| vehicle_mileage_daily | 1 | 1 | 1 | 1 |
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | `is_active_user(uid)` — OR-tail on unified policy |
+| **AFTER SELECT** | `is_active_user AND (admin OR finance OR hr)` |
+| **ALLOWED ROLES/PERMISSIONS** | admin, finance, hr |
+| **DENIED ROLES** | operations, viewer, other active users |
+| **WRITE POLICY CHANGED** | NO — admin OR finance |
+| **REMAINING BROAD BYPASS** | NO |
 
-**Remaining bypasses:** none identified for these four tables.
+---
+
+## 6. public.pricing_rules
+
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | `is_active_user(uid)` — OR-tail on unified policy |
+| **AFTER SELECT** | `is_active_user AND (admin OR finance OR hr)` |
+| **ALLOWED ROLES/PERMISSIONS** | admin, finance, hr |
+| **DENIED ROLES** | operations, viewer, other active users |
+| **WRITE POLICY CHANGED** | NO — admin OR finance |
+| **REMAINING BROAD BYPASS** | NO |
+
+---
+
+## 7. public.salary_tiers
+
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | `is_active_user(uid)` — OR-tail / role OR active-user |
+| **AFTER SELECT** | `is_active_user AND (admin OR finance)` |
+| **ALLOWED ROLES/PERMISSIONS** | admin, finance |
+| **DENIED ROLES** | hr, operations, viewer, other active users |
+| **WRITE POLICY CHANGED** | NO — admin OR finance |
+| **REMAINING BROAD BYPASS** | NO |
+
+---
+
+## 8. public.scheme_month_snapshots
+
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | `is_active_user(uid)` — OR-tail on unified policy |
+| **AFTER SELECT** | `is_active_user AND (admin OR finance)` |
+| **ALLOWED ROLES/PERMISSIONS** | admin, finance |
+| **DENIED ROLES** | hr, operations, viewer, other active users |
+| **WRITE POLICY CHANGED** | NO — admin OR finance |
+| **REMAINING BROAD BYPASS** | NO |
+
+---
+
+## 9. public.employee_roles
+
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | `has_role(admin) OR has_role(hr) OR is_active_user(uid)` → any active user |
+| **AFTER SELECT** | `is_active_user AND (admin OR hr)` |
+| **ALLOWED ROLES/PERMISSIONS** | admin, hr |
+| **DENIED ROLES** | finance, operations, viewer, other active users |
+| **WRITE POLICY CHANGED** | NO — admin OR hr |
+| **REMAINING BROAD BYPASS** | NO |
+
+---
+
+## 10. public.maintenance_invoices
+
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | `is_active_user(uid)` — any active user |
+| **AFTER SELECT** | `is_active_user AND (admin OR operations OR finance OR viewer)` |
+| **ALLOWED ROLES/PERMISSIONS** | admin, operations, finance, viewer |
+| **DENIED ROLES** | hr, other active users without listed roles |
+| **WRITE POLICY CHANGED** | NO — `Admin/operations can manage` ALL remains admin OR operations |
+| **REMAINING BROAD BYPASS** | NO — parallel ALL policy grants SELECT only to admin/operations (subset of approved set) |
+
+---
+
+## 11. public.maintenance_invoice_items
+
+| Field | Value |
+| --- | --- |
+| **BEFORE SELECT** | `is_active_user(uid)` — any active user |
+| **AFTER SELECT** | `is_active_user AND (admin OR operations OR finance OR viewer)` — matches invoices |
+| **ALLOWED ROLES/PERMISSIONS** | admin, operations, finance, viewer |
+| **DENIED ROLES** | hr, other active users without listed roles |
+| **WRITE POLICY CHANGED** | NO — insert remains admin OR operations |
+| **REMAINING BROAD BYPASS** | NO |
+
+---
+
+## Post-remediation broad SELECT scan (11 targets)
+
+Static review of `007_final_rls.sql` confirms **none** of the 11 tables has a SELECT expression that simplifies to bare `is_active_user(auth.uid())`. All require role predicates in addition to active-user check.
+
+Classification A (intentionally broad) tables were **not** modified.
+
+---
+
+## Application compatibility (read-only verification)
+
+| Workflow | Status | Evidence |
+| --- | --- | --- |
+| HR `/salaries` loads `salary_scheme_tiers` | **COMPATIBLE** | `salarySchemeService.ts`, `appService.getActiveWithSalarySchemes()`; hr role granted SELECT |
+| HR `/salaries` loads `pricing_rules` | **COMPATIBLE** | `salaryService.getPricingRulesForApps()`, `salaryDomain.ts`; hr role granted SELECT |
+| Viewer `/maintenance` loads invoices + items | **COMPATIBLE** | `maintenanceService.ts`; viewer role granted SELECT; default `maintenance.can_view: true` in `usePermissions.ts` |
+| Finance `/maintenance` read-only invoices | **COMPATIBLE** | finance role in SELECT policy; default `maintenance.can_view: true` |
+| `salary_tiers` app readers | **COMPATIBLE** | No runtime `.from('salary_tiers')` in frontend/server/api |
+| `employee_roles` app readers | **COMPATIBLE** | No runtime SELECT; types/activity-log labels only |
+
+**Application compatibility conflicts found:** NONE
 
 ---
 
 ## Files updated
 
-- `supabase/baseline/SECURITY_REMEDIATION_MIGRATION.sql` — forward-only candidate (4 tables)
+- `supabase/baseline/SECURITY_REMEDIATION_MIGRATION.sql` — forward-only candidate (11 tables)
 - `supabase/baseline/007_final_rls.sql` — post-remediation fresh-database state
-- `supabase/baseline/UNDECIDED_RLS_PRODUCT_DEPENDENCY_AUDIT.md` — product dependency audit (7 tables, read-only)
+- `supabase/baseline/SECURITY_REMEDIATION_VALIDATION.md` — this document
 
 ## Database execution
 
@@ -199,5 +184,7 @@ Approved remediation targets: `vehicle_mileage`, `locked_months`, `maintenance_l
 
 **STATIC VALIDATION ONLY — EXECUTABILITY NOT PROVEN.**
 
-**STOPPED FOR FINAL SECURITY HUMAN REVIEW.**  
+**FINAL RLS DECISIONS IMPLEMENTED IN BASELINE CANDIDATE.**
+
+**STOPPED BEFORE LOCAL RUNTIME VALIDATION.**  
 **DO NOT MERGE OR APPLY TO PRODUCTION.**

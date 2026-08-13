@@ -2,7 +2,11 @@
 -- SECURITY REMEDIATION MIGRATION (CANDIDATE ONLY)
 -- DO NOT place in supabase/migrations/ until human review approves.
 -- Targets: public.vehicle_mileage, public.locked_months,
---          public.maintenance_logs, public.vehicle_mileage_daily
+--          public.maintenance_logs, public.vehicle_mileage_daily,
+--          public.salary_scheme_tiers, public.pricing_rules,
+--          public.salary_tiers, public.scheme_month_snapshots,
+--          public.employee_roles, public.maintenance_invoices,
+--          public.maintenance_invoice_items
 -- ==================================================
 
 -- --------------------------------------------------------------------------
@@ -104,5 +108,169 @@ CREATE POLICY "unified_select_policy"
       OR has_role(auth.uid(), 'operations'::public.app_role)
       OR has_role(auth.uid(), 'finance'::public.app_role)
       OR has_role(auth.uid(), 'hr'::public.app_role)
+    )
+  );
+
+-- --------------------------------------------------------------------------
+-- public.salary_scheme_tiers
+-- --------------------------------------------------------------------------
+
+-- Reason: unified_select_policy OR-tail allowed any active user to read
+--         payroll tier rates.
+-- Human-approved SELECT: admin + finance + hr (payroll readers)
+-- WRITE: unchanged (admin OR finance)
+
+DROP POLICY IF EXISTS "unified_select_policy" ON public.salary_scheme_tiers;
+
+CREATE POLICY "unified_select_policy"
+  ON public.salary_scheme_tiers
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::public.app_role)
+      OR has_role(auth.uid(), 'finance'::public.app_role)
+      OR has_role(auth.uid(), 'hr'::public.app_role)
+    )
+  );
+
+-- --------------------------------------------------------------------------
+-- public.pricing_rules
+-- --------------------------------------------------------------------------
+
+-- Reason: unified_select_policy OR-tail allowed any active user to read
+--         compensation calculation rates.
+-- Human-approved SELECT: admin + finance + hr
+-- WRITE: unchanged (admin OR finance)
+
+DROP POLICY IF EXISTS "unified_select_policy" ON public.pricing_rules;
+
+CREATE POLICY "unified_select_policy"
+  ON public.pricing_rules
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::public.app_role)
+      OR has_role(auth.uid(), 'finance'::public.app_role)
+      OR has_role(auth.uid(), 'hr'::public.app_role)
+    )
+  );
+
+-- --------------------------------------------------------------------------
+-- public.salary_tiers
+-- --------------------------------------------------------------------------
+
+-- Reason: unified_select_policy OR-tail allowed any active user.
+-- Human-approved SELECT: admin + finance
+-- WRITE: unchanged (admin OR finance)
+
+DROP POLICY IF EXISTS "unified_select_policy" ON public.salary_tiers;
+
+CREATE POLICY "unified_select_policy"
+  ON public.salary_tiers
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::public.app_role)
+      OR has_role(auth.uid(), 'finance'::public.app_role)
+    )
+  );
+
+-- --------------------------------------------------------------------------
+-- public.scheme_month_snapshots
+-- --------------------------------------------------------------------------
+
+-- Reason: unified_select_policy OR-tail allowed any active user to read
+--         historical compensation configuration snapshots.
+-- Human-approved SELECT: admin + finance
+-- WRITE: unchanged (admin OR finance)
+
+DROP POLICY IF EXISTS "unified_select_policy" ON public.scheme_month_snapshots;
+
+CREATE POLICY "unified_select_policy"
+  ON public.scheme_month_snapshots
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::public.app_role)
+      OR has_role(auth.uid(), 'finance'::public.app_role)
+    )
+  );
+
+-- --------------------------------------------------------------------------
+-- public.employee_roles
+-- --------------------------------------------------------------------------
+
+-- Reason: unified_select_policy OR-tail allowed company-wide active-user read.
+-- Human-approved SELECT: admin + hr
+-- WRITE: unchanged (admin OR hr)
+
+DROP POLICY IF EXISTS "unified_select_policy" ON public.employee_roles;
+
+CREATE POLICY "unified_select_policy"
+  ON public.employee_roles
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::public.app_role)
+      OR has_role(auth.uid(), 'hr'::public.app_role)
+    )
+  );
+
+-- --------------------------------------------------------------------------
+-- public.maintenance_invoices
+-- --------------------------------------------------------------------------
+
+-- Reason: broad SELECT allowed any active user; viewer read intentionally
+--         retained for /maintenance workflow.
+-- Human-approved SELECT: admin + operations + finance + viewer
+-- WRITE: unchanged (Admin/operations can manage — admin OR operations)
+
+DROP POLICY IF EXISTS "Active users can view maintenance_invoices" ON public.maintenance_invoices;
+
+CREATE POLICY "Active users can view maintenance_invoices"
+  ON public.maintenance_invoices
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::public.app_role)
+      OR has_role(auth.uid(), 'operations'::public.app_role)
+      OR has_role(auth.uid(), 'finance'::public.app_role)
+      OR has_role(auth.uid(), 'viewer'::public.app_role)
+    )
+  );
+
+-- --------------------------------------------------------------------------
+-- public.maintenance_invoice_items
+-- --------------------------------------------------------------------------
+
+-- Reason: broad SELECT allowed any active user; must match maintenance_invoices.
+-- Human-approved SELECT: admin + operations + finance + viewer
+-- WRITE: unchanged (Admin operations can create — admin OR operations)
+
+DROP POLICY IF EXISTS "Active users can view maintenance invoice items" ON public.maintenance_invoice_items;
+
+CREATE POLICY "Active users can view maintenance invoice items"
+  ON public.maintenance_invoice_items
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::public.app_role)
+      OR has_role(auth.uid(), 'operations'::public.app_role)
+      OR has_role(auth.uid(), 'finance'::public.app_role)
+      OR has_role(auth.uid(), 'viewer'::public.app_role)
     )
   );

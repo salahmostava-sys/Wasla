@@ -497,7 +497,13 @@ CREATE POLICY "unified_insert_policy" ON public."employee_roles" FOR INSERT
   WITH CHECK ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role)) );
 
 CREATE POLICY "unified_select_policy" ON public."employee_roles" FOR SELECT
-  USING ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role) OR is_active_user(auth.uid())) );
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::app_role)
+      OR has_role(auth.uid(), 'hr'::app_role)
+    )
+  );
 
 CREATE POLICY "unified_update_policy" ON public."employee_roles" FOR UPDATE
   USING ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'hr'::app_role)) )
@@ -793,7 +799,15 @@ CREATE POLICY "unified_update_policy" ON public."locked_months" FOR UPDATE
 
 create policy "Active users can view maintenance invoice items"
   on public.maintenance_invoice_items for select to authenticated
-  using (is_active_user((select auth.uid())));
+  using (
+    is_active_user(auth.uid())
+    and (
+      has_role(auth.uid(), 'admin'::app_role)
+      or has_role(auth.uid(), 'operations'::app_role)
+      or has_role(auth.uid(), 'finance'::app_role)
+      or has_role(auth.uid(), 'viewer'::app_role)
+    )
+  );
 
 create policy "Admin operations can create maintenance invoice items"
   on public.maintenance_invoice_items for insert to authenticated
@@ -804,7 +818,15 @@ create policy "Admin operations can create maintenance invoice items"
 
 CREATE POLICY "Active users can view maintenance_invoices"
   ON public.maintenance_invoices FOR SELECT TO authenticated
-  USING (is_active_user(auth.uid()));
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::app_role)
+      OR has_role(auth.uid(), 'operations'::app_role)
+      OR has_role(auth.uid(), 'finance'::app_role)
+      OR has_role(auth.uid(), 'viewer'::app_role)
+    )
+  );
 
 CREATE POLICY "Admin/operations can manage maintenance_invoices"
   ON public.maintenance_invoices FOR ALL TO authenticated
@@ -918,7 +940,14 @@ CREATE POLICY "unified_insert_policy" ON public."pricing_rules" FOR INSERT
   WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
 
 CREATE POLICY "unified_select_policy" ON public."pricing_rules" FOR SELECT
-  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::app_role)
+      OR has_role(auth.uid(), 'finance'::app_role)
+      OR has_role(auth.uid(), 'hr'::app_role)
+    )
+  );
 
 CREATE POLICY "unified_update_policy" ON public."pricing_rules" FOR UPDATE
   USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
@@ -1045,7 +1074,14 @@ CREATE POLICY "unified_insert_policy" ON public."salary_scheme_tiers" FOR INSERT
   WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
 
 CREATE POLICY "unified_select_policy" ON public."salary_scheme_tiers" FOR SELECT
-  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::app_role)
+      OR has_role(auth.uid(), 'finance'::app_role)
+      OR has_role(auth.uid(), 'hr'::app_role)
+    )
+  );
 
 CREATE POLICY "unified_update_policy" ON public."salary_scheme_tiers" FOR UPDATE
   USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )
@@ -1110,7 +1146,13 @@ CREATE POLICY "unified_insert_policy" ON public."salary_tiers" FOR INSERT
   WITH CHECK ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)) );
 
 CREATE POLICY "unified_select_policy" ON public."salary_tiers" FOR SELECT
-  USING ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role) OR is_active_user(auth.uid())) );
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::app_role)
+      OR has_role(auth.uid(), 'finance'::app_role)
+    )
+  );
 
 CREATE POLICY "unified_update_policy" ON public."salary_tiers" FOR UPDATE
   USING ( (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role)) )
@@ -1123,7 +1165,13 @@ CREATE POLICY "unified_insert_policy" ON public."scheme_month_snapshots" FOR INS
   WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) );
 
 CREATE POLICY "unified_select_policy" ON public."scheme_month_snapshots" FOR SELECT
-  USING ( ((is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) OR is_active_user(auth.uid())) );
+  USING (
+    is_active_user(auth.uid())
+    AND (
+      has_role(auth.uid(), 'admin'::app_role)
+      OR has_role(auth.uid(), 'finance'::app_role)
+    )
+  );
 
 CREATE POLICY "unified_update_policy" ON public."scheme_month_snapshots" FOR UPDATE
   USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'finance'::app_role))) )

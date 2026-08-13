@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS public.salary_schemes (
   status public.scheme_status NOT NULL DEFAULT 'active',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  scheme_type TEXT NOT NULL DEFAULT 'order_based',,
+  scheme_type TEXT NOT NULL DEFAULT 'order_based',
+  monthly_amount NUMERIC DEFAULT NULL,
   CONSTRAINT salary_schemes_scheme_type_check CHECK (scheme_type IN ('order_based', 'fixed_monthly'))
 );
 ALTER TABLE public.salary_schemes ENABLE ROW LEVEL SECURITY;
@@ -28,7 +29,7 @@ CREATE TABLE IF NOT EXISTS public.salary_scheme_tiers (
   to_orders INT,
   price_per_order NUMERIC(10,2) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  tier_type TEXT NOT NULL DEFAULT 'total_multiplier',
+  tier_type TEXT NOT NULL DEFAULT 'total_multiplier'
 );
 ALTER TABLE public.salary_scheme_tiers ENABLE ROW LEVEL SECURITY;
 
@@ -38,7 +39,7 @@ CREATE TABLE IF NOT EXISTS public.salary_tiers (
   app_id UUID NOT NULL REFERENCES public.apps(id) ON DELETE CASCADE,
   min_orders INTEGER NOT NULL DEFAULT 0,
   max_orders INTEGER,
-  tier_type TEXT NOT NULL DEFAULT 'per_order' -- NOSONAR,
+  tier_type TEXT NOT NULL DEFAULT 'per_order', -- NOSONAR
   rate_per_order NUMERIC(10,2),
   fixed_amount NUMERIC(10,2),
   extra_rate NUMERIC(10,2),
@@ -58,7 +59,7 @@ CREATE TABLE IF NOT EXISTS public.pricing_rules (
   app_id UUID NOT NULL REFERENCES public.apps(id) ON DELETE CASCADE,
   min_orders INTEGER NOT NULL DEFAULT 0,
   max_orders INTEGER,
-  rule_type TEXT NOT NULL DEFAULT 'per_order' -- NOSONAR,
+  rule_type TEXT NOT NULL DEFAULT 'per_order', -- NOSONAR
   rate_per_order NUMERIC(10,2),
   fixed_salary NUMERIC(10,2),
   bonus_target_orders INTEGER,
@@ -97,7 +98,7 @@ CREATE TABLE IF NOT EXISTS public.advances (
   approved_by UUID REFERENCES auth.users(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  is_written_off boolean NOT NULL DEFAULT false,,
+  is_written_off boolean NOT NULL DEFAULT false,
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   attachment_url TEXT
@@ -134,7 +135,7 @@ CREATE TABLE IF NOT EXISTS public.external_deductions (
   linked_advance_id UUID REFERENCES public.advances(id) ON DELETE SET NULL,
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-  violation_number text,,
+  violation_number text,
   payment_status text,
   payroll_note text,
   payment_date date
@@ -318,6 +319,10 @@ CREATE TABLE IF NOT EXISTS public.treasury_transactions (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   app_id UUID REFERENCES public.apps(id) ON DELETE SET NULL,
   CONSTRAINT check_treasury_transaction_types CHECK (
+    (type IN ('income', 'expense') AND category_id IS NOT NULL AND transfer_to_account_id IS NULL)
+    OR
+    (type = 'transfer' AND category_id IS NULL AND transfer_to_account_id IS NOT NULL AND account_id != transfer_to_account_id)
+  )
 );
 ALTER TABLE public.treasury_transactions ENABLE ROW LEVEL SECURITY;
 
@@ -351,10 +356,8 @@ CREATE TABLE IF NOT EXISTS public.leave_policies (
   is_active boolean      NOT NULL DEFAULT true,
   created_at timestamptz  NOT NULL DEFAULT now(),
   updated_at timestamptz  NOT NULL DEFAULT now(),
-  CONSTRAINT leave_policies_days_check,
-  CHECK (days_before_threshold > 0 AND days_after_threshold >= days_before_threshold),
-  CONSTRAINT leave_policies_carryover_check,
-  CHECK (max_carryover_days IS NULL OR max_carryover_days >= 0)
+  CONSTRAINT leave_policies_days_check CHECK (days_before_threshold > 0 AND days_after_threshold >= days_before_threshold),
+  CONSTRAINT leave_policies_carryover_check CHECK (max_carryover_days IS NULL OR max_carryover_days >= 0)
 );
 ALTER TABLE public.leave_policies ENABLE ROW LEVEL SECURITY;
 
@@ -364,13 +367,46 @@ CREATE TABLE IF NOT EXISTS public.leave_ledger (
   employee_id uuid         NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
   entry_date date         NOT NULL,
   days numeric(6,2) NOT NULL,
-  source text         NOT NULL CHECK (source IN ( 'opening',           -- رصيد افتتاحي عند بدء استخدام النظام 'accrual',           -- استحقاق شهري تلقائي 'request',           -- خصم طلب معتمد 'carryover',         -- ترحيل من السنة السابقة 'carryover_expiry',  -- إسقاط رصيد مرحّل انتهت صلاحيته 'adjustment',        -- تصحيح إداري يدوي 'encashment'         -- تصفية نقدية (المادة 111) )),
+  source text         NOT NULL CHECK (source IN (
+                             'opening',
+                             'accrual',
+                             'request',
+                             'carryover',
+                             'carryover_expiry',
+                             'adjustment',
+                             'encashment'
+                           )),
   ref_id uuid,
   note text,
   created_by uuid         REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at timestamptz  NOT NULL DEFAULT now()
 );
 ALTER TABLE public.leave_ledger ENABLE ROW LEVEL SECURITY;
+
+-- LEAVE_REQUESTS
+CREATE TABLE IF NOT EXISTS public.leave_requests (
+  id uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
+  employee_id uuid         NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  leave_type_id uuid         NOT NULL REFERENCES public.leave_types(id),
+  start_date date         NOT NULL,
+  end_date date         NOT NULL,
+  calendar_days numeric(6,2) NOT NULL,
+  holiday_extension_days numeric(6,2) NOT NULL DEFAULT 0,
+  deducted_days numeric(6,2) NOT NULL,
+  status text         NOT NULL DEFAULT 'pending',
+  reason text,
+  attachment_url text,
+  reviewer_id uuid         REFERENCES auth.users(id) ON DELETE SET NULL,
+  review_note text,
+  reviewed_at timestamptz,
+  created_by uuid         REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz  NOT NULL DEFAULT now(),
+  updated_at timestamptz  NOT NULL DEFAULT now(),
+  CHECK (status IN ('pending','approved','rejected','cancelled')),
+  CONSTRAINT leave_requests_dates_check CHECK (end_date >= start_date),
+  CONSTRAINT leave_requests_days_check CHECK (calendar_days > 0 AND deducted_days >= 0 AND holiday_extension_days >= 0)
+);
+ALTER TABLE public.leave_requests ENABLE ROW LEVEL SECURITY;
 
 -- LEAVE_REQUESTS_ARCHIVED_20260503
 CREATE TABLE IF NOT EXISTS public.leave_requests_archived_20260503 (
@@ -393,8 +429,7 @@ CREATE TABLE IF NOT EXISTS public.leave_requests_archived_20260503 (
   updated_at timestamptz  NOT NULL DEFAULT now(),
   CHECK (status IN ('pending','approved','rejected','cancelled')),
   CONSTRAINT leave_requests_dates_check CHECK (end_date >= start_date),
-  CONSTRAINT leave_requests_days_check,
-  CHECK (calendar_days > 0 AND deducted_days >= 0 AND holiday_extension_days >= 0)
+  CONSTRAINT leave_requests_days_check CHECK (calendar_days > 0 AND deducted_days >= 0 AND holiday_extension_days >= 0)
 );
 
 -- PUBLIC_HOLIDAYS
@@ -452,7 +487,7 @@ CREATE TABLE IF NOT EXISTS public.telegram_notification_logs (
   status TEXT NOT NULL DEFAULT 'sent',
   error_message TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
-  channel text NOT NULL DEFAULT 'telegram',
+  channel text NOT NULL DEFAULT 'telegram'
 );
 ALTER TABLE public.telegram_notification_logs ENABLE ROW LEVEL SECURITY;
 
@@ -464,8 +499,7 @@ CREATE TABLE IF NOT EXISTS public.telegram_bot_activity (
   telegram_chat_id bigint NOT NULL,
   action text NOT NULL,
   occurred_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT telegram_bot_activity_action_check,
-  CHECK (char_length(btrim(action)) BETWEEN 1 AND 64)
+  CONSTRAINT telegram_bot_activity_action_check CHECK (char_length(btrim(action)) BETWEEN 1 AND 64)
 );
 ALTER TABLE public.telegram_bot_activity ENABLE ROW LEVEL SECURITY;
 
@@ -488,13 +522,10 @@ CREATE TABLE IF NOT EXISTS public.telegram_rider_requests (
   updated_at timestamptz NOT NULL DEFAULT now(),
   new_iban text,
   CHECK (request_type IN ('attendance_correction', 'vehicle_fault')),
-  CONSTRAINT telegram_rider_requests_status_check,
-  CHECK (status IN ('pending', 'resolved', 'rejected', 'cancelled')),
-  CONSTRAINT telegram_rider_requests_description_check,
-  CHECK (char_length(btrim(description)) BETWEEN 3 AND 1000),
+  CONSTRAINT telegram_rider_requests_status_check CHECK (status IN ('pending', 'resolved', 'rejected', 'cancelled')),
+  CONSTRAINT telegram_rider_requests_description_check CHECK (char_length(btrim(description)) BETWEEN 3 AND 1000),
   CONSTRAINT telegram_rider_requests_resolution_check CHECK ( (status = 'pending' AND resolved_at IS NULL AND resolved_by IS NULL) OR (status IN ('resolved', 'rejected', 'cancelled') AND resolved_at IS NOT NULL) ),
-  CONSTRAINT telegram_rider_requests_telegram_message_unique,
-  UNIQUE (telegram_chat_id, telegram_message_id, request_type)
+  CONSTRAINT telegram_rider_requests_telegram_message_unique UNIQUE (telegram_chat_id, telegram_message_id, request_type)
 );
 ALTER TABLE public.telegram_rider_requests ENABLE ROW LEVEL SECURITY;
 
@@ -518,12 +549,9 @@ CREATE TABLE IF NOT EXISTS public.telegram_pending_fuel_imports (
   day int,
   created_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL,
-  CONSTRAINT telegram_pending_fuel_imports_metric_check,
-  CHECK (metric IN ('km', 'fuel')),
-  CONSTRAINT telegram_pending_fuel_imports_month_check,
-  CHECK (month BETWEEN 1 AND 12),
-  CONSTRAINT telegram_pending_fuel_imports_day_check,
-  CHECK (day IS NULL OR day BETWEEN 1 AND 31)
+  CONSTRAINT telegram_pending_fuel_imports_metric_check CHECK (metric IN ('km', 'fuel')),
+  CONSTRAINT telegram_pending_fuel_imports_month_check CHECK (month BETWEEN 1 AND 12),
+  CONSTRAINT telegram_pending_fuel_imports_day_check CHECK (day IS NULL OR day BETWEEN 1 AND 31)
 );
 ALTER TABLE public.telegram_pending_fuel_imports ENABLE ROW LEVEL SECURITY;
 

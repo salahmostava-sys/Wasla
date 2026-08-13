@@ -456,27 +456,172 @@ BEGIN
 END;
 $$;
 
--- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
-CREATE FUNCTION public.assign_platform_account(
-  p_account_id uuid,
-  p_employee_id uuid,
-  p_start_date date,
-  p_notes text DEFAULT NULL,
-  p_created_by uuid DEFAULT NULL
-)
-RETURNS public.account_assignments
+-- ============================================================
+-- PRIVATE SCHEMA FUNCTION IMPLEMENTATIONS (pre-wrapper)
+-- Baseline extraction repair: missing bodies + schema migration
+-- Source: migrations through 20260726000000 (pre-harden state)
+-- ============================================================
+
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon;
+GRANT USAGE ON SCHEMA private TO authenticated, service_role;
+
+-- Source: 20260309003821_2560e7e2-5dd9-4024-9c64-6b5e17cad969.sql
+CREATE OR REPLACE FUNCTION public.is_active_user(_user_id uuid)
+RETURNS boolean
 LANGUAGE sql
-VOLATILE
-SECURITY INVOKER
-SET search_path = pg_catalog, public, private
+STABLE
+SECURITY DEFINER
+SET search_path = public /* NOSONAR */
 AS $$
-  SELECT private.assign_platform_account(
-    p_account_id,
-    p_employee_id,
-    p_start_date,
-    p_notes,
-    auth.uid()
+  SELECT COALESCE(
+    (SELECT is_active FROM public.profiles WHERE id = _user_id LIMIT 1),
+    false
+  )
+$$;
+
+-- Source: 20260226083236_a06ac86d-f40a-4105-8231-3099763861e3.sql
+CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid, _role public.app_role)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public /* NOSONAR */
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = _user_id AND role = _role
+  )
+$$;
+
+-- Source: 20260716000000_harden_active_users_and_file_access.sql
+CREATE OR REPLACE FUNCTION public.get_my_role()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public /* NOSONAR */
+AS $$
+  SELECT ur.role
+  FROM public.user_roles ur
+  WHERE ur.user_id = auth.uid()
+    AND public.is_active_user(auth.uid())
+  ORDER BY CASE ur.role
+    WHEN 'admin'      THEN 1
+    WHEN 'finance'    THEN 2
+    WHEN 'hr'         THEN 3
+    WHEN 'operations' THEN 4
+    WHEN 'viewer'     THEN 5
+    ELSE 99
+  END
+  LIMIT 1;
+$$;
+
+-- Source: 20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql
+CREATE OR REPLACE FUNCTION public.is_internal_user()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public /* NOSONAR */
+AS $$
+  SELECT
+    auth.uid() IS NOT NULL
+    AND EXISTS (
+      SELECT 1
+      FROM public.profiles p
+      WHERE p.id = auth.uid()
+        AND COALESCE(p.is_active, true) IS TRUE
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.user_roles ur
+      WHERE ur.user_id = auth.uid()
+    );
+$$;
+
+-- Source: 20260712000000_user_permissions_source_of_truth.sql
+CREATE OR REPLACE FUNCTION public._permission_resource_key(p_resource text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path = public
+AS $$
+  SELECT CASE p_resource
+    WHEN 'work_orders' THEN 'orders'
+    WHEN 'daily_orders' THEN 'orders'
+    WHEN 'salary' THEN 'salaries'
+    WHEN 'financials' THEN 'finance'
+    WHEN 'roles' THEN 'settings'
+    WHEN 'audit' THEN 'settings'
+    WHEN 'employee_apps' THEN 'apps'
+    ELSE p_resource
+  END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.has_permission(p_resource text, p_action text)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_allowed boolean := false;
+  v_permission_key text := public._permission_resource_key(p_resource);
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_active_user(auth.uid()) THEN
+    RETURN false;
+  END IF;
+
+  SELECT CASE
+      WHEN p_action = 'view' THEN up.can_view
+      WHEN p_action IN ('write', 'edit') THEN up.can_edit
+      WHEN p_action = 'approve' THEN up.can_approve
+      WHEN p_action = 'delete' THEN up.can_delete
+      ELSE false
+    END
+  INTO v_allowed
+  FROM public.user_permissions up
+  WHERE up.user_id = auth.uid()
+    AND up.permission_key = v_permission_key
+  LIMIT 1;
+
+  RETURN COALESCE(v_allowed, false);
+END;
+$$;
+
+-- Source: 20260710010000_allow_settings_delegate_permission_management.sql
+CREATE OR REPLACE FUNCTION public.has_settings_management_access()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public /* NOSONAR */
+AS $$
+  SELECT
+    has_role(auth.uid(), 'admin'::app_role)
+    OR EXISTS (
+      SELECT 1 FROM public.user_permissions up
+      WHERE up.user_id = auth.uid()
+        AND up.permission_key = 'settings'
+        AND up.can_edit = true
+    );
+$$;
+
+-- Source: 20260510010000_fix_security_warnings.sql
+CREATE OR REPLACE FUNCTION public.is_admin_or_hr(uid uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public' /* NOSONAR */
+AS $$
+BEGIN
+  RETURN (
+    public.has_role(uid, 'admin'::public.app_role)
+    OR public.has_role(uid, 'hr'::public.app_role)
   );
+END;
 $$;
 
 -- Source: 20260327120000_finalize_remove_company_id_single_org.sql
@@ -494,35 +639,104 @@ AS $$
   );
 $$;
 
--- Source: 20260726001000_fix_supabase_linter_findings.sql
-CREATE FUNCTION public.get_company_branding()
-RETURNS TABLE (
-  name text,
-  name_en text,
-  mol_establishment_number text,
-  cr_number text,
-  tax_number text,
-  address text
+-- Source: 20260402010000_assign_platform_account_rpc.sql
+CREATE OR REPLACE FUNCTION public.assign_platform_account(
+  p_account_id uuid,
+  p_employee_id uuid,
+  p_start_date date,
+  p_notes text DEFAULT NULL,
+  p_created_by uuid DEFAULT NULL
 )
-LANGUAGE sql
-STABLE
-SECURITY INVOKER
-SET search_path = pg_catalog, public, private
+RETURNS public.account_assignments
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public /* NOSONAR */
 AS $$
-  SELECT *
-  FROM private.get_company_branding();
+DECLARE
+  v_assignment public.account_assignments;
+BEGIN
+  IF auth.uid() IS NULL
+     OR NOT public.is_active_user(auth.uid())
+     OR NOT (
+       public.has_role(auth.uid(), 'admin')
+       OR public.has_role(auth.uid(), 'hr')
+     ) THEN
+    RAISE EXCEPTION 'forbidden';
+  END IF;
+
+  IF p_account_id IS NULL THEN
+    RAISE EXCEPTION 'account_id is required';
+  END IF;
+
+  IF p_employee_id IS NULL THEN
+    RAISE EXCEPTION 'employee_id is required';
+  END IF;
+
+  IF p_start_date IS NULL THEN
+    RAISE EXCEPTION 'start_date is required';
+  END IF;
+
+  PERFORM 1
+  FROM public.platform_accounts
+  WHERE id = p_account_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'platform account not found';
+  END IF;
+
+  PERFORM 1
+  FROM public.employees
+  WHERE id = p_employee_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'employee not found';
+  END IF;
+
+  UPDATE public.account_assignments
+  SET end_date = CURRENT_DATE
+  WHERE account_id = p_account_id
+    AND end_date IS NULL;
+
+  INSERT INTO public.account_assignments (
+    account_id,
+    employee_id,
+    start_date,
+    end_date,
+    month_year,
+    notes,
+    created_by
+  )
+  VALUES (
+    p_account_id,
+    p_employee_id,
+    p_start_date,
+    NULL,
+    to_char(p_start_date, 'YYYY-MM'),
+    NULLIF(btrim(COALESCE(p_notes, '')), ''),
+    COALESCE(p_created_by, auth.uid())
+  )
+  RETURNING * INTO v_assignment;
+
+  UPDATE public.platform_accounts
+  SET employee_id = p_employee_id
+  WHERE id = p_account_id;
+
+  RETURN v_assignment;
+END;
 $$;
 
 -- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
-CREATE FUNCTION public.get_my_role()
-RETURNS text
-LANGUAGE sql
-STABLE
-SECURITY INVOKER
-SET search_path = pg_catalog, public, private
-AS $$
-  SELECT private.get_my_role();
-$$;
+ALTER FUNCTION public.advance_in_my_company(uuid) SET SCHEMA private;
+ALTER FUNCTION public.employee_in_my_company(uuid) SET SCHEMA private;
+ALTER FUNCTION public.get_my_role() SET SCHEMA private;
+ALTER FUNCTION public.has_permission(text, text) SET SCHEMA private;
+ALTER FUNCTION public.has_role(uuid, public.app_role) SET SCHEMA private;
+ALTER FUNCTION public.has_settings_management_access() SET SCHEMA private;
+ALTER FUNCTION public.is_active_user(uuid) SET SCHEMA private;
+ALTER FUNCTION public.is_admin_or_hr(uuid) SET SCHEMA private;
+ALTER FUNCTION public.is_internal_user() SET SCHEMA private;
+ALTER FUNCTION public.assign_platform_account(uuid, uuid, date, text, uuid) SET SCHEMA private;
 
 -- Source: 20260726000000_salary_approval_endpoint.sql
 CREATE OR REPLACE FUNCTION private.has_permission(
@@ -558,6 +772,100 @@ BEGIN
 
   RETURN COALESCE(v_allowed, false);
 END;
+$$;
+
+-- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
+CREATE FUNCTION public.assign_platform_account(
+  p_account_id uuid,
+  p_employee_id uuid,
+  p_start_date date,
+  p_notes text DEFAULT NULL,
+  p_created_by uuid DEFAULT NULL
+)
+RETURNS public.account_assignments
+LANGUAGE sql
+VOLATILE
+SECURITY INVOKER
+SET search_path = pg_catalog, public, private
+AS $$
+  SELECT private.assign_platform_account(
+    p_account_id,
+    p_employee_id,
+    p_start_date,
+    p_notes,
+    auth.uid()
+  );
+$$;
+
+-- Source: 20260725230000_harden_financial_inputs_rls.sql
+CREATE OR REPLACE FUNCTION public.get_company_branding()
+RETURNS TABLE (
+  name text,
+  name_en text,
+  mol_establishment_number text,
+  cr_number text,
+  tax_number text,
+  address text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = '' /* NOSONAR */
+AS $$
+  SELECT
+    trade_register.name,
+    trade_register.name_en,
+    trade_register.mol_establishment_number,
+    trade_register.cr_number,
+    trade_register.tax_number,
+    trade_register.address
+  FROM public.trade_registers AS trade_register
+  WHERE private.is_active_user(auth.uid())
+  ORDER BY trade_register.created_at
+  LIMIT 1;
+$$;
+
+ALTER FUNCTION public.get_company_branding() SET SCHEMA private;
+
+-- Source: 20260726001000_fix_supabase_linter_findings.sql
+CREATE FUNCTION public.get_company_branding()
+RETURNS TABLE (
+  name text,
+  name_en text,
+  mol_establishment_number text,
+  cr_number text,
+  tax_number text,
+  address text
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public, private
+AS $$
+  SELECT *
+  FROM private.get_company_branding();
+$$;
+
+-- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
+CREATE FUNCTION public.get_my_role()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public, private
+AS $$
+  SELECT private.get_my_role();
+$$;
+
+-- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
+CREATE FUNCTION public.has_permission(p_resource text, p_action text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public, private
+AS $$
+  SELECT private.has_permission(p_resource, p_action);
 $$;
 
 -- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
@@ -1057,6 +1365,170 @@ BEGIN
 END;
 $$;
 
+-- Source: 20260714000000_system_integration_performance.sql
+CREATE OR REPLACE FUNCTION public.replace_daily_orders_month_rpc(
+  p_month_year TEXT,
+  p_rows JSONB DEFAULT '[]'::jsonb,
+  p_source_type TEXT DEFAULT 'manual',
+  p_file_name TEXT DEFAULT NULL,
+  p_target_app_id UUID DEFAULT NULL
+)
+RETURNS TABLE (
+  batch_id UUID,
+  saved_rows INTEGER,
+  failed_rows INTEGER
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public' /* NOSONAR */
+AS $$
+DECLARE
+  v_start DATE;
+  v_end DATE;
+  v_batch_id UUID;
+  v_total_rows INTEGER := COALESCE(jsonb_array_length(COALESCE(p_rows, '[]'::jsonb)), 0);
+BEGIN
+  IF NOT (
+    public.is_active_user(auth.uid())
+    AND (
+      public.has_role(auth.uid(), 'admin'::public.app_role)
+      OR public.has_role(auth.uid(), 'operations'::public.app_role)
+      OR public.has_role(auth.uid(), 'hr'::public.app_role)
+    )
+  ) THEN
+    RAISE EXCEPTION 'Not allowed';
+  END IF;
+
+  IF p_month_year !~ '^\d{4}-\d{2}$' THEN
+    RAISE EXCEPTION 'Invalid month_year format. Expected YYYY-MM';
+  END IF;
+
+  IF p_source_type NOT IN ('manual', 'excel', 'api') THEN
+    RAISE EXCEPTION 'Invalid source_type';
+  END IF;
+
+  v_start := to_date(p_month_year || '-01', 'YYYY-MM-DD');
+  v_end := (v_start + INTERVAL '1 month - 1 day')::DATE;
+
+  INSERT INTO public.order_import_batches (
+    month_year,
+    source_type,
+    file_name,
+    target_app_id,
+    status,
+    total_rows,
+    started_by,
+    meta
+  )
+  VALUES (
+    p_month_year,
+    p_source_type,
+    NULLIF(BTRIM(p_file_name), ''),
+    p_target_app_id,
+    'pending',
+    v_total_rows,
+    auth.uid(),
+    jsonb_build_object(
+      'replace_mode', 'month',
+      'input_rows', v_total_rows
+    )
+  )
+  RETURNING id INTO v_batch_id;
+
+  IF v_total_rows > 0 THEN
+    IF EXISTS (
+      SELECT 1
+      FROM jsonb_to_recordset(COALESCE(p_rows, '[]'::jsonb)) AS x(
+        employee_id TEXT,
+        app_id TEXT,
+        date TEXT,
+        orders_count INTEGER
+      )
+      WHERE x.date::DATE < v_start
+         OR x.date::DATE > v_end
+         OR x.orders_count <= 0
+    ) THEN
+      RAISE EXCEPTION 'Input rows must belong to the target month and have positive orders_count';
+    END IF;
+  END IF;
+
+  DELETE
+  FROM public.daily_orders
+  WHERE date BETWEEN v_start AND v_end;
+
+  IF v_total_rows > 0 THEN
+    INSERT INTO public.daily_orders (
+      employee_id,
+      app_id,
+      date,
+      orders_count,
+      status,
+      source,
+      created_by,
+      import_batch_id
+    )
+    SELECT
+      x.employee_id::UUID,
+      x.app_id::UUID,
+      x.date::DATE,
+      x.orders_count,
+      'confirmed',
+      CASE
+        WHEN p_source_type = 'excel' THEN 'excel_import'
+        ELSE p_source_type
+      END,
+      auth.uid(),
+      v_batch_id
+    FROM jsonb_to_recordset(COALESCE(p_rows, '[]'::jsonb)) AS x(
+      employee_id TEXT,
+      app_id TEXT,
+      date TEXT,
+      orders_count INTEGER
+    )
+    ON CONFLICT (employee_id, date, app_id)
+    DO UPDATE SET
+      orders_count = EXCLUDED.orders_count,
+      status = 'confirmed',
+      source = EXCLUDED.source,
+      import_batch_id = EXCLUDED.import_batch_id,
+      updated_at = now();
+  END IF;
+
+  UPDATE public.order_import_batches
+  SET
+    status = 'completed',
+    imported_rows = v_total_rows,
+    skipped_rows = 0,
+    error_count = 0,
+    error_summary = '[]'::jsonb,
+    completed_at = now(),
+    updated_at = now()
+  WHERE id = v_batch_id;
+
+  batch_id := v_batch_id;
+  saved_rows := v_total_rows;
+  failed_rows := 0;
+  RETURN NEXT;
+
+EXCEPTION WHEN OTHERS THEN
+  IF v_batch_id IS NOT NULL THEN
+    UPDATE public.order_import_batches
+    SET
+      status = 'failed',
+      imported_rows = 0,
+      skipped_rows = 0,
+      error_count = 1,
+      error_summary = jsonb_build_array(SQLERRM),
+      completed_at = now(),
+      updated_at = now()
+    WHERE id = v_batch_id;
+  END IF;
+  RAISE;
+END;
+$$;
+
+ALTER FUNCTION public.replace_daily_orders_month_rpc(text, jsonb, text, text, uuid) SET SCHEMA private;
+
 -- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
 CREATE FUNCTION public.replace_daily_orders_month_rpc(
   p_month_year text,
@@ -1080,6 +1552,512 @@ AS $$
     p_target_app_id
   );
 $$;
+
+-- Source: 20260410000000_performance_engine_foundation.sql
+CREATE OR REPLACE VIEW public.v_rider_daily_platform_orders AS
+SELECT
+  d.employee_id,
+  COALESCE(e.name, '') AS employee_name,
+  e.city,
+  d.date,
+  d.app_id,
+  COALESCE(a.name, '—') AS app_name,
+  COALESCE(a.brand_color, '#2563eb') AS brand_color,
+  SUM(d.orders_count)::INTEGER AS total_orders
+FROM public.daily_orders AS d
+JOIN public.employees AS e ON e.id = d.employee_id
+JOIN public.apps AS a ON a.id = d.app_id
+WHERE d.orders_count > 0
+  AND (d.status IS NULL OR d.status <> 'cancelled')
+GROUP BY d.employee_id, e.name, e.city, d.date, d.app_id, a.name, a.brand_color;
+
+CREATE OR REPLACE VIEW public.v_rider_daily_performance AS
+SELECT
+  p.employee_id,
+  p.employee_name,
+  p.city,
+  p.date,
+  SUM(p.total_orders)::INTEGER AS total_orders,
+  COUNT(*) FILTER (WHERE p.total_orders > 0)::INTEGER AS active_platforms,
+  COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'app_id', p.app_id,
+        'app_name', p.app_name,
+        'brand_color', p.brand_color,
+        'orders', p.total_orders
+      )
+      ORDER BY p.total_orders DESC, p.app_name
+    ),
+    '[]'::jsonb
+  ) AS platform_breakdown
+FROM public.v_rider_daily_platform_orders AS p
+GROUP BY p.employee_id, p.employee_name, p.city, p.date;
+
+CREATE OR REPLACE VIEW public.v_rider_monthly_performance AS
+WITH monthly_base AS (
+  SELECT
+    d.employee_id,
+    d.employee_name,
+    d.city,
+    to_char(d.date, 'YYYY-MM') AS month_year,
+    SUM(d.total_orders)::INTEGER AS total_orders,
+    COUNT(*) FILTER (WHERE d.total_orders > 0)::INTEGER AS active_days,
+    MAX(d.total_orders)::INTEGER AS best_day_orders,
+    MAX(d.date) FILTER (WHERE d.total_orders > 0) AS last_active_date
+  FROM public.v_rider_daily_performance AS d
+  GROUP BY d.employee_id, d.employee_name, d.city, to_char(d.date, 'YYYY-MM')
+),
+consistency_base AS (
+  SELECT
+    d.employee_id,
+    to_char(d.date, 'YYYY-MM') AS month_year,
+    COUNT(*) FILTER (
+      WHERE d.total_orders >= (mb.total_orders::NUMERIC / NULLIF(mb.active_days, 0))
+    )::INTEGER AS consistency_days
+  FROM public.v_rider_daily_performance AS d
+  JOIN monthly_base AS mb
+    ON mb.employee_id = d.employee_id
+   AND mb.month_year = to_char(d.date, 'YYYY-MM')
+  GROUP BY d.employee_id, to_char(d.date, 'YYYY-MM')
+)
+SELECT
+  mb.employee_id,
+  mb.employee_name,
+  mb.city,
+  mb.month_year,
+  mb.total_orders,
+  mb.active_days,
+  ROUND(mb.total_orders::NUMERIC / NULLIF(mb.active_days, 0), 2) AS avg_orders_per_day,
+  COALESCE(cb.consistency_days, 0) AS consistency_days,
+  ROUND(COALESCE(cb.consistency_days, 0)::NUMERIC / NULLIF(mb.active_days, 0), 2) AS consistency_ratio,
+  mb.best_day_orders,
+  mb.last_active_date,
+  COALESCE(t.monthly_target_orders, 0) AS monthly_target_orders,
+  COALESCE(t.daily_target_orders, 0) AS daily_target_orders,
+  CASE
+    WHEN COALESCE(t.monthly_target_orders, 0) > 0 THEN
+      ROUND((mb.total_orders::NUMERIC / t.monthly_target_orders::NUMERIC) * 100, 2)
+    ELSE 0
+  END AS target_achievement_pct
+FROM monthly_base AS mb
+LEFT JOIN consistency_base AS cb
+  ON cb.employee_id = mb.employee_id AND cb.month_year = mb.month_year
+LEFT JOIN public.employee_targets AS t
+  ON t.employee_id = mb.employee_id AND t.month_year = mb.month_year;
+
+-- Source: 20260410010000_performance_dashboard_rpcs.sql
+CREATE OR REPLACE FUNCTION public.rider_profile_performance_rpc(
+  p_employee_id UUID,
+  p_month_year TEXT,
+  p_today DATE DEFAULT CURRENT_DATE
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public' /* NOSONAR */
+AS $$
+DECLARE
+  v_start DATE;
+  v_end DATE;
+  v_effective_end DATE;
+  v_prev_month TEXT;
+  v_week_start DATE;
+  v_prev_week_end DATE;
+  v_prev_week_start DATE;
+BEGIN
+  IF NOT (
+    public.is_active_user(auth.uid())
+    AND (
+      public.has_role(auth.uid(), 'admin')
+      OR public.has_role(auth.uid(), 'hr')
+      OR public.has_role(auth.uid(), 'finance')
+      OR public.has_role(auth.uid(), 'operations')
+    )
+  ) THEN
+    RAISE EXCEPTION 'Not allowed';
+  END IF;
+
+  IF p_month_year !~ '^\d{4}-\d{2}$' THEN
+    RAISE EXCEPTION 'Invalid month_year format. Expected YYYY-MM';
+  END IF;
+
+  v_start := to_date(p_month_year || public._const_dashboard_month_start_suffix(), public._const_dashboard_date_format());
+  v_end := (v_start + public._const_dashboard_one_month() - public._const_dashboard_one_day())::DATE;
+  v_effective_end := LEAST(COALESCE(p_today, CURRENT_DATE), v_end);
+  v_prev_month := to_char((v_start - public._const_dashboard_one_month())::DATE, public._const_dashboard_month_format());
+  v_week_start := (v_effective_end - public._const_dashboard_six_days())::DATE;
+  v_prev_week_end := (v_week_start - public._const_dashboard_one_day())::DATE;
+  v_prev_week_start := (v_prev_week_end - public._const_dashboard_six_days())::DATE;
+
+  RETURN (
+    WITH employee_base AS (
+      SELECT
+        e.id,
+        e.name,
+        e.phone,
+        e.city,
+        e.join_date
+      FROM public.employees AS e
+      WHERE e.id = p_employee_id
+    ),
+    employee_platforms AS (
+      SELECT
+        a.id AS app_id,
+        a.name AS app_name,
+        COALESCE(a.brand_color, '#2563eb') AS brand_color,
+        ea.status
+      FROM public.employee_apps AS ea
+      JOIN public.apps AS a
+        ON a.id = ea.app_id
+      WHERE ea.employee_id = p_employee_id
+      ORDER BY a.name
+    ),
+    current_month AS MATERIALIZED (
+      SELECT *
+      FROM public.v_rider_monthly_performance
+      WHERE employee_id = p_employee_id
+        AND month_year = p_month_year
+      LIMIT 1
+    ),
+    prev_month AS MATERIALIZED (
+      SELECT *
+      FROM public.v_rider_monthly_performance
+      WHERE employee_id = p_employee_id
+        AND month_year = v_prev_month
+      LIMIT 1
+    ),
+    current_rank AS (
+      SELECT
+        ranked.employee_id,
+        ranked.rank_position,
+        ranked.total_riders
+      FROM (
+        SELECT
+          employee_id,
+          ROW_NUMBER() OVER (
+            ORDER BY total_orders DESC, avg_orders_per_day DESC, employee_name
+          ) AS rank_position,
+          COUNT(*) OVER () AS total_riders
+        FROM public.v_rider_monthly_performance
+        WHERE month_year = p_month_year
+      ) AS ranked
+      WHERE ranked.employee_id = p_employee_id
+    ),
+    employee_target AS (
+      SELECT
+        monthly_target_orders,
+        daily_target_orders
+      FROM public.employee_targets
+      WHERE employee_id = p_employee_id
+        AND month_year = p_month_year
+      LIMIT 1
+    ),
+    monthly_series AS (
+      SELECT to_char((v_start - (gs * public._const_dashboard_one_month()))::DATE, public._const_dashboard_month_format()) AS month_year
+      FROM generate_series(2, 0, -1) AS gs
+    ),
+    last_three_months AS (
+      SELECT
+        ms.month_year,
+        COALESCE(mp.total_orders, 0)::INTEGER AS total_orders,
+        COALESCE(mp.avg_orders_per_day, 0) AS avg_orders_per_day,
+        COALESCE(mp.active_days, 0)::INTEGER AS active_days,
+        COALESCE(mp.consistency_ratio, 0) AS consistency_ratio,
+        COALESCE(mp.target_achievement_pct, 0) AS target_achievement_pct
+      FROM monthly_series AS ms
+      LEFT JOIN public.v_rider_monthly_performance AS mp
+        ON mp.employee_id = p_employee_id
+       AND mp.month_year = ms.month_year
+      ORDER BY ms.month_year
+    ),
+    recent_daily_orders AS (
+      SELECT
+        d.date::TEXT AS date,
+        d.total_orders
+      FROM public.v_rider_daily_performance AS d
+      WHERE d.employee_id = p_employee_id
+        AND d.date BETWEEN GREATEST(v_start, (v_effective_end - INTERVAL '20 day')::DATE) AND v_effective_end
+      ORDER BY d.date
+    ),
+    platform_breakdown AS (
+      SELECT
+        p.app_id,
+        MAX(p.app_name) AS app_name,
+        MAX(p.brand_color) AS brand_color,
+        SUM(p.total_orders)::INTEGER AS total_orders
+      FROM public.v_rider_daily_platform_orders AS p
+      WHERE p.employee_id = p_employee_id
+        AND p.date BETWEEN v_start AND v_effective_end
+      GROUP BY p.app_id
+      ORDER BY total_orders DESC, app_name
+    ),
+    week_comparison AS (
+      SELECT
+        COALESCE((
+          SELECT SUM(total_orders)::INTEGER
+          FROM public.v_rider_daily_performance
+          WHERE employee_id = p_employee_id
+            AND date BETWEEN v_week_start AND v_effective_end
+        ), 0) AS current_orders,
+        COALESCE((
+          SELECT SUM(total_orders)::INTEGER
+          FROM public.v_rider_daily_performance
+          WHERE employee_id = p_employee_id
+            AND date BETWEEN v_prev_week_start AND v_prev_week_end
+        ), 0) AS previous_orders
+    ),
+    salary_snapshot AS (
+      SELECT
+        base_salary,
+        allowances,
+        advance_deduction,
+        external_deduction,
+        manual_deduction,
+        attendance_deduction,
+        net_salary,
+        is_approved,
+        payment_method
+      FROM public.salary_records
+      WHERE employee_id = p_employee_id
+        AND month_year = p_month_year
+      LIMIT 1
+    ),
+    derived_metrics AS (
+      SELECT
+        COALESCE((SELECT total_orders FROM current_month), 0)::INTEGER AS current_orders,
+        COALESCE((SELECT total_orders FROM prev_month), 0)::INTEGER AS previous_orders,
+        COALESCE((SELECT active_days FROM current_month), 0)::INTEGER AS current_active_days,
+        COALESCE((SELECT active_days FROM prev_month), 0)::INTEGER AS previous_active_days,
+        COALESCE((SELECT avg_orders_per_day FROM current_month), 0) AS current_avg_orders_per_day,
+        COALESCE((SELECT avg_orders_per_day FROM prev_month), 0) AS previous_avg_orders_per_day,
+        COALESCE((SELECT consistency_ratio FROM current_month), 0) AS current_consistency_ratio,
+        COALESCE((SELECT target_achievement_pct FROM current_month), 0) AS current_target_achievement_pct,
+        COALESCE((SELECT monthly_target_orders FROM current_month), (SELECT monthly_target_orders FROM employee_target), 0)::INTEGER AS current_monthly_target_orders,
+        COALESCE((SELECT daily_target_orders FROM current_month), (SELECT daily_target_orders FROM employee_target), 0)::INTEGER AS current_daily_target_orders,
+        COALESCE((SELECT last_active_date FROM current_month), NULL) AS last_active_date
+    ),
+    alerts_source AS (
+      SELECT
+        'declining'::TEXT AS alert_type,
+        public._const_dashboard_alert_high() AS severity,
+        1 AS severity_rank
+      FROM derived_metrics
+      WHERE previous_orders >= 30
+        AND (
+          CASE
+            WHEN previous_orders > 0 THEN ((current_orders - previous_orders)::NUMERIC / previous_orders::NUMERIC) * 100
+            WHEN current_orders > 0 THEN 100
+            ELSE 0
+          END
+        ) <= -20
+
+      UNION ALL
+
+      SELECT
+        'inactive_recently'::TEXT AS alert_type,
+        public._const_dashboard_alert_high() AS severity,
+        1 AS severity_rank
+      FROM derived_metrics
+      WHERE current_orders > 0
+        AND last_active_date IS NOT NULL
+        AND last_active_date <= (v_effective_end - INTERVAL '3 day')::DATE
+
+      UNION ALL
+
+      SELECT
+        'below_target'::TEXT AS alert_type,
+        public._const_dashboard_alert_medium() AS severity,
+        2 AS severity_rank
+      FROM derived_metrics
+      WHERE current_monthly_target_orders > 0
+        AND current_target_achievement_pct < 70
+
+      UNION ALL
+
+      SELECT
+        'low_consistency'::TEXT AS alert_type,
+        public._const_dashboard_alert_medium() AS severity,
+        2 AS severity_rank
+      FROM derived_metrics
+      WHERE current_active_days >= 8
+        AND current_consistency_ratio < 0.5
+    ),
+    judgment AS (
+      SELECT
+        CASE
+          WHEN dm.current_orders = 0 THEN 'inactive'
+          WHEN dm.previous_orders > 0
+            AND (((dm.current_orders - dm.previous_orders)::NUMERIC / dm.previous_orders::NUMERIC) * 100) >= 10
+            AND dm.current_consistency_ratio >= 0.65 THEN 'excellent_stable'
+          WHEN dm.previous_orders > 0
+            AND (((dm.current_orders - dm.previous_orders)::NUMERIC / dm.previous_orders::NUMERIC) * 100) <= -10 THEN 'declining'
+          WHEN dm.current_monthly_target_orders > 0
+            AND dm.current_target_achievement_pct < 60 THEN 'below_target'
+          WHEN dm.current_consistency_ratio >= 0.7 THEN public._const_dashboard_trend_stable()
+          ELSE 'average'
+        END AS judgment_code,
+        CASE
+          WHEN dm.previous_orders > 0
+            AND (((dm.current_orders - dm.previous_orders)::NUMERIC / dm.previous_orders::NUMERIC) * 100) >= 5 THEN 'up'
+          WHEN dm.previous_orders > 0
+            AND (((dm.current_orders - dm.previous_orders)::NUMERIC / dm.previous_orders::NUMERIC) * 100) <= -5 THEN 'down'
+          ELSE public._const_dashboard_trend_stable()
+        END AS trend_code
+      FROM derived_metrics AS dm
+    )
+    SELECT jsonb_build_object(
+      'monthYear', p_month_year,
+      'effectiveEndDate', v_effective_end::TEXT,
+      'employee', (
+        SELECT jsonb_build_object(
+          'employeeId', eb.id,
+          'employeeName', eb.name,
+          'phone', eb.phone,
+          'city', eb.city,
+          'joinDate', eb.join_date
+        )
+        FROM employee_base AS eb
+      ),
+      'summary', (
+        SELECT jsonb_build_object(
+          'totalOrders', dm.current_orders,
+          'avgOrdersPerDay', dm.current_avg_orders_per_day,
+          'activeDays', dm.current_active_days,
+          'consistencyRatio', dm.current_consistency_ratio,
+          'monthlyTargetOrders', dm.current_monthly_target_orders,
+          'dailyTargetOrders', dm.current_daily_target_orders,
+          'targetAchievementPct', dm.current_target_achievement_pct,
+          'rank', COALESCE((SELECT rank_position FROM current_rank), 0),
+          'rankOutOf', COALESCE((SELECT total_riders FROM current_rank), 0),
+          'lastActiveDate', dm.last_active_date
+        )
+        FROM derived_metrics AS dm
+      ),
+      'comparison', jsonb_build_object(
+        'month', (
+          SELECT jsonb_build_object(
+            'currentOrders', dm.current_orders,
+            'previousOrders', dm.previous_orders,
+            'growthPct',
+              CASE
+                WHEN dm.previous_orders > 0 THEN ROUND(((dm.current_orders - dm.previous_orders)::NUMERIC / dm.previous_orders::NUMERIC) * 100, 2)
+                WHEN dm.current_orders > 0 THEN 100
+                ELSE 0
+              END,
+            'currentAvgOrdersPerDay', dm.current_avg_orders_per_day,
+            'previousAvgOrdersPerDay', dm.previous_avg_orders_per_day,
+            'avgGrowthPct',
+              CASE
+                WHEN dm.previous_avg_orders_per_day > 0 THEN ROUND(((dm.current_avg_orders_per_day - dm.previous_avg_orders_per_day) / dm.previous_avg_orders_per_day) * 100, 2)
+                WHEN dm.current_avg_orders_per_day > 0 THEN 100
+                ELSE 0
+              END,
+            'currentActiveDays', dm.current_active_days,
+            'previousActiveDays', dm.previous_active_days,
+            'activeDaysDelta', dm.current_active_days - dm.previous_active_days
+          )
+          FROM derived_metrics AS dm
+        ),
+        'week', (
+          SELECT jsonb_build_object(
+            'currentOrders', current_orders,
+            'previousOrders', previous_orders,
+            'growthPct',
+              CASE
+                WHEN previous_orders > 0 THEN ROUND(((current_orders - previous_orders)::NUMERIC / previous_orders::NUMERIC) * 100, 2)
+                WHEN current_orders > 0 THEN 100
+                ELSE 0
+              END
+          )
+          FROM week_comparison
+        )
+      ),
+      'platforms', COALESCE((
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'appId', ep.app_id,
+            'appName', ep.app_name,
+            'brandColor', ep.brand_color,
+            'status', ep.status
+          )
+          ORDER BY ep.app_name
+        )
+        FROM employee_platforms AS ep
+      ), '[]'::jsonb),
+      'platformBreakdown', COALESCE((
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'appId', pb.app_id,
+            'appName', pb.app_name,
+            'brandColor', pb.brand_color,
+            'orders', pb.total_orders
+          )
+          ORDER BY pb.total_orders DESC, pb.app_name
+        )
+        FROM platform_breakdown AS pb
+      ), '[]'::jsonb),
+      'recentDailyOrders', COALESCE((
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'date', rdo.date,
+            'orders', rdo.total_orders
+          )
+          ORDER BY rdo.date
+        )
+        FROM recent_daily_orders AS rdo
+      ), '[]'::jsonb),
+      'lastThreeMonths', COALESCE((
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'monthYear', month_year,
+            'totalOrders', total_orders,
+            'avgOrdersPerDay', avg_orders_per_day,
+            'activeDays', active_days,
+            'consistencyRatio', consistency_ratio,
+            'targetAchievementPct', target_achievement_pct
+          )
+          ORDER BY month_year
+        )
+        FROM last_three_months
+      ), '[]'::jsonb),
+      'trend', (
+        SELECT jsonb_build_object(
+          'trendCode', j.trend_code,
+          'judgmentCode', j.judgment_code
+        )
+        FROM judgment AS j
+      ),
+      'alerts', COALESCE((
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'alertType', alert_type,
+            'severity', severity
+          )
+          ORDER BY severity_rank, alert_type
+        )
+        FROM alerts_source
+      ), '[]'::jsonb),
+      'salary', (
+        SELECT jsonb_build_object(
+          'baseSalary', COALESCE(ss.base_salary, 0),
+          'allowances', COALESCE(ss.allowances, 0),
+          'attendanceDeduction', COALESCE(ss.attendance_deduction, 0),
+          'advanceDeduction', COALESCE(ss.advance_deduction, 0),
+          'externalDeduction', COALESCE(ss.external_deduction, 0),
+          'manualDeduction', COALESCE(ss.manual_deduction, 0),
+          'netSalary', COALESCE(ss.net_salary, 0),
+          'isApproved', COALESCE(ss.is_approved, false),
+          'paymentMethod', ss.payment_method
+        )
+        FROM salary_snapshot AS ss
+      )
+    )
+  );
+END;
+$$;
+
+ALTER FUNCTION public.rider_profile_performance_rpc(uuid, text, date) SET SCHEMA private;
 
 -- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
 CREATE FUNCTION public.rider_profile_performance_rpc(
@@ -1186,6 +2164,17 @@ $$ LANGUAGE SQL IMMUTABLE SET search_path = public;
 CREATE OR REPLACE FUNCTION _const_calc_method_mixed() RETURNS TEXT AS $$
   SELECT 'mixed'::TEXT;
 $$ LANGUAGE SQL IMMUTABLE SET search_path = public;
+
+-- Source: 20260628130100_define_missing_constants.sql
+CREATE OR REPLACE FUNCTION _const_work_orders() RETURNS TEXT
+  LANGUAGE sql IMMUTABLE PARALLEL SAFE
+  SET search_path TO public
+AS $$ SELECT 'orders'::TEXT; $$;
+
+CREATE OR REPLACE FUNCTION _const_work_shift() RETURNS TEXT
+  LANGUAGE sql IMMUTABLE PARALLEL SAFE
+  SET search_path TO public
+AS $$ SELECT 'shift'::TEXT; $$;
 
 -- Source: 20260415000001_constants.sql
 CREATE OR REPLACE FUNCTION _const_calc_method_orders() RETURNS TEXT AS $$
@@ -8456,7 +9445,7 @@ BEGIN
   JOIN public.advances a ON a.id = ai.advance_id
   WHERE a.employee_id = p_employee_id
     AND ai.month_year = p_month_year
-    AND ai.status = _const_installment_pending();
+    AND ai.status = _const_installment_pending()::public.installment_status;
 
   -- FIX: external_deductions uses apply_month (not month_year)
   --      and approval_status (not status)
@@ -8464,7 +9453,7 @@ BEGIN
   FROM public.external_deductions ed
   WHERE ed.employee_id = p_employee_id
     AND ed.apply_month = p_month_year
-    AND ed.approval_status = _const_approval_approved();
+    AND ed.approval_status = _const_approval_approved()::public.approval_status;
 
   v_payment_method := COALESCE(
     p_payment_method,
@@ -9006,7 +9995,7 @@ BEGIN
   FROM public.external_deductions ed
   WHERE ed.employee_id = p_employee_id
     AND ed.apply_month = p_month_year
-    AND ed.approval_status = c_approved;
+    AND ed.approval_status = c_approved::public.approval_status;
 
   SELECT COALESCE(SUM(ai.amount), 0)
   INTO v_advance_deduction
@@ -9014,7 +10003,7 @@ BEGIN
   JOIN public.advance_installments ai ON ai.advance_id = advance_record.id
   WHERE advance_record.employee_id = p_employee_id
     AND ai.month_year = p_month_year
-    AND ai.status IN (c_pending, c_deferred);
+    AND ai.status IN (c_pending::public.installment_status, c_deferred::public.installment_status);
 
   v_net := GREATEST(
     COALESCE(v_platform_pay.base_salary, 0)
@@ -9507,49 +10496,6 @@ BEGIN
 END;
 $$;
 
--- Source: 20260714000000_system_integration_performance.sql
-CREATE OR REPLACE FUNCTION public.dashboard_overview(
-  p_month integer,
-  p_year integer,
-  p_today date DEFAULT CURRENT_DATE
-)
-RETURNS jsonb
-LANGUAGE sql
-SECURITY DEFINER
-SET search_path = public /* NOSONAR */
-AS $$
-  SELECT public.dashboard_overview_rpc(p_month, p_year, COALESCE(p_today, CURRENT_DATE));
-$$;
-
--- Source: 20260714000000_system_integration_performance.sql
-CREATE OR REPLACE FUNCTION public.dashboard_overview(
-  p_cip text,
-  p_month integer,
-  p_year integer,
-  p_today date DEFAULT CURRENT_DATE
-)
-RETURNS jsonb
-LANGUAGE sql
-SECURITY DEFINER
-SET search_path = public /* NOSONAR */
-AS $$
-  SELECT public.dashboard_overview_rpc(p_cip, p_month, p_year, COALESCE(p_today, CURRENT_DATE));
-$$;
-
--- Source: 20260714000000_system_integration_performance.sql
-CREATE OR REPLACE FUNCTION public.dashboard_overview(
-  p_cip text,
-  p_monthly_year text,
-  p_today date DEFAULT CURRENT_DATE
-)
-RETURNS jsonb
-LANGUAGE sql
-SECURITY DEFINER
-SET search_path = public /* NOSONAR */
-AS $$
-  SELECT public.dashboard_overview_rpc(p_monthly_year, COALESCE(p_today, CURRENT_DATE));
-$$;
-
 -- Source: 20260327101500_fix_dashboard_overview_city_enum_unknown.sql
 CREATE OR REPLACE FUNCTION public.dashboard_overview_rpc(
   p_month_year TEXT,
@@ -9817,6 +10763,47 @@ BEGIN
 END;
 $$;
 
+-- Source: 20260714000000_system_integration_performance.sql
+CREATE OR REPLACE FUNCTION public.dashboard_overview(
+  p_month integer,
+  p_year integer,
+  p_today date DEFAULT CURRENT_DATE
+)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public /* NOSONAR */
+AS $$
+  SELECT public.dashboard_overview_rpc(p_month, p_year, COALESCE(p_today, CURRENT_DATE));
+$$;
+
+CREATE OR REPLACE FUNCTION public.dashboard_overview(
+  p_cip text,
+  p_month integer,
+  p_year integer,
+  p_today date DEFAULT CURRENT_DATE
+)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public /* NOSONAR */
+AS $$
+  SELECT public.dashboard_overview_rpc(p_cip, p_month, p_year, COALESCE(p_today, CURRENT_DATE));
+$$;
+
+CREATE OR REPLACE FUNCTION public.dashboard_overview(
+  p_cip text,
+  p_monthly_year text,
+  p_today date DEFAULT CURRENT_DATE
+)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public /* NOSONAR */
+AS $$
+  SELECT public.dashboard_overview_rpc(p_monthly_year, COALESCE(p_today, CURRENT_DATE));
+$$;
+
 -- Source: 20260328223000_fix_function_search_path.sql
 CREATE OR REPLACE FUNCTION public.deduct_spare_part_stock()
 RETURNS TRIGGER
@@ -9846,6 +10833,17 @@ SECURITY INVOKER
 SET search_path = pg_catalog, public, private
 AS $$
   SELECT private.employee_in_my_company(_employee_id);
+$$;
+
+-- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
+CREATE OR REPLACE FUNCTION public.advance_in_my_company(_advance_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public, private
+AS $$
+  SELECT private.advance_in_my_company(_advance_id);
 $$;
 
 -- Source: 20260327054600_fix_enforce_rate_limit_returning_alias.sql
@@ -10293,7 +11291,10 @@ CREATE OR REPLACE FUNCTION public.neq_text_emp_status(a text, b public.employee_
 AS $$ SELECT a <> b::text; $$;
 
 -- Source: 20260726001000_fix_supabase_linter_findings.sql
-CREATE FUNCTION public.performance_dashboard_rpc(
+ALTER FUNCTION public.performance_dashboard_rpc(text, date) RENAME TO performance_dashboard_rpc_linter_impl;
+ALTER FUNCTION public.performance_dashboard_rpc_linter_impl(text, date) SET SCHEMA private;
+
+CREATE OR REPLACE FUNCTION public.performance_dashboard_rpc(
   p_month_year text,
   p_today date DEFAULT CURRENT_DATE
 )
@@ -10385,7 +11386,7 @@ BEGIN
     FROM public.external_deductions ed
     WHERE ed.employee_id = v_employee.id
       AND ed.apply_month = p_month_year
-      AND ed.approval_status = c_approved;
+      AND ed.approval_status = c_approved::public.approval_status;
 
     SELECT COALESCE(SUM(ai.amount), 0)
     INTO v_advance_deduction
@@ -10393,7 +11394,7 @@ BEGIN
     JOIN public.advance_installments ai ON ai.advance_id = advance_record.id
     WHERE advance_record.employee_id = v_employee.id
       AND ai.month_year = p_month_year
-      AND ai.status IN (c_pending, c_deferred);
+      AND ai.status IN (c_pending::public.installment_status, c_deferred::public.installment_status);
 
     employee_id := v_employee.id;
     total_orders := COALESCE(v_platform_pay.total_orders, 0);
@@ -10474,14 +11475,14 @@ BEGIN
     FROM external_deductions ed
     WHERE ed.employee_id = v_emp.id
       AND ed.apply_month = p_month_year
-      AND ed.approval_status = c_approved;
+      AND ed.approval_status = c_approved::public.approval_status;
 
     SELECT COALESCE(SUM(ai.amount), 0) INTO v_deduction
     FROM advances ad
     JOIN advance_installments ai ON ai.advance_id = ad.id
     WHERE ad.employee_id = v_emp.id
       AND ai.month_year = p_month_year
-      AND ai.status IN (c_pending, c_deferred);
+      AND ai.status IN (c_pending::public.installment_status, c_deferred::public.installment_status);
 
     v_net := GREATEST(v_base_salary - v_deduction, 0);
 
@@ -10923,7 +11924,7 @@ AS $$
     requested.phone,
     COALESCE(totals.daily_orders, 0) AS daily_orders,
     COALESCE(totals.month_total, 0) AS month_total,
-    target.employee_target_orders AS target_orders,
+    target.target_orders AS target_orders,
     -- Ordered most fundamental first, so the reason shown is the one to act on.
     CASE
       WHEN requested.telegram_chat_id IS NULL THEN 'not_linked'
@@ -10933,7 +11934,7 @@ AS $$
       -- Stricter than the orders grid, which cannot apply this rule because it
       -- never selects job_title: warehouse staff must not be sent a rider target.
       WHEN requested.job_title ~* '(مخزون|مستودع|inventory|warehouse)' THEN 'warehouse_role'
-      WHEN COALESCE(target.employee_target_orders, 0) <= 0 THEN 'no_target'
+      WHEN COALESCE(target.target_orders, 0) <= 0 THEN 'no_target'
       ELSE NULL
     END AS skip_reason
   FROM requested
@@ -11471,6 +12472,46 @@ CREATE TRIGGER trg_user_roles_set_audit_columns
   EXECUTE FUNCTION public.set_audit_columns();
 
 -- Source: 20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql
+CREATE OR REPLACE FUNCTION public.log_admin_action_cud()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public /* NOSONAR */
+AS $$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_record_id text;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_record_id := COALESCE(OLD.id::text, NULL);
+    INSERT INTO public.admin_action_log (user_id, action, table_name, record_id, meta)
+    VALUES (
+      v_actor,
+      lower(TG_OP),
+      TG_TABLE_NAME,
+      v_record_id,
+      jsonb_build_object('old', to_jsonb(OLD))
+    );
+    RETURN OLD;
+  ELSE
+    v_record_id := COALESCE(NEW.id::text, NULL);
+    INSERT INTO public.admin_action_log (user_id, action, table_name, record_id, meta)
+    VALUES (
+      v_actor,
+      lower(TG_OP),
+      TG_TABLE_NAME,
+      v_record_id,
+      CASE
+        WHEN TG_OP = 'INSERT' THEN jsonb_build_object('new', to_jsonb(NEW))
+        ELSE jsonb_build_object('old', to_jsonb(OLD), 'new', to_jsonb(NEW))
+      END
+    );
+    RETURN NEW;
+  END IF;
+END;
+$$;
+
+-- Source: 20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql
 DROP TRIGGER IF EXISTS trg_employees_admin_log ON public.employees;
 CREATE TRIGGER trg_employees_admin_log
   AFTER INSERT OR DELETE ON public.employees
@@ -11725,7 +12766,7 @@ CREATE TRIGGER trg_alerts_updated_at
 -- Source: 20260726000000_salary_approval_endpoint.sql
 DROP TRIGGER IF EXISTS protect_approved_salary_record ON public.salary_records;
 CREATE TRIGGER protect_approved_salary_record
-  BEFORE INSERT OR DELETE ON public.salary_records
+  BEFORE INSERT OR UPDATE OR DELETE ON public.salary_records
   FOR EACH ROW
   EXECUTE FUNCTION public.protect_approved_salary_record();
 
@@ -11834,3 +12875,80 @@ GRANT EXECUTE ON FUNCTION public.approve_salary_records(jsonb) TO authenticated,
 GRANT EXECUTE ON FUNCTION public.employee_in_my_company(uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.performance_dashboard_rpc(text, date) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.unapprove_salary_record(uuid, text, integer) TO authenticated, service_role;
+
+-- ==================================================
+-- TABLE / SEQUENCE / VIEW PRIVILEGES (PostgREST client access)
+-- Supabase init grants authenticated DML on public tables; RLS enforces rows.
+-- Per-migration explicit grants/revokes applied after the platform-default pass.
+-- Sources: Supabase platform init + 20260722143039, 20260702000001,
+-- 20260811074623, 20260811172451, 20260811143000, 20260726003000,
+-- 20260804140000, 20260801013156, 20260801193341, 20260325211000
+-- ==================================================
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+
+DO $$
+DECLARE
+  tbl record;
+BEGIN
+  FOR tbl IN
+    SELECT c.relname AS name
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p')
+  LOOP
+    EXECUTE format(
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO authenticated, service_role',
+      tbl.name
+    );
+  END LOOP;
+END $$;
+
+DO $$
+DECLARE
+  seq record;
+BEGIN
+  FOR seq IN
+    SELECT c.relname AS name
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind = 'S'
+  LOOP
+    EXECUTE format(
+      'GRANT USAGE, SELECT ON SEQUENCE public.%I TO authenticated, service_role',
+      seq.name
+    );
+  END LOOP;
+END $$;
+
+GRANT SELECT ON public.v_rider_daily_platform_orders TO authenticated, service_role;
+GRANT SELECT ON public.v_rider_daily_performance TO authenticated, service_role;
+GRANT SELECT ON public.v_rider_monthly_performance TO authenticated, service_role;
+
+DO $$
+BEGIN
+  IF to_regclass('public.mv_rider_daily_performance') IS NOT NULL THEN
+    EXECUTE 'GRANT SELECT ON public.mv_rider_daily_performance TO authenticated, service_role';
+  END IF;
+  IF to_regclass('public.employee_wallet_balances') IS NOT NULL THEN
+    EXECUTE 'GRANT SELECT ON public.employee_wallet_balances TO authenticated';
+  END IF;
+END $$;
+
+-- Migration-proven authenticated revokes (service_role retains access)
+REVOKE ALL ON TABLE public.telegram_settings FROM anon, authenticated;
+REVOKE ALL ON TABLE public.telegram_pending_fuel_imports FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.telegram_bot_activity FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.telegram_rider_requests FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.telegram_violation_acknowledgements FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.telegram_notification_logs FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.edge_rate_limits FROM PUBLIC, anon, authenticated;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.telegram_pending_fuel_imports TO service_role;
+GRANT SELECT, INSERT ON TABLE public.telegram_bot_activity TO service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.telegram_rider_requests TO service_role;
+GRANT SELECT, INSERT ON TABLE public.telegram_violation_acknowledgements TO service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.telegram_notification_logs TO service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.edge_rate_limits TO service_role;

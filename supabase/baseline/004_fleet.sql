@@ -19,9 +19,10 @@ CREATE TABLE IF NOT EXISTS public.vehicles (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   authorization_expiry date,
-  plate_number_en TEXT,,
+  plate_number_en TEXT,
   has_fuel_chip boolean NOT NULL DEFAULT false,
-  rental_start_date DATE           NULL,,
+  rental_start_date DATE           NULL,
+  rental_monthly_amount NUMERIC(12, 2) NULL,
   rental_lessor_name TEXT NULL,
   CONSTRAINT vehicles_rental_amount_check CHECK (rental_monthly_amount IS NULL OR rental_monthly_amount >= 0)
 );
@@ -171,7 +172,7 @@ ALTER TABLE public.maintenance_logs ENABLE ROW LEVEL SECURITY;
 -- MAINTENANCE_PARTS
 CREATE TABLE IF NOT EXISTS public.maintenance_parts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  maintenance_log_id UUID NOT NULL REFERENCES public.maintenance_logs(id) ON DELETE CASCADE, -- NOSONAR,
+  maintenance_log_id UUID NOT NULL REFERENCES public.maintenance_logs(id) ON DELETE CASCADE, -- NOSONAR
   part_id UUID NOT NULL REFERENCES public.spare_parts(id) ON DELETE RESTRICT,
   quantity_used NUMERIC(10, 2) NOT NULL,
   cost_at_time NUMERIC(10, 2) NOT NULL,
@@ -197,7 +198,7 @@ CREATE TABLE IF NOT EXISTS public.violation_review_queue (
   transferred_deduction_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  charged_lessor_name text,,
+  charged_lessor_name text,
   UNIQUE (violation_number),
   CONSTRAINT violation_review_queue_number_not_blank CHECK (btrim(violation_number) <> '')
 );
