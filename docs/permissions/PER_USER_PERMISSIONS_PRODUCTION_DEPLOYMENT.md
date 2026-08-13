@@ -149,6 +149,25 @@ STOPPED AFTER FAILURE.
 
 ---
 
+## APPLICATION DEPLOY PREP (2026-08-13)
+
+| Step | Result |
+|------|--------|
+| Git cleanup (exclude oneoffs/backups) | **PASS** |
+| Feature commit | `83ac7401` feat(auth): add per-user permissions and super admin |
+| Test fix commit | `c196554a` test(auth): align auth mocks with super admin profile fields |
+| Branch push | **PASS** → `origin/feature/user-permissions-ui` |
+| PR | [#38](https://github.com/salahmostava-sys/Wasla/pull/38) |
+| Vercel preview | **PASS** — [preview URL](https://muhimmataltawseel-git-feature-850a2d-salahmostava-sys-projects.vercel.app) |
+| GitHub Actions Build & Test | **FAIL** — job never acquired runner (0 steps, ~2s; infra/billing) |
+| PR merge to `main` | **NOT DONE** (blocked on CI per deploy policy) |
+| Production Vercel auto-deploy | **NOT DONE** (requires merge to `main`) |
+| Production UI validation | **NOT DONE** (awaiting merge + production deploy) |
+
+**Next human action:** Resolve GitHub Actions runner availability, confirm CI green (or explicitly approve merge with known infra failure), merge PR #38, then verify `muhimat.vercel.app` post-deploy.
+
+---
+
 ## 131500 MIGRATION-RUNNER BOOTSTRAP FIX (historical)
 
 ### Confirmed root cause
