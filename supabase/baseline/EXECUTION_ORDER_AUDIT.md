@@ -47,6 +47,6 @@ Static statement-order simulation across baseline files `001`–`008`, tracking 
 | Missing table references | **0** |
 | Missing function references (DDL pass) | **0** |
 
-Function bodies in `006` were not regenerated; separate function dependency review in `STATIC_EXECUTION_AUDIT.md`.
+Function bodies in `006` were not regenerated; separate function dependency review in `archive/STATIC_EXECUTION_AUDIT.md`.
 
 **STATIC VALIDATION ONLY — EXECUTABILITY NOT PROVEN.**

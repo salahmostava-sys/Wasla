@@ -19,7 +19,7 @@ List changes Production needs to reach the **validated / approved target securit
 | State | Meaning | Use for parity? |
 |-------|---------|-----------------|
 | **Migration-final historical** | Last applied migration body (`20260628130500`, `20260812`, …) | **NO** |
-| **Validated / approved target** | Baseline `007` + `SECURITY_REMEDIATION_VALIDATION.md` + behavioral RLS matrix | **YES** |
+| **Validated / approved target** | Baseline `007` + `archive/SECURITY_REMEDIATION_VALIDATION.md` + behavioral RLS matrix | **YES** |
 
 **Rule:** Matching historical migrations does **not** downgrade a gap to Category B when baseline reflects an approved security decision.
 
@@ -27,7 +27,7 @@ List changes Production needs to reach the **validated / approved target securit
 
 ## TARGET SECURITY STATE RECONCILIATION
 
-See `PRODUCTION_PARITY_AUDIT.md` §TARGET SECURITY STATE RECONCILIATION for full per-table matrix.
+See `archive/PRODUCTION_PARITY_AUDIT.md` §TARGET SECURITY STATE RECONCILIATION for full per-table matrix.
 
 **Summary:** All 11 baseline SELECT policies are **intentionally approved remediations** (not reconstruction-only). Production must forward-migrate **10/11** tables plus `telegram_notification_logs` grants.
 

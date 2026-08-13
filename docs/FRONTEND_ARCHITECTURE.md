@@ -17,10 +17,12 @@ This document is the **single source of truth** for architectural decisions in t
 - **Forms**: `react-hook-form` + `zod` (schema-first).
 - **Forbidden**: `useState`-controlled data entry forms without a Zod schema.
 
-#### Supabase Backend Logic
-- **Simple reads/writes**: Supabase JS client directly.
-- **Complex aggregation / reporting**: PostgreSQL SQL Functions (RPC).
-- **Third-party integrations** (webhooks/n8n): Supabase Edge Functions only.
+#### Supabase & backend logic
+- **Simple reads/writes**: Supabase JS client directly (PostgREST + RLS).
+- **Complex aggregation / reporting**: PostgreSQL SQL functions (RPC).
+- **Custom API endpoints** (salary engine, admin user ops, AI chat, Telegram): `fetch('/api/<name>')` via `frontend/services/serverFunction.ts` → Express locally (`server/index.js`) or Vercel Serverless (`api/*.js`), both importing `server/lib/handlers.js`.
+- **Not used**: Supabase Edge Functions — `supabase/functions/` does not exist; do not use `supabase.functions.invoke()` for new work.
+- **Third-party integrations** (Telegram webhooks, Groq): handled in `server/lib/handlers.js` / `api/*.js`, not Edge Functions.
 
 #### State Management
 - **Server state**: React Query.
@@ -30,5 +32,5 @@ This document is the **single source of truth** for architectural decisions in t
 ### Code Organization Conventions
 - **DB access** lives in `src/services/*Service.ts`.
 - **Query hooks** live in `src/hooks/use*.ts` and call services, then return React Query results.
-- **Pages/components** should not contain complex aggregation logic; move it to RPC/Edge/service layer.
+- **Pages/components** should not contain complex aggregation logic; move it to RPC or the Node API layer (`server/lib/handlers.js`).
 

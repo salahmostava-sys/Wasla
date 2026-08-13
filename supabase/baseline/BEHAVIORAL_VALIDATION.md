@@ -457,16 +457,16 @@ Real failures retained: payroll (7+), immutability (2), `has_permission` mapping
 
 | # | Item | Result |
 |---|------|--------|
-| 1 | **monthly_amount root cause** | Column introduced in `20260318074211` as `NUMERIC DEFAULT NULL`; never dropped; payroll RPCs legitimately depend on it. See `PAYROLL_BLOCKER_AUDIT.md`. |
+| 1 | **monthly_amount root cause** | Column introduced in `20260318074211` as `NUMERIC DEFAULT NULL`; never dropped; payroll RPCs legitimately depend on it. See `archive/PAYROLL_BLOCKER_AUDIT.md`. |
 | 2 | **monthly_amount repair** | Restored in `005_finance_payroll.sql` on `public.salary_schemes`. |
 | 3 | **GRANT model restored** | Migration-proven privilege bootstrap appended to `006_functions_triggers_views.sql` (schema USAGE, table DML for `authenticated`/`service_role`, sequences, views, conditional MV, telegram REVOKEs). |
 | 4 | **direct authenticated table access** | **PASS** — admin reads `employees`, `attendance`, `daily_orders`, `salary_schemes`; viewer denied employees. |
-| 5 | **canonical salary permission key** | **`salaries`** in `user_permissions`; `'salary'` is alias via `_permission_resource_key`. See `PERMISSION_KEY_FIDELITY_AUDIT.md`. |
+| 5 | **canonical salary permission key** | **`salaries`** in `user_permissions`; `'salary'` is alias via `_permission_resource_key`. See `archive/PERMISSION_KEY_FIDELITY_AUDIT.md`. |
 | 6 | **has_permission** | **PASS** — finance `has_permission('salary','approve')` true; viewer false; approve uses `can_approve`. |
 | 7 | **payroll RPC execution** | **PASS** — `calculate_order_salary_for_app`, `calculate_salary_for_employee_month` (5-arg), `calculate_salary_for_month`. |
 | 8 | **tier boundary tests** | **PASS** — orders 99→495, 100→750, 199→1443, 200→2050. |
 | 9 | **advances/installments** | **PASS** — single `advance_deduction=100` for pending installment (no duplicate). |
-| 10 | **approved salary immutability** | **PASS** — pending UPDATE allowed; direct approve UPDATE denied; `approve_salary_records` RPC succeeds; approved UPDATE/DELETE denied. See `APPROVED_SALARY_IMMUTABILITY_AUDIT.md`, `PAYROLL_INTEGRITY_REMEDIATION_MIGRATION.sql`. |
+| 10 | **approved salary immutability** | **PASS** — pending UPDATE allowed; direct approve UPDATE denied; `approve_salary_records` RPC succeeds; approved UPDATE/DELETE denied. See `archive/APPROVED_SALARY_IMMUTABILITY_AUDIT.md`, `PAYROLL_INTEGRITY_REMEDIATION_MIGRATION.sql`. |
 | 11 | **fresh 001→008 replay** | **PASS** |
 | 12 | **RLS regression smoke** | **PASS** — 55/55 remediated SELECT matrix + 11/11 negative + 18/18 write smoke (incl. admin/finance/hr/operations/viewer). |
 | 13 | **remaining real blockers** | **None** |

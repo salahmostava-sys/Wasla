@@ -1,5 +1,7 @@
 # التحقق من جاهزية البيئة والمخطط
 
+حالة النظام الحالية: [CURRENT_SYSTEM_STATUS.md](./CURRENT_SYSTEM_STATUS.md)
+
 ## قبل الدمج أو النشر
 
 1. **ترحيلات Supabase**  

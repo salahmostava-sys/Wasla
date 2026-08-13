@@ -55,7 +55,7 @@ This skill runs a structured design review of what has been built, measured agai
 
    If the brief lives at `.design/onboarding-flow/DESIGN_BRIEF.md`, screenshots go to `.design/onboarding-flow/screenshots/`. Create the folder if it does not exist.
 
-   If no `.design/` folder exists (legacy project or standalone review), fall back to a `screenshots/` folder in the project root.
+   If no `.design/` folder exists (legacy project or standalone review), save screenshots alongside the archived review under `docs/archive/design/<YYYY-MM-DD>-<feature-slug>/screenshots/` (create the folder if needed). Do **not** write `DESIGN_REVIEW.md` to the repository root.
 
    Use descriptive filenames that encode what was captured:
 
@@ -129,7 +129,13 @@ This skill runs a structured design review of what has been built, measured agai
    - **Should fix**: Inconsistencies, missing states, responsive issues.
    - **Could improve**: Polish, animation refinement, typography fine-tuning.
 
-6. Save the review as `DESIGN_REVIEW.md` inside the feature's `.design/<feature-slug>/` folder (next to `DESIGN_BRIEF.md`). If no `.design/` folder exists, save to the project root. Include a "Screenshots Captured" section listing all screenshots taken with their paths. Present the review directly as well if the user prefers.
+6. Save the review as `DESIGN_REVIEW.md` inside the feature's `.design/<feature-slug>/` folder (next to `DESIGN_BRIEF.md`).
+
+   **Do not** save `DESIGN_REVIEW.md` at the repository root.
+
+   If no `.design/` folder exists, save a dated historical snapshot to `docs/archive/design/<YYYY-MM-DD>-<feature-slug>-design-review.md` (create `docs/archive/design/` if needed). Living design rules stay in `DESIGN.md` at the repository root.
+
+   Include a "Screenshots Captured" section listing all screenshots taken with their paths. Present the review directly as well if the user prefers.
 
 ## Review Checklist
 

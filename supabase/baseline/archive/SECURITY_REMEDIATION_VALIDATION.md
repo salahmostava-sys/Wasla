@@ -176,7 +176,7 @@ Classification A (intentionally broad) tables were **not** modified.
 
 - `supabase/baseline/SECURITY_REMEDIATION_MIGRATION.sql` — forward-only candidate (11 tables)
 - `supabase/baseline/007_final_rls.sql` — post-remediation fresh-database state
-- `supabase/baseline/SECURITY_REMEDIATION_VALIDATION.md` — this document
+- `supabase/baseline/archive/SECURITY_REMEDIATION_VALIDATION.md` — this document
 
 ## Database execution
 

@@ -97,7 +97,7 @@ All **001–008: SUCCESS** on replay #21.
 | RLS-enabled public tables | 76 | — |
 | Public functions | 121 | — |
 | Private functions | 18 | — |
-| Public policies | 258 | ~260 (STATIC_EXECUTION_AUDIT) |
+| Public policies | 258 | ~260 (archive/STATIC_EXECUTION_AUDIT) |
 | Public views | 3 | performance read models added in repair |
 | Triggers | 81 | — |
 

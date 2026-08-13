@@ -140,7 +140,7 @@ Only read-only `pg_dump` export via Supabase CLI. No schema changes, no data mut
 
 ## Next step
 
-Re-run `supabase/baseline/PRE_PRODUCTION_DEPLOYMENT_REVIEW.md` checklist with backup verified **YES**, then await explicit human approval before:
+Re-run `supabase/baseline/archive/PRE_PRODUCTION_DEPLOYMENT_REVIEW.md` checklist with backup verified **YES**, then await explicit human approval before:
 
 ```
 supabase db push --linked

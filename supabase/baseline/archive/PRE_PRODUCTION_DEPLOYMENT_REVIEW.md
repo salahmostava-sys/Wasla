@@ -47,7 +47,7 @@ NO PRODUCTION CHANGES PERFORMED.
 
 **THIS IS THE INTENDED PRODUCTION PROJECT:** **YES**
 
-Evidence: repository `config.toml`, linked CLI project, and CI baseline workflow reference the same ref (`docs/system-audit/13_DEVOPS_AUDIT_AR.md`).
+Evidence: repository `config.toml`, linked CLI project, and CI baseline workflow reference the same ref (`docs/archive/system-audit/2026-07-25/13_DEVOPS_AUDIT_AR.md`).
 
 No credentials, connection strings, or API keys are recorded in this report.
 
