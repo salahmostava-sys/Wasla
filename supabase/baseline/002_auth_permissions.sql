@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   email TEXT,
   name TEXT,
   name_en TEXT,
-  is_active BOOLEAN NOT NULL DEFAULT true,
+  -- Source: 20260324123500_signup_pii_rls_fix.sql
+  is_active BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   avatar_url text

@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS public.vehicles (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   authorization_expiry date,
   plate_number_en TEXT,
+  -- Source: 20260318015512_c1513ec8-bda1-4b98-b671-dbf9ae05ce75.sql
+  chassis_number TEXT,
+  serial_number TEXT,
   has_fuel_chip boolean NOT NULL DEFAULT false,
   rental_start_date DATE           NULL,
   rental_monthly_amount NUMERIC(12, 2) NULL,
@@ -176,14 +179,18 @@ CREATE TABLE IF NOT EXISTS public.maintenance_parts (
   part_id UUID NOT NULL REFERENCES public.spare_parts(id) ON DELETE RESTRICT,
   quantity_used NUMERIC(10, 2) NOT NULL,
   cost_at_time NUMERIC(10, 2) NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- Source: 20260705000002_prevent_duplicate_maintenance_parts.sql
+  CONSTRAINT maintenance_parts_unique_log_part
+    UNIQUE (maintenance_log_id, part_id)
 );
 ALTER TABLE public.maintenance_parts ENABLE ROW LEVEL SECURITY;
 
 -- VIOLATION_REVIEW_QUEUE (transferred_deduction_id FK deferred to 005)
 CREATE TABLE IF NOT EXISTS public.violation_review_queue (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  violation_number text,
+  -- Source: 20260811082213_require_violation_review_number.sql
+  violation_number text NOT NULL,
   incident_date date NOT NULL,
   violation_time text,
   violation_city text,
@@ -199,8 +206,12 @@ CREATE TABLE IF NOT EXISTS public.violation_review_queue (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   charged_lessor_name text,
+  -- Source: 20260811143000_rental_violation_charges.sql
+  transferred_rental_charge_id uuid,
   UNIQUE (violation_number),
-  CONSTRAINT violation_review_queue_number_not_blank CHECK (btrim(violation_number) <> '')
+  CONSTRAINT violation_review_queue_number_not_blank CHECK (btrim(violation_number) <> ''),
+  CONSTRAINT violation_review_queue_single_charged_party
+    CHECK (assigned_employee_id IS NULL OR charged_lessor_name IS NULL)
 );
 ALTER TABLE public.violation_review_queue ENABLE ROW LEVEL SECURITY;
 
@@ -226,4 +237,9 @@ CREATE TABLE IF NOT EXISTS public.rental_violation_charges (
   UNIQUE (violation_number)
 );
 ALTER TABLE public.rental_violation_charges ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.violation_review_queue
+  ADD CONSTRAINT violation_review_queue_transferred_rental_charge_id_fkey
+  FOREIGN KEY (transferred_rental_charge_id)
+  REFERENCES public.rental_violation_charges(id) ON DELETE SET NULL;
 

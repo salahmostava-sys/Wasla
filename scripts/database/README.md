@@ -1,4 +1,52 @@
-# Historical database one-off scripts
+# Database scripts
+
+## Production pre-push gate
+
+```bash
+npm run db:prepush
+```
+
+Runs `scripts/database/prepush-gate.mjs` — a **fail-closed** safety gate before any Production
+`supabase db push --linked`.
+
+The gate:
+
+- Verifies git state and linked Supabase project ref (`supabase/migration-policy.json`)
+- Enforces migration immutability (`npm run audit:migrations`)
+  while allowing canonical baseline edits only when the policy-approved maintenance branch
+  requests `BASELINE_MAINTENANCE=1`; applied migrations remain immutable
+- Derives Wasla-owned schemas and cross-schema policies/triggers from the validated baseline
+  registry; unclassified schemas or objects fail closed
+- Runs mandatory linked lint only for Wasla-owned schemas and reports extension lint separately
+- Runs read-only linked checks: `migration list`, `db push --dry-run`, scoped `db lint`, and a
+  `db query` catalog comparison (without a historical-migration shadow replay)
+- Strictly compares Wasla-owned relations, columns, constraints, indexes, routines, views,
+  triggers, RLS, policies, grants, enums, and publication membership; known platform/extension
+  differences are reported separately
+- Normalizes only routine line endings and policy display qualification whose stored policy
+  parse trees are identical; security semantics remain exact and material
+- Classifies SQL risk in pending migrations
+- Replays baseline `001–008` + post-cutoff forward migrations + pending migrations in an isolated local stack (`npm run db:baseline-reset` tooling)
+- Runs pgTAP / SQL tests and application regression tests when pending migrations exist
+
+The baseline bootstrap treats SQL errors, incomplete TAP execution, and `not ok` assertions as
+failures. A partial pgTAP plan is never accepted as a successful replay.
+
+**Never applies `supabase db push` or any Production mutation; the only push command is a
+`--dry-run`.**
+
+The ownership implementation is in `prepush-ownership.mjs`. Wasla schemas come from
+`supabase/baseline/registry_summary.json`; Wasla-owned policies on `storage` and triggers on
+`auth` come from the corresponding registry files. The platform schema allowlist covers known
+Supabase and installed-extension namespaces. Anything else is `UNKNOWN` and blocks the gate.
+
+Workflow: `db:prepush` PASS → human approval → `supabase db push --linked`
+
+Tests: `npm run test:prepush-gate`
+
+---
+
+## Historical one-off scripts
 
 These Node scripts are **archived tooling** from earlier RLS and schema consolidation work. They are **not** wired to `package.json`, CI, or the baseline bootstrap.
 
@@ -13,6 +61,6 @@ These Node scripts are **archived tooling** from earlier RLS and schema consolid
 
 - **Do not run casually** against production or linked projects without explicit review.
 - **Do not re-run** expecting idempotent results — output was meant to be reviewed and applied as numbered migrations at a point in time.
-- Prefer current workflows: `supabase/migrations/`, `npm run db:baseline-reset`, and `DATABASE_CHANGE_POLICY.md`.
+- Prefer current workflows: `supabase/migrations/`, `npm run db:baseline-reset`, `npm run db:prepush`, and `DATABASE_CHANGE_POLICY.md`.
 
 For disposable local validation SQL, see tracked files under `supabase/oneoff/` (except local-only production-parity fixtures listed in `.gitignore`).

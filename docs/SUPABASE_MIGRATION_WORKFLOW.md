@@ -22,9 +22,36 @@ Policy: `DATABASE_CHANGE_POLICY.md` · Checklist: `MIGRATION_CHECKLIST.md` · Co
    npm run db:baseline-reset
    ```
 
+Before any Production database push, also run:
+
+```powershell
+npm run db:prepush
+```
+
+`db:prepush` is mandatory and read-only against Production. It never applies a Production push;
+its only `db push` invocation is `--dry-run`.
+Only after a **PASS** and explicit human approval should you push to the linked project.
+
 The migration guard reads `supabase/migration-policy.json`. It rejects changes to versions
 at or below `immutableThrough`, backdated additions, duplicate timestamps, repeated SQL
 object definitions across newly added migration files, and unapproved SQL path changes.
+
+### Approved baseline reconciliation
+
+The canonical baseline is maintainable; applied migrations are not. By default,
+`npm run audit:migrations` rejects edits to `supabase/baseline/001â€“008`. During an explicitly
+approved reconciliation, set `BASELINE_MAINTENANCE=1` and run the same audit. The request is
+accepted only on a branch listed in `baselineMaintenance.approvedBranches`, and only for files
+listed in `baselineSqlFiles`. Applied migration edits remain fatal in this mode.
+
+An approved baseline edit is complete only after the isolated replay, configured forward
+migrations, pgTAP/RLS tests, catalog comparison, migration-history tests, and `db:prepush`.
+Do not create or deploy a Production migration in the same reconciliation step.
+
+Missing historical prerequisites may be represented only as a documented
+`BASELINE_RECOVERY_ARTIFACT`, citing later applied DDL that requires the object and stating that
+the original creation migration is absent. This label is recovery evidence, not fabricated
+history.
 
 After a successful production migration, update `immutableThrough` in the same deployment
 commit (or an immediate follow-up commit) to the newest applied version.
@@ -47,6 +74,13 @@ This creates `.tmp/supabase-baseline-runtime/`, applies baseline `001→008`, ru
 local fidelity repairs (`scripts/baseline/fidelity-repairs.sql`), seeds local
 migration tracking through the **baseline history coverage cutoff** (`20260812003000`),
 applies post-cutoff forward migrations via psql, validates, and destroys the disposable stack.
+SQL errors in pgTAP files fail closed even when `psql` would otherwise return a partial TAP plan.
+
+The Production pre-push gate compares this validated local target with the linked project's
+read-only catalog. Mandatory lint and material drift are scoped to Wasla-owned objects derived
+from the baseline registries; known Supabase/extension objects are reported separately and
+unknown ownership fails closed. The drift check uses `db query`, not `db diff`, so it does not
+replay the historical migration chain in a shadow database.
 
 See `DATABASE_CHANGE_POLICY.md` for terminology and safety rules.
 

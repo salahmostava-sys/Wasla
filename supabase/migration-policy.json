@@ -13,6 +13,21 @@
     "007_final_rls.sql",
     "008_reference_data.sql"
   ],
+  "baselineMaintenance": {
+    "approvalEnvironmentVariable": "BASELINE_MAINTENANCE",
+    "approvalValue": "1",
+    "approvedBranches": [
+      "chore/supabase-prepush-gate"
+    ],
+    "requiredValidation": [
+      "baseline replay",
+      "forward migrations",
+      "pgTAP/RLS tests",
+      "catalog comparison",
+      "migration immutability tests",
+      "db:prepush"
+    ]
+  },
   "forwardMigrationsAfterCutoff": [
     "20260813000000_production_security_hardening.sql",
     "20260813140000_effective_permission_precedence.sql",

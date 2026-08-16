@@ -38,6 +38,8 @@ CREATE TABLE IF NOT EXISTS public.employees (
   iban TEXT,
   is_sponsored BOOLEAN NOT NULL DEFAULT false,
   dob DATE,
+  -- Source: 20260308160641_33fe96e5-0f81-4488-8186-8436064285db.sql
+  birth_date DATE,
   residency_expiry DATE,
   license_has BOOLEAN NOT NULL DEFAULT false,
   license_expiry DATE,
@@ -56,21 +58,31 @@ CREATE TABLE IF NOT EXISTS public.employees (
   id_photo_url text,
   license_photo_url text,
   personal_photo_url text,
-  preferred_language text NOT NULL DEFAULT 'ar' CHECK (preferred_language IN ('ar', 'en', 'ur')),
+  -- Source: 20260404010000_cleanup_employee_code_and_employee_cities.sql
+  preferred_language text NOT NULL DEFAULT 'ar' CHECK (preferred_language IN ('ar', 'en')),
   nationality text,
   department_id UUID REFERENCES public.departments(id) ON DELETE SET NULL,
+  -- Source: 20260309004512_08955870-3030-4d1b-841a-781651a23ca5.sql
+  position_id UUID REFERENCES public.positions(id) ON DELETE SET NULL,
   probation_end_date date NULL,
   health_insurance_expiry date,
   role_id UUID REFERENCES public.roles(id) ON DELETE SET NULL,
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   commercial_record TEXT,
-  city public.city_enum,
-  cities text[],
+  -- Source: 20260404010000_cleanup_employee_code_and_employee_cities.sql
+  city text,
+  cities text[] DEFAULT '{}'::text[],
   iqama_photo_url text,
   telegram_chat_id BIGINT,
+  telegram_username TEXT,
   telegram_notifications_enabled BOOLEAN DEFAULT true,
   telegram_first_used_at timestamptz,
+  -- Source: 20260801193341_telegram_bot_usage_and_broadcast.sql
+  telegram_last_used_at timestamptz,
+  telegram_usage_count bigint NOT NULL DEFAULT 0,
+  telegram_last_action text,
+  CONSTRAINT employees_telegram_usage_count_check CHECK (telegram_usage_count >= 0),
   CONSTRAINT employees_name_not_empty CHECK (name IS NOT NULL AND length(btrim(name)) > 0)
 );
 ALTER TABLE public.employees ENABLE ROW LEVEL SECURITY;
@@ -96,10 +108,14 @@ CREATE TABLE IF NOT EXISTS public.apps (
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   brand_color TEXT NOT NULL DEFAULT '#6366f1', /* NOSONAR */
+  -- Source: 20260308084923_1221af4a-eb12-4835-96fb-9562bcc2249c.sql
+  text_color TEXT NOT NULL DEFAULT '#ffffff',
   scheme_id UUID,
   custom_columns JSONB DEFAULT '[]'::jsonb,
   is_archived BOOLEAN DEFAULT FALSE,
-  work_type TEXT DEFAULT 'orders'
+  -- Source: 20260405000000_add_shifts_and_hybrid_work_types.sql
+  work_type TEXT DEFAULT 'orders',
+  CONSTRAINT apps_work_type_check CHECK (work_type IN ('orders', 'shift', 'hybrid'))
 );
 ALTER TABLE public.apps ENABLE ROW LEVEL SECURITY;
 
@@ -121,6 +137,10 @@ CREATE TABLE IF NOT EXISTS public.app_targets (
   app_id uuid NOT NULL REFERENCES public.apps(id) ON DELETE CASCADE,
   month_year text NOT NULL,
   target_orders integer NOT NULL DEFAULT 0,
+  -- Sources: 20260726010000_rider_daily_notification_rows.sql and
+  -- 20260727010000_rider_daily_rows_report_skip_reasons.sql. Both final
+  -- routines return this value as integer; a missing target remains NULL.
+  employee_target_orders integer,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   updated_at timestamp with time zone NOT NULL DEFAULT now(),
   UNIQUE (app_id, month_year)
@@ -184,7 +204,10 @@ CREATE TABLE IF NOT EXISTS public.daily_orders (
   created_by UUID REFERENCES auth.users(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  status TEXT NOT NULL DEFAULT 'confirmed',
+  -- Source: 20260324193000_erd_foundation_roles_salary_structure.sql
+  status TEXT NOT NULL DEFAULT 'confirmed'
+    CONSTRAINT daily_orders_status_check
+    CHECK (status IN ('draft', 'confirmed', 'cancelled')),
   source TEXT NOT NULL DEFAULT 'manual',
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   import_batch_id UUID REFERENCES public.order_import_batches(id) ON DELETE SET NULL,
@@ -198,11 +221,15 @@ CREATE TABLE IF NOT EXISTS public.daily_shifts (
   employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
   app_id UUID NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
   date DATE NOT NULL,
-  hours_worked DECIMAL(4,2) NOT NULL CHECK (hours_worked >= 0 AND hours_worked <= 24),
+  hours_worked DECIMAL(4,2) NOT NULL,
   notes TEXT,
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now(),
-  CONSTRAINT daily_shifts_unique_employee_app_date UNIQUE(employee_id, app_id, date)
+  CONSTRAINT daily_shifts_unique_employee_app_date UNIQUE(employee_id, app_id, date),
+  -- Source: 20260503000003_allow_negative_hours_worked.sql.
+  CONSTRAINT daily_shifts_hours_worked_valid CHECK (
+    hours_worked = 1 OR hours_worked = -1 OR hours_worked = -2 OR hours_worked > 0
+  )
 );
 ALTER TABLE public.daily_shifts ENABLE ROW LEVEL SECURITY;
 
@@ -216,6 +243,9 @@ CREATE TABLE IF NOT EXISTS public.attendance (
   created_by UUID REFERENCES auth.users(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   total_hours NUMERIC(6,2),
+  -- Source: 20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql
+  late BOOLEAN NOT NULL DEFAULT false,
+  early_leave BOOLEAN NOT NULL DEFAULT false,
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   check_in TIME,
   check_out TIME,
@@ -254,12 +284,16 @@ CREATE TABLE IF NOT EXISTS public.account_assignments (
   id UUID        NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   account_id UUID        NOT NULL REFERENCES public.platform_accounts(id) ON DELETE CASCADE,
   employee_id UUID        NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
-  start_date DATE        NOT NULL DEFAULT CURRENT_DATE,
+  -- The first effective CREATE TABLE is 20260321000001_platform_accounts.sql.
+  -- A later CREATE TABLE IF NOT EXISTS default never altered the existing column.
+  start_date DATE        NOT NULL,
   end_date DATE,
   month_year TEXT        NOT NULL,
   notes TEXT,
   created_by UUID        REFERENCES public.profiles(id) ON DELETE SET NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- Source: 20260321000001_platform_accounts.sql
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE public.account_assignments ENABLE ROW LEVEL SECURITY;
 
@@ -312,7 +346,8 @@ ALTER TABLE public.supervisor_targets ENABLE ROW LEVEL SECURITY;
 -- EMPLOYEE_TIERS
 CREATE TABLE IF NOT EXISTS public.employee_tiers (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
-  employee_id UUID NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  -- Source: 20260709232000_make_tier_employee_optional.sql.
+  employee_id UUID REFERENCES public.employees(id) ON DELETE CASCADE,
   package_type TEXT NOT NULL DEFAULT 'شريحة أساسية',
   start_date DATE NOT NULL DEFAULT CURRENT_DATE,
   renewal_date DATE NOT NULL,
@@ -320,15 +355,18 @@ CREATE TABLE IF NOT EXISTS public.employee_tiers (
   notes TEXT,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-  sim_number text
+  sim_number text,
+  -- Source: 20260318090223_4fe00ba3-9c12-481b-8ba1-2683f82edffa.sql
+  app_ids jsonb NOT NULL DEFAULT '[]'::jsonb
 );
 ALTER TABLE public.employee_tiers ENABLE ROW LEVEL SECURITY;
 
 -- SYSTEM_SETTINGS
 CREATE TABLE IF NOT EXISTS public.system_settings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  project_name_ar text NOT NULL DEFAULT 'نظام التوصيل',
-  project_name_en text NOT NULL DEFAULT 'Delivery System',
+  -- Source: 20260723000000_rebrand_to_wasla.sql. These remain client-company labels.
+  project_name_ar text NOT NULL DEFAULT '',
+  project_name_en text NOT NULL DEFAULT '',
   project_subtitle_ar text NOT NULL DEFAULT 'إدارة المناديب',
   project_subtitle_en text NOT NULL DEFAULT 'Rider Management',
   logo_url text,
@@ -347,6 +385,13 @@ CREATE TABLE IF NOT EXISTS public.commercial_records (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   registration_number text,
+  -- Source: 20260712043000_add_commercial_record_renewal_details.sql
+  residency_renewal_monthly_cost numeric(12,2),
+  residency_renewal_cost_period text NOT NULL DEFAULT 'monthly',
+  CONSTRAINT commercial_records_residency_renewal_monthly_cost_non_negative
+    CHECK (residency_renewal_monthly_cost IS NULL OR residency_renewal_monthly_cost >= 0),
+  CONSTRAINT commercial_records_residency_renewal_cost_period_check
+    CHECK (residency_renewal_cost_period IN ('monthly', 'yearly')),
   CONSTRAINT commercial_records_name_not_blank CHECK (btrim(name) <> '')
 );
 ALTER TABLE public.commercial_records ENABLE ROW LEVEL SECURITY;
@@ -412,7 +457,19 @@ CREATE TABLE IF NOT EXISTS public.alerts (
   resolved_by UUID REFERENCES auth.users(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   message TEXT,
-  source_key TEXT
+  details JSONB,
+  source_key TEXT,
+  -- Source: 20260714020000_alert_workflow_center.sql
+  status TEXT NOT NULL DEFAULT 'open',
+  assigned_to UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  estimated_cost NUMERIC(12,2),
+  resolution_note TEXT,
+  snoozed_until DATE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT alerts_status_check
+    CHECK (status IN ('open', 'in_progress', 'snoozed', 'resolved')),
+  CONSTRAINT alerts_estimated_cost_check
+    CHECK (estimated_cost IS NULL OR estimated_cost >= 0)
 );
 ALTER TABLE public.alerts ENABLE ROW LEVEL SECURITY;
 

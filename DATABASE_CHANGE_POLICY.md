@@ -1,7 +1,7 @@
 # Database Change Policy
 
 **Status:** Active  
-**Last updated:** 2026-08-13
+**Last updated:** 2026-08-14
 
 This policy governs all schema and migration changes for the Wasla Supabase project.
 
@@ -61,6 +61,32 @@ This runs `scripts/baseline/bootstrap-fresh-db.mjs`, which:
 
 ---
 
+## Production pre-push gate (mandatory)
+
+Before any Production `supabase db push --linked`, run:
+
+```bash
+npm run db:prepush
+```
+
+This executes `scripts/database/prepush-gate.mjs`, which performs read-only linked checks
+(migration history, dry-run, ownership-scoped lint, ownership-scoped strict catalog drift),
+migration immutability enforcement, SQL risk classification, isolated baseline replay with
+pending migrations, and targeted SQL/app tests. Wasla ownership is derived from the validated
+baseline registries. Known platform/extension findings are reported separately; unknown
+ownership, remote unavailability, or any Wasla-owned semantic drift fails closed.
+
+**The gate never applies a Production push; its only `db push` invocation is `--dry-run`.**
+It fails closed on uncertainty.
+
+Workflow:
+
+1. `npm run db:prepush` → **PASS** (or resolve failures)
+2. Explicit human approval
+3. Only then: `supabase db push --linked`
+
+---
+
 ## Authoring new changes
 
 1. Confirm Production state with `supabase migration list --linked` (read-only).
@@ -86,7 +112,27 @@ SQL changes outside approved paths fail CI.
 
 ## Baseline maintenance
 
-Editing `supabase/baseline/00*.sql` requires an explicit baseline-maintenance change set and must not be combined with Production migration deploys in the same release without review.
+Applied migrations and the validated baseline have deliberately different governance:
+
+| Artifact | Rule |
+|----------|------|
+| **Applied migrations** | Immutable forever. Baseline-maintenance mode does not waive this check. |
+| **Validated baseline** | Editable only during an approved reconciliation on a branch listed in `baselineMaintenance.approvedBranches`. Only the canonical files listed in `baselineSqlFiles` may be edited. |
+
+The normal `npm run audit:migrations` invocation fails when canonical baseline SQL changes.
+An approved reconciliation explicitly sets `BASELINE_MAINTENANCE=1`; the guard then verifies
+the current branch against `supabase/migration-policy.json` and continues to reject every
+applied-migration edit or backdated migration. `db:prepush` supplies the same request signal,
+but the branch allowlist remains authoritative.
+
+Approval is conditional on a disposable replay of baseline `001â€“008`, all configured forward
+migrations, pgTAP/RLS tests, catalog comparison, migration-history tests, and `db:prepush`.
+Baseline reconciliation must not be combined with a Production migration or Production DDL.
+
+If a fresh replay requires an object whose creating migration is missing but later applied DDL
+proves the prerequisite, label it `BASELINE_RECOVERY_ARTIFACT` and record the exact later
+evidence. This reconstructs fresh-environment state; it must never be presented as invented
+migration provenance.
 
 ---
 
