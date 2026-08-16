@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@shared/components/ui/collapsible';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { useMobileSidebar } from '@app/providers/MobileSidebarContext';
@@ -70,34 +71,28 @@ function mergeNewGroupsSectionDefaults(
   return changed ? next : prev;
 }
 
+/**
+ * Opens the group that contains the active route and leaves every other group alone.
+ *
+ * The previous version force-closed all non-active groups on each navigation and
+ * persisted that, so a user who deliberately opened two sections lost the second one on
+ * their next click. Open sections are user state; routing may only reveal where you
+ * currently are, never fold away what you chose to open.
+ *
+ * Returns `prev` untouched — and writes nothing — when there is no active group or it is
+ * already open, so moving between pages inside one section never hits localStorage.
+ */
 function ensureSectionOpenForActiveRoute(
   prev: Record<string, boolean>,
   navGroups: readonly NavGroupForSections[],
   isActive: (path: string) => boolean,
 ): Record<string, boolean> {
-  const next = { ...prev };
-  let changed = false;
-  let activeGroupKey: string | null = null;
+  const activeGroup = navGroups.find((group) => group.items.some((item) => isActive(item.path)));
+  if (!activeGroup || prev[activeGroup.key] === true) return prev;
 
-  // Find which group contains the active route
-  navGroups.forEach((g) => {
-    const hasActive = g.items.some((i) => isActive(i.path));
-    if (hasActive) {
-      activeGroupKey = g.key;
-    }
-  });
-
-  // Open the active group and close others
-  navGroups.forEach((g) => {
-    const shouldBeOpen = g.key === activeGroupKey;
-    if (next[g.key] !== shouldBeOpen) {
-      next[g.key] = shouldBeOpen;
-      changed = true;
-    }
-  });
-
-  if (changed) persistSectionOpenState(next);
-  return changed ? next : prev;
+  const next = { ...prev, [activeGroup.key]: true };
+  persistSectionOpenState(next);
+  return next;
 }
 import { usePermissionMap } from '@shared/hooks/usePermissions';
 
@@ -139,12 +134,60 @@ type SidebarNavItemData = {
   path: string;
 };
 
+/**
+ * Short enough that an icon-only rail still feels responsive, long enough not to fire on
+ * a pointer merely crossing the rail. Passed per-instance rather than by changing the
+ * shared adapter's 700ms default, which every other tooltip in the app relies on.
+ */
+const COLLAPSED_TOOLTIP_DELAY_MS = 150;
+
+const navLinkClassName = ({
+  collapsed,
+  nested,
+  active,
+}: Readonly<{ collapsed: boolean; nested: boolean; active: boolean }>) =>
+  cn(
+    'relative flex h-11 items-center gap-2.5 px-3 rounded-lg text-sm font-medium motion-safe:transition-[background-color,color] motion-safe:duration-200 motion-safe:ease-out overflow-hidden',
+    collapsed && 'justify-center px-0',
+    nested && !active && 'text-sidebar-muted font-medium hover:text-sidebar-primary',
+    active && nested && 'text-sidebar-primary font-bold',
+    active && !nested && 'bg-sidebar-primary text-sidebar-primary-foreground font-bold',
+    !active && !nested && 'text-sidebar-foreground font-semibold hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+  );
+
+/**
+ * The two things an open mobile drawer owes the page behind it: Escape dismisses it, and
+ * that page holds still. Both are bound only while the drawer is open — Escape stays
+ * available to dialogs, popovers and the global search the rest of the time.
+ */
+function useMobileDrawerDismissal(isOpen: boolean, close: () => void) {
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', onKeyDown);
+
+    // Restoring the previous value (usually '') hands scrolling back to the stylesheet's
+    // `body { overflow-y: scroll }` instead of pinning a literal here.
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen, close]);
+}
+
 const SidebarNavLink = memo(function SidebarNavLink({
   item,
   collapsed,
   isRTL,
   active,
   nested = false,
+  groupLabel,
   onNavigate,
 }: Readonly<{
   item: SidebarNavItemData;
@@ -152,32 +195,25 @@ const SidebarNavLink = memo(function SidebarNavLink({
   isRTL: boolean;
   active: boolean;
   nested?: boolean;
+  groupLabel?: string;
   onNavigate: () => void;
 }>) {
   const Icon = item.icon;
-  return (
+  // On the collapsed rail the label is not rendered, so the link would otherwise have no
+  // accessible name at all — the tooltip supplies a *description*, which is not a
+  // substitute. Expanded links get their name from the visible label and need none.
+  const collapsedLabel = groupLabel ? `${groupLabel} — ${item.label}` : item.label;
+  const navLink = (
     <Link
       to={item.path}
-      title={collapsed ? item.label : undefined}
-      className={cn(
-        'relative flex h-11 items-center gap-2.5 px-3 rounded-lg text-sm font-medium motion-safe:transition-[background-color,color] motion-safe:duration-200 motion-safe:ease-out overflow-hidden',
-        collapsed && 'justify-center px-0',
-        nested && !active && 'text-sidebar-muted font-medium',
-        active
-          ? nested
-            ? 'text-sidebar-primary font-bold'
-            : 'bg-sidebar-primary text-sidebar-primary-foreground font-bold'
-          : !nested && 'text-sidebar-foreground font-semibold hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-        nested && !active && 'hover:text-sidebar-primary',
-      )}
+      aria-current={active ? 'page' : undefined}
+      aria-label={collapsed ? collapsedLabel : undefined}
+      className={navLinkClassName({ collapsed, nested, active })}
       onClick={onNavigate}
     >
       {active && !nested && !collapsed && (
         <span
-          className={cn(
-            'absolute top-1/2 -translate-y-1/2 h-5 w-1 rounded-full',
-            nested ? 'bg-sidebar-primary' : 'bg-white/80',
-          )}
+          className="absolute top-1/2 -translate-y-1/2 h-5 w-1 rounded-full bg-white/80"
           style={{ [isRTL ? 'right' : 'left']: '-2px' }}
         />
       )}
@@ -185,7 +221,207 @@ const SidebarNavLink = memo(function SidebarNavLink({
       {!collapsed && <span className="min-w-0 truncate">{item.label}</span>}
     </Link>
   );
+
+  if (!collapsed) return navLink;
+
+  // Collapsed rail: the label is the only thing identifying the icon, and the group
+  // headers are hidden in this mode, so the tooltip carries both. `side` points away
+  // from the rail — the sidebar sits right in RTL, left in LTR.
+  return (
+    <TooltipProvider delayDuration={COLLAPSED_TOOLTIP_DELAY_MS}>
+      <Tooltip>
+        <TooltipTrigger asChild>{navLink}</TooltipTrigger>
+        <TooltipContent side={isRTL ? 'left' : 'right'} sideOffset={10} dir={isRTL ? 'rtl' : 'ltr'}>
+          {collapsedLabel}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
 });
+
+/**
+ * Stacking, spelled out because these values are forced rather than chosen.
+ *
+ * Everything relevant shares the root stacking context — verified, not assumed: react-aria's
+ * `[data-overlay-container]`, which wraps the whole routed tree, computes to
+ * `position: static; z-index: auto` and so forms no context of its own, and neither does
+ * AppLayout's `relative` root (no z-index). The participants are therefore:
+ *
+ *   - the app header — `sticky z-40`, rendered *after* the sidebar,
+ *   - the offline banner — `fixed z-50`, rendered *before* it and outside the layout entirely.
+ *
+ * At equal z-index the later element in tree order paints on top, which pins the mobile
+ * scrim from both sides: it must be **above 40** or the header shows through it and stays
+ * clickable, and **below 50** or it buries the offline banner and its Retry button. 45 is
+ * the whole of the available band. It is a local value in one component, not a new rung on
+ * a shared scale, and it is not interchangeable with 40 or 50.
+ *
+ * The panel sits at the same level as its own scrim and paints over it by source order.
+ * That comparison is safe in a way the cross-tree ones are not: the two are siblings
+ * rendered by this file, ten lines apart.
+ *
+ * Desktop needs none of this — `<main>` is margin-offset by the rail's width, so the rail
+ * and the header never overlap — so the rail drops to z-30, below the banner. That also
+ * settles a defect older than this work: at z-50 the permanently-visible desktop rail
+ * covered whatever strip of the offline banner ran behind it.
+ */
+const MOBILE_DRAWER_Z = 'z-[45]';
+const DESKTOP_RAIL_Z = 'lg:z-30';
+
+/**
+ * Landmark names for the two regions this component owns.
+ *
+ * Written inline per language rather than through `t()` because no key for either exists
+ * yet, and `app/i18n/index.ts` is outside this change's scope. The same shape is already
+ * used by `GlobalMonthPicker` and `LoginPage`. Move both to translation keys when the
+ * i18n file is next opened.
+ */
+const landmarkLabels = (lang: 'ar' | 'en') =>
+  lang === 'ar'
+    ? { region: 'القائمة الجانبية', nav: 'التنقل الرئيسي' }
+    : { region: 'Sidebar', nav: 'Main navigation' };
+
+/**
+ * A manifest path may carry a query (`/orders?tab=wallet`), which makes it a distinct
+ * sidebar entry from its bare path. It matches when the pathname is equal and every
+ * parameter it names is present with the same value; extra parameters on the location
+ * are ignored.
+ */
+function routeMatchesLocation(path: string, pathname: string, search: string): boolean {
+  const [pathPart, queryPart] = path.split('?');
+  if (pathPart !== pathname) return false;
+  if (!queryPart) return true;
+
+  const locationParams = new URLSearchParams(search);
+  return [...new URLSearchParams(queryPart).entries()].every(
+    ([key, value]) => locationParams.get(key) === value,
+  );
+}
+
+type SidebarNavGroupData = {
+  key: string;
+  sectionLabel: string;
+  groupIcon?: ComponentType<{ size?: string | number; className?: string }>;
+  items: SidebarNavItemData[];
+};
+
+/**
+ * One group on the collapsed rail. Group headers are hidden in this mode, so a rule
+ * stands in for them — without it the icons read as one undifferentiated column — and
+ * the section name travels into each link's tooltip and accessible name instead.
+ */
+function CollapsedNavGroup({
+  group,
+  isFirst,
+  isRTL,
+  isActive,
+  onNavigate,
+}: Readonly<{
+  group: SidebarNavGroupData;
+  isFirst: boolean;
+  isRTL: boolean;
+  isActive: (path: string) => boolean;
+  onNavigate: () => void;
+}>) {
+  return (
+    <div className={cn('space-y-0.5', !isFirst && 'mt-3 border-t border-sidebar-border/60 pt-2')}>
+      {group.items.map((item) => (
+        <SidebarNavLink
+          key={item.path}
+          item={item}
+          collapsed
+          isRTL={isRTL}
+          active={isActive(item.path)}
+          groupLabel={group.sectionLabel}
+          onNavigate={onNavigate}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * One expanded group: a disclosure whose trigger is the section header, except for a
+ * single-item group (the dashboard) which is shown as a plain link — a header that
+ * expands to reveal exactly one child is a click for nothing.
+ */
+function ExpandedNavGroup({
+  group,
+  isFirst,
+  isRTL,
+  isActive,
+  open,
+  onOpenChange,
+  onNavigate,
+}: Readonly<{
+  group: SidebarNavGroupData;
+  isFirst: boolean;
+  isRTL: boolean;
+  isActive: (path: string) => boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onNavigate: () => void;
+}>) {
+  const hasActiveChild = group.items.some((item) => isActive(item.path));
+  const GroupIcon = group.groupIcon;
+
+  if (group.items.length === 1) {
+    return (
+      <div className={cn(!isFirst && 'mt-1')}>
+        <SidebarNavLink
+          item={group.items[0]}
+          collapsed={false}
+          isRTL={isRTL}
+          active={isActive(group.items[0].path)}
+          groupLabel={group.sectionLabel}
+          onNavigate={onNavigate}
+        />
+      </div>
+    );
+  }
+
+  const accentClass = hasActiveChild ? 'text-sidebar-primary-foreground' : 'text-[var(--ds-primary)]';
+
+  return (
+    <Collapsible open={open} onOpenChange={onOpenChange} className={cn(!isFirst && 'mt-2.5')}>
+      <CollapsibleTrigger
+        type="button"
+        className={cn(
+          'flex h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start transition-colors duration-150',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+          hasActiveChild
+            ? 'bg-sidebar-primary text-sidebar-primary-foreground'
+            : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-primary',
+        )}
+        style={{ fontWeight: 700 }}
+      >
+        {GroupIcon ? <GroupIcon size={16} className={cn('flex-shrink-0', accentClass)} /> : null}
+        <span className="min-w-0 flex-1 truncate text-sm">{group.sectionLabel}</span>
+        <ChevronDown
+          size={16}
+          className={cn('flex-shrink-0 transition-transform duration-200', accentClass, open && '-rotate-180')}
+          aria-hidden
+        />
+      </CollapsibleTrigger>
+      <CollapsibleContent className="overflow-hidden">
+        <div className={cn('mt-1.5 space-y-0.5 border-s border-sidebar-border/70 ps-2.5', isRTL ? 'me-3' : 'ms-3')}>
+          {group.items.map((item) => (
+            <SidebarNavLink
+              key={item.path}
+              item={item}
+              collapsed={false}
+              isRTL={isRTL}
+              active={isActive(item.path)}
+              nested
+              groupLabel={group.sectionLabel}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
 
 const AppSidebar = () => {
   const location = useLocation();
@@ -194,23 +430,26 @@ const AppSidebar = () => {
   const { permissionsByPage } = usePermissionMap();
   const { projectName, projectSubtitle, settings } = useSystemSettings();
   const { isOpen, close } = useMobileSidebar();
-  const collapsed = useSidebarCollapsed();
+  const collapsedPreference = useSidebarCollapsed();
+  /**
+   * The compact rail is a desktop preference. An open mobile drawer must ignore it —
+   * otherwise a user who collapsed the sidebar on desktop and then narrows the window
+   * gets a 64px drawer with no labels and no close button. Everything the sidebar
+   * *renders* keys off this; `collapsedPreference` is only the stored write path.
+   */
+  const collapsed = collapsedPreference && !isOpen;
+  const labels = landmarkLabels(lang);
 
   const toggleCollapse = () => {
-    setSidebarCollapsedPreference(!collapsed);
+    setSidebarCollapsedPreference(!collapsedPreference);
   };
 
-  const isActive = useCallback((path: string) => {
-    const [pathPart, queryPart] = path.split('?');
-    if (pathPart !== location.pathname) return false;
-    if (!queryPart) return true;
-    const params = new URLSearchParams(queryPart);
-    const locationParams = new URLSearchParams(location.search);
-    for (const [key, value] of params.entries()) {
-      if (locationParams.get(key) !== value) return false;
-    }
-    return true;
-  }, [location.pathname, location.search]);
+  useMobileDrawerDismissal(isOpen, close);
+
+  const isActive = useCallback(
+    (path: string) => routeMatchesLocation(path, location.pathname, location.search),
+    [location.pathname, location.search],
+  );
 
   const canViewRoute = useCallback((permission?: string) => {
     const pageKey = toPagePermissionKey(permission);
@@ -285,20 +524,28 @@ const AppSidebar = () => {
 
   return (
     <>
-      {/* Backdrop — mobile only */}
+      {/* Backdrop — mobile only. See MOBILE_DRAWER_Z for why this level and no other. */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/45 z-40 lg:hidden"
+          className={cn('fixed inset-0 bg-black/45 lg:hidden', MOBILE_DRAWER_Z)}
           onClick={close}
           aria-hidden="true"
         />
       )}
 
       <aside
+        aria-label={labels.region}
         className={cn(
-          'fixed top-0 h-screen flex flex-col z-50',
+          // h-dvh, not h-screen: `100vh` on mobile browsers measures past the address
+          // bar, which pushed the collapse control below the fold.
+          'fixed top-0 h-dvh flex flex-col',
+          MOBILE_DRAWER_Z,
+          DESKTOP_RAIL_Z,
           'transition-[transform,width] duration-300 ease-in-out',
-          collapsed ? 'w-[64px]' : 'w-[260px]',
+          // The drawer is sized for the viewport on mobile; the 64/260px rail is a
+          // desktop concern, so both widths are lg:-scoped.
+          'w-[min(86vw,320px)]',
+          collapsed ? 'lg:w-[64px]' : 'lg:w-[260px]',
           mobileTranslateClass,
           isRTL ? 'right-0' : 'left-0',
           'lg:translate-x-0',
@@ -316,7 +563,7 @@ const AppSidebar = () => {
           'h-[62px] flex items-center justify-between flex-shrink-0',
           collapsed ? 'px-3 justify-center' : 'px-5',
         )}>
-          <Link to="/" className="flex items-center gap-3 min-w-0">
+          <Link to="/" onClick={close} className="flex items-center gap-3 min-w-0">
             <SidebarLogo logoSrc={brandLogoSrc(settings?.logo_url, settings?.updated_at)} />
             {!collapsed && (
               <div className="min-w-0">
@@ -345,108 +592,43 @@ const AppSidebar = () => {
         </div>
 
         {/* ── Nav ──────────────────────────────────────────── */}
-        <nav 
+        <nav
           dir={isRTL ? 'rtl' : 'ltr'}
-          className={cn('flex-1 overflow-y-auto py-2.5 space-y-0.5 custom-sidebar-scroll', collapsed ? 'px-2' : 'px-3')}
+          aria-label={labels.nav}
+          // overscroll-contain stops a flick past the end of the nav from scrolling the
+          // page underneath the open drawer.
+          className={cn('flex-1 overflow-y-auto overscroll-contain py-2.5 space-y-0.5 custom-sidebar-scroll', collapsed ? 'px-2' : 'px-3')}
         >
 
           {navGroups.map((group, groupIdx) => {
             if (collapsed) {
               return (
-                <div key={group.key} className={cn('space-y-0.5', groupIdx > 0 && 'mt-2')}>
-                  {group.items.map((item) => (
-                    <SidebarNavLink
-                      key={item.path}
-                      item={item}
-                      collapsed={collapsed}
-                      isRTL={isRTL}
-                      active={isActive(item.path)}
-                      onNavigate={close}
-                    />
-                  ))}
-                </div>
-              );
-            }
-
-            const isOpen = sectionOpen[group.key] ?? true;
-            const hasActiveChild = group.items.some((item) => isActive(item.path));
-
-            // مجموعة تحتوي على عنصر واحد فقط (مثل لوحة التحكم) — تُعرض مباشرةً بدون header قابل للطي
-            if (group.items.length === 1) {
-              return (
-                <div key={group.key} className={cn(groupIdx > 0 && 'mt-1')}>
-                  <SidebarNavLink
-                    key={group.items[0].path}
-                    item={group.items[0]}
-                    collapsed={collapsed}
-                    isRTL={isRTL}
-                    active={isActive(group.items[0].path)}
-                    onNavigate={close}
-                  />
-                </div>
+                <CollapsedNavGroup
+                  key={group.key}
+                  group={group}
+                  isFirst={groupIdx === 0}
+                  isRTL={isRTL}
+                  isActive={isActive}
+                  onNavigate={close}
+                />
               );
             }
 
             return (
-              <Collapsible
+              <ExpandedNavGroup
                 key={group.key}
-                open={isOpen}
-                onOpenChange={(open) => {
-                  setSectionOpen((s) => {
-                    const n = { ...s, [group.key]: open };
-                    persistSectionOpenState(n);
-                    return n;
-                  });
-                }}
-                className={cn(groupIdx > 0 && 'mt-2.5')}
-              >
-                <CollapsibleTrigger
-                  type="button"
-                  className={cn(
-                    'flex h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start transition-colors duration-150',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                    hasActiveChild
-                      ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                      : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-primary',
-                  )}
-                  style={{ fontWeight: 700 }}
-                >
-                  {group.groupIcon && <group.groupIcon size={16} className={cn(
-                    'flex-shrink-0',
-                    hasActiveChild ? 'text-sidebar-primary-foreground' : 'text-[var(--ds-primary)]',
-                  )} />}
-                  <span className="min-w-0 flex-1 truncate text-sm">
-                    {group.sectionLabel}
-                  </span>
-                  <ChevronDown
-                    size={16}
-                    className={cn(
-                      'flex-shrink-0 transition-transform duration-200',
-                      hasActiveChild ? 'text-sidebar-primary-foreground' : 'text-[var(--ds-primary)]',
-                      isOpen && '-rotate-180',
-                    )}
-                    aria-hidden
-                  />
-                </CollapsibleTrigger>
-                <CollapsibleContent className="overflow-hidden">
-                  <div className={cn(
-                    'mt-1.5 space-y-0.5 border-s border-sidebar-border/70 ps-2.5',
-                    isRTL ? 'me-3' : 'ms-3',
-                  )}>
-                    {group.items.map((item) => (
-                      <SidebarNavLink
-                        key={item.path}
-                        item={item}
-                        collapsed={collapsed}
-                        isRTL={isRTL}
-                        active={isActive(item.path)}
-                        nested
-                        onNavigate={close}
-                      />
-                    ))}
-                  </div>
-                </CollapsibleContent>
-              </Collapsible>
+                group={group}
+                isFirst={groupIdx === 0}
+                isRTL={isRTL}
+                isActive={isActive}
+                open={sectionOpen[group.key] ?? true}
+                onOpenChange={(open) => setSectionOpen((current) => {
+                  const next = { ...current, [group.key]: open };
+                  persistSectionOpenState(next);
+                  return next;
+                })}
+                onNavigate={close}
+              />
             );
           })}
         </nav>
