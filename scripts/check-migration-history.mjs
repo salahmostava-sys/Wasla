@@ -263,6 +263,31 @@ function changedPaths(base, globPath) {
   return [...tracked, ...additions];
 }
 
+/**
+ * Resolve the branch used to authorize baseline maintenance.
+ *
+ * Only the locally checked-out branch counts. GITHUB_HEAD_REF (and the other
+ * ref variables Actions exports) carry the PR's *source* branch name, which the
+ * PR author chooses — including from a fork. Trusting it would let anyone claim
+ * an approved branch name and unlock edits to the canonical baseline, so it is
+ * ignored entirely.
+ *
+ * The practical effect is that baseline maintenance is a local, trusted-checkout
+ * workflow. In CI a pull request is built from a detached HEAD, so there is no
+ * current branch, no approval is granted, and the check fails closed.
+ *
+ * Applied-migration immutability does not depend on any of this — it is
+ * enforced unconditionally by evaluateChanges().
+ */
+export function resolveMaintenanceBranch({ env = {}, readLocalBranch = () => '' } = {}) {
+  const local = (readLocalBranch() ?? '').trim();
+  if (local) return local;
+  // Detached HEAD (typical in CI). Deliberately do NOT fall back to
+  // GITHUB_HEAD_REF / GITHUB_REF_NAME — those are PR-author controlled.
+  void env;
+  return '';
+}
+
 export function evaluateBaselineChanges(
   changes,
   {
@@ -401,7 +426,7 @@ function main() {
   const approvalValue = maintenancePolicy.approvalValue ?? '1';
   const maintenanceRequested =
     process.env[approvalEnvironmentVariable] === approvalValue;
-  const branch = process.env.GITHUB_HEAD_REF || git(['branch', '--show-current']);
+  const branch = resolveMaintenanceBranch({ env: process.env, readLocalBranch: () => git(['branch', '--show-current']) });
   const addedPaths = [
     ...new Set(migrationChanges.filter((item) => item.status === 'A').map((item) => item.path)),
   ];

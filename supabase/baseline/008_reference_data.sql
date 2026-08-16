@@ -746,9 +746,25 @@ ALTER FUNCTION public.update_daily_shifts_updated_at() SET search_path = public;
 ALTER FUNCTION public.update_salary_drafts_updated_at() SET search_path = public;
 ALTER FUNCTION public.update_updated_at_column() SET search_path = public;
 
--- Source: 20260328221000_fleet_maintenance_logs_and_parts.sql. Restore the
--- intended Arabic domain literals; the extracted baseline contained literal
--- question marks and therefore rejected valid application values.
+-- BASELINE RECOVERY EVIDENCE — not literal migration fidelity.
+--
+-- Historical source: 20260328221000_fleet_maintenance_logs_and_parts.sql.
+--   That migration proves the object, the change location and the intent: it
+--   creates maintenance_logs with a status default and status/type CHECK
+--   constraints over a fixed Arabic domain.
+-- Reason: the source migration's literals are encoding-damaged. Lines 44-45 of
+--   that file contain '??????' rather than Arabic, so replaying its text
+--   verbatim produces constraints that reject every value the application
+--   actually writes.
+-- Recovery evidence: the intended literals were recovered from the verified
+--   Production catalog on 2026-08-16 —
+--     maintenance_logs.status DEFAULT 'مكتملة'::text
+--     status CHECK  (ANY (ARRAY['مكتملة','جارية','ملغاة']))
+--     type   CHECK  (ANY (ARRAY['غيار زيت','صيانة دورية','إطارات','بطارية',
+--                               'فرامل','أعطال','أخرى']))
+--
+-- The migration is authoritative for WHAT changed; Production is the evidence
+-- for the literal VALUES, because the migration text cannot supply them.
 ALTER TABLE public.maintenance_logs
   ALTER COLUMN status SET DEFAULT 'مكتملة';
 ALTER TABLE public.maintenance_logs

@@ -17,8 +17,7 @@
     "approvalEnvironmentVariable": "BASELINE_MAINTENANCE",
     "approvalValue": "1",
     "approvedBranches": [
-      "chore/supabase-prepush-gate",
-      "chore/baseline-reconciliation"
+      "chore/supabase-prepush-gate"
     ],
     "requiredValidation": [
       "baseline replay",
