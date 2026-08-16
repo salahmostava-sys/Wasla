@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-08-15T22:53:15.672Z",
+  "generatedAt": "2026-08-16T08:19:21.045Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20260813150000",
+  "immutableThrough": "20260816121000",
   "coveredHistoricalCount": 284,
   "forwardAfterCutoffCount": 5,
   "totalMigrationCount": 289,
@@ -1747,13 +1747,13 @@
       "version": "20260816120000",
       "filename": "20260816120000_reconcile_production_drift_batch_a.sql",
       "relativePath": "supabase/migrations/20260816120000_reconcile_production_drift_batch_a.sql",
-      "sha256": "2d39d3f0bd8101ae940cf919877ad37f4462b87d07aa50e78a78f995b4599ba5"
+      "sha256": "39c4ab033c5cb38c7b467224c46626d31d41fb1293f71d042bc4bcc7201e65ea"
     },
     {
       "version": "20260816121000",
       "filename": "20260816121000_target_bonus_once_per_employee_month.sql",
       "relativePath": "supabase/migrations/20260816121000_target_bonus_once_per_employee_month.sql",
-      "sha256": "2e1d197e291d8a0008176d7d311e1865a1577221bfe9db4e00b02a946e5097e3"
+      "sha256": "be13e4a8c604f7d6862973c67855ed4b0d1afe92bf3c99977bf23b8fdae63db2"
     }
   ]
 }
