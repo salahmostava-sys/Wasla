@@ -18,6 +18,7 @@ const POLICY_PATH = path.join(REPO_ROOT, 'supabase', 'migration-policy.json');
 const BASELINE_DIR = path.join(REPO_ROOT, 'supabase', 'baseline');
 const TESTS_DIR = path.join(REPO_ROOT, 'supabase', 'tests');
 const MANIFEST_PATH = path.join(BASELINE_DIR, 'legacy-migrations.json');
+const INDEX_REGISTRY_PATH = path.join(BASELINE_DIR, 'registry_indexes.json');
 const DEFAULT_WORKDIR = path.join(REPO_ROOT, '.tmp', 'supabase-baseline-runtime');
 const LOCAL_PROJECT_ID = 'baseline-runtime-local';
 
@@ -166,10 +167,17 @@ export function seedLocalBootstrapFixtures(containerId) {
   psqlFile(containerId, LOCAL_BOOTSTRAP_FIXTURE);
 }
 
-export function applyForwardMigrations(containerId, { repoRoot = REPO_ROOT, policy = loadPolicy() } = {}) {
+export function applyMigrationFiles(
+  containerId,
+  filenames,
+  { repoRoot = REPO_ROOT, policy = loadPolicy() } = {},
+) {
   const applied = [];
-  for (const filename of policy.forwardMigrationsAfterCutoff) {
+  for (const filename of filenames) {
     const filePath = path.join(repoRoot, policy.migrationsDirectory, filename);
+    if (!existsSync(filePath)) {
+      throw new Error(`Missing migration file: ${filePath}`);
+    }
     psqlFile(containerId, filePath);
     const version = filename.slice(0, 14);
     psqlExec(
@@ -183,6 +191,11 @@ ON CONFLICT (version) DO NOTHING;
     applied.push(version);
   }
   return applied;
+}
+
+export function applyForwardMigrations(containerId, options = {}) {
+  const policy = options.policy ?? loadPolicy(options.repoRoot);
+  return applyMigrationFiles(containerId, policy.forwardMigrationsAfterCutoff, options);
 }
 
 const SUPABASE_BIN =
@@ -292,13 +305,54 @@ export function applyBaselineSql(containerId, policy = loadPolicy()) {
   }
 }
 
-export function runPgTapTests(containerId, testsDir = TESTS_DIR) {
+export function selectBaselineIndexDefinitions(registry, indexableRelations) {
+  return Object.values(registry)
+    .filter((entry) => indexableRelations.has(entry.table))
+    // Source: 20260326021000_phase_1_1_remove_company_id_single_org.sql.
+    // The registry retains historical index lineage, while the final baseline
+    // intentionally has no company_id columns or indexes.
+    .filter((entry) => !/\bcompany_id\b/iu.test(entry.definition ?? ''))
+    // Source: 20260810120000_leave_management_system.sql. The old leave table
+    // (and its type column/index) was archived and replaced by leave_type_id.
+    .filter((entry) => ![
+      'idx_leave_requests_type',
+      'idx_leave_requests_start_date',
+      'idx_leave_requests_reviewer_id',
+      'idx_leave_requests_created_by',
+    ].includes(entry.name))
+    .map((entry) => entry.definition)
+    .filter(Boolean);
+}
+
+export function applyBaselineIndexRegistry(containerId) {
+  const relationOutput = psqlExec(
+    containerId,
+    `COPY (
+      SELECT format('%I.%I', namespace.nspname, relation.relname)
+      FROM pg_class relation
+      JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
+      WHERE namespace.nspname IN ('public', 'private', 'app_archive')
+        AND relation.relkind IN ('r', 'p', 'm')
+    ) TO STDOUT;`,
+  );
+  const indexableRelations = new Set(
+    relationOutput.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean),
+  );
+  const registry = JSON.parse(readFileSync(INDEX_REGISTRY_PATH, 'utf8'));
+  const definitions = selectBaselineIndexDefinitions(registry, indexableRelations);
+  if (definitions.length > 0) psqlExec(containerId, definitions.join('\n'));
+  return definitions.length;
+}
+
+export function runPgTapTests(containerId, testsDir = TESTS_DIR, filter = null) {
   const results = [];
+  const allowed = filter ? new Set(filter) : null;
   for (const filename of readdirSync(testsDir).filter((name) => name.endsWith('.test.sql')).sort()) {
+    if (allowed && !allowed.has(filename)) continue;
     const filePath = path.join(testsDir, filename);
     try {
-      const output = psqlFile(containerId, filePath, { onErrorStop: false });
-      const failed = /(^|\n)not ok /u.test(output) || /# Looks like you failed/u.test(output);
+      const output = psqlFile(containerId, filePath);
+      const failed = pgTapOutputFailed(output);
       results.push(
         failed
           ? { filename, ok: false, error: output.split('\n').slice(-8).join('\n').trim() }
@@ -311,13 +365,21 @@ export function runPgTapTests(containerId, testsDir = TESTS_DIR) {
   return results;
 }
 
+export function pgTapOutputFailed(output) {
+  return (
+    /(^|\n)not ok /u.test(output) ||
+    /# Looks like you failed/u.test(output) ||
+    /(^|\n)ERROR:/u.test(output)
+  );
+}
+
 export function captureCatalog(containerId, repoRoot = REPO_ROOT) {
   const snapshotPath = path.join(repoRoot, 'scripts', 'baseline', 'catalog-snapshot.sql');
   const sql = readFileSync(snapshotPath, 'utf8');
   const raw = execFileSync(
     'docker',
     ['exec', '-i', containerId, 'psql', '-U', 'postgres', '-d', 'postgres', '-X', '-qAt'],
-    { input: sql, encoding: 'utf8' },
+    { input: sql, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 },
   );
   const firstBrace = raw.indexOf('{');
   const lastBrace = raw.lastIndexOf('}');
@@ -327,7 +389,12 @@ export function captureCatalog(containerId, repoRoot = REPO_ROOT) {
   return JSON.parse(raw.slice(firstBrace, lastBrace + 1));
 }
 
-export function verifyCatalogParity(catalog, manifest, migrationCount) {
+export function verifyCatalogParity(
+  catalog,
+  manifest,
+  migrationCount,
+  expectedMigrationCount = manifest.totalMigrationCount,
+) {
   const errors = [];
   const relations = catalog.relations ?? [];
   const tables = relations.filter(
@@ -338,9 +405,8 @@ export function verifyCatalogParity(catalog, manifest, migrationCount) {
   if (policies.length < 250) {
     errors.push(`Expected at least 250 RLS policies (validated baseline ~258), found ${policies.length}`);
   }
-  const expectedMigrations = manifest.totalMigrationCount;
-  if (migrationCount != null && Number(migrationCount) !== expectedMigrations) {
-    errors.push(`Expected ${expectedMigrations} schema_migrations rows, found ${migrationCount}`);
+  if (migrationCount != null && Number(migrationCount) !== expectedMigrationCount) {
+    errors.push(`Expected ${expectedMigrationCount} schema_migrations rows, found ${migrationCount}`);
   }
   return { ok: errors.length === 0, errors };
 }
@@ -350,6 +416,8 @@ export async function bootstrapFreshDatabase({
   workdir = DEFAULT_WORKDIR,
   keepRunning = false,
   skipDocker = false,
+  extraMigrationFilenames = [],
+  sqlTestFilter = null,
 } = {}) {
   assertBootstrapSafety({ policy: loadPolicy(repoRoot) });
   const policy = loadPolicy(repoRoot);
@@ -372,13 +440,18 @@ export async function bootstrapFreshDatabase({
 
   const containerId = resolveDbContainer(workdir);
   applyBaselineSql(containerId, policy);
+  applyBaselineIndexRegistry(containerId);
   applyBaselineFidelityRepairs(containerId);
   ensureMigrationTrackingSchema(containerId);
   const seeded = seedLocalMigrationHistory(containerId, manifest);
   seedLocalBootstrapFixtures(containerId);
   const forwardVersions = applyForwardMigrations(containerId, { repoRoot, policy });
+  const extraVersions = applyMigrationFiles(containerId, extraMigrationFilenames, {
+    repoRoot,
+    policy,
+  });
 
-  const pgTap = runPgTapTests(containerId);
+  const pgTap = runPgTapTests(containerId, TESTS_DIR, sqlTestFilter);
   const failedTests = pgTap.filter((item) => !item.ok);
   if (failedTests.length > 0) {
     throw new Error(
@@ -404,7 +477,17 @@ export async function bootstrapFreshDatabase({
     ],
     { encoding: 'utf8' },
   ).trim();
-  const parity = verifyCatalogParity(catalog, manifest, migrationCount);
+  // Count what this replay actually applies, not every file on disk.
+  // manifest.totalMigrationCount is derived from the migrations directory, so it
+  // also counts migrations that are authored but not yet applied to Production.
+  // Those arrive here through extraMigrationFilenames instead, so using the
+  // total would double-count them (and, for a plain replay that passes no
+  // extras, would expect rows for migrations this run never applies).
+  const expectedMigrationCount =
+    manifest.coveredHistoricalCount +
+    policy.forwardMigrationsAfterCutoff.length +
+    extraMigrationFilenames.length;
+  const parity = verifyCatalogParity(catalog, manifest, migrationCount, expectedMigrationCount);
   if (!parity.ok) {
     throw new Error(`Catalog parity failed:\n- ${parity.errors.join('\n- ')}`);
   }
@@ -418,6 +501,7 @@ export async function bootstrapFreshDatabase({
     workdir,
     seededMigrationRows: seeded,
     forwardMigrationVersions: forwardVersions,
+    extraMigrationVersions: extraVersions,
     pgTapPassed: pgTap.length,
     catalog,
     parity,
