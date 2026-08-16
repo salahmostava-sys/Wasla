@@ -1,7 +1,9 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { MobileSidebarProvider, useMobileSidebar } from '@app/providers/MobileSidebarContext';
+import { MobileSidebarProvider } from '@app/providers/MobileSidebarContext';
+import { AppSidebarTrigger } from '@shared/components/AppSidebarTrigger';
+import { OfflineIndicator } from '@shared/components/OfflineIndicator';
 import { setSidebarCollapsedPreference } from '@shared/hooks/useSidebarCollapsed';
 
 const SECTIONS_KEY = 'sidebar_nav_sections_open_v1';
@@ -38,23 +40,24 @@ vi.mock('@shared/hooks/usePermissions', async () => {
 
 const { default: AppSidebar } = await import('./AppSidebar');
 
-/** Stands in for AppLayout's hamburger, which lives outside this component. */
-function DrawerHandle() {
-  const { toggle } = useMobileSidebar();
-  return <button type="button" onClick={toggle}>drawer-handle</button>;
-}
-
+/**
+ * The real header trigger, not a stand-in. It is the other half of the drawer's modal
+ * contract — it owns `aria-expanded`, `aria-controls` and the ref focus returns to — so
+ * the pair is rendered and driven exactly as AppLayout composes them.
+ */
 const renderAt = (path = '/employees') =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <MobileSidebarProvider>
-        <DrawerHandle />
+        <AppSidebarTrigger />
         <AppSidebar />
       </MobileSidebarProvider>
     </MemoryRouter>,
   );
 
-const toggleDrawer = () => fireEvent.click(screen.getByRole('button', { name: 'drawer-handle' }));
+const menuTrigger = () => screen.getByRole('button', { name: 'toggleSidebar' });
+
+const toggleDrawer = () => fireEvent.click(menuTrigger());
 
 const resizeTo = (width: number) => {
   Object.defineProperty(globalThis, 'innerWidth', { value: width, configurable: true, writable: true });
@@ -72,7 +75,32 @@ const seedSections = (state: Record<string, boolean>) =>
 
 const readSections = () => JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? '{}') as Record<string, boolean>;
 
-const sidebar = () => screen.getByRole('complementary');
+/**
+ * Located by tag rather than by role: the panel is a `complementary` landmark while it is
+ * closed and a `dialog` once it opens as a modal drawer, and most assertions here are
+ * about geometry and stacking, which hold in both states. The role change itself is
+ * asserted directly in "modal semantics" below.
+ */
+const sidebar = () => {
+  const panel = document.querySelector('aside');
+  if (!panel) throw new Error('sidebar panel not rendered');
+  return panel;
+};
+
+/** Tab order as the trap computes it, restricted to the panel. */
+const focusablesInSidebar = () => [
+  ...sidebar().querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+];
+
+const pressTab = (options: { shift?: boolean } = {}) =>
+  fireEvent.keyDown(document.activeElement ?? document, { key: 'Tab', shiftKey: options.shift ?? false });
+
+/** The numeric stacking level a Tailwind class list resolves to — `z-50` or `z-[45]`. */
+const zLevel = (className: string) => {
+  const match = /(?:^|\s)z-(?:\[)?(\d+)(?:\])?(?:\s|$)/.exec(className);
+  if (!match) throw new Error(`no z-index class in "${className}"`);
+  return Number(match[1]);
+};
 
 beforeEach(() => {
   localStorage.clear();
@@ -150,11 +178,14 @@ describe('AppSidebar — active link semantics', () => {
     expect(screen.getByRole('link', { name: 'Payroll' })).not.toHaveAttribute('aria-current');
   });
 
-  it('labels the sidebar and its navigation landmark', () => {
+  it('labels the sidebar and its navigation landmark from the shared i18n keys', () => {
+    // `t` is the identity mock, so these are the keys the component asks for. That both
+    // keys carry a real Arabic and English string is asserted in app/i18n/index.test.ts —
+    // the sidebar's job is only to stop spelling the landmark names out itself.
     renderAt('/employees');
 
-    expect(screen.getByRole('complementary', { name: 'Sidebar' })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'sidebarRegion' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'mainNavigation' })).toBeInTheDocument();
   });
 });
 
@@ -232,13 +263,12 @@ describe('AppSidebar — direction', () => {
     expect(rtlMarker).toHaveStyle({ right: '-2px' });
   });
 
-  it('carries direction onto the nav and localises the landmark names', () => {
+  it('carries direction onto the nav', () => {
     language.isRTL = true;
     language.lang = 'ar';
     renderAt('/employees');
 
-    expect(screen.getByRole('navigation', { name: 'التنقل الرئيسي' })).toHaveAttribute('dir', 'rtl');
-    expect(screen.getByRole('complementary', { name: 'القائمة الجانبية' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'mainNavigation' })).toHaveAttribute('dir', 'rtl');
   });
 
   it('names collapsed rail icons in Arabic when the language is Arabic', () => {
@@ -262,6 +292,25 @@ describe('AppSidebar — stacking', () => {
     expect(sidebar().className).toContain('z-[45]');
     expect(sidebar().className).toContain('lg:z-30');
     expect(sidebar().className).not.toContain('z-50');
+  });
+
+  it('keeps the offline banner above the open drawer', () => {
+    // The one cross-component half of the stacking contract, asserted as the relationship
+    // rather than as literals: whatever the two levels are, the banner and its Retry
+    // button have to stay reachable over a drawer that covers the rest of the screen.
+    const onLine = Object.getOwnPropertyDescriptor(globalThis.navigator, 'onLine');
+    Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true });
+
+    try {
+      renderAt('/employees');
+      toggleDrawer();
+      render(<OfflineIndicator />);
+
+      const banner = screen.getByRole('alert');
+      expect(zLevel(banner.className)).toBeGreaterThan(zLevel(sidebar().className));
+    } finally {
+      if (onLine) Object.defineProperty(globalThis.navigator, 'onLine', onLine);
+    }
   });
 
   it('puts the mobile scrim on the same level as the panel it dims', () => {
@@ -356,6 +405,233 @@ describe('AppSidebar — mobile drawer dismissal', () => {
     fireEvent.click(screen.getByRole('link', { name: /Wasla/ }));
 
     expect(drawerIsOpen()).toBe(false);
+  });
+});
+
+describe('AppSidebarTrigger — menu button state', () => {
+  it('opens the drawer', () => {
+    renderAt('/employees');
+    expect(drawerIsOpen()).toBe(false);
+
+    toggleDrawer();
+
+    expect(drawerIsOpen()).toBe(true);
+  });
+
+  it('reports the drawer state through aria-expanded rather than its own copy of it', () => {
+    renderAt('/employees');
+    expect(menuTrigger()).toHaveAttribute('aria-expanded', 'false');
+
+    toggleDrawer();
+    expect(menuTrigger()).toHaveAttribute('aria-expanded', 'true');
+
+    // Closed by something other than the button — the state has to follow the drawer,
+    // not the last click on the trigger.
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(menuTrigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('points aria-controls at the element that actually opens', () => {
+    renderAt('/employees');
+
+    const controls = menuTrigger().getAttribute('aria-controls');
+    expect(controls).toBeTruthy();
+    expect(document.getElementById(controls as string)).toBe(sidebar());
+  });
+});
+
+describe('AppSidebar — modal semantics', () => {
+  it('is a complementary landmark while closed', () => {
+    renderAt('/employees');
+
+    expect(sidebar()).not.toHaveAttribute('role');
+    expect(sidebar()).not.toHaveAttribute('aria-modal');
+  });
+
+  it('claims dialog semantics only once it behaves as a modal', () => {
+    renderAt('/employees');
+    toggleDrawer();
+
+    expect(sidebar()).toHaveAttribute('role', 'dialog');
+    expect(sidebar()).toHaveAttribute('aria-modal', 'true');
+    // A dialog needs a name; the landmark label doubles as it.
+    expect(screen.getByRole('dialog', { name: 'sidebarRegion' })).toBe(sidebar());
+  });
+
+  it('drops the modal claim again when the drawer closes', () => {
+    renderAt('/employees');
+    toggleDrawer();
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(sidebar()).not.toHaveAttribute('aria-modal');
+  });
+});
+
+describe('AppSidebar — focus trap', () => {
+  it('moves focus into the drawer on open', () => {
+    renderAt('/employees');
+    menuTrigger().focus();
+
+    toggleDrawer();
+
+    expect(sidebar().contains(document.activeElement)).toBe(true);
+  });
+
+  it('leaves focus alone while the drawer is closed', () => {
+    renderAt('/employees');
+    menuTrigger().focus();
+
+    expect(document.activeElement).toBe(menuTrigger());
+  });
+
+  it('wraps Tab from the last control back to the first instead of leaving the drawer', () => {
+    renderAt('/employees');
+    toggleDrawer();
+
+    const focusables = focusablesInSidebar();
+    const last = focusables.at(-1) as HTMLElement;
+    last.focus();
+    expect(document.activeElement).toBe(last);
+
+    pressTab();
+
+    expect(sidebar().contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(focusables[0]);
+  });
+
+  it('wraps Shift+Tab from the first control back to the last instead of leaving the drawer', () => {
+    renderAt('/employees');
+    toggleDrawer();
+
+    const focusables = focusablesInSidebar();
+    focusables[0].focus();
+
+    pressTab({ shift: true });
+
+    expect(sidebar().contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(focusables.at(-1));
+  });
+
+  it('pulls focus back in if it has escaped to the page behind', () => {
+    renderAt('/employees');
+    toggleDrawer();
+
+    // The header trigger stands in for everything outside the drawer.
+    menuTrigger().focus();
+    pressTab();
+
+    expect(sidebar().contains(document.activeElement)).toBe(true);
+  });
+
+  it('stops trapping Tab once the drawer is closed', () => {
+    renderAt('/employees');
+    toggleDrawer();
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    menuTrigger().focus();
+    pressTab();
+
+    // No preventDefault, no forced move: the browser's own tab order takes over again.
+    expect(document.activeElement).toBe(menuTrigger());
+  });
+});
+
+describe('AppSidebar — focus restoration', () => {
+  it('returns focus to the menu trigger when Escape closes the drawer', () => {
+    renderAt('/employees');
+    toggleDrawer();
+    expect(sidebar().contains(document.activeElement)).toBe(true);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(document.activeElement).toBe(menuTrigger());
+  });
+
+  it('returns focus to the menu trigger when the drawer’s own close button is used', () => {
+    renderAt('/employees');
+    toggleDrawer();
+
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+
+    expect(document.activeElement).toBe(menuTrigger());
+  });
+
+  it('returns focus to the menu trigger when the backdrop is clicked', () => {
+    renderAt('/employees');
+    toggleDrawer();
+
+    const scrim = document.querySelector('[aria-hidden="true"].fixed.inset-0');
+    fireEvent.click(scrim as Element);
+
+    expect(drawerIsOpen()).toBe(false);
+    expect(document.activeElement).toBe(menuTrigger());
+  });
+
+  it('returns focus to the menu trigger when a navigation link closes the drawer', () => {
+    renderAt('/employees');
+    toggleDrawer();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Employees' }));
+
+    expect(drawerIsOpen()).toBe(false);
+    expect(document.activeElement).toBe(menuTrigger());
+  });
+
+  it('does not steal focus that something outside the drawer already took', () => {
+    renderAt('/employees');
+    toggleDrawer();
+
+    // Focus has left the drawer by some other route; closing must not yank it back.
+    (document.activeElement as HTMLElement).blur();
+    expect(sidebar().contains(document.activeElement)).toBe(false);
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(document.activeElement).not.toBe(menuTrigger());
+  });
+
+  it('releases focus safely when the viewport widens back to desktop', () => {
+    renderAt('/employees');
+    resizeTo(375);
+    toggleDrawer();
+    expect(sidebar().contains(document.activeElement)).toBe(true);
+
+    resizeTo(1280);
+
+    expect(drawerIsOpen()).toBe(false);
+    expect(sidebar()).not.toHaveAttribute('aria-modal');
+    expect(document.activeElement).toBe(menuTrigger());
+  });
+});
+
+describe('AppSidebar — focus trap direction', () => {
+  const wrapsInBothDirections = () => {
+    toggleDrawer();
+    const focusables = focusablesInSidebar();
+
+    (focusables.at(-1) as HTMLElement).focus();
+    pressTab();
+    expect(document.activeElement).toBe(focusables[0]);
+
+    pressTab({ shift: true });
+    expect(document.activeElement).toBe(focusables.at(-1));
+  };
+
+  it('traps focus in LTR', () => {
+    renderAt('/employees');
+    expect(sidebar().className).toContain('left-0');
+
+    wrapsInBothDirections();
+  });
+
+  it('traps focus in RTL', () => {
+    // Direction mirrors which edge the drawer flies in from; the tab cycle itself is DOM
+    // order and must be identical in both.
+    language.isRTL = true;
+    language.lang = 'ar';
+    renderAt('/employees');
+    expect(sidebar().className).toContain('right-0');
+
+    wrapsInBothDirections();
   });
 });
 

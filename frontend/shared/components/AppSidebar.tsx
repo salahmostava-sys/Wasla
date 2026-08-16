@@ -7,7 +7,10 @@ import {
   Layers, ChevronsLeft, ChevronsRight, ShieldCheck, Sparkles, Wrench,
   ChevronDown, Activity, Car, CalendarDays
 } from 'lucide-react';
-import { memo, useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
+import {
+  memo, useCallback, useEffect, useMemo, useRef, useState,
+  type ComponentType, type RefObject,
+} from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@shared/components/ui/collapsible';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { useLanguage } from '@app/providers/LanguageContext';
@@ -156,6 +159,112 @@ const navLinkClassName = ({
   );
 
 /**
+ * The id the header's menu button points `aria-controls` at. Exported rather than typed
+ * out twice: the attribute is only true if it names this exact element.
+ */
+export const APP_SIDEBAR_ID = 'app-sidebar';
+
+/**
+ * Tab order inside the drawer, as the browser would compute it, minus the elements that
+ * are removed from it.
+ *
+ * Deliberately *not* filtered by visibility. `getClientRects()` and `offsetParent` are the
+ * only ways to ask, and jsdom answers "invisible" for every element in the document, so a
+ * visibility filter would empty this list under test while behaving differently in a real
+ * browser. `focusFirstAvailable` below asks the question that actually matters — does this
+ * element take focus — which needs no environment-specific guess.
+ */
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+function focusableWithin(panel: HTMLElement): HTMLElement[] {
+  return [...panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+    (element) => !element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true',
+  );
+}
+
+/**
+ * Focuses the first candidate that will actually accept focus, and reports whether any did.
+ *
+ * The drawer's own markup contains one control that is `display:none` at mobile widths —
+ * the desktop collapse toggle — and `focus()` on a hidden element is a silent no-op that
+ * leaves focus on `<body>`. Trying each candidate in turn and checking `activeElement`
+ * afterwards handles that without the component having to know which of its children the
+ * current breakpoint hides.
+ */
+function focusFirstAvailable(candidates: readonly HTMLElement[]): boolean {
+  return candidates.some((candidate) => {
+    candidate.focus();
+    return document.activeElement === candidate;
+  });
+}
+
+/**
+ * The focus half of the drawer's modal contract, and the reason the panel may claim
+ * `role="dialog"` / `aria-modal="true"` at all: on open focus moves into the drawer, Tab
+ * and Shift+Tab cycle within it instead of reaching the page behind, and on close focus
+ * returns to the control that opened it.
+ *
+ * Restoration prefers the header's menu button over whatever happened to be focused when
+ * the drawer opened, because a pointer user may have opened it without ever focusing that
+ * button — a click does not focus a `<button>` in every browser. The remembered element is
+ * the fallback for the keyboard path and for the sidebar's own close control.
+ *
+ * Focus is only taken back if it is still inside the drawer; if something else has claimed
+ * it in the meantime — a toast, a navigation — that wins.
+ */
+function useMobileDrawerFocusTrap(
+  isOpen: boolean,
+  panelRef: RefObject<HTMLElement>,
+  triggerRef: RefObject<HTMLButtonElement | null> | undefined,
+) {
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!isOpen || !panel) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    // Read once here rather than in the cleanup: the header's menu button is mounted for
+    // the whole life of the shell, so this is the same node either way, and the effect
+    // reads its own captured value instead of a ref that could have moved on.
+    const trigger = triggerRef?.current ?? null;
+    if (!focusFirstAvailable(focusableWithin(panel))) panel.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+
+      const candidates = focusableWithin(panel);
+      const active = document.activeElement as HTMLElement | null;
+      const index = active ? candidates.indexOf(active) : -1;
+      // index === -1 covers focus having escaped the drawer entirely (or never entered),
+      // in which case either direction has to be pulled back in.
+      const leavingBackwards = event.shiftKey && index <= 0;
+      const leavingForwards = !event.shiftKey && (index === -1 || index === candidates.length - 1);
+      if (!leavingBackwards && !leavingForwards) return;
+
+      event.preventDefault();
+      const wrapOrder = leavingBackwards ? [...candidates].reverse() : candidates;
+      if (!focusFirstAvailable(wrapOrder)) panel.focus();
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (!panel.contains(document.activeElement)) return;
+
+      const restoreTarget = trigger?.isConnected ? trigger : previouslyFocused;
+      if (restoreTarget?.isConnected) restoreTarget.focus();
+    };
+  }, [isOpen, panelRef, triggerRef]);
+}
+
+/**
  * The two things an open mobile drawer owes the page behind it: Escape dismisses it, and
  * that page holds still. Both are bound only while the drawer is open — Escape stays
  * available to dialogs, popovers and the global search the rest of the time.
@@ -267,19 +376,6 @@ const SidebarNavLink = memo(function SidebarNavLink({
  */
 const MOBILE_DRAWER_Z = 'z-[45]';
 const DESKTOP_RAIL_Z = 'lg:z-30';
-
-/**
- * Landmark names for the two regions this component owns.
- *
- * Written inline per language rather than through `t()` because no key for either exists
- * yet, and `app/i18n/index.ts` is outside this change's scope. The same shape is already
- * used by `GlobalMonthPicker` and `LoginPage`. Move both to translation keys when the
- * i18n file is next opened.
- */
-const landmarkLabels = (lang: 'ar' | 'en') =>
-  lang === 'ar'
-    ? { region: 'القائمة الجانبية', nav: 'التنقل الرئيسي' }
-    : { region: 'Sidebar', nav: 'Main navigation' };
 
 /**
  * A manifest path may carry a query (`/orders?tab=wallet`), which makes it a distinct
@@ -429,7 +525,8 @@ const AppSidebar = () => {
   const { t } = useTranslation();
   const { permissionsByPage } = usePermissionMap();
   const { projectName, projectSubtitle, settings } = useSystemSettings();
-  const { isOpen, close } = useMobileSidebar();
+  const { isOpen, close, triggerRef } = useMobileSidebar();
+  const panelRef = useRef<HTMLElement>(null);
   const collapsedPreference = useSidebarCollapsed();
   /**
    * The compact rail is a desktop preference. An open mobile drawer must ignore it —
@@ -438,13 +535,26 @@ const AppSidebar = () => {
    * *renders* keys off this; `collapsedPreference` is only the stored write path.
    */
   const collapsed = collapsedPreference && !isOpen;
-  const labels = landmarkLabels(lang);
+
+  /**
+   * Modal semantics are claimed only while the drawer is actually behaving as one: focus
+   * is trapped inside it, Escape dismisses it, the scrim swallows pointer input and the
+   * page behind is frozen. Closed — and on desktop, where the rail is a permanent part of
+   * the page — it is the complementary landmark it looks like.
+   *
+   * One object rather than three attributes decided separately, because they are a single
+   * claim and must never disagree. `tabIndex` is only a fallback target: the trap prefers
+   * a real control and reaches for the panel itself only when the drawer holds none that
+   * can take focus.
+   */
+  const modalDrawerProps = isOpen ? ({ role: 'dialog', 'aria-modal': true, tabIndex: -1 } as const) : null;
 
   const toggleCollapse = () => {
     setSidebarCollapsedPreference(!collapsedPreference);
   };
 
   useMobileDrawerDismissal(isOpen, close);
+  useMobileDrawerFocusTrap(isOpen, panelRef, triggerRef);
 
   const isActive = useCallback(
     (path: string) => routeMatchesLocation(path, location.pathname, location.search),
@@ -534,7 +644,10 @@ const AppSidebar = () => {
       )}
 
       <aside
-        aria-label={labels.region}
+        id={APP_SIDEBAR_ID}
+        ref={panelRef}
+        aria-label={t('sidebarRegion')}
+        {...modalDrawerProps}
         className={cn(
           // h-dvh, not h-screen: `100vh` on mobile browsers measures past the address
           // bar, which pushed the collapse control below the fold.
@@ -594,7 +707,7 @@ const AppSidebar = () => {
         {/* ── Nav ──────────────────────────────────────────── */}
         <nav
           dir={isRTL ? 'rtl' : 'ltr'}
-          aria-label={labels.nav}
+          aria-label={t('mainNavigation')}
           // overscroll-contain stops a flick past the end of the nav from scrolling the
           // page underneath the open drawer.
           className={cn('flex-1 overflow-y-auto overscroll-contain py-2.5 space-y-0.5 custom-sidebar-scroll', collapsed ? 'px-2' : 'px-3')}

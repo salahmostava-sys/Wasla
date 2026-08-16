@@ -720,6 +720,8 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['systemSettings', 'إعدادات النظام', 'System Settings'],
   ['currentPagePath', 'مسار الصفحة الحالية', 'Current page path'],
   ['toggleSidebar', 'فتح أو إغلاق القائمة الجانبية', 'Toggle sidebar'],
+  ['sidebarRegion', 'القائمة الجانبية', 'Sidebar'],
+  ['mainNavigation', 'التنقل الرئيسي', 'Main navigation'],
   ['expandSidebar', 'توسيع القائمة', 'Expand sidebar'],
   ['collapseSidebar', 'تصغير القائمة', 'Collapse sidebar'],
   ['requestTimeout', 'انتهت مهلة الطلب، يرجى تحديث الصفحة', 'Request timed out. Please refresh the page.'],
