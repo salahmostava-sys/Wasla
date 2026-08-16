@@ -3,10 +3,10 @@ import AppSidebar from './AppSidebar';
 import ErrorBoundary from './ErrorBoundary';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
-import { useMobileSidebar, MobileSidebarProvider } from '@app/providers/MobileSidebarContext';
+import { MobileSidebarProvider } from '@app/providers/MobileSidebarContext';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { ThemeToggle } from '@shared/components/ThemeToggle';
 import { LanguageToggle } from '@shared/components/LanguageToggle';
 import NotificationCenter from '@shared/components/NotificationCenter';
@@ -15,7 +15,7 @@ import { cn } from '@shared/lib/utils';
 import { brandLogoSrc } from '@shared/lib/brandLogo';
 import GlobalMonthPicker from '@shared/components/Temporal/GlobalMonthPicker';
 import { GlobalPresenceAvatars } from '@shared/components/GlobalPresenceAvatars';
-import { Button } from '@shared/components/ui/button';
+import { AppSidebarTrigger } from '@shared/components/AppSidebarTrigger';
 import { useSidebarCollapsed } from '@shared/hooks/useSidebarCollapsed';
 import { AppUserMenu } from '@shared/components/AppUserMenu';
 import { useAppRouteFrame } from '@shared/hooks/useAppRouteFrame';
@@ -32,7 +32,6 @@ const SIDEBAR_WIDTH_COLLAPSED = '64px';
 const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
   const { isRTL, lang } = useLanguage();
   const { projectName, projectSubtitle, settings } = useSystemSettings();
-  const { toggle } = useMobileSidebar();
   const { t } = useTranslation();
   const location = useLocation();
   const sidebarCollapsed = useSidebarCollapsed();
@@ -59,7 +58,11 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
 
       <main className={cn(
         'flex flex-col transition-[margin,padding,width] duration-300',
-        'h-screen overflow-hidden',
+        // h-dvh, not h-screen — the same correction the sidebar already carries. On mobile
+        // browsers `100vh` measures past the address bar, so the last rows of every page
+        // sat under it and the page itself could not scroll to reach them (`main` is the
+        // overflow-hidden frame; the scroller is the content div below).
+        'h-dvh overflow-hidden',
         sidebarOffsetCls
       )}>
 
@@ -70,24 +73,17 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
 
           {/* Mobile brand + sidebar toggle (avoid desktop logo duplication with sidebar) */}
           <div className="lg:hidden flex items-center gap-2.5 shrink-0">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={toggle}
-              className="h-11 w-11 flex items-center justify-center border border-border/60 bg-card/80 flex-shrink-0 rounded-xl"
-              style={{ color: 'var(--ds-on-surface-variant)' }}
-              aria-label={t('toggleSidebar')}
-            >
-              <Menu size={18} />
-            </Button>
+            <AppSidebarTrigger />
 
             <Link
               to="/"
               className="flex items-center gap-2.5 min-w-0 rounded-xl py-1 ps-1 -ms-1 hover:opacity-90 transition-opacity"
               title={projectSubtitle || projectName}
             >
-              <MobileLogo logoSrc={brandLogoSrc(settings?.logo_url, settings?.updated_at)} />
+              <MobileLogo
+                logoSrc={brandLogoSrc(settings?.logo_url, settings?.updated_at)}
+                projectName={projectName}
+              />
               <div className="hidden sm:flex flex-col min-w-0 text-start leading-tight">
                 <span className="font-bold text-foreground text-sm sm:text-base truncate max-w-[9rem] sm:max-w-[14rem]">
                   {projectName}
@@ -103,7 +99,13 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
 
           {/* مسار الصفحة + بحث */}
           <div className="order-last sm:order-none w-full sm:w-auto flex-1 flex items-center justify-center gap-2 lg:gap-3 min-w-0 basis-full sm:basis-auto px-0 sm:px-2 pt-1 sm:pt-0 pb-1 sm:pb-0">
-            <div
+            {/*
+              A `nav`, not a `div`: `aria-label` on a plain generic element is dropped by
+              screen readers, so this trail was labelled only in the markup. As a landmark
+              the name is exposed, and it no longer competes with the sidebar's navigation
+              landmark for the unnamed slot.
+            */}
+            <nav
               className="hidden lg:flex h-9 items-center gap-1.5 text-xs min-w-0 max-w-[220px] lg:max-w-[260px] px-3 rounded-xl bg-muted border border-border/50 shrink-0"
               style={{ color: 'var(--ds-on-surface-variant)' }}
               aria-label={t('currentPagePath')}
@@ -122,7 +124,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
               <span className="font-semibold truncate" style={{ color: 'var(--ds-on-surface)' }}>
                 {pageTitle}
               </span>
-            </div>
+            </nav>
             <div className="w-full max-w-xl lg:max-w-2xl mx-auto flex-1 min-w-0">
               <GlobalSearch />
             </div>
@@ -165,13 +167,16 @@ const AppLayout = ({ children }: Readonly<AppLayoutProps>) => (
   </MobileSidebarProvider>
 );
 
-function MobileLogo({ logoSrc }: Readonly<{ logoSrc?: string }>) {
+function MobileLogo({ logoSrc, projectName }: Readonly<{ logoSrc?: string; projectName: string }>) {
   const [failed, setFailed] = useState(false);
   if (logoSrc && !failed) {
     return (
       <img
         src={logoSrc}
-        alt="وصلة"
+        // Below `sm` the brand text beside this image is hidden, so the alt text is the
+        // whole accessible name of the link home. It was the literal "وصلة" — the project's
+        // own name, in Arabic, regardless of the tenant or the language.
+        alt={projectName}
         className="h-10 w-10 sm:h-11 sm:w-11 object-cover border-2 border-border/80 bg-card shadow-sm shrink-0 rounded-2xl"
         width={44}
         height={44}
