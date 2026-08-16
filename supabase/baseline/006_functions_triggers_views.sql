@@ -465,6 +465,22 @@ $$;
 REVOKE ALL ON SCHEMA private FROM PUBLIC, anon;
 GRANT USAGE ON SCHEMA private TO authenticated, service_role;
 
+-- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
+-- The exposed wrapper is deliberately SECURITY INVOKER; the private
+-- implementation performs the permission check under its hardened context.
+CREATE OR REPLACE FUNCTION public.alerts_summary_rpc(
+  p_expiry_horizon date,
+  p_urgent_horizon date
+)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public, private
+AS $$
+  SELECT private.alerts_summary_rpc(p_expiry_horizon, p_urgent_horizon);
+$$;
+
 -- Source: 20260309003821_2560e7e2-5dd9-4024-9c64-6b5e17cad969.sql
 CREATE OR REPLACE FUNCTION public.is_active_user(_user_id uuid)
 RETURNS boolean
@@ -2176,9 +2192,9 @@ CREATE OR REPLACE FUNCTION _const_work_shift() RETURNS TEXT
   SET search_path TO public
 AS $$ SELECT 'shift'::TEXT; $$;
 
--- Source: 20260415000001_constants.sql
+-- Source: 20260702000000_fix_all_recursive_constants.sql
 CREATE OR REPLACE FUNCTION _const_calc_method_orders() RETURNS TEXT AS $$
-  SELECT _const_work_orders()::TEXT;
+  SELECT 'orders'::TEXT;
 $$ LANGUAGE SQL IMMUTABLE SET search_path = public;
 
 -- Source: 20260415000001_constants.sql
@@ -2186,9 +2202,9 @@ CREATE OR REPLACE FUNCTION _const_calc_method_orders_fallback() RETURNS TEXT AS 
   SELECT 'orders_fallback'::TEXT;
 $$ LANGUAGE SQL IMMUTABLE SET search_path = public;
 
--- Source: 20260415000001_constants.sql
+-- Source: 20260702000000_fix_all_recursive_constants.sql
 CREATE OR REPLACE FUNCTION _const_calc_method_shift() RETURNS TEXT AS $$
-  SELECT _const_work_shift()::TEXT;
+  SELECT 'shift'::TEXT;
 $$ LANGUAGE SQL IMMUTABLE SET search_path = public;
 
 -- Source: 20260415000001_constants.sql
@@ -9445,7 +9461,7 @@ BEGIN
   JOIN public.advances a ON a.id = ai.advance_id
   WHERE a.employee_id = p_employee_id
     AND ai.month_year = p_month_year
-    AND ai.status = _const_installment_pending()::public.installment_status;
+    AND ai.status = _const_installment_pending();
 
   -- FIX: external_deductions uses apply_month (not month_year)
   --      and approval_status (not status)
@@ -9453,7 +9469,7 @@ BEGIN
   FROM public.external_deductions ed
   WHERE ed.employee_id = p_employee_id
     AND ed.apply_month = p_month_year
-    AND ed.approval_status = _const_approval_approved()::public.approval_status;
+    AND ed.approval_status = _const_approval_approved();
 
   v_payment_method := COALESCE(
     p_payment_method,
@@ -9995,7 +10011,7 @@ BEGIN
   FROM public.external_deductions ed
   WHERE ed.employee_id = p_employee_id
     AND ed.apply_month = p_month_year
-    AND ed.approval_status = c_approved::public.approval_status;
+    AND ed.approval_status = c_approved;
 
   SELECT COALESCE(SUM(ai.amount), 0)
   INTO v_advance_deduction
@@ -10003,7 +10019,7 @@ BEGIN
   JOIN public.advance_installments ai ON ai.advance_id = advance_record.id
   WHERE advance_record.employee_id = p_employee_id
     AND ai.month_year = p_month_year
-    AND ai.status IN (c_pending::public.installment_status, c_deferred::public.installment_status);
+    AND ai.status IN (c_pending, c_deferred);
 
   v_net := GREATEST(
     COALESCE(v_platform_pay.base_salary, 0)
@@ -10835,17 +10851,6 @@ AS $$
   SELECT private.employee_in_my_company(_employee_id);
 $$;
 
--- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql
-CREATE OR REPLACE FUNCTION public.advance_in_my_company(_advance_id uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY INVOKER
-SET search_path = pg_catalog, public, private
-AS $$
-  SELECT private.advance_in_my_company(_advance_id);
-$$;
-
 -- Source: 20260327054600_fix_enforce_rate_limit_returning_alias.sql
 CREATE OR REPLACE FUNCTION public.enforce_rate_limit(
   p_key text,
@@ -11386,7 +11391,7 @@ BEGIN
     FROM public.external_deductions ed
     WHERE ed.employee_id = v_employee.id
       AND ed.apply_month = p_month_year
-      AND ed.approval_status = c_approved::public.approval_status;
+      AND ed.approval_status = c_approved;
 
     SELECT COALESCE(SUM(ai.amount), 0)
     INTO v_advance_deduction
@@ -11394,7 +11399,7 @@ BEGIN
     JOIN public.advance_installments ai ON ai.advance_id = advance_record.id
     WHERE advance_record.employee_id = v_employee.id
       AND ai.month_year = p_month_year
-      AND ai.status IN (c_pending::public.installment_status, c_deferred::public.installment_status);
+      AND ai.status IN (c_pending, c_deferred);
 
     employee_id := v_employee.id;
     total_orders := COALESCE(v_platform_pay.total_orders, 0);
@@ -11475,14 +11480,14 @@ BEGIN
     FROM external_deductions ed
     WHERE ed.employee_id = v_emp.id
       AND ed.apply_month = p_month_year
-      AND ed.approval_status = c_approved::public.approval_status;
+      AND ed.approval_status = c_approved;
 
     SELECT COALESCE(SUM(ai.amount), 0) INTO v_deduction
     FROM advances ad
     JOIN advance_installments ai ON ai.advance_id = ad.id
     WHERE ad.employee_id = v_emp.id
       AND ai.month_year = p_month_year
-      AND ai.status IN (c_pending::public.installment_status, c_deferred::public.installment_status);
+      AND ai.status IN (c_pending, c_deferred);
 
     v_net := GREATEST(v_base_salary - v_deduction, 0);
 
@@ -11924,7 +11929,7 @@ AS $$
     requested.phone,
     COALESCE(totals.daily_orders, 0) AS daily_orders,
     COALESCE(totals.month_total, 0) AS month_total,
-    target.target_orders AS target_orders,
+    target.employee_target_orders AS target_orders,
     -- Ordered most fundamental first, so the reason shown is the one to act on.
     CASE
       WHEN requested.telegram_chat_id IS NULL THEN 'not_linked'
@@ -11934,7 +11939,7 @@ AS $$
       -- Stricter than the orders grid, which cannot apply this rule because it
       -- never selects job_title: warehouse staff must not be sent a rider target.
       WHEN requested.job_title ~* '(مخزون|مستودع|inventory|warehouse)' THEN 'warehouse_role'
-      WHEN COALESCE(target.target_orders, 0) <= 0 THEN 'no_target'
+      WHEN COALESCE(target.employee_target_orders, 0) <= 0 THEN 'no_target'
       ELSE NULL
     END AS skip_reason
   FROM requested
@@ -12952,3 +12957,90 @@ GRANT SELECT, INSERT, UPDATE ON TABLE public.telegram_rider_requests TO service_
 GRANT SELECT, INSERT ON TABLE public.telegram_violation_acknowledgements TO service_role;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.telegram_notification_logs TO service_role;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.edge_rate_limits TO service_role;
+
+-- Sources: 20260511000000_auto_enum_operators.sql and
+-- 20260606000003_fix_enum_search_path_and_duplicate_indexes.sql.
+-- Dynamic DDL was omitted by the original baseline extractor. Reconstruct the
+-- final STRICT immutable functions and their enum/text operators explicitly at
+-- replay time, including the security search_path hardening.
+DO $enum_operators$
+DECLARE
+  enum_record record;
+  equal_enum_text text;
+  equal_text_enum text;
+  unequal_enum_text text;
+  unequal_text_enum text;
+BEGIN
+  FOR enum_record IN
+    SELECT type_catalog.typname
+    FROM pg_type AS type_catalog
+    JOIN pg_namespace AS namespace_catalog
+      ON namespace_catalog.oid = type_catalog.typnamespace
+    WHERE type_catalog.typtype = 'e'
+      AND namespace_catalog.nspname = 'public'
+  LOOP
+    equal_enum_text := 'eq_' || enum_record.typname || '_text';
+    equal_text_enum := 'eq_text_' || enum_record.typname;
+    unequal_enum_text := 'neq_' || enum_record.typname || '_text';
+    unequal_text_enum := 'neq_text_' || enum_record.typname;
+
+    EXECUTE format(
+      'CREATE OR REPLACE FUNCTION public.%I(a public.%I, b text) '
+      'RETURNS boolean LANGUAGE sql IMMUTABLE STRICT SET search_path = public '
+      'AS $f$ SELECT a::text = b; $f$;',
+      equal_enum_text,
+      enum_record.typname
+    );
+    EXECUTE format(
+      'CREATE OR REPLACE FUNCTION public.%I(a text, b public.%I) '
+      'RETURNS boolean LANGUAGE sql IMMUTABLE STRICT SET search_path = public '
+      'AS $f$ SELECT a = b::text; $f$;',
+      equal_text_enum,
+      enum_record.typname
+    );
+    EXECUTE format(
+      'CREATE OR REPLACE FUNCTION public.%I(a public.%I, b text) '
+      'RETURNS boolean LANGUAGE sql IMMUTABLE STRICT SET search_path = public '
+      'AS $f$ SELECT a::text <> b; $f$;',
+      unequal_enum_text,
+      enum_record.typname
+    );
+    EXECUTE format(
+      'CREATE OR REPLACE FUNCTION public.%I(a text, b public.%I) '
+      'RETURNS boolean LANGUAGE sql IMMUTABLE STRICT SET search_path = public '
+      'AS $f$ SELECT a <> b::text; $f$;',
+      unequal_text_enum,
+      enum_record.typname
+    );
+
+    EXECUTE format('DROP OPERATOR IF EXISTS public.= (public.%I, text)', enum_record.typname);
+    EXECUTE format(
+      'CREATE OPERATOR public.= (LEFTARG = public.%I, RIGHTARG = text, '
+      'PROCEDURE = public.%I, COMMUTATOR = ''='')',
+      enum_record.typname,
+      equal_enum_text
+    );
+    EXECUTE format('DROP OPERATOR IF EXISTS public.= (text, public.%I)', enum_record.typname);
+    EXECUTE format(
+      'CREATE OPERATOR public.= (LEFTARG = text, RIGHTARG = public.%I, '
+      'PROCEDURE = public.%I, COMMUTATOR = ''='')',
+      enum_record.typname,
+      equal_text_enum
+    );
+    EXECUTE format('DROP OPERATOR IF EXISTS public.<> (public.%I, text)', enum_record.typname);
+    EXECUTE format(
+      'CREATE OPERATOR public.<> (LEFTARG = public.%I, RIGHTARG = text, '
+      'PROCEDURE = public.%I, COMMUTATOR = ''<>'')',
+      enum_record.typname,
+      unequal_enum_text
+    );
+    EXECUTE format('DROP OPERATOR IF EXISTS public.<> (text, public.%I)', enum_record.typname);
+    EXECUTE format(
+      'CREATE OPERATOR public.<> (LEFTARG = text, RIGHTARG = public.%I, '
+      'PROCEDURE = public.%I, COMMUTATOR = ''<>'')',
+      enum_record.typname,
+      unequal_text_enum
+    );
+  END LOOP;
+END;
+$enum_operators$;

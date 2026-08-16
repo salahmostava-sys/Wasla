@@ -29,7 +29,12 @@ CREATE TABLE IF NOT EXISTS public.salary_scheme_tiers (
   to_orders INT,
   price_per_order NUMERIC(10,2) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  tier_type TEXT NOT NULL DEFAULT 'total_multiplier'
+  tier_type TEXT NOT NULL DEFAULT 'total_multiplier',
+  -- Source: 20260318074211_ce2d15d2-a550-4026-889a-c46208c3b4d1.sql
+  incremental_threshold INTEGER,
+  incremental_price NUMERIC,
+  CONSTRAINT salary_scheme_tiers_tier_type_check
+    CHECK (tier_type IN ('total_multiplier', 'fixed_amount', 'base_plus_incremental', 'per_order_band'))
 );
 ALTER TABLE public.salary_scheme_tiers ENABLE ROW LEVEL SECURITY;
 
@@ -99,6 +104,9 @@ CREATE TABLE IF NOT EXISTS public.advances (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   is_written_off boolean NOT NULL DEFAULT false,
+  -- Source: 20260318013628_09bf19b4-b17d-4b43-bb94-d55ee18d5628.sql
+  written_off_at timestamptz,
+  written_off_reason text,
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   attachment_url TEXT
@@ -136,7 +144,16 @@ CREATE TABLE IF NOT EXISTS public.external_deductions (
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   violation_number text,
+  -- Source: 20260806120000_traffic_violation_detail_columns.sql
+  violation_time text,
+  violation_city text,
+  violation_description text,
+  violation_plate_number text,
+  violation_vehicle_brand text,
   payment_status text,
+  -- Source: 20260811133000_apply_violation_payroll_fields.sql
+  CONSTRAINT external_deductions_payment_status_check
+    CHECK (payment_status IS NULL OR payment_status IN ('unpaid', 'paid')),
   payroll_note text,
   payment_date date
 );
@@ -161,7 +178,10 @@ CREATE TABLE IF NOT EXISTS public.salary_records (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   payment_method text DEFAULT 'cash' NOT NULL,
-  calc_status TEXT NOT NULL DEFAULT 'calculated',
+  -- Source: 20260324193000_erd_foundation_roles_salary_structure.sql
+  calc_status TEXT NOT NULL DEFAULT 'calculated'
+    CONSTRAINT salary_records_calc_status_check
+    CHECK (calc_status IN ('calculated', 'approved', 'paid', 'cancelled')),
   calc_source TEXT NOT NULL DEFAULT 'engine_v1',
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
@@ -214,6 +234,13 @@ CREATE TABLE IF NOT EXISTS public.salary_slip_templates (
   name TEXT NOT NULL,
   header_html TEXT DEFAULT '',
   footer_html TEXT DEFAULT '',
+  -- BASELINE_RECOVERY_ARTIFACT: the applied
+  -- 20260606000009_index_foreign_keys.sql creates
+  -- idx_salary_slip_templates_created_by, and the read-only Production catalog
+  -- contains this nullable profile reference. The repository contains no earlier
+  -- ADD COLUMN migration, so this prerequisite is recovered for fresh replay;
+  -- it is not claimed as migration-proven column-creation history.
+  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   selected_columns JSONB DEFAULT '[]'::jsonb,
   is_default BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT now(),
@@ -410,26 +437,23 @@ ALTER TABLE public.leave_requests ENABLE ROW LEVEL SECURITY;
 
 -- LEAVE_REQUESTS_ARCHIVED_20260503
 CREATE TABLE IF NOT EXISTS public.leave_requests_archived_20260503 (
-  id uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
-  employee_id uuid         NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
-  leave_type_id uuid         NOT NULL REFERENCES public.leave_types(id),
-  start_date date         NOT NULL,
-  end_date date         NOT NULL,
-  calendar_days numeric(6,2) NOT NULL,
-  holiday_extension_days numeric(6,2) NOT NULL DEFAULT 0,
-  deducted_days numeric(6,2) NOT NULL,
-  status text         NOT NULL DEFAULT 'pending',
+  -- Sources: 20260503000000_leave_requests.sql and
+  -- 20260810120000_leave_management_system.sql (rename-to-archive lifecycle).
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  employee_id uuid NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
+  type text NOT NULL CHECK (type IN ('annual','sick','emergency','unpaid','other')),
+  start_date date NOT NULL,
+  end_date date NOT NULL,
+  days_count integer NOT NULL CHECK (days_count > 0),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
   reason text,
-  attachment_url text,
-  reviewer_id uuid         REFERENCES auth.users(id) ON DELETE SET NULL,
+  reviewer_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   review_note text,
   reviewed_at timestamptz,
-  created_by uuid         REFERENCES auth.users(id) ON DELETE SET NULL,
-  created_at timestamptz  NOT NULL DEFAULT now(),
-  updated_at timestamptz  NOT NULL DEFAULT now(),
-  CHECK (status IN ('pending','approved','rejected','cancelled')),
-  CONSTRAINT leave_requests_dates_check CHECK (end_date >= start_date),
-  CONSTRAINT leave_requests_days_check CHECK (calendar_days > 0 AND deducted_days >= 0 AND holiday_extension_days >= 0)
+  created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now(),
+  CONSTRAINT leave_dates_check CHECK (end_date >= start_date)
 );
 
 -- PUBLIC_HOLIDAYS
@@ -469,7 +493,8 @@ CREATE TABLE IF NOT EXISTS public.telegram_settings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bot_token TEXT DEFAULT '',
   admin_group_id BIGINT DEFAULT NULL,
-  rider_message_template TEXT DEFAULT '📦 *تحديث الطلبات ({DATE})*:\nتم تسجيل *{DAILY_ORDERS} طلب* في حسابك اليوم.\n📈 إجمالي طلبات الشهر: *{MONTH_TOTAL} طلب*\n🎯 التارجت: *{TARGET} طلب*\n⏳ المتبقي: *{REMAINING} طلب*',
+  -- Source: 20260727000000_rider_message_template_dated_wording.sql
+  rider_message_template TEXT DEFAULT E'📦 *تحديث الطلبات — يوم {DATE}*\nتم تسجيل *{DAILY_ORDERS} طلب* في حسابك.\n📈 إجمالي طلبات الشهر: *{MONTH_TOTAL} طلب*\n🎯 التارجت: *{TARGET} طلب*\n⏳ المتبقي للوصول للتارجت: *{REMAINING} طلب*',
   enabled BOOLEAN DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW(),
@@ -487,7 +512,10 @@ CREATE TABLE IF NOT EXISTS public.telegram_notification_logs (
   status TEXT NOT NULL DEFAULT 'sent',
   error_message TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
-  channel text NOT NULL DEFAULT 'telegram'
+  channel text NOT NULL DEFAULT 'telegram',
+  -- Source: 20260726011000_telegram_daily_send_idempotency.sql
+  notification_date date,
+  CONSTRAINT telegram_notification_logs_channel_check CHECK (channel = 'telegram')
 );
 ALTER TABLE public.telegram_notification_logs ENABLE ROW LEVEL SECURITY;
 
@@ -521,7 +549,33 @@ CREATE TABLE IF NOT EXISTS public.telegram_rider_requests (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   new_iban text,
-  CHECK (request_type IN ('attendance_correction', 'vehicle_fault')),
+  -- Final definitions from 20260801144500_telegram_rider_iban_review_ranking.sql.
+  CONSTRAINT telegram_rider_requests_type_check
+    CHECK (request_type IN ('attendance_correction', 'vehicle_fault', 'iban_update')),
+  CONSTRAINT telegram_rider_requests_shape_check CHECK (
+    (
+      request_type = 'attendance_correction'
+      AND requested_date IS NOT NULL
+      AND vehicle_id IS NULL
+      AND telegram_photo_file_id IS NULL
+      AND new_iban IS NULL
+    )
+    OR (
+      request_type = 'vehicle_fault'
+      AND requested_date IS NULL
+      AND vehicle_id IS NOT NULL
+      AND telegram_photo_file_id IS NOT NULL
+      AND new_iban IS NULL
+    )
+    OR (
+      request_type = 'iban_update'
+      AND new_iban IS NOT NULL
+      AND char_length(btrim(new_iban)) BETWEEN 24 AND 24
+      AND requested_date IS NULL
+      AND vehicle_id IS NULL
+      AND telegram_photo_file_id IS NULL
+    )
+  ),
   CONSTRAINT telegram_rider_requests_status_check CHECK (status IN ('pending', 'resolved', 'rejected', 'cancelled')),
   CONSTRAINT telegram_rider_requests_description_check CHECK (char_length(btrim(description)) BETWEEN 3 AND 1000),
   CONSTRAINT telegram_rider_requests_resolution_check CHECK ( (status = 'pending' AND resolved_at IS NULL AND resolved_by IS NULL) OR (status IN ('resolved', 'rejected', 'cancelled') AND resolved_at IS NOT NULL) ),

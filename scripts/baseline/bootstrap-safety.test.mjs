@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import {
   assertBootstrapSafety,
   applyForwardMigrations,
+  pgTapOutputFailed,
   prepareIsolatedWorkdir,
+  selectBaselineIndexDefinitions,
   verifyCatalogParity,
 } from './bootstrap-fresh-db.mjs';
 import { buildManifest } from './generate-legacy-manifest.mjs';
@@ -63,6 +65,46 @@ test('applyForwardMigrations reads post-cutoff files from the repository migrati
     ['20260813000000', '20260813140000', '20260813150000'],
   );
   assert.equal(typeof applyForwardMigrations, 'function');
+});
+
+test('pgTAP output fails closed on SQL errors even without a not-ok assertion', () => {
+  assert.equal(pgTapOutputFailed('ok 1 - setup\nERROR: syntax error at or near "CHECK"'), true);
+  assert.equal(pgTapOutputFailed('1..1\nok 1 - valid assertion'), false);
+});
+
+test('baseline index reconstruction only selects definitions for indexable final relations', () => {
+  const registry = {
+    employees_email_idx: {
+      table: 'public.employees',
+      definition: 'CREATE INDEX IF NOT EXISTS employees_email_idx ON public.employees(email);',
+    },
+    removed_table_idx: {
+      table: 'public.removed_table',
+      definition: 'CREATE INDEX removed_table_idx ON public.removed_table(id);',
+    },
+    compatibility_view_idx: {
+      table: 'public.compatibility_view',
+      definition: 'CREATE INDEX compatibility_view_idx ON public.compatibility_view(id);',
+    },
+    historical_company_idx: {
+      table: 'public.employees',
+      definition: 'CREATE INDEX historical_company_idx ON public.employees(company_id);',
+    },
+    idx_leave_requests_type: {
+      name: 'idx_leave_requests_type',
+      table: 'public.employees',
+      definition: 'CREATE INDEX idx_leave_requests_type ON public.employees(type);',
+    },
+    idx_leave_requests_created_by: {
+      name: 'idx_leave_requests_created_by',
+      table: 'public.employees',
+      definition: 'CREATE INDEX idx_leave_requests_created_by ON public.employees(created_by);',
+    },
+  };
+  assert.deepEqual(
+    selectBaselineIndexDefinitions(registry, new Set(['public.employees'])),
+    [registry.employees_email_idx.definition],
+  );
 });
 
 function policyForwardMigrations() {
