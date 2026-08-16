@@ -1,14 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import {
   evaluateBaselineChanges,
   evaluateChanges,
+  evaluateForwardMigrationRegistration,
   extractDefinedObjects,
   findDuplicateDefinitions,
   resolveMaintenanceBranch,
   splitSqlStatements,
 } from './check-migration-history.mjs';
+import { listPendingLocalMigrations } from './database/prepush-gate-lib.mjs';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('keeps function bodies with semicolons in one statement', () => {
   const statements = splitSqlStatements(
@@ -210,4 +218,165 @@ test('applied-migration immutability is unconditional, regardless of maintenance
   assert.deepEqual(errors, [
     'Applied migration is immutable (M): supabase/migrations/20260813150000_profiles_super_admin.sql',
   ]);
+});
+
+// ─── forwardMigrationsAfterCutoff / pending-extra separation ──────────────────
+//
+// The replay applies migrations from two disjoint sources: the policy's
+// forwardMigrationsAfterCutoff (already applied to Production) and, under
+// db:prepush only, the pending set computed from immutableThrough. A file that
+// appears in both is applied twice and inflates the expected schema_migrations
+// count by one, because expectedMigrationCount sums the two lists while the
+// version insert is ON CONFLICT DO NOTHING. These tests pin the separation.
+
+const WINDOW = {
+  baselineHistoryCoverageCutoff: '20260812003000',
+  immutableThrough: '20260816121000',
+};
+const DISK = [
+  '20260812003000_baseline_cutoff.sql',
+  '20260813000000_applied_one.sql',
+  '20260816121000_applied_last.sql',
+  '20260816130000_still_pending.sql',
+];
+
+test('A. an applied forward migration is registered exactly once and accepted', () => {
+  const errors = evaluateForwardMigrationRegistration({
+    registered: ['20260813000000_applied_one.sql', '20260816121000_applied_last.sql'],
+    migrationFilenames: DISK,
+    ...WINDOW,
+  });
+  assert.deepEqual(errors, []);
+});
+
+test('A. a duplicate entry in forwardMigrationsAfterCutoff is rejected', () => {
+  const errors = evaluateForwardMigrationRegistration({
+    registered: [
+      '20260813000000_applied_one.sql',
+      '20260813000000_applied_one.sql',
+      '20260816121000_applied_last.sql',
+    ],
+    migrationFilenames: DISK,
+    ...WINDOW,
+  });
+  assert.match(errors.join('\n'), /contains duplicate entries/u);
+});
+
+test('B/C. a pending migration must not also be registered as applied forward history', () => {
+  // This is the exact defect: the pending file listed in both sources, so the
+  // replay applies it once as forward history and again as a pending extra.
+  const errors = evaluateForwardMigrationRegistration({
+    registered: [
+      '20260813000000_applied_one.sql',
+      '20260816121000_applied_last.sql',
+      '20260816130000_still_pending.sql',
+    ],
+    migrationFilenames: DISK,
+    ...WINDOW,
+  });
+  assert.match(errors.join('\n'), /20260816130000_still_pending\.sql is newer than immutableThrough/u);
+  assert.match(errors.join('\n'), /applied twice/u);
+});
+
+test('C. the two sources are disjoint for the real policy on disk', () => {
+  // Generic, not filename-specific: whatever is pending right now must not
+  // appear in forwardMigrationsAfterCutoff.
+  const policy = JSON.parse(
+    readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'),
+  );
+  const migrationsDirectory = path.join(REPO_ROOT, policy.migrationsDirectory);
+  const pending = listPendingLocalMigrations(migrationsDirectory, policy.immutableThrough);
+  const registered = new Set(policy.forwardMigrationsAfterCutoff);
+
+  const both = pending.filter((filename) => registered.has(filename));
+  assert.deepEqual(both, [], `pending migrations must not be registered as applied: ${both.join(', ')}`);
+});
+
+test('D. the real policy registers exactly the applied-after-baseline window', () => {
+  const policy = JSON.parse(
+    readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'),
+  );
+  const migrationsDirectory = path.join(REPO_ROOT, policy.migrationsDirectory);
+  const errors = evaluateForwardMigrationRegistration({
+    registered: policy.forwardMigrationsAfterCutoff,
+    migrationFilenames: readdirSync(migrationsDirectory).filter((name) => name.endsWith('.sql')),
+    immutableThrough: policy.immutableThrough,
+    baselineHistoryCoverageCutoff: policy.baselineHistoryCoverageCutoff,
+  });
+  assert.deepEqual(errors, []);
+});
+
+test('D. the manifest agrees with the policy on how many forward migrations there are', () => {
+  // A second, independently generated source of truth. Editing one without the
+  // other is how the count parity check silently drifts.
+  const policy = JSON.parse(
+    readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'),
+  );
+  const manifest = JSON.parse(
+    readFileSync(path.join(REPO_ROOT, 'supabase', 'baseline', 'legacy-migrations.json'), 'utf8'),
+  );
+  assert.equal(policy.forwardMigrationsAfterCutoff.length, manifest.forwardAfterCutoffCount);
+  assert.equal(policy.immutableThrough, manifest.immutableThrough);
+  assert.equal(policy.baselineHistoryCoverageCutoff, manifest.baselineHistoryCoverageCutoff);
+});
+
+test('E. once a pending migration is deployed it becomes required forward history', () => {
+  // Deployment bumps immutableThrough. The formerly pending file now falls
+  // inside the window, so omitting it from the policy must be an error — the
+  // mirror image of the defect above, and what keeps this from being fixed by
+  // simply never registering anything.
+  const deployed = { ...WINDOW, immutableThrough: '20260816130000' };
+  const missing = evaluateForwardMigrationRegistration({
+    registered: ['20260813000000_applied_one.sql', '20260816121000_applied_last.sql'],
+    migrationFilenames: DISK,
+    ...deployed,
+  });
+  assert.match(missing.join('\n'), /missing applied migration 20260816130000_still_pending\.sql/u);
+
+  const complete = evaluateForwardMigrationRegistration({
+    registered: [
+      '20260813000000_applied_one.sql',
+      '20260816121000_applied_last.sql',
+      '20260816130000_still_pending.sql',
+    ],
+    migrationFilenames: DISK,
+    ...deployed,
+  });
+  assert.deepEqual(complete, []);
+});
+
+test('E. with nothing pending, the policy is complete and the extra path is empty', () => {
+  const allDeployed = { ...WINDOW, immutableThrough: '20260816130000' };
+  const errors = evaluateForwardMigrationRegistration({
+    registered: [
+      '20260813000000_applied_one.sql',
+      '20260816121000_applied_last.sql',
+      '20260816130000_still_pending.sql',
+    ],
+    migrationFilenames: DISK,
+    ...allDeployed,
+  });
+  assert.deepEqual(errors, []);
+  assert.deepEqual(
+    DISK.filter((filename) => filename.slice(0, 14) > allDeployed.immutableThrough),
+    [],
+  );
+});
+
+test('a migration already covered by the baseline must not be registered as forward history', () => {
+  const errors = evaluateForwardMigrationRegistration({
+    registered: ['20260812003000_baseline_cutoff.sql', '20260813000000_applied_one.sql', '20260816121000_applied_last.sql'],
+    migrationFilenames: DISK,
+    ...WINDOW,
+  });
+  assert.match(errors.join('\n'), /already covered by the baseline/u);
+});
+
+test('a registered file that does not exist on disk is reported', () => {
+  const errors = evaluateForwardMigrationRegistration({
+    registered: ['20260813000000_applied_one.sql', '20260816121000_applied_last.sql', '20260814000000_ghost.sql'],
+    migrationFilenames: DISK,
+    ...WINDOW,
+  });
+  assert.match(errors.join('\n'), /names a missing file: 20260814000000_ghost\.sql/u);
 });

@@ -1,16 +1,23 @@
 import { useMemo, useState } from 'react';
-import { Check, FileSearch, FileText, Paperclip, Search, ShoppingBasket, TrendingDown } from 'lucide-react';
+import { Check, FileSearch, FileText, Paperclip, Search, ShoppingBasket, TrendingDown, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { formatCurrency } from '@shared/lib/formatters';
 import { useToast } from '@shared/hooks/use-toast';
+import { usePermissions } from '@shared/hooks/usePermissions';
 import { getErrorMessage } from '@services/serviceError';
+import { isInvoiceConsumedByMaintenance } from '@services/maintenanceService';
 import { storageService } from '@services/storageService';
-import { useMaintenanceInvoices } from '@modules/maintenance/hooks/useMaintenanceData';
+import {
+  useDeleteMaintenanceInvoice,
+  useMaintenanceInvoices,
+} from '@modules/maintenance/hooks/useMaintenanceData';
 import {
   buildInvoiceComparison,
   findCheapestOffers,
@@ -24,9 +31,13 @@ const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDate
 export function InvoicesWorkspaceTab() {
   const invoicesQuery = useMaintenanceInvoices();
   const { toast } = useToast();
+  const { t } = useTranslation();
+  const { permissions } = usePermissions('maintenance');
+  const deleteInvoice = useDeleteMaintenanceInvoice();
   const [archiveSearch, setArchiveSearch] = useState('');
   const [quoteSearch, setQuoteSearch] = useState('');
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<Set<string> | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<InvoiceSnapshot | null>(null);
 
   const invoices = useMemo<InvoiceSnapshot[]>(() => (invoicesQuery.data ?? []).map((invoice) => ({
     id: invoice.id,
@@ -70,6 +81,36 @@ export function InvoicesWorkspaceTab() {
     } catch (error) {
       toast({ title: 'تعذر فتح الفاتورة', description: getErrorMessage(error), variant: 'destructive' });
     }
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget || deleteInvoice.isPending) return;
+    deleteInvoice.mutate(deleteTarget.id, {
+      onSuccess: () => {
+        setDeleteTarget(null);
+        // Drop it from the comparison selection too, so a deleted invoice cannot linger
+        // in the pinned set and reappear as a phantom column.
+        setSelectedInvoiceIds((current) => {
+          if (!current?.has(deleteTarget.id)) return current;
+          const next = new Set(current);
+          next.delete(deleteTarget.id);
+          return next;
+        });
+        toast({ title: t('deleteInvoiceSuccess') });
+      },
+      onError: (error) => {
+        // The invoice stays on screen: the row was not deleted, and saying otherwise is
+        // exactly the ghost this fixes.
+        setDeleteTarget(null);
+        toast({
+          title: t('deleteInvoiceFailed'),
+          description: isInvoiceConsumedByMaintenance(error)
+            ? t('deleteInvoiceBlockedByMaintenance')
+            : getErrorMessage(error),
+          variant: 'destructive',
+        });
+      },
+    });
   };
 
   const toggleInvoice = (invoiceId: string) => {
@@ -131,7 +172,22 @@ export function InvoicesWorkspaceTab() {
                       </div>
                     ))}
                   </div>
-                  {invoice.attachmentUrl && <Button type="button" variant="outline" size="sm" className="mt-4 gap-2" onClick={() => void openAttachment(invoice)}><Paperclip size={14} /> عرض الفاتورة</Button>}
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    {invoice.attachmentUrl && <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => void openAttachment(invoice)}><Paperclip size={14} /> عرض الفاتورة</Button>}
+                    {permissions.can_delete && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => setDeleteTarget(invoice)}
+                        disabled={deleteInvoice.isPending}
+                        aria-label={`${t('deleteInvoice')} #${invoice.invoiceNumber}`}
+                      >
+                        <Trash2 size={14} aria-hidden /> {t('deleteInvoice')}
+                      </Button>
+                    )}
+                  </div>
                 </article>
               );
             })}
@@ -198,6 +254,16 @@ export function InvoicesWorkspaceTab() {
           </>
         )}
       </TabsContent>
+
+      <DestructiveConfirmDialog
+        open={deleteTarget !== null}
+        title={t('deleteInvoiceTitle')}
+        description={t('deleteInvoiceDescription')}
+        confirmLabel={t('deleteInvoice')}
+        pending={deleteInvoice.isPending}
+        onOpenChange={(open) => { if (!open && !deleteInvoice.isPending) setDeleteTarget(null); }}
+        onConfirm={confirmDelete}
+      />
     </Tabs>
   );
 }

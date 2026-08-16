@@ -57,6 +57,24 @@ export const storageService = {
     return data.signedUrl;
   },
 
+  /**
+   * Deletes one stored object.
+   *
+   * Callers must run this only *after* the owning database row is committed as deleted.
+   * Storage is not transactional, so a failure here leaves an orphaned file — which is
+   * recoverable — whereas removing the file first and then failing to delete the row
+   * leaves a live record pointing at nothing, which is not.
+   */
+  removeFile: async (bucket: StorageBucket, path: string) => {
+    const safeBucket = assertStorageBucket(bucket);
+    const safePath = storageService.sanitizePathOrThrow(path);
+    const { error } = await supabase.storage.from(safeBucket).remove([safePath]);
+
+    if (error) {
+      throw toServiceError(error, 'storageService.removeFile');
+    }
+  },
+
   uploadFile: async (bucket: StorageBucket, path: string, file: File, options?: { upsert?: boolean }) => {
     const safeBucket = assertStorageBucket(bucket);
     const safePath = storageService.sanitizePathOrThrow(path);
