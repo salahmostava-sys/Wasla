@@ -227,6 +227,14 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
     request_id: uuidSchema,
     decision: z.enum(['approve', 'reject']),
   }).strict(),
+  // Deliberately a request id, not a file id. A raw file_id from the browser is
+  // unauthorizable — there is nothing to check it against — so the photo action
+  // names the request whose photo is wanted and the server reads the file id
+  // from that row.
+  z.object({
+    action: z.literal('get_request_photo'),
+    request_id: uuidSchema,
+  }).strict(),
 ]);
 
 const telegramWebhookChatSchema = z.object({

@@ -8,89 +8,171 @@ import {
 } from './telegramRiderSelfService.js';
 import { processTelegramUpdate } from './telegramWebhook.js';
 
-test('resolveRiderRequest approves IBAN update and updates employee record', async () => {
-  const reqId = '11111111-1111-4111-8111-111111111111';
-  const empId = '22222222-2222-4222-8222-222222222222';
-  const updates = [];
-
-  const adminClient = {
+/**
+ * Stubs the transactional resolver RPC.
+ *
+ * resolveRiderRequest no longer writes attendance or employees itself: it reads the
+ * request for notification detail, then calls resolve_telegram_rider_request, which
+ * locks the row, authorizes by request_type and applies the effect in one
+ * transaction. These tests therefore assert what is HANDED TO the RPC and what the
+ * caller does with its verdict — the effect itself is covered at the database level
+ * in supabase/tests/telegram_rider_checkin.test.sql, which is the only place it can
+ * be tested honestly.
+ */
+function rpcClient({ request, rpcResult, rpcError = null }) {
+  const rpcCalls = [];
+  const writes = [];
+  const client = {
     from(table) {
       return {
         select() { return this; },
-        eq(field, val) { return this; },
-        maybeSingle() {
-          if (table === 'telegram_rider_requests') {
-            return Promise.resolve({
-              data: {
-                id: reqId,
-                employee_id: empId,
-                request_type: 'iban_update',
-                new_iban: 'SA123456789012345678901234',
-                status: 'pending',
-                telegram_chat_id: '999888',
-                employees: { id: empId, name: 'سائق تجريبي', telegram_chat_id: '999888' },
-              },
-              error: null,
-            });
-          }
-          return Promise.resolve({ data: null, error: null });
-        },
-        update(payload) {
-          updates.push({ table, payload });
-          return {
-            eq() { return Promise.resolve({ error: null }); },
-          };
-        },
+        eq() { return this; },
+        maybeSingle() { return Promise.resolve({ data: request, error: null }); },
+        // Present so that any direct write would be recorded and fail the test.
+        update(payload) { writes.push({ table, op: 'update', payload }); return { eq: () => Promise.resolve({ error: null }) }; },
+        upsert(payload) { writes.push({ table, op: 'upsert', payload }); return Promise.resolve({ error: null }); },
       };
     },
+    rpc(name, args) {
+      rpcCalls.push({ name, args });
+      return Promise.resolve({ data: rpcResult, error: rpcError });
+    },
   };
+  return { client, rpcCalls, writes };
+}
 
-  const res = await resolveRiderRequest(adminClient, {
+const ATTENDANCE_TYPES = ['check_in', 'check_out', 'attendance_correction'];
+const ALL_TYPES = [...ATTENDANCE_TYPES, 'vehicle_fault', 'iban_update'];
+
+test('resolveRiderRequest approves an IBAN update through the transactional RPC', async () => {
+  const reqId = '11111111-1111-4111-8111-111111111111';
+  const empId = '22222222-2222-4222-8222-222222222222';
+  const actorId = '99999999-9999-4999-8999-999999999999';
+
+  const { client, rpcCalls, writes } = rpcClient({
+    request: {
+      id: reqId, employee_id: empId, request_type: 'iban_update',
+      new_iban: 'SA123456789012345678901234', status: 'pending', telegram_chat_id: '999888',
+      employees: { id: empId, name: 'سائق تجريبي', telegram_chat_id: '999888' },
+    },
+    rpcResult: [{ applied: true, outcome: 'resolved', request_type: 'iban_update', employee_id: empId, current_status: 'resolved' }],
+  });
+
+  const res = await resolveRiderRequest(client, {
     requestId: reqId,
     decision: 'approve',
+    allowedTypes: ALL_TYPES,
+    resolvedBy: actorId,
     resolvedByAdminName: 'مشرف النظافة',
   });
 
   assert.equal(res.success, true);
   assert.equal(res.status, 'resolved');
   assert.equal(res.employeeName, 'سائق تجريبي');
-  assert.equal(res.riderChatId, '999888');
 
-  // Verify DB updates
-  const ibanUpdate = updates.find((u) => u.table === 'employees');
-  assert.equal(ibanUpdate?.payload.iban, 'SA123456789012345678901234');
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].name, 'resolve_telegram_rider_request');
+  assert.equal(rpcCalls[0].args.p_request_id, reqId);
+  assert.equal(rpcCalls[0].args.p_decision, 'approve');
+  // The real actor's UUID is persisted, not just a display name.
+  assert.equal(rpcCalls[0].args.p_resolved_by, actorId);
+  assert.deepEqual(rpcCalls[0].args.p_allowed_types, ALL_TYPES);
 
-  const requestUpdate = updates.find((u) => u.table === 'telegram_rider_requests');
-  assert.equal(requestUpdate?.payload.status, 'resolved');
+  // The IBAN must be written inside the transaction, never by this layer.
+  assert.deepEqual(writes, [], 'resolveRiderRequest must not write tables directly');
 });
 
-test('resolveRiderRequest prevents double resolution of already resolved request', async () => {
-  const reqId = '11111111-1111-4111-8111-111111111111';
-  const adminClient = {
-    from() {
-      return {
-        select() { return this; },
-        eq() { return this; },
-        maybeSingle() {
-          return Promise.resolve({
-            data: { id: reqId, status: 'resolved', employees: { name: 'علي' } },
-            error: null,
-          });
-        },
-      };
-    },
-  };
+test('resolveRiderRequest approves a check_in through the RPC and writes no attendance itself', async () => {
+  const reqId = '33333333-3333-4333-8333-333333333333';
+  const empId = '44444444-4444-4444-8444-444444444444';
 
-  const res = await resolveRiderRequest(adminClient, {
+  const { client, rpcCalls, writes } = rpcClient({
+    request: {
+      id: reqId, employee_id: empId, request_type: 'check_in', requested_date: '2026-08-16',
+      telegram_photo_file_id: 'photo_abc', status: 'pending',
+      submitted_at: '2026-08-16T06:15:00Z', created_at: '2026-08-16T09:15:00Z',
+      telegram_chat_id: '123456',
+      employees: { id: empId, name: 'سالم أحمد', telegram_chat_id: '123456' },
+    },
+    rpcResult: [{ applied: true, outcome: 'resolved', request_type: 'check_in', employee_id: empId, current_status: 'resolved' }],
+  });
+
+  const res = await resolveRiderRequest(client, {
     requestId: reqId,
     decision: 'approve',
+    allowedTypes: ATTENDANCE_TYPES,
+    resolvedByAdminName: 'المشرف العام',
+  });
+
+  assert.equal(res.success, true);
+  assert.equal(res.status, 'resolved');
+  assert.equal(rpcCalls[0].name, 'resolve_telegram_rider_request');
+  assert.deepEqual(rpcCalls[0].args.p_allowed_types, ATTENDANCE_TYPES);
+  assert.deepEqual(
+    writes.filter((w) => w.table === 'attendance'),
+    [],
+    'attendance must be written inside the transaction, not by a separate upsert',
+  );
+});
+
+test('resolveRiderRequest reports an already-resolved request without re-applying it', async () => {
+  const reqId = '11111111-1111-4111-8111-111111111111';
+  const { client, rpcCalls } = rpcClient({
+    request: { id: reqId, request_type: 'check_in', status: 'resolved', employees: { name: 'علي' } },
+    // The RPC saw a non-pending row under lock and refused to replay the effect.
+    rpcResult: [{ applied: false, outcome: 'already_resolved', request_type: 'check_in', employee_id: null, current_status: 'resolved' }],
+  });
+
+  const res = await resolveRiderRequest(client, {
+    requestId: reqId,
+    decision: 'approve',
+    allowedTypes: ATTENDANCE_TYPES,
     resolvedByAdminName: 'مشرف',
   });
 
   assert.equal(res.success, false);
   assert.equal(res.reason, 'already_resolved');
   assert.equal(res.status, 'resolved');
+  assert.equal(rpcCalls.length, 1, 'the decision is the RPC\'s to make, under lock');
 });
+
+test('resolveRiderRequest refuses a request type the caller is not authorized for', async () => {
+  // The RPC raises WS011 when the row's REAL type is outside p_allowed_types. An
+  // attendance-scoped caller guessing an IBAN request id must be refused, and must
+  // never be told it succeeded.
+  const reqId = '55555555-5555-4555-8555-555555555555';
+  const { client } = rpcClient({
+    request: { id: reqId, request_type: 'iban_update', status: 'pending', employees: { name: 'ريان' } },
+    rpcResult: null,
+    rpcError: { code: 'WS011', message: 'not authorized to resolve request type iban_update' },
+  });
+
+  const res = await resolveRiderRequest(client, {
+    requestId: reqId,
+    decision: 'approve',
+    allowedTypes: ATTENDANCE_TYPES,
+    resolvedByAdminName: 'مشرف الحضور',
+  });
+
+  assert.equal(res.success, false);
+  assert.equal(res.reason, 'forbidden_request_type');
+});
+
+test('resolveRiderRequest fails closed when no authorized types are supplied', async () => {
+  const reqId = '66666666-6666-4666-8666-666666666666';
+  const { client, rpcCalls } = rpcClient({
+    request: { id: reqId, request_type: 'check_in', status: 'pending', employees: { name: 'ماجد' } },
+    rpcResult: null,
+    rpcError: { code: 'WS011', message: 'not authorized to resolve request type check_in' },
+  });
+
+  const res = await resolveRiderRequest(client, { requestId: reqId, decision: 'approve' });
+
+  assert.equal(res.success, false);
+  // An omitted authorization set becomes an empty array, so the RPC refuses.
+  assert.deepEqual(rpcCalls[0].args.p_allowed_types, []);
+});
+
 
 test('processTelegramUpdate handles admin group callback query req:approve:', async () => {
   const calls = [];
@@ -99,6 +181,7 @@ test('processTelegramUpdate handles admin group callback query req:approve:', as
     return { ok: true, json: async () => ({ ok: true, result: {} }) };
   };
 
+  const rpcCalls = [];
   const adminClient = {
     from(table) {
       return {
@@ -123,6 +206,14 @@ test('processTelegramUpdate handles admin group callback query req:approve:', as
           };
         },
       };
+    },
+    // Approving from the admin group now goes through the transactional resolver.
+    rpc(name, args) {
+      rpcCalls.push({ name, args });
+      return Promise.resolve({
+        data: [{ applied: true, outcome: 'resolved', request_type: 'vehicle_fault', employee_id: 'emp-1', current_status: 'resolved' }],
+        error: null,
+      });
     },
   };
 
@@ -153,6 +244,14 @@ test('processTelegramUpdate handles admin group callback query req:approve:', as
   assert.ok(calls.some((c) => c.url.includes('answerCallbackQuery')));
   assert.ok(calls.some((c) => c.url.includes('editMessageText')));
   assert.ok(calls.some((c) => c.url.includes('sendMessage') && String(c.body.chat_id) === '555444'));
+
+  // The approval went through the transactional resolver, and the admin group is
+  // authorized for every request type it can be shown a button for.
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].name, 'resolve_telegram_rider_request');
+  assert.equal(rpcCalls[0].args.p_request_id, 'req-123');
+  assert.equal(rpcCalls[0].args.p_decision, 'approve');
+  assert.ok(rpcCalls[0].args.p_allowed_types.includes('vehicle_fault'));
 });
 
 test('processTelegramUpdate handles admin command /pending in admin group', async () => {
@@ -327,4 +426,164 @@ test('processTelegramUpdate silently ignores non-admin commands in admin group w
   assert.equal(sendMsg, undefined);
 });
 
+test('processTelegramUpdate recognizes super admin personal chat id and handles /find with rider details', async () => {
+  const calls = [];
+  const fakeFetch = async (url, opts) => {
+    calls.push({ url, body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
 
+  const employeeRecord = {
+    id: '33333333-3333-4333-8333-333333333333',
+    name: 'سالم أحمد المحمدي',
+    name_en: 'Salem Ahmed',
+    national_id: '2456789012',
+    phone: '0501234567',
+    status: 'active',
+    city: 'الرياض',
+    telegram_chat_id: '6325368626',
+    telegram_username: 'salem_rider',
+  };
+
+  const adminClient = {
+    from(table) {
+      const query = {
+        select() { return query; },
+        eq() { return query; },
+        or() { return query; },
+        is() { return query; },
+        order() { return query; },
+        limit() {
+          if (table === 'employees') {
+            return Promise.resolve({ data: [employeeRecord], error: null });
+          }
+          return query;
+        },
+        maybeSingle() {
+          if (table === 'vehicle_assignments') {
+            return Promise.resolve({
+              data: {
+                vehicle_id: 'v-1',
+                vehicles: {
+                  id: 'v-1',
+                  brand: 'Toyota',
+                  model: 'Yaris',
+                  year: 2024,
+                  plate_number: 'أ ب ج 1234',
+                  plate_number_en: '1234 ABC',
+                },
+              },
+              error: null,
+            });
+          }
+          if (table === 'daily_orders') {
+            return Promise.resolve({ data: { date: '2026-08-15' }, error: null });
+          }
+          return Promise.resolve({ data: null, error: null });
+        },
+      };
+      return query;
+    },
+    rpc(name) {
+      if (name === 'rider_daily_notification_rows') {
+        return Promise.resolve({
+          data: [{
+            employee_id: employeeRecord.id,
+            daily_orders: 22,
+            month_total: 350,
+            target_orders: 500,
+          }],
+          error: null,
+        });
+      }
+      return Promise.resolve({ data: null, error: null });
+    },
+  };
+
+  const update = {
+    update_id: 201,
+    message: {
+      message_id: 80,
+      chat: { id: 6325368626, type: 'private' },
+      from: { id: 6325368626, username: 'general_manager' },
+      text: '/find سالم',
+    },
+  };
+
+  const settings = {
+    enabled: true,
+    bot_token: 'TEST_BOT_TOKEN',
+    admin_group_id: '-100123456789',
+    admin_personal_chat_id: '6325368626',
+  };
+
+  const outcome = await processTelegramUpdate({
+    adminClient,
+    settings,
+    update,
+    fetchImpl: fakeFetch,
+  });
+
+  assert.equal(outcome.handled, true);
+  const sendMsg = calls.find((c) => c.url.includes('sendMessage'));
+  assert.ok(sendMsg);
+  assert.ok(sendMsg.body.text.includes('سالم أحمد المحمدي'));
+  assert.ok(sendMsg.body.text.includes('2456789012'));
+  assert.ok(sendMsg.body.text.includes('1234 ABC'));
+  assert.ok(sendMsg.body.text.includes('350'));
+});
+
+test('processTelegramUpdate handles plain text rider search for super admin in private chat', async () => {
+  const calls = [];
+  const fakeFetch = async (url, opts) => {
+    calls.push({ url, body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+
+  const adminClient = {
+    from(table) {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        or() { return this; },
+        is() { return this; },
+        order() { return this; },
+        limit() {
+          if (table === 'employees') {
+            return Promise.resolve({ data: [], error: null });
+          }
+          return Promise.resolve({ data: [], error: null });
+        },
+        maybeSingle() { return Promise.resolve({ data: null, error: null }); },
+      };
+    },
+  };
+
+  const update = {
+    update_id: 202,
+    message: {
+      message_id: 81,
+      chat: { id: 6325368626, type: 'private' },
+      from: { id: 6325368626, username: 'general_manager' },
+      text: 'غير_موجود',
+    },
+  };
+
+  const settings = {
+    enabled: true,
+    bot_token: 'TEST_BOT_TOKEN',
+    admin_personal_chat_id: '6325368626',
+  };
+
+  const outcome = await processTelegramUpdate({
+    adminClient,
+    settings,
+    update,
+    fetchImpl: fakeFetch,
+  });
+
+  assert.equal(outcome.handled, true);
+  const sendMsg = calls.find((c) => c.url.includes('sendMessage'));
+  assert.ok(sendMsg);
+  assert.ok(sendMsg.body.text.includes('لم يتم العثور على أي مندوب يطابق'));
+});

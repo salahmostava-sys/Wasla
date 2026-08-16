@@ -91,6 +91,18 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
 
   const getRequestBadge = (type: string) => {
     switch (type) {
+      case 'check_in':
+        return (
+          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 gap-1">
+            <CheckCircle2 className="h-3.5 w-3.5" /> تسجيل حضور
+          </Badge>
+        );
+      case 'check_out':
+        return (
+          <Badge className="bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 gap-1">
+            <Clock className="h-3.5 w-3.5" /> تسجيل انصراف
+          </Badge>
+        );
       case 'iban_update':
         return (
           <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 gap-1">
@@ -171,6 +183,8 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">جميع الأنواع</SelectItem>
+              <SelectItem value="check_in">تسجيل حضور</SelectItem>
+              <SelectItem value="check_out">تسجيل انصراف</SelectItem>
               <SelectItem value="iban_update">تحديث آيبان</SelectItem>
               <SelectItem value="attendance_correction">تصحيح حضور</SelectItem>
               <SelectItem value="vehicle_fault">بلاغ عطل</SelectItem>

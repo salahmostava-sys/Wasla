@@ -1,4 +1,6 @@
 const SELF_SERVICE_LABELS = {
+  checkIn: '🟢 تسجيل حضور (Check-In)',
+  checkOut: '🔴 تسجيل انصراف (Check-Out)',
   vehicle: '🚗 المركبة والصيانة',
   fault: '📷 الإبلاغ عن عطل',
   attendance: '🕒 الحضور والانصراف',
@@ -12,14 +14,17 @@ const SELF_SERVICE_LABELS = {
 };
 
 export const RIDER_SELF_SERVICE_KEYBOARD_ROWS = [
+  [{ text: SELF_SERVICE_LABELS.checkIn }, { text: SELF_SERVICE_LABELS.checkOut }],
   [{ text: SELF_SERVICE_LABELS.vehicle }, { text: SELF_SERVICE_LABELS.attendance }],
   [{ text: SELF_SERVICE_LABELS.documents }, { text: SELF_SERVICE_LABELS.violations }],
   [{ text: SELF_SERVICE_LABELS.performance }, { text: SELF_SERVICE_LABELS.fault }],
   [{ text: SELF_SERVICE_LABELS.review }, { text: SELF_SERVICE_LABELS.ranking }],
-  [{ text: SELF_SERVICE_LABELS.iban }],
+  [{ text: SELF_SERVICE_LABELS.attendanceFix }, { text: SELF_SERVICE_LABELS.iban }],
 ];
 
 export const RIDER_SELF_SERVICE_COMMANDS = [
+  { command: 'checkin', description: 'تسجيل حضور اليوم (مع إرفاق صورة سيلفي)' },
+  { command: 'checkout', description: 'تسجيل انصراف اليوم' },
   { command: 'vehicle', description: 'المركبة المسندة وآخر صيانة' },
   { command: 'fault', description: 'طريقة إرسال بلاغ عطل بصورة' },
   { command: 'attendance', description: 'حضور اليوم وملخص الشهر' },
@@ -97,13 +102,65 @@ function ibanAction(text, command) {
   return { kind: 'iban_submit', newIban: rawIban };
 }
 
+function checkInAction(message, text, command) {
+  const photoFileId = message?.photo?.at(-1)?.file_id ?? null;
+  const isCheckInLabel = text === SELF_SERVICE_LABELS.checkIn || command === '/checkin';
+  const isPhotoCheckIn = photoFileId && (command !== '/fault') && (isCheckInLabel || /حضور|check/iu.test(text) || !text);
+
+  if (isPhotoCheckIn) {
+    const desc = text.replace(/^\/checkin(?:@\w+)?/iu, '').trim() || 'تسجيل حضور بالصورة عبر تليجرام';
+    return {
+      kind: 'check_in_submit',
+      photoFileId,
+      description: desc.slice(0, 1000),
+    };
+  }
+
+  if (isCheckInLabel) {
+    return { kind: 'check_in_prompt' };
+  }
+
+  return null;
+}
+
+function checkOutAction(text, command) {
+  if (text === SELF_SERVICE_LABELS.checkOut || command === '/checkout') {
+    const desc = text === SELF_SERVICE_LABELS.checkOut
+      ? 'تسجيل انصراف عبر تليجرام'
+      : (text.replace(/^\/checkout(?:@\w+)?/iu, '').trim() || 'تسجيل انصراف عبر تليجرام');
+    return {
+      kind: 'check_out_submit',
+      description: desc.slice(0, 1000),
+    };
+  }
+  return null;
+}
+
 export function parseRiderSelfServiceAction(message) {
   const text = (message?.text ?? message?.caption ?? '').trim();
   const command = commandName(text);
-  return readOnlyAction(text, command)
+  return checkInAction(message, text, command)
+    ?? checkOutAction(text, command)
+    ?? readOnlyAction(text, command)
     ?? faultAction(message, text, command)
     ?? attendanceCorrectionAction(text, command)
     ?? ibanAction(text, command);
+}
+
+/**
+ * The instant the rider actually sent the message.
+ *
+ * Telegram's `date` is Unix epoch SECONDS and is an absolute instant, so it needs
+ * no timezone assumption here — only multiplication. Rendering it as a Riyadh
+ * wall-clock time is done once, in SQL, by resolve_telegram_rider_request.
+ *
+ * Falls back to now() when a message carries no date (callback-originated flows),
+ * which is the same value the column would have defaulted to anyway.
+ */
+export function telegramMessageInstant(message, fallback = new Date()) {
+  const epochSeconds = Number(message?.date);
+  if (!Number.isFinite(epochSeconds) || epochSeconds <= 0) return fallback.toISOString();
+  return new Date(epochSeconds * 1000).toISOString();
 }
 
 export function riyadhDate(now = new Date()) {
@@ -139,7 +196,7 @@ function expiryLine(label, isoDate, today) {
   return `${marker} ${label}: ${formatDate(isoDate)} — متبقي ${formatNumber(remaining)} يوم`;
 }
 
-async function readCurrentVehicle(adminClient, employeeId) {
+export async function readCurrentVehicle(adminClient, employeeId) {
   const assignmentResponse = await adminClient
     .from('vehicle_assignments')
     .select('vehicle_id, start_date, vehicles(id, plate_number, plate_number_en, type, brand, model, year, status, insurance_expiry, registration_expiry, authorization_expiry)')
@@ -590,6 +647,132 @@ async function submitAttendanceFix(context, employee, action, message) {
     : '✅ تم تسجيل طلب تصحيح الحضور وإرساله للإدارة.';
 }
 
+async function notifyCheckInAdmin(context, { employee, action, requestId }) {
+  const timeFormatted = action.timeStr || new Date().toLocaleTimeString('ar-SA');
+  const captionText = [
+    '🟢 إثبات حضور جديد (بالصورة)',
+    `المندوب: ${employee.name}`,
+    `التاريخ: ${formatDate(action.requestedDate)}`,
+    `الوقت: ${timeFormatted}`,
+    `رقم الطلب: ${requestId ?? 'مسجل'}`,
+  ].join('\n');
+
+  const replyMarkup = requestId ? {
+    inline_keyboard: [
+      [
+        { text: '✅ اعتماد الحضور', callback_data: `req:approve:${requestId}` },
+        { text: '❌ رفض', callback_data: `req:reject:${requestId}` },
+      ],
+    ],
+  } : undefined;
+
+  const targets = new Set();
+  if (context.settings.admin_group_id) targets.add(String(context.settings.admin_group_id));
+  if (context.settings.admin_personal_chat_id) targets.add(String(context.settings.admin_personal_chat_id));
+
+  for (const targetChatId of targets) {
+    try {
+      if (action.photoFileId) {
+        await context.callBot('sendPhoto', {
+          chat_id: targetChatId,
+          photo: action.photoFileId,
+          caption: captionText,
+          ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+        });
+      } else {
+        await context.sendMessage(targetChatId, captionText, replyMarkup ? { replyMarkup } : {});
+      }
+    } catch {
+      // ignore single destination error
+    }
+  }
+}
+
+async function submitCheckIn(context, employee, action, message) {
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const requestedDate = action.requestedDate || riyadhDate(now);
+
+  const saved = await insertRiderRequest(context.adminClient, {
+    employee_id: employee.id,
+    request_type: 'check_in',
+    requested_date: requestedDate,
+    description: action.description || 'تسجيل حضور عبر تليجرام',
+    telegram_photo_file_id: action.photoFileId || null,
+    telegram_chat_id: String(context.chatId),
+    telegram_message_id: message?.message_id || 0,
+    submitted_at: telegramMessageInstant(message, now),
+  });
+
+  if (saved.duplicate) return '✅ طلب حضورك لهذا اليوم مسجل بالفعل وقيد المراجعة.';
+
+  await adminNotificationFailed(
+    context,
+    saved.id,
+    () => notifyCheckInAdmin(context, { employee, action: { ...action, timeStr, requestedDate }, requestId: saved.id }),
+  );
+
+  return `✅ تم استلام صورة وإثبات حضورك بنجاح (${timeStr}).\nطلبك الآن قيد الاعتماد من الإدارة.`;
+}
+
+async function notifyCheckOutAdmin(context, { employee, action, requestId }) {
+  const timeFormatted = action.timeStr || new Date().toLocaleTimeString('ar-SA');
+  const textMsg = [
+    '🔴 تسجيل انصراف جديد',
+    `المندوب: ${employee.name}`,
+    `التاريخ: ${formatDate(action.requestedDate)}`,
+    `الوقت: ${timeFormatted}`,
+    `رقم الطلب: ${requestId ?? 'مسجل'}`,
+  ].join('\n');
+
+  const replyMarkup = requestId ? {
+    inline_keyboard: [
+      [
+        { text: '✅ اعتماد الانصراف', callback_data: `req:approve:${requestId}` },
+        { text: '❌ رفض', callback_data: `req:reject:${requestId}` },
+      ],
+    ],
+  } : undefined;
+
+  const targets = new Set();
+  if (context.settings.admin_group_id) targets.add(String(context.settings.admin_group_id));
+  if (context.settings.admin_personal_chat_id) targets.add(String(context.settings.admin_personal_chat_id));
+
+  for (const targetChatId of targets) {
+    try {
+      await context.sendMessage(targetChatId, textMsg, replyMarkup ? { replyMarkup } : {});
+    } catch {
+      // ignore
+    }
+  }
+}
+
+async function submitCheckOut(context, employee, action, message) {
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const requestedDate = action.requestedDate || riyadhDate(now);
+
+  const saved = await insertRiderRequest(context.adminClient, {
+    employee_id: employee.id,
+    request_type: 'check_out',
+    requested_date: requestedDate,
+    description: action.description || 'تسجيل انصراف عبر تليجرام',
+    telegram_chat_id: String(context.chatId),
+    telegram_message_id: message?.message_id || 0,
+    submitted_at: telegramMessageInstant(message, now),
+  });
+
+  if (saved.duplicate) return '✅ طلب انصرافك لهذا اليوم مسجل بالفعل وقيد المراجعة.';
+
+  await adminNotificationFailed(
+    context,
+    saved.id,
+    () => notifyCheckOutAdmin(context, { employee, action: { ...action, timeStr, requestedDate }, requestId: saved.id }),
+  );
+
+  return `✅ تم تسجيل طلب انصرافك بنجاح (${timeStr}).\nشكراً لجهودك اليوم!`;
+}
+
 const RIDER_ACTION_REPLIES = {
   vehicle: async ({ context, employee, today }) => ({ text: await vehicleReply(context.adminClient, employee.id, today) }),
   attendance: async ({ context, employee, today }) => ({ text: await attendanceReply(context.adminClient, employee.id, today) }),
@@ -601,6 +784,9 @@ const RIDER_ACTION_REPLIES = {
   fault_help: async () => ({ text: 'أرسل صورة العطل، واكتب في وصف الصورة:\n/fault وصف العطل بالتفصيل' }),
   attendance_fix_help: async () => ({ text: 'اكتب الطلب بهذه الصيغة:\n/attendance_fix 2026-08-01 سبب التصحيح' }),
   iban_help: async () => ({ text: 'أرسل الآيبان بهذه الصيغة:\n/iban SA12345678901234567890123456\n\nتأكد أن الرقم يبدأ بـ SA ويتكون من 24 حرفاً.' }),
+  check_in_prompt: async () => ({ text: '📸 لتسجيل الحضور:\nيرجى التقاط وإرسال صورتك الآن (سيلفي أو بمقر العمل).\n\n💡 نصيحة: يمكنك إرسال صورتك مباشرة في أي وقت وسيقوم البوت بتسجيل حضورك فوراً.' }),
+  check_in_submit: async ({ context, employee, action, message }) => ({ text: await submitCheckIn(context, employee, action, message) }),
+  check_out_submit: async ({ context, employee, action, message }) => ({ text: await submitCheckOut(context, employee, action, message) }),
   fault_submit: async ({ context, employee, action, message }) => ({ text: await submitFault(context, employee, action, message) }),
   attendance_fix_submit: async ({ context, employee, action, message }) => ({ text: await submitAttendanceFix(context, employee, action, message) }),
   iban_submit: async ({ context, employee, action, message }) => ({ text: await submitIban(context, employee, action, message) }),
@@ -853,62 +1039,69 @@ export const telegramRiderInternals = {
   expiryLine,
 };
 
-export async function resolveRiderRequest(adminClient, { requestId, decision, resolvedByAdminName }) {
-  const { data: req, error } = await adminClient
+/**
+ * Resolves one rider request through the transactional RPC.
+ *
+ * Everything that used to happen here as separate statements — read, check
+ * pending, write attendance or IBAN, mark resolved — now happens inside
+ * resolve_telegram_rider_request under a row lock. Two things that were broken
+ * are fixed by that move rather than by anything in this file:
+ *
+ *  - a crash between the attendance write and the status update left attendance
+ *    recorded against a still-pending request, so approving again wrote it twice;
+ *  - two administrators approving simultaneously both read status = 'pending'
+ *    and both applied the effect.
+ *
+ * `allowedTypes` is the caller's authorized request types. It is passed into the
+ * transaction and checked against the row's real request_type under lock, so an
+ * attendance-scoped caller cannot resolve an iban_update by guessing its id.
+ * Callers that omit it get the attendance/settings-free default of nothing,
+ * which fails closed.
+ */
+export async function resolveRiderRequest(adminClient, {
+  requestId,
+  decision,
+  allowedTypes,
+  resolvedBy = null,
+  resolvedByAdminName,
+}) {
+  const { data: request, error: readError } = await adminClient
     .from('telegram_rider_requests')
     .select('*, employees(id, name, telegram_chat_id)')
     .eq('id', requestId)
     .maybeSingle();
+  if (readError) throw new Error(readError.message);
 
-  if (error) throw new Error(error.message);
-  if (!req) return { success: false, reason: 'not_found' };
-  if (req.status !== 'pending') {
-    return { success: false, reason: 'already_resolved', status: req.status };
+  const { data, error } = await adminClient.rpc('resolve_telegram_rider_request', {
+    p_request_id: requestId,
+    p_decision: decision,
+    p_allowed_types: Array.isArray(allowedTypes) ? allowedTypes : [],
+    p_resolved_by: resolvedBy,
+    p_resolved_by_label: resolvedByAdminName ?? null,
+    p_resolution_note: null,
+  });
+
+  if (error) {
+    // WS011 is the RPC's "type not in allowed set". Surfaced as a refusal rather
+    // than a crash so the caller can report it, but never as a success.
+    if (error.code === 'WS011') return { success: false, reason: 'forbidden_request_type' };
+    throw new Error(error.message);
   }
 
-  const newStatus = decision === 'approve' ? 'resolved' : 'rejected';
-  const now = new Date().toISOString();
-
-  if (decision === 'approve') {
-    if (req.request_type === 'iban_update' && req.new_iban) {
-      const { error: ibanErr } = await adminClient
-        .from('employees')
-        .update({ iban: req.new_iban })
-        .eq('id', req.employee_id);
-      if (ibanErr) throw new Error(ibanErr.message);
-    } else if (req.request_type === 'attendance_correction' && req.requested_date) {
-      const { error: attErr } = await adminClient
-        .from('attendance')
-        .upsert(
-          {
-            employee_id: req.employee_id,
-            date: req.requested_date,
-            status: 'present',
-            note: `تصحيح بواسطة الإدارة (${resolvedByAdminName || 'تليجرام'})`,
-          },
-          { onConflict: 'employee_id,date' },
-        );
-      if (attErr) throw new Error(attErr.message);
+  const outcome = Array.isArray(data) ? data[0] : data;
+  if (!outcome || outcome.applied !== true) {
+    if (outcome?.outcome === 'already_resolved') {
+      return { success: false, reason: 'already_resolved', status: outcome.current_status };
     }
+    return { success: false, reason: 'not_found' };
   }
-
-  const { error: updateErr } = await adminClient
-    .from('telegram_rider_requests')
-    .update({
-      status: newStatus,
-      resolution_note: `تم القرار (${decision === 'approve' ? 'موافقة' : 'رفض'}) بواسطة ${resolvedByAdminName || 'الإدارة'}`,
-      resolved_at: now,
-    })
-    .eq('id', requestId);
-
-  if (updateErr) throw new Error(updateErr.message);
 
   return {
     success: true,
-    status: newStatus,
-    request: req,
-    employeeName: req.employees?.name ?? 'المندوب',
-    riderChatId: req.telegram_chat_id || req.employees?.telegram_chat_id,
+    status: outcome.current_status,
+    request,
+    employeeName: request?.employees?.name ?? 'المندوب',
+    riderChatId: request?.telegram_chat_id || request?.employees?.telegram_chat_id,
   };
 }
 
@@ -952,3 +1145,161 @@ export async function getRidersStatusOverview(adminClient) {
   return riders || [];
 }
 
+/**
+ * Escapes free text for use as one value inside a PostgREST `.or(...)` filter.
+ *
+ * PostgREST parses `or=(a.ilike.%x%,b.ilike.%y%)` as a comma-separated list with
+ * parenthesis nesting, so raw user text is a filter-injection vector: a comma
+ * ends the current condition and starts another, and parentheses open a nested
+ * logic group. `/find a,b.eq.c` was therefore an attacker-controlled query
+ * fragment, and `%` / `_` additionally act as LIKE wildcards.
+ *
+ * The fix is PostgREST's own quoting rule rather than stripping characters:
+ * a double-quoted value is taken literally, with `\` and `"` backslash-escaped
+ * inside it. LIKE metacharacters are escaped separately, since quoting makes a
+ * value literal to the *filter parser* but `ilike` still interprets `%` and `_`.
+ */
+export function postgrestLikePattern(rawValue) {
+  const likeEscaped = String(rawValue).replace(/([\\%_])/gu, '\\$1');
+  const quoted = likeEscaped.replace(/(["\\])/gu, '\\$1');
+  return `"%${quoted}%"`;
+}
+
+export async function searchRiderForAdmin(adminClient, query) {
+  const cleanQuery = (query || '').trim();
+  if (!cleanQuery) return { kind: 'empty' };
+
+  let empQuery = adminClient
+    .from('employees')
+    .select('id, name, name_en, national_id, phone, status, city, residency_expiry, license_expiry, telegram_chat_id, telegram_username');
+
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanQuery)) {
+    empQuery = empQuery.eq('id', cleanQuery);
+  } else if (/^\d+$/.test(cleanQuery)) {
+    // Digits only by construction, so nothing to escape — but still quoted, so a
+    // future relaxation of this branch cannot silently reintroduce injection.
+    empQuery = empQuery.or(
+      `national_id.ilike."%${cleanQuery}%",phone.ilike."%${cleanQuery}%",telegram_chat_id.eq.${cleanQuery}`,
+    );
+  } else {
+    const pattern = postgrestLikePattern(cleanQuery);
+    empQuery = empQuery.or(`name.ilike.${pattern},name_en.ilike.${pattern}`);
+  }
+
+  const { data: employees, error } = await empQuery.limit(10);
+  if (error) throw new Error(error.message);
+  if (!employees?.length) return { kind: 'not_found', query: cleanQuery };
+  if (employees.length > 1) return { kind: 'multiple', query: cleanQuery, employees };
+
+  const emp = employees[0];
+  let vehicle = null;
+  try {
+    const assignment = await readCurrentVehicle(adminClient, emp.id);
+    vehicle = assignment?.vehicles || null;
+  } catch {
+    vehicle = null;
+  }
+
+  let latestDate = null;
+  try {
+    const { data: orderData } = await adminClient
+      .from('daily_orders')
+      .select('date')
+      .eq('employee_id', emp.id)
+      .order('date', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    latestDate = orderData?.date ?? null;
+  } catch {
+    latestDate = null;
+  }
+
+  const today = riyadhDate();
+  const monthYear = (latestDate || today).slice(0, 7);
+
+  let orderRow = null;
+  if (latestDate) {
+    try {
+      const { data: rows } = await adminClient.rpc('rider_daily_notification_rows', {
+        p_month_year: monthYear,
+        p_date: latestDate,
+        p_employee_ids: [emp.id],
+      });
+      orderRow = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    } catch {
+      orderRow = null;
+    }
+  }
+
+  return {
+    kind: 'single',
+    employee: emp,
+    vehicle,
+    orderRow,
+    latestDate,
+    monthYear,
+  };
+}
+
+export function formatAdminRiderCard(data) {
+  const { employee: emp, vehicle, orderRow, latestDate, monthYear } = data;
+  const statusEmoji = emp.status === 'active' ? '🟢 نشط' : '🔴 غير نشط';
+  const tgStatus = emp.telegram_chat_id ? `✅ مربوط (${emp.telegram_username ? '@' + emp.telegram_username : 'ID: ' + emp.telegram_chat_id})` : '❌ غير مربوط';
+
+  const lines = [
+    '🛵 *بطاقة بيانات المندوب*:',
+    '━━━━━━━━━━━━━━━━━━',
+    `👤 *الاسم*: ${emp.name}`,
+    `💼 *الحالة*: ${statusEmoji}`,
+    `🪪 *رقم الهوية / الإقامة*: \`${emp.national_id || 'غير مسجل'}\``,
+    `📞 *رقم الجوال*: \`${emp.phone || 'غير مسجل'}\``,
+  ];
+
+  if (emp.city) lines.push(`🏙️ *المدينة / الفرع*: ${emp.city}`);
+  lines.push(`📱 *حالة التليجرام*: ${tgStatus}`);
+  lines.push('');
+
+  if (vehicle) {
+    const vName = [vehicle.brand, vehicle.model, vehicle.year].filter(Boolean).join(' ') || vehicle.type || 'مركبة';
+    lines.push(`🚗 *المركبة المسندة*: ${vName}`);
+    lines.push(`🔢 *رقم اللوحة*: \`${vehicle.plate_number_en || vehicle.plate_number}\``);
+  } else {
+    lines.push('🚗 *المركبة*: لا توجد مركبة مسندة حالياً');
+  }
+  lines.push('');
+
+  if (orderRow) {
+    const daily = Number(orderRow.daily_orders ?? 0).toLocaleString('en-US');
+    const month = Number(orderRow.month_total ?? 0).toLocaleString('en-US');
+    const target = Number(orderRow.target_orders || 0);
+    const remaining = Math.max(target - Number(orderRow.month_total || 0), 0);
+
+    lines.push('📊 *إحصائيات الإنجاز والطلبات*:');
+    if (latestDate) {
+      const formattedLatestDate = latestDate.split('-').reverse().join('-');
+      lines.push(`📦 *طلبات آخر يوم (${formattedLatestDate})*: *${daily}* طلب`);
+    }
+    lines.push(`📈 *إجمالي الشهر (${monthYear})*: *${month}* طلب`);
+    if (target > 0) {
+      lines.push(`🎯 *التارجت الشهري*: *${target.toLocaleString('en-US')}* طلب (المتبقي: *${remaining.toLocaleString('en-US')}*)`);
+    }
+  } else {
+    lines.push('📊 *الطلبات*: لا توجد طلبات مسجلة');
+  }
+
+  return lines.join('\n');
+}
+
+export function formatMultipleRidersFound(query, employees) {
+  const lines = [
+    `🔍 *نتائج البحث عن:* \`${query}\` (تم العثور على ${employees.length}):`,
+    '━━━━━━━━━━━━━━━━━━',
+  ];
+  employees.forEach((emp, i) => {
+    lines.push(`${i + 1}. *${emp.name}* (${emp.status === 'active' ? '🟢' : '🔴'})`);
+    lines.push(`   🪪 \`${emp.national_id || 'بدون إقامة'}\` | 📞 \`${emp.phone || 'بدون جوال'}\``);
+    lines.push(`   🔎 للتفاصيل أرسل: \`/find ${emp.national_id || emp.id}\``);
+    lines.push('');
+  });
+  return lines.join('\n');
+}
