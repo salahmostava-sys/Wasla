@@ -249,6 +249,9 @@ const SENSITIVE_DOMAIN_PATTERNS = [
     pattern: /(drift|reconcile|reconciliation)/iu,
     tests: ['target_bonus_once_per_month.test.sql'],
   },
+  { pattern: /invoice/iu, tests: ['maintenance_invoice_delete.test.sql'] },
+  { pattern: /(telegram|checkin|check_in|rider)/iu, tests: ['telegram_rider_checkin.test.sql'] },
+  { pattern: /(violation|cascade)/iu, tests: ['violation_review_cascade.test.sql'] },
 ];
 
 export function selectSqlTestsForPending(pendingFilenames) {

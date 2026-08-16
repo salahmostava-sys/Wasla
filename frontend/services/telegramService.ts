@@ -382,7 +382,7 @@ export interface TelegramRiderRequestItem {
   id: string;
   employee_id: string;
   vehicle_id: string | null;
-  request_type: 'attendance_correction' | 'vehicle_fault' | 'iban_update';
+  request_type: 'attendance_correction' | 'vehicle_fault' | 'iban_update' | 'check_in' | 'check_out';
   status: 'pending' | 'resolved' | 'rejected' | 'cancelled';
   requested_date: string | null;
   description: string;
@@ -421,5 +421,23 @@ export function resolveTelegramRiderRequest(requestId: string, decision: 'approv
     action: 'resolve_rider_request',
     request_id: requestId,
     decision,
+  });
+}
+
+/**
+ * Fetches a rider request's photo as inline image data.
+ *
+ * Takes the REQUEST id, never a Telegram file id: the server authorizes against
+ * the stored request and returns image bytes as a data URI. The bot token stays
+ * on the server — an earlier version returned a raw
+ * `https://api.telegram.org/file/bot<TOKEN>/…` URL, which handed every viewer
+ * full control of the bot.
+ */
+export function getTelegramRequestPhoto(
+  requestId: string,
+): Promise<{ ok: boolean; content_type: string; data_url: string }> {
+  return callServerFunction<{ ok: boolean; content_type: string; data_url: string }>('telegram', {
+    action: 'get_request_photo',
+    request_id: requestId,
   });
 }

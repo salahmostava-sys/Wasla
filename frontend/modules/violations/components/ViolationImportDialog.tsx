@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { UploadCloud, TriangleAlert, CheckCircle, CopyCheck } from 'lucide-react';
+import { UploadCloud, TriangleAlert, CheckCircle, CopyCheck, RefreshCw } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -52,14 +52,60 @@ function summarizeIssues(issues: ViolationImportIssue[]): string[] {
   });
 }
 
+/**
+ * The raw shapes these two queries return, named so the dialog does not have to
+ * fall back to `any`. They are deliberately NOT the parser's own
+ * VehicleAssignmentHistoryRow / ViolationImportEmployee: this is the un-flattened
+ * form straight from the joined select, and runParse below is what maps one to
+ * the other.
+ */
+type RawAssignmentHistoryRow = {
+  employee_id: string;
+  start_date: string;
+  end_date: string | null;
+  vehicles?: { plate_number?: string | null; plate_number_en?: string | null } | null;
+};
+
+type RawImportEmployee = { id: string; name: string };
+
 export function ViolationImportDialog({ open, onOpenChange, onImported }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [parsed, setParsed] = useState<ParsedViolationImport | null>(null);
+  const [allowDuplicates, setAllowDuplicates] = useState(false);
+  const [cachedData, setCachedData] = useState<{
+    matrix: unknown[][];
+    assignmentHistory: RawAssignmentHistoryRow[];
+    employees: RawImportEmployee[];
+    existingViolationNumbers: Set<string>;
+  } | null>(null);
 
   const reset = () => {
     setParsed(null);
+    setAllowDuplicates(false);
+    setCachedData(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const runParse = (
+    matrix: unknown[][],
+    assignmentHistory: RawAssignmentHistoryRow[],
+    employees: RawImportEmployee[],
+    existingViolationNumbers: Set<string>,
+    ignoreExistingCheck: boolean,
+  ) => {
+    return parseViolationImportMatrix({
+      matrix,
+      assignmentHistory: (assignmentHistory ?? []).map((a) => ({
+        employee_id: a.employee_id,
+        start_date: a.start_date,
+        end_date: a.end_date,
+        plate_number: a.vehicles?.plate_number ?? '',
+        plate_number_en: a.vehicles?.plate_number_en ?? null,
+      })),
+      employees: (employees ?? []).map((e) => ({ id: e.id, name: e.name })),
+      existingViolationNumbers: ignoreExistingCheck ? new Set<string>() : existingViolationNumbers,
+    });
   };
 
   const handleFile = async (file: File) => {
@@ -67,9 +113,6 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
     try {
       const matrix = await readExcelMatrix(await file.arrayBuffer());
 
-      // Load only the handover records the file's own date span needs, plus the roster for
-      // the name fallback. The date column is located by header, never by position, since
-      // exports reorder columns.
       const dateColumn = buildViolationImportColumnMap(matrix[0] ?? []).date;
       const dates = dateColumn === undefined
         ? []
@@ -87,18 +130,14 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
         violationService.getExistingViolationNumbers(),
       ]);
 
-      const result = parseViolationImportMatrix({
+      setCachedData({
         matrix,
-        assignmentHistory: (assignmentHistory ?? []).map((a) => ({
-          employee_id: a.employee_id,
-          start_date: a.start_date,
-          end_date: a.end_date,
-          plate_number: a.vehicles?.plate_number ?? '',
-          plate_number_en: a.vehicles?.plate_number_en ?? null,
-        })),
-        employees: (employees ?? []).map((e) => ({ id: e.id, name: e.name })),
+        assignmentHistory,
+        employees,
         existingViolationNumbers,
       });
+
+      const result = runParse(matrix, assignmentHistory, employees, existingViolationNumbers, false);
 
       if ('error' in result) {
         toast.error(
@@ -120,14 +159,48 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
     }
   };
 
+  const handleAllowDuplicatesToggle = (enabled: boolean) => {
+    if (!cachedData) return;
+    setAllowDuplicates(enabled);
+    const result = runParse(
+      cachedData.matrix,
+      cachedData.assignmentHistory,
+      cachedData.employees,
+      cachedData.existingViolationNumbers,
+      enabled,
+    );
+    if (!('error' in result)) {
+      setParsed(result);
+      if (enabled) {
+        toast.message('تم تضمين جميع المخالفات', {
+          description: 'تم تجهيز كافة المخالفات لإعادة الاستيراد إلى جدول المراجعة.',
+        });
+      }
+    }
+  };
+
   const confirmImport = async () => {
     if (!parsed || parsed.rows.length === 0) return;
     setBusy(true);
     try {
-      const saved = await violationService.bulkCreateViolationReviews(
+      const result = await violationService.bulkCreateViolationReviews(
         parsed.rows.map(toViolationReviewPayload),
       );
-      toast.success('تم الاستيراد للمراجعة', { description: `تمت إضافة ${saved} مخالفة إلى جدول الاستعلام` });
+
+      if (result.inserted === 0) {
+        // Every row was already in the queue. Announcing success here is what
+        // made a completely skipped re-import look like a completed one.
+        toast.error('لم تتم إضافة أي مخالفة', {
+          description: `جميع المخالفات (${result.skipped}) مسجلة مسبقاً في جدول المراجعة أو محوّلة بالفعل.`,
+        });
+        return;
+      }
+
+      toast.success('تم الاستيراد للمراجعة', {
+        description: result.skipped > 0
+          ? `تمت إضافة ${result.inserted} من ${result.attempted} مخالفة. تم تجاهل ${result.skipped} مخالفة مسجلة مسبقاً.`
+          : `تمت إضافة ${result.inserted} مخالفة في جدول المراجعة.`,
+      });
       onImported();
       onOpenChange(false);
       reset();
@@ -152,8 +225,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
           <DialogDescription>
             ارفع ملف المخالفات كما تُصدّره الجهة المرورية. يتعرّف النظام على الأعمدة تلقائياً
             (رقم المخالفة، التاريخ، الوقت، المدينة، المبلغ، الوصف، رقم اللوحة، ماركة المركبة)، ويربط كل
-            مخالفة بالمندوب الذي كان مستلماً لهذه المركبة في تاريخ المخالفة. المخالفات المستوردة
-            من قبل تُتجاهَل تلقائياً بحسب رقم المخالفة.
+            مخالفة بالمندوب الذي كان مستلماً لهذه المركبة في تاريخ المخالفة.
           </DialogDescription>
         </DialogHeader>
 
@@ -177,14 +249,38 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
 
         {parsed && (
           <div className="flex flex-col gap-3">
-            <p className="flex items-center gap-2 text-sm font-medium text-success">
-              <CheckCircle size={16} /> جاهزة للاستيراد: {parsed.rows.length.toLocaleString('en-US')} مخالفة
-            </p>
-
-            {parsed.duplicates.length > 0 && (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CopyCheck size={16} /> مستوردة من قبل وسيتم تجاهلها: {parsed.duplicates.length.toLocaleString('en-US')}
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+              <p className="flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                <CheckCircle size={17} /> جاهزة للاستيراد: {parsed.rows.length.toLocaleString('en-US')} مخالفة
               </p>
+              {allowDuplicates && (
+                <span className="text-[11px] font-semibold text-emerald-600 bg-emerald-100 dark:bg-emerald-950 px-2 py-0.5 rounded">
+                  إعادة استيراد مفعلة 🔄
+                </span>
+              )}
+            </div>
+
+            {parsed.duplicates.length > 0 && !allowDuplicates && (
+              <div className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-2 text-sm font-bold text-amber-700 dark:text-amber-300">
+                    <CopyCheck size={16} /> مستوردة من قبل: {parsed.duplicates.length.toLocaleString('en-US')} مخالفة
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleAllowDuplicatesToggle(true)}
+                    className="h-7 px-2.5 text-xs font-bold text-amber-800 dark:text-amber-200 border-amber-500/50 hover:bg-amber-500/20 gap-1 shadow-xs"
+                  >
+                    <RefreshCw size={12} />
+                    <span>السماح بإعادة الاستيراد</span>
+                  </Button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  تم رصد هذه الأرقام مسبقاً في النظام. إذا قمت بحذفها مسبقاً وتريد إعادتها إلى جدول المراجعة والاستعلام، اضغط على <b>السماح بإعادة الاستيراد</b>.
+                </p>
+              </div>
             )}
 
             {issueMessages.length > 0 && (
@@ -205,7 +301,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => { reset(); onOpenChange(false); }}>إغلاق</Button>
           {parsed && (
-            <Button onClick={confirmImport} disabled={busy || parsed.rows.length === 0}>
+            <Button onClick={confirmImport} disabled={busy || parsed.rows.length === 0} className="font-bold">
               {busy ? 'جاري الحفظ...' : `استيراد ${parsed.rows.length.toLocaleString('en-US')} مخالفة`}
             </Button>
           )}

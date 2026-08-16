@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { CalendarDays } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import MonthlyRecord from '@modules/attendance/components/MonthlyRecord';
+import PendingAttendanceRequestsBanner from '@modules/attendance/components/PendingAttendanceRequestsBanner';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
 import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
@@ -226,6 +227,13 @@ const Attendance = () => {
           />
           </>
         )}
+      />
+
+      <PendingAttendanceRequestsBanner
+        canEdit={permissions.can_edit}
+        onAttendanceChanged={() => {
+          queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        }}
       />
 
       <div className="space-y-2">

@@ -143,11 +143,11 @@ export default function TelegramSettingsContent() {
       });
       return;
     }
-    const targetChatId = testChatId || settings.admin_group_id;
+    const targetChatId = testChatId || settings.admin_personal_chat_id || settings.admin_group_id;
     if (!targetChatId) {
       toast({
         title: 'تنبيه',
-        description: 'يرجى إدخال معرّف المحادثة أو الجروب لتجربة الإرسال.',
+        description: 'يرجى إدخال معرّف المحادثة أو حفظ معرّف المدير/الجروب لتجربة الإرسال.',
         variant: 'destructive',
       });
       return;
@@ -531,7 +531,7 @@ export default function TelegramSettingsContent() {
                     <Input
                       value={testChatId}
                       onChange={(e) => setTestChatId(e.target.value)}
-                      placeholder="أدخل Chat ID أو اتركه فارغاً لجروب الإدارة"
+                      placeholder="أدخل Chat ID أو اتركه فارغاً للإرسال لك أو لجروب الإدارة"
                       className="text-xs bg-muted/20 flex-1"
                     />
                     <Button

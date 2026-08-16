@@ -387,6 +387,69 @@ function validateAllVersions(migrationsDirectory) {
   return errors;
 }
 
+/**
+ * `forwardMigrationsAfterCutoff` names the migrations the local replay applies on top of
+ * the baseline SQL: those authored after the baseline extraction cutoff but ALREADY
+ * applied to Production. It is therefore exactly the window
+ * `(baselineHistoryCoverageCutoff, immutableThrough]` — the manifest agrees, recording
+ * both `forwardAfterCutoffCount` and `latestVersion: immutableThrough` independently.
+ *
+ * A migration newer than `immutableThrough` is PENDING and reaches the replay by a
+ * different route entirely: prepush-gate.mjs computes it with listPendingLocalMigrations
+ * and hands it to bootstrapFreshDatabase as `extraMigrationFilenames`.
+ *
+ * Listing a pending migration in both places makes the replay apply its SQL twice and
+ * breaks the count parity check, because `expectedMigrationCount` sums the two lists
+ * while the version is inserted ON CONFLICT DO NOTHING — one extra expected row that can
+ * never appear. The failure is invisible to a plain `db:baseline-reset`, which passes no
+ * extras and so still balances; it only surfaces under `db:prepush`, reported as an
+ * off-by-one in schema_migrations with nothing to connect it to the migration's own SQL.
+ * Hence this check, rather than leaving it to be rediscovered from that symptom.
+ */
+export function evaluateForwardMigrationRegistration({
+  registered = [],
+  migrationFilenames = [],
+  immutableThrough,
+  baselineHistoryCoverageCutoff,
+}) {
+  const errors = [];
+  const versionOf = (filename) => filename.slice(0, 14);
+  const onDisk = new Set(migrationFilenames);
+
+  if (new Set(registered).size !== registered.length) {
+    errors.push('forwardMigrationsAfterCutoff contains duplicate entries');
+  }
+
+  for (const filename of registered) {
+    if (!onDisk.has(filename)) {
+      errors.push(`forwardMigrationsAfterCutoff names a missing file: ${filename}`);
+      continue;
+    }
+    const version = versionOf(filename);
+    if (version > immutableThrough) {
+      errors.push(
+        `forwardMigrationsAfterCutoff must list only applied migrations, but ${filename} is newer than immutableThrough (${immutableThrough}); pending migrations reach the replay as extras and would be applied twice`,
+      );
+    } else if (version <= baselineHistoryCoverageCutoff) {
+      errors.push(
+        `forwardMigrationsAfterCutoff must list only migrations after the baseline cutoff, but ${filename} is already covered by the baseline (${baselineHistoryCoverageCutoff})`,
+      );
+    }
+  }
+
+  const registeredSet = new Set(registered);
+  for (const filename of migrationFilenames) {
+    if (!MIGRATION_NAME.test(filename)) continue;
+    const version = versionOf(filename);
+    const isApplied = version > baselineHistoryCoverageCutoff && version <= immutableThrough;
+    if (isApplied && !registeredSet.has(filename)) {
+      errors.push(`forwardMigrationsAfterCutoff is missing applied migration ${filename}`);
+    }
+  }
+
+  return errors;
+}
+
 export function evaluateChanges({ changes, immutableThrough, newFiles }) {
   const errors = [];
   for (const change of changes) {
@@ -438,6 +501,12 @@ function main() {
     }));
   const errors = [
     ...validateAllVersions(migrationsDirectory),
+    ...evaluateForwardMigrationRegistration({
+      registered: policy.forwardMigrationsAfterCutoff ?? [],
+      migrationFilenames: readdirSync(migrationsDirectory).filter((name) => name.endsWith('.sql')),
+      immutableThrough: policy.immutableThrough,
+      baselineHistoryCoverageCutoff: policy.baselineHistoryCoverageCutoff,
+    }),
     ...evaluateChanges({
       changes: migrationChanges,
       immutableThrough: policy.immutableThrough,

@@ -6,6 +6,23 @@ import type { TablesInsert } from '@services/supabase/types';
 const VIOLATION_REVIEW_TABLE = 'violation_review_queue';
 const RENTAL_CHARGE_TABLE = 'rental_violation_charges';
 
+/**
+ * What an import actually did, as opposed to what it was asked to do.
+ *
+ * `attempted` and `inserted` differ whenever the queue already holds a ticket —
+ * an active pending review, or a transferred one whose deduction is still live.
+ * Both are legitimate outcomes, and both must be visible: reporting `attempted`
+ * as the success count told the user their re-import had landed when the database
+ * had skipped every row.
+ */
+export interface ViolationImportResult {
+  attempted: number;
+  inserted: number;
+  skipped: number;
+  /** Ticket numbers the database declined, for the user-facing summary. */
+  skippedNumbers: string[];
+}
+
 export const violationService = {
   getViolationReviews: async () => {
     const { data, error } = await supabase
@@ -17,12 +34,59 @@ export const violationService = {
     return data ?? [];
   },
 
-  bulkCreateViolationReviews: async (payloads: TablesInsert<'violation_review_queue'>[]) => {
-    const { error } = await supabase
+  /**
+   * Re-importing a report must never reopen a violation that is already charged.
+   *
+   * An earlier attempt forced `status: 'pending'` on conflict so that re-imports
+   * would "refresh" the queue. That silently resurrected transferred rows while
+   * leaving transferred_deduction_id / transferred_rental_charge_id pointing at
+   * the live deduction or rental charge — a row simultaneously claiming to be
+   * awaiting review and to have already been charged, which double-charges the
+   * moment someone transfers it again.
+   *
+   * Insert-only is the correct semantics, and it is sufficient because the state
+   * space is fully covered by what is already in the table:
+   *
+   *   pending row exists          -> conflict, skipped: still a duplicate
+   *   transferred, parent live    -> conflict, skipped: must not be reopened
+   *   transferred, parent deleted -> no row to conflict with. The FK added in
+   *                                  20260816190000 cascades the review away with
+   *                                  its parent, so re-import inserts cleanly
+   *   no row                      -> inserted
+   *
+   * The "stale orphaned transferred review" case therefore cannot arise anymore;
+   * it existed only because the link had no foreign key behind it.
+   */
+  bulkCreateViolationReviews: async (
+    payloads: TablesInsert<'violation_review_queue'>[],
+  ): Promise<ViolationImportResult> => {
+    // `.select()` makes the upsert RETURN the rows it actually wrote. With
+    // ignoreDuplicates the conflicting rows are skipped by the database and are
+    // simply absent from that result, so counting it is the only honest measure
+    // of what was imported — payloads.length counts what was ATTEMPTED, which
+    // reported a full success even when every single row was a duplicate.
+    const { data, error } = await supabase
       .from(VIOLATION_REVIEW_TABLE)
-      .upsert(payloads, { onConflict: 'violation_number', ignoreDuplicates: true });
+      .upsert(payloads, { onConflict: 'violation_number', ignoreDuplicates: true })
+      .select('violation_number');
     if (error) throw toServiceError(error, 'violationService.bulkCreateViolationReviews');
-    return payloads.length;
+
+    const insertedNumbers = new Set(
+      (data ?? [])
+        .map((row) => row.violation_number)
+        .filter((number): number is string => Boolean(number)),
+    );
+    const skipped = payloads
+      .map((payload) => payload.violation_number)
+      .filter((number): number is string => Boolean(number))
+      .filter((number) => !insertedNumbers.has(number));
+
+    return {
+      attempted: payloads.length,
+      inserted: data?.length ?? 0,
+      skipped: skipped.length,
+      skippedNumbers: skipped,
+    };
   },
 
   assignViolationReview: async (reviewId: string, employeeId: string) => {
@@ -176,13 +240,22 @@ export const violationService = {
 
   /** Ticket numbers already stored, so importing the same report twice is a no-op. */
   getExistingViolationNumbers: async (): Promise<Set<string>> => {
-    const [staged, reviews] = await Promise.all([
+    // Every review row counts, not just pending ones. A transferred row only
+    // still exists because its deduction or rental charge is live (the FK
+    // cascades it away otherwise), so it is a genuine duplicate — and it holds
+    // the UNIQUE(violation_number) slot regardless, so reporting it as importable
+    // would just produce a conflict the user cannot act on. Rental charges are
+    // included because a violation billed to a lessor never becomes a deduction
+    // and would otherwise look unimported forever.
+    const [staged, reviews, rentalCharges] = await Promise.all([
       supabase.from('external_deductions').select('violation_number').eq('type', 'fine').not('violation_number', 'is', null),
       supabase.from(VIOLATION_REVIEW_TABLE).select('violation_number').not('violation_number', 'is', null),
+      supabase.from(RENTAL_CHARGE_TABLE).select('violation_number').not('violation_number', 'is', null),
     ]);
     if (staged.error) throw toServiceError(staged.error, 'violationService.getExistingViolationNumbers.staged');
     if (reviews.error) throw toServiceError(reviews.error, 'violationService.getExistingViolationNumbers.reviews');
-    const numbers = [...(staged.data ?? []), ...(reviews.data ?? [])]
+    if (rentalCharges.error) throw toServiceError(rentalCharges.error, 'violationService.getExistingViolationNumbers.rentalCharges');
+    const numbers = [...(staged.data ?? []), ...(reviews.data ?? []), ...(rentalCharges.data ?? [])]
       .map((row) => row.violation_number)
       .filter((number): number is string => Boolean(number));
     return new Set(numbers);
