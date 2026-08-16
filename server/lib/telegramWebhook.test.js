@@ -204,6 +204,7 @@ test('menu activation registers the secured webhook and bot commands', async () 
   const telegram = createTelegramFetch();
   const expectedCommands = [
     'start', 'menu', 'orders', 'month', 'target',
+    'checkin', 'checkout',
     'vehicle', 'fault', 'attendance', 'attendance_fix', 'documents', 'violations', 'performance',
     'review', 'ranking', 'iban',
   ];

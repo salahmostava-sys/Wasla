@@ -38,8 +38,45 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   get_telegram_dashboard_stats: ['settings', 'can_view'],
   get_rider_requests: ['settings', 'can_view'],
   resolve_rider_request: ['settings', 'can_edit'],
+  get_request_photo: ['settings', 'can_view'],
   inspect_telegram_bot: ['settings', 'can_view'],
 };
+
+/**
+ * Which rider request types each permission module may see and act on.
+ *
+ * Rider requests are not one homogeneous queue. `iban_update` changes where a
+ * rider's salary is paid and belongs to whoever administers settings; the
+ * attendance module has no business reading it, let alone approving it. Granting
+ * a module blanket access to `resolve_rider_request` would have handed anyone
+ * with attendance edit rights the ability to redirect payroll, because the
+ * generic resolver takes an arbitrary request id and the type was never checked.
+ *
+ * So authorization is by request TYPE, derived server-side from the stored row —
+ * never from anything the caller sends, and never from frontend filtering.
+ */
+const REQUEST_TYPES_BY_MODULE = {
+  settings: ['attendance_correction', 'vehicle_fault', 'iban_update', 'check_in', 'check_out'],
+  attendance: ['check_in', 'check_out', 'attendance_correction'],
+};
+
+/** Request types the caller may view/resolve, as the union of their modules. */
+async function readAuthorizedRequestTypes(callerClient, userId, permissionField) {
+  const modules = Object.keys(REQUEST_TYPES_BY_MODULE);
+  const { data: permissions, error } = await callerClient
+    .from('user_permissions')
+    .select('permission_key, can_view, can_edit')
+    .eq('user_id', userId)
+    .in('permission_key', modules);
+  if (error) throw new Error(error.message);
+
+  const allowed = new Set();
+  for (const row of permissions ?? []) {
+    if (!row?.[permissionField]) continue;
+    for (const type of REQUEST_TYPES_BY_MODULE[row.permission_key] ?? []) allowed.add(type);
+  }
+  return [...allowed];
+}
 
 // States the day explicitly instead of saying "today". Sending is on demand and
 // order entry is manual, so the message may go out the same evening or a day
@@ -58,7 +95,26 @@ class TelegramRequestError extends Error {
   }
 }
 
+/** Actions whose authorization is by request type rather than a single module. */
+const REQUEST_SCOPED_ACTIONS = {
+  get_rider_requests: 'can_view',
+  get_request_photo: 'can_view',
+  resolve_rider_request: 'can_edit',
+};
+
 async function assertTelegramPermission(callerClient, userId, action) {
+  const requestScopedField = REQUEST_SCOPED_ACTIONS[action];
+  if (requestScopedField) {
+    // Passing this gate only proves the caller may reach the action at all. WHICH
+    // requests they may see or resolve is decided per row, against the stored
+    // request_type, by the handlers below.
+    const allowedTypes = await readAuthorizedRequestTypes(callerClient, userId, requestScopedField);
+    if (allowedTypes.length === 0) {
+      throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
+    }
+    return { allowedTypes };
+  }
+
   const spec = TELEGRAM_PERMISSION_BY_ACTION[action];
   if (!spec) {
     throw new TelegramRequestError('Unknown or unpermitted Telegram action', 403);
@@ -74,6 +130,7 @@ async function assertTelegramPermission(callerClient, userId, action) {
   if (!permission?.[permissionField]) {
     throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
   }
+  return {};
 }
 
 function publicTelegramSettings(settings) {
@@ -1043,10 +1100,25 @@ async function getTelegramDashboardStats(adminClient, settings) {
   };
 }
 
-export async function getRiderRequests(adminClient, statusFilter) {
+/**
+ * Rider requests the caller is allowed to see.
+ *
+ * `allowedTypes` is applied as a server-side `.in()` filter, not trimmed from the
+ * result afterwards and certainly not left to the frontend: a caller with only
+ * attendance rights must never receive an iban_update row in the payload at all,
+ * because everything in that row — the rider, the new IBAN — is the sensitive
+ * part. An empty list would mean "authorized for nothing", and the permission
+ * gate has already rejected that case before we get here.
+ */
+export async function getRiderRequests(adminClient, statusFilter, allowedTypes) {
+  if (!Array.isArray(allowedTypes) || allowedTypes.length === 0) {
+    throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
+  }
+
   let query = adminClient
     .from('telegram_rider_requests')
-    .select('*');
+    .select('*')
+    .in('request_type', allowedTypes);
 
   if (statusFilter && statusFilter !== 'all') {
     query = query.eq('status', statusFilter);
@@ -1088,7 +1160,64 @@ export async function getRiderRequests(adminClient, statusFilter) {
   }));
 }
 
-async function executeTelegramAction(adminClient, settings, request) {
+/**
+ * Returns a rider request's photo as inline image data, authorized by REQUEST ID.
+ *
+ * The previous implementation took a raw `file_id` from the browser and handed
+ * back `https://api.telegram.org/file/bot<TOKEN>/<path>`. That leaked the bot
+ * token to every client that could open an attendance photo — the token grants
+ * full control of the bot, so it is a total compromise, and it travelled to the
+ * browser in a plain JSON field where it would also land in logs and history.
+ * It was doubly wrong because `file_id` was attacker-supplied: any file id
+ * observed anywhere could be exchanged for a URL, with no check that the caller
+ * was allowed to see that particular request.
+ *
+ * So: the caller names a request, not a file. We load the request, authorize
+ * against its stored request_type, read the file id from the row, fetch the
+ * bytes server-side, and return a data URI. The token never leaves the server.
+ */
+export async function getRiderRequestPhoto(adminClient, settings, requestId, allowedTypes, callBotImpl) {
+  if (!Array.isArray(allowedTypes) || allowedTypes.length === 0) {
+    throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
+  }
+  if (!settings?.bot_token) throw new TelegramRequestError('Bot token is not configured', 503);
+
+  const { data: riderRequest, error } = await adminClient
+    .from('telegram_rider_requests')
+    .select('id, request_type, telegram_photo_file_id')
+    .eq('id', requestId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+
+  // Same response for "does not exist" and "not yours to see", so this cannot be
+  // used to probe which request ids exist.
+  if (!riderRequest || !allowedTypes.includes(riderRequest.request_type)) {
+    throw new TelegramRequestError('Request not found', 404);
+  }
+  if (!riderRequest.telegram_photo_file_id) {
+    throw new TelegramRequestError('This request has no photo', 404);
+  }
+
+  const callBot = callBotImpl ?? (await import('../telegramBotClient.js')).callTelegramBot;
+  const fileResponse = await callBot(settings.bot_token, 'getFile', {
+    file_id: riderRequest.telegram_photo_file_id,
+  });
+  if (!fileResponse?.ok || !fileResponse?.result?.file_path) {
+    throw new TelegramRequestError('Telegram photo file not found or expired', 404);
+  }
+
+  const downloadUrl = `https://api.telegram.org/file/bot${settings.bot_token}/${fileResponse.result.file_path}`;
+  const imageResponse = await fetch(downloadUrl);
+  if (!imageResponse.ok) {
+    throw new TelegramRequestError('Telegram photo could not be downloaded', 502);
+  }
+
+  const contentType = imageResponse.headers.get('content-type') || 'image/jpeg';
+  const base64 = Buffer.from(await imageResponse.arrayBuffer()).toString('base64');
+  return { ok: true, content_type: contentType, data_url: `data:${contentType};base64,${base64}` };
+}
+
+async function executeTelegramAction(adminClient, settings, request, context = {}) {
   if (request.action === 'get_settings') return publicTelegramSettings(settings);
   if (request.action === 'get_audience') return readTelegramAudience(adminClient);
   if (request.action === 'get_telegram_dashboard_stats') {
@@ -1124,15 +1253,20 @@ async function executeTelegramAction(adminClient, settings, request) {
     };
   }
   if (request.action === 'get_rider_requests') {
-    return getRiderRequests(adminClient, request.status);
+    return getRiderRequests(adminClient, request.status, context.allowedRequestTypes);
   }
   if (request.action === 'resolve_rider_request') {
     const { resolveRiderRequest } = await import('../telegramRiderSelfService.js');
     return resolveRiderRequest(adminClient, {
       requestId: request.request_id,
       decision: request.decision,
+      allowedTypes: context.allowedRequestTypes,
+      resolvedBy: context.actorUserId,
       resolvedByAdminName: 'لوحة التحكم',
     });
+  }
+  if (request.action === 'get_request_photo') {
+    return getRiderRequestPhoto(adminClient, settings, request.request_id, context.allowedRequestTypes);
   }
   if (request.action === 'configure_rider_menu') {
     return configureTelegramRiderMenu({
@@ -1170,7 +1304,7 @@ export async function telegramHandler(req, res) {
     const validation = validateTelegramRequest(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const request = validation.value;
-    await assertTelegramPermission(auth.callerClient, auth.user.id, request.action);
+    const authorization = await assertTelegramPermission(auth.callerClient, auth.user.id, request.action);
 
     const adminClient = getAdminClient();
     const rateLimit = await checkRateLimit(adminClient, {
@@ -1179,7 +1313,10 @@ export async function telegramHandler(req, res) {
     if (!rateLimit.allowed) return res.status(429).json({ error: 'Too many Telegram requests' });
 
     const settings = await readTelegramSettings(adminClient);
-    return res.json(await executeTelegramAction(adminClient, settings, request));
+    return res.json(await executeTelegramAction(adminClient, settings, request, {
+      allowedRequestTypes: authorization?.allowedTypes ?? [],
+      actorUserId: auth.user.id,
+    }));
   } catch (error) {
     const message = getErrorMessage(error);
     const status = (typeof error?.status === 'number' && error.status >= 400 && error.status < 600)

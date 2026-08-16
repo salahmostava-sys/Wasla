@@ -187,4 +187,116 @@ describe('violationService', () => {
       expect(fromMock).toHaveBeenCalledWith('advance_installments');
     });
   });
+
+  /**
+   * Import counting must reflect what the DATABASE accepted, not what the file
+   * contained.
+   *
+   * `upsert(..., { ignoreDuplicates: true })` lets the database skip rows that
+   * collide with UNIQUE(violation_number) — an active pending review, or a
+   * transferred one whose ledger row is still live. The service used to return
+   * `payloads.length`, so an import where every row was skipped reported total
+   * success and the operator moved on believing the tickets were queued. The
+   * `.select()` on the upsert returns only the rows actually written, which is
+   * what these assertions count.
+   */
+  describe('bulkCreateViolationReviews — import counting', () => {
+    const payload = (violationNumber: string) => ({
+      violation_number: violationNumber,
+      incident_date: '2099-01-01',
+      amount: 100,
+    }) as never;
+
+    it('reports only the rows the database actually inserted', async () => {
+      const attempted = Array.from({ length: 10 }, (_, index) => payload(`T-${index + 1}`));
+      tableResults.violation_review_queue = {
+        data: Array.from({ length: 7 }, (_, index) => ({ violation_number: `T-${index + 1}` })),
+        error: null,
+      };
+
+      const result = await violationService.bulkCreateViolationReviews(attempted);
+
+      expect(result.attempted).toBe(10);
+      expect(result.inserted).toBe(7);
+      expect(result.skipped).toBe(3);
+      expect(result.skippedNumbers).toEqual(['T-8', 'T-9', 'T-10']);
+    });
+
+    it('never reports success when every row was a duplicate', async () => {
+      tableResults.violation_review_queue = { data: [], error: null };
+
+      const result = await violationService.bulkCreateViolationReviews([
+        payload('DUP-1'), payload('DUP-2'), payload('DUP-3'),
+      ]);
+
+      expect(result.inserted).toBe(0);
+      expect(result.skipped).toBe(3);
+      expect(result.attempted).not.toBe(result.inserted);
+      expect(result.skippedNumbers).toEqual(['DUP-1', 'DUP-2', 'DUP-3']);
+    });
+
+    it('reports a clean import when nothing collided', async () => {
+      tableResults.violation_review_queue = {
+        data: [{ violation_number: 'NEW-1' }, { violation_number: 'NEW-2' }],
+        error: null,
+      };
+
+      const result = await violationService.bulkCreateViolationReviews([payload('NEW-1'), payload('NEW-2')]);
+
+      expect(result.inserted).toBe(2);
+      expect(result.skipped).toBe(0);
+      expect(result.skippedNumbers).toEqual([]);
+    });
+
+    it('an active pending duplicate is skipped, not counted as imported', async () => {
+      tableResults.violation_review_queue = { data: [{ violation_number: 'FRESH-1' }], error: null };
+
+      const result = await violationService.bulkCreateViolationReviews([
+        payload('ACTIVE-1'), payload('FRESH-1'),
+      ]);
+
+      expect(result.inserted).toBe(1);
+      expect(result.skippedNumbers).toEqual(['ACTIVE-1']);
+    });
+
+    it('a live transferred violation is skipped, not silently reopened', async () => {
+      // Its violation_number is still held because its deduction is live. Only a
+      // ghost whose parent was deleted frees the slot.
+      tableResults.violation_review_queue = { data: [], error: null };
+
+      const result = await violationService.bulkCreateViolationReviews([payload('LIVE-TRANSFERRED')]);
+
+      expect(result.inserted).toBe(0);
+      expect(result.skippedNumbers).toEqual(['LIVE-TRANSFERRED']);
+    });
+
+    it('a ticket freed by the legacy ghost cleanup imports successfully', async () => {
+      tableResults.violation_review_queue = { data: [{ violation_number: 'GHOST-FREED' }], error: null };
+
+      const result = await violationService.bulkCreateViolationReviews([payload('GHOST-FREED')]);
+
+      expect(result.inserted).toBe(1);
+      expect(result.skipped).toBe(0);
+    });
+
+    it('leaves unrelated violations out of the skipped report entirely', async () => {
+      tableResults.violation_review_queue = {
+        data: [{ violation_number: 'A' }, { violation_number: 'C' }],
+        error: null,
+      };
+
+      const result = await violationService.bulkCreateViolationReviews([
+        payload('A'), payload('B'), payload('C'),
+      ]);
+
+      expect(result.inserted).toBe(2);
+      expect(result.skippedNumbers).toEqual(['B']);
+    });
+
+    it('throws instead of reporting an import when the database rejects the write', async () => {
+      tableResults.violation_review_queue = { data: null, error: new Error('rls denied') };
+
+      await expect(violationService.bulkCreateViolationReviews([payload('X-1')])).rejects.toThrow('rls denied');
+    });
+  });
 });

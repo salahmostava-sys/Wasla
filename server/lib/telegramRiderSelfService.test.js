@@ -674,4 +674,56 @@ test('parseRiderSelfServiceAction recognises new keyboard label texts', () => {
   assert.deepEqual(parseRiderSelfServiceAction({ text: '📋 تقييم الأداء' }), { kind: 'review' });
   assert.deepEqual(parseRiderSelfServiceAction({ text: '🏆 الترتيب' }), { kind: 'ranking' });
   assert.deepEqual(parseRiderSelfServiceAction({ text: '🏦 تحديث الآيبان' }), { kind: 'iban_help' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '🟢 تسجيل حضور (Check-In)' }), { kind: 'check_in_prompt' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '🔴 تسجيل انصراف (Check-Out)' }), { kind: 'check_out_submit', description: 'تسجيل انصراف عبر تليجرام' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/checkout' }), { kind: 'check_out_submit', description: 'تسجيل انصراف عبر تليجرام' });
+  assert.deepEqual(parseRiderSelfServiceAction({
+    caption: 'حضور اليوم',
+    photo: [{ file_id: 'small_photo' }, { file_id: 'large_photo' }],
+  }), { kind: 'check_in_submit', photoFileId: 'large_photo', description: 'حضور اليوم' });
+});
+
+test('check_in_submit stores request with photo and notifies admin', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'checkin-req-1' }) : ok(null),
+  });
+  const botCalls = [];
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100789', admin_personal_chat_id: '6325368626' },
+    chatId: 500,
+    today: '2026-08-16',
+    callBot: async (method, body) => { botCalls.push({ method, body }); },
+    sendMessage: async () => {},
+  }, employee, { kind: 'check_in_submit', photoFileId: 'selfie_123', requestedDate: '2026-08-16' }, { message_id: 60 });
+
+  const write = client.tracker.writes.find(({ table }) => table === 'telegram_rider_requests');
+  assert.equal(write.payload.request_type, 'check_in');
+  assert.equal(write.payload.telegram_photo_file_id, 'selfie_123');
+  assert.match(response.text, /تم استلام صورة وإثبات حضورك بنجاح/u);
+  assert.ok(botCalls.length >= 1);
+  assert.equal(botCalls[0].method, 'sendPhoto');
+  assert.equal(botCalls[0].body.photo, 'selfie_123');
+  assert.match(botCalls[0].body.caption, /إثبات حضور جديد/u);
+});
+
+test('check_out_submit stores request and notifies admin', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'checkout-req-1' }) : ok(null),
+  });
+  const adminMessages = [];
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100789' },
+    chatId: 500,
+    today: '2026-08-16',
+    callBot: async () => {},
+    sendMessage: async (chatId, text) => { adminMessages.push({ chatId, text }); },
+  }, employee, { kind: 'check_out_submit', requestedDate: '2026-08-16' }, { message_id: 61 });
+
+  const write = client.tracker.writes.find(({ table }) => table === 'telegram_rider_requests');
+  assert.equal(write.payload.request_type, 'check_out');
+  assert.match(response.text, /تم تسجيل طلب انصرافك بنجاح/u);
+  assert.equal(adminMessages.length, 1);
+  assert.match(adminMessages[0].text, /تسجيل انصراف جديد/u);
 });

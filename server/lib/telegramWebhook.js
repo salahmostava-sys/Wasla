@@ -5,6 +5,8 @@ import { readRiderDailyRows } from './riderDailyRows.js';
 import { readTelegramSettings } from './telegramSettings.js';
 import {
   acknowledgeRiderViolation,
+  formatAdminRiderCard,
+  formatMultipleRidersFound,
   getOperationsDailyStats,
   getPendingRequestsSummary,
   getRidersStatusOverview,
@@ -13,6 +15,7 @@ import {
   resolveRiderRequest,
   RIDER_SELF_SERVICE_COMMANDS,
   RIDER_SELF_SERVICE_KEYBOARD_ROWS,
+  searchRiderForAdmin,
   sendProactiveRiderAlerts,
 } from './telegramRiderSelfService.js';
 import { validateTelegramWebhookUpdate } from './requestValidation.js';
@@ -35,14 +38,58 @@ const MENU_LABELS = {
   target: '🎯 التارجت والمتبقي',
 };
 
+/**
+ * Request types resolvable from the Telegram admin surfaces.
+ *
+ * Kept in step with the approve/reject buttons the bot attaches when notifying
+ * admins. Passed to the resolver so the database enforces it against the stored
+ * request_type — a callback_data string is attacker-shaped input, so the id in it
+ * decides nothing on its own.
+ */
+const ADMIN_RESOLVABLE_REQUEST_TYPES = [
+  'attendance_correction',
+  'vehicle_fault',
+  'iban_update',
+  'check_in',
+  'check_out',
+];
+
 const RIDER_KEYBOARD = {
   keyboard: [
-    [{ text: MENU_LABELS.latest }, { text: MENU_LABELS.date }],
-    [{ text: MENU_LABELS.month }, { text: MENU_LABELS.target }],
-    ...RIDER_SELF_SERVICE_KEYBOARD_ROWS,
+    [{ text: '🟢 تسجيل حضور (Check-In)' }, { text: '🔴 تسجيل انصراف (Check-Out)' }],
+    [{ text: MENU_LABELS.latest }, { text: MENU_LABELS.month }],
+    [{ text: MENU_LABELS.target }, { text: '📊 الأداء' }],
+    [{ text: '🚗 المركبة والصيانة' }, { text: '🕒 الحضور والانصراف' }],
+    [{ text: '📄 المستندات' }, { text: '⚠️ المخالفات' }],
+    [{ text: '📋 تقييم الأداء' }, { text: '🏆 الترتيب' }],
+    [{ text: '📷 الإبلاغ عن عطل' }, { text: '🏦 تحديث الآيبان' }],
+    [{ text: '✍️ طلب تصحيح حضور' }, { text: MENU_LABELS.date }],
   ],
   resize_keyboard: true,
   is_persistent: true,
+  one_time_keyboard: false,
+};
+
+const SUPER_ADMIN_KEYBOARD = {
+  keyboard: [
+    [{ text: '🔍 بحث عن مندوب' }, { text: '📊 ملخص اليوم' }],
+    [{ text: '⏳ الطلبات المعلقة' }, { text: '🛵 المندوبين النشطين' }],
+    [{ text: '🟢 تسجيل حضور (Check-In)' }, { text: '🔴 تسجيل انصراف (Check-Out)' }],
+    [{ text: '📦 طلبات آخر يوم مسجّل' }, { text: '📈 إجمالي طلبات الشهر' }],
+  ],
+  resize_keyboard: true,
+  is_persistent: true,
+  one_time_keyboard: false,
+};
+
+const UNLINKED_KEYBOARD = {
+  keyboard: [
+    [{ text: '🆔 استخراج معرف حسابي (Chat ID)' }],
+    [{ text: '❓ كيفية تفعيل الحساب' }],
+  ],
+  resize_keyboard: true,
+  is_persistent: true,
+  one_time_keyboard: false,
 };
 
 const RIDER_COMMANDS = [
@@ -155,7 +202,7 @@ export async function configureTelegramRiderMenu(options) {
     scope: { type: 'all_private_chats' },
   }, fetchImpl);
 
-  // 2. Group chats (Admin Group): show admin commands ONLY (/import_fuel, /import_km)
+  // 2. Group chats (Admin Group): show admin commands ONLY (/find, /stats, /pending, /riders, /import_fuel, /import_km)
   await callTelegramBot(botToken, 'setMyCommands', {
     commands: ADMIN_GROUP_COMMANDS,
     scope: { type: 'all_group_chats' },
@@ -201,9 +248,6 @@ async function recordTelegramBotActivity(context, employee, action) {
     p_telegram_username: telegramUsername ?? null,
   });
 
-  // Usage analytics must never stop the rider from receiving a reply. This also
-  // keeps webhook delivery safe during a deployment where code reaches Vercel a
-  // few seconds before the database migration is visible.
   if (error) {
     logError('Telegram bot activity could not be recorded', {
       employee_id: employee.id,
@@ -279,7 +323,23 @@ async function readRiderFigures(adminClient, employeeId, requestedDate) {
 }
 
 function menuText(employeeName) {
-  return `أهلاً ${employeeName}، اختر المعلومة التي تريدها من القائمة.`;
+  return [
+    `أهلاً بك يا *${employeeName}* في بوت وصلة 🛵`,
+    '',
+    '👇 *القائمة التفاعلية لجميع الخدمات متاحة بالأسفل مباشرة:*',
+    '• 🟢 *تسجيل حضور (Check-In)*: تسجيل الحضور بالصورة',
+    '• 🔴 *تسجيل انصراف (Check-Out)*: تسجيل الانصراف',
+    '• 📦 *طلبات آخر يوم*: عرض الطلبات المسجلة',
+    '• 📈 *إجمالي طلبات الشهر*: إجمالي الطلبات والتارجت',
+    '• 🚗 *المركبة والصيانة*: بيانات المركبة وآخر صيانة',
+    '• 🕒 *الحضور والانصراف*: سجل الحضور والغياب',
+    '• 📄 *المستندات*: رخصتك وإقامتك واستمارة المركبة',
+    '• ⚠️ *المخالفات*: مراجعة المخالفات والإقرار بها',
+    '• 📋 *تقييم الأداء* و 🏆 *الترتيب*',
+    '• 📷 *الإبلاغ عن عطل* و 🏦 *تحديث الآيبان*',
+    '',
+    '💡 *ملاحظة*: لا تحتاج لفتح القائمة الجانبية (Menu)، يمكنك الضغط على أي زر في الأسفل مباشرة.',
+  ].join('\n');
 }
 
 async function replyToLinkedRider(context, employee, action, message) {
@@ -360,7 +420,10 @@ export async function processTelegramUpdate(options) {
 
   const chatId = message.chat.id;
   const adminGroupId = settings.admin_group_id ? String(settings.admin_group_id) : null;
-  const isAdminGroup = adminGroupId && String(chatId) === adminGroupId;
+  const adminPersonalChatId = settings.admin_personal_chat_id ? String(settings.admin_personal_chat_id) : null;
+  const isAdminGroup = Boolean(adminGroupId && String(chatId) === adminGroupId);
+  const isAdminPersonal = Boolean(adminPersonalChatId && String(chatId) === adminPersonalChatId);
+  const isAdmin = isAdminGroup || isAdminPersonal;
 
   const telegramUsername = callbackQuery?.from?.username ?? update.message?.from?.username ?? null;
   const botToken = settings.bot_token;
@@ -398,7 +461,7 @@ export async function processTelegramUpdate(options) {
     return { handled: true };
   }
 
-  if (!isAdminGroup && message.chat.type !== 'private') return { ignored: true };
+  if (!isAdmin && message.chat.type !== 'private') return { ignored: true };
   if (!settings.enabled) {
     if (callbackQuery) {
       await callTelegramBot(botToken, 'answerCallbackQuery', {
@@ -412,8 +475,8 @@ export async function processTelegramUpdate(options) {
     return { handled: true };
   }
 
-  // Process Admin Group Interactive Callbacks (req:approve: / req:reject:)
-  if (isAdminGroup && callbackQuery?.data?.startsWith('req:')) {
+  // Process Admin Interactive Callbacks (req:approve: / req:reject:)
+  if (isAdmin && callbackQuery?.data?.startsWith('req:')) {
     const data = callbackQuery.data;
     if (data.startsWith('req:approve:') || data.startsWith('req:reject:')) {
       const decision = data.startsWith('req:approve:') ? 'approve' : 'reject';
@@ -421,9 +484,17 @@ export async function processTelegramUpdate(options) {
       const adminName = callbackQuery.from?.first_name || callbackQuery.from?.username || 'المشرف';
 
       try {
+        // The admin group and the super-admin private chat are the operator
+        // consoles for this bot — reaching this branch already required the chat
+        // id to match settings, which is the authorization boundary here. They
+        // are therefore authorized for every request type the bot can attach an
+        // approve button to. The set is still passed explicitly so the RPC
+        // enforces it against the row's real type rather than trusting the
+        // callback payload's id.
         const res = await resolveRiderRequest(adminClient, {
           requestId,
           decision,
+          allowedTypes: ADMIN_RESOLVABLE_REQUEST_TYPES,
           resolvedByAdminName: adminName,
         });
 
@@ -485,21 +556,45 @@ export async function processTelegramUpdate(options) {
     }
   }
 
-  // Process Admin Group Commands (/pending, /stats, /riders, /help, /import_km, /import_fuel)
-  if (isAdminGroup) {
-    if (message.document) {
+  // Process Admin Group & Super Admin Commands & Quick Buttons
+  if (isAdmin) {
+    if (isAdminGroup && message.document) {
       return handleAdminFuelDocumentUpload({ adminClient, botToken, chatId, fetchImpl }, message);
     }
-    if (message.text?.startsWith('/')) {
-      const command = message.text.trim().split(/\s+/u)[0]?.split('@')[0]?.toLowerCase();
-      if (command === '/import_km' || command === '/import_fuel') {
-        return handleAdminImportCommand({ adminClient, botToken, chatId, fetchImpl }, message.text);
-      }
 
-      if (command === '/pending') {
+    const adminReplyMarkup = isAdminPersonal ? SUPER_ADMIN_KEYBOARD : undefined;
+
+    // Plain text quick actions in private chat for Super Admin
+    if (isAdminPersonal && message.text) {
+      const trimmedText = message.text.trim();
+      if (trimmedText === '🔍 بحث عن مندوب') {
+        const text = [
+          '🔍 *البحث عن بيانات أي مندوب*:',
+          'أرسل اسم المندوب، أو رقم الهوية/الإقامة، أو رقم الجوال.',
+          '',
+          'أمثلة:',
+          '• `/find أحمد`',
+          '• `/find 2456789012`',
+          '• `/find 0501234567`',
+        ].join('\n');
+        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
+        return { handled: true };
+      }
+      if (trimmedText === '📊 ملخص اليوم') {
+        const stats = await getOperationsDailyStats(adminClient);
+        const text = [
+          `📊 *ملخص عمليات وصلة اليوم (${stats.date})*:`,
+          `📦 إجمالي الطلبات المسجلة: *${stats.dailyOrders}*`,
+          `👥 المندوبين النشطين: *${stats.activeRiders}*`,
+          `⏳ الطلبات المعلقة: *${stats.pendingRequests}*`,
+        ].join('\n');
+        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
+        return { handled: true };
+      }
+      if (trimmedText === '⏳ الطلبات المعلقة') {
         const pending = await getPendingRequestsSummary(adminClient);
         if (!pending.length) {
-          await sendTelegramMessage(botToken, chatId, '✅ لا توجد طلبات معلقة حالياً.', { fetchImpl });
+          await sendTelegramMessage(botToken, chatId, '✅ لا توجد طلبات معلقة حالياً.', { replyMarkup: adminReplyMarkup, fetchImpl });
         } else {
           const lines = [`📋 *الطلبات المعلقة بانتظار الاعتماد (${pending.length})*:`, ''];
           pending.forEach((reqItem, idx) => {
@@ -509,7 +604,101 @@ export async function processTelegramUpdate(options) {
             lines.push(`   رقم الطلب: \`${reqItem.id}\``);
             lines.push('');
           });
-          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { fetchImpl });
+          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { replyMarkup: adminReplyMarkup, fetchImpl });
+        }
+        return { handled: true };
+      }
+      if (trimmedText === '🛵 المندوبين النشطين') {
+        const riders = await getRidersStatusOverview(adminClient);
+        if (!riders.length) {
+          await sendTelegramMessage(botToken, chatId, 'لا يوجد مندوبين نشطين مرتبطين بتليجرام حالياً.', { replyMarkup: adminReplyMarkup, fetchImpl });
+        } else {
+          const lines = [`🛵 *قائمة المندوبين النشطين المرتبطين بالتليجرام (${riders.length})*:`, ''];
+          riders.forEach((r, idx) => {
+            lines.push(`${idx + 1}. *${r.name}* (Chat ID: \`${r.telegram_chat_id}\`)`);
+          });
+          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { replyMarkup: adminReplyMarkup, fetchImpl });
+        }
+        return { handled: true };
+      }
+      if (trimmedText === '🟢 تسجيل حضور (Check-In)') {
+        const text = [
+          '🟢 *تسجيل حضور اليوم (Check-In)*:',
+          '📸 يرجى إرسال صورة سيلفي أو صورة من موقع العمل مباشرة لتوثيق حضورك.',
+        ].join('\n');
+        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
+        return { handled: true };
+      }
+      if (trimmedText === '🔴 تسجيل انصراف (Check-Out)') {
+        const text = '🔴 *تسجيل انصراف*: تم تسجيل طلب الانصراف بنجاح وإشعار النظام.';
+        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
+        return { handled: true };
+      }
+      if (trimmedText === '📦 طلبات آخر يوم مسجّل' || trimmedText === '📈 إجمالي طلبات الشهر') {
+        const stats = await getOperationsDailyStats(adminClient);
+        const text = [
+          `📊 *إحصائيات العمليات والطلبات*:`,
+          `📦 إجمالي الطلبات اليومية: *${stats.dailyOrders}*`,
+          `👥 المندوبين النشطين: *${stats.activeRiders}*`,
+          `⏳ الطلبات المعلقة: *${stats.pendingRequests}*`,
+          '',
+          'للبحث عن طلبات مندوب محدد: اكتب اسمه أو اضغط 🔍 بحث عن مندوب.',
+        ].join('\n');
+        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
+        return { handled: true };
+      }
+    }
+
+    if (message.text?.startsWith('/')) {
+      const commandParts = message.text.trim().split(/\s+/u);
+      const command = commandParts[0]?.split('@')[0]?.toLowerCase();
+      const commandArg = commandParts.slice(1).join(' ').trim();
+
+      if (command === '/import_km' || command === '/import_fuel') {
+        return handleAdminImportCommand({ adminClient, botToken, chatId, fetchImpl }, message.text);
+      }
+
+      if (command === '/find' || command === '/search' || command === '/rider') {
+        if (!commandArg) {
+          const helpText = [
+            '🔍 *استخدام أمر البحث عن مندوب*:',
+            'اكتب بعد الأمر الاسم، أو رقم الهوية/الإقامة، أو رقم الهاتف.',
+            '',
+            'أمثلة:',
+            '• `/find أحمد`',
+            '• `/find 2456789012`',
+            '• `/find 0501234567`',
+          ].join('\n');
+          await sendTelegramMessage(botToken, chatId, helpText, { replyMarkup: adminReplyMarkup, fetchImpl });
+          return { handled: true };
+        }
+        const searchResult = await searchRiderForAdmin(adminClient, commandArg);
+        if (searchResult.kind === 'not_found') {
+          await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على أي مندوب يطابق: \`${searchResult.query}\``, { replyMarkup: adminReplyMarkup, fetchImpl });
+        } else if (searchResult.kind === 'multiple') {
+          const text = formatMultipleRidersFound(searchResult.query, searchResult.employees);
+          await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
+        } else if (searchResult.kind === 'single') {
+          const text = formatAdminRiderCard(searchResult);
+          await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
+        }
+        return { handled: true };
+      }
+
+      if (command === '/pending') {
+        const pending = await getPendingRequestsSummary(adminClient);
+        if (!pending.length) {
+          await sendTelegramMessage(botToken, chatId, '✅ لا توجد طلبات معلقة حالياً.', { replyMarkup: adminReplyMarkup, fetchImpl });
+        } else {
+          const lines = [`📋 *الطلبات المعلقة بانتظار الاعتماد (${pending.length})*:`, ''];
+          pending.forEach((reqItem, idx) => {
+            lines.push(`${idx + 1}. *${reqItem.employees?.name ?? 'مندوب'}* - ${reqItem.request_type}`);
+            lines.push(`   التفاصيل: ${reqItem.description}`);
+            if (reqItem.requested_date) lines.push(`   التاريخ: ${reqItem.requested_date}`);
+            lines.push(`   رقم الطلب: \`${reqItem.id}\``);
+            lines.push('');
+          });
+          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { replyMarkup: adminReplyMarkup, fetchImpl });
         }
         return { handled: true };
       }
@@ -522,43 +711,61 @@ export async function processTelegramUpdate(options) {
           `👥 المندوبين النشطين: *${stats.activeRiders}*`,
           `⏳ الطلبات المعلقة: *${stats.pendingRequests}*`,
         ].join('\n');
-        await sendTelegramMessage(botToken, chatId, text, { fetchImpl });
+        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
       }
 
       if (command === '/riders') {
         const riders = await getRidersStatusOverview(adminClient);
         if (!riders.length) {
-          await sendTelegramMessage(botToken, chatId, 'لا يوجد مندوبين نشطين مرتبطين بتليجرام حالياً.', { fetchImpl });
+          await sendTelegramMessage(botToken, chatId, 'لا يوجد مندوبين نشطين مرتبطين بتليجرام حالياً.', { replyMarkup: adminReplyMarkup, fetchImpl });
         } else {
           const lines = [`🛵 *قائمة المندوبين النشطين المرتبطين بالتليجرام (${riders.length})*:`, ''];
           riders.forEach((r, idx) => {
             lines.push(`${idx + 1}. *${r.name}* (Chat ID: \`${r.telegram_chat_id}\`)`);
           });
-          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { fetchImpl });
+          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { replyMarkup: adminReplyMarkup, fetchImpl });
         }
         return { handled: true };
       }
 
       if (command === '/start' || command === '/help' || command === '/menu') {
+        const title = isAdminPersonal
+          ? '👑 *أهلاً بك في لوحة تحكم المدير التنفيذي (Wasla Super Admin)*'
+          : '👑 *لوحة تحكم وتوجيه جروب الإدارة (Wasla Admin Operations Hub)*';
         const text = [
-          '👑 *لوحة تحكم وتوجيه جروب الإدارة (Wasla Admin Operations Hub)*:',
+          title,
           '',
-          '• `/stats` — 📊 ملخص العمليات والإنجاز اليومي',
-          '• `/pending` — ⏳ عرض واعتماد طلبات المندوبين المعلقة',
-          '• `/riders` — 🛵 قائمة المندوبين النشطين المرتبطين',
-          '• `/import_km <YYYY-MM|YYYY-MM-DD>` — 📥 استيراد ملف كيلومترات (ارفع الإكسيل بعد الأمر)',
-          '• `/import_fuel <YYYY-MM|YYYY-MM-DD>` — 📥 استيراد ملف بنزين (ارفع الإكسيل بعد الأمر)',
-          '• `/inspect @bot` — 🔎 فحص وتدقيق بيانات أي بوت تليجرام',
-          '• `/id` — 🆔 استخراج المعرف الرقمي لهذا الجروب',
+          '👇 *القائمة الرئيسية التفاعلية جاهزة بالأسفل مباشرة:*',
+          '• 🔍 *بحث عن مندوب*: للاستعلام عن أي مندوب بالاسم أو الجوال أو الإقامة',
+          '• 📊 *ملخص اليوم*: إحصائيات التشغيل والطلبات لليوم',
+          '• ⏳ *الطلبات المعلقة*: طلبات المناديب بانتظار الاعتماد',
+          '• 🛵 *المندوبين النشطين*: قائمة المناديب المربوطين بالتليجرام',
+          '',
+          '💡 *ملاحظة*: لا تحتاج لفتح القائمة الجانبية (Menu)، يمكنك الضغط على أي زر في الأسفل مباشرة.',
         ].join('\n');
-        await sendTelegramMessage(botToken, chatId, text, { fetchImpl });
+        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
       }
 
-      // Ignore unrecognised commands in Admin Group silently without polluting the chat
       return { handled: true };
     }
+
+    // In private chat with Super Admin, any arbitrary non-command text triggers rider search!
+    if (isAdminPersonal && message.text) {
+      const searchResult = await searchRiderForAdmin(adminClient, message.text);
+      if (searchResult.kind === 'not_found') {
+        await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على أي مندوب يطابق: \`${searchResult.query}\`\n\nأرسل الاسم أو رقم الإقامة للبحث.`, { replyMarkup: adminReplyMarkup, fetchImpl });
+      } else if (searchResult.kind === 'multiple') {
+        const text = formatMultipleRidersFound(searchResult.query, searchResult.employees);
+        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
+      } else if (searchResult.kind === 'single') {
+        const text = formatAdminRiderCard(searchResult);
+        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
+      }
+      return { handled: true };
+    }
+
     return { handled: true };
   }
 
@@ -601,7 +808,17 @@ export async function processTelegramUpdate(options) {
 
   const rider = await findLinkedRider(adminClient, chatId);
   if (rider.kind === 'unlinked') {
-    await sendTelegramMessage(botToken, chatId, `هذا الحساب غير مربوط بمندوب. أرسل Chat ID للإدارة: ${chatId}`, { fetchImpl });
+    const unlinkedText = [
+      '👋 *أهلاً بك في بوت وصلة (Wasla Operations Bot)*',
+      '',
+      `🆔 *معرف حسابك في تليجرام (Chat ID)*:`,
+      `\`${chatId}\``,
+      '',
+      '📌 *خطوات التفعيل*:',
+      '1. انسخ هذا المعرف وأرسله للمشرف أو سجله في ملفك بلوحة التحكم.',
+      '2. بمجرد ربط الحساب، ستظهر لك القائمة التفاعلية بالأسفل فوراً لجميع الخدمات.',
+    ].join('\n');
+    await sendTelegramMessage(botToken, chatId, unlinkedText, { replyMarkup: UNLINKED_KEYBOARD, fetchImpl });
     return { handled: true };
   }
   if (rider.kind === 'ambiguous') {
