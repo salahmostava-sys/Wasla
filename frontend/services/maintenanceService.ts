@@ -1,5 +1,5 @@
 import { supabase } from '@services/supabase/client';
-import { handleSupabaseError, toServiceError } from '@services/serviceError';
+import { handleSupabaseError, ServiceError, toServiceError } from '@services/serviceError';
 
 export interface SparePart {
   id: string;
@@ -212,6 +212,47 @@ export async function createMaintenanceInvoiceWithItems(
     throw new Error('لم يتم إنشاء الفاتورة.');
   }
   return invoice;
+}
+
+/**
+ * SQLSTATE raised by delete_maintenance_invoice when the invoice's parts have already
+ * been consumed in maintenance history. Surfaced as a code rather than by matching the
+ * message so the UI can pick its own localized wording.
+ */
+const INVOICE_DELETE_BLOCKED_SQLSTATE = 'WS002';
+
+function readErrorCode(error: unknown): string | null {
+  if (!error || typeof error !== 'object') return null;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === 'string' ? code : null;
+}
+
+/** True when a delete was refused because the invoice's parts are in maintenance history. */
+export function isInvoiceConsumedByMaintenance(error: unknown): boolean {
+  if (readErrorCode(error) === INVOICE_DELETE_BLOCKED_SQLSTATE) return true;
+  // toServiceError keeps the original Supabase error on `cause`, which is where the
+  // SQLSTATE survives once the service layer has wrapped the failure.
+  const cause = error instanceof ServiceError ? error.cause : null;
+  return readErrorCode(cause) === INVOICE_DELETE_BLOCKED_SQLSTATE;
+}
+
+/**
+ * Deletes an invoice, the spare parts it created, and (by FK cascade) its item
+ * snapshots — all in one database transaction. Returns the attachment path so the
+ * caller can clean storage *after* the delete has committed.
+ *
+ * Throws when the invoice's parts are already referenced by maintenance history;
+ * `isInvoiceConsumedByMaintenance` identifies that case.
+ */
+export async function deleteMaintenanceInvoice(invoiceId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('delete_maintenance_invoice', {
+    p_invoice_id: invoiceId,
+  });
+  if (error) handleSupabaseError(error, 'maintenanceService.deleteMaintenanceInvoice');
+
+  const row = Array.isArray(data) ? data[0] : data;
+  const attachmentUrl = (row as { attachment_url?: string | null } | null)?.attachment_url;
+  return attachmentUrl ?? null;
 }
 
 export async function createSparePart(data: CreateSparePartInput): Promise<SparePart> {

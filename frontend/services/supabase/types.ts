@@ -3645,6 +3645,12 @@ export type Database = {
           supplier: string
         }[]
       }
+      delete_maintenance_invoice: {
+        Args: { p_invoice_id: string }
+        Returns: {
+          attachment_url: string
+        }[]
+      }
       transfer_assigned_violation_reviews: {
         Args: { p_review_ids: string[] }
         Returns: number

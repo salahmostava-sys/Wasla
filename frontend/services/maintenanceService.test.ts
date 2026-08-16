@@ -292,4 +292,47 @@ describe('maintenanceService', () => {
       await expect(maintenanceService.getLowStockSpareParts()).rejects.toThrow('lowstock err');
     });
   });
+
+  describe('deleteMaintenanceInvoice', () => {
+    it('deletes through the transactional RPC and returns the attachment to clean up', async () => {
+      rpcMock.mockResolvedValue({ data: [{ attachment_url: 'invoices/a.jpg' }], error: null });
+
+      const attachment = await maintenanceService.deleteMaintenanceInvoice('inv-a');
+
+      expect(rpcMock).toHaveBeenCalledWith('delete_maintenance_invoice', { p_invoice_id: 'inv-a' });
+      expect(attachment).toBe('invoices/a.jpg');
+    });
+
+    it('reports no attachment rather than failing when the invoice had none', async () => {
+      rpcMock.mockResolvedValue({ data: [{ attachment_url: null }], error: null });
+      await expect(maintenanceService.deleteMaintenanceInvoice('inv-a')).resolves.toBeNull();
+    });
+
+    it('throws when the delete fails, so no caller can mistake it for success', async () => {
+      rpcMock.mockResolvedValue({ data: null, error: { message: 'db down' } });
+      await expect(maintenanceService.deleteMaintenanceInvoice('inv-a')).rejects.toThrow('db down');
+    });
+  });
+
+  describe('isInvoiceConsumedByMaintenance', () => {
+    it('recognises the blocked-delete code on a raw Supabase error', () => {
+      expect(maintenanceService.isInvoiceConsumedByMaintenance({ code: 'WS002' })).toBe(true);
+    });
+
+    it('still recognises it once the service layer has wrapped the error', async () => {
+      // The UI only ever sees the wrapped form, so the code has to survive the wrap.
+      rpcMock.mockResolvedValue({ data: null, error: { message: 'parts used', code: 'WS002' } });
+      const error = await maintenanceService
+        .deleteMaintenanceInvoice('inv-a')
+        .catch((thrown: unknown) => thrown);
+
+      expect(maintenanceService.isInvoiceConsumedByMaintenance(error)).toBe(true);
+    });
+
+    it('does not mistake an unrelated failure for the business rule', () => {
+      expect(maintenanceService.isInvoiceConsumedByMaintenance({ code: '23503' })).toBe(false);
+      expect(maintenanceService.isInvoiceConsumedByMaintenance(new Error('db down'))).toBe(false);
+      expect(maintenanceService.isInvoiceConsumedByMaintenance(null)).toBe(false);
+    });
+  });
 });
