@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import {
   Camera,
   Clock,
@@ -11,6 +11,7 @@ import {
   Image as ImageIcon,
   ExternalLink,
   Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Badge } from '@shared/components/ui/badge';
@@ -36,10 +37,71 @@ interface Props {
   onAttendanceChanged?: () => void;
 }
 
+interface RequestsToggleProps {
+  hasRequests: boolean;
+  expanded: boolean;
+  loading: boolean;
+  onToggle: () => void;
+  onRefresh: () => void;
+}
+
+function RequestsToggle({ hasRequests, expanded, loading, onToggle, onRefresh }: RequestsToggleProps) {
+  if (!hasRequests) {
+    return (
+      <Button variant="ghost" size="sm" onClick={onRefresh} disabled={loading} aria-label="تحديث طلبات الحضور والانصراف" className="h-8 px-2 text-muted-foreground hover:text-foreground">
+        <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+      </Button>
+    );
+  }
+
+  return (
+    <Button variant="ghost" size="sm" onClick={onToggle} aria-label={expanded ? 'طي طلبات الحضور والانصراف' : 'عرض طلبات الحضور والانصراف'} className="h-8 px-2 text-muted-foreground hover:text-foreground">
+      {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+    </Button>
+  );
+}
+
+interface RequestsSectionBodyProps {
+  hasRequests: boolean;
+  expanded: boolean;
+  loading: boolean;
+  loadError: string | null;
+  onRetry: () => void;
+  children: ReactNode;
+}
+
+function RequestsFeedback({ loading, loadError, onRetry }: Pick<RequestsSectionBodyProps, 'loading' | 'loadError' | 'onRetry'>) {
+  if (loading) {
+    return (
+      <CardContent role="status" aria-label="جارٍ تحميل طلبات الحضور والانصراف" className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+        <Loader2 size={16} className="animate-spin text-primary" />
+        <span>جارٍ تحميل طلبات الحضور والانصراف...</span>
+      </CardContent>
+    );
+  }
+  if (loadError) {
+    return (
+      <CardContent role="alert" className="flex flex-col items-center gap-2 py-6 text-center">
+        <p className="text-sm font-semibold text-foreground">تعذر تحميل طلبات الحضور والانصراف.</p>
+        <p className="text-xs text-muted-foreground">{loadError}</p>
+        <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={onRetry}><RefreshCw size={14} />إعادة المحاولة</Button>
+      </CardContent>
+    );
+  }
+  return <CardContent role="status" className="py-5 text-center text-sm text-muted-foreground">لا توجد طلبات حضور أو انصراف معلّقة حالياً.</CardContent>;
+}
+
+function RequestsSectionBody({ hasRequests, expanded, loading, loadError, onRetry, children }: RequestsSectionBodyProps) {
+  if (!hasRequests) return <RequestsFeedback loading={loading} loadError={loadError} onRetry={onRetry} />;
+  if (!expanded) return null;
+  return <CardContent className="p-3 pt-3"><div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">{children}</div></CardContent>;
+}
+
 export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceChanged }: Props) {
   const { toast } = useToast();
   const [requests, setRequests] = useState<TelegramRiderRequestItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(true);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [approvingAll, setApprovingAll] = useState(false);
@@ -52,6 +114,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
 
   const fetchAttendanceRequests = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const allPending = await getTelegramRiderRequests('pending');
       // Filter to attendance-related requests (check_in, check_out, attendance_correction)
@@ -59,8 +122,8 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
         ['check_in', 'check_out', 'attendance_correction'].includes(r.request_type)
       );
       setRequests(attendanceOnly);
-    } catch {
-      // ignore background poll errors
+    } catch (err) {
+      setLoadError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -177,35 +240,31 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
     }
   };
 
-  if (requests.length === 0) {
-    return null;
-  }
-
   return (
     <>
-      <Card className="border-amber-500/40 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent shadow-sm overflow-hidden mb-3">
-        <div className="p-3 px-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-amber-500/20 bg-amber-500/10">
+      <Card className="overflow-hidden border-border/70 shadow-sm mb-3">
+        <div className="p-3 px-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-border/60 bg-muted/20">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold">
-              <Camera size={18} className="animate-pulse" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold">
+              <Camera size={18} />
             </span>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-bold text-foreground">
-                  طلبات تسجيل الحضور بالصورة عبر تليجرام
+                  طلبات الحضور والانصراف
                 </h3>
-                <Badge variant="outline" className="border-amber-500 text-amber-600 dark:text-amber-400 bg-amber-500/10 text-xs font-bold px-2 py-0.5">
+                <Badge variant="outline" className="text-xs font-bold px-2 py-0.5">
                   {requests.length} بانتظار الاعتماد
                 </Badge>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                قام المندوبون برفع إثبات الحضور بالصورة، راجع الصور واعتمد الحضور مباشرة لتحديث الجدول.
+                راجع طلبات الحضور والانصراف الواردة عبر تليجرام واعتمدها لتحديث السجل مباشرة.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {canEdit && (
+            {canEdit && requests.length > 0 && (
               <Button
                 size="sm"
                 onClick={handleApproveAll}
@@ -216,20 +275,23 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                 <span>اعتماد الكل ({requests.length})</span>
               </Button>
             )}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setExpanded(!expanded)}
-              className="h-8 px-2 text-muted-foreground hover:text-foreground"
-            >
-              {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </Button>
+            <RequestsToggle
+              hasRequests={requests.length > 0}
+              expanded={expanded}
+              loading={loading}
+              onToggle={() => setExpanded(!expanded)}
+              onRefresh={fetchAttendanceRequests}
+            />
           </div>
         </div>
 
-        {expanded && (
-          <CardContent className="p-3 pt-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <RequestsSectionBody
+          hasRequests={requests.length > 0}
+          expanded={expanded}
+          loading={loading}
+          loadError={loadError}
+          onRetry={fetchAttendanceRequests}
+        >
               {requests.map((req) => {
                 const isResolving = resolvingId === req.id;
                 const riderName = req.employees?.name ?? 'مندوب غير محدد';
@@ -327,9 +389,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                   </div>
                 );
               })}
-            </div>
-          </CardContent>
-        )}
+        </RequestsSectionBody>
       </Card>
 
       {/* Photo Preview Lightbox Dialog */}
