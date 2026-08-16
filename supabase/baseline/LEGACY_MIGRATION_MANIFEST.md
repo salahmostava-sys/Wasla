@@ -11,14 +11,14 @@ metadata for audit and baseline bootstrap seeding only.
 
 | Field | Value |
 |-------|-------|
-| **Total migrations** | 289 |
+| **Total migrations** | 290 |
 | **BASELINE HISTORY COVERAGE CUTOFF** | `20260812003000` |
 | **Cutoff file** | `20260812003000_maintenance_invoice_item_history.sql` |
 | **Covered historical count** | 284 |
-| **Forward after cutoff** | 5 |
+| **Forward after cutoff** | 6 |
 | **Earliest version** | `20260106000000` |
-| **Immutable through (Production)** | `20260816121000` |
-| **Generated** | 2026-08-16T08:19:21.045Z |
+| **Immutable through (Production)** | `20260816130000` |
+| **Generated** | 2026-08-16T13:11:29.210Z |
 
 ---
 
@@ -39,6 +39,7 @@ security repairs. It is **not** a literal byte-for-byte Production snapshot at t
 - `20260813150000` — `20260813150000_profiles_super_admin.sql`
 - `20260816120000` — `20260816120000_reconcile_production_drift_batch_a.sql`
 - `20260816121000` — `20260816121000_target_bonus_once_per_employee_month.sql`
+- `20260816130000` — `20260816130000_delete_maintenance_invoice.sql`
 
 ---
 

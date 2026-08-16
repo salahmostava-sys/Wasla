@@ -1,5 +1,5 @@
 {
-  "immutableThrough": "20260816121000",
+  "immutableThrough": "20260816130000",
   "baselineHistoryCoverageCutoff": "20260812003000",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
@@ -33,7 +33,8 @@
     "20260813140000_effective_permission_precedence.sql",
     "20260813150000_profiles_super_admin.sql",
     "20260816120000_reconcile_production_drift_batch_a.sql",
-    "20260816121000_target_bonus_once_per_employee_month.sql"
+    "20260816121000_target_bonus_once_per_employee_month.sql",
+    "20260816130000_delete_maintenance_invoice.sql"
   ],
   "approvedSqlPaths": [
     "supabase/migrations",

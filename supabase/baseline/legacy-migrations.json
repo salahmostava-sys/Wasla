@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-08-16T08:19:21.045Z",
+  "generatedAt": "2026-08-16T13:11:29.210Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20260816121000",
+  "immutableThrough": "20260816130000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 5,
-  "totalMigrationCount": 289,
+  "forwardAfterCutoffCount": 6,
+  "totalMigrationCount": 290,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20260816121000",
+  "latestVersion": "20260816130000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1754,6 +1754,12 @@
       "filename": "20260816121000_target_bonus_once_per_employee_month.sql",
       "relativePath": "supabase/migrations/20260816121000_target_bonus_once_per_employee_month.sql",
       "sha256": "be13e4a8c604f7d6862973c67855ed4b0d1afe92bf3c99977bf23b8fdae63db2"
+    },
+    {
+      "version": "20260816130000",
+      "filename": "20260816130000_delete_maintenance_invoice.sql",
+      "relativePath": "supabase/migrations/20260816130000_delete_maintenance_invoice.sql",
+      "sha256": "0d0863a73c2c258166c8ef047c6d3ceb89288e7b607d7096f29c7149aca9e451"
     }
   ]
 }
