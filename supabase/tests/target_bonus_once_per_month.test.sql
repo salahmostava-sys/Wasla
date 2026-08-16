@@ -32,7 +32,7 @@ select case when exists (
 
 \if :batch_b_applied
 
-select plan(39);
+select plan(43);
 
 -- ── Schemes ──────────────────────────────────────────────────────────────────
 insert into public.salary_schemes (id, name, scheme_type, target_orders, target_bonus)
@@ -50,7 +50,9 @@ values
   -- no target configured at all
   ('9a000000-0000-0000-0000-000000000006', 'tb scheme NULL', 'order_based', null, null),
   -- target configured but zero bonus
-  ('9a000000-0000-0000-0000-000000000007', 'tb scheme ZERO', 'order_based', 100, 0);
+  ('9a000000-0000-0000-0000-000000000007', 'tb scheme ZERO', 'order_based', 100, 0),
+  -- fractional bonus, to pin the rounding contract
+  ('9a000000-0000-0000-0000-000000000008', 'tb scheme FRAC', 'order_based', 100, 500.50);
 
 insert into public.salary_scheme_tiers (scheme_id, tier_order, from_orders, to_orders, price_per_order, tier_type)
 select id, 1, 0, null, 1.00, 'per_order_band'
@@ -70,7 +72,8 @@ values
   ('9b000000-0000-0000-0000-000000000008', 'tb app NULL',   true, 'orders', '9a000000-0000-0000-0000-000000000006'),
   ('9b000000-0000-0000-0000-000000000009', 'tb app ZERO',   true, 'orders', '9a000000-0000-0000-0000-000000000007'),
   -- second app on scheme A, used for the "same scheme via two apps" case
-  ('9b000000-0000-0000-0000-00000000000a', 'tb app A2',     true, 'orders', '9a000000-0000-0000-0000-000000000001');
+  ('9b000000-0000-0000-0000-00000000000a', 'tb app A2',     true, 'orders', '9a000000-0000-0000-0000-000000000001'),
+  ('9b000000-0000-0000-0000-00000000000b', 'tb app FRAC',   true, 'orders', '9a000000-0000-0000-0000-000000000008');
 
 -- Hybrid rules: makes the day-by-day fallback path active for these two apps,
 -- and (for scheme D3) forces every app on that scheme down the ungrouped path.
@@ -91,7 +94,8 @@ values
   ('9c000000-0000-0000-0000-000000000010', 'tb emp H',  'active'),
   ('9c000000-0000-0000-0000-000000000011', 'tb emp D3', 'active'),
   ('9c000000-0000-0000-0000-000000000012', 'tb emp I',  'active'),
-  ('9c000000-0000-0000-0000-000000000013', 'tb emp J',  'active');
+  ('9c000000-0000-0000-0000-000000000013', 'tb emp J',  'active'),
+  ('9c000000-0000-0000-0000-000000000014', 'tb emp FRAC', 'active');
 
 -- ── Orders (month 2099-03) ───────────────────────────────────────────────────
 -- Helper shape: spread N orders over distinct days so the (employee, date, app)
@@ -177,6 +181,12 @@ from generate_series(0, 11) as n;
 -- J: scheme with a configured target but a zero bonus
 insert into public.daily_orders (employee_id, app_id, date, orders_count)
 select '9c000000-0000-0000-0000-000000000013', '9b000000-0000-0000-0000-000000000009',
+       date '2099-03-01' + (n || ' day')::interval, 10
+from generate_series(0, 11) as n;
+
+-- FRAC: single qualifying scheme whose bonus carries cents (500.50)
+insert into public.daily_orders (employee_id, app_id, date, orders_count)
+select '9c000000-0000-0000-0000-000000000014', '9b000000-0000-0000-0000-00000000000b',
        date '2099-03-01' + (n || ' day')::interval, 10
 from generate_series(0, 11) as n;
 
@@ -347,6 +357,44 @@ select is(
 );
 
 -- ═════════════════════════════════════════════════════════════════════════════
+-- Fractional bonus — pins the CURRENT rounding contract.
+--
+-- Documented behaviour, not a new rule: per-platform earnings are rounded as
+-- they are produced, the raw bonus is added to that sum, and base_salary is
+-- rounded once at the end (PostgreSQL numeric round() goes half away from
+-- zero). target_bonus is reported unrounded.
+--
+-- The consequence is deliberate and asserted below: with a bonus carrying
+-- cents, base_salary is NOT equal to platform earnings plus target_bonus.
+-- 120 + 500.50 = 620.50 -> 621, so base_salary - platform earnings = 501,
+-- half a unit more than the bonus itself. Changing this is a salary-rounding
+-- decision and is out of scope here; these assertions exist so such a change
+-- cannot happen silently.
+-- ═════════════════════════════════════════════════════════════════════════════
+select is(
+  (select target_bonus from public.calculate_employee_platform_pay('9c000000-0000-0000-0000-000000000014', '2099-03')),
+  500.50::numeric,
+  'FRAC: target_bonus is reported unrounded, with its cents intact'
+);
+
+select is(
+  (select base_salary from public.calculate_employee_platform_pay('9c000000-0000-0000-0000-000000000014', '2099-03')),
+  621::numeric,
+  'FRAC: base_salary rounds 120 + 500.50 = 620.50 up to 621, half away from zero'
+);
+
+select is(
+  (
+    select pay.base_salary - coalesce(sum((entry ->> 'earnings')::numeric), 0)
+    from public.calculate_employee_platform_pay('9c000000-0000-0000-0000-000000000014', '2099-03') as pay,
+         lateral jsonb_array_elements(pay.platform_breakdown) as entry
+    group by pay.base_salary
+  ),
+  501::numeric,
+  'FRAC: the rounding delta is carried by base_salary, not by target_bonus (501 vs a 500.50 bonus)'
+);
+
+-- ═════════════════════════════════════════════════════════════════════════════
 -- Live RPC output compatibility
 -- ═════════════════════════════════════════════════════════════════════════════
 select ok(
@@ -450,6 +498,18 @@ select ok(
   'privileges: preview_salary_for_month EXECUTE is service_role only'
 );
 
+-- calculate_order_salary_for_app is rebuilt with CREATE OR REPLACE, which
+-- preserves grants — but a future conversion to DROP + CREATE would silently
+-- discard them, so pin the migration-proven ACL here too. Intended state:
+-- REVOKE from PUBLIC/anon/authenticated (20260501000000, 20260503000002,
+-- 20260504000001) and GRANT to service_role (008_reference_data.sql).
+select ok(
+  not has_function_privilege('anon', 'public.calculate_order_salary_for_app(uuid,integer,integer,uuid[],boolean)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.calculate_order_salary_for_app(uuid,integer,integer,uuid[],boolean)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.calculate_order_salary_for_app(uuid,integer,integer,uuid[],boolean)', 'EXECUTE'),
+  'privileges: calculate_order_salary_for_app EXECUTE is service_role only'
+);
+
 -- ═════════════════════════════════════════════════════════════════════════════
 -- Batch A regression coverage
 -- ═════════════════════════════════════════════════════════════════════════════
@@ -520,16 +580,24 @@ select is(
   'Batch A: all five stale pre-unification policies are gone'
 );
 
+-- The dropped ALL policies are superseded by the whole unified write set, so
+-- assert the complete replacement set the migration's guard requires — not just
+-- the select policy.
 select is(
   (
     select count(*)::int
     from pg_policies
     where schemaname = 'public'
-      and policyname = 'unified_select_policy'
       and tablename in ('maintenance_parts', 'spare_parts')
+      and policyname in (
+        'unified_select_policy',
+        'unified_insert_policy',
+        'unified_update_policy',
+        'unified_delete_policy'
+      )
   ),
-  2,
-  'Batch A: the unified replacements that supersede them are still in place'
+  8,
+  'Batch A: all four unified policies survive on both parts tables (2 tables x 4)'
 );
 
 select is(

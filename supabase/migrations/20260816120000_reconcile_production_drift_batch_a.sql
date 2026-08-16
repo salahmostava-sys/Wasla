@@ -41,39 +41,48 @@ ALTER TABLE public.system_settings
 -- equivalent authorization logic (PostgreSQL OR-combines permissive policies),
 -- so this is cruft removal rather than a privilege change.
 --
--- Guard: refuse to drop a legacy policy unless its unified replacement is
--- actually present, so a partially-applied unified_rls_policies migration can
--- never leave a table with no permissive policy at all.
+-- Guard: refuse to drop a legacy policy unless EVERY unified policy that
+-- replaces it is present, so a partially-applied unified_rls_policies migration
+-- can never leave a table without the access the legacy policy was granting.
+--
+-- The replacement set must cover the dropped policy's command. A legacy ALL
+-- policy is superseded by the whole unified insert/update/delete set (plus
+-- select), so checking only unified_select_policy would let this migration
+-- remove write access while believing it had verified the replacement:
+--
+--   admin_action_log_insert_policy            INSERT -> unified_insert_policy
+--   Active users can view <parts>             SELECT -> unified_select_policy
+--   Operations/admin can manage <parts>       ALL    -> unified_select_policy
+--                                                      unified_insert_policy
+--                                                      unified_update_policy
+--                                                      unified_delete_policy
 DO $$
 DECLARE
+  required CONSTANT TEXT[][] := ARRAY[
+    ['admin_action_log',  'unified_insert_policy'],
+    ['maintenance_parts', 'unified_select_policy'],
+    ['maintenance_parts', 'unified_insert_policy'],
+    ['maintenance_parts', 'unified_update_policy'],
+    ['maintenance_parts', 'unified_delete_policy'],
+    ['spare_parts',       'unified_select_policy'],
+    ['spare_parts',       'unified_insert_policy'],
+    ['spare_parts',       'unified_update_policy'],
+    ['spare_parts',       'unified_delete_policy']
+  ];
   missing TEXT[] := ARRAY[]::TEXT[];
+  index INTEGER;
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'admin_action_log'
-      AND policyname = 'unified_insert_policy'
-  ) THEN
-    missing := array_append(missing, 'admin_action_log.unified_insert_policy');
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'maintenance_parts'
-      AND policyname = 'unified_select_policy'
-  ) THEN
-    missing := array_append(missing, 'maintenance_parts.unified_select_policy');
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'spare_parts'
-      AND policyname = 'unified_select_policy'
-  ) THEN
-    missing := array_append(missing, 'spare_parts.unified_select_policy');
-  END IF;
+  FOR index IN 1 .. array_length(required, 1) LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_policies
+      WHERE schemaname = 'public'
+        AND tablename = required[index][1]
+        AND policyname = required[index][2]
+    ) THEN
+      missing := array_append(missing, required[index][1] || '.' || required[index][2]);
+    END IF;
+  END LOOP;
 
   IF array_length(missing, 1) IS NOT NULL THEN
     RAISE EXCEPTION
