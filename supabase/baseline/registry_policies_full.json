@@ -1108,5 +1108,29 @@
     "table": "public.employee_wallet_transactions",
     "full_text": "CREATE POLICY \"wallet_update_policy\" ON public.employee_wallet_transactions FOR UPDATE\n  USING (\n    is_active_user(auth.uid()) AND\n    (has_role(auth.uid(), 'admin'::public.app_role) OR\n     has_role(auth.uid(), 'finance'::public.app_role))\n  )\n  WITH CHECK (\n    is_active_user(auth.uid()) AND\n    (has_role(auth.uid(), 'admin'::public.app_role) OR\n     has_role(auth.uid(), 'finance'::public.app_role))\n  );",
     "created_in": "20260703000002_fix_wallet_rls.sql"
+  },
+  "\"unified_delete_policy\"@storage.objects": {
+    "name": "unified_delete_policy",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"unified_delete_policy\" ON storage.objects FOR DELETE\n  USING ((((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)) OR ((bucket_id = 'employee-documents'::text) AND is_internal_user() AND has_permission('employees'::text, 'write'::text)) OR ((bucket_id = 'employee-documents'::text) AND (has_role(auth.uid(), _const_role_admin()) OR has_role(auth.uid(), _const_role_hr())))));",
+    "created_in": "20260606000007_unified_rls_policies.sql"
+  },
+  "\"unified_insert_policy\"@storage.objects": {
+    "name": "unified_insert_policy",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"unified_insert_policy\" ON storage.objects FOR INSERT\n  WITH CHECK ((((bucket_id = 'employee-documents'::text) AND is_internal_user() AND has_permission('employees'::text, 'write'::text)) OR ((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))));",
+    "created_in": "20260606000007_unified_rls_policies.sql"
+  },
+  "\"unified_select_policy\"@storage.objects": {
+    "name": "unified_select_policy",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"unified_select_policy\" ON storage.objects FOR SELECT\n  USING (((bucket_id = 'avatars'::text) OR ((bucket_id = 'employee-documents'::text) AND is_internal_user() AND has_permission('employees'::text, 'view'::text)) OR ((bucket_id = 'employee-documents'::text) AND (has_role(auth.uid(), _const_role_admin()) OR has_role(auth.uid(), _const_role_hr())))));",
+    "created_in": "20260606000007_unified_rls_policies.sql"
+  },
+  "\"unified_update_policy\"@storage.objects": {
+    "name": "unified_update_policy",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY \"unified_update_policy\" ON storage.objects FOR UPDATE\n  USING ((((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)) OR ((bucket_id = 'employee-documents'::text) AND is_internal_user() AND has_permission('employees'::text, 'write'::text))))\n  WITH CHECK ((((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)) OR ((bucket_id = 'employee-documents'::text) AND is_internal_user() AND has_permission('employees'::text, 'write'::text))));",
+    "created_in": "20260606000007_unified_rls_policies.sql"
   }
 }

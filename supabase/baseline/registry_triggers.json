@@ -180,7 +180,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_advances@public.advances": {
     "name": "audit_advances",
@@ -194,7 +194,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_salary_records@public.salary_records": {
     "name": "audit_salary_records",
@@ -208,7 +208,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_attendance@public.attendance": {
     "name": "audit_attendance",
@@ -222,7 +222,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_daily_orders@public.daily_orders": {
     "name": "audit_daily_orders",
@@ -236,7 +236,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_vehicles@public.vehicles": {
     "name": "audit_vehicles",
@@ -250,7 +250,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_vehicle_assignments@public.vehicle_assignments": {
     "name": "audit_vehicle_assignments",
@@ -264,7 +264,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_apps@public.apps": {
     "name": "audit_apps",
@@ -278,7 +278,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_user_roles@public.user_roles": {
     "name": "audit_user_roles",
@@ -292,7 +292,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_system_settings@public.system_settings": {
     "name": "audit_system_settings",
@@ -306,7 +306,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260318014832_8f62f143-4301-4c86-9608-b1b955c9e8b3.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "update_vehicle_mileage_daily_updated_at@public.vehicle_mileage_daily": {
     "name": "update_vehicle_mileage_daily_updated_at",
@@ -524,7 +524,7 @@
     "when_clause": null,
     "function": "public.log_admin_action_cud",
     "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "trg_daily_orders_admin_log@public.daily_orders": {
     "name": "trg_daily_orders_admin_log",
@@ -538,7 +538,7 @@
     "when_clause": null,
     "function": "public.log_admin_action_cud",
     "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "trg_attendance_admin_log@public.attendance": {
     "name": "trg_attendance_admin_log",
@@ -552,7 +552,7 @@
     "when_clause": null,
     "function": "public.log_admin_action_cud",
     "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "trg_advances_admin_log@public.advances": {
     "name": "trg_advances_admin_log",
@@ -566,7 +566,7 @@
     "when_clause": null,
     "function": "public.log_admin_action_cud",
     "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "trg_advance_installments_admin_log@public.advance_installments": {
     "name": "trg_advance_installments_admin_log",
@@ -580,7 +580,7 @@
     "when_clause": null,
     "function": "public.log_admin_action_cud",
     "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "trg_external_deductions_admin_log@public.external_deductions": {
     "name": "trg_external_deductions_admin_log",
@@ -594,7 +594,7 @@
     "when_clause": null,
     "function": "public.log_admin_action_cud",
     "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "trg_salary_records_admin_log@public.salary_records": {
     "name": "trg_salary_records_admin_log",
@@ -608,7 +608,7 @@
     "when_clause": null,
     "function": "public.log_admin_action_cud",
     "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "trg_pl_records_admin_log@public.pl_records": {
     "name": "trg_pl_records_admin_log",
@@ -622,7 +622,7 @@
     "when_clause": null,
     "function": "public.log_admin_action_cud",
     "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "trg_user_roles_admin_log@public.user_roles": {
     "name": "trg_user_roles_admin_log",
@@ -636,7 +636,7 @@
     "when_clause": null,
     "function": "public.log_admin_action_cud",
     "created_in": "20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "update_spare_parts_updated_at@public.spare_parts": {
     "name": "update_spare_parts_updated_at",
@@ -939,7 +939,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260707064833_audit_missing_tables.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_treasury_accounts@public.treasury_accounts": {
     "name": "audit_treasury_accounts",
@@ -953,7 +953,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260707064833_audit_missing_tables.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_treasury_categories@public.treasury_categories": {
     "name": "audit_treasury_categories",
@@ -967,7 +967,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260707064833_audit_missing_tables.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_maintenance_logs@public.maintenance_logs": {
     "name": "audit_maintenance_logs",
@@ -981,7 +981,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260707064833_audit_missing_tables.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_spare_parts@public.spare_parts": {
     "name": "audit_spare_parts",
@@ -995,7 +995,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260707064833_audit_missing_tables.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_external_deductions@public.external_deductions": {
     "name": "audit_external_deductions",
@@ -1009,7 +1009,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260707064833_audit_missing_tables.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "audit_employee_wallet_transactions@public.employee_wallet_transactions": {
     "name": "audit_employee_wallet_transactions",
@@ -1023,7 +1023,7 @@
     "when_clause": null,
     "function": "public.log_audit_event",
     "created_in": "20260707064833_audit_missing_tables.sql",
-    "status": "ACTIVE"
+    "status": "INTENTIONALLY_DROPPED"
   },
   "trg_alerts_updated_at@public.alerts": {
     "name": "trg_alerts_updated_at",
