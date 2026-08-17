@@ -965,6 +965,51 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['fuelImportRowName', 'صف {{row}}: {{name}} — سيتم استيراد {{count}} يوم', 'Row {{row}}: {{name}} — {{count}} day(s) will be imported'],
   ['fuelImportRowPlate', 'صف {{row}}: لوحة «{{plate}}» — سيتم استيراد {{count}} يوم', 'Row {{row}}: plate “{{plate}}” — {{count}} day(s) will be imported'],
   ['fuelImportContinue', 'الاستمرار والاستيراد', 'Continue and import'],
+
+  // ── Global month picker ──
+  ['selectMonth', 'اختيار الشهر', 'Select month'],
+  ['selectedMonthIs', 'الشهر المحدد: {{month}}', 'Selected month: {{month}}'],
+
+  // ── Orders: spreadsheet toolbar ──
+  ['ordersSearchRiderLabel', 'البحث عن مندوب بالاسم', 'Search riders by name'],
+  ['ordersSearchRiderPlaceholder', 'بحث بالاسم...', 'Search by name...'],
+  ['ordersTotalOrdersLabel', 'إجمالي الطلبات:', 'Total orders:'],
+  ['ordersUnitShort', 'طلب', 'orders'],
+  ['ordersMonthlyAvgLabel', 'شهري:', 'Monthly:'],
+  ['ordersPerDayShort', '/يوم', '/day'],
+  ['ordersRidersLabel', 'مناديب:', 'Riders:'],
+  ['ordersPlatformsLabel', 'المنصات:', 'Platforms:'],
+  ['ordersWorkTypeLegend', 'طلبات · دوام · مختلط', 'Orders · Shift · Hybrid'],
+  ['ordersMoreWithCount', 'المزيد ({{count}})', 'More ({{count}})'],
+  ['ordersBulkDelete', 'حذف جماعي', 'Bulk delete'],
+  ['ordersSendTitle', 'اختيار تاريخ الطلبات والمستلمين قبل الإرسال', 'Choose the orders date and recipients before sending'],
+  ['ordersSendAction', 'إرسال الطلبات', 'Send orders'],
+  ['ordersUnlockMonth', 'فتح الشهر', 'Unlock month'],
+  ['ordersUnlockingMonth', 'جاري الفتح...', 'Unlocking...'],
+  ['ordersLockMonth', 'قفل الشهر', 'Lock month'],
+  ['ordersLockingMonth', 'جاري القفل...', 'Locking...'],
+  ['ordersMonthLockedHint', 'هذا الشهر مقفول: كل الخلايا للقراءة فقط', 'This month is locked: every cell is read-only'],
+  ['ordersGridHint', 'انقر على خلية اليوم لإدخال الطلبات — منصات الدوام تُسجل من تبويب الدوام', 'Click a day cell to enter orders — shift platforms are recorded from the Shifts tab'],
+  ['ordersWorkTypeShiftTitle', 'منصة دوام: تسجيلها يتم من تبويب الدوام', 'Shift platform: recorded from the Shifts tab'],
+  ['ordersWorkTypeHybridTitle', 'منصة مختلطة: قد تُسجل كطلبات أو دوام حسب الإعداد', 'Hybrid platform: recorded as orders or shifts depending on configuration'],
+  ['ordersWorkTypeOrdersTitle', 'منصة طلبات', 'Orders platform'],
+  ['ordersToolbarLabel', 'أدوات جدول الطلبات', 'Orders grid toolbar'],
+
+  // ── Orders: daily grid ──
+  ['ordersRiderPlatformColumn', 'المندوب / المنصة', 'Rider / Platform'],
+  ['ordersColumnTotal', 'المجموع', 'Total'],
+  ['ordersGridLabel', 'شبكة الطلبات اليومية', 'Daily orders grid'],
+  ['ordersNoRiders', 'لا يوجد مناديب', 'No riders'],
+  ['ordersNoRidersHint', 'لم يُسجَّل أي مندوب لهذا الشهر أو هذه المنصة بعد.', 'No rider has been recorded for this month or platform yet.'],
+  ['ordersNoRidersMatchSearch', 'لا يوجد مندوب يطابق البحث', 'No rider matches your search'],
+  ['ordersNoRidersMatchSearchHint', 'جرّب اسماً أقصر أو امسح البحث.', 'Try a shorter name, or clear the search.'],
+  ['ordersExpandPlatforms', 'عرض منصات {{name}}', 'Show {{name}} platforms'],
+  ['ordersCollapsePlatforms', 'طي منصات {{name}}', 'Hide {{name}} platforms'],
+  ['ordersCellLabel', 'طلبات {{name}} يوم {{day}}: {{value}}', '{{name}} orders on day {{day}}: {{value}}'],
+
+  // ── Employees: table toolbar ──
+  ['employeesToolbarLabel', 'أدوات جدول الموظفين', 'Employees table toolbar'],
+  ['employeesBreadcrumbLabel', 'مسار صفحة الموظفين', 'Employees page breadcrumb'],
 ];
 
 const buildTranslations = (locale: Locale): Record<string, string> => {

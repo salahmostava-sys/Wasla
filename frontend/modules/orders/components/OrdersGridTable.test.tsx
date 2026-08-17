@@ -69,4 +69,64 @@ describe('OrdersGridTable', () => {
     fireEvent.click(dayButton);
     expect(handleCellClick).toHaveBeenCalled();
   });
+
+  it('tells an empty search apart from a month with no riders', () => {
+    const { unmount } = render(
+      <OrdersGridTable {...baseProps} loading={false} filteredEmployees={[]} searchActive />
+    );
+    expect(screen.getByText('لا يوجد مندوب يطابق البحث')).toBeInTheDocument();
+    expect(screen.queryByText('لا يوجد مناديب')).not.toBeInTheDocument();
+    unmount();
+
+    render(<OrdersGridTable {...baseProps} loading={false} filteredEmployees={[]} />);
+    expect(screen.getByText('لا يوجد مناديب')).toBeInTheDocument();
+    expect(screen.queryByText('لا يوجد مندوب يطابق البحث')).not.toBeInTheDocument();
+  });
+
+  it('does not show an empty state while the month is still loading', () => {
+    render(<OrdersGridTable {...baseProps} loading filteredEmployees={[]} />);
+
+    expect(screen.queryByText('لا يوجد مناديب')).not.toBeInTheDocument();
+    expect(screen.queryByText('لا يوجد مندوب يطابق البحث')).not.toBeInTheDocument();
+  });
+
+  it('scopes column headers and keeps rider identity as a row header', () => {
+    render(
+      <OrdersGridTable
+        {...baseProps}
+        loading={false}
+        filteredEmployees={[{ id: 'emp-1', name: 'Ahmed Ali' }]}
+      />
+    );
+
+    // The rider column is the row's identity, so it reads as a rowheader rather
+    // than an anonymous cell when scanning the dense grid with a screen reader.
+    const riderHeader = screen.getByRole('rowheader', { name: /Ahmed Ali/ });
+    expect(riderHeader).toHaveAttribute('scope', 'row');
+
+    for (const name of ['م', 'المندوب / المنصة', 'المجموع', '1', '2']) {
+      expect(screen.getByRole('columnheader', { name })).toHaveAttribute('scope', 'col');
+    }
+  });
+
+  it('pins the identity and total columns with direction-agnostic offsets', () => {
+    render(
+      <OrdersGridTable
+        {...baseProps}
+        loading={false}
+        filteredEmployees={[{ id: 'emp-1', name: 'Ahmed Ali' }]}
+      />
+    );
+
+    // Physical `right`/`left` pinned these columns to the wrong edge in LTR.
+    const seqHeader = screen.getByRole('columnheader', { name: 'م' });
+    expect(seqHeader.className).toContain('start-0');
+
+    const riderHeader = screen.getByRole('columnheader', { name: 'المندوب / المنصة' });
+    expect(riderHeader.style.insetInlineStart).toBe(`${baseProps.seqColMin}px`);
+    expect(riderHeader.style.right).toBe('');
+
+    const totalHeader = screen.getByRole('columnheader', { name: 'المجموع' });
+    expect(totalHeader.className).toContain('end-0');
+  });
 });

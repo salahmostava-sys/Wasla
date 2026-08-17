@@ -42,8 +42,8 @@ type Props = {
 };
 
 const SortIcon = ({ active, dir }: { active: boolean; dir: SortDir }) => {
-  if (!active) return <span className="inline-block w-2.5 mr-0.5" aria-hidden />;
-  return <span className="text-[10px] mr-0.5">{dir === 'asc' ? '↑' : '↓'}</span>;
+  if (!active) return <span className="inline-block w-2.5 me-0.5" aria-hidden />;
+  return <span className="text-[10px] me-0.5">{dir === 'asc' ? '↑' : '↓'}</span>;
 };
 
 export const OrdersSummaryTable = ({
@@ -66,8 +66,8 @@ export const OrdersSummaryTable = ({
     <table className="dense-grid-table w-full">
       <thead>
         <tr className="border-b-2 border-border bg-muted/40">
-          <th className="ta-th p-3 w-10 text-right align-middle">#</th>
-          <th className="ta-th p-3 text-foreground text-right align-middle min-w-[110px] cursor-pointer" onClick={() => onSort('name')}>
+          <th className="ta-th p-3 w-10 text-start align-middle">#</th>
+          <th className="ta-th p-3 text-foreground text-start align-middle min-w-[110px] cursor-pointer" onClick={() => onSort('name')}>
             المندوب <SortIcon active={sortField === 'name'} dir={sortDir} />
           </th>
           {apps.map((app) => {
@@ -77,7 +77,7 @@ export const OrdersSummaryTable = ({
               <th
                 key={app.id}
                 onClick={() => onSort(appField)}
-                className="text-right p-3 font-semibold min-w-[90px] border-l border-border/50 cursor-pointer"
+                className="text-start p-3 font-semibold min-w-[90px] border-e border-border/50 cursor-pointer"
               >
                 <div className="flex items-center justify-center gap-1.5">
                   <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} />
@@ -86,11 +86,11 @@ export const OrdersSummaryTable = ({
               </th>
             );
           })}
-          <th className="ta-th p-3 text-primary text-right align-middle min-w-[80px] border-l border-border cursor-pointer" onClick={() => onSort('total')}>
+          <th className="ta-th p-3 text-primary text-start align-middle min-w-[80px] border-e border-border cursor-pointer" onClick={() => onSort('total')}>
             الإجمالي <SortIcon active={sortField === 'total'} dir={sortDir} />
           </th>
-          <th className="ta-th p-3 min-w-[90px] text-right align-middle">متوسط يومي</th>
-          <th className="ta-th p-3 min-w-[90px] text-right align-middle">
+          <th className="ta-th p-3 min-w-[90px] text-start align-middle">متوسط يومي</th>
+          <th className="ta-th p-3 min-w-[90px] text-start align-middle">
             <span className="inline-flex items-center justify-center gap-1">
               المستوى
               <TooltipProvider delayDuration={150}>
@@ -116,7 +116,7 @@ export const OrdersSummaryTable = ({
               <tr key={row.id} className="border-b border-border/30">
                 {Array.from({ length: apps.length + 5 }, (_, j) => ({ id: `skeleton-cell-${row.id}-${j}` }))
                   .map((cell) => (
-                    <td key={cell.id} className="p-3 text-right align-middle">
+                    <td key={cell.id} className="p-3 text-start align-middle">
                       <Skeleton  className="h-4 bg-muted rounded" />
                     </td>
                   ))}
@@ -132,8 +132,8 @@ export const OrdersSummaryTable = ({
           const displayedAverage = Math.round(dailyAverage * 10) / 10;
           return (
             <tr key={emp.id} className={`border-b border-border/30 hover:bg-muted/20 ${idx % 2 === 1 ? 'bg-muted/5' : ''}`}>
-              <td className="ta-td p-3 text-muted-foreground text-right align-middle font-medium">{idx + 1}</td>
-              <td className="p-3 text-right align-middle">
+              <td className="ta-td p-3 text-muted-foreground text-start align-middle font-medium">{idx + 1}</td>
+              <td className="p-3 text-start align-middle">
                 <div className="flex items-center justify-start gap-2">
                   <span className="font-medium text-foreground whitespace-nowrap" title={emp.name}>
                     {shortName(emp.name)}
@@ -143,14 +143,14 @@ export const OrdersSummaryTable = ({
               {apps.map((app) => {
                 const appTotal = dayArr.reduce((s, d) => s + (data[`${emp.id}::${app.id}::${d}`] ?? 0), 0);
                 return (
-                  <td key={app.id} className="ta-td p-3 font-semibold text-right align-middle border-l border-border/30 text-foreground">
+                  <td key={app.id} className="ta-td p-3 font-semibold text-start align-middle border-e border-border/30 text-foreground">
                     {appTotal > 0 ? appTotal : <span className="text-muted-foreground">—</span>}
                   </td>
                 );
               })}
-              <td className="ta-td p-3 font-bold text-right align-middle text-foreground border-l border-border">{Math.max(total, 0)}</td>
-              <td className="ta-td p-3 text-right align-middle text-foreground">{displayedAverage}</td>
-              <td className="ta-td p-3 text-right align-middle">
+              <td className="ta-td p-3 font-bold text-start align-middle text-foreground border-e border-border">{Math.max(total, 0)}</td>
+              <td className="ta-td p-3 text-start align-middle text-foreground">{displayedAverage}</td>
+              <td className="ta-td p-3 text-start align-middle">
                 {(() => {
                   const level = getPerformanceLevel(dailyAverage);
                   return level.bg ? (
@@ -169,18 +169,18 @@ export const OrdersSummaryTable = ({
       {!loading && employeesCount > 0 && (
         <tfoot>
           <tr className="bg-muted/40 font-semibold border-t-2 border-border">
-            <td colSpan={2} className="p-3 text-right align-middle">
+            <td colSpan={2} className="p-3 text-start align-middle">
               <span className="text-sm font-bold text-foreground">الإجمالي</span>
             </td>
             {apps.map((app) => {
               const total = appGrandTotal(app.id);
               return (
-                <td key={app.id} className="ta-td p-3 font-bold text-right align-middle border-l border-border/40 text-foreground">
+                <td key={app.id} className="ta-td p-3 font-bold text-start align-middle border-e border-border/40 text-foreground">
                   {total > 0 ? total : '—'}
                 </td>
               );
             })}
-            <td className="ta-td p-3 font-bold text-right align-middle text-foreground border-l border-border">{grandTotal}</td>
+            <td className="ta-td p-3 font-bold text-start align-middle text-foreground border-e border-border">{grandTotal}</td>
             <td />
             <td />
           </tr>

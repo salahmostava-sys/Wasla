@@ -9,9 +9,11 @@ import { useDailyAppReportTab } from '@modules/orders/hooks/useDailyAppReportTab
 import { cn } from '@shared/lib/utils';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { ALL_APPS_REPORT_ID } from '@modules/orders/lib/dailyAppReportModel';
+import { useLanguage } from '@app/providers/LanguageContext';
 
 export const DailyAppReportTab = React.memo(() => {
   const r = useDailyAppReportTab();
+  const { lang } = useLanguage();
 
   if (r.loading) {
     return (
@@ -31,7 +33,7 @@ export const DailyAppReportTab = React.memo(() => {
           <span className="text-sm font-semibold text-foreground">تقرير منصة مخصص</span>
         </div>
         <div className="flex items-center gap-2">
-          <OrdersMonthNavigator label={monthLabel(r.year, r.month)} onPrev={r.prevMonth} onNext={r.nextMonth} />
+          <OrdersMonthNavigator label={monthLabel(r.year, r.month, lang)} onPrev={r.prevMonth} onNext={r.nextMonth} />
         </div>
       </div>
 

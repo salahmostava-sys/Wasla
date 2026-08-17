@@ -9,11 +9,13 @@ import { monthLabel } from '@modules/orders/lib/dateMonth';
 import { shortName } from '@modules/orders/lib/text';
 import { MonthSummaryStats } from '@modules/orders/components/MonthSummaryStats';
 import { useTranslation } from 'react-i18next';
+import { useLanguage } from '@app/providers/LanguageContext';
 
 export const MonthSummaryTab = React.memo(() => {
   const m = useMonthSummaryTab();
   const { apps: appColorsList } = useAppColors();
   const { t } = useTranslation();
+  const { lang } = useLanguage();
 
   return (
     <div className="space-y-4">
@@ -30,7 +32,7 @@ export const MonthSummaryTab = React.memo(() => {
             <Wallet size={13} />
             {t('calculatePayroll')}
           </Link>
-          <OrdersMonthNavigator label={monthLabel(m.year, m.month)} onPrev={m.prevMonth} onNext={m.nextMonth} />
+          <OrdersMonthNavigator label={monthLabel(m.year, m.month, lang)} onPrev={m.prevMonth} onNext={m.nextMonth} />
         </div>
       </div>
 

@@ -10,6 +10,7 @@ import { printInIframe } from '@shared/lib/printing';
 import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { isShiftCapableApp } from '@shared/lib/workType';
 import { monthLabel } from '@modules/orders/lib/dateMonth';
+import { useLanguage } from '@app/providers/LanguageContext';
 import type { App, Employee } from '@modules/orders/types';
 import { getErrorMessage } from '@services/serviceError';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
@@ -218,6 +219,7 @@ export function ShiftsTab({
   onSave,
   canEdit,
 }: Readonly<Props>) {
+  const { lang } = useLanguage();
   const shiftApps = useMemo(() => apps.filter(isShiftCapableApp), [apps]);
   const shiftAppId = shiftApps[0]?.id ?? '';
 
@@ -413,7 +415,7 @@ export function ShiftsTab({
       <div className="flex flex-wrap items-center gap-3 justify-between">
         <OrdersMonthNavigator
           compact
-          label={monthLabel(year, month)}
+          label={monthLabel(year, month, lang)}
           onPrev={onPrevMonth}
           onNext={onNextMonth}
         />

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '@app/providers/LanguageContext';
 import { OrdersGridTable } from '@modules/orders/components/OrdersGridTable';
 import { OrdersCellPopover } from '@modules/orders/components/OrdersCellPopover';
 import { useAppColors } from '@shared/hooks/useAppColors';
@@ -16,6 +17,7 @@ import { previewRiderDailyBatch, sendRiderDailyBatch } from '@services/telegramS
 export const SpreadsheetGridTab = React.memo(() => {
   const g = useSpreadsheetGrid();
   const { apps: appColorsList } = useAppColors();
+  const { lang } = useLanguage();
   const [showTelegramSendDialog, setShowTelegramSendDialog] = useState(false);
 
   return (
@@ -23,7 +25,7 @@ export const SpreadsheetGridTab = React.memo(() => {
       <OrdersSpreadsheetToolbar
         appColorsList={appColorsList}
         apps={g.apps}
-        monthLabelText={monthLabel(g.year, g.month)}
+        monthLabelText={monthLabel(g.year, g.month, lang)}
         search={g.search}
         onSearchChange={g.setSearch}
         monthGrandTotal={g.monthGrandTotal}
@@ -78,6 +80,7 @@ export const SpreadsheetGridTab = React.memo(() => {
         shortName={shortName}
         toggleExpand={g.toggleExpand}
         handleCellClick={g.handleCellClick}
+        searchActive={g.search.trim().length > 0}
       />
 
       {g.cellPopover && (
