@@ -1063,6 +1063,53 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   // ── Employees: table toolbar ──
   ['employeesToolbarLabel', 'أدوات جدول الموظفين', 'Employees table toolbar'],
   ['employeesBreadcrumbLabel', 'مسار صفحة الموظفين', 'Employees page breadcrumb'],
+
+  // ── Attendance ──
+  // The first six were referenced by the UI but never defined here, so `t()` returned
+  // the key itself and the screen showed "bulkAttendance" / "selectedCount" verbatim.
+  ['bulkAttendance', 'حضور جماعي', 'Bulk attendance'],
+  ['bulkAttendanceTitle', 'تسجيل حضور جماعي', 'Record bulk attendance'],
+  ['bulkAttendanceDesc', 'تسجيل حالة الحضور لعدد من المناديب في يوم واحد.', 'Record one attendance status for several riders on a single day.'],
+  ['selectedCount', 'محدد: {{count}}', 'Selected: {{count}}'],
+  ['downloadSuccess', 'تم تحميل القالب بنجاح', 'Template downloaded successfully'],
+  ['attendancePageDescription', 'سجل الحضور الشهري لكل مندوب — انقر على أي يوم لتعديله.', 'Monthly attendance record per rider — click any day to edit it.'],
+  ['attendanceMonthlyLoadError', 'تعذر تحميل سجل الحضور', 'Unable to load the attendance record'],
+  ['attendanceMonthlyLoadHint', 'تحقق من الاتصال وصلاحياتك ثم أعد المحاولة.', 'Check your connection and permissions, then try again.'],
+  ['noDataForMonthHint', 'لم يُسجَّل أي مندوب لهذا الشهر بعد.', 'No rider has been recorded for this month yet.'],
+  ['noMatchingEmployeesHint', 'جرّب اسماً أقصر أو امسح البحث والتصفية.', 'Try a shorter name, or clear the search and filter.'],
+  ['statusDaysTotal', 'إجمالي أيام {{status}}', 'Total {{status}} days'],
+  ['hasNote', 'يوجد ملاحظة', 'Has a note'],
+
+  // ── Employees: add/edit form ──
+  ['basicData', 'البيانات الأساسية', 'Basic Information'],
+  ['residencyAndDocuments', 'الإقامة والوثائق', 'Residency & Documents'],
+  ['jobTitlePlaceholder', 'مثال: مندوب توصيل، محاسب، مشرف...', 'e.g. Delivery Rider, Accountant, Supervisor…'],
+  ['telegramChatId', 'معرّف التليجرام (Telegram Chat ID)', 'Telegram Chat ID'],
+  ['telegramChatIdPlaceholder', 'مثال: 6325368626', 'e.g. 6325368626'],
+  ['telegramChatIdHint', 'يُستخدم لإرسال الإشعارات والتقارير اليومية للمندوب عبر التليجرام. يمكن الحصول عليه بالرسالة إلى @userinfobot', 'Used to send the rider daily notifications and reports over Telegram. Get it by messaging @userinfobot.'],
+  ['selectNationality', 'اختر الجنسية', 'Select a nationality'],
+  ['commercialRecordPlaceholder', 'أدخل أو اختر السجل التجاري', 'Enter or pick a commercial record'],
+  ['bankAccountIban', 'رقم الحساب البنكي (IBAN)', 'Bank Account (IBAN)'],
+  ['ibanValid', 'رقم آيبان صحيح', 'Valid IBAN'],
+  ['ibanInvalid', 'رقم آيبان غير صحيح', 'Invalid IBAN'],
+  ['addCity', 'إضافة مدينة', 'Add a city'],
+  ['selectCity', 'اختر مدينة', 'Select a city'],
+  ['allBaseCitiesAdded', 'تمت إضافة كل المدن الأساسية', 'Every base city has been added'],
+  ['noCitiesAdded', 'لا توجد مدن مضافة', 'No cities added'],
+  ['removeCityNamed', 'حذف مدينة {{city}}', 'Remove {{city}}'],
+  ['payslipLanguage', 'لغة كشف الراتب', 'Payslip Language'],
+  ['languageArabic', 'العربية', 'Arabic'],
+  ['languageEnglish', 'English', 'English'],
+  ['residencyExpiryDate', 'تاريخ انتهاء الإقامة', 'Residency Expiry Date'],
+  ['healthInsuranceExpiryDate', 'تاريخ انتهاء التأمين الصحي', 'Health Insurance Expiry Date'],
+  ['licenseApplied', 'تم التقديم عليها', 'Applied for'],
+  // Fuller wording for the form fields. `licenseStatus`/`sponsorshipStatus` are the
+  // terse table-column variants ('الرخصة' / 'الكفالة') and reading them as a field
+  // label would drop the word "status".
+  ['licenseStatusField', 'حالة الرخصة', 'License Status'],
+  ['sponsorshipStatusField', 'حالة الكفالة', 'Sponsorship Status'],
+  ['residencyStatusValid', 'حالة الإقامة: صالحة — متبقي {{days}} يوم', 'Residency status: valid — {{days}} day(s) remaining'],
+  ['residencyStatusExpired', 'حالة الإقامة: منتهية — منذ {{days}} يوم', 'Residency status: expired — {{days}} day(s) ago'],
 ];
 
 const buildTranslations = (locale: Locale): Record<string, string> => {

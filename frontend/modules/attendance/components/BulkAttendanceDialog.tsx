@@ -91,12 +91,17 @@ export function BulkAttendanceDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" className="sm:max-w-md w-full flex flex-col p-0" dir={isRTL ? 'rtl' : 'ltr'}>
+      {/*
+        No explicit `side`: the drawer takes the sheet default that the attendance
+        requests panel on this same page already uses, so the two no longer slide in
+        from opposite edges.
+      */}
+      <SheetContent className="sm:max-w-md w-full flex flex-col p-0" dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="p-6 pb-4 border-b">
           <SheetHeader>
-            <SheetTitle className="text-start">{t('bulkAttendance') || 'تسجيل حضور جماعي'}</SheetTitle>
+            <SheetTitle className="text-start">{t('bulkAttendanceTitle')}</SheetTitle>
             <SheetDescription className="text-start">
-              {t('bulkAttendanceDesc') || 'تسجيل حالة الحضور لعدد من المناديب في يوم واحد.'}
+              {t('bulkAttendanceDesc')}
             </SheetDescription>
           </SheetHeader>
         </div>
@@ -150,8 +155,10 @@ export function BulkAttendanceDialog({
           <div className="flex flex-col flex-1 min-h-[400px] border border-border rounded-md">
             <div className="p-3 border-b border-border bg-muted/30 space-y-3">
               <div className="relative">
-                <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" aria-hidden />
                 <Input
+                  type="search"
+                  aria-label={t('searchByEmployeeName')}
                   placeholder={t('searchByEmployeeName')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -159,13 +166,15 @@ export function BulkAttendanceDialog({
                 />
               </div>
               <div className="flex items-center gap-2">
-                <Filter className="w-4 h-4 text-muted-foreground" />
+                <Filter className="w-4 h-4 text-muted-foreground" aria-hidden />
+                {/* Reuses the keys the monthly record already filters with, rather than
+                    adding a second pair that means the same thing. */}
                 <Select value={filterAppId} onValueChange={setFilterAppId}>
-                  <SelectTrigger className="h-8 text-sm">
-                    <SelectValue placeholder={t('filterByApp') || 'تصفية حسب التطبيق'} />
+                  <SelectTrigger className="h-8 text-sm" aria-label={t('filterByApplication')}>
+                    <SelectValue placeholder={t('filterByApplication')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">{t('allApps') || 'جميع التطبيقات'}</SelectItem>
+                    <SelectItem value="all">{t('allApplications')}</SelectItem>
                     {apps.map((app) => (
                       <SelectItem key={app.id} value={app.id}>{app.name}</SelectItem>
                     ))}
@@ -182,9 +191,9 @@ export function BulkAttendanceDialog({
               >
                 <span className="text-sm font-medium">{t('selectAll')} ({filteredEmployees.length})</span>
               </Checkbox>
-              <span className="text-xs text-muted-foreground">
-                {t('selectedCount', { count: selectedIds.size }) || `محدد: ${selectedIds.size}`}
-              </span>
+              <output className="text-xs text-muted-foreground">
+                {t('selectedCount', { count: selectedIds.size })}
+              </output>
             </div>
 
             <div className="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar">
@@ -213,7 +222,7 @@ export function BulkAttendanceDialog({
             {t('cancel')}
           </Button>
           <Button onClick={handleSave} disabled={isSaving || selectedIds.size === 0}>
-            {isSaving ? <Loader2 className="w-4 h-4 animate-spin ms-2" /> : null}
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin me-2" aria-hidden /> : null}
             {t('saveRecord')}
           </Button>
         </div>

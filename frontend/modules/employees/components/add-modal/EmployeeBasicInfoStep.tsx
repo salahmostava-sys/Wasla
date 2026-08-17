@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { CircleCheck, CircleX, Info, Languages, X } from 'lucide-react';
 import { useFormContext, useWatch, type FieldPath, type FieldPathValue } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -22,6 +23,9 @@ import {
 import type { EmployeeFormValues } from './addEmployee.schema';
 import { F, SectionTitle } from './AddEmployeeComponents';
 
+// Stored values, not UI copy: these strings are written to `job_title` and
+// `nationality`, so they are deliberately left untranslated — localising them here
+// would change the submitted payload and split existing records across two spellings.
 const JOB_TITLES = ['مندوب توصيل', 'سائق', 'محاسب', 'مشرف', 'موظف إداري', 'مدير'];
 const NATIONALITIES = [
   'سعودي', 'يمني', 'باكستاني', 'مصري', 'سوداني', 'بنغالي', 'هندي',
@@ -29,6 +33,7 @@ const NATIONALITIES = [
 ];
 
 export function EmployeeBasicInfoStep() {
+  const { t } = useTranslation();
   const [citySelectValue, setCitySelectValue] = useState('');
   const { setValue, getValues, control, formState } = useFormContext<EmployeeFormValues>();
   const form = useWatch({ control });
@@ -67,20 +72,20 @@ export function EmployeeBasicInfoStep() {
   return (
     <section className="grid grid-cols-1 gap-5 sm:grid-cols-2" aria-labelledby="employee-basic-step-heading">
       <div id="employee-basic-step-heading" className="sm:col-span-2">
-        <SectionTitle title="── البيانات الأساسية ──" />
+        <SectionTitle title={`── ${t('basicData')} ──`} />
       </div>
-      <F label="الاسم الكامل" htmlFor="employee-name" required error={errors.name?.message}>
+      <F label={t('fullName')} htmlFor="employee-name" required error={errors.name?.message}>
         <Input id="employee-name" value={form.name ?? ''} onChange={(event) => setField('name', event.target.value)} />
       </F>
-      <F label="الاسم (إنجليزي)" htmlFor="employee-name-en">
+      <F label={t('nameEnglish')} htmlFor="employee-name-en">
         <Input id="employee-name-en" value={form.name_en ?? ''} onChange={(event) => setField('name_en', event.target.value)} dir="ltr" />
       </F>
-      <F label="المسمى الوظيفي" htmlFor="employee-job-title">
+      <F label={t('jobTitle')} htmlFor="employee-job-title">
         <Input
           id="employee-job-title"
           value={form.job_title ?? ''}
           onChange={(event) => setField('job_title', event.target.value)}
-          placeholder="مثال: مندوب توصيل، محاسب، مشرف..."
+          placeholder={t('jobTitlePlaceholder')}
         />
         <div className="mt-2 flex flex-wrap gap-1.5">
           {JOB_TITLES.map((jobTitle) => (
@@ -100,7 +105,7 @@ export function EmployeeBasicInfoStep() {
           ))}
         </div>
       </F>
-      <F label="رقم الهاتف" htmlFor="employee-phone" required error={errors.phone?.message}>
+      <F label={t('phone')} htmlFor="employee-phone" required error={errors.phone?.message}>
         <Input
           id="employee-phone"
           value={form.phone ?? ''}
@@ -110,10 +115,10 @@ export function EmployeeBasicInfoStep() {
           maxLength={EMPLOYEE_INTL_PHONE_DIGITS}
         />
       </F>
-      <F label="البريد الإلكتروني" htmlFor="employee-email">
+      <F label={t('email')} htmlFor="employee-email">
         <Input id="employee-email" type="email" value={form.email ?? ''} onChange={(event) => setField('email', event.target.value)} dir="ltr" />
       </F>
-      <F label="رقم الهوية الوطنية" htmlFor="employee-national-id" required error={errors.national_id?.message}>
+      <F label={t('nationalId')} htmlFor="employee-national-id" required error={errors.national_id?.message}>
         <Input
           id="employee-national-id"
           value={form.national_id ?? ''}
@@ -123,23 +128,23 @@ export function EmployeeBasicInfoStep() {
           maxLength={EMPLOYEE_NATIONAL_ID_DIGITS}
         />
       </F>
-      <F label="معرّف التليجرام (Telegram Chat ID)" htmlFor="employee-telegram-id">
+      <F label={t('telegramChatId')} htmlFor="employee-telegram-id">
         <Input
           id="employee-telegram-id"
           value={form.telegram_chat_id ?? ''}
           onChange={(event) => setField('telegram_chat_id', event.target.value.replace(/\D/g, ''))}
           dir="ltr"
           inputMode="numeric"
-          placeholder="مثال: 6325368626"
+          placeholder={t('telegramChatIdPlaceholder')}
         />
         <span className="mt-1 flex items-start gap-1 text-[11px] text-muted-foreground">
           <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
-          <span>يُستخدم لإرسال الإشعارات والتقارير اليومية للمندوب عبر التليجرام. يمكن الحصول عليه بالرسالة إلى @userinfobot</span>
+          <span>{t('telegramChatIdHint')}</span>
         </span>
       </F>
-      <F label="الجنسية">
+      <F label={t('nationality')}>
         <Select value={form.nationality ?? ''} onValueChange={(value) => setField('nationality', value)}>
-          <SelectTrigger aria-label="الجنسية"><SelectValue placeholder="اختر الجنسية" /></SelectTrigger>
+          <SelectTrigger aria-label={t('nationality')}><SelectValue placeholder={t('selectNationality')} /></SelectTrigger>
           <SelectContent>
             {NATIONALITIES.map((nationality) => (
               <SelectItem key={nationality} value={nationality}>{nationality}</SelectItem>
@@ -147,14 +152,14 @@ export function EmployeeBasicInfoStep() {
           </SelectContent>
         </Select>
       </F>
-      <F label="السجل التجاري" htmlFor="employee-commercial-record">
+      <F label={t('commercialRegistration')} htmlFor="employee-commercial-record">
         <div className="space-y-2">
           <Input
             id="employee-commercial-record"
             list="employee-commercial-records"
             value={form.commercial_record ?? ''}
             onChange={(event) => setField('commercial_record', event.target.value)}
-            placeholder="أدخل أو اختر السجل التجاري"
+            placeholder={t('commercialRecordPlaceholder')}
           />
           <datalist id="employee-commercial-records">
             {commercialRecordNames.map((name) => <option key={name} value={name} />)}
@@ -180,47 +185,52 @@ export function EmployeeBasicInfoStep() {
           )}
         </div>
       </F>
-      <F label="رقم الحساب البنكي (IBAN)" htmlFor="employee-iban" error={errors.bank_account_number?.message}>
+      <F label={t('bankAccountIban')} htmlFor="employee-iban" error={errors.bank_account_number?.message}>
         <div className="space-y-1.5">
           <div className="relative">
+            {/*
+              The field is `dir="ltr"` because an IBAN is always read left-to-right, so
+              the validity marker belongs at that run's trailing edge — `pe`/`end`, which
+              resolve against the input's own direction rather than the page's.
+            */}
             <Input
               id="employee-iban"
               value={bankAccountNumber}
               onChange={(event) => setField('bank_account_number', event.target.value.replace(/\s+/g, '').toUpperCase())}
               dir="ltr"
               placeholder="SA0000000000000000000000"
-              className="pr-8"
+              className="pe-8"
             />
             {bankAccountNumber && (
-              <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+              <div className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2" dir="ltr">
                 {isValidIBAN(bankAccountNumber)
-                  ? <CircleCheck className="text-success" size={16} aria-label="رقم آيبان صحيح" />
-                  : <CircleX className="text-destructive" size={16} aria-label="رقم آيبان غير صحيح" />}
+                  ? <CircleCheck className="text-success" size={16} role="img" aria-label={t('ibanValid')} />
+                  : <CircleX className="text-destructive" size={16} role="img" aria-label={t('ibanInvalid')} />}
               </div>
             )}
           </div>
           {bankName && <div className={`mt-1 text-[12px] font-medium ${getSaudiBankColor(bankAccountNumber)}`}>{bankName}</div>}
         </div>
       </F>
-      <F label="المدن">
+      <F label={t('cities')}>
         <div className="space-y-3">
           <Select value={citySelectValue || undefined} onValueChange={upsertCity}>
-            <SelectTrigger className="w-full" aria-label="إضافة مدينة"><SelectValue placeholder="اختر مدينة" /></SelectTrigger>
+            <SelectTrigger className="w-full" aria-label={t('addCity')}><SelectValue placeholder={t('selectCity')} /></SelectTrigger>
             <SelectContent>
               {availableCityOptions.length > 0
                 ? availableCityOptions.map((city) => <SelectItem key={city} value={city}>{cityLabel(city)}</SelectItem>)
-                : <div className="px-2 py-1.5 text-sm text-muted-foreground">تمت إضافة كل المدن الأساسية</div>}
+                : <div className="px-2 py-1.5 text-sm text-muted-foreground">{t('allBaseCitiesAdded')}</div>}
             </SelectContent>
           </Select>
           <div className="flex flex-wrap gap-2">
-            {selectedCities.length === 0 && <span className="text-xs text-muted-foreground">لا توجد مدن مضافة</span>}
+            {selectedCities.length === 0 && <span className="text-xs text-muted-foreground">{t('noCitiesAdded')}</span>}
             {selectedCities.map((city) => (
               <Button
                 variant="ghost"
                 key={city}
                 type="button"
                 onClick={() => removeCity(city)}
-                aria-label={`حذف مدينة ${cityLabel(city, city)}`}
+                aria-label={t('removeCityNamed', { city: cityLabel(city, city) })}
                 className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-foreground"
               >
                 {cityLabel(city, city)} <X size={12} aria-hidden />
@@ -229,17 +239,17 @@ export function EmployeeBasicInfoStep() {
           </div>
         </div>
       </F>
-      <F label="تاريخ الانضمام" htmlFor="employee-join-date">
+      <F label={t('joinDate')} htmlFor="employee-join-date">
         <Input id="employee-join-date" type="date" value={form.join_date ?? ''} onChange={(event) => setField('join_date', normalizeArabicDigits(event.target.value))} />
       </F>
-      <F label="تاريخ الميلاد" htmlFor="employee-birth-date">
+      <F label={t('birthDate')} htmlFor="employee-birth-date">
         <Input id="employee-birth-date" type="date" value={form.birth_date ?? ''} onChange={(event) => setField('birth_date', normalizeArabicDigits(event.target.value))} />
       </F>
-      <F label="لغة كشف الراتب">
+      <F label={t('payslipLanguage')}>
         <div className="mt-1 flex gap-2">
           {([
-            { value: 'ar', code: 'AR', label: 'العربية' },
-            { value: 'en', code: 'EN', label: 'English' },
+            { value: 'ar', code: 'AR', label: t('languageArabic') },
+            { value: 'en', code: 'EN', label: t('languageEnglish') },
           ] as const).map((language) => (
             <Button
               variant="ghost"
