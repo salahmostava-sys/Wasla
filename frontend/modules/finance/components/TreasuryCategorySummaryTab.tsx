@@ -1,203 +1,226 @@
-import { formatCurrency } from '@shared/lib/formatters';
-
 import { useState } from 'react';
 import { format, subDays } from 'date-fns';
-import { useTreasury } from '../hooks/useTreasury';
 import { TrendingDown, TrendingUp, ArrowLeftRight, BarChart3 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { formatCurrency } from '@shared/lib/formatters';
 import { DateRangeField } from '@shared/components/DateRangeField';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
+import { useTreasury } from '../hooks/useTreasury';
+import type { TreasuryCategory } from '../types/treasury';
+
+/**
+ * One tile spec, so the four KPI cards stop repeating near-identical markup with
+ * slightly different palette shades. `tone` maps to the semantic tokens the rest of
+ * the app already uses for money in/out, which also gives correct dark-mode contrast
+ * without a per-card `dark:` override.
+ */
+type Tone = 'success' | 'destructive' | 'info';
+
+const TONE_CLASSES: Record<Tone, { text: string; iconBg: string; border: string; ring: string }> = {
+  success: { text: 'text-success', iconBg: 'bg-success/10', border: 'border-success/30', ring: 'ring-success/40' },
+  destructive: { text: 'text-destructive', iconBg: 'bg-destructive/10', border: 'border-destructive/30', ring: 'ring-destructive/40' },
+  info: { text: 'text-info', iconBg: 'bg-info/10', border: 'border-border', ring: 'ring-info/40' },
+};
+
+function KpiTile({
+  tone, icon, label, value, footer, emphasised = false,
+}: Readonly<{
+  tone: Tone;
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  footer: React.ReactNode;
+  emphasised?: boolean;
+}>) {
+  const classes = TONE_CLASSES[tone];
+  const emphasis = emphasised ? `ring-2 ${classes.ring}` : '';
+  return (
+    <div className={`bg-card rounded-xl p-4 border ${classes.border} ${emphasis}`}>
+      <div className="flex items-center gap-2 mb-2">
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${classes.iconBg}`}>{icon}</div>
+        <span className="text-xs text-muted-foreground">{label}</span>
+      </div>
+      <p className={`text-xl font-black tabular-nums ${classes.text}`}>{value}</p>
+      <p className="text-[10px] text-muted-foreground mt-0.5">{footer}</p>
+    </div>
+  );
+}
+
+function CategoryBreakdown({
+  tone, heading, headingIcon, total, categories, emptyLabel, pctKey, categoryTotal, operationCount,
+}: Readonly<{
+  tone: Extract<Tone, 'success' | 'destructive'>;
+  heading: string;
+  headingIcon: React.ReactNode;
+  total: number;
+  categories: readonly TreasuryCategory[];
+  emptyLabel: string;
+  pctKey: string;
+  categoryTotal: (id: string) => number;
+  operationCount: (id: string) => number;
+}>) {
+  const { t } = useTranslation();
+  const classes = TONE_CLASSES[tone];
+
+  return (
+    <section className={`bg-card border ${classes.border} rounded-xl overflow-hidden`}>
+      <div className={`px-4 py-3 border-b ${classes.border} ${classes.iconBg} flex items-center justify-between gap-2`}>
+        <h3 className={`font-bold flex items-center gap-2 text-sm ${classes.text}`}>
+          {headingIcon} {heading}
+        </h3>
+        {/* `formatCurrency` (two decimals) as before — the shared helper, so this badge
+            keeps the exact figure it printed previously. */}
+        <span className={`text-xs font-bold tabular-nums px-2 py-0.5 rounded-full ${classes.iconBg} ${classes.text}`}>
+          {formatCurrency(total)}
+        </span>
+      </div>
+      <div className="divide-y divide-border/30">
+        {categories.length === 0 ? (
+          <p className="text-xs text-center text-muted-foreground py-8">{emptyLabel}</p>
+        ) : (
+          categories.map((category) => {
+            const categorySum = categoryTotal(category.id);
+            const pct = total > 0 ? (categorySum / total) * 100 : 0;
+            return (
+              <div key={category.id} className="px-4 py-3 hover:bg-muted/20 transition-colors">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <div className="min-w-0">
+                    <span className="text-sm font-semibold text-foreground">{category.name}</span>
+                    <span className="text-[10px] text-muted-foreground ms-2">
+                      {t('treasuryOperationsCount', { count: operationCount(category.id) })}
+                    </span>
+                  </div>
+                  <div className="text-end shrink-0">
+                    <span className={`text-sm font-bold tabular-nums ${classes.text}`}>{categorySum.toLocaleString('en-US')}</span>
+                    <span className="text-[10px] text-muted-foreground ms-1">{t('currencySar')}</span>
+                  </div>
+                </div>
+                {categorySum > 0 ? (
+                  <>
+                    <div
+                      className={`h-1.5 w-full rounded-full overflow-hidden ${classes.iconBg}`}
+                      role="progressbar"
+                      aria-valuenow={Math.round(pct)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${category.name} — ${t(pctKey, { pct: pct.toFixed(1) })}`}
+                    >
+                      <div className={`h-full rounded-full ${classes.text.replace('text-', 'bg-')} transition-all duration-500`} style={{ width: `${pct}%` }} />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">{t(pctKey, { pct: pct.toFixed(1) })}</p>
+                  </>
+                ) : (
+                  <p className="text-[10px] text-muted-foreground italic">{t('treasuryNoOperationsInPeriod')}</p>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+}
 
 export function TreasuryCategorySummaryTab() {
+  const { t } = useTranslation();
   const [from, setFrom] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'));
   const [to, setTo] = useState(format(new Date(), 'yyyy-MM-dd'));
 
   const { categories, transactions, isLoading } = useTreasury(from, to);
 
-  const incomeCategories = categories.filter(c => c.type === 'income');
-  const expenseCategories = categories.filter(c => c.type === 'expense');
+  const incomeCategories = categories.filter((category) => category.type === 'income');
+  const expenseCategories = categories.filter((category) => category.type === 'expense');
 
-  const getCategoryTotal = (catId: string) =>
-    transactions.filter(t => t.category_id === catId).reduce((s, t) => s + Number(t.amount), 0);
+  const categoryTotal = (categoryId: string) =>
+    transactions.filter((transaction) => transaction.category_id === categoryId)
+      .reduce((sum, transaction) => sum + Number(transaction.amount), 0);
+  const operationCount = (categoryId: string) =>
+    transactions.filter((transaction) => transaction.category_id === categoryId).length;
 
-  const totalIncome = incomeCategories.reduce((s, c) => s + getCategoryTotal(c.id), 0);
-  const totalExpense = expenseCategories.reduce((s, c) => s + getCategoryTotal(c.id), 0);
-  const transferTotal = transactions.filter(t => t.type === 'transfer').reduce((s, t) => s + Number(t.amount), 0);
+  const totalIncome = incomeCategories.reduce((sum, category) => sum + categoryTotal(category.id), 0);
+  const totalExpense = expenseCategories.reduce((sum, category) => sum + categoryTotal(category.id), 0);
+  const transferTotal = transactions.filter((transaction) => transaction.type === 'transfer')
+    .reduce((sum, transaction) => sum + Number(transaction.amount), 0);
   const net = totalIncome - totalExpense;
+  const netPositive = net >= 0;
 
   return (
     <div className="space-y-6 mt-4">
-
-      {/* ── Date Filter ── */}
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm font-semibold text-foreground">الفترة:</span>
-        <div className="flex items-center gap-2">
-          <DateRangeField
-            from={from}
-            to={to}
-            onChange={(next) => { setFrom(next.from); setTo(next.to); }}
-            className="w-56"
-          />
-        </div>
+        <span className="text-sm font-semibold text-foreground">{t('treasuryPeriodLabel')}</span>
+        <DateRangeField
+          from={from}
+          to={to}
+          onChange={(next) => { setFrom(next.from); setTo(next.to); }}
+          className="w-full sm:w-56"
+        />
       </div>
 
-      {/* ── KPI Cards ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-card border border-emerald-200 dark:border-emerald-800 rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center">
-              <TrendingUp size={16} className="text-emerald-600" />
-            </div>
-            <span className="text-xs text-muted-foreground">إجمالي الإيرادات</span>
-          </div>
-          <p className="text-xl font-black text-emerald-600">{totalIncome.toLocaleString('en-US')}</p>
-          <p className="text-[10px] text-muted-foreground mt-0.5">ر.س</p>
-        </div>
-
-        <div className="bg-card border border-rose-200 dark:border-rose-800 rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-950/40 flex items-center justify-center">
-              <TrendingDown size={16} className="text-rose-500" />
-            </div>
-            <span className="text-xs text-muted-foreground">إجمالي المصاريف</span>
-          </div>
-          <p className="text-xl font-black text-rose-500">{totalExpense.toLocaleString('en-US')}</p>
-          <p className="text-[10px] text-muted-foreground mt-0.5">ر.س</p>
-        </div>
-
-        <div className="bg-card border border-border rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-950/40 flex items-center justify-center">
-              <ArrowLeftRight size={16} className="text-blue-500" />
-            </div>
-            <span className="text-xs text-muted-foreground">إجمالي التحويلات</span>
-          </div>
-          <p className="text-xl font-black text-blue-500">{transferTotal.toLocaleString('en-US')}</p>
-          <p className="text-[10px] text-muted-foreground mt-0.5">ر.س</p>
-        </div>
-
-        <div className={`bg-card rounded-xl p-4 ring-2 ${net >= 0 ? 'ring-emerald-300 dark:ring-emerald-700 border-emerald-200' : 'ring-rose-300 dark:ring-rose-700 border-rose-200'} border`}>
-          <div className="flex items-center gap-2 mb-2">
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${net >= 0 ? 'bg-emerald-100 dark:bg-emerald-950/40' : 'bg-rose-100 dark:bg-rose-950/40'}`}>
-              <BarChart3 size={16} className={net >= 0 ? 'text-emerald-600' : 'text-rose-500'} />
-            </div>
-            <span className="text-xs text-muted-foreground">الصافي</span>
-          </div>
-          <p className={`text-xl font-black ${net >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
-            {net >= 0 ? '+' : ''}{net.toLocaleString('en-US')}
-          </p>
-          <p className="flex items-center gap-1 text-[10px] font-semibold mt-0.5">
-            {net >= 0 ? <TrendingUp size={11} aria-hidden /> : <TrendingDown size={11} aria-hidden />}
-            {net >= 0 ? 'ربح' : 'خسارة'}
-          </p>
-        </div>
+        <KpiTile
+          tone="success"
+          icon={<TrendingUp size={16} className="text-success" aria-hidden />}
+          label={t('treasuryTotalIncome')}
+          value={totalIncome.toLocaleString('en-US')}
+          footer={t('currencySar')}
+        />
+        <KpiTile
+          tone="destructive"
+          icon={<TrendingDown size={16} className="text-destructive" aria-hidden />}
+          label={t('treasuryTotalExpenses')}
+          value={totalExpense.toLocaleString('en-US')}
+          footer={t('currencySar')}
+        />
+        <KpiTile
+          tone="info"
+          icon={<ArrowLeftRight size={16} className="text-info" aria-hidden />}
+          label={t('treasuryTotalTransfers')}
+          value={transferTotal.toLocaleString('en-US')}
+          footer={t('currencySar')}
+        />
+        <KpiTile
+          emphasised
+          tone={netPositive ? 'success' : 'destructive'}
+          icon={<BarChart3 size={16} className={netPositive ? 'text-success' : 'text-destructive'} aria-hidden />}
+          label={t('treasuryNet')}
+          value={`${netPositive ? '+' : ''}${net.toLocaleString('en-US')}`}
+          footer={(
+            // Profit and loss were signalled by colour and a sign only; the word is
+            // now part of the tile.
+            <span className="flex items-center gap-1 font-semibold">
+              {netPositive ? <TrendingUp size={11} aria-hidden /> : <TrendingDown size={11} aria-hidden />}
+              {netPositive ? t('treasuryProfit') : t('treasuryLoss')}
+            </span>
+          )}
+        />
       </div>
 
-      {/* ── Category Details ── */}
       {isLoading ? (
-        <div className="text-center text-muted-foreground py-12 text-sm">جاري التحميل...</div>
+        <TableStatusPanel status="loading" title={t('loading')} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          {/* Income Categories */}
-          <div className="bg-card border border-emerald-200/60 dark:border-emerald-800/40 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 bg-emerald-50/60 dark:bg-emerald-950/20 border-b border-emerald-200/50 flex items-center justify-between">
-              <h3 className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-2 text-sm">
-                <TrendingUp size={15} /> بنود الإيرادات
-              </h3>
-              <span className="text-xs font-bold text-emerald-600 bg-emerald-100 dark:bg-emerald-900/50 px-2 py-0.5 rounded-full">
-                {formatCurrency(totalIncome)}
-              </span>
-            </div>
-            <div className="divide-y divide-border/30">
-              {incomeCategories.length === 0 ? (
-                <p className="text-xs text-center text-muted-foreground py-8">لا توجد بنود إيرادات</p>
-              ) : (
-                incomeCategories.map(cat => {
-                  const total = getCategoryTotal(cat.id);
-                  const txCount = transactions.filter(t => t.category_id === cat.id).length;
-                  const pct = totalIncome > 0 ? (total / totalIncome) * 100 : 0;
-                  return (
-                    <div key={cat.id} className="px-4 py-3 hover:bg-muted/20 transition-colors">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <div>
-                          <span className="text-sm font-semibold text-foreground">{cat.name}</span>
-                          <span className="text-[10px] text-muted-foreground ms-2">{txCount} عملية</span>
-                        </div>
-                        <div className="text-end">
-                          <span className="text-sm font-bold text-emerald-600">{total.toLocaleString('en-US')}</span>
-                          <span className="text-[10px] text-muted-foreground ms-1">ر.س</span>
-                        </div>
-                      </div>
-                      {total > 0 && (
-                        <div className="h-1.5 w-full rounded-full bg-emerald-100 dark:bg-emerald-950/40 overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      )}
-                      {total > 0 && (
-                        <p className="text-[10px] text-muted-foreground mt-1">{pct.toFixed(1)}% من الإيرادات</p>
-                      )}
-                      {total === 0 && (
-                        <p className="text-[10px] text-muted-foreground italic">لا توجد عمليات في هذه الفترة</p>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          {/* Expense Categories */}
-          <div className="bg-card border border-rose-200/60 dark:border-rose-800/40 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 bg-rose-50/60 dark:bg-rose-950/20 border-b border-rose-200/50 flex items-center justify-between">
-              <h3 className="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2 text-sm">
-                <TrendingDown size={15} /> بنود المصاريف
-              </h3>
-              <span className="text-xs font-bold text-rose-500 bg-rose-100 dark:bg-rose-900/50 px-2 py-0.5 rounded-full">
-                {formatCurrency(totalExpense)}
-              </span>
-            </div>
-            <div className="divide-y divide-border/30">
-              {expenseCategories.length === 0 ? (
-                <p className="text-xs text-center text-muted-foreground py-8">لا توجد بنود مصاريف</p>
-              ) : (
-                expenseCategories.map(cat => {
-                  const total = getCategoryTotal(cat.id);
-                  const txCount = transactions.filter(t => t.category_id === cat.id).length;
-                  const pct = totalExpense > 0 ? (total / totalExpense) * 100 : 0;
-                  return (
-                    <div key={cat.id} className="px-4 py-3 hover:bg-muted/20 transition-colors">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <div>
-                          <span className="text-sm font-semibold text-foreground">{cat.name}</span>
-                          <span className="text-[10px] text-muted-foreground ms-2">{txCount} عملية</span>
-                        </div>
-                        <div className="text-end">
-                          <span className="text-sm font-bold text-rose-500">{total.toLocaleString('en-US')}</span>
-                          <span className="text-[10px] text-muted-foreground ms-1">ر.س</span>
-                        </div>
-                      </div>
-                      {total > 0 && (
-                        <div className="h-1.5 w-full rounded-full bg-rose-100 dark:bg-rose-950/40 overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-rose-500 transition-all duration-500"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      )}
-                      {total > 0 && (
-                        <p className="text-[10px] text-muted-foreground mt-1">{pct.toFixed(1)}% من المصاريف</p>
-                      )}
-                      {total === 0 && (
-                        <p className="text-[10px] text-muted-foreground italic">لا توجد عمليات في هذه الفترة</p>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
+          <CategoryBreakdown
+            tone="success"
+            heading={t('treasuryIncomeCategories')}
+            headingIcon={<TrendingUp size={15} aria-hidden />}
+            total={totalIncome}
+            categories={incomeCategories}
+            emptyLabel={t('treasuryNoIncomeCategories')}
+            pctKey="treasuryPctOfIncome"
+            categoryTotal={categoryTotal}
+            operationCount={operationCount}
+          />
+          <CategoryBreakdown
+            tone="destructive"
+            heading={t('treasuryExpenseCategories')}
+            headingIcon={<TrendingDown size={15} aria-hidden />}
+            total={totalExpense}
+            categories={expenseCategories}
+            emptyLabel={t('treasuryNoExpenseCategories')}
+            pctKey="treasuryPctOfExpenses"
+            categoryTotal={categoryTotal}
+            operationCount={operationCount}
+          />
         </div>
       )}
     </div>

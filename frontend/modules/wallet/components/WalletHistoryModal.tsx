@@ -135,7 +135,7 @@ const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
           {history.length > 0 && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="destructive" size="sm" className="h-8 gap-1 ml-6 relative z-10">
+                <Button variant="destructive" size="sm" className="h-8 gap-1 ms-6 relative z-10">
                   <Eraser size={14} /> {t('walletClearAll')}
                 </Button>
               </AlertDialogTrigger>
