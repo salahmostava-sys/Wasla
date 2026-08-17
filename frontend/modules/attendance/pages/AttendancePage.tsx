@@ -229,16 +229,21 @@ const Attendance = () => {
         )}
       />
 
-      <PendingAttendanceRequestsBanner
-        canEdit={permissions.can_edit}
-        onAttendanceChanged={() => {
-          queryClient.invalidateQueries({ queryKey: ['attendance'] });
-        }}
-      />
-
       <div className="space-y-2">
         <div ref={monthlyTableRef}>
-          <MonthlyRecord selectedMonth={Number(selectedMonth)} selectedYear={Number(selectedYear)} canEdit={permissions.can_edit} />
+          <MonthlyRecord
+            selectedMonth={Number(selectedMonth)}
+            selectedYear={Number(selectedYear)}
+            canEdit={permissions.can_edit}
+            toolbarActions={(
+              <PendingAttendanceRequestsBanner
+                canEdit={permissions.can_edit}
+                onAttendanceChanged={() => {
+                  queryClient.invalidateQueries({ queryKey: ['attendance'] });
+                }}
+              />
+            )}
+          />
         </div>
       </div>
     </div>

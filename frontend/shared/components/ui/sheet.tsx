@@ -34,7 +34,9 @@ import {
 
 type Side = "top" | "right" | "bottom" | "left";
 
-export type SheetProps = ModalRootProps;
+export interface SheetProps extends ModalRootProps {
+  hideCloseButton?: boolean;
+}
 
 export interface SheetContentProps extends React.ComponentPropsWithoutRef<"div"> {
   side?: Side;
@@ -69,7 +71,7 @@ const readSide = (children: React.ReactNode): Side => {
   return side;
 };
 
-const Sheet = ({ children, ...rootProps }: SheetProps) => (
+const Sheet = ({ children, hideCloseButton, ...rootProps }: SheetProps) => (
   <OverlayShell
     {...rootProps}
     triggerType={SheetTrigger}
@@ -79,6 +81,7 @@ const Sheet = ({ children, ...rootProps }: SheetProps) => (
         onOpenChange={setOpen}
         placement={readSide(children)}
         size="md"
+        hideCloseButton={hideCloseButton}
         classNames={{ backdrop: BACKDROP_CLASS }}
       >
         {content}

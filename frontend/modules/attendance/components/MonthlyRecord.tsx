@@ -39,6 +39,7 @@ interface MonthlyRecordProps {
   selectedMonth: number;
   selectedYear: number;
   canEdit: boolean;
+  toolbarActions?: React.ReactNode;
 }
 
 const STATUS_MAP: Record<AttendanceStatus, { color: string; labelKey: string; arChar: string; enChar: string }> = {
@@ -130,7 +131,7 @@ const CellEditorDialog = ({
 
 const MONTHLY_RECORD_SKELETON_ROW_KEYS = ['sk-row-1', 'sk-row-2', 'sk-row-3', 'sk-row-4', 'sk-row-5', 'sk-row-6'] as const;
 
-const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit }: Readonly<MonthlyRecordProps>) => {
+const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }: Readonly<MonthlyRecordProps>) => {
   const { isRTL, lang } = useLanguage();
   const { t } = useTranslation();
   const { enabled, userId } = useAuthQueryGate();
@@ -245,9 +246,21 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit }: Readonly<Monthl
     return filterEmployeesBySearchAndApp(gridData, searchQuery, selectedAppId, data?.employeeApps ?? []);
   }, [gridData, searchQuery, selectedAppId, data?.employeeApps]);
 
+  const toolbarActionsRegion = (
+    <div className="flex flex-1 flex-wrap justify-end gap-2 sm:flex-none">
+      {toolbarActions}
+      {canEdit && !isLoading && gridData.length > 0 && (
+        <Button onClick={() => setIsBulkDialogOpen(true)} variant="default">
+          {t('bulkAttendance') || 'حضور جماعي'}
+        </Button>
+      )}
+    </div>
+  );
+
   if (isLoading) {
     return (
       <div className="space-y-4">
+        <div className="flex justify-end">{toolbarActionsRegion}</div>
         <div className="flex flex-col sm:flex-row gap-3">
           <Skeleton className="h-10 flex-1 max-w-sm rounded-lg" />
           <Skeleton className="h-10 w-[180px] rounded-lg" />
@@ -264,8 +277,11 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit }: Readonly<Monthl
 
   if (gridData.length === 0) {
     return (
-      <div className="flex items-center justify-center p-12 text-muted-foreground bg-card rounded-xl border border-border">
-        {t('noDataForMonth')}
+      <div className="space-y-4">
+        <div className="flex justify-end">{toolbarActionsRegion}</div>
+        <div className="flex items-center justify-center p-12 text-muted-foreground bg-card rounded-xl border border-border">
+          {t('noDataForMonth')}
+        </div>
       </div>
     );
   }
@@ -293,11 +309,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit }: Readonly<Monthl
             ))}
           </SelectContent>
         </Select>
-        <div className="flex-1 sm:flex-none flex justify-end">
-          {canEdit && <Button onClick={() => setIsBulkDialogOpen(true)} variant="default">
-            {t('bulkAttendance') || 'حضور جماعي'}
-          </Button>}
-        </div>
+        {toolbarActionsRegion}
       </div>
 
       <div className="rounded-xl border border-border shadow-sm overflow-hidden bg-card">
