@@ -103,7 +103,7 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
             onClick={() => mutation.mutate()}
             disabled={mutation.isPending || !amount || !date}
           >
-            {mutation.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+            {mutation.isPending ? <Loader2 className="w-4 h-4 me-2 animate-spin" aria-hidden /> : null}
             {btnLabel}
           </Button>
           <Button 

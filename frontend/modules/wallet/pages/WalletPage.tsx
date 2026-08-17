@@ -115,12 +115,14 @@ const WalletPage = () => {
     <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden />
           <Input
+            type="search"
+            aria-label={t('walletSearchPlaceholder')}
             placeholder={t('walletSearchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pr-10"
+            className="ps-10"
           />
         </div>
       </div>

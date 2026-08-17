@@ -1108,6 +1108,61 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   // label would drop the word "status".
   ['licenseStatusField', 'حالة الرخصة', 'License Status'],
   ['sponsorshipStatusField', 'حالة الكفالة', 'Sponsorship Status'],
+
+  // ── Previously referenced but undefined ──
+  // Both are `aria-label`s, so an unresolved key was announced verbatim by screen
+  // readers ("rowsPerPage", "manageEmployeeApps"). Guarded by the referenced-key test.
+  ['rowsPerPage', 'عدد الصفوف في الصفحة', 'Rows per page'],
+  ['manageEmployeeApps', 'إدارة منصات الموظف', 'Manage employee platforms'],
+  // Asked for by the violation label helpers in `violationUtils`, which fall back to
+  // Arabic only while no caller passes `t`. The Arabic here matches those fallbacks
+  // exactly, so wiring `t` through later cannot change the Arabic wording.
+  ['recorded', 'مسجّلة', 'Recorded'],
+  ['rejected', 'مرفوض', 'Rejected'],
+  ['convertToAdvance', 'تحويل لسلفة', 'Convert to advance'],
+  ['convertedToAdvanceDetail', 'تم تحويل هذه المخالفة لسلفة', 'This violation was converted to an advance'],
+  ['recordsCount', '{{count}} سجل', '{{count}} record(s)'],
+
+  // ── Finance / treasury ──
+  ['treasuryTypeIncome', 'إيراد', 'Income'],
+  ['treasuryTypeExpense', 'مصروف', 'Expense'],
+  ['treasuryTypeTransfer', 'تحويل', 'Transfer'],
+  ['treasuryColDescription', 'البيان', 'Description'],
+  ['treasuryColAccount', 'الحساب', 'Account'],
+  ['treasuryColType', 'النوع', 'Type'],
+  ['treasuryColCategory', 'البند', 'Category'],
+  ['treasuryColDebit', 'مدين (إيراد)', 'Debit (income)'],
+  ['treasuryColCredit', 'دائن (مصروف)', 'Credit (expense)'],
+  ['treasuryColAttachment', 'مرفق', 'Attachment'],
+  ['treasuryViewAttachment', 'عرض المرفق', 'View attachment'],
+  ['treasuryDownloadAttachment', 'تحميل المرفق', 'Download attachment'],
+  ['treasuryEditEntry', 'تعديل القيد', 'Edit entry'],
+  ['treasuryDeleteEntry', 'حذف {{type}} بمبلغ {{amount}} ر.س', 'Delete {{type}} of SAR {{amount}}'],
+  ['treasuryTransferBetween', 'تحويل من {{from}} إلى {{to}}', 'Transfer from {{from}} to {{to}}'],
+  ['treasuryNoTransactions', 'لا توجد حركات في هذه الفترة', 'No transactions in this period'],
+  ['treasuryNoTransactionsHint', 'جرّب توسيع الفترة أو مسح الفلاتر.', 'Try widening the period, or clear the filters.'],
+  ['treasuryFilterTransactionType', 'نوع العملية', 'Transaction type'],
+  ['treasurySearchDescription', 'بحث في البيان...', 'Search descriptions…'],
+  ['treasuryClearFilters', 'مسح الفلاتر', 'Clear filters'],
+  ['treasuryTotalsIncomeInline', 'إيرادات: {{amount}} ر.س', 'Income: SAR {{amount}}'],
+  ['treasuryTotalsExpensesInline', 'مصاريف: {{amount}} ر.س', 'Expenses: SAR {{amount}}'],
+  ['treasuryEntriesCount', '{{count}} قيد', '{{count}} entries'],
+  ['treasuryPeriodLabel', 'الفترة:', 'Period:'],
+  ['treasuryTotalIncome', 'إجمالي الإيرادات', 'Total income'],
+  ['treasuryTotalExpenses', 'إجمالي المصاريف', 'Total expenses'],
+  ['treasuryTotalTransfers', 'إجمالي التحويلات', 'Total transfers'],
+  ['treasuryNet', 'الصافي', 'Net'],
+  ['treasuryProfit', 'ربح', 'Profit'],
+  ['treasuryLoss', 'خسارة', 'Loss'],
+  ['treasuryIncomeCategories', 'بنود الإيرادات', 'Income categories'],
+  ['treasuryExpenseCategories', 'بنود المصاريف', 'Expense categories'],
+  ['treasuryNoIncomeCategories', 'لا توجد بنود إيرادات', 'No income categories'],
+  ['treasuryNoExpenseCategories', 'لا توجد بنود مصاريف', 'No expense categories'],
+  ['treasuryOperationsCount', '{{count}} عملية', '{{count}} operations'],
+  ['treasuryPctOfIncome', '{{pct}}% من الإيرادات', '{{pct}}% of income'],
+  ['treasuryPctOfExpenses', '{{pct}}% من المصاريف', '{{pct}}% of expenses'],
+  ['treasuryNoOperationsInPeriod', 'لا توجد عمليات في هذه الفترة', 'No operations in this period'],
+  ['treasuryLedgerLabel', 'دفتر حركات الخزينة', 'Treasury ledger'],
   ['residencyStatusValid', 'حالة الإقامة: صالحة — متبقي {{days}} يوم', 'Residency status: valid — {{days}} day(s) remaining'],
   ['residencyStatusExpired', 'حالة الإقامة: منتهية — منذ {{days}} يوم', 'Residency status: expired — {{days}} day(s) ago'],
 ];
