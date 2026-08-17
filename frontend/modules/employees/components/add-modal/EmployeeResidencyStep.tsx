@@ -1,5 +1,6 @@
 import { Circle, CircleCheck } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { normalizeArabicDigits } from '@shared/lib/formatters';
@@ -9,6 +10,7 @@ import { getResidencyStatus } from './addEmployee.utils';
 import { F, SectionTitle } from './AddEmployeeComponents';
 
 export function EmployeeResidencyStep() {
+  const { t } = useTranslation();
   const { control, setValue, formState } = useFormContext<EmployeeFormValues>();
   const form = useWatch({ control });
   const residencyStatus = getResidencyStatus(form.residency_expiry ?? '', (error) => {
@@ -18,11 +20,11 @@ export function EmployeeResidencyStep() {
   return (
     <section className="grid grid-cols-1 gap-5 sm:grid-cols-2" aria-labelledby="employee-residency-step-heading">
       <div id="employee-residency-step-heading" className="sm:col-span-2">
-        <SectionTitle title="── الإقامة والوثائق ──" />
+        <SectionTitle title={`── ${t('residencyAndDocuments')} ──`} />
       </div>
       <div>
         <F
-          label="تاريخ انتهاء الإقامة"
+          label={t('residencyExpiryDate')}
           htmlFor="employee-residency-expiry"
           required
           error={formState.errors.residency_expiry?.message}
@@ -49,15 +51,14 @@ export function EmployeeResidencyStep() {
               ? <CircleCheck size={15} className="text-success" aria-hidden />
               : <Circle size={15} className="fill-destructive text-destructive" aria-hidden />}
             <span>
-              حالة الإقامة: {residencyStatus.valid ? 'صالحة' : 'منتهية'} —
               {residencyStatus.valid
-                ? ` متبقي ${residencyStatus.days} يوم`
-                : ` منذ ${Math.abs(residencyStatus.days)} يوم`}
+                ? t('residencyStatusValid', { days: residencyStatus.days })
+                : t('residencyStatusExpired', { days: Math.abs(residencyStatus.days) })}
             </span>
           </div>
         )}
       </div>
-      <F label="تاريخ انتهاء التأمين الصحي" htmlFor="employee-health-insurance-expiry">
+      <F label={t('healthInsuranceExpiryDate')} htmlFor="employee-health-insurance-expiry">
         <Input
           id="employee-health-insurance-expiry"
           type="date"
@@ -69,7 +70,11 @@ export function EmployeeResidencyStep() {
           )}
         />
       </F>
-      <F label="حالة الرخصة">
+      {/*
+        Only the option *labels* are translated — the `value` of every option stays the
+        stored code (`has_license`, `sponsored`, …), so the submitted payload is unchanged.
+      */}
+      <F label={t('licenseStatusField')}>
         <Select
           value={form.license_status}
           onValueChange={(value) => setValue(
@@ -78,15 +83,15 @@ export function EmployeeResidencyStep() {
             { shouldDirty: true },
           )}
         >
-          <SelectTrigger aria-label="حالة الرخصة"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t('licenseStatusField')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="has_license">لديه رخصة</SelectItem>
-            <SelectItem value="no_license">ليس لديه رخصة</SelectItem>
-            <SelectItem value="applied">تم التقديم عليها</SelectItem>
+            <SelectItem value="has_license">{t('hasLicense')}</SelectItem>
+            <SelectItem value="no_license">{t('noLicense')}</SelectItem>
+            <SelectItem value="applied">{t('licenseApplied')}</SelectItem>
           </SelectContent>
         </Select>
       </F>
-      <F label="حالة الكفالة">
+      <F label={t('sponsorshipStatusField')}>
         <Select
           value={form.sponsorship_status}
           onValueChange={(value) => setValue(
@@ -95,12 +100,12 @@ export function EmployeeResidencyStep() {
             { shouldDirty: true },
           )}
         >
-          <SelectTrigger aria-label="حالة الكفالة"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t('sponsorshipStatusField')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="sponsored">على الكفالة</SelectItem>
-            <SelectItem value="not_sponsored">ليس على الكفالة</SelectItem>
-            <SelectItem value="absconded">هروب</SelectItem>
-            <SelectItem value="terminated">انتهاء الخدمة</SelectItem>
+            <SelectItem value="sponsored">{t('sponsored')}</SelectItem>
+            <SelectItem value="not_sponsored">{t('notSponsored')}</SelectItem>
+            <SelectItem value="absconded">{t('absconded')}</SelectItem>
+            <SelectItem value="terminated">{t('terminated')}</SelectItem>
           </SelectContent>
         </Select>
       </F>

@@ -14,6 +14,7 @@ import { Input } from "@shared/components/ui/input";
 import { Label } from "@shared/components/ui/label";
 import { ResizableTextarea } from "@shared/components/ui/resizable-textarea";
 import { Button } from "@shared/components/ui/button";
+import { TableStatusPanel } from "@shared/components/ui/table-status-panel";
 import { cn } from "@shared/lib/utils";
 import { buildAttendanceGridData, filterEmployeesBySearchAndApp } from "../lib/attendanceDomain";
 import { useTranslation } from 'react-i18next';
@@ -42,14 +43,67 @@ interface MonthlyRecordProps {
   toolbarActions?: React.ReactNode;
 }
 
-const STATUS_MAP: Record<AttendanceStatus, { color: string; labelKey: string; arChar: string; enChar: string }> = {
-  present: { color: 'text-green-700 bg-green-100/50 dark:text-green-300 dark:bg-green-950/40', labelKey: 'present', arChar: 'ح', enChar: 'P' },
-  absent: { color: 'text-destructive bg-destructive/10', labelKey: 'absent', arChar: 'غ', enChar: 'A' },
-  leave: { color: 'text-yellow-700 bg-yellow-100/50 dark:text-yellow-300 dark:bg-yellow-950/40', labelKey: 'leave', arChar: 'ج', enChar: 'L' },
-  sick: { color: 'text-purple-700 bg-purple-100/50 dark:text-purple-300 dark:bg-purple-950/40', labelKey: 'sick', arChar: 'م', enChar: 'S' },
-  late: { color: 'text-orange-700 bg-orange-100/50 dark:text-orange-300 dark:bg-orange-950/40', labelKey: 'late', arChar: 'ت', enChar: 'T' },
-  none: { color: 'text-muted-foreground bg-transparent', labelKey: 'unspecified', arChar: '-', enChar: '-' }
+type StatusVisual = {
+  /** Cell tint, used for the day cells and the abbreviation column headers. */
+  color: string;
+  /** Matching tint for the per-employee total columns, kept in step with `color`. */
+  totalColor: string;
+  labelKey: string;
+  arChar: string;
+  enChar: string;
 };
+
+/**
+ * The single source of truth for how a status looks. The totals columns used to
+ * hardcode their own shades (`text-green-600 bg-green-500/5` against the cells'
+ * `text-green-700 bg-green-100/50`), so the same status was drawn two ways in one
+ * row. `present`/`absent`/`leave` now sit on the semantic success/destructive/warning
+ * tokens; `sick` and `late` have no semantic token yet and stay on the palette with
+ * explicit dark variants (see the deferred design-system note).
+ */
+const STATUS_MAP: Record<AttendanceStatus, StatusVisual> = {
+  present: {
+    color: 'text-success bg-success/10',
+    totalColor: 'text-success bg-success/5',
+    labelKey: 'present', arChar: 'ح', enChar: 'P',
+  },
+  absent: {
+    color: 'text-destructive bg-destructive/10',
+    totalColor: 'text-destructive bg-destructive/5',
+    labelKey: 'absent', arChar: 'غ', enChar: 'A',
+  },
+  leave: {
+    color: 'text-warning bg-warning/10',
+    totalColor: 'text-warning bg-warning/5',
+    labelKey: 'leave', arChar: 'ج', enChar: 'L',
+  },
+  sick: {
+    color: 'text-purple-700 bg-purple-100/50 dark:text-purple-300 dark:bg-purple-950/40',
+    totalColor: 'text-purple-700 bg-purple-500/5 dark:text-purple-300',
+    labelKey: 'sick', arChar: 'م', enChar: 'S',
+  },
+  late: {
+    color: 'text-orange-700 bg-orange-100/50 dark:text-orange-300 dark:bg-orange-950/40',
+    totalColor: 'text-orange-700 bg-orange-500/5 dark:text-orange-300',
+    labelKey: 'late', arChar: 'ت', enChar: 'T',
+  },
+  none: {
+    color: 'text-muted-foreground bg-transparent',
+    totalColor: 'text-muted-foreground bg-transparent',
+    labelKey: 'unspecified', arChar: '-', enChar: '-',
+  },
+};
+
+/** Status columns shown as per-employee totals, in display order. */
+const SUMMARY_STATUSES = ['present', 'absent', 'leave', 'sick', 'late'] as const;
+
+const SUMMARY_COUNT_KEYS = {
+  present: 'presentCount',
+  absent: 'absentCount',
+  leave: 'leaveCount',
+  sick: 'sickCount',
+  late: 'lateCount',
+} as const satisfies Record<(typeof SUMMARY_STATUSES)[number], string>;
 
 const CellEditorDialog = ({ 
   open, 
@@ -120,7 +174,7 @@ const CellEditorDialog = ({
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>{t('cancel')}</Button>
           <Button onClick={() => onSave({ status, note, check_in: checkIn, check_out: checkOut })} disabled={isSaving}>
-            {isSaving ? <Loader2 className="w-4 h-4 animate-spin ms-2" /> : null}
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin me-2" aria-hidden /> : null}
             {t('saveRecord')}
           </Button>
         </div>
@@ -147,7 +201,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
   const queryKey = ['attendance', 'monthly', uid, selectedYear, selectedMonth] as const;
   const dashboardQueryKey = ['performance-dashboard', uid, `${selectedYear}-${monthStr}`] as const;
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey,
     enabled,
     staleTime: 60_000,
@@ -192,13 +246,13 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
       await Promise.all(promises);
     },
     onSuccess: () => {
-      toast.success(t('attendanceSaved') || 'تم حفظ الحضور', { style: { background: "var(--ds-surface-container)", color: "var(--ds-on-surface)" } });
+      toast.success(t('attendanceSaved'), { style: { background: "var(--ds-surface-container)", color: "var(--ds-on-surface)" } });
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: dashboardQueryKey });
       setIsBulkDialogOpen(false);
     },
     onError: () => {
-      toast.error(t('attendanceSaveFailed') || 'حدث خطأ أثناء الحفظ', { style: { background: "var(--destructive)", color: "white" } });
+      toast.error(t('attendanceSaveFailed'), { style: { background: "var(--destructive)", color: "white" } });
     }
   });
 
@@ -251,7 +305,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
       {toolbarActions}
       {canEdit && !isLoading && gridData.length > 0 && (
         <Button onClick={() => setIsBulkDialogOpen(true)} variant="default">
-          {t('bulkAttendance') || 'حضور جماعي'}
+          {t('bulkAttendance')}
         </Button>
       )}
     </div>
@@ -275,12 +329,36 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
     );
   }
 
+  // A failed query left `data` undefined, which fell through to the "no data for this
+  // month" panel — an error was being reported as an empty month. It now says so, and
+  // offers a retry.
+  if (isError) {
+    return (
+      <div className="space-y-4">
+        <div className="flex justify-end">{toolbarActionsRegion}</div>
+        <div className="rounded-xl border border-border bg-card">
+          <TableStatusPanel
+            status="error"
+            title={t('attendanceMonthlyLoadError')}
+            description={t('attendanceMonthlyLoadHint')}
+            actionLabel={t('retry')}
+            onAction={() => { refetch(); }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (gridData.length === 0) {
     return (
       <div className="space-y-4">
         <div className="flex justify-end">{toolbarActionsRegion}</div>
-        <div className="flex items-center justify-center p-12 text-muted-foreground bg-card rounded-xl border border-border">
-          {t('noDataForMonth')}
+        <div className="rounded-xl border border-border bg-card">
+          <TableStatusPanel
+            status="empty"
+            title={t('noDataForMonth')}
+            description={t('noDataForMonthHint')}
+          />
         </div>
       </div>
     );
@@ -290,8 +368,10 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" aria-hidden />
           <Input
+            type="search"
+            aria-label={t('searchByEmployeeName')}
             placeholder={t('searchByEmployeeName')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -299,7 +379,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
           />
         </div>
         <Select value={selectedAppId} onValueChange={setSelectedAppId}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="w-full sm:w-[180px]" aria-label={t('filterByApplication')}>
             <SelectValue placeholder={t('filterByApplication')} />
           </SelectTrigger>
           <SelectContent>
@@ -317,16 +397,24 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
           <table className="dense-grid-table w-full" dir={isRTL ? "rtl" : "ltr"}>
             <thead>
               <tr>
-                <th className="sticky start-0 z-20 bg-muted/90 p-3 min-w-[160px] text-start border-b border-e border-border backdrop-blur shadow-[1px_0_0_hsl(var(--border))] text-foreground">
+                <th scope="col" className="sticky start-0 z-20 bg-muted/90 p-3 min-w-[160px] text-start border-b border-e border-border backdrop-blur text-foreground">
                   {t('employeeName')}
                 </th>
                 {daysArray.map(d => (
-                  <th key={d} className="p-2 min-w-[36px] text-center border-b border-l border-border bg-muted/40 font-semibold text-muted-foreground">
+                  <th key={d} scope="col" className="p-2 min-w-[36px] text-center border-b border-e border-border bg-muted/40 font-semibold text-muted-foreground">
                     {d}
                   </th>
                 ))}
-                {(['present', 'absent', 'leave', 'sick', 'late'] as const).map((status) => (
-                  <th key={status} className={cn('p-3 min-w-[45px] text-center border-b border-border font-bold', STATUS_MAP[status].color)} title={t(STATUS_MAP[status].labelKey)}>
+                {SUMMARY_STATUSES.map((status) => (
+                  // The visible content is a one-letter abbreviation, so the full status
+                  // name is carried by `aria-label` rather than by `title` alone.
+                  <th
+                    key={status}
+                    scope="col"
+                    className={cn('p-3 min-w-[45px] text-center border-b border-border font-bold', STATUS_MAP[status].color)}
+                    title={t('statusDaysTotal', { status: t(STATUS_MAP[status].labelKey) })}
+                    aria-label={t('statusDaysTotal', { status: t(STATUS_MAP[status].labelKey) })}
+                  >
                     {lang === 'ar' ? STATUS_MAP[status].arChar : STATUS_MAP[status].enChar}
                   </th>
                 ))}
@@ -335,24 +423,33 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
             <tbody>
               {filteredGridData.length === 0 ? (
                 <tr>
-                  <td colSpan={daysArray.length + 6} className="p-8 text-center text-muted-foreground">
-                    {t('noMatchingEmployees')}
+                  <td colSpan={daysArray.length + 6} className="p-0">
+                    <TableStatusPanel
+                      status="empty"
+                      title={t('noMatchingEmployees')}
+                      description={t('noMatchingEmployeesHint')}
+                    />
                   </td>
                 </tr>
               ) : (
                 filteredGridData.map(row => (
                   <tr key={row.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="sticky start-0 z-10 bg-card p-3 text-start border-b border-e border-border font-medium shadow-[1px_0_0_hsl(var(--border))] text-foreground">
+                    <th scope="row" className="sticky start-0 z-10 bg-card p-3 text-start border-b border-e border-border font-medium text-foreground">
                       <div className="truncate w-full max-w-[140px]" title={row.name}>{row.name}</div>
-                    </td>
+                    </th>
                     {daysArray.map(d => {
                       const record = row.recordByDay[d];
                       const status = record?.status || 'none';
                       const config = STATUS_MAP[status];
                       const hasNote = !!record?.note;
 
+                      // Without an explicit label the button announced only its
+                      // one-letter abbreviation ("ح"), which says nothing about whose
+                      // day it is or what the status means.
+                      const cellLabel = t('dayWithStatus', { name: row.name, day: d, status: t(config.labelKey) });
+
                       return (
-                        <td key={d} className="p-0 border-b border-l border-border relative align-middle">
+                        <td key={d} className="p-0 border-b border-e border-border relative align-middle">
                           <Button variant="ghost" type="button"
                             onClick={() => setEditingCell({ empId: row.id, empName: row.name, day: d, record: record || null })}
                             disabled={!canEdit}
@@ -360,26 +457,30 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
                               "w-full h-[40px] flex items-center justify-center transition-colors relative hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
                               config.color
                             )}
-                            title={t('dayWithStatus', { name: row.name, day: d, status: t(config.labelKey) })}
+                            title={cellLabel}
+                            aria-label={hasNote ? `${cellLabel} — ${t('hasNote')}` : cellLabel}
                           >
-                            <span className={cn("font-bold text-xs", status === 'none' && "text-muted-foreground/30")}>
+                            <span aria-hidden className={cn("font-bold text-xs", status === 'none' && "text-muted-foreground/30")}>
                               {lang === 'ar' ? config.arChar : config.enChar}
                             </span>
-                            
+
                             {hasNote && (
                               <div className="absolute top-0.5 start-0.5 text-primary">
-                                <FileText size={10} className="opacity-80" />
+                                <FileText size={10} className="opacity-80" aria-hidden />
                               </div>
                             )}
                           </Button>
                         </td>
                       );
                     })}
-                    <td className="p-3 text-center border-b border-border font-bold text-green-600 bg-green-500/5 dark:text-green-300">{row.summary.presentCount || '-'}</td>
-                    <td className="p-3 text-center border-b border-border font-bold text-destructive bg-destructive/5">{row.summary.absentCount || '-'}</td>
-                    <td className="p-3 text-center border-b border-border font-bold text-yellow-600 bg-yellow-500/5 dark:text-yellow-300">{row.summary.leaveCount || '-'}</td>
-                    <td className="p-3 text-center border-b border-border font-bold text-purple-600 bg-purple-500/5 dark:text-purple-300">{row.summary.sickCount || '-'}</td>
-                    <td className="p-3 text-center border-b border-border font-bold text-orange-600 bg-orange-500/5 dark:text-orange-300">{row.summary.lateCount || '-'}</td>
+                    {SUMMARY_STATUSES.map((status) => (
+                      <td
+                        key={status}
+                        className={cn('p-3 text-center border-b border-border font-bold', STATUS_MAP[status].totalColor)}
+                      >
+                        {row.summary[SUMMARY_COUNT_KEYS[status]] || '-'}
+                      </td>
+                    ))}
                   </tr>
                 ))
               )}

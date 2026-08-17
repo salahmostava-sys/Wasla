@@ -70,7 +70,7 @@ const Attendance = () => {
       const { employees, daysInMonth } = await getMonthlyAttendanceData();
       const sheetData = buildAttendanceMatrixSheetData(employees, [], daysInMonth, true);
       await downloadAoaWorkbook(sheetData, { sheetName: t('template'), fileName: `template_attendance_${selectedYear}-${monthNumberStr}.xlsx` });
-      toast({ title: t('downloadSuccess') || 'تم تحميل القالب بنجاح' });
+      toast({ title: t('downloadSuccess') });
     } catch {
       toast({ title: t('exportFailed'), variant: 'destructive' });
     }
@@ -201,6 +201,7 @@ const Attendance = () => {
         breadcrumbs={[t('home'), t('attendance')]}
         breadcrumbLabel={t('currentPagePath')}
         title={t('attendance')}
+        description={t('attendancePageDescription')}
         actions={(
           <>
           <div className="inline-flex items-center rounded-xl bg-muted/40 p-1 px-3 border border-border/50 text-[11px] font-bold text-muted-foreground ms-1">
