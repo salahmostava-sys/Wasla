@@ -3,11 +3,43 @@ import test from 'node:test';
 import {
   configureTelegramRiderMenu,
   processTelegramUpdate,
+  replyToUnimplementedRole,
   resolveTelegramWebhookOrigin,
   telegramRiderAlertsHandler,
   telegramWebhookSecret,
   webhookSecretMatches,
 } from './telegramWebhook.js';
+
+test('unimplemented role replies are rate limited before Telegram is called', async () => {
+  const rpcCalls = [];
+  const adminClient = {
+    async rpc(name, args) {
+      rpcCalls.push([name, args]);
+      return { data: [{ allowed: false, remaining: 0 }], error: null };
+    },
+  };
+  let sends = 0;
+  await replyToUnimplementedRole({
+    adminClient,
+    botToken: '123456789:test-token',
+    update: {
+      message: {
+        chat: { id: -100123, type: 'supergroup' },
+        from: { id: 555 },
+      },
+    },
+    outcome: {
+      role: 'operations',
+      groupMode: 'en',
+      messageKey: 'common.not_available',
+    },
+    sendMessage: async () => { sends += 1; },
+  });
+  assert.equal(sends, 0);
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0][0], 'enforce_rate_limit');
+  assert.match(rpcCalls[0][1].p_key, /^telegram_unimplemented_role_operations:/);
+});
 
 const employee = {
   id: '8d3f7444-7e9c-4f11-87aa-d92726b2dede',
@@ -200,8 +232,7 @@ test('webhook authentication accepts only the exact derived secret', () => {
   assert.equal(webhookSecretMatches('short', secret), false);
 });
 
-test('menu activation registers the secured webhook and bot commands', async () => {
-  const telegram = createTelegramFetch();
+test('menu activation uses the canonical rider token for webhook and commands', async () => {
   const expectedCommands = [
     'start', 'menu', 'orders', 'month', 'target',
     'checkin', 'checkout',
@@ -209,25 +240,45 @@ test('menu activation registers the secured webhook and bot commands', async () 
     'review', 'ranking', 'iban',
   ];
 
-  const result = await configureTelegramRiderMenu({
-    botToken: 'bot-token',
-    webhookOrigin: 'https://wasla.example',
-    fetchImpl: telegram.fetchImpl,
-    serviceRoleKey: 'service-role-key',
-  });
+  const cases = [
+    { name: 'database only', settings: { bot_token: 'database-token' }, env: {}, expected: 'database-token' },
+    { name: 'environment only', settings: {}, env: { TELEGRAM_RIDER_BOT_TOKEN: 'env-token' }, expected: 'env-token' },
+    { name: 'equal values', settings: { bot_token: 'same-token' }, env: { TELEGRAM_RIDER_BOT_TOKEN: 'same-token' }, expected: 'same-token' },
+    { name: 'environment overrides database', settings: { bot_token: 'database-token' }, env: { TELEGRAM_RIDER_BOT_TOKEN: 'env-token' }, expected: 'env-token' },
+  ];
 
-  assert.equal(result.webhook_url, 'https://wasla.example/api/telegram-webhook');
-  assert.match(telegram.calls[0].url, /setWebhook$/u);
-  assert.equal(telegram.calls[0].body.url, result.webhook_url);
-  assert.ok(telegram.calls[0].body.secret_token);
-  assert.deepEqual(telegram.calls[0].body.allowed_updates, ['message', 'callback_query']);
-  assert.match(telegram.calls[1].url, /setMyCommands$/u);
-  assert.deepEqual(telegram.calls[1].body.scope, { type: 'all_private_chats' });
-  assert.deepEqual(telegram.calls[1].body.commands.map(({ command }) => command), expectedCommands);
-  assert.match(telegram.calls[2].url, /setMyCommands$/u);
-  assert.deepEqual(telegram.calls[2].body.scope, { type: 'all_group_chats' });
-  assert.deepEqual(telegram.calls[2].body.commands.map(({ command }) => command), ['import_fuel', 'import_km']);
-  assert.deepEqual(result.commands, expectedCommands);
+  for (const tokenCase of cases) {
+    const telegram = createTelegramFetch();
+    // eslint-disable-next-line no-await-in-loop -- each precedence case is isolated
+    const result = await configureTelegramRiderMenu({
+      settings: tokenCase.settings,
+      env: tokenCase.env,
+      webhookOrigin: 'https://wasla.example',
+      fetchImpl: telegram.fetchImpl,
+      serviceRoleKey: 'service-role-key',
+    });
+
+    assert.equal(result.webhook_url, 'https://wasla.example/api/telegram-webhook', tokenCase.name);
+    assert.equal(telegram.calls.length, 3, tokenCase.name);
+    for (const call of telegram.calls) {
+      assert.ok(call.url.includes(`/bot${tokenCase.expected}/`), tokenCase.name);
+    }
+    assert.match(telegram.calls[0].url, /setWebhook$/u);
+    assert.equal(telegram.calls[0].body.url, result.webhook_url);
+    assert.equal(
+      telegram.calls[0].body.secret_token,
+      telegramWebhookSecret(tokenCase.expected, 'service-role-key'),
+      tokenCase.name,
+    );
+    assert.deepEqual(telegram.calls[0].body.allowed_updates, ['message', 'callback_query']);
+    assert.match(telegram.calls[1].url, /setMyCommands$/u);
+    assert.deepEqual(telegram.calls[1].body.scope, { type: 'all_private_chats' });
+    assert.deepEqual(telegram.calls[1].body.commands.map(({ command }) => command), expectedCommands);
+    assert.match(telegram.calls[2].url, /setMyCommands$/u);
+    assert.deepEqual(telegram.calls[2].body.scope, { type: 'all_group_chats' });
+    assert.deepEqual(telegram.calls[2].body.commands.map(({ command }) => command), ['import_fuel', 'import_km']);
+    assert.deepEqual(result.commands, expectedCommands);
+  }
 });
 
 test('webhook activation trusts only an explicit HTTPS deployment origin', () => {

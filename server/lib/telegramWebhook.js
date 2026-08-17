@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { checkRateLimit } from './rateLimit.js';
 import { readRiderDailyRows } from './riderDailyRows.js';
@@ -20,6 +20,16 @@ import {
 } from './telegramRiderSelfService.js';
 import { validateTelegramWebhookUpdate } from './requestValidation.js';
 import { handleAdminFuelDocumentUpload, handleAdminImportCommand } from './telegramFuelImport.js';
+import { TELEGRAM_BOT_ROLE_OPERATIONS, TELEGRAM_BOT_ROLE_RIDER } from './telegram/core/botRoles.js';
+import {
+  buildTelegramBotRegistry,
+  deriveWebhookSecret,
+  resolveTelegramBotToken,
+  resolveBotByWebhookSecret,
+} from './telegram/core/botRegistry.js';
+import { telegramGroupT, telegramT } from './telegram/core/i18n.js';
+import { redactTokens, redactingLogger } from './telegram/core/redact.js';
+import { routeTelegramUpdate, updateChatId, updateSender } from './telegram/router.js';
 
 const require = createRequire(import.meta.url);
 const {
@@ -28,6 +38,13 @@ const {
   logError,
   SUPABASE_SERVICE_ROLE_KEY,
 } = require('../../api/_lib.js');
+
+/**
+ * The webhook's logger. Redacts bot tokens from the message and the metadata before
+ * `logError` JSON-stringifies them — the leak path §34 has to close is not a
+ * deliberate `{ token }` but an error message quoting an api.telegram.org URL.
+ */
+const logTelegramError = redactingLogger(logError);
 
 const TELEGRAM_API_BASE = 'https://api.telegram.org';
 const WEBHOOK_PATH = '/api/telegram-webhook';
@@ -142,11 +159,19 @@ export async function callTelegramBot(botToken, method, payload, fetchImpl = fet
   return result.result;
 }
 
+/**
+ * The secret registered with setWebhook for one bot.
+ *
+ * Delegates to the registry's derivation rather than repeating the HMAC. The two
+ * must agree exactly — the registry identifies a bot by recomputing what this
+ * function registered — and two copies of one formula is how they stop agreeing.
+ */
 export function telegramWebhookSecret(botToken, serviceRoleKey = SUPABASE_SERVICE_ROLE_KEY) {
-  if (!botToken || !serviceRoleKey) {
+  const secret = deriveWebhookSecret(botToken, serviceRoleKey);
+  if (!secret) {
     throw new TelegramWebhookError('Telegram webhook secret cannot be generated', 503);
   }
-  return createHmac('sha256', serviceRoleKey).update(botToken).digest('hex');
+  return secret;
 }
 
 export function webhookSecretMatches(receivedSecret, expectedSecret) {
@@ -185,7 +210,8 @@ const ADMIN_GROUP_COMMANDS = [
 ];
 
 export async function configureTelegramRiderMenu(options) {
-  const { botToken, webhookOrigin, fetchImpl = fetch, serviceRoleKey } = options;
+  const { settings, env = process.env, webhookOrigin, fetchImpl = fetch, serviceRoleKey } = options;
+  const botToken = resolveTelegramBotToken(TELEGRAM_BOT_ROLE_RIDER, settings, env);
   if (!botToken) throw new TelegramWebhookError('Telegram bot token is not configured', 503);
 
   const webhookUrl = `${webhookOrigin}${WEBHOOK_PATH}`;
@@ -426,7 +452,10 @@ export async function processTelegramUpdate(options) {
   const isAdmin = isAdminGroup || isAdminPersonal;
 
   const telegramUsername = callbackQuery?.from?.username ?? update.message?.from?.username ?? null;
-  const botToken = settings.bot_token;
+  // The resolved rider bot's own token when the router supplied one; the canonical
+  // resolver otherwise for direct callers of this compatibility path.
+  const botToken = options.botToken
+    ?? resolveTelegramBotToken(TELEGRAM_BOT_ROLE_RIDER, settings);
 
   // Allow /id or /chatid command in any group/chat to easily discover the Chat ID
   const textCommand = message.text?.trim().split(/\s+/u)[0]?.split('@')[0]?.toLowerCase();
@@ -843,28 +872,111 @@ export async function processTelegramUpdate(options) {
   return { handled: true };
 }
 
+/**
+ * Sends the router's canned reply for a role that has no feature handler yet.
+ *
+ * Operations replies in the group's configured language(s); the executive bot in the
+ * sender's. Failures are swallowed: the update has already been accepted, and a 500
+ * here would make Telegram retry an update whose only remaining work is a courtesy
+ * message — which turns one undeliverable reply into a retry loop.
+ */
+export async function replyToUnimplementedRole({
+  adminClient,
+  botToken,
+  update,
+  outcome,
+  sendMessage = sendTelegramMessage,
+}) {
+  const chatId = updateChatId(update);
+  if (!chatId) return;
+  const senderId = updateSender(update)?.id ?? 'unknown';
+  const rateLimit = await checkRateLimit(adminClient, {
+    subject: `${outcome.role}:${chatId}:${senderId}`,
+    action: 'telegram_unimplemented_role',
+    limit: 5,
+    windowSeconds: 60,
+  });
+  if (!rateLimit.allowed) return;
+  const text = outcome.role === TELEGRAM_BOT_ROLE_OPERATIONS
+    ? telegramGroupT(outcome.groupMode, outcome.messageKey)
+    : telegramT(outcome.locale, outcome.messageKey);
+  await sendMessage(botToken, chatId, text).catch(() => {});
+}
+
+/**
+ * The webhook. One path, three possible bots, identity from the presented secret.
+ *
+ * The order here is the security model:
+ *
+ *   1. build the registry of configured bots (server-side config only);
+ *   2. match the `X-Telegram-Bot-Api-Secret-Token` header against it;
+ *   3. everything after that operates under the role the match produced.
+ *
+ * Step 2 is the only place a role is decided, and it consumes a header holding a
+ * value derived from a bot token under the service role key — so it cannot be
+ * chosen by whoever posts to this endpoint. Nothing downstream re-derives the role,
+ * and the request body is never consulted for it.
+ *
+ * Backward compatibility is a property of the derivation rather than a special case:
+ * the rider bot's registered secret is unchanged, so it matches the rider entry and
+ * lands in the same `processTelegramUpdate` as before, with the same token.
+ */
 export async function telegramWebhookHandler(req, res) {
   try {
     const adminClient = getAdminClient();
     const settings = await readTelegramSettings(adminClient);
-    if (!settings?.bot_token) {
+    const registry = buildTelegramBotRegistry({
+      settings,
+      serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
+    });
+    if (registry.length === 0) {
       throw new TelegramWebhookError('Telegram bot token is not configured', 503);
     }
 
-    const receivedSecret = req.headers?.['x-telegram-bot-api-secret-token'];
-    const expectedSecret = telegramWebhookSecret(settings.bot_token);
-    if (!webhookSecretMatches(receivedSecret, expectedSecret)) {
+    const bot = resolveBotByWebhookSecret(registry, req.headers?.['x-telegram-bot-api-secret-token']);
+    if (!bot) {
+      // Deliberately the same message for an unknown secret as for a wrong one.
+      // Distinguishing them would tell a prober which roles are configured.
       return res.status(401).json({ error: 'Invalid Telegram webhook secret' });
     }
 
     const validation = validateTelegramWebhookUpdate(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
-    await processTelegramUpdate({ adminClient, settings, update: validation.value });
+
+    const outcome = await routeTelegramUpdate({
+      bot,
+      adminClient,
+      settings,
+      update: validation.value,
+      handlers: {
+        // The existing rider pipeline, reached with the resolved bot's own token so
+        // an env-configured rider token is used for replies instead of the column.
+        rider: ({ adminClient: client, settings: config, update }) => processTelegramUpdate({
+          adminClient: client, settings: config, update, botToken: bot.token,
+        }),
+        // operations/executive intentionally absent in T1 — the boundary ships
+        // before the features do. T5 and T6 add them here.
+      },
+    });
+
+    if (outcome?.unimplemented) {
+      await replyToUnimplementedRole({
+        adminClient,
+        botToken: bot.token,
+        update: validation.value,
+        outcome,
+      });
+    }
+
     return res.json({ ok: true });
   } catch (error) {
     const status = error instanceof TelegramWebhookError ? error.status : 500;
-    logError('Telegram webhook failed', { status, error: getErrorMessage(error) });
-    return res.status(status).json({ error: status === 500 ? 'Internal server error' : error.message });
+    // Redacted: an error thrown by fetch or by Telegram can quote the request URL,
+    // and that URL contains the bot token.
+    logTelegramError('Telegram webhook failed', { status, error: getErrorMessage(error) });
+    return res.status(status).json({
+      error: status === 500 ? 'Internal server error' : redactTokens(error.message),
+    });
   }
 }
 
@@ -881,14 +993,15 @@ export async function telegramRiderAlertsHandler(req, res) {
 
     const adminClient = getAdminClient();
     const settings = await readTelegramSettings(adminClient);
-    if (!settings?.enabled || !settings.bot_token) {
+    const botToken = resolveTelegramBotToken(TELEGRAM_BOT_ROLE_RIDER, settings);
+    if (!settings?.enabled || !botToken) {
       return res.json({ ok: true, skipped: 'telegram_disabled' });
     }
     const deliverySummary = await sendProactiveRiderAlerts({
       adminClient,
       settings,
       sendMessage: (chatId, text, options = {}) => sendTelegramMessage(
-        settings.bot_token, chatId, text, { ...options },
+        botToken, chatId, text, { ...options },
       ),
     });
     return res.json({ ok: true, ...deliverySummary });
