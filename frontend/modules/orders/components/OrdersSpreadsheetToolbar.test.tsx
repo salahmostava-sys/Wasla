@@ -64,4 +64,46 @@ describe('OrdersSpreadsheetToolbar', () => {
 
     expect(screen.getByRole('button', { name: 'حفظ' })).toBeInTheDocument();
   });
+
+  it('shows which month the grid is editing and lets it be changed', () => {
+    const onPrevMonth = vi.fn();
+    const onNextMonth = vi.fn();
+
+    render(
+      <OrdersSpreadsheetToolbar
+        {...defaultProps}
+        monthLabelText="يناير 2026"
+        onPrevMonth={onPrevMonth}
+        onNextMonth={onNextMonth}
+      />
+    );
+
+    expect(screen.getByText('يناير 2026')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'الشهر السابق' }));
+    expect(onPrevMonth).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'الشهر القادم' }));
+    expect(onNextMonth).toHaveBeenCalledTimes(1);
+  });
+
+  it('omits the month navigator when the page does not supply month handlers', () => {
+    render(<OrdersSpreadsheetToolbar {...defaultProps} />);
+
+    expect(screen.queryByRole('button', { name: 'الشهر السابق' })).not.toBeInTheDocument();
+  });
+
+  it('marks the active platform filter as pressed', () => {
+    render(<OrdersSpreadsheetToolbar {...defaultProps} platformFilter="app-1" />);
+
+    expect(screen.getByRole('button', { name: /جاهز/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /هنقرستيشن/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('exposes the toolbar as a named region with a labelled search field', () => {
+    render(<OrdersSpreadsheetToolbar {...defaultProps} />);
+
+    expect(screen.getByRole('region', { name: 'أدوات جدول الطلبات' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'البحث عن مندوب بالاسم' })).toBeInTheDocument();
+  });
 });

@@ -14,6 +14,7 @@ import {
   Unlock,
   Lightbulb,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import {
@@ -23,6 +24,8 @@ import {
   DropdownMenuTrigger,
 } from '@shared/components/ui/dropdown-menu';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
+import { TableToolbar } from '@shared/components/table/TableToolbar';
+import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { cn } from '@shared/lib/utils';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import type { App } from '@modules/orders/types';
@@ -30,24 +33,12 @@ import type { WorkType } from '@shared/types/shifts';
 
 const getWorkTypeMeta = (workType?: WorkType | null) => {
   if (workType === 'shift') {
-    return {
-      icon: Clock3,
-      label: 'دوام',
-      title: 'منصة دوام: تسجيلها يتم من تبويب الدوام',
-    };
+    return { icon: Clock3, titleKey: 'ordersWorkTypeShiftTitle' };
   }
   if (workType === 'hybrid') {
-    return {
-      icon: RefreshCw,
-      label: 'مختلط',
-      title: 'منصة مختلطة: قد تُسجل كطلبات أو دوام حسب الإعداد',
-    };
+    return { icon: RefreshCw, titleKey: 'ordersWorkTypeHybridTitle' };
   }
-  return {
-    icon: Package,
-    label: 'طلبات',
-    title: 'منصة طلبات',
-  };
+  return { icon: Package, titleKey: 'ordersWorkTypeOrdersTitle' };
 };
 
 type Props = Readonly<{
@@ -85,6 +76,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
   const {
     appColorsList,
     apps,
+    monthLabelText,
     search,
     onSearchChange,
     monthGrandTotal,
@@ -94,6 +86,8 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
     platformFilter,
     onPlatformFilter,
     platformOrderTotals,
+    onPrevMonth,
+    onNextMonth,
     onExport,
     onTemplate,
     onImportFile,
@@ -109,26 +103,44 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
     isMonthLocked,
     onOpenTelegramSend,
   } = props;
+  const { t } = useTranslation();
 
   const prioritizedApps = platformFilter === 'all'
     ? apps
     : [...apps.filter((app) => app.id === platformFilter), ...apps.filter((app) => app.id !== platformFilter)];
   const visiblePlatformApps = prioritizedApps.slice(0, 4);
   const overflowPlatformApps = prioritizedApps.slice(4);
+  const activePlatform = platformFilter === 'all' ? undefined : apps.find((a) => a.id === platformFilter);
+  // The month the grid is showing was passed in but never rendered, so the page
+  // gave no on-screen answer to "which month am I editing?".
+  const showMonthNavigator = Boolean(monthLabelText && onPrevMonth && onNextMonth);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-2 flex-shrink-0">
+    <TableToolbar
+      ariaLabel={t('ordersToolbarLabel')}
+      className="flex flex-row flex-wrap items-center gap-x-2 gap-y-2 p-0 flex-shrink-0"
+    >
+      {showMonthNavigator && (
+        <OrdersMonthNavigator
+          compact
+          label={monthLabelText as string}
+          onPrev={onPrevMonth as () => void}
+          onNext={onNextMonth as () => void}
+        />
+      )}
+
       <div className="relative flex-1 min-w-[160px] max-w-md">
         <Search
           size={14}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+          className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
           aria-hidden
         />
         <Input
           name="orders-employee-search"
-          aria-label="البحث عن مندوب بالاسم"
-          placeholder="بحث بالاسم..."
-          className="pr-8 h-11 text-xs"
+          type="search"
+          aria-label={t('ordersSearchRiderLabel')}
+          placeholder={t('ordersSearchRiderPlaceholder')}
+          className="ps-8 pe-3 h-11 text-xs"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
         />
@@ -136,26 +148,26 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
 
       <div className="flex items-center gap-2 sm:gap-3 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] shrink-0">
         <span className="whitespace-nowrap">
-          <span className="text-muted-foreground">إجمالي الطلبات:</span>{' '}
+          <span className="text-muted-foreground">{t('ordersTotalOrdersLabel')}</span>{' '}
           <span className="font-bold tabular-nums text-foreground">{monthGrandTotal.toLocaleString('en-US')}</span>
-          <span className="text-muted-foreground ms-0.5"> طلب</span>
+          <span className="text-muted-foreground ms-0.5"> {t('ordersUnitShort')}</span>
         </span>
         <span className="hidden sm:inline h-3 w-px bg-border" aria-hidden />
         <span className="whitespace-nowrap">
-          <span className="text-muted-foreground">شهري:</span>{' '}
+          <span className="text-muted-foreground">{t('ordersMonthlyAvgLabel')}</span>{' '}
           <span className="font-semibold tabular-nums text-foreground">{monthDailyAvg.toLocaleString('en-US')}</span>
-          <span className="text-muted-foreground ms-0.5"> /يوم</span>
+          <span className="text-muted-foreground ms-0.5"> {t('ordersPerDayShort')}</span>
         </span>
         <span className="h-3 w-px bg-border" aria-hidden />
         <span className="whitespace-nowrap">
-          <span className="text-muted-foreground">مناديب:</span>{' '}
+          <span className="text-muted-foreground">{t('ordersRidersLabel')}</span>{' '}
           <span className="font-semibold tabular-nums text-foreground">{filteredEmployeesCount}</span>
         </span>
-        {platformFilter !== 'all' && apps.find((a) => a.id === platformFilter) && (
+        {activePlatform && (
           <>
             <span className="h-3 w-px bg-border" aria-hidden />
             <span className="text-primary font-medium truncate max-w-[7rem]">
-              {apps.find((a) => a.id === platformFilter)?.name}
+              {activePlatform.name}
             </span>
           </>
         )}
@@ -163,15 +175,16 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
 
       {apps.length > 0 && (
         <>
-          <span className="hidden lg:inline text-border mx-0.5 select-none">|</span>
+          <span className="hidden lg:inline text-border mx-0.5 select-none" aria-hidden>|</span>
           <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full lg:max-w-[min(100%,42rem)]">
-            <span className="text-[10px] text-muted-foreground shrink-0">المنصات:</span>
+            <span className="text-[10px] text-muted-foreground shrink-0">{t('ordersPlatformsLabel')}</span>
             <span className="hidden xl:inline text-[10px] text-muted-foreground shrink-0">
-              طلبات · دوام · مختلط
+              {t('ordersWorkTypeLegend')}
             </span>
             <Button variant="ghost"
               type="button"
               onClick={() => onPlatformFilter('all')}
+              aria-pressed={platformFilter === 'all'}
               className={cn(
                 'min-h-11 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors leading-tight shrink-0',
                 platformFilter === 'all'
@@ -179,7 +192,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
                   : 'bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground',
               )}
             >
-              الكل ({allPlatformsGrandTotal.toLocaleString('en-US')})
+              {t('all')} ({allPlatformsGrandTotal.toLocaleString('en-US')})
             </Button>
             {visiblePlatformApps.map((app) => {
               const count = platformOrderTotals[app.id] ?? 0;
@@ -192,6 +205,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
                   type="button"
                   key={app.id}
                   onClick={() => onPlatformFilter(active ? 'all' : app.id)}
+                  aria-pressed={active}
                   className={cn(
                     'flex min-h-11 items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors max-w-[150px] leading-tight',
                     active
@@ -199,7 +213,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
                       : 'bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground',
                   )}
                   style={active ? { backgroundColor: c.solid, color: c.solidText, borderColor: c.solid } : undefined}
-                  title={`${app.name} — ${meta.title}`}
+                  title={`${app.name} — ${t(meta.titleKey)}`}
                 >
                   <WorkTypeIcon size={12} className="shrink-0" aria-hidden />
                   {app.logo_url && (
@@ -214,7 +228,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="min-h-11 gap-1 rounded-full px-3 text-[11px]">
-                    <MoreHorizontal size={14} aria-hidden /> المزيد ({overflowPlatformApps.length})
+                    <MoreHorizontal size={14} aria-hidden /> {t('ordersMoreWithCount', { count: overflowPlatformApps.length })}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-52">
@@ -241,9 +255,9 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
           hideImport={!canEdit || isMonthLocked}
           extraMenuItems={
             canEdit && !isMonthLocked ? (
-              <DropdownMenuItem onClick={onBulkDelete} className="flex flex-row items-center gap-2 text-right justify-start text-destructive focus:text-destructive cursor-pointer">
-                <Trash2 size={14} className="shrink-0" />
-                <span>حذف جماعي</span>
+              <DropdownMenuItem onClick={onBulkDelete} className="flex flex-row items-center gap-2 text-start justify-start text-destructive focus:text-destructive cursor-pointer">
+                <Trash2 size={14} className="shrink-0" aria-hidden />
+                <span>{t('ordersBulkDelete')}</span>
               </DropdownMenuItem>
             ) : null
           }
@@ -255,21 +269,21 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
             variant="outline"
             onClick={onOpenTelegramSend}
             className="gap-1.5 min-h-11 text-xs font-bold border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
-            title="اختيار تاريخ الطلبات والمستلمين قبل الإرسال"
+            title={t('ordersSendTitle')}
           >
-            <Send size={13} />
-            <span>إرسال الطلبات</span>
+            <Send size={13} aria-hidden />
+            <span>{t('ordersSendAction')}</span>
           </Button>
         )}
         {canShowSave && (
           <Button size="sm" className="gap-1 min-h-11 text-xs px-3" onClick={onSave} disabled={saving}>
             {saving ? (
               <>
-                <Loader2 size={13} className="animate-spin" /> جاري الحفظ...
+                <Loader2 size={13} className="animate-spin" aria-hidden /> {t('saving')}
               </>
             ) : (
               <>
-                <Save size={13} /> حفظ
+                <Save size={13} aria-hidden /> {t('save')}
               </>
             )}
           </Button>
@@ -284,10 +298,10 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
           >
             {lockingMonth ? (
               <>
-                <Loader2 size={13} className="animate-spin" /> جاري الفتح...
+                <Loader2 size={13} className="animate-spin" aria-hidden /> {t('ordersUnlockingMonth')}
               </>
             ) : (
-              <><Unlock size={14} aria-hidden /> فتح الشهر</>
+              <><Unlock size={14} aria-hidden /> {t('ordersUnlockMonth')}</>
             )}
           </Button>
         )}
@@ -301,26 +315,25 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
           >
             {lockingMonth ? (
               <>
-                <Loader2 size={13} className="animate-spin" /> جاري القفل...
+                <Loader2 size={13} className="animate-spin" aria-hidden /> {t('ordersLockingMonth')}
               </>
             ) : (
-              <><LockKeyhole size={14} aria-hidden /> قفل الشهر</>
+              <><LockKeyhole size={14} aria-hidden /> {t('ordersLockMonth')}</>
             )}
           </Button>
         )}
       </div>
-    </div>
+    </TableToolbar>
   );
 }
 
 export function OrdersSpreadsheetHint(props: Readonly<{ isMonthLocked: boolean }>) {
   const { isMonthLocked } = props;
+  const { t } = useTranslation();
   return (
     <p className="flex flex-shrink-0 items-center gap-1.5 text-[11px] leading-snug text-muted-foreground">
       {isMonthLocked ? <LockKeyhole size={13} aria-hidden /> : <Lightbulb size={13} aria-hidden />}
-      {isMonthLocked
-        ? 'هذا الشهر مقفول: كل الخلايا للقراءة فقط'
-        : 'انقر على خلية اليوم لإدخال الطلبات — منصات الدوام تُسجل من تبويب الدوام'}
+      {isMonthLocked ? t('ordersMonthLockedHint') : t('ordersGridHint')}
     </p>
   );
 }

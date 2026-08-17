@@ -1,7 +1,24 @@
+import type { AppLanguage } from '@app/i18n/language';
+
 export const getDaysInMonth = (y: number, m: number) => new Date(y, m, 0).getDate();
 
-export const monthLabel = (y: number, m: number) =>
-  new Date(y, m - 1, 1).toLocaleDateString('ar-SA', { month: 'long', year: 'numeric' });
+/**
+ * Human-readable "<month> <year>" for the orders month controls.
+ *
+ * `ar-SA` alone renders the year in Arabic-Indic digits (٢٠٢٦), which reads
+ * inconsistently next to the Western digits the rest of the app uses (see
+ * `fmtNum`) and against the `tabular-nums` styling of the month controls; the
+ * `-u-nu-latn` extension keeps the Arabic month name with Western digits, the
+ * same pairing the attendance header already uses.
+ *
+ * Defaults to Arabic so non-UI callers (export and import-history descriptions)
+ * keep their current output.
+ */
+export const monthLabel = (y: number, m: number, lang: AppLanguage = 'ar') =>
+  new Date(y, m - 1, 1).toLocaleDateString(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
 
 export const dateStr = (y: number, m: number, d: number) =>
   `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;

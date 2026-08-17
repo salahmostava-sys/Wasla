@@ -96,10 +96,10 @@ export function EmployeeActionsBar({
       <PageHeader
         title={t('employees')}
         breadcrumbs={[t('humanResources'), t('employees')]}
-        breadcrumbLabel="مسار صفحة الموظفين"
+        breadcrumbLabel={t('employeesBreadcrumbLabel')}
       />
 
-      <TableToolbar ariaLabel="أدوات جدول الموظفين" className="flex flex-col gap-2.5 px-0 py-1.5 sm:flex-row sm:items-center sm:justify-between">
+      <TableToolbar ariaLabel={t('employeesToolbarLabel')} className="flex flex-col gap-2.5 px-0 py-1.5 sm:flex-row sm:items-center sm:justify-between">
         <TableToolbarSummary className="sm:ms-0">
           {t('resultsOfTotal', { filtered: filteredCount, total: totalCount })}
         </TableToolbarSummary>

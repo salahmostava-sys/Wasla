@@ -136,7 +136,12 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
               <GlobalPresenceAvatars />
             </div>
             
-            <div className="hidden sm:block">
+            {/*
+              Visible at every width. The global month drives every module's data,
+              so hiding it below `sm` left mobile users with no way to leave the
+              current month; the picker abbreviates its own label instead.
+            */}
+            <div className="flex min-w-0 shrink">
               <GlobalMonthPicker />
             </div>
             <NotificationCenter />

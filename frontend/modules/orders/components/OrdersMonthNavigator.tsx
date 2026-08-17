@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
 
 type Props = {
@@ -9,7 +11,14 @@ type Props = {
 };
 
 export const OrdersMonthNavigator = ({ label, onPrev, onNext, compact = false }: Readonly<Props>) => {
+  const { t } = useTranslation();
+  const { isRTL } = useLanguage();
   const buttonPadding = 'min-h-11 min-w-11 p-2';
+
+  // The chevrons follow the reading direction so that "previous" always points
+  // backwards along the timeline — right in RTL, left in LTR.
+  const PrevIcon = isRTL ? ChevronRight : ChevronLeft;
+  const NextIcon = isRTL ? ChevronLeft : ChevronRight;
 
   return (
     <div className={`flex items-center gap-0.5 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-lg ${compact ? 'p-0.5' : 'p-1'}`}>
@@ -17,9 +26,9 @@ export const OrdersMonthNavigator = ({ label, onPrev, onNext, compact = false }:
         type="button"
         onClick={onPrev}
         className={`rounded hover:bg-accent transition-colors ${buttonPadding}`}
-        aria-label="الشهر السابق"
+        aria-label={t('previousMonth')}
       >
-        <ChevronRight size={compact ? 15 : 16} />
+        <PrevIcon size={compact ? 15 : 16} aria-hidden />
       </Button>
       <span className={`${compact ? 'px-2 text-xs font-semibold min-w-[7.5rem]' : 'px-3 text-sm font-medium min-w-28'} text-center tabular-nums`}>
         {label}
@@ -28,9 +37,9 @@ export const OrdersMonthNavigator = ({ label, onPrev, onNext, compact = false }:
         type="button"
         onClick={onNext}
         className={`rounded hover:bg-accent transition-colors ${buttonPadding}`}
-        aria-label="الشهر التالي"
+        aria-label={t('nextMonth')}
       >
-        <ChevronLeft size={compact ? 15 : 16} />
+        <NextIcon size={compact ? 15 : 16} aria-hidden />
       </Button>
     </div>
   );
