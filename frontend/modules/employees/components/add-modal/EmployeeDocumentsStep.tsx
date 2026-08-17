@@ -1,4 +1,6 @@
 import { Camera, Car, FileText, IdCard } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '@app/providers/LanguageContext';
 import type {
   EmployeeData,
   EmployeeDocUploadState,
@@ -21,12 +23,25 @@ interface EmployeeDocumentsStepProps {
   ) => void;
 }
 
-const DOCUMENTS = [
-  { key: 'personal', label: 'الصورة الشخصية', icon: Camera, pathField: 'personal_photo_url' },
-  { key: 'id', label: 'صورة الهوية', icon: IdCard, pathField: 'id_photo_url' },
-  { key: 'iqama', label: 'صورة الإقامة', icon: FileText, pathField: 'iqama_photo_url' },
-  { key: 'license', label: 'صورة الرخصة', icon: Car, pathField: 'license_photo_url' },
-] as const;
+type EmployeeDocumentPathField =
+  | 'personal_photo_url'
+  | 'id_photo_url'
+  | 'iqama_photo_url'
+  | 'license_photo_url';
+
+interface DocumentConfig {
+  key: EmployeeDocumentKey;
+  labelKey: string;
+  icon: typeof Camera;
+  pathField: EmployeeDocumentPathField;
+}
+
+const DOCUMENTS: readonly DocumentConfig[] = [
+  { key: 'personal', labelKey: 'employeeDocumentPersonalPhoto', icon: Camera, pathField: 'personal_photo_url' },
+  { key: 'id', labelKey: 'employeeDocumentIdentity', icon: IdCard, pathField: 'id_photo_url' },
+  { key: 'iqama', labelKey: 'employeeDocumentResidency', icon: FileText, pathField: 'iqama_photo_url' },
+  { key: 'license', labelKey: 'employeeDocumentLicense', icon: Car, pathField: 'license_photo_url' },
+];
 
 export function EmployeeDocumentsStep({
   employee,
@@ -38,20 +53,23 @@ export function EmployeeDocumentsStep({
   onSelectFile,
   onRemoveFile,
 }: Readonly<EmployeeDocumentsStepProps>) {
+  const { t } = useTranslation();
+  const { isRTL } = useLanguage();
+
   return (
-    <section className="space-y-5" aria-labelledby="employee-documents-step-heading">
-      <div id="employee-documents-step-heading">
-        <SectionTitle title="── رفع المستندات ──" />
+    <section className="space-y-5" aria-label={t('employeeDocumentsUploadTitle')} dir={isRTL ? 'rtl' : 'ltr'}>
+      <div>
+        <SectionTitle title={t('employeeDocumentsUploadTitle')} />
       </div>
       <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
         <div className="mb-2 flex items-center justify-between text-xs">
-          <span className="font-semibold text-foreground">تقدم رفع المستندات</span>
+          <span className="font-semibold text-foreground">{t('employeeDocumentsProgress')}</span>
           <span className="font-mono text-muted-foreground">{uploadedFilesCount}/{totalUploadSlots}</span>
         </div>
         <div
           className="h-2 overflow-hidden rounded-full bg-muted"
           role="progressbar"
-          aria-label="تقدم رفع المستندات"
+          aria-label={t('employeeDocumentsProgress')}
           aria-valuemin={0}
           aria-valuemax={totalUploadSlots}
           aria-valuenow={uploadedFilesCount}
@@ -63,17 +81,19 @@ export function EmployeeDocumentsStep({
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">
           {uploadedFilesCount === totalUploadSlots
-            ? 'تم رفع كل المستندات بنجاح.'
-            : 'يمكنك رفع المستندات الآن أو لاحقاً.'}
+            ? t('employeeDocumentsAllUploaded')
+            : t('employeeDocumentsOptionalHint')}
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {DOCUMENTS.map(({ key, label, icon: Icon, pathField }) => {
+        {DOCUMENTS.map(({ key, labelKey, icon: Icon, pathField }) => {
+          const label = t(labelKey);
           const existingStoragePath = employee?.[pathField];
           return (
             <UploadArea
               key={key}
+              inputId={`employee-document-${key}`}
               label={label}
               icon={<Icon size={28} aria-hidden />}
               file={files[key]}
@@ -87,7 +107,7 @@ export function EmployeeDocumentsStep({
         })}
       </div>
       <p className="text-xs text-muted-foreground">
-        الملفات المقبولة: JPG, PNG, WEBP, PDF — الحجم الأقصى: 5MB لكل ملف
+        {t('employeeDocumentAcceptedFiles')}
       </p>
     </section>
   );

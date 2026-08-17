@@ -18,6 +18,7 @@ describe('useEmployeeDocumentUploads', () => {
 
     expect(result.current.uploadedFilesCount).toBe(1);
     expect(result.current.uploadProgressPercentage).toBe(25);
+    expect(result.current.totalUploadSlots).toBe(4);
 
     const replacement = new File(['photo'], 'replacement.jpg', { type: 'image/jpeg' });
     act(() => result.current.selectFile('personal', replacement));
@@ -38,5 +39,43 @@ describe('useEmployeeDocumentUploads', () => {
         field: 'personal_photo_url',
       },
     ]);
+  });
+
+  it('keeps identity and residency document state independent', () => {
+    const employeeWithIdentity: EmployeeData = {
+      ...employee,
+      personal_photo_url: null,
+      id_photo_url: 'employee-1/id-photo.jpg',
+      iqama_photo_url: null,
+    };
+
+    const { result } = renderHook(() => useEmployeeDocumentUploads(employeeWithIdentity));
+
+    expect(result.current.uploadState.id.status).toBe('uploaded');
+    expect(result.current.uploadState.iqama.status).toBe('idle');
+    expect(result.current.uploadedFilesCount).toBe(1);
+    expect(result.current.totalUploadSlots).toBe(4);
+
+    act(() => {
+      result.current.selectFile(
+        'iqama',
+        new File(['residency'], 'residency.jpg', { type: 'image/jpeg' }),
+      );
+    });
+
+    expect(result.current.removedDocuments).toEqual([]);
+  });
+
+  it.each([
+    ['personal', 'employee-1/personal.jpg', 'personal_photo_url'],
+    ['id', 'employee-1/id.jpg', 'id_photo_url'],
+    ['iqama', 'employee-1/iqama.jpg', 'iqama_photo_url'],
+    ['license', 'employee-1/license.jpg', 'license_photo_url'],
+  ] as const)('keeps the %s removal mapping unchanged', (key, storagePath, field) => {
+    const { result } = renderHook(() => useEmployeeDocumentUploads(employee));
+
+    act(() => result.current.removeFile(key, storagePath, field));
+
+    expect(result.current.removedDocuments).toEqual([{ storagePath, field }]);
   });
 });

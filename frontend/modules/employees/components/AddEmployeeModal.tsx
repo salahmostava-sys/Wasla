@@ -12,6 +12,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getErrorMessage } from '@shared/lib/query';
 import { logError } from '@shared/lib/logger';
+import { useLanguage } from '@app/providers/LanguageContext';
 import {
   AddEmployeeModalProps as Props,
   STEPS,
@@ -41,6 +42,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   const [step, setStep] = useState(0);
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
+  const { isRTL } = useLanguage();
 
   const formApi = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeFormSchema),
@@ -103,7 +105,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   return (
     <FormProvider {...formApi}>
       <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[92vh] overflow-hidden p-0 flex flex-col border-border rounded-xl" dir="rtl">
+      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[92vh] overflow-hidden p-0 flex flex-col border-border rounded-xl" dir={isRTL ? 'rtl' : 'ltr'}>
         {/* Header */}
         <div className="px-6 py-4 pe-14 border-b border-border shrink-0">
           <DialogTitle className="text-lg font-bold text-foreground">
