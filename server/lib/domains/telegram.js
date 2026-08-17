@@ -13,6 +13,8 @@ import {
   resolveTelegramWebhookOrigin,
   TelegramWebhookError,
 } from '../telegramWebhook.js';
+import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
+import { resolveTelegramBotToken } from '../telegram/core/botRegistry.js';
 import { beginRequest } from './shared.js';
 
 const require = createRequire(import.meta.url);
@@ -1270,7 +1272,7 @@ async function executeTelegramAction(adminClient, settings, request, context = {
   }
   if (request.action === 'configure_rider_menu') {
     return configureTelegramRiderMenu({
-      botToken: settings?.bot_token,
+      settings,
       webhookOrigin: resolveTelegramWebhookOrigin(),
     });
   }
@@ -1312,7 +1314,13 @@ export async function telegramHandler(req, res) {
     });
     if (!rateLimit.allowed) return res.status(429).json({ error: 'Too many Telegram requests' });
 
-    const settings = await readTelegramSettings(adminClient);
+    const storedSettings = await readTelegramSettings(adminClient);
+    const settings = storedSettings && {
+      ...storedSettings,
+      // Preserve the legacy property consumed by the existing delivery functions,
+      // but populate it through the one canonical env-first resolver.
+      bot_token: resolveTelegramBotToken(TELEGRAM_BOT_ROLE_RIDER, storedSettings),
+    };
     return res.json(await executeTelegramAction(adminClient, settings, request, {
       allowedRequestTypes: authorization?.allowedTypes ?? [],
       actorUserId: auth.user.id,
