@@ -22,6 +22,7 @@
  */
 
 import { TELEGRAM_DEFAULT_LOCALE, groupLocalesForMode, normalizeTelegramLocale } from './locale.js';
+import { TELEGRAM_RIDER_MESSAGES } from './riderCatalog.js';
 
 /**
  * The message catalog: flat dotted keys → { ar, en }.
@@ -34,7 +35,7 @@ import { TELEGRAM_DEFAULT_LOCALE, groupLocalesForMode, normalizeTelegramLocale }
  * labels the group formatter uses. Feature copy arrives with its feature in T2–T6,
  * which keeps the catalog honest instead of full of speculative keys.
  */
-export const TELEGRAM_MESSAGES = Object.freeze({
+const TELEGRAM_CORE_MESSAGES = Object.freeze({
   'common.not_available': {
     ar: 'هذه الخدمة غير متاحة.',
     en: 'This service is not available.',
@@ -76,17 +77,19 @@ export const TELEGRAM_MESSAGES = Object.freeze({
   // to become bilingual: whoever is reading it has no account yet, which means the
   // office has recorded no language preference for them and `language_code` from
   // their Telegram app is the only signal there is.
+  // No Markdown markers: rider replies go out with no parse_mode, so `*text*` reached
+  // riders as literal asterisks. See the header of riderCatalog.js.
   'rider.welcome_title': {
-    ar: '👋 *أهلاً بك في بوت وصلة*',
-    en: '👋 *Welcome to the Wasla bot*',
+    ar: '👋 أهلاً بك في بوت وصلة',
+    en: '👋 Welcome to the Wasla bot',
   },
   'rider.welcome_chat_id_label': {
-    ar: '🆔 *معرف حسابك في تليجرام (Chat ID)*:',
-    en: '🆔 *Your Telegram account id (Chat ID)*:',
+    ar: '🆔 معرف حسابك في تليجرام (Chat ID):',
+    en: '🆔 Your Telegram account id (Chat ID):',
   },
   'rider.welcome_steps_title': {
-    ar: '📌 *خطوات التفعيل*:',
-    en: '📌 *Activation steps*:',
+    ar: '📌 خطوات التفعيل:',
+    en: '📌 Activation steps:',
   },
   'rider.welcome_step_send_id': {
     ar: '1. انسخ هذا المعرف وأرسله للمشرف أو سجله في ملفك بلوحة التحكم.',
@@ -112,6 +115,27 @@ export const TELEGRAM_MESSAGES = Object.freeze({
   'alert.license_title': { ar: 'تنبيه رخصة قيادة', en: 'Driving Licence Alert' },
   'alert.insurance_title': { ar: 'تنبيه تأمين صحي', en: 'Health Insurance Alert' },
   'alert.action_required': { ar: 'يتطلب إجراء', en: 'Action Required' },
+});
+
+/**
+ * The runtime catalog: the foundation's own strings plus the rider feature copy.
+ *
+ * Merged rather than kept as two catalogs with two lookups, because `telegramT` being
+ * the single lookup is the property that makes a missing key detectable — a second
+ * lookup path is a second place for a key to silently fall through to itself.
+ *
+ * The rider half is asserted not to collide with the core half: a duplicate key would
+ * mean one of the two sets of copy was quietly unreachable.
+ */
+const collidingKeys = Object.keys(TELEGRAM_RIDER_MESSAGES)
+  .filter((key) => Object.hasOwn(TELEGRAM_CORE_MESSAGES, key));
+if (collidingKeys.length > 0) {
+  throw new Error(`Telegram message key collision: ${collidingKeys.join(', ')}`);
+}
+
+export const TELEGRAM_MESSAGES = Object.freeze({
+  ...TELEGRAM_CORE_MESSAGES,
+  ...TELEGRAM_RIDER_MESSAGES,
 });
 
 /** `{name}` placeholders. Braces are not Telegram Markdown, so no escaping conflict. */

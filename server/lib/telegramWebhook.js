@@ -13,8 +13,6 @@ import {
   parseRiderSelfServiceAction,
   replyForRiderSelfServiceAction,
   resolveRiderRequest,
-  RIDER_SELF_SERVICE_COMMANDS,
-  RIDER_SELF_SERVICE_KEYBOARD_ROWS,
   searchRiderForAdmin,
   sendProactiveRiderAlerts,
 } from './telegramRiderSelfService.js';
@@ -29,6 +27,12 @@ import {
 } from './telegram/core/botRegistry.js';
 import { telegramGroupT, telegramT } from './telegram/core/i18n.js';
 import { resolveTelegramLocale } from './telegram/core/locale.js';
+import {
+  matchRiderMenuAction,
+  riderCommands,
+  riderKeyboard,
+  RIDER_MENU_ACTIONS,
+} from './telegram/core/riderMenu.js';
 import { redactTokens, redactingLogger } from './telegram/core/redact.js';
 import { routeTelegramUpdate, updateChatId, updateSender } from './telegram/router.js';
 
@@ -49,13 +53,6 @@ const logTelegramError = redactingLogger(logError);
 
 const TELEGRAM_API_BASE = 'https://api.telegram.org';
 const WEBHOOK_PATH = '/api/telegram-webhook';
-const MENU_LABELS = {
-  latest: '📦 طلبات آخر يوم مسجّل',
-  date: '📅 طلبات تاريخ محدد',
-  month: '📈 إجمالي طلبات الشهر',
-  target: '🎯 التارجت والمتبقي',
-};
-
 /**
  * Request types resolvable from the Telegram admin surfaces.
  *
@@ -71,22 +68,6 @@ const ADMIN_RESOLVABLE_REQUEST_TYPES = [
   'check_in',
   'check_out',
 ];
-
-const RIDER_KEYBOARD = {
-  keyboard: [
-    [{ text: '🟢 تسجيل حضور (Check-In)' }, { text: '🔴 تسجيل انصراف (Check-Out)' }],
-    [{ text: MENU_LABELS.latest }, { text: MENU_LABELS.month }],
-    [{ text: MENU_LABELS.target }, { text: '📊 الأداء' }],
-    [{ text: '🚗 المركبة والصيانة' }, { text: '🕒 الحضور والانصراف' }],
-    [{ text: '📄 المستندات' }, { text: '⚠️ المخالفات' }],
-    [{ text: '📋 تقييم الأداء' }, { text: '🏆 الترتيب' }],
-    [{ text: '📷 الإبلاغ عن عطل' }, { text: '🏦 تحديث الآيبان' }],
-    [{ text: '✍️ طلب تصحيح حضور' }, { text: MENU_LABELS.date }],
-  ],
-  resize_keyboard: true,
-  is_persistent: true,
-  one_time_keyboard: false,
-};
 
 const SUPER_ADMIN_KEYBOARD = {
   keyboard: [
@@ -110,14 +91,7 @@ const UNLINKED_KEYBOARD = {
   one_time_keyboard: false,
 };
 
-const RIDER_COMMANDS = [
-  { command: 'start', description: 'بدء استخدام قائمة المندوب' },
-  { command: 'menu', description: 'عرض قائمة خدمات المندوب' },
-  { command: 'orders', description: 'طلبات آخر يوم أو تاريخ YYYY-MM-DD' },
-  { command: 'month', description: 'إجمالي طلبات الشهر المسجّل' },
-  { command: 'target', description: 'التارجت والمتبقي لهذا الشهر' },
-  ...RIDER_SELF_SERVICE_COMMANDS,
-];
+
 
 export class TelegramWebhookError extends Error {
   constructor(message, status) {
@@ -243,13 +217,28 @@ export async function configureTelegramRiderMenu(options) {
     max_connections: 20,
   }, fetchImpl);
 
-  // 1. Private chats (Riders): show rider commands ONLY
-  await callTelegramBot(botToken, 'setMyCommands', {
-    commands: RIDER_COMMANDS,
-    scope: { type: 'all_private_chats' },
-  }, fetchImpl);
+  // 1. Private chats (riders): rider commands only, registered once per language.
+  //
+  // Telegram picks the list by the user's APP language, which is a different mechanism
+  // from the locale the bot resolves for message text — Telegram will not ask us. So the
+  // default registration (no `language_code`) carries Arabic, which is what a rider on
+  // any non-English handset gets, and an explicit `en` registration carries English.
+  //
+  // The command NAMES are identical in both lists; only the descriptions differ. That
+  // matters: a rider whose app language and Wasla language disagree still has every
+  // command working, they just read the menu in one of the two.
+  for (const { locale, languageCode } of [{ locale: 'ar', languageCode: null }, { locale: 'en', languageCode: 'en' }]) {
+    await callTelegramBot(botToken, 'setMyCommands', {
+      commands: riderCommands(locale),
+      scope: { type: 'all_private_chats' },
+      ...(languageCode ? { language_code: languageCode } : {}),
+    }, fetchImpl);
+  }
 
   // 2. Group chats (Admin Group): show admin commands ONLY (/find, /stats, /pending, /riders, /import_fuel, /import_km)
+  //
+  // Left in Arabic and left single-language: this is the operations group's surface, it
+  // has its own configured language mode, and it is not the rider experience.
   await callTelegramBot(botToken, 'setMyCommands', {
     commands: ADMIN_GROUP_COMMANDS,
     scope: { type: 'all_group_chats' },
@@ -258,18 +247,30 @@ export async function configureTelegramRiderMenu(options) {
   return {
     success: true,
     webhook_url: webhookUrl,
-    commands: RIDER_COMMANDS.map(({ command }) => command),
+    commands: riderCommands('ar').map(({ command }) => command),
     admin_commands: ADMIN_GROUP_COMMANDS.map(({ command }) => command),
   };
 }
 
+/**
+ * Sends one message.
+ *
+ * No `parse_mode`, and that is load-bearing rather than an omission: these messages
+ * interpolate rider- and operator-controlled values — names, violation notes, vehicle
+ * data — and with no parse mode there is no markup for any of them to break out of.
+ * Turning Markdown on would mean escaping every interpolated value at every call site.
+ *
+ * `options.keyboard` asks for the rider reply keyboard. It takes the locale so the
+ * keyboard is drawn in the rider's language; `options.locale` defaults to Arabic, which
+ * is the behaviour every caller had before locales existed.
+ */
 export async function sendTelegramMessage(botToken, chatId, text, options = {}) {
   return callTelegramBot(botToken, 'sendMessage', {
     chat_id: chatId,
     text,
     ...(options.replyMarkup
       ? { reply_markup: options.replyMarkup }
-      : options.keyboard ? { reply_markup: RIDER_KEYBOARD } : {}),
+      : options.keyboard ? { reply_markup: riderKeyboard(options.locale) } : {}),
   }, options.fetchImpl);
 }
 
@@ -343,40 +344,60 @@ function isRealIsoDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+/**
+ * The orders-family action a rider's message names.
+ *
+ * Button text is resolved through the shared registry, so an Arabic label and its
+ * English twin both land here — the same locale-agnostic property the self-service
+ * parser relies on, and for the same reason: the keyboard on the rider's screen may
+ * have been drawn before their language changed.
+ *
+ * Unrecognised text falls through to the menu, which is the pre-existing behaviour and
+ * the friendlier one — a rider who typed something the bot does not understand gets the
+ * menu rather than an error.
+ */
 function parseRiderAction(rawText) {
   const text = rawText.trim();
   const [rawCommand, argument] = text.split(/\s+/u);
   const command = rawCommand?.split('@')[0]?.toLowerCase();
+  const menuAction = matchRiderMenuAction(text);
+
   if (command === '/start' || command === '/menu') return { kind: 'menu' };
-  if (text === MENU_LABELS.latest) return { kind: 'orders', date: null };
-  if (text === MENU_LABELS.date) return { kind: 'date_help' };
+  if (menuAction === 'orders_latest') return { kind: 'orders', date: null };
+  if (menuAction === 'orders_date') return { kind: 'date_help' };
   if (command === '/orders') {
     if (!argument) return { kind: 'orders', date: null };
     return isRealIsoDate(argument) ? { kind: 'orders', date: argument } : { kind: 'invalid_date' };
   }
-  if (command === '/month' || text === MENU_LABELS.month) return { kind: 'month' };
-  if (command === '/target' || text === MENU_LABELS.target) return { kind: 'target' };
+  if (command === '/month' || menuAction === 'orders_month') return { kind: 'month' };
+  if (command === '/target' || menuAction === 'orders_target') return { kind: 'target' };
   return { kind: 'menu' };
 }
 
 const formatNumber = (value) => Number(value ?? 0).toLocaleString('en-US');
 const formatDate = (isoDate) => isoDate.split('-').reverse().join('-');
 
-function formatOrderReply(action, row, isoDate) {
+function formatOrderReply(action, row, isoDate, locale) {
+  // Every figure below is read straight off the row the RPC returned. The locale picks
+  // the sentence; it never touches the arithmetic.
   const dailyOrders = formatNumber(row.daily_orders);
   const monthTotal = formatNumber(row.month_total);
   const target = Number(row.target_orders ?? 0);
   const remaining = Math.max(target - Number(row.month_total ?? 0), 0);
-  const monthLabel = isoDate.slice(0, 7);
+  const month = isoDate.slice(0, 7);
 
   if (action.kind === 'month') {
-    return `📈 إجمالي طلبات شهر ${monthLabel}\n${monthTotal} طلب`;
+    return telegramT(locale, 'rider.orders.month', { month, monthTotal });
   }
   if (action.kind === 'target') {
-    if (target <= 0) return `🎯 لا يوجد تارجت مسجّل لشهر ${monthLabel}.`;
-    return `🎯 التارجت لشهر ${monthLabel}: ${formatNumber(target)} طلب\n⏳ المتبقي: ${formatNumber(remaining)} طلب`;
+    if (target <= 0) return telegramT(locale, 'rider.orders.no_target', { month });
+    return telegramT(locale, 'rider.orders.target', {
+      month, target: formatNumber(target), remaining: formatNumber(remaining),
+    });
   }
-  return `📦 طلبات يوم ${formatDate(isoDate)}: ${dailyOrders} طلب\n📈 إجمالي الشهر: ${monthTotal} طلب`;
+  return telegramT(locale, 'rider.orders.day', {
+    date: formatDate(isoDate), daily: dailyOrders, monthTotal,
+  });
 }
 
 async function readRiderFigures(adminClient, employeeId, requestedDate) {
@@ -390,39 +411,47 @@ async function readRiderFigures(adminClient, employeeId, requestedDate) {
   return { reportDate, row: rows[0] ?? null };
 }
 
-function menuText(employeeName) {
+/**
+ * The main menu.
+ *
+ * The body is generated from the same registry that draws the keyboard, so the list a
+ * rider reads and the buttons under it cannot fall out of step — the previous version
+ * hand-listed a subset and had already drifted from the actual keyboard.
+ *
+ * No Markdown markers: this goes out without a parse mode, so the old `*bold*` was
+ * reaching riders as literal asterisks. The rider's name is interpolated as plain text,
+ * which for the same reason cannot carry markup.
+ */
+function menuText(employeeName, locale) {
   return [
-    `أهلاً بك يا *${employeeName}* في بوت وصلة 🛵`,
+    telegramT(locale, 'rider.main_menu.greeting', { name: employeeName }),
     '',
-    '👇 *القائمة التفاعلية لجميع الخدمات متاحة بالأسفل مباشرة:*',
-    '• 🟢 *تسجيل حضور (Check-In)*: تسجيل الحضور بالصورة',
-    '• 🔴 *تسجيل انصراف (Check-Out)*: تسجيل الانصراف',
-    '• 📦 *طلبات آخر يوم*: عرض الطلبات المسجلة',
-    '• 📈 *إجمالي طلبات الشهر*: إجمالي الطلبات والتارجت',
-    '• 🚗 *المركبة والصيانة*: بيانات المركبة وآخر صيانة',
-    '• 🕒 *الحضور والانصراف*: سجل الحضور والغياب',
-    '• 📄 *المستندات*: رخصتك وإقامتك واستمارة المركبة',
-    '• ⚠️ *المخالفات*: مراجعة المخالفات والإقرار بها',
-    '• 📋 *تقييم الأداء* و 🏆 *الترتيب*',
-    '• 📷 *الإبلاغ عن عطل* و 🏦 *تحديث الآيبان*',
+    telegramT(locale, 'rider.main_menu.intro'),
+    ...RIDER_MENU_ACTIONS.map((entry) => `• ${telegramT(locale, entry.labelKey)}`),
     '',
-    '💡 *ملاحظة*: لا تحتاج لفتح القائمة الجانبية (Menu)، يمكنك الضغط على أي زر في الأسفل مباشرة.',
+    telegramT(locale, 'rider.main_menu.hint'),
   ].join('\n');
 }
 
 async function replyToLinkedRider(context, employee, action, message) {
-  const { adminClient, botToken, chatId, fetchImpl } = context;
+  const { adminClient, botToken, chatId, fetchImpl, locale } = context;
   if (employee.status === 'inactive' || employee.status === 'ended' || employee.sponsorship_status === 'absconded') {
-    return sendTelegramMessage(botToken, chatId, 'حساب الموظف غير نشط. تواصل مع الإدارة.', { fetchImpl });
+    return sendTelegramMessage(botToken, chatId, telegramT(locale, 'auth.employee_inactive'), { fetchImpl });
   }
   if (employee.telegram_notifications_enabled === false) {
-    return sendTelegramMessage(botToken, chatId, 'خدمة تيليجرام غير مفعّلة لحسابك. تواصل مع الإدارة.', { fetchImpl });
+    return sendTelegramMessage(
+      botToken, chatId, telegramT(locale, 'rider.gate.notifications_disabled'), { fetchImpl },
+    );
   }
   if (action.kind === 'menu') {
-    return sendTelegramMessage(botToken, chatId, menuText(employee.name), { keyboard: true, fetchImpl });
+    return sendTelegramMessage(botToken, chatId, menuText(employee.name, locale), {
+      keyboard: true, locale, fetchImpl,
+    });
   }
   if (action.kind === 'date_help' || action.kind === 'invalid_date') {
-    return sendTelegramMessage(botToken, chatId, 'أرسل التاريخ بهذه الصيغة:\n/orders 2026-07-31', { keyboard: true, fetchImpl });
+    return sendTelegramMessage(botToken, chatId, telegramT(locale, 'rider.orders.date_help'), {
+      keyboard: true, locale, fetchImpl,
+    });
   }
 
   const selfServiceReply = await replyForRiderSelfServiceAction({
@@ -440,15 +469,16 @@ async function replyToLinkedRider(context, employee, action, message) {
     return sendTelegramMessage(botToken, chatId, selfServiceReply.text, {
       replyMarkup: selfServiceReply.replyMarkup,
       keyboard: !selfServiceReply.replyMarkup,
+      locale,
       fetchImpl,
     });
   }
 
   const { reportDate, row } = await readRiderFigures(adminClient, employee.id, action.date);
   const text = reportDate && row
-    ? formatOrderReply(action, row, reportDate)
-    : 'لا توجد طلبات مسجّلة لحسابك حتى الآن.';
-  return sendTelegramMessage(botToken, chatId, text, { keyboard: true, fetchImpl });
+    ? formatOrderReply(action, row, reportDate, locale)
+    : telegramT(locale, 'rider.orders.none');
+  return sendTelegramMessage(botToken, chatId, text, { keyboard: true, locale, fetchImpl });
 }
 
 async function acknowledgeViolationCallback(context, callbackQuery) {

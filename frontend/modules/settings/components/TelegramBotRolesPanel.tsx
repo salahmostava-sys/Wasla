@@ -8,6 +8,7 @@ import {
   Loader2,
   PlugZap,
   RefreshCw,
+  Settings2,
   ShieldAlert,
   Users,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ import {
   type TelegramRoleStatus,
 } from '@services/telegramService';
 import { useToast } from '@shared/hooks/use-toast';
+import TelegramBotSetupDialog from '@modules/settings/components/TelegramBotSetupDialog';
 
 /**
  * The Telegram bot roles surface.
@@ -202,6 +204,9 @@ export default function TelegramBotRolesPanel({ canEdit }: Readonly<Props>) {
   const [testingRole, setTestingRole] = useState<TelegramBotRole | null>(null);
   const [connections, setConnections] = useState<Partial<Record<TelegramBotRole, TelegramConnectionResult>>>({});
   const [savingLanguage, setSavingLanguage] = useState(false);
+  // Which role's setup dialog is open, or null. One at a time: the dialog is modal, and a
+  // single value makes it impossible to have two open with two token fields in memory.
+  const [setupRole, setSetupRole] = useState<TelegramBotRole | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -227,6 +232,19 @@ export default function TelegramBotRolesPanel({ canEdit }: Readonly<Props>) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /**
+   * Applies the status a write returned.
+   *
+   * The save actions return the same payload as `get_bot_roles`, so the card updates from
+   * the server's own view rather than from a guess about what the write did — which is why
+   * a saved token immediately shows as configured without a refetch.
+   */
+  const handleSaved = (next: TelegramBotRolesResult) => {
+    setStatus(next);
+    // A stale connection verdict would now describe a credential that has been replaced.
+    setConnections({});
+  };
 
   const handleTestConnection = async (role: TelegramBotRole) => {
     setTestingRole(role);
@@ -483,6 +501,19 @@ export default function TelegramBotRolesPanel({ canEdit }: Readonly<Props>) {
                 <span>{isTesting ? t('telegramTestingConnection') : t('telegramTestConnection')}</span>
               </Button>
             )}
+            {/* Rendered for viewers too: the dialog is where the three statuses and the
+                outstanding requirements are explained, and a viewer may legitimately need
+                to read them. It disables every control for them rather than hiding. */}
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full gap-2"
+              aria-label={t('telegramConfigureBotFor', { bot: botName })}
+              onClick={() => setSetupRole(descriptor.role)}
+            >
+              <Settings2 size={14} aria-hidden="true" />
+              <span>{t(descriptor.configured ? 'telegramBotSettings' : 'telegramConfigureBot')}</span>
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -534,6 +565,25 @@ export default function TelegramBotRolesPanel({ canEdit }: Readonly<Props>) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {status.roles.map(renderRoleCard)}
       </div>
+
+      {/* One dialog for whichever role is open, rather than one per card: three mounted
+          dialogs would mean three token fields holding state at once. */}
+      {setupRole !== null && (() => {
+        const descriptor = status.roles.find((entry) => entry.role === setupRole);
+        if (descriptor === undefined) return null;
+        return (
+          <TelegramBotSetupDialog
+            role={setupRole}
+            descriptor={descriptor}
+            operationsGroupConfigured={status.operations_group.configured}
+            multiBotColumnsAvailable={status.multi_bot_columns_available}
+            canEdit={canEdit}
+            open
+            onOpenChange={(isOpen) => { if (!isOpen) setSetupRole(null); }}
+            onSaved={handleSaved}
+          />
+        );
+      })()}
     </section>
   );
 }

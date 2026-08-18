@@ -183,6 +183,37 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
     action: z.literal('update_group_language_mode'),
     group_language_mode: z.enum(['ar', 'en', 'bilingual']),
   }).strict(),
+  // Read-only webhook status for one role, from the stored credential. No URL is
+  // accepted, so this can never be turned into a way to register a webhook.
+  z.object({
+    action: z.literal('read_webhook_status'),
+    role: z.enum(['rider', 'operations', 'executive']),
+  }).strict(),
+  // Validating a token the operator has typed but not saved.
+  //
+  // This is the one action that accepts a credential, so the bounds matter. `min(20)`
+  // rejects an obvious paste error before it reaches Telegram and `max(200)` bounds what
+  // an attacker can push through the parser. The value is validated and discarded — it is
+  // never persisted by THIS action, which is why saving is a separate one: a single
+  // combined endpoint would make "just check this" and "store this forever" one click.
+  z.object({
+    action: z.literal('test_bot_token'),
+    role: z.enum(['rider', 'operations', 'executive']),
+    bot_token: z.string().trim().min(20).max(200),
+  }).strict(),
+  // Storing a token. Write-only by construction: there is no companion read action, and
+  // the response is a safe descriptor.
+  z.object({
+    action: z.literal('save_bot_token'),
+    role: z.enum(['rider', 'operations', 'executive']),
+    bot_token: z.string().trim().min(20).max(200),
+  }).strict(),
+  // The approved operations group. Nullable so a group can be cleared, which is the only
+  // way to undo a mistaken id.
+  z.object({
+    action: z.literal('update_operations_group'),
+    operations_group_id: telegramChatIdSchema.nullable(),
+  }).strict(),
   z.object({
     action: z.literal('inspect_telegram_bot'),
     bot_username: z.string().trim().min(1).max(64),

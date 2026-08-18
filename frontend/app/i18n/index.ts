@@ -1163,6 +1163,78 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['treasuryPctOfExpenses', '{{pct}}% من المصاريف', '{{pct}}% of expenses'],
   ['treasuryNoOperationsInPeriod', 'لا توجد عمليات في هذه الفترة', 'No operations in this period'],
   ['treasuryLedgerLabel', 'دفتر حركات الخزينة', 'Treasury ledger'],
+  // ── Telegram bot setup (T2b) ──
+  //
+  // The dialog an owner uses to configure a bot. Written for somebody who has a token
+  // from BotFather and no interest in database columns or environment variables, so the
+  // copy names what they can do and what is stopping them — never the mechanism.
+  ['telegramConfigureBot', 'إعداد البوت', 'Configure Bot'],
+  ['telegramBotSettings', 'إعدادات البوت', 'Bot Settings'],
+  ['telegramConfigureBotFor', 'إعداد {{bot}}', 'Configure {{bot}}'],
+  ['telegramSetupTitle', 'إعداد {{bot}}', 'Configure {{bot}}'],
+  ['telegramSetupDescription', 'أدخل توكن البوت، اختبره، ثم احفظه. لن يتم عرض التوكن مرة أخرى بعد الحفظ.', 'Enter the bot token, test it, then save. The token is never displayed again after saving.'],
+
+  // The token field. Write-only: there is nothing to prefill, because the server has no
+  // way to send a stored token back.
+  ['telegramBotToken', 'توكن البوت', 'Bot Token'],
+  ['telegramBotTokenHelper', 'ألصق التوكن الذي حصلت عليه من BotFather. لن يتم عرضه مرة أخرى بعد الحفظ.', 'Paste the token received from BotFather. It will not be displayed again after saving.'],
+  ['telegramBotTokenPlaceholder', 'مثال: 123456789:ABCdef...', 'e.g. 123456789:ABCdef…'],
+  ['telegramShowToken', 'إظهار التوكن', 'Show token'],
+  ['telegramHideToken', 'إخفاء التوكن', 'Hide token'],
+  ['telegramTokenStoredNotice', 'التوكن محفوظ بأمان ولا يمكن عرضه. أدخل توكناً جديداً فقط إذا أردت استبداله.', 'The token is stored securely and cannot be displayed. Enter a new token only to replace it.'],
+  ['telegramChangeToken', 'تغيير التوكن', 'Change token'],
+  ['telegramCancelChangeToken', 'إلغاء تغيير التوكن', 'Cancel token change'],
+  ['telegramReplaceTokenWarning', 'سيتم استبدال التوكن الحالي. تأكد أن البوت الجديد هو البوت الصحيح قبل الحفظ.', 'This replaces the current token. Confirm the new bot is the right one before saving.'],
+
+  // Test then save.
+  ['telegramTestToken', 'اختبار التوكن', 'Test token'],
+  ['telegramTestingToken', 'جارٍ اختبار التوكن...', 'Testing the token…'],
+  ['telegramSaveToken', 'حفظ التوكن', 'Save token'],
+  ['telegramSavingToken', 'جارٍ الحفظ...', 'Saving…'],
+  ['telegramTokenSaved', 'تم حفظ توكن البوت.', 'The bot token has been saved.'],
+  ['telegramTokenSaveFailed', 'تعذر حفظ توكن البوت', 'Unable to save the bot token'],
+  ['telegramTokenValid', 'التوكن صحيح — {{bot}}', 'The token is valid — {{bot}}'],
+  ['telegramTokenValidUnnamed', 'التوكن صحيح.', 'The token is valid.'],
+  ['telegramTokenMalformed', 'صيغة التوكن غير صحيحة. انسخ التوكن كاملاً من BotFather.', 'That is not a valid token format. Copy the whole token from BotFather.'],
+  ['telegramTokenUnauthorized', 'رفض تيليجرام هذا التوكن. تأكد أنه لم يُلغَ أو يُعَد إنشاؤه.', 'Telegram rejected this token. Check it has not been revoked or regenerated.'],
+  ['telegramTokenUnreachable', 'تعذر الوصول إلى تيليجرام للتحقق. تحقق من الاتصال ثم أعد المحاولة.', 'Telegram could not be reached to verify. Check connectivity and try again.'],
+  ['telegramTestBeforeSaveHint', 'اختبر التوكن قبل الحفظ للتأكد أنه يعمل.', 'Test the token before saving to confirm it works.'],
+
+  // Why saving may be unavailable. Two different reasons, two different messages —
+  // "it will not work" and "it will be ignored" call for different actions.
+  ['telegramSaveBlockedByMigration', 'يتطلب حفظ إعداد هذا البوت تفعيل إعدادات تيليجرام الجديدة على قاعدة البيانات.', 'Saving this bot configuration requires the new Telegram database settings to be activated.'],
+  ['telegramTokenManagedByServer', 'تتم إدارة التوكن من إعدادات الخادم.', 'This bot token is managed by server configuration.'],
+  ['telegramTokenManagedByServerDetail', 'إعدادات الخادم لها الأولوية، لذلك أي توكن يُحفظ هنا لن يُستخدم.', 'Server configuration takes precedence, so a token saved here would not be used.'],
+  ['telegramSetupReadOnly', 'ليست لديك صلاحية تعديل إعدادات تيليجرام.', 'You do not have permission to change Telegram settings.'],
+
+  // Webhook, kept as its own concept: a stored credential, a verified connection and a
+  // registered webhook are three different things and are never merged into one badge.
+  ['telegramWebhookLabel', 'الويب هوك', 'Webhook'],
+  ['telegramWebhookConfigured', 'مُهيَّأ', 'Configured'],
+  ['telegramWebhookNotConfigured', 'يحتاج إعداداً', 'Needs setup'],
+  ['telegramWebhookUnknown', 'غير معروف', 'Unknown'],
+  ['telegramWebhookPending', '{{count}} تحديث في الانتظار', '{{count}} update(s) pending'],
+  ['telegramCheckWebhook', 'فحص الويب هوك', 'Check webhook'],
+  ['telegramCredentialLabel', 'الاعتماد', 'Credential'],
+  ['telegramCredentialConfigured', 'محفوظ', 'Stored'],
+  ['telegramCredentialMissing', 'غير محفوظ', 'Missing'],
+  ['telegramConnectionLabel', 'الاتصال', 'Connection'],
+  ['telegramConnectionVerified', 'تم التحقق', 'Verified'],
+  ['telegramConnectionNotTested', 'لم يُختبر', 'Not tested'],
+  ['telegramConnectionFailed', 'فشل', 'Failed'],
+
+  // Operations group.
+  ['telegramOperationsGroupId', 'معرّف مجموعة العمليات', 'Operations group chat ID'],
+  ['telegramOperationsGroupHelper', 'معرّف مجموعة تيليجرام المعتمدة للعمليات. عضوية المجموعة وحدها لا تمنح صلاحية الوصول.', 'The chat ID of the approved Telegram operations group. Group membership alone does not grant access.'],
+  ['telegramOperationsGroupPlaceholder', 'مثال: -1001234567890', 'e.g. -1001234567890'],
+  ['telegramSaveOperationsGroup', 'حفظ المجموعة', 'Save group'],
+  ['telegramOperationsGroupSaved', 'تم حفظ مجموعة العمليات.', 'The operations group has been saved.'],
+  ['telegramOperationsGroupSaveFailed', 'تعذر حفظ مجموعة العمليات', 'Unable to save the operations group'],
+  ['telegramActivationPendingAuthorization', 'يتطلب التفعيل إعداد المستخدمين التنفيذيين وصلاحيات الوصول.', 'Activation requires executive user mapping and access permissions.'],
+  ['telegramOperationsRuntimePending', 'إعداد الاعتماد والمجموعة لا يفعّل بوت العمليات — ما زال يتطلب ربط صلاحيات المستخدمين.', 'Configuring the credential and group does not activate the Operations Bot — it still requires user permission mapping.'],
+
+  ['telegramClose', 'إغلاق', 'Close'],
+
   // ── Telegram bot roles (management surface) ──
   //
   // Wasla runs three Telegram experiences and the settings screen is where an operator

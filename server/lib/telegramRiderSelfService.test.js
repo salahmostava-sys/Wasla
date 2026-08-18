@@ -7,6 +7,7 @@ import {
   sendProactiveRiderAlerts,
   telegramRiderInternals,
 } from './telegramRiderSelfService.js';
+import { riderMenuLabel } from './telegram/core/riderMenu.js';
 
 const employee = {
   id: '8d3f7444-7e9c-4f11-87aa-d92726b2dede',
@@ -201,9 +202,16 @@ test('violation acknowledgement verifies ownership before creating immutable evi
 });
 
 test('expiry formatting distinguishes due soon, valid and already expired documents', () => {
-  assert.match(telegramRiderInternals.expiryLine('الإقامة', '2026-08-06', '2026-08-01'), /متبقي 5 يوم/u);
-  assert.match(telegramRiderInternals.expiryLine('الإقامة', '2026-07-31', '2026-08-01'), /انتهى منذ 1 يوم/u);
-  assert.match(telegramRiderInternals.expiryLine('الإقامة', '2027-08-01', '2026-08-01'), /🟢/u);
+  const { expiryLine } = telegramRiderInternals;
+  assert.match(expiryLine('rider.doc.residency', '2026-08-06', '2026-08-01', 'ar'), /متبقي 5 يوم/u);
+  assert.match(expiryLine('rider.doc.residency', '2026-07-31', '2026-08-01', 'ar'), /انتهى منذ 1 يوم/u);
+  assert.match(expiryLine('rider.doc.residency', '2027-08-01', '2026-08-01', 'ar'), /🟢/u);
+  assert.match(expiryLine('rider.doc.residency', '2026-08-06', '2026-08-01', 'en'), /5 day\(s\) remaining/u);
+  assert.match(expiryLine('rider.doc.residency', '2026-07-31', '2026-08-01', 'en'), /expired 1 day\(s\) ago/u);
+  // The document is named from the catalog, so a broken lookup shows up here rather
+  // than being echoed back as the key.
+  assert.match(expiryLine('rider.doc.residency', '2026-08-06', '2026-08-01', 'en'), /Residency/u);
+  assert.doesNotMatch(expiryLine('rider.doc.residency', '2026-08-06', '2026-08-01', 'en'), /rider\.doc/u);
 });
 
 test('daily alerts keep documents and violations in separate idempotent messages', async () => {
@@ -248,14 +256,70 @@ test('daily alerts keep documents and violations in separate idempotent messages
   assert.deepEqual(logTypes, ['document_expiry', 'unacknowledged_violations']);
 });
 
-test('parseRiderSelfServiceAction recognises all keyboard label texts', () => {
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '🚗 المركبة والصيانة' }), { kind: 'vehicle' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '🕒 الحضور والانصراف' }), { kind: 'attendance' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '📄 المستندات' }), { kind: 'documents' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '⚠️ المخالفات' }), { kind: 'violations' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '📊 الأداء' }), { kind: 'performance' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '📷 الإبلاغ عن عطل' }), { kind: 'fault_help' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '✍️ طلب تصحيح حضور' }), { kind: 'attendance_fix_help' });
+/**
+ * Label recognition, driven from the registry rather than from copied literals.
+ *
+ * Asserting against pasted button text is what made the previous version of this test
+ * fail the moment a label was reworded — and worse, it could only ever prove the ONE
+ * language it was written in. Reading the labels from `riderMenuLabel` proves the
+ * property that matters: whatever a button says, tapping it reaches its action.
+ */
+const READ_ONLY_MENU = [
+  ['vehicle', 'vehicle'],
+  ['attendance', 'attendance'],
+  ['documents', 'documents'],
+  ['violations', 'violations'],
+  ['performance', 'performance'],
+  ['review', 'review'],
+  ['ranking', 'ranking'],
+];
+
+for (const locale of ['ar', 'en']) {
+  test(`parseRiderSelfServiceAction recognises every read-only label in ${locale}`, () => {
+    for (const [menuAction, kind] of READ_ONLY_MENU) {
+      const label = riderMenuLabel(menuAction, locale);
+      assert.notEqual(label, '', `${menuAction} has no ${locale} label`);
+      assert.deepEqual(
+        parseRiderSelfServiceAction({ text: label }),
+        { kind },
+        `${locale} label "${label}" must reach ${kind}`,
+      );
+    }
+  });
+
+  test(`parseRiderSelfServiceAction recognises every help label in ${locale}`, () => {
+    assert.deepEqual(
+      parseRiderSelfServiceAction({ text: riderMenuLabel('fault', locale) }),
+      { kind: 'fault_help' },
+    );
+    assert.deepEqual(
+      parseRiderSelfServiceAction({ text: riderMenuLabel('attendance_fix', locale) }),
+      { kind: 'attendance_fix_help' },
+    );
+    assert.deepEqual(
+      parseRiderSelfServiceAction({ text: riderMenuLabel('iban', locale) }),
+      { kind: 'iban_help' },
+    );
+  });
+}
+
+test('a rider still holding a keyboard in their previous language is understood', () => {
+  // The reason recognition is locale-agnostic: the keyboard lives in the rider's chat
+  // until it is redrawn, so a rider whose language just changed is tapping OLD labels.
+  for (const menuAction of ['vehicle', 'documents', 'ranking']) {
+    const arabic = parseRiderSelfServiceAction({ text: riderMenuLabel(menuAction, 'ar') });
+    const english = parseRiderSelfServiceAction({ text: riderMenuLabel(menuAction, 'en') });
+    assert.deepEqual(arabic, english, `${menuAction} must resolve identically in both languages`);
+  }
+});
+
+test('slash commands stay ASCII and reach the same actions as the buttons', () => {
+  // Commands are an addressing scheme, not copy: a rider who learned /vehicle must not
+  // lose it by switching language.
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/vehicle' }), { kind: 'vehicle' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/documents' }), { kind: 'documents' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/ranking' }), { kind: 'ranking' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/review' }), { kind: 'review' });
 });
 
 test('parseRiderSelfServiceAction returns null for unrecognised text', () => {
@@ -489,14 +553,31 @@ test('acknowledgeRiderViolation rejects callback when rider does not own the vio
 });
 
 test('expiryLine emits red marker when expiry is exactly today', () => {
-  const line = telegramRiderInternals.expiryLine('الاستمارة', '2026-08-01', '2026-08-01');
-  assert.match(line, /🔴/u);
-  assert.match(line, /ينتهي اليوم/u);
+  const arabic = telegramRiderInternals.expiryLine('rider.doc.vehicle_registration', '2026-08-01', '2026-08-01', 'ar');
+  assert.match(arabic, /🔴/u);
+  assert.match(arabic, /ينتهي اليوم/u);
+
+  const english = telegramRiderInternals.expiryLine('rider.doc.vehicle_registration', '2026-08-01', '2026-08-01', 'en');
+  assert.match(english, /🔴/u);
+  assert.match(english, /expires today/u);
 });
 
-test('expiryLine returns bullet when date is null', () => {
-  const line = telegramRiderInternals.expiryLine('الإقامة', null, '2026-08-01');
-  assert.match(line, /غير مسجل/u);
+test('expiryLine reports an unrecorded date in the rider language', () => {
+  assert.match(
+    telegramRiderInternals.expiryLine('rider.doc.residency', null, '2026-08-01', 'ar'),
+    /غير مسجل/u,
+  );
+  assert.match(
+    telegramRiderInternals.expiryLine('rider.doc.residency', null, '2026-08-01', 'en'),
+    /not recorded/u,
+  );
+});
+
+test('expiryLine falls back to Arabic for an unknown locale', () => {
+  assert.match(
+    telegramRiderInternals.expiryLine('rider.doc.residency', '2026-08-06', '2026-08-01', 'fr'),
+    /متبقي 5 يوم/u,
+  );
 });
 
 test('sendProactiveRiderAlerts short-circuits when there are no active recipients', async () => {
@@ -670,17 +751,58 @@ test('iban_submit returns duplicate message when the same request was already re
   assert.match(response.text, /مسجل بالفعل/u);
 });
 
-test('parseRiderSelfServiceAction recognises new keyboard label texts', () => {
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '📋 تقييم الأداء' }), { kind: 'review' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '🏆 الترتيب' }), { kind: 'ranking' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '🏦 تحديث الآيبان' }), { kind: 'iban_help' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '🟢 تسجيل حضور (Check-In)' }), { kind: 'check_in_prompt' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '🔴 تسجيل انصراف (Check-Out)' }), { kind: 'check_out_submit', description: 'تسجيل انصراف عبر تليجرام' });
-  assert.deepEqual(parseRiderSelfServiceAction({ text: '/checkout' }), { kind: 'check_out_submit', description: 'تسجيل انصراف عبر تليجرام' });
+for (const locale of ['ar', 'en']) {
+  test(`check-in and check-out labels are recognised in ${locale}`, () => {
+    assert.deepEqual(
+      parseRiderSelfServiceAction({ text: riderMenuLabel('check_in', locale) }),
+      { kind: 'check_in_prompt' },
+    );
+    // The parser reports "no words of their own" as null and names the default's key.
+    // Resolving the default here would need a locale, and the parser deliberately has
+    // none — what a rider MEANT must not depend on their language.
+    assert.deepEqual(
+      parseRiderSelfServiceAction({ text: riderMenuLabel('check_out', locale) }),
+      { kind: 'check_out_submit', description: null, descriptionKey: 'rider.check_out.description' },
+    );
+  });
+}
+
+test('a bare /checkout carries no description of its own', () => {
+  assert.deepEqual(
+    parseRiderSelfServiceAction({ text: '/checkout' }),
+    { kind: 'check_out_submit', description: null, descriptionKey: 'rider.check_out.description' },
+  );
+});
+
+test('a rider typing their own words keeps them, in either language', () => {
   assert.deepEqual(parseRiderSelfServiceAction({
     caption: 'حضور اليوم',
     photo: [{ file_id: 'small_photo' }, { file_id: 'large_photo' }],
-  }), { kind: 'check_in_submit', photoFileId: 'large_photo', description: 'حضور اليوم' });
+  }), {
+    kind: 'check_in_submit',
+    photoFileId: 'large_photo',
+    description: 'حضور اليوم',
+    descriptionKey: 'rider.check_in.photo_description',
+  });
+
+  assert.deepEqual(parseRiderSelfServiceAction({
+    caption: 'checked in at the branch',
+    photo: [{ file_id: 'large_photo' }],
+  }), {
+    kind: 'check_in_submit',
+    photoFileId: 'large_photo',
+    description: 'checked in at the branch',
+    descriptionKey: 'rider.check_in.photo_description',
+  });
+});
+
+test('a bare photo with no caption is still a check-in', () => {
+  assert.deepEqual(parseRiderSelfServiceAction({ photo: [{ file_id: 'large_photo' }] }), {
+    kind: 'check_in_submit',
+    photoFileId: 'large_photo',
+    description: null,
+    descriptionKey: 'rider.check_in.photo_description',
+  });
 });
 
 test('check_in_submit stores request with photo and notifies admin', async () => {

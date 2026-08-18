@@ -477,6 +477,22 @@ export interface TelegramBotRoleDescriptor {
   token_source: 'env' | 'settings' | null;
   /** True while one rider bot is still covering the operations group as well. */
   legacy_combined_surfaces: boolean;
+  /**
+   * Whether this deployment has anywhere to store this role's token yet.
+   *
+   * False for operations and executive until the multi-bot migration is applied. The
+   * setup form disables saving rather than letting an operator type a credential into a
+   * write that cannot succeed.
+   */
+  can_save_token: boolean;
+  /**
+   * Whether the token comes from a server environment variable.
+   *
+   * When true, a value saved into the database would be stored and then ignored, because
+   * the server resolves the environment first. The form says so rather than appearing to
+   * work.
+   */
+  token_managed_by_env: boolean;
 }
 
 export interface TelegramBotRolesResult {
@@ -542,5 +558,84 @@ export function updateTelegramGroupLanguageMode(
   return callServerFunction<{ group_language_mode: TelegramGroupLanguageMode | null }>('telegram', {
     action: 'update_group_language_mode',
     group_language_mode: mode,
+  });
+}
+
+// ── Bot setup (T2b) ──────────────────────────────────────────────────────────
+
+/**
+ * The outcome of checking a token the operator typed but has not saved.
+ *
+ * `malformed` is decided locally on the server without contacting Telegram, so an
+ * obvious paste error costs nothing. The other three come from a `getMe` round trip.
+ */
+export type TelegramTokenTestStatus = 'ok' | 'malformed' | 'unauthorized' | 'unreachable';
+
+export interface TelegramTokenTestResult {
+  status: TelegramTokenTestStatus;
+  /** The bot's own public @name, when Telegram answered. Never derived from the token. */
+  username: string | null;
+  /** The bot's display name, so the operator can confirm which bot they pasted. */
+  display_name: string | null;
+}
+
+export type TelegramWebhookStatus = 'configured' | 'not_configured' | 'unknown';
+
+export interface TelegramWebhookResult {
+  status: TelegramWebhookStatus;
+  /** Updates Telegram is holding because it cannot deliver them, when known. */
+  pending_updates: number | null;
+}
+
+/**
+ * Checks a token without storing it.
+ *
+ * The token travels one way. Nothing derived from it comes back — see
+ * {@link TelegramTokenTestResult}, which has no field that could carry one.
+ */
+export function testTelegramBotToken(
+  role: TelegramBotRole,
+  botToken: string,
+): Promise<TelegramTokenTestResult> {
+  return callServerFunction<TelegramTokenTestResult>('telegram', {
+    action: 'test_bot_token',
+    role,
+    bot_token: botToken,
+  });
+}
+
+/**
+ * Stores a token for one role.
+ *
+ * Returns the same safe status the management screen reads, which is the point: no
+ * response shape in this module can carry a credential back, so a caller cannot
+ * accidentally render one. The column is chosen server-side from the role.
+ */
+export function saveTelegramBotToken(
+  role: TelegramBotRole,
+  botToken: string,
+): Promise<TelegramBotRolesResult> {
+  return callServerFunction<TelegramBotRolesResult>('telegram', {
+    action: 'save_bot_token',
+    role,
+    bot_token: botToken,
+  });
+}
+
+/** Read-only. There is no parameter for a URL, so this cannot register a webhook. */
+export function readTelegramWebhookStatus(role: TelegramBotRole): Promise<TelegramWebhookResult> {
+  return callServerFunction<TelegramWebhookResult>('telegram', {
+    action: 'read_webhook_status',
+    role,
+  });
+}
+
+/** Sets or clears the approved operations group. */
+export function updateTelegramOperationsGroup(
+  operationsGroupId: string | null,
+): Promise<TelegramBotRolesResult> {
+  return callServerFunction<TelegramBotRolesResult>('telegram', {
+    action: 'update_operations_group',
+    operations_group_id: operationsGroupId === '' ? null : operationsGroupId,
   });
 }
