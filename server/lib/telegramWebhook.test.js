@@ -50,7 +50,10 @@ const employee = {
 
 function createQuery(result, tracker) {
   const query = {
-    select() { return this; },
+    select(columns) {
+      tracker.selectedColumns.push(columns);
+      return this;
+    },
     eq(field, value) {
       tracker.filters.push([field, value]);
       return this;
@@ -64,7 +67,7 @@ function createQuery(result, tracker) {
 }
 
 function createAdminClient(options = {}) {
-  const tracker = { filters: [], rpcCalls: [], tables: [] };
+  const tracker = { filters: [], rpcCalls: [], tables: [], selectedColumns: [] };
   const client = {
     tracker,
     from(table) {
@@ -193,6 +196,144 @@ test('an absconded rider cannot use Telegram self-service even before database s
 
   assert.equal(telegram.calls.length, 1);
   assert.equal(adminClient.tracker.rpcCalls.some(([name]) => name === 'rider_daily_notification_rows'), false);
+});
+
+/**
+ * Locale resolution for the rider bot.
+ *
+ * Asserted through the message that actually reaches Telegram rather than through the
+ * resolver, because the resolver already has its own unit tests in core/locale.test.js
+ * and what T2a adds is the wiring: that the rider path resolves a locale at all, keeps
+ * resolving it after the employee row is read, and renders through the server catalog.
+ *
+ * The unlinked welcome is the probe. It is the one rider message whose whole text comes
+ * from the catalog, so a locale that failed to reach the render is visible in it.
+ */
+const localeUpdate = (languageCode) => {
+  const update = privateUpdate('/start');
+  if (languageCode === undefined) delete update.message.from.language_code;
+  else update.message.from.language_code = languageCode;
+  return update;
+};
+
+async function unlinkedReplyFor(update, employees = []) {
+  const adminClient = createAdminClient({ employees });
+  const telegram = createTelegramFetch();
+  await processTelegramUpdate({
+    adminClient, settings, update, fetchImpl: telegram.fetchImpl,
+  });
+  return telegram.calls[0].body.text;
+}
+
+test('a rider on an Arabic handset is answered in Arabic', async () => {
+  const text = await unlinkedReplyFor(localeUpdate('ar-SA'));
+  assert.match(text, /أهلاً بك في بوت وصلة/u);
+  assert.doesNotMatch(text, /Welcome to the Wasla bot/u);
+});
+
+test('a rider on an English handset is answered in English', async () => {
+  const text = await unlinkedReplyFor(localeUpdate('en-US'));
+  assert.match(text, /Welcome to the Wasla bot/u);
+  assert.match(text, /Activation steps/u);
+  assert.doesNotMatch(text, /أهلاً بك/u);
+});
+
+test('an unknown or absent handset language falls back to Arabic, not to the key', async () => {
+  for (const languageCode of [undefined, '', 'fr-FR', 'zz']) {
+    const text = await unlinkedReplyFor(localeUpdate(languageCode));
+    assert.match(text, /أهلاً بك في بوت وصلة/u);
+    // A key that reached the reply verbatim is the failure mode telegramT() prefers
+    // over throwing, so it has to be asserted against explicitly.
+    assert.doesNotMatch(text, /rider\.welcome/u);
+  }
+});
+
+test("the rider lookup asks for the employee's recorded language", async () => {
+  // The resolver cannot prefer a column that was never selected, and a column left
+  // out of the select reads as `undefined` — indistinguishable from a rider who has
+  // no preference. So the select itself is the thing worth pinning.
+  const adminClient = createAdminClient();
+  const telegram = createTelegramFetch();
+  await processTelegramUpdate({
+    adminClient, settings, update: privateUpdate('/orders'), fetchImpl: telegram.fetchImpl,
+  });
+  assert.equal(adminClient.tracker.selectedColumns.some(
+    (columns) => typeof columns === 'string' && columns.includes('preferred_language'),
+  ), true);
+});
+
+/**
+ * Runs a linked rider into a failing reply, which is where the locale re-resolved
+ * from the employee row is actually rendered.
+ *
+ * It has to be a post-lookup message: everything the bot says BEFORE it knows who is
+ * talking — the disabled notice, the throttle notice — cannot consult a column it has
+ * not read yet, so those paths can only ever prove the handset-language step.
+ */
+async function replyFailureTextFor(preferredLanguage, languageCode) {
+  const adminClient = createAdminClient({
+    employees: [{ ...employee, preferred_language: preferredLanguage }],
+  });
+  const baseRpc = adminClient.rpc.bind(adminClient);
+  adminClient.rpc = async (name, args) => {
+    if (name === 'rider_daily_notification_rows') throw new Error('order figures unavailable');
+    return baseRpc(name, args);
+  };
+  const telegram = createTelegramFetch();
+  const update = privateUpdate('/orders');
+  if (languageCode !== undefined) update.message.from.language_code = languageCode;
+
+  await processTelegramUpdate({
+    adminClient, settings, update, fetchImpl: telegram.fetchImpl,
+  });
+  return telegram.calls.at(-1).body.text;
+}
+
+test("a linked rider's recorded language decides when the handset says nothing", async () => {
+  assert.match(await replyFailureTextFor('en', undefined), /could not be completed/u);
+  assert.match(await replyFailureTextFor('ar', undefined), /تعذر تنفيذ طلبك/u);
+});
+
+test('a handset language outranks the recorded language, which is why it is asked for last', async () => {
+  // §27's priority, and the reason it is that way round: the column is often a data
+  // entry default nobody revisited, while the handset is current.
+  assert.match(await replyFailureTextFor('ar', 'en-US'), /could not be completed/u);
+});
+
+test('a throttled rider is told so in their own language', async () => {
+  const throttled = createAdminClient();
+  throttled.rpc = async (name) => {
+    if (name === 'enforce_rate_limit') return { data: [{ allowed: false, remaining: 0 }], error: null };
+    throw new Error(`Unexpected RPC: ${name}`);
+  };
+  const telegram = createTelegramFetch();
+  await processTelegramUpdate({
+    adminClient: throttled,
+    settings,
+    update: localeUpdate('en-GB'),
+    fetchImpl: telegram.fetchImpl,
+  });
+  assert.match(telegram.calls[0].body.text, /Too many requests/u);
+});
+
+test('a disabled service refuses in the sender language', async () => {
+  const telegram = createTelegramFetch();
+  await processTelegramUpdate({
+    adminClient: createAdminClient(),
+    settings: { ...settings, enabled: false },
+    update: localeUpdate('en-US'),
+    fetchImpl: telegram.fetchImpl,
+  });
+  assert.match(telegram.calls[0].body.text, /temporarily disabled/u);
+});
+
+test('a chat linked to two employees is refused without naming either of them', async () => {
+  const text = await unlinkedReplyFor(
+    localeUpdate('en-US'),
+    [employee, { ...employee, id: '00000000-0000-4000-8000-000000000001', name: 'محمد حسن' }],
+  );
+  assert.match(text, /could not be identified/u);
+  assert.doesNotMatch(text, /أحمد علي|محمد حسن/u);
 });
 
 test('an unlinked Telegram account receives its chat id but never order figures', async () => {

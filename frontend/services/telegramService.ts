@@ -441,3 +441,106 @@ export function getTelegramRequestPhoto(
     request_id: requestId,
   });
 }
+
+// ── Telegram bot roles (management surface) ──────────────────────────────────
+
+/** The three Telegram experiences. Mirrors server/lib/telegram/core/botRoles.js. */
+export type TelegramBotRole = 'rider' | 'operations' | 'executive';
+
+/**
+ * Configuration state for one role.
+ *
+ * `configured` is not `connected`, and the type keeps them apart on purpose: this
+ * value is derived from configuration alone, and only {@link testTelegramBotConnection}
+ * involves Telegram.
+ */
+export type TelegramRoleStatus = 'not_configured' | 'configuration_incomplete' | 'configured';
+
+/** What a role is still waiting on. The UI owns the wording for each. */
+export type TelegramRoleRequirement = 'bot_token' | 'operations_group' | 'executive_actor_mapping';
+
+/** Group message language. Exactly the values the T1 CHECK constraint permits. */
+export type TelegramGroupLanguageMode = 'ar' | 'en' | 'bilingual';
+
+/**
+ * Everything the browser is allowed to know about one bot.
+ *
+ * Note what is absent and cannot be added by accident: there is no token field, no
+ * webhook secret, no masked or partial credential, and no token length. `token_source`
+ * names where the credential lives, never what it is.
+ */
+export interface TelegramBotRoleDescriptor {
+  role: TelegramBotRole;
+  configured: boolean;
+  status: TelegramRoleStatus;
+  missing_requirements: TelegramRoleRequirement[];
+  token_source: 'env' | 'settings' | null;
+  /** True while one rider bot is still covering the operations group as well. */
+  legacy_combined_surfaces: boolean;
+}
+
+export interface TelegramBotRolesResult {
+  /**
+   * False when the multi-bot migration has not been applied to this database.
+   *
+   * The distinction matters: the new columns then read as their defaults, so
+   * "not configured" would be indistinguishable from a genuinely empty column. The UI
+   * renders a separate state for it rather than guessing.
+   */
+  multi_bot_columns_available: boolean;
+  service_enabled: boolean;
+  roles: TelegramBotRoleDescriptor[];
+  operations_group: {
+    configured: boolean;
+    /** Whether authorization would currently fall back to the legacy admin group. */
+    inherits_legacy_admin_group: boolean;
+  };
+  group_language: {
+    /** null when nobody has chosen one, which is different from choosing the default. */
+    configured_mode: TelegramGroupLanguageMode | null;
+    effective_mode: TelegramGroupLanguageMode;
+    default_mode: TelegramGroupLanguageMode;
+    available_modes: TelegramGroupLanguageMode[];
+  };
+  executive: {
+    actor_mapping_configured: boolean;
+  };
+}
+
+export type TelegramConnectionStatus = 'ok' | 'not_configured' | 'unauthorized' | 'unreachable';
+
+export interface TelegramConnectionResult {
+  role: TelegramBotRole;
+  status: TelegramConnectionStatus;
+  /** The bot's own public @name, when Telegram answered. Safe to display. */
+  username: string | null;
+}
+
+export function getTelegramBotRoles(): Promise<TelegramBotRolesResult> {
+  return callServerFunction<TelegramBotRolesResult>('telegram', {
+    action: 'get_bot_roles',
+  });
+}
+
+/**
+ * Asks the server to check one role's credential against Telegram.
+ *
+ * Deliberately takes only a role. The credential is the one the server already holds,
+ * so this cannot be used to validate a token supplied from the browser — which would
+ * make an admin screen into a token oracle for anyone who reached it.
+ */
+export function testTelegramBotConnection(role: TelegramBotRole): Promise<TelegramConnectionResult> {
+  return callServerFunction<TelegramConnectionResult>('telegram', {
+    action: 'test_bot_connection',
+    role,
+  });
+}
+
+export function updateTelegramGroupLanguageMode(
+  mode: TelegramGroupLanguageMode,
+): Promise<{ group_language_mode: TelegramGroupLanguageMode | null }> {
+  return callServerFunction<{ group_language_mode: TelegramGroupLanguageMode | null }>('telegram', {
+    action: 'update_group_language_mode',
+    group_language_mode: mode,
+  });
+}
