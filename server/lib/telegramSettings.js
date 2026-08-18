@@ -39,10 +39,35 @@ function isMissingSettingsColumnError(error) {
   return error?.code === 'PGRST204' || error?.code === '42703';
 }
 
-export async function readTelegramSettings(adminClient) {
+/**
+ * Index of the column set that names the multi-bot columns.
+ *
+ * Reading past it means 20260817120000_telegram_multi_bot_foundation.sql has not
+ * been applied to the connected database. That is a legitimate, expected state —
+ * the migration ships in source ahead of being applied — and the difference matters
+ * to exactly one caller: the management UI, which must say "not activated yet"
+ * rather than "not configured". Everything else keeps reading the defaults.
+ */
+const MULTI_BOT_COLUMN_SET_INDEX = 0;
+
+/**
+ * Reads the settings row and reports WHICH schema answered.
+ *
+ * Split out from `readTelegramSettings` rather than replacing it because the
+ * webhook, the alerts cron and every delivery path want the row and nothing else;
+ * making them all destructure a wrapper would be churn with no reader.
+ *
+ * `multiBotColumnsAvailable` is false when the widest select failed on a missing
+ * column, and — importantly — is never false because of a permission, network or
+ * generic database error: those still throw, so a genuine failure cannot be
+ * misreported to the UI as "the migration is pending".
+ *
+ * @returns {Promise<{settings: object|null, multiBotColumnsAvailable: boolean}>}
+ */
+export async function readTelegramSettingsWithSchema(adminClient) {
   let lastError = null;
 
-  for (const columns of SETTINGS_COLUMN_SETS) {
+  for (const [index, columns] of SETTINGS_COLUMN_SETS.entries()) {
     const { data: settings, error } = await adminClient
       .from('telegram_settings')
       .select(columns)
@@ -50,10 +75,20 @@ export async function readTelegramSettings(adminClient) {
       .limit(1)
       .maybeSingle();
 
-    if (!error) return settings ? { ...SETTINGS_DEFAULTS, ...settings } : null;
+    if (!error) {
+      return {
+        settings: settings ? { ...SETTINGS_DEFAULTS, ...settings } : null,
+        multiBotColumnsAvailable: index <= MULTI_BOT_COLUMN_SET_INDEX,
+      };
+    }
     lastError = error;
     if (!isMissingSettingsColumnError(error)) throw error;
   }
 
   throw lastError;
+}
+
+export async function readTelegramSettings(adminClient) {
+  const { settings } = await readTelegramSettingsWithSchema(adminClient);
+  return settings;
 }

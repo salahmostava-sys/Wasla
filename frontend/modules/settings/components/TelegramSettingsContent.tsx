@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2, Search, UserCheck } from 'lucide-react';
+import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2, Search, UserCheck, Boxes } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
@@ -32,16 +33,22 @@ import TelegramAudiencePanel from '@modules/settings/components/TelegramAudience
 import TelegramDashboardOverview from '@modules/settings/components/TelegramDashboardOverview';
 import TelegramRequestsTable from '@modules/settings/components/TelegramRequestsTable';
 import TelegramBotInspectorModal from '@modules/settings/components/TelegramBotInspectorModal';
+import TelegramBotRolesPanel from '@modules/settings/components/TelegramBotRolesPanel';
+import { useLanguage } from '@app/providers/LanguageContext';
 import { withPendingRequestCount } from '@modules/settings/lib/telegramRequestStats';
 
 const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 
 export default function TelegramSettingsContent() {
   const { toast } = useToast();
+  const { t } = useTranslation();
+  const { isRTL } = useLanguage();
   const { permissions } = usePermissions('settings');
   const canEdit = permissions.can_edit;
 
-  const [activeTab, setActiveTab] = useState<string>('overview');
+  // The bot roles land first: the whole point of the tab is that an operator should not
+  // have to go looking to discover that there are three Telegram experiences.
+  const [activeTab, setActiveTab] = useState<string>('bots');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -249,8 +256,11 @@ export default function TelegramSettingsContent() {
     );
   }
 
+  // Direction follows the app language, as every other settings tab does. The parent
+  // shell already sets it from the same source; pinning this one to RTL was an override
+  // that left the tab reading right-to-left while the app was in English.
   return (
-    <div className="mx-auto max-w-6xl space-y-5" dir="rtl">
+    <div className="mx-auto max-w-6xl space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Header Banner */}
       <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5">
@@ -259,10 +269,10 @@ export default function TelegramSettingsContent() {
           </div>
           <div>
             <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-              <span>داشبورد التليجرام المتكامل (Telegram Operations Hub)</span>
+              <span>{t('telegramPageTitle')}</span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              مركز العمليات اللحظية لإدارة الإشعارات، البث الجماعي، واعتماد طلبات المندوبين التفاعلية.
+              {t('telegramPageDescription')}
             </p>
           </div>
         </div>
@@ -295,8 +305,13 @@ export default function TelegramSettingsContent() {
       <TelegramBotInspectorModal open={inspectorOpen} onOpenChange={setInspectorOpen} />
 
       {/* Main Tabs Architecture */}
-      <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      <Tabs defaultValue="bots" value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-lg border border-border bg-muted/40 p-1">
+          <TabsTrigger value="bots" className="gap-2 font-bold px-4 py-2 text-xs">
+            <Boxes className="h-4 w-4" />
+            <span>{t('telegramBotsTab')}</span>
+          </TabsTrigger>
+
           <TabsTrigger value="overview" className="gap-2 font-bold px-4 py-2 text-xs">
             <LayoutDashboard className="h-4 w-4" />
             <span>ملخص العمليات</span>
@@ -323,7 +338,12 @@ export default function TelegramSettingsContent() {
           </TabsTrigger>
         </TabsList>
 
-        {/* Tab 1: Overview */}
+        {/* Tab 1: Bot roles */}
+        <TabsContent value="bots" className="space-y-6">
+          <TelegramBotRolesPanel canEdit={canEdit} />
+        </TabsContent>
+
+        {/* Tab 2: Overview */}
         <TabsContent value="overview" className="space-y-6">
           <TelegramDashboardOverview
             stats={stats}

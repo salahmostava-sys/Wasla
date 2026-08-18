@@ -63,6 +63,39 @@ export const TELEGRAM_MESSAGES = Object.freeze({
     ar: 'حساب الموظف غير نشط. تواصل مع الإدارة.',
     en: 'This employee account is not active. Contact administration.',
   },
+  // One Telegram chat resolving to two employees. Distinct from `not_linked`: the
+  // rider did nothing wrong and there is nothing they can do about it, so the
+  // message sends them to the office rather than to the linking instructions.
+  'auth.link_ambiguous': {
+    ar: 'تعذر تحديد حسابك. تواصل مع الإدارة لتصحيح الربط.',
+    en: 'Your account could not be identified. Contact administration to correct the link.',
+  },
+  // ── Rider bot: first contact ──
+  //
+  // The one message an unlinked rider ever sees, so it is the first thing that had
+  // to become bilingual: whoever is reading it has no account yet, which means the
+  // office has recorded no language preference for them and `language_code` from
+  // their Telegram app is the only signal there is.
+  'rider.welcome_title': {
+    ar: '👋 *أهلاً بك في بوت وصلة*',
+    en: '👋 *Welcome to the Wasla bot*',
+  },
+  'rider.welcome_chat_id_label': {
+    ar: '🆔 *معرف حسابك في تليجرام (Chat ID)*:',
+    en: '🆔 *Your Telegram account id (Chat ID)*:',
+  },
+  'rider.welcome_steps_title': {
+    ar: '📌 *خطوات التفعيل*:',
+    en: '📌 *Activation steps*:',
+  },
+  'rider.welcome_step_send_id': {
+    ar: '1. انسخ هذا المعرف وأرسله للمشرف أو سجله في ملفك بلوحة التحكم.',
+    en: '1. Copy this id and send it to your supervisor, or record it in your profile.',
+  },
+  'rider.welcome_step_after_link': {
+    ar: '2. بمجرد ربط الحساب، ستظهر لك القائمة التفاعلية بالأسفل فوراً لجميع الخدمات.',
+    en: '2. Once your account is linked, the service menu appears below straight away.',
+  },
   // Says nothing about payroll. Naming what was refused confirms to whoever asked
   // that the surface exists and is worth probing from another angle.
   'deny.not_available_here': {

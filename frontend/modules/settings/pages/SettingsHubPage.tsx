@@ -41,7 +41,7 @@ type TabModule = {
 const TABS: Tab[] = [
   { key: 'general', labelAr: 'إعدادات النظام', labelEn: 'System Settings', icon: Settings2 },
   { key: 'company', labelAr: 'بيانات المنشأة', labelEn: 'Organization Info', icon: Building2 },
-  { key: 'telegram', labelAr: 'تكامل التليجرام', labelEn: 'Telegram Integration', icon: Bot },
+  { key: 'telegram', labelAr: 'تيليجرام', labelEn: 'Telegram', icon: Bot },
   { key: 'schemes', labelAr: 'مخططات الرواتب', labelEn: 'Salary Schemes', icon: Wallet },
   { key: 'payslip', labelAr: 'تخصيص كشف الراتب', labelEn: 'Payslip Template', icon: FileText },
   { key: 'users', labelAr: 'المستخدمون والصلاحيات', labelEn: 'Users & Permissions', icon: Users },
@@ -52,7 +52,7 @@ const TABS: Tab[] = [
 const TAB_TITLES: Record<TabKey, { ar: string; en: string }> = {
   general: { ar: 'إعدادات النظام', en: 'System Settings' },
   company: { ar: 'بيانات المنشأة', en: 'Organization Info' },
-  telegram: { ar: 'تكامل إشعارات التليجرام', en: 'Telegram Integration' },
+  telegram: { ar: 'تيليجرام', en: 'Telegram' },
   schemes: { ar: 'مخططات الرواتب', en: 'Salary Schemes' },
   payslip: { ar: 'تخصيص كشف الراتب', en: 'Payslip Template' },
   users: { ar: 'المستخدمون والصلاحيات', en: 'Users & Permissions' },

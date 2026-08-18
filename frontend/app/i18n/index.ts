@@ -1163,6 +1163,88 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['treasuryPctOfExpenses', '{{pct}}% من المصاريف', '{{pct}}% of expenses'],
   ['treasuryNoOperationsInPeriod', 'لا توجد عمليات في هذه الفترة', 'No operations in this period'],
   ['treasuryLedgerLabel', 'دفتر حركات الخزينة', 'Treasury ledger'],
+  // ── Telegram bot roles (management surface) ──
+  //
+  // Wasla runs three Telegram experiences and the settings screen is where an operator
+  // finds out that they exist, which of them is actually configured, and what is still
+  // missing. Every string below is paired because the screen is read in both languages
+  // by different people: the office reads Arabic, and integration work is usually done
+  // against the English labels.
+  ['telegramPageTitle', 'تيليجرام', 'Telegram'],
+  ['telegramPageDescription', 'إدارة بوتات تيليجرام والتكاملات الخاصة بالمندوبين والعمليات والإدارة التنفيذية', 'Manage Telegram bots and integrations for riders, operations, and executives.'],
+  ['telegramBotsTab', 'بوتات تيليجرام', 'Telegram Bots'],
+  ['telegramBotRolesTitle', 'أدوار بوتات تيليجرام', 'Telegram bot roles'],
+  ['telegramBotRolesSummary', 'تم إعداد {{configured}} من {{total}} بوت', '{{configured}} of {{total}} bots configured'],
+  ['telegramBotRolesRegion', 'حالة أدوار بوتات تيليجرام', 'Telegram bot role status'],
+
+  // Role names and purposes.
+  ['telegramRiderBot', 'بوت المندوبين', 'Rider Bot'],
+  ['telegramRiderBotPurpose', 'البوت الخاص بالمندوبين للوصول الآمن إلى بياناتهم الشخصية وخدماتهم.', 'Private bot for riders to securely access their own information and services.'],
+  ['telegramOperationsBot', 'بوت العمليات', 'Operations Bot'],
+  ['telegramOperationsBotPurpose', 'بوت مجموعة العمليات للوصول إلى البيانات التشغيلية والتنبيهات المسموح بها.', 'Operations group bot for authorized operational information and alerts.'],
+  ['telegramExecutiveBot', 'بوت الإدارة التنفيذية', 'Executive Bot'],
+  ['telegramExecutiveBotPurpose', 'بوت خاص للمستخدمين التنفيذيين للوصول إلى المعلومات المصرح بها فقط.', 'Private bot for executive users to access explicitly authorized information only.'],
+
+  // Configuration status. "Configured" deliberately never says "connected": reading a
+  // credential out of configuration proves somebody typed one, not that Telegram accepts
+  // it. Only the connection test can say that, and it says it separately.
+  ['telegramStatusConfigured', 'تم الإعداد', 'Configured'],
+  ['telegramStatusNotConfigured', 'لم يتم الإعداد', 'Not configured'],
+  ['telegramStatusIncomplete', 'الإعداد غير مكتمل', 'Configuration incomplete'],
+  ['telegramStatusUnavailable', 'الحالة غير متاحة', 'Status unavailable'],
+  ['telegramRequirementsTitle', 'المتطلبات المتبقية', 'Outstanding requirements'],
+  ['telegramRequirementBotToken', 'يجب إضافة توكن البوت.', 'A bot token must be added.'],
+  ['telegramRequirementOperationsGroup', 'يجب تحديد مجموعة العمليات الخاصة بهذا البوت.', 'The operations group for this bot must be selected.'],
+  ['telegramRequirementExecutiveMapping', 'يتطلب إعداد صلاحيات المستخدمين التنفيذيين قبل التفعيل.', 'Executive user permissions must be configured before activation.'],
+
+  // Safe configuration detail. The credential source answers "where does the token
+  // live?" — a real operational question — without the value ever leaving the server.
+  ['telegramCredentialSource', 'مصدر الاعتماد', 'Credential source'],
+  ['telegramCredentialSourceEnv', 'متغيرات بيئة الخادم', 'Server environment'],
+  ['telegramCredentialSourceSettings', 'إعدادات النظام', 'System settings'],
+  ['telegramBotUsername', 'معرّف البوت', 'Bot username'],
+  ['telegramOperationsGroupLabel', 'مجموعة العمليات', 'Operations group'],
+  ['telegramOperationsGroupSelected', 'تم تحديدها', 'Selected'],
+  ['telegramOperationsGroupMissing', 'لم يتم تحديدها', 'Not selected'],
+  ['telegramOperationsGroupLegacyNotice', 'يرجع النظام حالياً إلى مجموعة الإدارة القديمة. يجب تحديد مجموعة العمليات قبل تشغيل بوت العمليات.', 'The system currently falls back to the legacy admin group. An operations group must be selected before the Operations Bot goes live.'],
+  ['telegramCombinedSurfacesNotice', 'يخدم بوت المندوبين حالياً مجموعة العمليات أيضاً، إلى أن يتم إعداد بوت عمليات مستقل.', 'The Rider Bot currently also serves the operations group, until a separate Operations Bot is configured.'],
+
+  // The payroll restriction. Informational here — the enforcement is server-side, and
+  // the label says so, because a notice that reads like the control invites somebody to
+  // treat deleting it as lifting the restriction.
+  ['telegramPayrollRestriction', 'بيانات الرواتب غير متاحة من خلال بوت العمليات.', 'Payroll information is not available through the Operations Bot.'],
+  ['telegramRestrictionEnforcedServerSide', 'يُطبَّق هذا القيد على الخادم.', 'This restriction is enforced on the server.'],
+
+  // Group language. A group message is one message shown to everyone, so the choice is
+  // per group and never per member — the hint exists because that is not obvious.
+  ['telegramGroupLanguage', 'لغة رسائل المجموعة', 'Group message language'],
+  ['telegramGroupLanguageBilingual', 'العربية والإنجليزية', 'Arabic and English'],
+  ['telegramGroupLanguageHint', 'تظهر رسالة واحدة لكل أعضاء المجموعة، لذلك تُحدَّد اللغة للمجموعة بالكامل.', 'A group message is shown to every member, so the language is set for the whole group.'],
+  ['telegramGroupLanguageNotChosen', 'لم يتم الاختيار — المستخدم حالياً: {{mode}}', 'Not chosen — currently using {{mode}}'],
+  ['telegramGroupLanguageSaved', 'تم حفظ لغة رسائل المجموعة.', 'The group message language has been saved.'],
+  ['telegramGroupLanguageSaveFailed', 'تعذر حفظ لغة رسائل المجموعة', 'Unable to save the group message language'],
+
+  // Connection test. Runs against the credential the server already holds; there is no
+  // field to paste a token into, by design.
+  ['telegramTestConnection', 'اختبار الاتصال', 'Test connection'],
+  ['telegramTestConnectionFor', 'اختبار الاتصال — {{bot}}', 'Test the connection for {{bot}}'],
+  ['telegramTestingConnection', 'جارٍ اختبار الاتصال...', 'Testing the connection…'],
+  ['telegramConnectionOk', 'نجح الاتصال بتيليجرام.', 'Telegram accepted the stored credential.'],
+  ['telegramConnectionOkNamed', 'نجح الاتصال بتيليجرام — @{{username}}', 'Telegram accepted the stored credential — @{{username}}'],
+  ['telegramConnectionNotConfigured', 'لا يوجد اعتماد محفوظ لهذا البوت.', 'There is no stored credential for this bot.'],
+  ['telegramConnectionUnauthorized', 'رفض تيليجرام الاعتماد المحفوظ لهذا البوت.', 'Telegram rejected the stored credential for this bot.'],
+  ['telegramConnectionUnreachable', 'تعذر الوصول إلى تيليجرام. تحقق من الاتصال ثم أعد المحاولة.', 'Telegram could not be reached. Check connectivity and try again.'],
+
+  // The migration-pending state. Distinct from "not configured": nothing is missing from
+  // the configuration, the new columns simply are not on this database yet.
+  ['telegramMigrationPendingTitle', 'إعدادات تيليجرام الجديدة لم يتم تفعيلها بعد.', 'The new Telegram configuration has not been activated yet.'],
+  ['telegramMigrationPendingBody', 'تُعرض الحالة المعروفة فقط، ولا يمكن حفظ إعدادات البوتات الجديدة إلى أن يتم تفعيلها على قاعدة البيانات.', 'Only the already-known state is shown, and the new bot settings cannot be saved until it is activated on the database.'],
+
+  // Load and service states.
+  ['telegramBotRolesLoading', 'جارٍ تحميل حالة بوتات تيليجرام', 'Loading Telegram bot status'],
+  ['telegramBotRolesLoadFailed', 'تعذر تحميل حالة بوتات تيليجرام', 'Unable to load Telegram bot status'],
+  ['telegramServiceDisabledNotice', 'خدمة تيليجرام معطّلة حالياً، ولن تُرسل أي رسائل.', 'The Telegram service is currently disabled and no messages will be sent.'],
+
   ['residencyStatusValid', 'حالة الإقامة: صالحة — متبقي {{days}} يوم', 'Residency status: valid — {{days}} day(s) remaining'],
   ['residencyStatusExpired', 'حالة الإقامة: منتهية — منذ {{days}} يوم', 'Residency status: expired — {{days}} day(s) ago'],
 ];

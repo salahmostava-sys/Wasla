@@ -28,6 +28,7 @@ import {
   resolveBotByWebhookSecret,
 } from './telegram/core/botRegistry.js';
 import { telegramGroupT, telegramT } from './telegram/core/i18n.js';
+import { resolveTelegramLocale } from './telegram/core/locale.js';
 import { redactTokens, redactingLogger } from './telegram/core/redact.js';
 import { routeTelegramUpdate, updateChatId, updateSender } from './telegram/router.js';
 
@@ -137,7 +138,20 @@ async function readTelegramResponse(response) {
   }
 }
 
-export async function callTelegramBot(botToken, method, payload, fetchImpl = fetch) {
+/**
+ * One Telegram call, returning the envelope Telegram actually sent.
+ *
+ * Split from `callTelegramBot` because a refusal and an unreachable network are the
+ * same 502 once they have both been turned into a thrown TelegramWebhookError, and
+ * the connection test in telegram/management.js has to tell them apart: "the token is
+ * wrong" and "Telegram could not be reached" are different things for an operator to
+ * do next. A transport failure still throws — there is no envelope to return — while
+ * `{ ok: false, description }` comes back as data.
+ *
+ * Everything else keeps using `callTelegramBot`, whose throw-on-refusal contract is
+ * what its ~20 call sites are written against.
+ */
+export async function callTelegramBotEnvelope(botToken, method, payload, fetchImpl = fetch) {
   let response;
   try {
     response = await fetchImpl(`${TELEGRAM_API_BASE}/bot${botToken}/${method}`, {
@@ -152,8 +166,15 @@ export async function callTelegramBot(botToken, method, payload, fetchImpl = fet
     throw error;
   }
 
-  const result = await readTelegramResponse(response);
-  if (!response.ok || result?.ok !== true) {
+  const envelope = await readTelegramResponse(response);
+  // A non-2xx with a parseable body is still an answer FROM Telegram, so it is
+  // reported as `ok: false` rather than as a transport failure.
+  return response.ok ? envelope : { ...envelope, ok: false };
+}
+
+export async function callTelegramBot(botToken, method, payload, fetchImpl = fetch) {
+  const result = await callTelegramBotEnvelope(botToken, method, payload, fetchImpl);
+  if (result?.ok !== true) {
     throw new TelegramWebhookError(result?.description || 'Telegram rejected the request', 502);
   }
   return result.result;
@@ -252,10 +273,31 @@ export async function sendTelegramMessage(botToken, chatId, text, options = {}) 
   }, options.fetchImpl);
 }
 
+/**
+ * Which language to answer this update in.
+ *
+ * Delegates to the T1 resolver rather than deciding anything itself, so the rider
+ * bot, the group formatter and every later role agree on the priority. Called twice
+ * per update on purpose: once before the rider is known — where `language_code` from
+ * the sender's Telegram app is genuinely all there is — and again once the employee
+ * row has been read, so their recorded preference can take part.
+ *
+ * There is no saved in-bot preference yet; `employees.preferred_language` is the
+ * configured fallback. A column for a rider choosing their own language in the bot
+ * needs a migration and belongs to a later phase, and the resolver already has the
+ * slot for it, so adding it later changes nothing here.
+ */
+function riderLocale(update, employee) {
+  return resolveTelegramLocale({
+    telegramLanguageCode: updateSender(update)?.language_code,
+    employeePreferredLanguage: employee?.preferred_language,
+  });
+}
+
 async function findLinkedRider(adminClient, chatId) {
   const { data: employees, error } = await adminClient
     .from('employees')
-    .select('id, name, status, sponsorship_status, telegram_notifications_enabled')
+    .select('id, name, status, sponsorship_status, telegram_notifications_enabled, preferred_language')
     .eq('telegram_chat_id', String(chatId))
     .limit(2);
   if (error) throw new Error(error.message);
@@ -452,6 +494,10 @@ export async function processTelegramUpdate(options) {
   const isAdmin = isAdminGroup || isAdminPersonal;
 
   const telegramUsername = callbackQuery?.from?.username ?? update.message?.from?.username ?? null;
+  // Everything before the employee row is read can only go on the sender's Telegram
+  // app language. Re-resolved once the rider is known, so a rider whose file says
+  // English is answered in English even from an Arabic handset.
+  let locale = riderLocale(update, null);
   // The resolved rider bot's own token when the router supplied one; the canonical
   // resolver otherwise for direct callers of this compatibility path.
   const botToken = options.botToken
@@ -492,14 +538,15 @@ export async function processTelegramUpdate(options) {
 
   if (!isAdmin && message.chat.type !== 'private') return { ignored: true };
   if (!settings.enabled) {
+    const disabledText = telegramT(locale, 'common.service_disabled');
     if (callbackQuery) {
       await callTelegramBot(botToken, 'answerCallbackQuery', {
         callback_query_id: callbackQuery.id,
-        text: 'خدمة الاستعلامات متوقفة مؤقتًا.',
+        text: disabledText,
         show_alert: true,
       }, fetchImpl);
     } else {
-      await sendTelegramMessage(botToken, chatId, 'خدمة الاستعلامات متوقفة مؤقتاً.', { fetchImpl });
+      await sendTelegramMessage(botToken, chatId, disabledText, { fetchImpl });
     }
     return { handled: true };
   }
@@ -802,14 +849,15 @@ export async function processTelegramUpdate(options) {
     subject: String(chatId), action: 'telegram_rider_menu', limit: 20, windowSeconds: 60,
   });
   if (!rateLimit.allowed) {
+    const throttledText = telegramT(locale, 'common.too_many_requests');
     if (callbackQuery) {
       await callTelegramBot(botToken, 'answerCallbackQuery', {
         callback_query_id: callbackQuery.id,
-        text: 'طلبات كثيرة. حاول بعد دقيقة.',
+        text: throttledText,
         show_alert: true,
       }, fetchImpl);
     } else {
-      await sendTelegramMessage(botToken, chatId, 'طلبات كثيرة في وقت قصير. حاول مرة أخرى بعد دقيقة.', { fetchImpl });
+      await sendTelegramMessage(botToken, chatId, throttledText, { fetchImpl });
     }
     return { handled: true };
   }
@@ -828,7 +876,7 @@ export async function processTelegramUpdate(options) {
       logError('Telegram violation acknowledgement failed', { chat_id: String(chatId), error: getErrorMessage(error) });
       await callTelegramBot(botToken, 'answerCallbackQuery', {
         callback_query_id: callbackQuery.id,
-        text: 'تعذر تنفيذ الطلب حالياً. حاول مرة أخرى بعد قليل.',
+        text: telegramT(locale, 'common.error'),
         show_alert: true,
       }, fetchImpl);
       return { handled: true };
@@ -838,23 +886,26 @@ export async function processTelegramUpdate(options) {
   const rider = await findLinkedRider(adminClient, chatId);
   if (rider.kind === 'unlinked') {
     const unlinkedText = [
-      '👋 *أهلاً بك في بوت وصلة (Wasla Operations Bot)*',
+      telegramT(locale, 'rider.welcome_title'),
       '',
-      `🆔 *معرف حسابك في تليجرام (Chat ID)*:`,
+      telegramT(locale, 'rider.welcome_chat_id_label'),
       `\`${chatId}\``,
       '',
-      '📌 *خطوات التفعيل*:',
-      '1. انسخ هذا المعرف وأرسله للمشرف أو سجله في ملفك بلوحة التحكم.',
-      '2. بمجرد ربط الحساب، ستظهر لك القائمة التفاعلية بالأسفل فوراً لجميع الخدمات.',
+      telegramT(locale, 'rider.welcome_steps_title'),
+      telegramT(locale, 'rider.welcome_step_send_id'),
+      telegramT(locale, 'rider.welcome_step_after_link'),
     ].join('\n');
     await sendTelegramMessage(botToken, chatId, unlinkedText, { replyMarkup: UNLINKED_KEYBOARD, fetchImpl });
     return { handled: true };
   }
   if (rider.kind === 'ambiguous') {
     logError('Telegram chat id is linked to multiple employees', { chat_id: String(chatId) });
-    await sendTelegramMessage(botToken, chatId, 'تعذر تحديد حسابك. تواصل مع الإدارة لتصحيح الربط.', { fetchImpl });
+    await sendTelegramMessage(botToken, chatId, telegramT(locale, 'auth.link_ambiguous'), { fetchImpl });
     return { handled: true };
   }
+
+  // The rider is known now, so their recorded preference joins the resolution.
+  locale = riderLocale(update, rider.employee);
 
   const action = parseRiderSelfServiceAction(message) ?? parseRiderAction(message.text ?? message.caption ?? '');
   await recordTelegramBotActivity({
@@ -867,7 +918,7 @@ export async function processTelegramUpdate(options) {
     await replyToLinkedRider({ adminClient, botToken, chatId, fetchImpl, settings }, rider.employee, action, message);
   } catch (error) {
     logError('Telegram rider self-service reply failed', { chat_id: String(chatId), action: action.kind, error: getErrorMessage(error) });
-    await sendTelegramMessage(botToken, chatId, 'تعذر تنفيذ طلبك حالياً. حاول مرة أخرى بعد قليل.', { fetchImpl });
+    await sendTelegramMessage(botToken, chatId, telegramT(locale, 'common.error'), { fetchImpl });
   }
   return { handled: true };
 }

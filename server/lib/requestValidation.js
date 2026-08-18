@@ -164,6 +164,25 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('get_settings') }).strict(),
   z.object({ action: z.literal('get_audience') }).strict(),
   z.object({ action: z.literal('configure_rider_menu') }).strict(),
+  // Read-only status for the three bot roles. Takes no parameters at all: the
+  // caller cannot narrow it to one role, and cannot name a token or a chat to
+  // describe. Everything it reports is derived from server-side configuration.
+  z.object({ action: z.literal('get_bot_roles') }).strict(),
+  // Role only. There is deliberately no token field — a connection test that
+  // accepted a credential from the browser would be a token-validation oracle for
+  // anyone who reached this endpoint, so the server uses its own stored credential
+  // and this schema is what makes that unbypassable.
+  z.object({
+    action: z.literal('test_bot_connection'),
+    role: z.enum(['rider', 'operations', 'executive']),
+  }).strict(),
+  // The group's message language. Constrained to the three values the T1 CHECK
+  // constraint permits, so an unsupported mode is a 400 here rather than a
+  // constraint violation surfaced as a 500.
+  z.object({
+    action: z.literal('update_group_language_mode'),
+    group_language_mode: z.enum(['ar', 'en', 'bilingual']),
+  }).strict(),
   z.object({
     action: z.literal('inspect_telegram_bot'),
     bot_username: z.string().trim().min(1).max(64),

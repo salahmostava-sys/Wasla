@@ -6,21 +6,26 @@ import { createRequire } from 'node:module';
 import { validateTelegramRequest } from '../requestValidation.js';
 import { checkRateLimit } from '../rateLimit.js';
 import { readRiderDailyRows } from '../riderDailyRows.js';
-import { readTelegramSettings } from '../telegramSettings.js';
+import { readTelegramSettingsWithSchema } from '../telegramSettings.js';
 import { riyadhDate } from '../telegramRiderSelfService.js';
 import {
+  callTelegramBotEnvelope,
   configureTelegramRiderMenu,
   resolveTelegramWebhookOrigin,
   TelegramWebhookError,
 } from '../telegramWebhook.js';
 import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
-import { resolveTelegramBotToken } from '../telegram/core/botRegistry.js';
+import { buildTelegramBotRegistry, resolveTelegramBotToken } from '../telegram/core/botRegistry.js';
+import {
+  buildTelegramManagementStatus,
+  testTelegramBotConnection,
+} from '../telegram/management.js';
 import { beginRequest } from './shared.js';
 
 const require = createRequire(import.meta.url);
 
 const {
-  requireAuth, getAdminClient, getErrorMessage, logError,
+  requireAuth, getAdminClient, getErrorMessage, logError, SUPABASE_SERVICE_ROLE_KEY,
 } = require('../../../api/_lib.js');
 
 // ─── Telegram ────────────────────────────────────────────────────────────────
@@ -28,6 +33,11 @@ const {
 const TELEGRAM_PERMISSION_BY_ACTION = {
   get_settings: ['settings', 'can_view'],
   get_audience: ['settings', 'can_view'],
+  get_bot_roles: ['settings', 'can_view'],
+  // can_edit rather than can_view: it reaches out to Telegram with a stored
+  // credential. Read-only towards Wasla, but still an action somebody performs.
+  test_bot_connection: ['settings', 'can_edit'],
+  update_group_language_mode: ['settings', 'can_edit'],
   configure_rider_menu: ['settings', 'can_edit'],
   update_settings: ['settings', 'can_edit'],
   settings_test: ['settings', 'can_edit'],
@@ -1219,8 +1229,76 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
   return { ok: true, content_type: contentType, data_url: `data:${contentType};base64,${base64}` };
 }
 
+/**
+ * The three-role management view.
+ *
+ * Reads nothing the caller supplied: the registry is built from server configuration
+ * and the schema flag comes from the settings read. `buildTelegramManagementStatus`
+ * owns the projection, so this function cannot accidentally widen the response.
+ */
+function readTelegramBotRoles(context) {
+  return buildTelegramManagementStatus({
+    settings: context.storedSettings,
+    registry: context.registry,
+    multiBotColumnsAvailable: context.multiBotColumnsAvailable,
+  });
+}
+
+/**
+ * Tests one role's stored credential.
+ *
+ * The role is the only input. The credential is looked up in the registry, so there
+ * is no path by which a browser can have this endpoint validate a token it supplies.
+ */
+function testTelegramBotRole(request, context) {
+  return testTelegramBotConnection({
+    role: request.role,
+    registry: context.registry,
+    callBot: (botToken, method, payload) => callTelegramBotEnvelope(botToken, method, payload),
+  });
+}
+
+/**
+ * Stores the operations group's message language.
+ *
+ * Refused up front when the T1 migration is not applied, rather than attempted and
+ * translated from a Postgres error: the caller already knows the state from
+ * `get_bot_roles`, and a write that half-succeeds on a missing column is worse than
+ * one that never ran. The value itself is re-validated by the schema in
+ * requestValidation.js against the same three modes the CHECK constraint allows.
+ */
+async function updateTelegramGroupLanguageMode(adminClient, currentSettings, request, context) {
+  if (!context.multiBotColumnsAvailable) {
+    throw new TelegramRequestError(
+      'The Telegram multi-bot configuration has not been activated on this database yet',
+      409,
+    );
+  }
+  if (!currentSettings?.id) {
+    throw new TelegramRequestError('Save the Telegram settings before choosing a group language', 409);
+  }
+
+  const { data: saved, error } = await adminClient
+    .from('telegram_settings')
+    .update({
+      group_language_mode: request.group_language_mode,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', currentSettings.id)
+    .select('group_language_mode')
+    .single();
+  if (error) throw new Error(error.message);
+
+  return { group_language_mode: saved?.group_language_mode ?? null };
+}
+
 async function executeTelegramAction(adminClient, settings, request, context = {}) {
   if (request.action === 'get_settings') return publicTelegramSettings(settings);
+  if (request.action === 'get_bot_roles') return readTelegramBotRoles(context);
+  if (request.action === 'test_bot_connection') return testTelegramBotRole(request, context);
+  if (request.action === 'update_group_language_mode') {
+    return updateTelegramGroupLanguageMode(adminClient, settings, request, context);
+  }
   if (request.action === 'get_audience') return readTelegramAudience(adminClient);
   if (request.action === 'get_telegram_dashboard_stats') {
     return getTelegramDashboardStats(adminClient, settings);
@@ -1314,16 +1392,28 @@ export async function telegramHandler(req, res) {
     });
     if (!rateLimit.allowed) return res.status(429).json({ error: 'Too many Telegram requests' });
 
-    const storedSettings = await readTelegramSettings(adminClient);
+    const { settings: storedSettings, multiBotColumnsAvailable } =
+      await readTelegramSettingsWithSchema(adminClient);
     const settings = storedSettings && {
       ...storedSettings,
       // Preserve the legacy property consumed by the existing delivery functions,
       // but populate it through the one canonical env-first resolver.
       bot_token: resolveTelegramBotToken(TELEGRAM_BOT_ROLE_RIDER, storedSettings),
     };
+    // Built from the STORED row, not from `settings` above: that copy has already had
+    // `bot_token` replaced by the env-first resolution, so a registry built from it
+    // would report `token_source: 'settings'` for a credential that actually lives in
+    // the environment.
+    const registry = buildTelegramBotRegistry({
+      settings: storedSettings,
+      serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
+    });
     return res.json(await executeTelegramAction(adminClient, settings, request, {
       allowedRequestTypes: authorization?.allowedTypes ?? [],
       actorUserId: auth.user.id,
+      storedSettings,
+      registry,
+      multiBotColumnsAvailable,
     }));
   } catch (error) {
     const message = getErrorMessage(error);
