@@ -135,6 +135,21 @@ test('placeholders are substituted', () => {
   );
 });
 
+/**
+ * An entry with actual words in it, as opposed to a pure layout string.
+ *
+ * `'{index}) {amount} {currency} — {date}'` is the same in every language because it
+ * contains no language: it is placeholders, digits-to-be and punctuation. Demanding that
+ * such an entry differ between locales would force somebody to invent a difference, so
+ * the "looks untranslated" check below skips them — and only them. Anything carrying a
+ * Latin or Arabic letter is prose and must be translated.
+ */
+function hasTranslatableText(value) {
+  // Placeholders are stripped first: `{index}`, `{amount}` and `{date}` are ASCII
+  // identifiers, so leaving them in makes every format string look like prose.
+  return /[A-Za-z\u0600-\u06FF]/u.test(value.replace(/\{\w+\}/gu, ''));
+}
+
 test('every catalog key is populated in both locales', () => {
   const keys = telegramMessageKeys();
   assert.ok(keys.length > 0);
@@ -144,8 +159,19 @@ test('every catalog key is populated in both locales', () => {
       assert.equal(typeof entry[locale], 'string', `${key}.${locale} must be a string`);
       assert.notEqual(entry[locale].trim(), '', `${key}.${locale} must not be blank`);
     }
-    assert.notEqual(entry.ar, entry.en, `${key} looks untranslated`);
+    if (hasTranslatableText(entry.ar) || hasTranslatableText(entry.en)) {
+      assert.notEqual(entry.ar, entry.en, `${key} looks untranslated`);
+    }
   }
+});
+
+test('the untranslated check still catches real prose', () => {
+  // Guards the exemption above: a rule that skipped too much would make the check
+  // vacuous, and this is the case it exists to catch.
+  assert.equal(hasTranslatableText('Recorded violations'), true);
+  assert.equal(hasTranslatableText('المخالفات المسجلة'), true);
+  assert.equal(hasTranslatableText('{index}) {amount} — {date}'), false);
+  assert.equal(hasTranslatableText('{label}: {bar} ({score}/10)'), false);
 });
 
 test('a bilingual group label joins both languages on one line', () => {

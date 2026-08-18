@@ -51,6 +51,8 @@ const baseStatus: TelegramBotRolesResult = {
       missing_requirements: [],
       token_source: 'settings',
       legacy_combined_surfaces: true,
+      can_save_token: true,
+      token_managed_by_env: false,
     },
     {
       role: 'operations',
@@ -59,6 +61,8 @@ const baseStatus: TelegramBotRolesResult = {
       missing_requirements: ['bot_token', 'operations_group'],
       token_source: null,
       legacy_combined_surfaces: false,
+      can_save_token: true,
+      token_managed_by_env: false,
     },
     {
       role: 'executive',
@@ -67,6 +71,8 @@ const baseStatus: TelegramBotRolesResult = {
       missing_requirements: ['bot_token', 'executive_actor_mapping'],
       token_source: null,
       legacy_combined_surfaces: false,
+      can_save_token: true,
+      token_managed_by_env: false,
     },
   ],
   operations_group: { configured: false, inherits_legacy_admin_group: true },

@@ -18,7 +18,11 @@ import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
 import { buildTelegramBotRegistry, resolveTelegramBotToken } from '../telegram/core/botRegistry.js';
 import {
   buildTelegramManagementStatus,
+  canPersistRoleToken,
+  readTelegramWebhookStatus,
   testTelegramBotConnection,
+  tokenColumnForRole,
+  validateUnsavedTelegramToken,
 } from '../telegram/management.js';
 import { beginRequest } from './shared.js';
 
@@ -37,7 +41,14 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   // can_edit rather than can_view: it reaches out to Telegram with a stored
   // credential. Read-only towards Wasla, but still an action somebody performs.
   test_bot_connection: ['settings', 'can_edit'],
+  read_webhook_status: ['settings', 'can_edit'],
   update_group_language_mode: ['settings', 'can_edit'],
+  // Setup actions. All can_edit: handling a bot credential — even only to validate it —
+  // is a change to how the platform is configured, and a viewer must not reach it.
+  // Button visibility in the browser is not what enforces this; this table is.
+  test_bot_token: ['settings', 'can_edit'],
+  save_bot_token: ['settings', 'can_edit'],
+  update_operations_group: ['settings', 'can_edit'],
   configure_rider_menu: ['settings', 'can_edit'],
   update_settings: ['settings', 'can_edit'],
   settings_test: ['settings', 'can_edit'],
@@ -1259,6 +1270,115 @@ function testTelegramBotRole(request, context) {
 }
 
 /**
+ * Validates a token the operator typed, without storing it.
+ *
+ * Separate from saving on purpose: an operator should be able to check a credential
+ * before committing it, and merging the two would mean every check wrote.
+ */
+function testTelegramBotToken(request) {
+  return validateUnsavedTelegramToken({
+    token: request.bot_token,
+    callBot: (botToken, method, payload) => callTelegramBotEnvelope(botToken, method, payload),
+  });
+}
+
+/**
+ * Stores a bot token, and returns nothing derived from it.
+ *
+ * ── What makes this write-only ──────────────────────────────────────────────
+ *
+ * The response is built by `readTelegramBotRoles`, the same safe projection the management
+ * screen already uses — so the value that was just written cannot come back, not as a
+ * masked string, not as a length, not as a prefix. There is deliberately no `get_bot_token`
+ * counterpart anywhere in this file.
+ *
+ * The column is chosen server-side from the role. The caller names a role, never a column,
+ * so no request can steer a credential into a different field.
+ */
+async function saveTelegramBotToken(adminClient, currentSettings, request, context) {
+  if (!canPersistRoleToken(request.role, context.multiBotColumnsAvailable)) {
+    // Refused before the value is used for anything. The UI knows this state from
+    // `get_bot_roles` and disables the form, so reaching here means an out-of-date client.
+    throw new TelegramRequestError(
+      'Saving this bot configuration requires the new Telegram database settings to be activated',
+      409,
+    );
+  }
+  const column = tokenColumnForRole(request.role);
+  if (!column) throw new TelegramRequestError('Unknown Telegram bot role', 400);
+
+  const updates = { [column]: request.bot_token, updated_at: new Date().toISOString() };
+  const query = currentSettings?.id
+    ? adminClient.from('telegram_settings').update(updates).eq('id', currentSettings.id)
+    : adminClient.from('telegram_settings').insert(updates);
+  // `select('id')` and nothing else. Selecting the row back would pull the credential
+  // into this process for no reason, and into whatever logs an error here might reach.
+  const { error } = await query.select('id').single();
+  if (error) throw new Error(error.message);
+
+  // Re-read so the returned status reflects the write, including the registry rebuild
+  // that makes the role count as configured.
+  const { settings: storedSettings, multiBotColumnsAvailable } =
+    await readTelegramSettingsWithSchema(adminClient);
+  return readTelegramBotRoles({
+    storedSettings,
+    multiBotColumnsAvailable,
+    registry: buildTelegramBotRegistry({
+      settings: storedSettings,
+      serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
+    }),
+  });
+}
+
+/** Read-only webhook state for one role, from the stored credential. */
+function readTelegramWebhook(request, context) {
+  return readTelegramWebhookStatus({
+    role: request.role,
+    registry: context.registry,
+    callBot: (botToken, method, payload) => callTelegramBotEnvelope(botToken, method, payload),
+  });
+}
+
+/**
+ * Stores the approved operations group.
+ *
+ * Gated on the migration for the same reason as the tokens: the column arrives with
+ * 20260817120000. Until then the operations authorization path falls back to
+ * `admin_group_id`, which the management screen reports as an inheritance rather than as
+ * a configured group.
+ */
+async function updateTelegramOperationsGroup(adminClient, currentSettings, request, context) {
+  if (!context.multiBotColumnsAvailable) {
+    throw new TelegramRequestError(
+      'Saving this bot configuration requires the new Telegram database settings to be activated',
+      409,
+    );
+  }
+  if (!currentSettings?.id) {
+    throw new TelegramRequestError('Save the Telegram settings before choosing a group', 409);
+  }
+  const { error } = await adminClient
+    .from('telegram_settings')
+    .update({
+      operations_group_id: request.operations_group_id,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', currentSettings.id);
+  if (error) throw new Error(error.message);
+
+  const { settings: storedSettings, multiBotColumnsAvailable } =
+    await readTelegramSettingsWithSchema(adminClient);
+  return readTelegramBotRoles({
+    storedSettings,
+    multiBotColumnsAvailable,
+    registry: buildTelegramBotRegistry({
+      settings: storedSettings,
+      serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
+    }),
+  });
+}
+
+/**
  * Stores the operations group's message language.
  *
  * Refused up front when the T1 migration is not applied, rather than attempted and
@@ -1296,6 +1416,14 @@ async function executeTelegramAction(adminClient, settings, request, context = {
   if (request.action === 'get_settings') return publicTelegramSettings(settings);
   if (request.action === 'get_bot_roles') return readTelegramBotRoles(context);
   if (request.action === 'test_bot_connection') return testTelegramBotRole(request, context);
+  if (request.action === 'read_webhook_status') return readTelegramWebhook(request, context);
+  if (request.action === 'test_bot_token') return testTelegramBotToken(request);
+  if (request.action === 'save_bot_token') {
+    return saveTelegramBotToken(adminClient, settings, request, context);
+  }
+  if (request.action === 'update_operations_group') {
+    return updateTelegramOperationsGroup(adminClient, settings, request, context);
+  }
   if (request.action === 'update_group_language_mode') {
     return updateTelegramGroupLanguageMode(adminClient, settings, request, context);
   }

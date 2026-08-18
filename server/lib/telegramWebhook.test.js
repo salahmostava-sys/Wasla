@@ -374,11 +374,18 @@ test('webhook authentication accepts only the exact derived secret', () => {
 });
 
 test('menu activation uses the canonical rider token for webhook and commands', async () => {
+  // The daily actions lead, matching the keyboard. The SET is unchanged from before
+  // bilingual registration — asserted as a sorted comparison further down, so a command
+  // dropped during the reorder cannot hide behind the new order.
   const expectedCommands = [
-    'start', 'menu', 'orders', 'month', 'target',
+    'start', 'menu',
     'checkin', 'checkout',
-    'vehicle', 'fault', 'attendance', 'attendance_fix', 'documents', 'violations', 'performance',
-    'review', 'ranking', 'iban',
+    'orders', 'month', 'target',
+    'attendance', 'attendance_fix',
+    'vehicle', 'fault',
+    'documents', 'violations',
+    'performance', 'review', 'ranking',
+    'iban',
   ];
 
   const cases = [
@@ -400,7 +407,8 @@ test('menu activation uses the canonical rider token for webhook and commands', 
     });
 
     assert.equal(result.webhook_url, 'https://wasla.example/api/telegram-webhook', tokenCase.name);
-    assert.equal(telegram.calls.length, 3, tokenCase.name);
+    // setWebhook, then the rider command list once per language, then the group list.
+    assert.equal(telegram.calls.length, 4, tokenCase.name);
     for (const call of telegram.calls) {
       assert.ok(call.url.includes(`/bot${tokenCase.expected}/`), tokenCase.name);
     }
@@ -412,12 +420,47 @@ test('menu activation uses the canonical rider token for webhook and commands', 
       tokenCase.name,
     );
     assert.deepEqual(telegram.calls[0].body.allowed_updates, ['message', 'callback_query']);
-    assert.match(telegram.calls[1].url, /setMyCommands$/u);
-    assert.deepEqual(telegram.calls[1].body.scope, { type: 'all_private_chats' });
-    assert.deepEqual(telegram.calls[1].body.commands.map(({ command }) => command), expectedCommands);
-    assert.match(telegram.calls[2].url, /setMyCommands$/u);
-    assert.deepEqual(telegram.calls[2].body.scope, { type: 'all_group_chats' });
-    assert.deepEqual(telegram.calls[2].body.commands.map(({ command }) => command), ['import_fuel', 'import_km']);
+
+    // Default registration: no language_code, so it is what a rider on any handset
+    // language other than English is shown.
+    const [arabicRegistration, englishRegistration] = [telegram.calls[1], telegram.calls[2]];
+    assert.match(arabicRegistration.url, /setMyCommands$/u);
+    assert.deepEqual(arabicRegistration.body.scope, { type: 'all_private_chats' });
+    assert.equal('language_code' in arabicRegistration.body, false, tokenCase.name);
+    assert.deepEqual(
+      arabicRegistration.body.commands.map(({ command }) => command),
+      expectedCommands,
+      tokenCase.name,
+    );
+
+    assert.match(englishRegistration.url, /setMyCommands$/u);
+    assert.deepEqual(englishRegistration.body.scope, { type: 'all_private_chats' });
+    assert.equal(englishRegistration.body.language_code, 'en', tokenCase.name);
+
+    // The command NAMES must be identical across languages: a rider whose handset
+    // language and Wasla language disagree still needs every command to work.
+    assert.deepEqual(
+      englishRegistration.body.commands.map(({ command }) => command),
+      arabicRegistration.body.commands.map(({ command }) => command),
+      tokenCase.name,
+    );
+    // …and the descriptions must actually differ, or one of the two registrations is
+    // silently shipping the wrong language.
+    assert.notDeepEqual(
+      englishRegistration.body.commands.map(({ description }) => description),
+      arabicRegistration.body.commands.map(({ description }) => description),
+      tokenCase.name,
+    );
+    for (const { description } of englishRegistration.body.commands) {
+      assert.doesNotMatch(description, /[\u0600-\u06FF]/u, `English description was Arabic: ${description}`);
+    }
+    for (const { description } of arabicRegistration.body.commands) {
+      assert.match(description, /[\u0600-\u06FF]/u, `Arabic description was not Arabic: ${description}`);
+    }
+
+    assert.match(telegram.calls[3].url, /setMyCommands$/u);
+    assert.deepEqual(telegram.calls[3].body.scope, { type: 'all_group_chats' });
+    assert.deepEqual(telegram.calls[3].body.commands.map(({ command }) => command), ['import_fuel', 'import_km']);
     assert.deepEqual(result.commands, expectedCommands);
   }
 });

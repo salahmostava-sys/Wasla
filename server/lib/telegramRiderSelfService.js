@@ -1,51 +1,79 @@
-const SELF_SERVICE_LABELS = {
-  checkIn: '🟢 تسجيل حضور (Check-In)',
-  checkOut: '🔴 تسجيل انصراف (Check-Out)',
-  vehicle: '🚗 المركبة والصيانة',
-  fault: '📷 الإبلاغ عن عطل',
-  attendance: '🕒 الحضور والانصراف',
-  attendanceFix: '✍️ طلب تصحيح حضور',
-  documents: '📄 المستندات',
-  violations: '⚠️ المخالفات',
-  performance: '📊 الأداء',
-  review: '📋 تقييم الأداء',
-  ranking: '🏆 الترتيب',
-  iban: '🏦 تحديث الآيبان',
-};
+/**
+ * Rider self-service: queries, request submission, and the rider-facing copy.
+ *
+ * ── What T2b changed here, and what it deliberately did not ─────────────────
+ *
+ * Every rider-visible string moved out of this file and into the server-side Telegram
+ * catalog, so the bot answers in the rider's own language. Nothing else moved: every
+ * query, every filter, every arithmetic expression and every stored column value is
+ * unchanged, because a locale must decide how a figure is PRINTED and never which rows
+ * were counted to produce it.
+ *
+ * Two boundaries are worth naming, since both look like omissions:
+ *
+ *  - The admin-group notifications below (`notifyIbanAdmin`, `notifyFaultAdmin`,
+ *    `notifyCheckInAdmin`, `notifyCheckOutAdmin`, `notifyAttendanceCorrectionAdmin`)
+ *    stay in Arabic. They are not rider-visible: they are the operations group's copy,
+ *    and that surface has its own `group_language_mode` and its own phase. Rendering
+ *    them in the RIDER's language would mean the operations group's language followed
+ *    whichever rider happened to submit last.
+ *
+ *  - Values that come out of the database as data — maintenance `type` and `status`,
+ *    platform names, supervisor notes — are printed as stored. Only the labels around
+ *    them are translated. Inventing a translation table for operational enum values
+ *    would risk relabelling a status as something it is not.
+ */
 
-export const RIDER_SELF_SERVICE_KEYBOARD_ROWS = [
-  [{ text: SELF_SERVICE_LABELS.checkIn }, { text: SELF_SERVICE_LABELS.checkOut }],
-  [{ text: SELF_SERVICE_LABELS.vehicle }, { text: SELF_SERVICE_LABELS.attendance }],
-  [{ text: SELF_SERVICE_LABELS.documents }, { text: SELF_SERVICE_LABELS.violations }],
-  [{ text: SELF_SERVICE_LABELS.performance }, { text: SELF_SERVICE_LABELS.fault }],
-  [{ text: SELF_SERVICE_LABELS.review }, { text: SELF_SERVICE_LABELS.ranking }],
-  [{ text: SELF_SERVICE_LABELS.attendanceFix }, { text: SELF_SERVICE_LABELS.iban }],
-];
+import { telegramT } from './telegram/core/i18n.js';
+import { TELEGRAM_DEFAULT_LOCALE, resolveTelegramLocale } from './telegram/core/locale.js';
+import {
+  matchRiderMenuAction,
+  riderCommands,
+  riderKeyboard,
+  riderMenuLabel,
+} from './telegram/core/riderMenu.js';
 
-export const RIDER_SELF_SERVICE_COMMANDS = [
-  { command: 'checkin', description: 'تسجيل حضور اليوم (مع إرفاق صورة سيلفي)' },
-  { command: 'checkout', description: 'تسجيل انصراف اليوم' },
-  { command: 'vehicle', description: 'المركبة المسندة وآخر صيانة' },
-  { command: 'fault', description: 'طريقة إرسال بلاغ عطل بصورة' },
-  { command: 'attendance', description: 'حضور اليوم وملخص الشهر' },
-  { command: 'attendance_fix', description: 'طلب تصحيح حضور YYYY-MM-DD السبب' },
-  { command: 'documents', description: 'حالة المستندات ومواعيد الانتهاء' },
-  { command: 'violations', description: 'المخالفات المسجلة والإقرار بالاطلاع' },
-  { command: 'performance', description: 'نسبة التارجت ومتوسط الأسبوع' },
-  { command: 'review', description: 'آخر تقييم رسمي لأدائك' },
-  { command: 'ranking', description: 'ترتيبك بين المندوبين هذا الشهر' },
-  { command: 'iban', description: 'تحديث رقم آيبان SA حسابك البنكي' },
-];
+/**
+ * The rider keyboard and command list, per locale.
+ *
+ * Thin re-exports so callers keep importing rider surfaces from the rider module while
+ * the single declaration lives in `telegram/core/riderMenu.js`. They take a locale
+ * because a reply keyboard is drawn once into the rider's chat: it has to be drawn in
+ * their language, and recognising a tap has to keep working when that language changes.
+ */
+export const riderSelfServiceKeyboard = (locale) => riderKeyboard(locale);
+export const riderSelfServiceCommands = (locale) => riderCommands(locale);
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const SAUDI_IBAN_PATTERN = /^SA\d{22}$/u;
-const ATTENDANCE_STATUS = {
-  present: 'حاضر',
-  absent: 'غائب',
-  leave: 'إجازة',
-  sick: 'مرضي',
-  late: 'متأخر',
+
+/** Attendance status → catalog key. An unlisted status prints as stored. */
+const ATTENDANCE_STATUS_KEYS = {
+  present: 'rider.attendance.status.present',
+  absent: 'rider.attendance.status.absent',
+  leave: 'rider.attendance.status.leave',
+  sick: 'rider.attendance.status.sick',
+  late: 'rider.attendance.status.late',
 };
+
+/** Deduction approval status → catalog key. An unlisted status prints as stored. */
+const VIOLATION_STATUS_KEYS = {
+  pending: 'rider.violations.status.pending',
+  approved: 'rider.violations.status.approved',
+  rejected: 'rider.violations.status.rejected',
+};
+
+/**
+ * Translates a stored enum for display, or returns it unchanged.
+ *
+ * Passing an unknown value through is the point: a status the office added yesterday
+ * should read as itself rather than as a blank or as the key, and the rider still sees
+ * something true.
+ */
+function translateStoredValue(locale, keys, storedValue) {
+  const key = keys[storedValue];
+  return key ? telegramT(locale, key) : String(storedValue ?? '');
+}
 
 function throwIfError(queryResponse) {
   if (queryResponse.error) throw new Error(queryResponse.error.message);
@@ -62,29 +90,59 @@ function isRealIsoDate(isoDate) {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === isoDate;
 }
 
-function readOnlyAction(text, command) {
-  if (text === SELF_SERVICE_LABELS.vehicle || command === '/vehicle') return { kind: 'vehicle' };
-  if (text === SELF_SERVICE_LABELS.attendance || command === '/attendance') return { kind: 'attendance' };
-  if (text === SELF_SERVICE_LABELS.documents || command === '/documents') return { kind: 'documents' };
-  if (text === SELF_SERVICE_LABELS.violations || command === '/violations') return { kind: 'violations' };
-  if (text === SELF_SERVICE_LABELS.performance || command === '/performance') return { kind: 'performance' };
-  if (text === SELF_SERVICE_LABELS.review || command === '/review') return { kind: 'review' };
-  if (text === SELF_SERVICE_LABELS.ranking || command === '/ranking') return { kind: 'ranking' };
-  return null;
+/**
+ * The menu action a message names, from its button text OR its slash command.
+ *
+ * Both paths land on the same action id. The button path goes through
+ * `matchRiderMenuAction`, which knows every locale's labels, so a rider tapping a
+ * keyboard drawn in their previous language is still understood.
+ */
+function menuActionFor(text, command) {
+  return matchRiderMenuAction(text)
+    ?? (command.startsWith('/') ? commandToAction(command.slice(1)) : null);
 }
 
-function faultAction(message, text, command) {
-  if (text === SELF_SERVICE_LABELS.fault) return { kind: 'fault_help' };
-  if (command !== '/fault') return null;
+/** Slash command → action id. Commands are ASCII and locale-independent. */
+const ACTION_BY_COMMAND = {
+  checkin: 'check_in',
+  checkout: 'check_out',
+  vehicle: 'vehicle',
+  attendance: 'attendance',
+  documents: 'documents',
+  violations: 'violations',
+  performance: 'performance',
+  review: 'review',
+  ranking: 'ranking',
+  fault: 'fault',
+  attendance_fix: 'attendance_fix',
+  iban: 'iban',
+};
+
+function commandToAction(bareCommand) {
+  return ACTION_BY_COMMAND[bareCommand] ?? null;
+}
+
+/** Read-only lookups: the action id and the reply kind are the same word. */
+const READ_ONLY_ACTIONS = new Set([
+  'vehicle', 'attendance', 'documents', 'violations', 'performance', 'review', 'ranking',
+]);
+
+function readOnlyAction(menuAction) {
+  return READ_ONLY_ACTIONS.has(menuAction) ? { kind: menuAction } : null;
+}
+
+function faultAction(message, text, command, menuAction) {
+  if (menuAction !== 'fault') return null;
+  if (command !== '/fault') return { kind: 'fault_help' };
   const description = text.replace(/^\/fault(?:@\w+)?/iu, '').trim();
   const photoFileId = message?.photo?.at(-1)?.file_id ?? null;
   if (!photoFileId || description.length < 3) return { kind: 'fault_help' };
   return { kind: 'fault_submit', description: description.slice(0, 1000), photoFileId };
 }
 
-function attendanceCorrectionAction(text, command) {
-  if (text === SELF_SERVICE_LABELS.attendanceFix) return { kind: 'attendance_fix_help' };
-  if (command !== '/attendance_fix') return null;
+function attendanceCorrectionAction(text, command, menuAction) {
+  if (menuAction !== 'attendance_fix') return null;
+  if (command !== '/attendance_fix') return { kind: 'attendance_fix_help' };
   const match = /^\/attendance_fix(?:@\w+)?\s+(\d{4}-\d{2}-\d{2})\s+(.+)$/iu.exec(text);
   if (!match || !isRealIsoDate(match[1]) || match[2].trim().length < 3) return { kind: 'attendance_fix_help' };
   return {
@@ -94,57 +152,68 @@ function attendanceCorrectionAction(text, command) {
   };
 }
 
-function ibanAction(text, command) {
-  if (text === SELF_SERVICE_LABELS.iban) return { kind: 'iban_help' };
-  if (command !== '/iban') return null;
+function ibanAction(text, command, menuAction) {
+  if (menuAction !== 'iban') return null;
+  if (command !== '/iban') return { kind: 'iban_help' };
   const rawIban = text.replace(/^\/iban(?:@\w+)?/iu, '').trim().replace(/\s+/gu, '').toUpperCase();
   if (!SAUDI_IBAN_PATTERN.test(rawIban)) return { kind: 'iban_help' };
   return { kind: 'iban_submit', newIban: rawIban };
 }
 
-function checkInAction(message, text, command) {
+/**
+ * Check-in, which is the one action a rider can trigger without naming it.
+ *
+ * A bare photo with no caption is a check-in: that is how riders actually use the bot,
+ * and it predates T2b. `/fault` is excluded because a fault report is also a photo, and
+ * the free-text `حضور|check` match is kept for the same reason it existed before —
+ * riders type it.
+ *
+ * `description` is the rider's own words or null; the default text is resolved by the
+ * submit function, which is the only place that knows the locale. The parser stays
+ * locale-free on purpose — what a rider MEANT must not depend on their language.
+ */
+function checkInAction(message, text, command, menuAction) {
   const photoFileId = message?.photo?.at(-1)?.file_id ?? null;
-  const isCheckInLabel = text === SELF_SERVICE_LABELS.checkIn || command === '/checkin';
-  const isPhotoCheckIn = photoFileId && (command !== '/fault') && (isCheckInLabel || /حضور|check/iu.test(text) || !text);
+  const isCheckInLabel = menuAction === 'check_in';
+  const isPhotoCheckIn = photoFileId && (command !== '/fault')
+    && (isCheckInLabel || /حضور|check/iu.test(text) || !text);
 
   if (isPhotoCheckIn) {
-    const desc = text.replace(/^\/checkin(?:@\w+)?/iu, '').trim() || 'تسجيل حضور بالصورة عبر تليجرام';
+    const typed = text.replace(/^\/checkin(?:@\w+)?/iu, '').trim();
     return {
       kind: 'check_in_submit',
       photoFileId,
-      description: desc.slice(0, 1000),
+      description: typed ? typed.slice(0, 1000) : null,
+      descriptionKey: 'rider.check_in.photo_description',
     };
   }
 
-  if (isCheckInLabel) {
-    return { kind: 'check_in_prompt' };
-  }
-
+  if (isCheckInLabel) return { kind: 'check_in_prompt' };
   return null;
 }
 
-function checkOutAction(text, command) {
-  if (text === SELF_SERVICE_LABELS.checkOut || command === '/checkout') {
-    const desc = text === SELF_SERVICE_LABELS.checkOut
-      ? 'تسجيل انصراف عبر تليجرام'
-      : (text.replace(/^\/checkout(?:@\w+)?/iu, '').trim() || 'تسجيل انصراف عبر تليجرام');
-    return {
-      kind: 'check_out_submit',
-      description: desc.slice(0, 1000),
-    };
-  }
-  return null;
+function checkOutAction(text, command, menuAction) {
+  if (menuAction !== 'check_out') return null;
+  const typed = command === '/checkout'
+    ? text.replace(/^\/checkout(?:@\w+)?/iu, '').trim()
+    : '';
+  return {
+    kind: 'check_out_submit',
+    description: typed ? typed.slice(0, 1000) : null,
+    descriptionKey: 'rider.check_out.description',
+  };
 }
 
 export function parseRiderSelfServiceAction(message) {
   const text = (message?.text ?? message?.caption ?? '').trim();
   const command = commandName(text);
-  return checkInAction(message, text, command)
-    ?? checkOutAction(text, command)
-    ?? readOnlyAction(text, command)
-    ?? faultAction(message, text, command)
-    ?? attendanceCorrectionAction(text, command)
-    ?? ibanAction(text, command);
+  const menuAction = menuActionFor(text, command);
+  return checkInAction(message, text, command, menuAction)
+    ?? checkOutAction(text, command, menuAction)
+    ?? readOnlyAction(menuAction)
+    ?? faultAction(message, text, command, menuAction)
+    ?? attendanceCorrectionAction(text, command, menuAction)
+    ?? ibanAction(text, command, menuAction);
 }
 
 /**
@@ -181,19 +250,36 @@ const formatNumber = (quantity, digits = 0) => Number(quantity ?? 0).toLocaleStr
   minimumFractionDigits: digits,
   maximumFractionDigits: digits,
 });
-const formatDate = (isoDate) => isoDate ? isoDate.split('-').reverse().join('-') : 'غير مسجل';
+const formatDate = (isoDate, locale) => (isoDate
+  ? isoDate.split('-').reverse().join('-')
+  : telegramT(locale, 'rider.value.not_recorded'));
 
 function daysUntil(isoDate, today) {
   return Math.round((Date.parse(`${isoDate}T00:00:00.000Z`) - Date.parse(`${today}T00:00:00.000Z`)) / 86_400_000);
 }
 
-function expiryLine(label, isoDate, today) {
-  if (!isoDate) return `• ${label}: غير مسجل`;
+/**
+ * One document-expiry line.
+ *
+ * `labelKey` rather than a label, so the caller names the document and this function
+ * renders it — that keeps the four shapes (unknown / expired / today / remaining) in one
+ * place instead of duplicated per document. The 30-day amber threshold is a business
+ * rule and is unchanged.
+ */
+function expiryLine(labelKey, isoDate, today, locale) {
+  const label = telegramT(locale, labelKey);
+  if (!isoDate) return telegramT(locale, 'rider.expiry.unknown', { label });
   const remaining = daysUntil(isoDate, today);
-  if (remaining < 0) return `🔴 ${label}: انتهى منذ ${formatNumber(Math.abs(remaining))} يوم (${formatDate(isoDate)})`;
-  if (remaining === 0) return `🔴 ${label}: ينتهي اليوم (${formatDate(isoDate)})`;
-  const marker = remaining <= 30 ? '🟠' : '🟢';
-  return `${marker} ${label}: ${formatDate(isoDate)} — متبقي ${formatNumber(remaining)} يوم`;
+  const date = formatDate(isoDate, locale);
+  if (remaining < 0) {
+    return telegramT(locale, 'rider.expiry.expired', {
+      label, date, days: formatNumber(Math.abs(remaining)),
+    });
+  }
+  if (remaining === 0) return telegramT(locale, 'rider.expiry.today', { label, date });
+  return telegramT(locale, 'rider.expiry.remaining', {
+    label, date, days: formatNumber(remaining), marker: remaining <= 30 ? '🟠' : '🟢',
+  });
 }
 
 export async function readCurrentVehicle(adminClient, employeeId) {
@@ -220,27 +306,37 @@ async function readLastMaintenance(adminClient, vehicleId) {
   return throwIfError(maintenanceResponse) ?? null;
 }
 
-function maintenanceSummary(maintenance) {
-  if (!maintenance) return '🔧 لا توجد صيانة مسجلة لهذه المركبة.';
-  return `🔧 آخر صيانة: ${formatDate(maintenance.maintenance_date)}\nالنوع: ${maintenance.type} — الحالة: ${maintenance.status}`;
+function maintenanceSummary(maintenance, locale) {
+  if (!maintenance) return telegramT(locale, 'rider.vehicle.maintenance_none');
+  // `type` and `status` are printed as stored — they are operational data, not copy.
+  return [
+    telegramT(locale, 'rider.vehicle.maintenance_last', {
+      date: formatDate(maintenance.maintenance_date, locale),
+    }),
+    telegramT(locale, 'rider.vehicle.maintenance_detail', {
+      type: maintenance.type, status: maintenance.status,
+    }),
+  ].join('\n');
 }
 
-async function vehicleReply(adminClient, employeeId, today) {
+async function vehicleReply(adminClient, employeeId, today, locale) {
   const assignment = await readCurrentVehicle(adminClient, employeeId);
   const vehicle = assignment?.vehicles;
-  if (!vehicle) return '🚗 لا توجد مركبة مسندة إليك حاليًا.';
+  if (!vehicle) return telegramT(locale, 'rider.vehicle.none');
   const maintenance = await readLastMaintenance(adminClient, vehicle.id);
   const vehicleName = [vehicle.brand, vehicle.model, vehicle.year].filter(Boolean).join(' ') || vehicle.type;
   return [
-    '🚗 المركبة المسندة',
-    `اللوحة: ${vehicle.plate_number_en || vehicle.plate_number}`,
-    `المركبة: ${vehicleName}`,
-    `تاريخ الاستلام: ${formatDate(assignment.start_date)}`,
-    '', maintenanceSummary(maintenance), '',
-    expiryLine('الاستمارة', vehicle.registration_expiry, today),
-    expiryLine('التأمين', vehicle.insurance_expiry, today),
-    expiryLine('التفويض', vehicle.authorization_expiry, today),
-    '', 'للإبلاغ عن عطل بصورة اضغط «📷 الإبلاغ عن عطل».',
+    telegramT(locale, 'rider.vehicle.title'),
+    telegramT(locale, 'rider.vehicle.plate', { plate: vehicle.plate_number_en || vehicle.plate_number }),
+    telegramT(locale, 'rider.vehicle.name', { vehicle: vehicleName }),
+    telegramT(locale, 'rider.vehicle.received_on', { date: formatDate(assignment.start_date, locale) }),
+    '', maintenanceSummary(maintenance, locale), '',
+    expiryLine('rider.doc.vehicle_registration', vehicle.registration_expiry, today, locale),
+    expiryLine('rider.doc.vehicle_insurance', vehicle.insurance_expiry, today, locale),
+    expiryLine('rider.doc.vehicle_authorization', vehicle.authorization_expiry, today, locale),
+    // Names the button in the rider's own language, so the instruction matches the
+    // keyboard actually on their screen.
+    '', telegramT(locale, 'rider.vehicle.fault_hint', { label: riderMenuLabel('fault', locale) }),
   ].join('\n');
 }
 
@@ -256,32 +352,43 @@ async function attendanceRows(adminClient, employeeId, today) {
   return throwIfError(attendanceResponse) ?? [];
 }
 
-function attendanceMonthSummary(rows) {
+function attendanceMonthSummary(rows, locale) {
   const count = (status) => rows.filter((row) => row.status === status).length;
   const lateCount = rows.filter((row) => row.status === 'late' || row.late === true).length;
   return [
-    `حضور: ${formatNumber(count('present'))} — تأخير: ${formatNumber(lateCount)}`,
-    `غياب: ${formatNumber(count('absent'))} — إجازة/مرضي: ${formatNumber(count('leave') + count('sick'))}`,
+    telegramT(locale, 'rider.attendance.month_present', {
+      present: formatNumber(count('present')), late: formatNumber(lateCount),
+    }),
+    telegramT(locale, 'rider.attendance.month_absent', {
+      absent: formatNumber(count('absent')),
+      leave: formatNumber(count('leave') + count('sick')),
+    }),
   ];
 }
 
-function todayAttendanceLines(current) {
-  if (!current) return ['الحالة: لا يوجد سجل حضور لليوم'];
+function todayAttendanceLines(current, locale) {
+  if (!current) return [telegramT(locale, 'rider.attendance.no_record')];
+  const notRecorded = telegramT(locale, 'rider.value.not_recorded');
   return [
-    `الحالة: ${ATTENDANCE_STATUS[current.status] ?? current.status}`,
-    `الحضور: ${current.check_in ?? 'غير مسجل'} — الانصراف: ${current.check_out ?? 'غير مسجل'}`,
+    telegramT(locale, 'rider.attendance.state', {
+      status: translateStoredValue(locale, ATTENDANCE_STATUS_KEYS, current.status),
+    }),
+    telegramT(locale, 'rider.attendance.times', {
+      checkIn: current.check_in ?? notRecorded,
+      checkOut: current.check_out ?? notRecorded,
+    }),
   ];
 }
 
-async function attendanceReply(adminClient, employeeId, today) {
+async function attendanceReply(adminClient, employeeId, today, locale) {
   const rows = await attendanceRows(adminClient, employeeId, today);
   const current = rows.find((row) => row.date === today);
   return [
-    `🕒 حضور اليوم ${formatDate(today)}`,
-    ...todayAttendanceLines(current),
-    '', `📅 ملخص شهر ${today.slice(0, 7)}`,
-    ...attendanceMonthSummary(rows),
-    '', 'لطلب تصحيح استخدم: /attendance_fix YYYY-MM-DD السبب',
+    telegramT(locale, 'rider.attendance.title', { date: formatDate(today, locale) }),
+    ...todayAttendanceLines(current, locale),
+    '', telegramT(locale, 'rider.attendance.month_title', { month: today.slice(0, 7) }),
+    ...attendanceMonthSummary(rows, locale),
+    '', telegramT(locale, 'rider.attendance.fix_hint'),
   ].join('\n');
 }
 
@@ -294,28 +401,31 @@ async function employeeDocumentDates(adminClient, employeeId) {
   return throwIfError(employeeResponse) ?? {};
 }
 
-function vehicleDocumentLines(vehicle, today) {
+function vehicleDocumentLines(vehicle, today, locale) {
   if (!vehicle) return [];
   return [
-    '', `🚗 مستندات المركبة ${vehicle.plate_number_en || vehicle.plate_number}`,
-    expiryLine('الاستمارة', vehicle.registration_expiry, today),
-    expiryLine('التأمين', vehicle.insurance_expiry, today),
-    expiryLine('التفويض', vehicle.authorization_expiry, today),
+    '', telegramT(locale, 'rider.documents.vehicle_title', {
+      plate: vehicle.plate_number_en || vehicle.plate_number,
+    }),
+    expiryLine('rider.doc.vehicle_registration', vehicle.registration_expiry, today, locale),
+    expiryLine('rider.doc.vehicle_insurance', vehicle.insurance_expiry, today, locale),
+    expiryLine('rider.doc.vehicle_authorization', vehicle.authorization_expiry, today, locale),
   ];
 }
 
-async function documentsReply(adminClient, employeeId, today) {
+async function documentsReply(adminClient, employeeId, today, locale) {
   const [employee, assignment] = await Promise.all([
     employeeDocumentDates(adminClient, employeeId),
     readCurrentVehicle(adminClient, employeeId),
   ]);
   const vehicle = assignment?.vehicles;
+  // Read-only. Renewal upload is T3, and no document mapping is touched here.
   return [
-    '📄 حالة المستندات',
-    expiryLine('الإقامة', employee.residency_expiry, today),
-    expiryLine('رخصة القيادة', employee.license_expiry, today),
-    expiryLine('التأمين الصحي', employee.health_insurance_expiry, today),
-    ...vehicleDocumentLines(vehicle, today),
+    telegramT(locale, 'rider.documents.title'),
+    expiryLine('rider.doc.residency', employee.residency_expiry, today, locale),
+    expiryLine('rider.doc.license', employee.license_expiry, today, locale),
+    expiryLine('rider.doc.health_insurance', employee.health_insurance_expiry, today, locale),
+    ...vehicleDocumentLines(vehicle, today, locale),
   ].join('\n');
 }
 
@@ -339,15 +449,35 @@ async function acknowledgedViolations(adminClient, employeeId, violationIds) {
   return new Set((throwIfError(acknowledgementsResponse) ?? []).map(({ violation_id: id }) => id));
 }
 
-function violationPresentation(violations, acknowledged) {
-  const lines = ['⚠️ المخالفات المسجلة'];
+function violationPresentation(violations, acknowledged, locale) {
+  const lines = [telegramT(locale, 'rider.violations.title')];
+  const currency = telegramT(locale, 'rider.value.currency_sar');
   const buttons = [];
   violations.forEach((violation, index) => {
     const seen = acknowledged.has(violation.id);
-    lines.push('', `${index + 1}) ${formatNumber(violation.amount, 2)} ر.س — ${formatDate(violation.incident_date)}`);
-    lines.push(`الحالة: ${violation.approval_status}${violation.note ? `\nالتفاصيل: ${violation.note.slice(0, 250)}` : ''}`);
-    lines.push(seen ? '✅ تم الاطلاع' : '🆕 لم يتم الاطلاع');
-    if (!seen) buttons.push([{ text: `تم الاطلاع على المخالفة ${index + 1}`, callback_data: `violation_ack:${violation.id}` }]);
+    lines.push('', telegramT(locale, 'rider.violations.entry', {
+      index: index + 1,
+      amount: formatNumber(violation.amount, 2),
+      currency,
+      date: formatDate(violation.incident_date, locale),
+    }));
+    lines.push(telegramT(locale, 'rider.violations.state', {
+      status: translateStoredValue(locale, VIOLATION_STATUS_KEYS, violation.approval_status),
+    }));
+    // The note is operator-written free text. Printed as stored, and safe to print
+    // because rider replies carry no parse_mode — there is no markup to break out of.
+    if (violation.note) {
+      lines.push(telegramT(locale, 'rider.violations.detail', { note: violation.note.slice(0, 250) }));
+    }
+    lines.push(telegramT(locale, seen ? 'rider.violations.seen' : 'rider.violations.unseen'));
+    if (!seen) {
+      buttons.push([{
+        // Label translated, callback_data untouched: the id after the colon is what the
+        // handler authorizes against, and translating it would break every button.
+        text: telegramT(locale, 'rider.violations.ack_button', { index: index + 1 }),
+        callback_data: `violation_ack:${violation.id}`,
+      }]);
+    }
   });
   return {
     text: lines.join('\n'),
@@ -355,12 +485,14 @@ function violationPresentation(violations, acknowledged) {
   };
 }
 
-async function violationReply(adminClient, employeeId) {
+async function violationReply(adminClient, employeeId, locale) {
   const violations = await readViolations(adminClient, employeeId);
-  if (!violations.length) return { text: '✅ لا توجد مخالفات مسجلة على حسابك.', replyMarkup: null };
+  if (!violations.length) {
+    return { text: telegramT(locale, 'rider.violations.none'), replyMarkup: null };
+  }
   const violationIds = violations.map(({ id }) => id);
   const acknowledged = await acknowledgedViolations(adminClient, employeeId, violationIds);
-  return violationPresentation(violations, acknowledged);
+  return violationPresentation(violations, acknowledged, locale);
 }
 
 async function latestPerformanceDate(adminClient, employeeId) {
@@ -395,42 +527,59 @@ async function targetPerformance(adminClient, employeeId, latestDate) {
   return (throwIfError(targetResponse) ?? [])[0] ?? {};
 }
 
-function performanceAdvice(target, monthTotal, achievement) {
-  if (target <= 0) return 'لا يوجد تارجت مسجل؛ راجع الإدارة لتحديد هدف الشهر.';
-  if (achievement < 50) return 'ركّز على رفع المتوسط اليومي وتقليل الأيام منخفضة الطلبات.';
+function performanceAdvice(target, monthTotal, achievement, locale) {
+  if (target <= 0) return telegramT(locale, 'rider.performance.advice_no_target');
+  if (achievement < 50) return telegramT(locale, 'rider.performance.advice_low');
   if (achievement < 100) {
-    return `متبقي ${formatNumber(Math.max(target - monthTotal, 0))} طلب؛ حافظ على متوسط أعلى خلال الأيام القادمة.`;
+    return telegramT(locale, 'rider.performance.advice_close', {
+      remaining: formatNumber(Math.max(target - monthTotal, 0)),
+    });
   }
-  return 'أحسنت، حققت التارجت. حافظ على الجودة والاستمرارية.';
+  return telegramT(locale, 'rider.performance.advice_achieved');
 }
 
-function performanceMetrics(days, report) {
+function performanceMetrics(days, report, locale) {
   const weeklyTotal = days.reduce((sum, row) => sum + Number(row.total_orders ?? 0), 0);
   const bestDays = [...days]
     .sort((a, b) => Number(b.total_orders) - Number(a.total_orders))
     .slice(0, 3)
-    .map((row) => `${formatDate(row.date)} (${formatNumber(row.total_orders)})`);
+    .map((row) => `${formatDate(row.date, locale)} (${formatNumber(row.total_orders)})`);
   const monthTotal = Number(report?.month_total ?? 0);
   const target = Number(report?.target_orders ?? 0);
   const achievement = target > 0 ? (monthTotal / target) * 100 : 0;
   return { weeklyAverage: weeklyTotal / 7, bestDays, monthTotal, target, achievement };
 }
 
-async function performanceReply(adminClient, employeeId) {
+async function performanceReply(adminClient, employeeId, locale) {
   const latestDate = await latestPerformanceDate(adminClient, employeeId);
-  if (!latestDate) return '📊 لا توجد طلبات مسجلة لحسابك حتى الآن.';
+  if (!latestDate) return telegramT(locale, 'rider.performance.none');
   const [days, report] = await Promise.all([
     weeklyPerformanceDays(adminClient, employeeId, latestDate),
     targetPerformance(adminClient, employeeId, latestDate),
   ]);
-  const metrics = performanceMetrics(days, report);
-  const advice = performanceAdvice(metrics.target, metrics.monthTotal, metrics.achievement);
+  const metrics = performanceMetrics(days, report, locale);
+  const advice = performanceAdvice(metrics.target, metrics.monthTotal, metrics.achievement, locale);
+  const headline = metrics.target > 0
+    ? telegramT(locale, 'rider.performance.achievement', {
+      percent: formatNumber(metrics.achievement, 1),
+      monthTotal: formatNumber(metrics.monthTotal),
+      target: formatNumber(metrics.target),
+    })
+    : telegramT(locale, 'rider.performance.month_orders', {
+      monthTotal: formatNumber(metrics.monthTotal),
+    });
   return [
-    `📊 الأداء حتى ${formatDate(latestDate)}`,
-    metrics.target > 0 ? `تحقيق التارجت: ${formatNumber(metrics.achievement, 1)}% (${formatNumber(metrics.monthTotal)} من ${formatNumber(metrics.target)})` : `طلبات الشهر: ${formatNumber(metrics.monthTotal)}`,
-    `متوسط آخر 7 أيام: ${formatNumber(metrics.weeklyAverage, 1)} طلب/يوم`,
-    `أفضل الأيام: ${metrics.bestDays.length ? metrics.bestDays.join('، ') : 'لا يوجد'}`,
-    '', `💡 ${advice}`,
+    telegramT(locale, 'rider.performance.title', { date: formatDate(latestDate, locale) }),
+    headline,
+    telegramT(locale, 'rider.performance.weekly_average', {
+      average: formatNumber(metrics.weeklyAverage, 1),
+    }),
+    telegramT(locale, 'rider.performance.best_days', {
+      days: metrics.bestDays.length
+        ? metrics.bestDays.join(telegramT(locale, 'rider.value.list_separator'))
+        : telegramT(locale, 'rider.value.none'),
+    }),
+    '', advice,
   ].join('\n');
 }
 
@@ -440,7 +589,7 @@ function scoreBar(score) {
   return SCORE_BAR_FILLED.repeat(score) + SCORE_BAR_EMPTY.repeat(10 - score);
 }
 
-async function reviewReply(adminClient, employeeId) {
+async function reviewReply(adminClient, employeeId, locale) {
   const reviewResponse = await adminClient
     .from('hr_performance_reviews')
     .select('month_year, attendance_score, performance_score, behavior_score, commitment_score, notes')
@@ -449,23 +598,30 @@ async function reviewReply(adminClient, employeeId) {
     .limit(1)
     .maybeSingle();
   const review = throwIfError(reviewResponse);
-  if (!review) return '📋 لا يوجد تقييم رسمي مسجل لك حتى الآن.';
+  if (!review) return telegramT(locale, 'rider.review.none');
   const avg = (review.attendance_score + review.performance_score + review.behavior_score + review.commitment_score) / 4;
+  const scoreLine = (labelKey, score) => telegramT(locale, 'rider.review.score_line', {
+    label: telegramT(locale, labelKey), bar: scoreBar(score), score,
+  });
   const lines = [
-    `📋 تقييم الأداء — ${review.month_year}`,
+    telegramT(locale, 'rider.review.title', { month: review.month_year }),
     '',
-    `الحضور:   ${scoreBar(review.attendance_score)} (${review.attendance_score}/10)`,
-    `الأداء:   ${scoreBar(review.performance_score)} (${review.performance_score}/10)`,
-    `السلوك:   ${scoreBar(review.behavior_score)} (${review.behavior_score}/10)`,
-    `الالتزام: ${scoreBar(review.commitment_score)} (${review.commitment_score}/10)`,
+    scoreLine('rider.review.attendance', review.attendance_score),
+    scoreLine('rider.review.performance', review.performance_score),
+    scoreLine('rider.review.behavior', review.behavior_score),
+    scoreLine('rider.review.commitment', review.commitment_score),
     '',
-    `المتوسط: ${formatNumber(avg, 1)}/10`,
+    telegramT(locale, 'rider.review.average', { average: formatNumber(avg, 1) }),
   ];
-  if (review.notes) lines.push('', `💬 ملاحظات المشرف:`, review.notes.slice(0, 500));
+  // Supervisor free text, printed as written. Translating a human's note would be
+  // inventing words they did not say.
+  if (review.notes) {
+    lines.push('', telegramT(locale, 'rider.review.notes_title'), review.notes.slice(0, 500));
+  }
   return lines.join('\n');
 }
 
-async function rankingReply(adminClient, employeeId, today) {
+async function rankingReply(adminClient, employeeId, today, locale) {
   const monthStart = `${today.slice(0, 7)}-01`;
   const rankingResponse = await adminClient
     .from('v_rider_daily_performance')
@@ -479,19 +635,23 @@ async function rankingReply(adminClient, employeeId, today) {
   }
   const sorted = [...totals.entries()].sort(([, a], [, b]) => b - a);
   const rankIndex = sorted.findIndex(([id]) => id === employeeId);
-  if (rankIndex === -1) return '🏆 لا توجد بيانات كافية لحساب ترتيبك هذا الشهر.';
+  if (rankIndex === -1) return telegramT(locale, 'rider.ranking.none');
   const rank = rankIndex + 1;
   const total = sorted.length;
   const myTotal = totals.get(employeeId) ?? 0;
   const RANK_MEDALS = ['🥇', '🥈', '🥉'];
   const myMedal = RANK_MEDALS[rankIndex] ?? '📊';
-  const topThree = sorted.slice(0, 3).map(([, orders], i) => `${RANK_MEDALS[i]} المركز ${i + 1}: ${formatNumber(orders)} طلب`);
+  const topThree = sorted.slice(0, 3).map(([, orders], i) => telegramT(locale, 'rider.ranking.top_entry', {
+    medal: RANK_MEDALS[i], position: i + 1, orders: formatNumber(orders),
+  }));
   return [
-    `🏆 الترتيب — شهر ${today.slice(0, 7)}`,
-    `${myMedal} أنت في المركز ${formatNumber(rank)} من ${formatNumber(total)} مندوب`,
-    `طلباتك هذا الشهر: ${formatNumber(myTotal)} طلب`,
+    telegramT(locale, 'rider.ranking.title', { month: today.slice(0, 7) }),
+    telegramT(locale, 'rider.ranking.position', {
+      medal: myMedal, rank: formatNumber(rank), total: formatNumber(total),
+    }),
+    telegramT(locale, 'rider.ranking.my_orders', { orders: formatNumber(myTotal) }),
     '',
-    'أفضل 3 مناديب:',
+    telegramT(locale, 'rider.ranking.top_title'),
     ...topThree,
   ].join('\n');
 }
@@ -517,17 +677,20 @@ async function notifyIbanAdmin(context, employee, action, requestId) {
 }
 
 async function submitIban(context, employee, action, message) {
+  const locale = context.locale;
   const saved = await insertRiderRequest(context.adminClient, {
     employee_id: employee.id,
     request_type: 'iban_update',
-    description: `طلب تحديث الآيبان إلى ${action.newIban}`,
+    // Stored on the row and read by whoever reviews it. Written in the rider's language
+    // because the rider is the author of the request.
+    description: telegramT(locale, 'rider.iban.request_description', { iban: action.newIban }),
     new_iban: action.newIban,
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
   });
-  if (saved.duplicate) return '✅ هذا الطلب مسجل بالفعل.';
+  if (saved.duplicate) return telegramT(locale, 'rider.iban.duplicate');
   if (!context.settings.admin_group_id) {
-    return `✅ تم تسجيل طلب تحديث الآيبان (${saved.id}). مجموعة الإدارة غير مربوطة بالبوت؛ تواصل مع الإدارة.`;
+    return telegramT(locale, 'rider.iban.saved_no_group', { id: saved.id });
   }
   const notificationFailed = await adminNotificationFailed(
     context,
@@ -535,8 +698,8 @@ async function submitIban(context, employee, action, message) {
     () => notifyIbanAdmin(context, employee, action, saved.id),
   );
   return notificationFailed
-    ? `✅ تم تسجيل طلب التحديث (${saved.id})، لكن تعذر إرسال التنبيه الفوري للإدارة.`
-    : '✅ تم إرسال طلب تحديث الآيبان للإدارة. سيتم تطبيق التغيير بعد مراجعتها.';
+    ? telegramT(locale, 'rider.iban.saved_notify_failed', { id: saved.id })
+    : telegramT(locale, 'rider.iban.saved');
 }
 
 async function insertRiderRequest(adminClient, requestPayload) {
@@ -583,8 +746,9 @@ async function notifyFaultAdmin(context, notification) {
 }
 
 async function submitFault(context, employee, action, message) {
+  const locale = context.locale;
   const assignment = await readCurrentVehicle(context.adminClient, employee.id);
-  if (!assignment?.vehicles) return 'لا توجد مركبة مسندة إليك حاليًا، لذلك لم يتم إنشاء البلاغ.';
+  if (!assignment?.vehicles) return telegramT(locale, 'rider.fault.no_vehicle');
   const saved = await insertRiderRequest(context.adminClient, {
     employee_id: employee.id,
     vehicle_id: assignment.vehicle_id,
@@ -594,16 +758,18 @@ async function submitFault(context, employee, action, message) {
     telegram_message_id: message.message_id,
     telegram_photo_file_id: action.photoFileId,
   });
-  if (saved.duplicate) return '✅ هذا البلاغ مسجل بالفعل.';
-  if (!context.settings.admin_group_id) return `✅ تم تسجيل بلاغ العطل (${saved.id}). مجموعة الإدارة غير مربوطة بالبوت؛ تواصل مع الإدارة.`;
+  if (saved.duplicate) return telegramT(locale, 'rider.fault.duplicate');
+  if (!context.settings.admin_group_id) {
+    return telegramT(locale, 'rider.fault.saved_no_group', { id: saved.id });
+  }
   const notificationFailed = await adminNotificationFailed(
     context,
     saved.id,
     () => notifyFaultAdmin(context, { employee, assignment, action, requestId: saved.id }),
   );
   return notificationFailed
-    ? `✅ تم تسجيل بلاغ العطل (${saved.id})، لكن تعذر إرسال التنبيه الفوري للإدارة.`
-    : '✅ تم تسجيل بلاغ العطل وإرساله للإدارة.';
+    ? telegramT(locale, 'rider.fault.saved_notify_failed', { id: saved.id })
+    : telegramT(locale, 'rider.fault.saved');
 }
 
 async function notifyAttendanceCorrectionAdmin(context, employee, action, requestId) {
@@ -626,7 +792,8 @@ async function notifyAttendanceCorrectionAdmin(context, employee, action, reques
 }
 
 async function submitAttendanceFix(context, employee, action, message) {
-  if (action.requestedDate > context.today) return 'لا يمكن طلب تصحيح حضور لتاريخ مستقبلي.';
+  const locale = context.locale;
+  if (action.requestedDate > context.today) return telegramT(locale, 'rider.attendance_fix.future_date');
   const saved = await insertRiderRequest(context.adminClient, {
     employee_id: employee.id,
     request_type: 'attendance_correction',
@@ -635,16 +802,18 @@ async function submitAttendanceFix(context, employee, action, message) {
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
   });
-  if (saved.duplicate) return '✅ هذا الطلب مسجل بالفعل.';
-  if (!context.settings.admin_group_id) return `✅ تم تسجيل طلب التصحيح (${saved.id}). مجموعة الإدارة غير مربوطة بالبوت؛ تواصل مع الإدارة.`;
+  if (saved.duplicate) return telegramT(locale, 'rider.attendance_fix.duplicate');
+  if (!context.settings.admin_group_id) {
+    return telegramT(locale, 'rider.attendance_fix.saved_no_group', { id: saved.id });
+  }
   const notificationFailed = await adminNotificationFailed(
     context,
     saved.id,
     () => notifyAttendanceCorrectionAdmin(context, employee, action, saved.id),
   );
   return notificationFailed
-    ? `✅ تم تسجيل طلب التصحيح (${saved.id})، لكن تعذر إرسال التنبيه الفوري للإدارة.`
-    : '✅ تم تسجيل طلب تصحيح الحضور وإرساله للإدارة.';
+    ? telegramT(locale, 'rider.attendance_fix.saved_notify_failed', { id: saved.id })
+    : telegramT(locale, 'rider.attendance_fix.saved');
 }
 
 async function notifyCheckInAdmin(context, { employee, action, requestId }) {
@@ -689,7 +858,10 @@ async function notifyCheckInAdmin(context, { employee, action, requestId }) {
 }
 
 async function submitCheckIn(context, employee, action, message) {
+  const locale = context.locale;
   const now = new Date();
+  // 24-hour Riyadh wall clock in both locales. `en-GB` is the formatter, not a language
+  // choice: it is what produces HH:MM:SS, and the rider is reading digits and colons.
   const timeStr = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const requestedDate = action.requestedDate || riyadhDate(now);
 
@@ -697,14 +869,15 @@ async function submitCheckIn(context, employee, action, message) {
     employee_id: employee.id,
     request_type: 'check_in',
     requested_date: requestedDate,
-    description: action.description || 'تسجيل حضور عبر تليجرام',
+    description: action.description
+      ?? telegramT(locale, action.descriptionKey ?? 'rider.check_in.description'),
     telegram_photo_file_id: action.photoFileId || null,
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message?.message_id || 0,
     submitted_at: telegramMessageInstant(message, now),
   });
 
-  if (saved.duplicate) return '✅ طلب حضورك لهذا اليوم مسجل بالفعل وقيد المراجعة.';
+  if (saved.duplicate) return telegramT(locale, 'rider.check_in.duplicate');
 
   await adminNotificationFailed(
     context,
@@ -712,7 +885,7 @@ async function submitCheckIn(context, employee, action, message) {
     () => notifyCheckInAdmin(context, { employee, action: { ...action, timeStr, requestedDate }, requestId: saved.id }),
   );
 
-  return `✅ تم استلام صورة وإثبات حضورك بنجاح (${timeStr}).\nطلبك الآن قيد الاعتماد من الإدارة.`;
+  return telegramT(locale, 'rider.check_in.saved', { time: timeStr });
 }
 
 async function notifyCheckOutAdmin(context, { employee, action, requestId }) {
@@ -748,6 +921,7 @@ async function notifyCheckOutAdmin(context, { employee, action, requestId }) {
 }
 
 async function submitCheckOut(context, employee, action, message) {
+  const locale = context.locale;
   const now = new Date();
   const timeStr = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const requestedDate = action.requestedDate || riyadhDate(now);
@@ -756,13 +930,14 @@ async function submitCheckOut(context, employee, action, message) {
     employee_id: employee.id,
     request_type: 'check_out',
     requested_date: requestedDate,
-    description: action.description || 'تسجيل انصراف عبر تليجرام',
+    description: action.description
+      ?? telegramT(locale, action.descriptionKey ?? 'rider.check_out.description'),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message?.message_id || 0,
     submitted_at: telegramMessageInstant(message, now),
   });
 
-  if (saved.duplicate) return '✅ طلب انصرافك لهذا اليوم مسجل بالفعل وقيد المراجعة.';
+  if (saved.duplicate) return telegramT(locale, 'rider.check_out.duplicate');
 
   await adminNotificationFailed(
     context,
@@ -770,21 +945,21 @@ async function submitCheckOut(context, employee, action, message) {
     () => notifyCheckOutAdmin(context, { employee, action: { ...action, timeStr, requestedDate }, requestId: saved.id }),
   );
 
-  return `✅ تم تسجيل طلب انصرافك بنجاح (${timeStr}).\nشكراً لجهودك اليوم!`;
+  return telegramT(locale, 'rider.check_out.saved', { time: timeStr });
 }
 
 const RIDER_ACTION_REPLIES = {
-  vehicle: async ({ context, employee, today }) => ({ text: await vehicleReply(context.adminClient, employee.id, today) }),
-  attendance: async ({ context, employee, today }) => ({ text: await attendanceReply(context.adminClient, employee.id, today) }),
-  documents: async ({ context, employee, today }) => ({ text: await documentsReply(context.adminClient, employee.id, today) }),
-  violations: ({ context, employee }) => violationReply(context.adminClient, employee.id),
-  performance: async ({ context, employee }) => ({ text: await performanceReply(context.adminClient, employee.id) }),
-  review: async ({ context, employee }) => ({ text: await reviewReply(context.adminClient, employee.id) }),
-  ranking: async ({ context, employee, today }) => ({ text: await rankingReply(context.adminClient, employee.id, today) }),
-  fault_help: async () => ({ text: 'أرسل صورة العطل، واكتب في وصف الصورة:\n/fault وصف العطل بالتفصيل' }),
-  attendance_fix_help: async () => ({ text: 'اكتب الطلب بهذه الصيغة:\n/attendance_fix 2026-08-01 سبب التصحيح' }),
-  iban_help: async () => ({ text: 'أرسل الآيبان بهذه الصيغة:\n/iban SA12345678901234567890123456\n\nتأكد أن الرقم يبدأ بـ SA ويتكون من 24 حرفاً.' }),
-  check_in_prompt: async () => ({ text: '📸 لتسجيل الحضور:\nيرجى التقاط وإرسال صورتك الآن (سيلفي أو بمقر العمل).\n\n💡 نصيحة: يمكنك إرسال صورتك مباشرة في أي وقت وسيقوم البوت بتسجيل حضورك فوراً.' }),
+  vehicle: async ({ context, employee, today }) => ({ text: await vehicleReply(context.adminClient, employee.id, today, context.locale) }),
+  attendance: async ({ context, employee, today }) => ({ text: await attendanceReply(context.adminClient, employee.id, today, context.locale) }),
+  documents: async ({ context, employee, today }) => ({ text: await documentsReply(context.adminClient, employee.id, today, context.locale) }),
+  violations: ({ context, employee }) => violationReply(context.adminClient, employee.id, context.locale),
+  performance: async ({ context, employee }) => ({ text: await performanceReply(context.adminClient, employee.id, context.locale) }),
+  review: async ({ context, employee }) => ({ text: await reviewReply(context.adminClient, employee.id, context.locale) }),
+  ranking: async ({ context, employee, today }) => ({ text: await rankingReply(context.adminClient, employee.id, today, context.locale) }),
+  fault_help: async ({ context }) => ({ text: telegramT(context.locale, 'rider.fault.help') }),
+  attendance_fix_help: async ({ context }) => ({ text: telegramT(context.locale, 'rider.attendance_fix.help') }),
+  iban_help: async ({ context }) => ({ text: telegramT(context.locale, 'rider.iban.help') }),
+  check_in_prompt: async ({ context }) => ({ text: telegramT(context.locale, 'rider.check_in.prompt') }),
   check_in_submit: async ({ context, employee, action, message }) => ({ text: await submitCheckIn(context, employee, action, message) }),
   check_out_submit: async ({ context, employee, action, message }) => ({ text: await submitCheckOut(context, employee, action, message) }),
   fault_submit: async ({ context, employee, action, message }) => ({ text: await submitFault(context, employee, action, message) }),
@@ -792,10 +967,22 @@ const RIDER_ACTION_REPLIES = {
   iban_submit: async ({ context, employee, action, message }) => ({ text: await submitIban(context, employee, action, message) }),
 };
 
+/**
+ * Runs one rider action and returns the reply.
+ *
+ * `locale` defaults to Arabic rather than being required. Every production caller passes
+ * one — the webhook resolves it before it gets here — but the default means a caller
+ * that forgets produces the previous behaviour instead of `undefined` reaching the
+ * catalog, where it would silently resolve to Arabic anyway but with no record of why.
+ */
 export function replyForRiderSelfServiceAction(context, employee, action, message) {
   const actionReply = RIDER_ACTION_REPLIES[action.kind];
   if (!actionReply) return null;
-  const scopedContext = { ...context, today: context.today ?? riyadhDate() };
+  const scopedContext = {
+    ...context,
+    today: context.today ?? riyadhDate(),
+    locale: context.locale ?? TELEGRAM_DEFAULT_LOCALE,
+  };
   return actionReply({ context: scopedContext, employee, action, message, today: scopedContext.today });
 }
 
@@ -823,12 +1010,17 @@ async function recordViolationAcknowledgement(context, employeeId, violationId, 
 }
 
 export async function acknowledgeRiderViolation(context, employee, callbackQuery) {
+  const locale = context.locale ?? TELEGRAM_DEFAULT_LOCALE;
+  // The callback payload is parsed, never translated. The id is what ownership is
+  // checked against below, so it has to survive verbatim.
   const match = /^violation_ack:([0-9a-f-]+)$/iu.exec(callbackQuery.data ?? '');
   if (!match || !UUID_PATTERN.test(match[1])) return { ignored: true };
   const violationId = match[1];
   if (!await riderOwnsViolation(context.adminClient, employee.id, violationId)) {
     await context.callBot('answerCallbackQuery', {
-      callback_query_id: callbackQuery.id, text: 'المخالفة غير متاحة لهذا الحساب.', show_alert: true,
+      callback_query_id: callbackQuery.id,
+      text: telegramT(locale, 'rider.violations.not_yours'),
+      show_alert: true,
     });
     return { handled: true };
   }
@@ -837,7 +1029,7 @@ export async function acknowledgeRiderViolation(context, employee, callbackQuery
   );
   await context.callBot('answerCallbackQuery', {
     callback_query_id: callbackQuery.id,
-    text: 'تم تسجيل اطلاعك على المخالفة.',
+    text: telegramT(locale, 'rider.violations.ack_recorded'),
   });
   return { handled: true };
 }
@@ -871,27 +1063,36 @@ async function finishAlert(adminClient, logId, status, errorMessage = null) {
   throwIfError(completionResponse);
 }
 
-function employeeDocumentLines(employee, vehicle, today) {
+function employeeDocumentLines(employee, vehicle, today, locale) {
   const candidates = [
-    ['الإقامة', employee.residency_expiry],
-    ['رخصة القيادة', employee.license_expiry],
-    ['التأمين الصحي', employee.health_insurance_expiry],
-    ['استمارة المركبة', vehicle?.registration_expiry],
-    ['تأمين المركبة', vehicle?.insurance_expiry],
-    ['تفويض المركبة', vehicle?.authorization_expiry],
+    ['rider.doc.residency', employee.residency_expiry],
+    ['rider.doc.license', employee.license_expiry],
+    ['rider.doc.health_insurance', employee.health_insurance_expiry],
+    ['rider.doc.vehicle_registration_named', vehicle?.registration_expiry],
+    ['rider.doc.vehicle_insurance_named', vehicle?.insurance_expiry],
+    ['rider.doc.vehicle_authorization_named', vehicle?.authorization_expiry],
   ];
   return candidates
     .filter(([, date]) => dueSoon(date, today))
-    .map(([label, date]) => expiryLine(label, date, today));
+    .map(([labelKey, date]) => expiryLine(labelKey, date, today, locale));
 }
 
-function proactiveViolationMessage(violations) {
-  const lines = ['⚠️ لديك مخالفات لم تسجل الاطلاع عليها:'];
+function proactiveViolationMessage(violations, locale) {
+  const lines = [telegramT(locale, 'rider.alert.violations_title')];
+  const currency = telegramT(locale, 'rider.value.currency_sar');
   const buttons = [];
   violations.slice(0, 5).forEach((violation, index) => {
-    lines.push('', `${index + 1}) ${formatNumber(violation.amount, 2)} ر.س — ${formatDate(violation.incident_date)}`);
+    lines.push('', telegramT(locale, 'rider.violations.entry', {
+      index: index + 1,
+      amount: formatNumber(violation.amount, 2),
+      currency,
+      date: formatDate(violation.incident_date, locale),
+    }));
     if (violation.note) lines.push(violation.note.slice(0, 200));
-    buttons.push([{ text: `تم الاطلاع على المخالفة ${index + 1}`, callback_data: `violation_ack:${violation.id}` }]);
+    buttons.push([{
+      text: telegramT(locale, 'rider.violations.ack_button', { index: index + 1 }),
+      callback_data: `violation_ack:${violation.id}`,
+    }]);
   });
   return { text: lines.join('\n'), replyMarkup: { inline_keyboard: buttons } };
 }
@@ -921,7 +1122,7 @@ async function sendReservedAlert(context, employee, messageType, message) {
 async function alertRecipients(adminClient) {
   const recipientsResponse = await adminClient
     .from('employees')
-    .select('id, name, telegram_chat_id, telegram_notifications_enabled, residency_expiry, license_expiry, health_insurance_expiry')
+    .select('id, name, telegram_chat_id, telegram_notifications_enabled, preferred_language, residency_expiry, license_expiry, health_insurance_expiry')
     .eq('status', 'active')
     .not('telegram_chat_id', 'is', null)
     .limit(2000);
@@ -975,17 +1176,27 @@ async function unacknowledgedViolationsByEmployee(adminClient, employeeIds, toda
   return violationsByEmployee;
 }
 
-function alertMessagesForEmployee(employee, vehicle, violations, today) {
+function alertMessagesForEmployee(employee, vehicle, violations, today, locale) {
   const messages = [];
-  const documentLines = employeeDocumentLines(employee, vehicle, today);
+  const documentLines = employeeDocumentLines(employee, vehicle, today, locale);
   if (documentLines.length) {
     messages.push({
       type: 'document_expiry',
-      message: { text: ['⏰ تنبيه انتهاء مستندات', ...documentLines, '', 'راجع الإدارة لتحديث المستندات.'].join('\n') },
+      message: {
+        text: [
+          telegramT(locale, 'rider.alert.documents_title'),
+          ...documentLines,
+          '',
+          telegramT(locale, 'rider.alert.documents_footer'),
+        ].join('\n'),
+      },
     });
   }
   if (violations.length) {
-    messages.push({ type: 'unacknowledged_violations', message: proactiveViolationMessage(violations) });
+    messages.push({
+      type: 'unacknowledged_violations',
+      message: proactiveViolationMessage(violations, locale),
+    });
   }
   return messages;
 }
@@ -993,11 +1204,18 @@ function alertMessagesForEmployee(employee, vehicle, violations, today) {
 function pendingRiderAlerts(employees, vehicleByEmployee, violationsByEmployee, today) {
   const pendingAlerts = [];
   for (const employee of employees) {
+    // An outbound alert has no inbound message, so there is no Telegram `language_code`
+    // to read — the employee's recorded preference is the only signal, and Arabic is the
+    // fallback. Resolved per employee so one batch can send both languages.
+    const locale = resolveTelegramLocale({
+      employeePreferredLanguage: employee.preferred_language,
+    });
     const messages = alertMessagesForEmployee(
       employee,
       vehicleByEmployee.get(employee.id),
       violationsByEmployee.get(employee.id) ?? [],
       today,
+      locale,
     );
     messages.forEach((alert) => pendingAlerts.push({ employee, alert }));
   }

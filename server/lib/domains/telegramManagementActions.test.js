@@ -121,6 +121,139 @@ test('update_group_language_mode cannot smuggle a token or another column throug
   }
 });
 
+// ── test_bot_token ───────────────────────────────────────────────────────────
+
+test('test_bot_token accepts a role and a candidate token', () => {
+  const result = validateTelegramRequest({
+    action: 'test_bot_token', role: 'operations', bot_token: BOT_TOKEN,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.value.role, 'operations');
+  assert.equal(result.value.bot_token, BOT_TOKEN);
+});
+
+test('test_bot_token rejects a token too short to be one', () => {
+  // Caught here rather than at Telegram: an obvious paste error should cost nothing and
+  // should never leave the server.
+  for (const token of ['', 'short', '123456789:abc', undefined, null, 12345]) {
+    assert.equal(
+      validateTelegramRequest({ action: 'test_bot_token', role: 'rider', bot_token: token }).ok,
+      false,
+      `token ${JSON.stringify(token)} must be rejected`,
+    );
+  }
+});
+
+test('test_bot_token rejects an unknown role', () => {
+  assert.equal(
+    validateTelegramRequest({ action: 'test_bot_token', role: 'admin', bot_token: BOT_TOKEN }).ok,
+    false,
+  );
+});
+
+test('test_bot_token accepts nothing else — no column, no chat, no webhook URL', () => {
+  for (const extra of [
+    { column: 'bot_token' },
+    { chat_id: '-100123' },
+    { webhook_url: 'https://evil.example/hook' },
+    { role_override: 'executive' },
+  ]) {
+    assert.equal(
+      validateTelegramRequest({
+        action: 'test_bot_token', role: 'rider', bot_token: BOT_TOKEN, ...extra,
+      }).ok,
+      false,
+      `test_bot_token must reject ${Object.keys(extra)[0]}`,
+    );
+  }
+});
+
+// ── save_bot_token ───────────────────────────────────────────────────────────
+
+test('save_bot_token accepts a role and a token, and nothing that names a column', () => {
+  assert.equal(
+    validateTelegramRequest({ action: 'save_bot_token', role: 'rider', bot_token: BOT_TOKEN }).ok,
+    true,
+  );
+  // The column is derived server-side from the role. Letting a caller name it would let
+  // them steer a credential into a different field.
+  for (const extra of [
+    { column: 'operations_bot_token' },
+    { settings_id: '00000000-0000-4000-8000-000000000000' },
+    { enabled: true },
+  ]) {
+    assert.equal(
+      validateTelegramRequest({
+        action: 'save_bot_token', role: 'rider', bot_token: BOT_TOKEN, ...extra,
+      }).ok,
+      false,
+      `save_bot_token must reject ${Object.keys(extra)[0]}`,
+    );
+  }
+});
+
+test('save_bot_token requires both a role and a token', () => {
+  assert.equal(validateTelegramRequest({ action: 'save_bot_token', role: 'rider' }).ok, false);
+  assert.equal(validateTelegramRequest({ action: 'save_bot_token', bot_token: BOT_TOKEN }).ok, false);
+});
+
+test('there is no action that reads a stored token back', () => {
+  // The write-only property, asserted at the contract rather than trusted to the handler:
+  // a read action would have to exist in this union to be reachable at all.
+  for (const action of [
+    'get_bot_token', 'read_bot_token', 'reveal_bot_token', 'get_webhook_secret',
+  ]) {
+    assert.equal(validateTelegramRequest({ action }).ok, false, `${action} must not exist`);
+    assert.equal(
+      validateTelegramRequest({ action, role: 'rider' }).ok,
+      false,
+      `${action} must not exist`,
+    );
+  }
+});
+
+// ── read_webhook_status ──────────────────────────────────────────────────────
+
+test('read_webhook_status takes a role only', () => {
+  assert.equal(validateTelegramRequest({ action: 'read_webhook_status', role: 'rider' }).ok, true);
+  // No URL parameter, so it can never be turned into a registration call.
+  assert.equal(
+    validateTelegramRequest({ action: 'read_webhook_status', role: 'rider', url: 'https://x.example' }).ok,
+    false,
+  );
+  assert.equal(validateTelegramRequest({ action: 'read_webhook_status' }).ok, false);
+});
+
+// ── update_operations_group ──────────────────────────────────────────────────
+
+test('update_operations_group accepts a chat id or null to clear it', () => {
+  assert.equal(
+    validateTelegramRequest({ action: 'update_operations_group', operations_group_id: '-1001234567890' }).ok,
+    true,
+  );
+  assert.equal(
+    validateTelegramRequest({ action: 'update_operations_group', operations_group_id: null }).ok,
+    true,
+    'clearing must be possible, or a mistyped id can never be undone',
+  );
+});
+
+test('update_operations_group cannot carry a token through', () => {
+  for (const extra of [
+    { bot_token: BOT_TOKEN },
+    { operations_bot_token: BOT_TOKEN },
+    { admin_group_id: '-100999' },
+  ]) {
+    assert.equal(
+      validateTelegramRequest({
+        action: 'update_operations_group', operations_group_id: '-100123', ...extra,
+      }).ok,
+      false,
+      `update_operations_group must reject ${Object.keys(extra)[0]}`,
+    );
+  }
+});
+
 // ── The union itself ─────────────────────────────────────────────────────────
 
 test('an unknown action is refused, so a new action needs a schema to exist', () => {

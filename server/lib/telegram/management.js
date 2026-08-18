@@ -67,6 +67,53 @@ export const TELEGRAM_ROLE_REQUIREMENTS = Object.freeze({
 });
 
 /**
+ * The settings column each role's credential is stored in, and whether that column
+ * exists before the T1 migration.
+ *
+ * This table is what makes "you cannot save that yet" a fact rather than a guess. The
+ * rider bot has always had `bot_token`, so it is saveable on today's production schema;
+ * the other two columns arrive with 20260817120000, which is still unapplied. Attempting
+ * the write and translating the Postgres error would work but would also mean the UI only
+ * learns the truth AFTER an operator has typed a credential into a form — and a failed
+ * write is exactly the moment you do not want to be handling a secret.
+ */
+const TOKEN_COLUMNS = Object.freeze({
+  rider: { column: 'bot_token', requiresMultiBotMigration: false },
+  operations: { column: 'operations_bot_token', requiresMultiBotMigration: true },
+  executive: { column: 'executive_bot_token', requiresMultiBotMigration: true },
+});
+
+/** The column a role's token is written to. Never sent to a browser. */
+export function tokenColumnForRole(role) {
+  return TOKEN_COLUMNS[role]?.column ?? null;
+}
+
+/**
+ * Whether this deployment can persist a token for this role right now.
+ *
+ * `false` means the schema is not ready — a different thing from "not permitted", and the
+ * UI says so in different words.
+ */
+export function canPersistRoleToken(role, multiBotColumnsAvailable) {
+  const spec = TOKEN_COLUMNS[role];
+  if (!spec) return false;
+  return spec.requiresMultiBotMigration ? multiBotColumnsAvailable === true : true;
+}
+
+/**
+ * Whether this role's token comes from the environment.
+ *
+ * Worth surfacing because of what it implies for the setup form: the registry resolves
+ * environment first, so a token saved into the database while an environment variable is
+ * set would be stored and then ignored. An operator who is not told that will conclude
+ * the save silently failed.
+ */
+function tokenManagedByEnvironment(role, env) {
+  const source = { rider: 'TELEGRAM_RIDER_BOT_TOKEN', operations: 'TELEGRAM_OPERATIONS_BOT_TOKEN', executive: 'TELEGRAM_EXECUTIVE_BOT_TOKEN' }[role];
+  return typeof env?.[source] === 'string' && env[source].trim() !== '';
+}
+
+/**
  * Whether the executive actor mapping exists.
  *
  * A constant, and false, because it genuinely is not implemented: `authorizeExecutiveAction`
@@ -119,7 +166,7 @@ function roleStatus(configured, missingRequirements) {
  * deployment: one bot is serving both riders and the operations group, and an operator
  * looking at three cards would otherwise have no way to see that.
  */
-function botRoleDescriptor(role, { registry, operationsGroupConfigured }) {
+function botRoleDescriptor(role, { registry, operationsGroupConfigured, multiBotColumnsAvailable, env }) {
   const bot = findBotByRole(registry, role);
   const configured = Boolean(bot);
   const missingRequirements = roleRequirements(role, { configured, operationsGroupConfigured });
@@ -133,6 +180,14 @@ function botRoleDescriptor(role, { registry, operationsGroupConfigured }) {
     // True only for a rider bot that is still covering the operations group because
     // no operations bot is configured. Computed by the registry, not re-derived.
     legacy_combined_surfaces: bot?.legacyCombinedSurfaces === true,
+    // ── Setup capability ────────────────────────────────────────────────────
+    //
+    // Three separate facts, because an operator faced with a disabled Save button needs
+    // to know WHICH of them stopped it:
+    //   can_save_token       — the schema has somewhere to put it
+    //   token_managed_by_env — a saved value would be overridden by the environment
+    can_save_token: canPersistRoleToken(role, multiBotColumnsAvailable),
+    token_managed_by_env: tokenManagedByEnvironment(role, env),
   };
 }
 
@@ -148,6 +203,7 @@ export function buildTelegramManagementStatus({
   settings,
   registry,
   multiBotColumnsAvailable,
+  env = process.env,
 }) {
   // §19: `operations_group_id` only. `authorizeOperationsAction` falls back to
   // `admin_group_id` so today's single bot keeps working, but that fallback is a
@@ -164,9 +220,9 @@ export function buildTelegramManagementStatus({
     // "not configured" would be indistinguishable from a genuinely empty column.
     multi_bot_columns_available: multiBotColumnsAvailable === true,
     service_enabled: settings?.enabled !== false,
-    roles: TELEGRAM_BOT_ROLES.map(
-      (role) => botRoleDescriptor(role, { registry, operationsGroupConfigured }),
-    ),
+    roles: TELEGRAM_BOT_ROLES.map((role) => botRoleDescriptor(role, {
+      registry, operationsGroupConfigured, multiBotColumnsAvailable, env,
+    })),
     operations_group: {
       configured: operationsGroupConfigured,
       // Whether the operations authorization path would currently fall back to the
@@ -254,13 +310,139 @@ export async function testTelegramBotConnection({ role, registry, callBot }) {
   };
 }
 
+// ── Validating a token the operator just typed ───────────────────────────────
+
+/** A token that is not even shaped like a Telegram credential. Refused before any call. */
+export const TELEGRAM_TOKEN_MALFORMED = 'malformed';
+
+/**
+ * Telegram's own token shape: a numeric bot id, a colon, then the secret part.
+ *
+ * Checked locally first so an obvious typo — a pasted username, a truncated copy — costs
+ * nothing and never leaves the server. Deliberately loose about the secret part's length
+ * and alphabet: Telegram has changed both, and a strict pattern here would reject valid
+ * credentials while telling the operator their token is invalid.
+ */
+const TELEGRAM_TOKEN_SHAPE = /^\d{5,}:[A-Za-z0-9_-]{20,}$/u;
+
+/** True when `value` could plausibly be a bot token. Says nothing about whether it works. */
+export function looksLikeTelegramToken(value) {
+  return typeof value === 'string' && TELEGRAM_TOKEN_SHAPE.test(value.trim());
+}
+
+/**
+ * Checks a token the operator has typed but not yet saved.
+ *
+ * The one place in this codebase that touches a caller-supplied credential, so the rules
+ * are tight:
+ *
+ *  - it is never stored, never logged, and never echoed back — not even a prefix;
+ *  - the ONLY Telegram method it may call is `getMe`, which mutates nothing. In
+ *    particular it must not call `setWebhook`, or a validation form would become a way to
+ *    repoint somebody else's bot at this deployment;
+ *  - the result is a verdict plus the bot's own public @name, and nothing else. Telegram's
+ *    error text is discarded rather than forwarded: a 401 body can quote the request, and
+ *    the request URL contains the token.
+ *
+ * Permission is the caller's job and is enforced in the action layer. This function
+ * assumes it has already happened.
+ *
+ * @param {object} options
+ * @param {string} options.token The unsaved candidate.
+ * @param {(botToken: string, method: string, payload: object) => Promise<object>} options.callBot
+ */
+export async function validateUnsavedTelegramToken({ token, callBot }) {
+  if (!looksLikeTelegramToken(token)) {
+    return { status: TELEGRAM_TOKEN_MALFORMED, username: null, display_name: null };
+  }
+
+  let response;
+  try {
+    response = await callBot(token.trim(), 'getMe', {});
+  } catch {
+    return { status: TELEGRAM_CONNECTION_UNREACHABLE, username: null, display_name: null };
+  }
+
+  if (response?.ok !== true || !response?.result) {
+    return { status: TELEGRAM_CONNECTION_UNAUTHORIZED, username: null, display_name: null };
+  }
+
+  return {
+    status: TELEGRAM_CONNECTION_OK,
+    username: normalizeIdentifier(response.result.username),
+    // The bot's own display name, which the operator uses to confirm they pasted the
+    // credential for the bot they meant. Public information.
+    display_name: normalizeIdentifier(response.result.first_name),
+  };
+}
+
+// ── Webhook status ───────────────────────────────────────────────────────────
+
+export const TELEGRAM_WEBHOOK_CONFIGURED = 'configured';
+export const TELEGRAM_WEBHOOK_NOT_CONFIGURED = 'not_configured';
+export const TELEGRAM_WEBHOOK_UNKNOWN = 'unknown';
+
+/**
+ * Reads whether a webhook is registered, without changing it.
+ *
+ * `getWebhookInfo` is read-only, which is the whole reason this is safe to offer: the
+ * mutating counterpart, `setWebhook`, is not reachable from here. The registered URL is
+ * NOT returned — an operator does not need it, and it is deployment topology.
+ *
+ * `unknown` rather than `not_configured` when the call fails: the two are different, and
+ * reporting "no webhook" for a network blip would send somebody to re-register a webhook
+ * that was fine.
+ */
+export async function readTelegramWebhookStatus({ role, registry, callBot }) {
+  const bot = findBotByRole(registry, role);
+  if (!bot) return { status: TELEGRAM_WEBHOOK_NOT_CONFIGURED, pending_updates: null };
+
+  let response;
+  try {
+    response = await callBot(bot.token, 'getWebhookInfo', {});
+  } catch {
+    return { status: TELEGRAM_WEBHOOK_UNKNOWN, pending_updates: null };
+  }
+  if (response?.ok !== true || !response?.result) {
+    return { status: TELEGRAM_WEBHOOK_UNKNOWN, pending_updates: null };
+  }
+
+  const url = normalizeIdentifier(response.result.url);
+  return {
+    status: url === null ? TELEGRAM_WEBHOOK_NOT_CONFIGURED : TELEGRAM_WEBHOOK_CONFIGURED,
+    // A backlog is the one genuinely actionable number here: it means Telegram has
+    // updates it cannot deliver.
+    pending_updates: Number.isFinite(response.result.pending_update_count)
+      ? response.result.pending_update_count
+      : null,
+  };
+}
+
 // ── Leak assertion ───────────────────────────────────────────────────────────
 
 /** Keys that must never appear anywhere in a management payload, at any depth. */
 const FORBIDDEN_KEY_PATTERN = /token|secret|credential/iu;
 
-/** `token_source` names WHERE a token lives, not what it is. The one exemption. */
+/**
+ * String-valued keys whose name matches the forbidden pattern but whose value is safe.
+ *
+ * `token_source` says WHERE a credential lives ('env' or 'settings'), not what it is.
+ */
 const ALLOWED_KEYS = new Set(['token_source']);
+
+/**
+ * Whether a value could possibly BE or CONTAIN a secret.
+ *
+ * A secret is a string. A boolean cannot carry one — so `can_save_token: true` and
+ * `token_managed_by_env: false` are facts ABOUT a credential rather than the credential,
+ * and flagging them by name alone would mean maintaining an ever-growing exemption list
+ * and, worse, training whoever reads it to add entries without thinking.
+ *
+ * Objects and arrays are still suspect: they may hold a string further down.
+ */
+function couldCarrySecret(value) {
+  return typeof value === 'string' || (typeof value === 'object' && value !== null);
+}
 
 /**
  * Walks a payload and returns every path that leaks, or an empty array.
@@ -292,7 +474,9 @@ export function findManagementPayloadLeaks(payload, secrets = []) {
 
     for (const [key, value] of Object.entries(node)) {
       const childPath = path === '' ? key : `${path}.${key}`;
-      if (!ALLOWED_KEYS.has(key) && FORBIDDEN_KEY_PATTERN.test(key)) {
+      if (!ALLOWED_KEYS.has(key)
+        && FORBIDDEN_KEY_PATTERN.test(key)
+        && couldCarrySecret(value)) {
         leaks.push(`${childPath} is a forbidden key`);
       }
       walk(value, childPath);
