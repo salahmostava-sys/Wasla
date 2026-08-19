@@ -370,7 +370,16 @@ export function assertNoPayrollFields(role, payload) {
     visited.add(value);
     for (const [key, nestedValue] of Object.entries(value)) {
       const column = normalizedFieldName(key);
-      if (PAYROLL_FIELD_SET.has(column) && nestedValue !== null && nestedValue !== undefined) {
+      // Exact membership alone only caught the literal listed columns — a plural
+      // ("payroll_slips"), a nested "_id"/"_send_batch" suffix, or any other
+      // salary/payroll-family key slipped through untouched. isPayrollSensitiveText
+      // is the same boundary-aware/token matcher the inbound text and callback
+      // screen already uses, so a key is denied exactly when the SAME word would
+      // be denied as typed text — no second, differently-tuned matcher to keep in
+      // sync, and the false-positive protection (sewage, تاجر, مهاجر, مسيرة الموظف)
+      // and the IBAN allowance both come along for free.
+      const isPayrollColumn = PAYROLL_FIELD_SET.has(column) || isPayrollSensitiveText(key);
+      if (isPayrollColumn && nestedValue !== null && nestedValue !== undefined) {
         throw new TelegramDeniedError(`Payroll column ${column} may not be sent to the operations group`, {
           role,
           reason: 'payroll_column_denied',

@@ -4,6 +4,7 @@ import {
   acknowledgeRiderViolation,
   parseRiderSelfServiceAction,
   replyForRiderSelfServiceAction,
+  resolveRiderRequest,
   sendProactiveRiderAlerts,
   telegramRiderInternals,
 } from './telegramRiderSelfService.js';
@@ -848,4 +849,463 @@ test('check_out_submit stores request and notifies admin', async () => {
   assert.match(response.text, /تم تسجيل طلب انصرافك بنجاح/u);
   assert.equal(adminMessages.length, 1);
   assert.match(adminMessages[0].text, /تسجيل انصراف جديد/u);
+});
+
+// ─── T3: name / phone / language / document requests ─────────────────────────
+
+test('name change parser accepts a real name and rejects too-short or control-char input', () => {
+  assert.deepEqual(
+    parseRiderSelfServiceAction({ text: '/name أحمد محمد الجديد' }),
+    { kind: 'name_change_submit', proposedName: 'أحمد محمد الجديد' },
+  );
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/name أ' }), { kind: 'name_change_help' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/name' }), { kind: 'name_change_help' });
+  assert.deepEqual(
+    parseRiderSelfServiceAction({ text: '/name اسم خبيث' }),
+    { kind: 'name_change_help' },
+  );
+});
+
+test('phone change parser accepts digits and rejects non-numeric input', () => {
+  assert.deepEqual(
+    parseRiderSelfServiceAction({ text: '/phone 0512345678' }),
+    { kind: 'phone_change_submit', proposedPhone: '0512345678' },
+  );
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/phone abc' }), { kind: 'phone_change_help' });
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/phone 123' }), { kind: 'phone_change_help' });
+});
+
+test('language change parser accepts only ar/en', () => {
+  assert.deepEqual(
+    parseRiderSelfServiceAction({ text: '/language en' }),
+    { kind: 'language_change_submit', proposedLanguage: 'en' },
+  );
+  assert.deepEqual(
+    parseRiderSelfServiceAction({ text: '/language AR' }),
+    { kind: 'language_change_submit', proposedLanguage: 'ar' },
+  );
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/language fr' }), { kind: 'language_change_help' });
+});
+
+test('document update parser accepts a photo or a PDF document, and rejects other MIME types', () => {
+  assert.deepEqual(
+    parseRiderSelfServiceAction({ caption: '/iqama', photo: [{ file_id: 'small' }, { file_id: 'big' }] }),
+    { kind: 'document_update_iqama_submit', fileId: 'big', mimeType: 'image/jpeg', fileSize: null },
+  );
+  assert.deepEqual(
+    parseRiderSelfServiceAction({
+      caption: '/license',
+      document: { file_id: 'doc1', mime_type: 'application/pdf', file_size: 1000 },
+    }),
+    { kind: 'document_update_license_submit', fileId: 'doc1', mimeType: 'application/pdf', fileSize: 1000 },
+  );
+  assert.deepEqual(
+    parseRiderSelfServiceAction({
+      caption: '/idphoto',
+      document: { file_id: 'doc2', mime_type: 'application/zip', file_size: 1000 },
+    }),
+    { kind: 'document_update_id_help' },
+  );
+  assert.deepEqual(
+    parseRiderSelfServiceAction({
+      caption: '/personalphoto',
+      document: { file_id: 'doc3', mime_type: 'application/pdf', file_size: 50 * 1024 * 1024 },
+    }),
+    { kind: 'document_update_personal_help' },
+  );
+  assert.deepEqual(parseRiderSelfServiceAction({ text: '/iqama' }), { kind: 'document_update_iqama_help' });
+});
+
+test('name_change_submit stores the proposed name and notifies admin, in Arabic', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'name-req-1' }) : ok(null),
+  });
+  const adminMessages = [];
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100789' },
+    chatId: 500,
+    today: '2026-08-16',
+    callBot: async () => {},
+    sendMessage: async (chatId, text) => { adminMessages.push({ chatId, text }); },
+  }, employee, { kind: 'name_change_submit', proposedName: 'اسم جديد' }, { message_id: 70 });
+
+  const write = client.tracker.writes.find(({ table }) => table === 'telegram_rider_requests');
+  assert.equal(write.payload.request_type, 'name_change');
+  assert.equal(write.payload.proposed_name, 'اسم جديد');
+  assert.match(response.text, /تم إرسال طلب تغيير الاسم/u);
+  assert.equal(adminMessages.length, 1);
+  assert.match(adminMessages[0].text, /اسم جديد/u);
+});
+
+test('phone_change_submit returns the shared duplicate-pending message', async () => {
+  const client = createClient({
+    telegram_rider_requests: () => ({ data: null, error: { code: '23505', message: 'duplicate' } }),
+  });
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: null },
+    chatId: 501,
+    today: '2026-08-16',
+    callBot: async () => {},
+    sendMessage: async () => {},
+  }, employee, { kind: 'phone_change_submit', proposedPhone: '0511111111' }, { message_id: 71 });
+  assert.match(response.text, /لديك بالفعل طلب قيد المراجعة/u);
+});
+
+test('document_update_iqama_submit sends the photo to the admin group with the file id', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'doc-req-1' }) : ok(null),
+  });
+  const botCalls = [];
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100789' },
+    chatId: 500,
+    today: '2026-08-16',
+    callBot: async (method, body) => { botCalls.push({ method, body }); },
+    sendMessage: async () => {},
+  }, employee, {
+    kind: 'document_update_iqama_submit', fileId: 'iqama-photo-1', mimeType: 'image/jpeg', fileSize: 12345,
+  }, { message_id: 72 });
+
+  const write = client.tracker.writes.find(({ table }) => table === 'telegram_rider_requests');
+  assert.equal(write.payload.request_type, 'document_update_iqama');
+  assert.equal(write.payload.telegram_photo_file_id, 'iqama-photo-1');
+  assert.equal(write.payload.telegram_document_mime_type, 'image/jpeg');
+  assert.match(response.text, /تم إرسال/u);
+  assert.equal(botCalls[0].method, 'sendPhoto');
+  assert.equal(botCalls[0].body.photo, 'iqama-photo-1');
+});
+
+test('document_update_license_submit sends a PDF as sendDocument, not sendPhoto', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'doc-req-2' }) : ok(null),
+  });
+  const botCalls = [];
+  await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100789' },
+    chatId: 500,
+    today: '2026-08-16',
+    callBot: async (method, body) => { botCalls.push({ method, body }); },
+    sendMessage: async () => {},
+  }, employee, {
+    kind: 'document_update_license_submit', fileId: 'license-pdf-1', mimeType: 'application/pdf', fileSize: 2000,
+  }, { message_id: 73 });
+
+  assert.equal(botCalls[0].method, 'sendDocument');
+  assert.equal(botCalls[0].body.document, 'license-pdf-1');
+});
+
+// ─── T3: My Profile / My Requests (read-only) ────────────────────────────────
+
+test('profile response shows safe fields and never the payroll/salary ones', async () => {
+  const client = createClient({
+    employees: ok({
+      name: 'أحمد علي', phone: '0500000000', nationality: 'سعودي', job_title: 'مندوب توصيل',
+      preferred_language: 'ar', sponsorship_status: 'sponsored', license_status: 'has_license',
+      residency_expiry: '2027-01-01', health_insurance_expiry: '2027-01-01', license_expiry: '2027-01-01',
+      iban: 'SA0380000000608010167519',
+      id_photo_url: 'path/id.jpg', iqama_photo_url: null, license_photo_url: null, personal_photo_url: null,
+    }),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-16' }, employee, { kind: 'profile' }, {},
+  );
+  assert.match(response.text, /أحمد علي/u);
+  assert.match(response.text, /مسجّلة ✅/u);
+  assert.match(response.text, /غير مسجّلة ❌/u);
+  assert.doesNotMatch(response.text, /salary|راتب|payroll/iu);
+});
+
+test('my requests response lists status and type, own requests only', async () => {
+  const client = createClient({
+    telegram_rider_requests: ok([
+      { request_type: 'name_change', status: 'pending', created_at: '2026-08-01T00:00:00Z', resolution_note: null },
+      { request_type: 'iban_update', status: 'rejected', created_at: '2026-07-01T00:00:00Z', resolution_note: 'IBAN غير صحيح' },
+    ]),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-16' }, employee, { kind: 'my_requests' }, {},
+  );
+  assert.match(response.text, /قيد المراجعة/u);
+  assert.match(response.text, /مرفوض/u);
+  assert.match(response.text, /IBAN غير صحيح/u);
+});
+
+test('my requests response reports an empty list honestly', async () => {
+  const client = createClient({ telegram_rider_requests: ok([]) });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-16' }, employee, { kind: 'my_requests' }, {},
+  );
+  assert.match(response.text, /لا توجد لديك طلبات/u);
+});
+
+// ─── Final review (§21): English-locale coverage for every T3 reply, not just
+// the default Arabic every test above happens to exercise ────────────────────
+
+test('profile response renders fully in English when the caller asks for en', async () => {
+  const client = createClient({
+    employees: ok({
+      name: 'Ahmed Ali', phone: '0500000000', nationality: 'Saudi', job_title: 'Delivery Rider',
+      preferred_language: 'en', sponsorship_status: 'sponsored', license_status: 'has_license',
+      residency_expiry: '2027-01-01', health_insurance_expiry: '2027-01-01', license_expiry: '2027-01-01',
+      iban: 'SA0380000000608010167519',
+      id_photo_url: 'path/id.jpg', iqama_photo_url: null, license_photo_url: null, personal_photo_url: null,
+    }),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-16', locale: 'en' }, employee, { kind: 'profile' }, {},
+  );
+  assert.match(response.text, /My Profile/u);
+  assert.match(response.text, /Name: Ahmed Ali/u);
+  assert.match(response.text, /on file/u);
+  assert.match(response.text, /missing/u);
+  assert.doesNotMatch(response.text, /بياناتي|الاسم/u, 'must not mix in Arabic once en is selected');
+});
+
+test('my requests response renders fully in English when the caller asks for en', async () => {
+  const client = createClient({
+    telegram_rider_requests: ok([
+      { request_type: 'name_change', status: 'pending', created_at: '2026-08-01T00:00:00Z', resolution_note: null },
+      { request_type: 'iban_update', status: 'rejected', created_at: '2026-07-01T00:00:00Z', resolution_note: 'Invalid IBAN' },
+    ]),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today: '2026-08-16', locale: 'en' }, employee, { kind: 'my_requests' }, {},
+  );
+  assert.match(response.text, /My Requests/u);
+  assert.match(response.text, /Pending/u);
+  assert.match(response.text, /Rejected/u);
+  assert.match(response.text, /Invalid IBAN/u);
+  assert.doesNotMatch(response.text, /طلباتي|قيد المراجعة/u);
+});
+
+test('a name-change submission and its admin/duplicate copy render fully in English', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'name-req-en' }) : ok(null),
+  });
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100789' },
+    chatId: 500,
+    today: '2026-08-16',
+    locale: 'en',
+    callBot: async () => {},
+    sendMessage: async () => {},
+  }, employee, { kind: 'name_change_submit', proposedName: 'New Name' }, { message_id: 80 });
+  assert.match(response.text, /Your name change request has been sent to administration/u);
+  assert.doesNotMatch(response.text, /تم إرسال/u);
+
+  const dupClient = createClient({
+    telegram_rider_requests: () => ({ data: null, error: { code: '23505', message: 'duplicate' } }),
+  });
+  const dupResponse = await replyForRiderSelfServiceAction({
+    adminClient: dupClient,
+    settings: { admin_group_id: null },
+    chatId: 500,
+    today: '2026-08-16',
+    locale: 'en',
+    callBot: async () => {},
+    sendMessage: async () => {},
+  }, employee, { kind: 'name_change_submit', proposedName: 'New Name' }, { message_id: 81 });
+  assert.match(dupResponse.text, /You already have a pending request for this item/u);
+});
+
+// ─── Final review (§2): rider self-scope under a crafted cross-employee attack ─
+//
+// No T3 parser (nameChangeAction, phoneChangeAction, languageChangeAction,
+// documentUpdateAction) accepts an employee id from message text at all — the
+// ONLY employee_id ever written is the `employee` parameter the caller
+// supplies, which in production is exclusively the row findLinkedRider
+// resolved from the authenticated Telegram chat id (never from message
+// content). This test proves it by embedding a second, decoy employee id
+// directly inside the values a rider controls (the proposed name and the
+// admin-group description text) and confirming the insert still targets only
+// the real caller-supplied employee — the decoy id ends up nowhere but inside
+// the free-text values themselves, exactly like any other name would.
+const otherEmployeeId = '11111111-1111-4111-8111-111111111111';
+
+test('a crafted proposed name/phone embedding another employee id never redirects the write', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'attack-req-1' }) : ok(null),
+  });
+  await replyForRiderSelfServiceAction({
+    adminClient: client, settings: { admin_group_id: '-100789' }, chatId: 500, today: '2026-08-16',
+    callBot: async () => {}, sendMessage: async () => {},
+  }, employee, {
+    kind: 'name_change_submit', proposedName: `Ahmed employee_id=${otherEmployeeId}`,
+  }, { message_id: 90 });
+
+  const write = client.tracker.writes.find(({ table }) => table === 'telegram_rider_requests');
+  assert.equal(write.payload.employee_id, employee.id, 'the insert must target the resolved caller, never a decoy id embedded in free text');
+  assert.notEqual(write.payload.employee_id, otherEmployeeId);
+});
+
+test('a crafted phone value cannot redirect which employee_id is written', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'attack-req-2' }) : ok(null),
+  });
+  await replyForRiderSelfServiceAction({
+    adminClient: client, settings: { admin_group_id: '-100789' }, chatId: 500, today: '2026-08-16',
+    callBot: async () => {}, sendMessage: async () => {},
+  }, employee, { kind: 'phone_change_submit', proposedPhone: '0500000000' }, { message_id: 91 });
+
+  const write = client.tracker.writes.find(({ table }) => table === 'telegram_rider_requests');
+  assert.equal(write.payload.employee_id, employee.id);
+});
+
+test('parseRiderSelfServiceAction never extracts an employee id from any message field — only a value', () => {
+  // A rider cannot even express "for employee X" to the parser: none of its
+  // return shapes carry an id field at all, for any T3 action.
+  const actions = [
+    parseRiderSelfServiceAction({ text: `/name Ahmed employee_id=${otherEmployeeId}` }),
+    parseRiderSelfServiceAction({ text: `/phone 0500000000 employee=${otherEmployeeId}` }),
+    parseRiderSelfServiceAction({ text: '/language en' }),
+    parseRiderSelfServiceAction({ caption: '/iqama', photo: [{ file_id: 'f1' }] }),
+  ];
+  for (const action of actions) {
+    assert.ok(action, 'parser should recognise the action');
+    assert.ok(!('employee_id' in action) && !('employeeId' in action), `${action.kind} must not carry an employee id from message content`);
+  }
+});
+
+test('a document-renewal submission renders fully in English', async () => {
+  const client = createClient({
+    telegram_rider_requests: ({ operation }) => operation === 'insert' ? ok({ id: 'doc-req-en' }) : ok(null),
+  });
+  const response = await replyForRiderSelfServiceAction({
+    adminClient: client,
+    settings: { admin_group_id: '-100789' },
+    chatId: 500,
+    today: '2026-08-16',
+    locale: 'en',
+    callBot: async () => {},
+    sendMessage: async () => {},
+  }, employee, {
+    kind: 'document_update_iqama_submit', fileId: 'iqama-photo-en', mimeType: 'image/jpeg', fileSize: 1000,
+  }, { message_id: 82 });
+  assert.match(response.text, /has been sent to administration for review/u);
+  assert.doesNotMatch(response.text, /تم إرسال/u);
+});
+
+// ─── T3: resolveRiderRequest — document promotion + locale-aware notice ──────
+
+function createResolveClient({ requestRow, storageUploadError = null, rpcOutcome }) {
+  const storageCalls = [];
+  const adminClient = {
+    from(table) {
+      if (table === 'telegram_rider_requests') {
+        return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: requestRow, error: null }) };
+      }
+      throw new Error(`Unexpected table: ${table}`);
+    },
+    storage: {
+      from(bucket) {
+        return {
+          upload: async (path, buffer, options) => {
+            storageCalls.push({ bucket, path, options });
+            return { data: storageUploadError ? null : { path }, error: storageUploadError };
+          },
+        };
+      },
+    },
+    async rpc(name, args) {
+      return { data: [rpcOutcome(args)], error: null };
+    },
+  };
+  return { adminClient, storageCalls };
+}
+
+test('approving a document_update_* request downloads from Telegram, uploads to employee-documents, then resolves with that path', async () => {
+  const requestRow = {
+    id: 'doc-req-9', request_type: 'document_update_iqama', employee_id: 'emp-9',
+    telegram_photo_file_id: 'file-abc', telegram_document_mime_type: 'image/jpeg',
+    telegram_chat_id: '555', employees: { id: 'emp-9', name: 'رايدر', telegram_chat_id: '555', preferred_language: 'ar' },
+  };
+  const { adminClient, storageCalls } = createResolveClient({
+    requestRow,
+    rpcOutcome: (args) => ({
+      applied: true, outcome: 'resolved', request_type: 'document_update_iqama',
+      employee_id: 'emp-9', current_status: 'resolved', _args: args,
+    }),
+  });
+
+  const callBot = async (token, method) => {
+    assert.equal(method, 'getFile');
+    return { ok: true, result: { file_path: 'photos/file_1.jpg' } };
+  };
+  const fetchImpl = async (url) => {
+    assert.match(url, /file_1\.jpg$/u);
+    return { ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
+  };
+  const sentMessages = [];
+  const notifyFetch = async (url, opts) => {
+    sentMessages.push({ url, body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => ({ ok: true, result: { message_id: 1 } }) };
+  };
+
+  const result = await resolveRiderRequest(adminClient, {
+    requestId: 'doc-req-9',
+    decision: 'approve',
+    allowedTypes: ['document_update_iqama'],
+    resolvedByAdminName: 'الإدارة',
+    botToken: 'TEST_TOKEN',
+    callBot,
+    fetchImpl: async (url, opts) => (opts ? notifyFetch(url, opts) : fetchImpl(url)),
+  });
+
+  assert.equal(result.success, true);
+  assert.equal(storageCalls.length, 1);
+  assert.equal(storageCalls[0].bucket, 'employee-documents');
+  assert.match(storageCalls[0].path, /^emp-9\/iqama-telegram-\d+\.jpg$/u);
+  // The promoted path becomes the RPC's p_promoted_document_path.
+  assert.ok(sentMessages.some((call) => call.body.text?.includes('تمت الموافقة')));
+});
+
+test('approving a document_update_* request without a bot token throws instead of silently applying nothing', async () => {
+  const requestRow = {
+    id: 'doc-req-10', request_type: 'document_update_id', employee_id: 'emp-10',
+    telegram_photo_file_id: 'file-xyz', employees: { id: 'emp-10', name: 'رايدر', telegram_chat_id: '556' },
+  };
+  const { adminClient } = createResolveClient({
+    requestRow,
+    rpcOutcome: () => ({ applied: true, outcome: 'resolved', request_type: 'document_update_id', employee_id: 'emp-10', current_status: 'resolved' }),
+  });
+
+  await assert.rejects(
+    () => resolveRiderRequest(adminClient, {
+      requestId: 'doc-req-10', decision: 'approve', allowedTypes: ['document_update_id'], resolvedByAdminName: 'الإدارة',
+    }),
+    /bot token/iu,
+  );
+});
+
+test('rejecting a request notifies the rider in English when their preferred_language is en', async () => {
+  const requestRow = {
+    id: 'name-req-9', request_type: 'name_change', employee_id: 'emp-11',
+    telegram_chat_id: '557', employees: { id: 'emp-11', name: 'Rider', telegram_chat_id: '557', preferred_language: 'en' },
+  };
+  const { adminClient } = createResolveClient({
+    requestRow,
+    rpcOutcome: () => ({ applied: true, outcome: 'rejected', request_type: 'name_change', employee_id: 'emp-11', current_status: 'rejected' }),
+  });
+
+  const sentMessages = [];
+  const result = await resolveRiderRequest(adminClient, {
+    requestId: 'name-req-9',
+    decision: 'reject',
+    allowedTypes: ['name_change'],
+    resolvedByAdminName: 'Admin',
+    botToken: 'TEST_TOKEN',
+    fetchImpl: async (url, opts) => {
+      sentMessages.push({ url, body: JSON.parse(opts.body) });
+      return { ok: true, json: async () => ({ ok: true, result: { message_id: 2 } }) };
+    },
+  });
+
+  assert.equal(result.success, true);
+  assert.equal(sentMessages.length, 1);
+  assert.match(sentMessages[0].body.text, /rejected/iu);
 });

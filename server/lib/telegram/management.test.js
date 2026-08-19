@@ -236,6 +236,28 @@ test('token_source is the only permitted mention of a token', () => {
   assert.deepEqual(findManagementPayloadLeaks({ token_source: 'env' }, []), []);
 });
 
+// T2 hardening follow-up (T3 section 57.A): only a harmless BOOLEAN should ever
+// bypass the forbidden-key scan. A number describing a secret — a length, a byte
+// count — is metadata about the credential and must still fail.
+test('a harmless boolean bypasses the forbidden-key scan, but numeric secret metadata does not', () => {
+  assert.deepEqual(findManagementPayloadLeaks({ can_save_token: true }, []), []);
+  assert.deepEqual(findManagementPayloadLeaks({ token_managed_by_env: false }, []), []);
+  assert.deepEqual(findManagementPayloadLeaks({ bot_token_length: 42 }, []), ['bot_token_length is a forbidden key']);
+  assert.deepEqual(
+    findManagementPayloadLeaks({ webhook_secret_byte_count: 32 }, []),
+    ['webhook_secret_byte_count is a forbidden key'],
+  );
+  assert.deepEqual(
+    findManagementPayloadLeaks({ nested: { credential_id: 7 } }, []),
+    ['nested.credential_id is a forbidden key'],
+  );
+});
+
+test('null or undefined under a forbidden-looking key is still not flagged — there is nothing there to leak', () => {
+  assert.deepEqual(findManagementPayloadLeaks({ bot_token: null }, []), []);
+  assert.deepEqual(findManagementPayloadLeaks({ bot_token: undefined }, []), []);
+});
+
 // ── Connection test ──────────────────────────────────────────────────────────
 
 test('an unconfigured role reports not_configured without calling Telegram', async () => {

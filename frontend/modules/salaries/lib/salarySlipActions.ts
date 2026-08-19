@@ -193,6 +193,35 @@ export async function exportSlipToBlob(html: string, _filename: string): Promise
 
 // ─── Utilities ──────────────────────────────────────────────────────────────
 
+// ─── Base64 encoding (for server upload) ──────────────────────────────────────
+
+/**
+ * Converts a Blob to a base64 string (no `data:` prefix).
+ *
+ * Used to carry a generated PDF blob through `salary_slip_upload`, a plain
+ * JSON server action — the private `payroll-slips` Storage bucket has no
+ * client RLS at all, so there is no direct client-to-Storage upload path for
+ * salary slips. The PDF must travel base64-encoded in the request body
+ * instead. See `uploadSalarySlip` in `frontend/services/telegramService.ts`.
+ */
+export function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = reader.result;
+      if (typeof result !== 'string') {
+        reject(new Error('Failed to read blob as base64'));
+        return;
+      }
+      // readAsDataURL yields "data:<mime>;base64,<payload>" — only the payload travels.
+      const commaIndex = result.indexOf(',');
+      resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('FileReader error'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 function downloadAsHTML(html: string, filename: string): void {
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);

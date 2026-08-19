@@ -25,6 +25,7 @@ import {
   validateUnsavedTelegramToken,
 } from '../telegram/management.js';
 import { beginRequest } from './shared.js';
+import { callerHasPayrollRole } from './payrollRole.js';
 
 const require = createRequire(import.meta.url);
 
@@ -63,6 +64,20 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   resolve_rider_request: ['settings', 'can_edit'],
   get_request_photo: ['settings', 'can_view'],
   inspect_telegram_bot: ['settings', 'can_view'],
+  // Data-update campaigns: same module as everything else Telegram-admin, same
+  // view/edit split as the rest of this table.
+  campaign_list: ['settings', 'can_view'],
+  campaign_create: ['settings', 'can_edit'],
+  campaign_send: ['settings', 'can_edit'],
+  campaign_progress: ['settings', 'can_view'],
+  // Salary slips are gated in requireSalaryTelegramPermission below: BOTH
+  // settings.can_edit/can_view (the Telegram-admin surface) AND the payroll
+  // role check server/lib/domains/salary.js already applies — per T3 section
+  // 46, one alone must not be enough to move payroll data over Telegram.
+  salary_slip_send_preview: ['settings', 'can_view'],
+  salary_slip_send_batch: ['settings', 'can_edit'],
+  salary_slip_upload: ['settings', 'can_edit'],
+  salary_slip_delivery_log: ['settings', 'can_view'],
 };
 
 /**
@@ -79,7 +94,11 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
  * never from anything the caller sends, and never from frontend filtering.
  */
 const REQUEST_TYPES_BY_MODULE = {
-  settings: ['attendance_correction', 'vehicle_fault', 'iban_update', 'check_in', 'check_out'],
+  settings: [
+    'attendance_correction', 'vehicle_fault', 'iban_update', 'check_in', 'check_out',
+    'name_change', 'phone_change', 'language_change',
+    'document_update_id', 'document_update_iqama', 'document_update_license', 'document_update_personal',
+  ],
   attendance: ['check_in', 'check_out', 'attendance_correction'],
 };
 
@@ -110,7 +129,7 @@ const DEFAULT_RIDER_TEMPLATE = `📦 *تحديث الطلبات — يوم {DATE
 🎯 التارجت: *{TARGET} طلب*
 ⏳ المتبقي للوصول للتارجت: *{REMAINING} طلب*`;
 
-class TelegramRequestError extends Error {
+export class TelegramRequestError extends Error {
   constructor(message, status) {
     super(message);
     this.name = 'TelegramRequestError';
@@ -217,7 +236,7 @@ async function readEmployeeTelegramTarget(adminClient, employeeId) {
 // for the legacy Markdown mode this code sends. If legacy mode ignores it, the
 // rider reads "عبد\_الله". Dropping the character is correct under both modes, and
 // these characters do not belong in a name anyway.
-const stripTelegramMarkdown = (value) => String(value).replace(/[_*`[\]]/gu, '');
+export const stripTelegramMarkdown = (value) => String(value).replace(/[_*`[\]]/gu, '');
 
 function formatRiderTelegramMessage(template, employee, request) {
   const remaining = Math.max(request.target - request.month_total, 0);
@@ -300,7 +319,7 @@ const MARKDOWN_PARSE_FAILURE = /can't parse entities/iu;
  * delivering nothing, so the send is retried plain and reported as unformatted so
  * the template still gets fixed.
  */
-async function postTelegramMessage(botToken, delivery) {
+export async function postTelegramMessage(botToken, delivery) {
   const formatted = await callSendMessage(botToken, delivery, 'Markdown');
   if (formatted.ok) return { messageId: formatted.messageId, unformatted: false };
 
@@ -472,9 +491,9 @@ async function sendTelegramDelivery(adminClient, settings, request) {
 // Telegram tolerates roughly 30 messages/second to distinct users. Staying well
 // under that matters more than finishing fast: a 429 from Telegram would record
 // real sends as failed.
-const BATCH_SEND_CONCURRENCY = 5;
+export const BATCH_SEND_CONCURRENCY = 5;
 
-async function mapWithConcurrency(items, limit, worker) {
+export async function mapWithConcurrency(items, limit, worker) {
   const results = [];
   let cursor = 0;
   const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
@@ -491,7 +510,7 @@ const TELEGRAM_LOG_LOOKUP_CHUNK = 100;
 
 // Keep each PostgREST `in` filter comfortably below URL limits. The maximum batch
 // is 2,000 riders, so a single filter containing every UUID is too large.
-const chunkEmployeeIds = (employeeIds) => Array.from(
+export const chunkEmployeeIds = (employeeIds) => Array.from(
   { length: Math.ceil(employeeIds.length / TELEGRAM_LOG_LOOKUP_CHUNK) },
   (_, index) => employeeIds.slice(
     index * TELEGRAM_LOG_LOOKUP_CHUNK,
@@ -499,7 +518,7 @@ const chunkEmployeeIds = (employeeIds) => Array.from(
   ),
 );
 
-async function readExistingSendEmployeeIds(adminClient, date, messageType, employeeIds) {
+export async function readExistingSendEmployeeIds(adminClient, date, messageType, employeeIds) {
   const pages = await mapWithConcurrency(
     chunkEmployeeIds(employeeIds),
     BATCH_SEND_CONCURRENCY,
@@ -534,7 +553,7 @@ const TELEGRAM_AUDIENCE_SELECT = [
   'telegram_last_action',
 ].join(', ');
 
-async function readTelegramAudienceRows(adminClient, employeeIds) {
+export async function readTelegramAudienceRows(adminClient, employeeIds) {
   const requestedIds = employeeIds ? uniqueEmployeeIds(employeeIds) : null;
   const chunks = requestedIds ? chunkEmployeeIds(requestedIds) : [null];
 
@@ -565,7 +584,7 @@ async function readTelegramAudienceRows(adminClient, employeeIds) {
   return pages;
 }
 
-function isTelegramAudienceEligible(employee) {
+export function isTelegramAudienceEligible(employee) {
   return Boolean(employee.telegram_chat_id)
     && employee.telegram_notifications_enabled !== false
     && employee.status !== 'inactive'
@@ -977,7 +996,7 @@ function countByReason(rows) {
   return counts;
 }
 
-const uniqueEmployeeIds = (employeeIds) => [...new Set(employeeIds)];
+export const uniqueEmployeeIds = (employeeIds) => [...new Set(employeeIds)];
 
 /**
  * Reads the exact server-side figures that a batch send would use, without
@@ -1221,7 +1240,13 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
     throw new TelegramRequestError('This request has no photo', 404);
   }
 
-  const callBot = callBotImpl ?? (await import('../telegramBotClient.js')).callTelegramBot;
+  // Fixed a pre-existing production bug here: the default fallback pointed at a
+  // module that does not exist ('../telegramBotClient.js'), so this action threw
+  // "Cannot find module" whenever it ran without an explicit callBotImpl — i.e.
+  // every real call, since the only production call site (executeTelegramAction
+  // below) never supplies one. callTelegramBotEnvelope (telegramWebhook.js) is
+  // the function that actually returns the {ok, result} envelope this code reads.
+  const callBot = callBotImpl ?? (await import('../telegramWebhook.js')).callTelegramBotEnvelope;
   const fileResponse = await callBot(settings.bot_token, 'getFile', {
     file_id: riderRequest.telegram_photo_file_id,
   });
@@ -1471,6 +1496,7 @@ async function executeTelegramAction(adminClient, settings, request, context = {
       allowedTypes: context.allowedRequestTypes,
       resolvedBy: context.actorUserId,
       resolvedByAdminName: 'لوحة التحكم',
+      botToken: settings?.bot_token,
     });
   }
   if (request.action === 'get_request_photo') {
@@ -1500,6 +1526,14 @@ async function executeTelegramAction(adminClient, settings, request, context = {
   if (request.action === 'violation_notice_batch') {
     return executeViolationNoticeBatch(adminClient, settings, request);
   }
+  if (request.action.startsWith('campaign_')) {
+    const { executeTelegramCampaignAction } = await import('./telegramCampaigns.js');
+    return executeTelegramCampaignAction(adminClient, settings, request, context);
+  }
+  if (request.action.startsWith('salary_slip_')) {
+    const { executeTelegramSalarySlipAction } = await import('./telegramSalarySlips.js');
+    return executeTelegramSalarySlipAction(adminClient, settings, request, context);
+  }
   return sendTelegramDelivery(adminClient, settings, request);
 }
 
@@ -1513,6 +1547,16 @@ export async function telegramHandler(req, res) {
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const request = validation.value;
     const authorization = await assertTelegramPermission(auth.callerClient, auth.user.id, request.action);
+
+    // Salary slips need BOTH the Telegram-admin permission above AND the same
+    // payroll role salary.js requires for the calculation RPCs — settings.can_edit
+    // alone must never be enough to move payroll data over Telegram (T3 section 46).
+    if (request.action.startsWith('salary_slip_')) {
+      const hasPayrollRole = await callerHasPayrollRole(auth.callerClient, auth.user.id);
+      if (!hasPayrollRole) {
+        return res.status(403).json({ error: 'Only admin/finance may send salary slips' });
+      }
+    }
 
     const adminClient = getAdminClient();
     const rateLimit = await checkRateLimit(adminClient, {

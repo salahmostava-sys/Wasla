@@ -7,6 +7,11 @@ const STORAGE_BUCKETS = [
   'employee-documents',
   'invoice-attachments',
   'vehicle-documents',
+  // No client RLS policies exist on this bucket at all — salary slips are
+  // privacy-critical. Never call uploadFile/createSignedUrl/etc. against it
+  // directly; slips only move through the `salary_slip_*` server actions in
+  // `telegramService.ts` (upload, send, delivery log), which authorize on the server.
+  'payroll-slips',
 ] as const;
 
 export type StorageBucket = (typeof STORAGE_BUCKETS)[number];

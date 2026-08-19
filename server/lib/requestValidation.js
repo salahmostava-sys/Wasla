@@ -285,6 +285,53 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
     action: z.literal('get_request_photo'),
     request_id: uuidSchema,
   }).strict(),
+  // ── T3: data-update campaigns ────────────────────────────────────────────
+  z.object({ action: z.literal('campaign_list') }).strict(),
+  z.object({
+    action: z.literal('campaign_create'),
+    title: z.string().trim().min(1).max(200),
+    // Allowlists re-validated server-side in telegramCampaigns.js against the
+    // exact same sets — this schema only bounds shape/length, not membership.
+    requested_fields: z.array(z.string()).max(10).optional(),
+    requested_documents: z.array(z.string()).max(10).optional(),
+    target_mode: z.enum(['all', 'selected']),
+    employee_ids: z.array(uuidSchema).min(1).max(2_000).optional(),
+  }).strict(),
+  z.object({
+    action: z.literal('campaign_send'),
+    campaign_id: uuidSchema,
+  }).strict(),
+  z.object({
+    action: z.literal('campaign_progress'),
+    campaign_id: uuidSchema,
+  }).strict(),
+  // ── T3: private salary-slip delivery ─────────────────────────────────────
+  z.object({
+    action: z.literal('salary_slip_upload'),
+    employee_id: uuidSchema,
+    month_year: monthSchema,
+    // Base64 of a PDF capped around the bucket's 5 MB limit; ~33% base64
+    // inflation, so a generous character bound rather than a tight one — the
+    // real gate is the decoded-byte-length + magic-header check in
+    // telegramSalarySlips.js, which trusts nothing this schema already passed.
+    pdf_base64: z.string().min(1).max(8_000_000),
+  }).strict(),
+  z.object({
+    action: z.literal('salary_slip_send_preview'),
+    month_year: monthSchema,
+    employee_ids: z.array(uuidSchema).min(1).max(2_000).optional(),
+  }).strict(),
+  z.object({
+    action: z.literal('salary_slip_send_batch'),
+    month_year: monthSchema,
+    employee_ids: z.array(uuidSchema).min(1).max(2_000).optional(),
+    force: z.boolean().optional(),
+  }).strict(),
+  z.object({
+    action: z.literal('salary_slip_delivery_log'),
+    employee_id: uuidSchema.optional(),
+    month_year: monthSchema.optional(),
+  }).strict(),
 ]);
 
 const telegramWebhookChatSchema = z.object({

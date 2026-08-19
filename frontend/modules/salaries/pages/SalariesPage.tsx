@@ -53,6 +53,11 @@ const SalaryDetailDialog = lazy(() =>
     default: module.SalaryDetailDialog,
   })),
 );
+const SalarySlipTelegramSendPanel = lazy(() =>
+  import('@modules/salaries/components/SalarySlipTelegramSendPanel').then((module) => ({
+    default: module.SalarySlipTelegramSendPanel,
+  })),
+);
 
 const InlineLoader = ({ minHeightClassName = 'min-h-[220px]' }: Readonly<{ minHeightClassName?: string }>) => (
   <Loading minHeightClassName={minHeightClassName} />
@@ -100,6 +105,7 @@ const Salaries = () => {
   const [editingCell, setEditingCell] = useState<{ rowId: string; platform: string } | null>(null);
   const [employeeFieldSaving, setEmployeeFieldSaving] = useState<string | null>(null);
   const [detailRow, setDetailRow] = useState<SalaryRow | null>(null);
+  const [telegramSlipSendOpen, setTelegramSlipSendOpen] = useState(false);
 
   // Batch PDF state — grouped to reduce individual useState calls
   const [batch, setBatch] = useState<{ queue: SalaryRow[]; index: number; zip: JSZip | null; month: string }>({
@@ -389,6 +395,7 @@ const Salaries = () => {
         openWpsDialog={wps.openWpsDialog}
         loadXlsx={() => { void loadXlsx(); }}
         loadJsPdf={() => { void loadJsPdf(); }}
+        onOpenTelegramSlipSend={() => setTelegramSlipSendOpen(true)}
       />
 
       <BatchProgressBar
@@ -464,6 +471,20 @@ const Salaries = () => {
             template={salarySlipTemplate}
             onClose={() => setPayslipRow(null)}
             onApprove={() => { actions.approveRow(payslipRow.id); setPayslipRow(null); }}
+          />
+        </Suspense>
+      )}
+
+      {telegramSlipSendOpen && (
+        <Suspense fallback={<InlineLoader />}>
+          <SalarySlipTelegramSendPanel
+            open={telegramSlipSendOpen}
+            onOpenChange={setTelegramSlipSendOpen}
+            rows={rows}
+            selectedMonth={selectedMonth}
+            monthLabel={monthLabel}
+            projectName={projectName}
+            template={salarySlipTemplate}
           />
         </Suspense>
       )}

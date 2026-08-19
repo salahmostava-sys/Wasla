@@ -31,7 +31,7 @@ import {
   matchRiderMenuAction,
   riderCommands,
   riderKeyboard,
-  RIDER_MENU_ACTIONS,
+  riderMenuVisibleActions,
 } from './telegram/core/riderMenu.js';
 import { redactTokens, redactingLogger } from './telegram/core/redact.js';
 import { routeTelegramUpdate, updateChatId, updateSender } from './telegram/router.js';
@@ -67,6 +67,13 @@ const ADMIN_RESOLVABLE_REQUEST_TYPES = [
   'iban_update',
   'check_in',
   'check_out',
+  'name_change',
+  'phone_change',
+  'language_change',
+  'document_update_id',
+  'document_update_iqama',
+  'document_update_license',
+  'document_update_personal',
 ];
 
 const SUPER_ADMIN_KEYBOARD = {
@@ -427,7 +434,7 @@ function menuText(employeeName, locale) {
     telegramT(locale, 'rider.main_menu.greeting', { name: employeeName }),
     '',
     telegramT(locale, 'rider.main_menu.intro'),
-    ...RIDER_MENU_ACTIONS.map((entry) => `• ${telegramT(locale, entry.labelKey)}`),
+    ...riderMenuVisibleActions().map((entry) => `• ${telegramT(locale, entry.labelKey)}`),
     '',
     telegramT(locale, 'rider.main_menu.hint'),
   ].join('\n');
@@ -602,6 +609,8 @@ export async function processTelegramUpdate(options) {
           decision,
           allowedTypes: ADMIN_RESOLVABLE_REQUEST_TYPES,
           resolvedByAdminName: adminName,
+          botToken,
+          fetchImpl,
         });
 
         if (!res.success) {
@@ -642,12 +651,9 @@ export async function processTelegramUpdate(options) {
           }, fetchImpl).catch(() => {});
         }
 
-        if (res.riderChatId) {
-          const notifyRiderText = decision === 'approve'
-            ? `🎉 تمت الموافقة على طلبك من قبل الإدارة.`
-            : `⚠️ تم رفض طلبك من قبل الإدارة.`;
-          await sendTelegramMessage(botToken, res.riderChatId, notifyRiderText, { fetchImpl }).catch(() => {});
-        }
+        // The rider notification itself (in their own language) is now sent by
+        // resolveRiderRequest, which every resolver path shares — see its doc
+        // comment. Sending it again here would double-notify the rider.
 
         return { handled: true };
       } catch (error) {
@@ -945,7 +951,7 @@ export async function processTelegramUpdate(options) {
     telegramUsername,
   }, rider.employee, action.kind);
   try {
-    await replyToLinkedRider({ adminClient, botToken, chatId, fetchImpl, settings }, rider.employee, action, message);
+    await replyToLinkedRider({ adminClient, botToken, chatId, fetchImpl, settings, locale }, rider.employee, action, message);
   } catch (error) {
     logError('Telegram rider self-service reply failed', { chat_id: String(chatId), action: action.kind, error: getErrorMessage(error) });
     await sendTelegramMessage(botToken, chatId, telegramT(locale, 'common.error'), { fetchImpl });

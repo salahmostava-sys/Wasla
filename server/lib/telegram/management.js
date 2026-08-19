@@ -433,15 +433,25 @@ const ALLOWED_KEYS = new Set(['token_source']);
 /**
  * Whether a value could possibly BE or CONTAIN a secret.
  *
- * A secret is a string. A boolean cannot carry one — so `can_save_token: true` and
- * `token_managed_by_env: false` are facts ABOUT a credential rather than the credential,
- * and flagging them by name alone would mean maintaining an ever-growing exemption list
- * and, worse, training whoever reads it to add entries without thinking.
+ * Only a boolean or a bare absence (`null`/`undefined`) is exempt. A boolean cannot
+ * carry a secret — so `can_save_token: true` and `token_managed_by_env: false` are
+ * facts ABOUT a credential rather than the credential, and flagging them by name
+ * alone would mean maintaining an ever-growing exemption list and, worse, training
+ * whoever reads it to add entries without thinking.
  *
- * Objects and arrays are still suspect: they may hold a string further down.
+ * A NUMBER is not exempt, on purpose (T3 hardening — this used to read
+ * `typeof value === 'string' || typeof value === 'object'`, which silently let a
+ * forbidden-named key through whenever its value happened to be numeric).
+ * `bot_token_length: 42` or `webhook_secret_byte_count: 32` are metadata ABOUT a
+ * secret, not the secret itself, but they still describe it closely enough that a
+ * field with that name has no business existing in a response the browser reads —
+ * the fix for that is to not add the field, not to teach the detector to wave a
+ * number through by type. Objects, arrays and strings are still suspect: they may
+ * hold or be a string further down.
  */
 function couldCarrySecret(value) {
-  return typeof value === 'string' || (typeof value === 'object' && value !== null);
+  if (value === null || value === undefined) return false;
+  return typeof value !== 'boolean';
 }
 
 /**

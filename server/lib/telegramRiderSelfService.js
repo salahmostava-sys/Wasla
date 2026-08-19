@@ -46,6 +46,10 @@ export const riderSelfServiceCommands = (locale) => riderCommands(locale);
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const SAUDI_IBAN_PATTERN = /^SA\d{22}$/u;
+const PHONE_PATTERN = /^\+?[0-9]{7,15}$/u;
+const CONTROL_CHAR_PATTERN = /[\x00-\x1F\x7F]/u;
+const MAX_DOCUMENT_FILE_SIZE = 8 * 1024 * 1024;
+const ALLOWED_DOCUMENT_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 
 /** Attendance status → catalog key. An unlisted status prints as stored. */
 const ATTENDANCE_STATUS_KEYS = {
@@ -116,6 +120,16 @@ const ACTION_BY_COMMAND = {
   fault: 'fault',
   attendance_fix: 'attendance_fix',
   iban: 'iban',
+  profile: 'profile',
+  requestupdate: 'request_update',
+  myrequests: 'my_requests',
+  name: 'name_change',
+  phone: 'phone_change',
+  language: 'language_change',
+  idphoto: 'document_update_id',
+  iqama: 'document_update_iqama',
+  license: 'document_update_license',
+  personalphoto: 'document_update_personal',
 };
 
 function commandToAction(bareCommand) {
@@ -125,6 +139,7 @@ function commandToAction(bareCommand) {
 /** Read-only lookups: the action id and the reply kind are the same word. */
 const READ_ONLY_ACTIONS = new Set([
   'vehicle', 'attendance', 'documents', 'violations', 'performance', 'review', 'ranking',
+  'profile', 'request_update', 'my_requests',
 ]);
 
 function readOnlyAction(menuAction) {
@@ -158,6 +173,81 @@ function ibanAction(text, command, menuAction) {
   const rawIban = text.replace(/^\/iban(?:@\w+)?/iu, '').trim().replace(/\s+/gu, '').toUpperCase();
   if (!SAUDI_IBAN_PATTERN.test(rawIban)) return { kind: 'iban_help' };
   return { kind: 'iban_submit', newIban: rawIban };
+}
+
+/**
+ * T3 profile-field requests: `/name`, `/phone`, `/language`.
+ *
+ * Same shape as `/iban` above — stateless, single message, the value carried in
+ * the command's own text. No conversation-state mechanism exists in this bot and
+ * none is added here.
+ */
+function nameChangeAction(text, command, menuAction) {
+  if (menuAction !== 'name_change') return null;
+  if (command !== '/name') return { kind: 'name_change_help' };
+  const proposedName = text.replace(/^\/name(?:@\w+)?/iu, '').trim().replace(/\s+/gu, ' ');
+  if (
+    proposedName.length < 2
+    || proposedName.length > 120
+    || CONTROL_CHAR_PATTERN.test(proposedName)
+  ) {
+    return { kind: 'name_change_help' };
+  }
+  return { kind: 'name_change_submit', proposedName };
+}
+
+function phoneChangeAction(text, command, menuAction) {
+  if (menuAction !== 'phone_change') return null;
+  if (command !== '/phone') return { kind: 'phone_change_help' };
+  const proposedPhone = text.replace(/^\/phone(?:@\w+)?/iu, '').trim().replace(/\s+/gu, '');
+  if (!PHONE_PATTERN.test(proposedPhone)) return { kind: 'phone_change_help' };
+  return { kind: 'phone_change_submit', proposedPhone };
+}
+
+function languageChangeAction(text, command, menuAction) {
+  if (menuAction !== 'language_change') return null;
+  if (command !== '/language') return { kind: 'language_change_help' };
+  const proposedLanguage = text.replace(/^\/language(?:@\w+)?/iu, '').trim().toLowerCase();
+  if (proposedLanguage !== 'ar' && proposedLanguage !== 'en') return { kind: 'language_change_help' };
+  return { kind: 'language_change_submit', proposedLanguage };
+}
+
+/** Which command reaches each document-renewal slot, and the label used in its copy. */
+const DOCUMENT_SLOT_META = {
+  document_update_id: { command: '/idphoto', labelKey: 'rider.doc.id_document', adminTitleAr: '🪪 طلب تحديث صورة الهوية' },
+  document_update_iqama: { command: '/iqama', labelKey: 'rider.doc.residency', adminTitleAr: '🛂 طلب تحديث صورة الإقامة' },
+  document_update_license: { command: '/license', labelKey: 'rider.doc.license', adminTitleAr: '🚙 طلب تحديث رخصة القيادة' },
+  document_update_personal: { command: '/personalphoto', labelKey: 'rider.doc.personal', adminTitleAr: '🖼️ طلب تحديث الصورة الشخصية' },
+};
+
+/**
+ * The 4 document-renewal slots (`/id`, `/iqama`, `/license`, `/personalphoto`).
+ *
+ * Mirrors `/fault`'s caption+photo parsing, extended to also accept a Telegram
+ * "document" message so a PDF licence scan is not forced through photo
+ * compression. MIME/size are checked from Telegram's own metadata, never from
+ * the file extension alone.
+ */
+function documentUpdateAction(message, command, menuAction) {
+  const meta = DOCUMENT_SLOT_META[menuAction];
+  if (!meta) return null;
+  const helpKind = `${menuAction}_help`;
+  if (command !== meta.command) return { kind: helpKind };
+
+  const photo = message?.photo?.at(-1) ?? null;
+  if (photo) {
+    if (photo.file_size && photo.file_size > MAX_DOCUMENT_FILE_SIZE) return { kind: helpKind };
+    return { kind: `${menuAction}_submit`, fileId: photo.file_id, mimeType: 'image/jpeg', fileSize: photo.file_size ?? null };
+  }
+
+  const document = message?.document ?? null;
+  if (document) {
+    if (!ALLOWED_DOCUMENT_MIME_TYPES.has(document.mime_type)) return { kind: helpKind };
+    if (document.file_size && document.file_size > MAX_DOCUMENT_FILE_SIZE) return { kind: helpKind };
+    return { kind: `${menuAction}_submit`, fileId: document.file_id, mimeType: document.mime_type, fileSize: document.file_size ?? null };
+  }
+
+  return { kind: helpKind };
 }
 
 /**
@@ -213,7 +303,11 @@ export function parseRiderSelfServiceAction(message) {
     ?? readOnlyAction(menuAction)
     ?? faultAction(message, text, command, menuAction)
     ?? attendanceCorrectionAction(text, command, menuAction)
-    ?? ibanAction(text, command, menuAction);
+    ?? ibanAction(text, command, menuAction)
+    ?? nameChangeAction(text, command, menuAction)
+    ?? phoneChangeAction(text, command, menuAction)
+    ?? languageChangeAction(text, command, menuAction)
+    ?? documentUpdateAction(message, command, menuAction);
 }
 
 /**
@@ -419,7 +513,8 @@ async function documentsReply(adminClient, employeeId, today, locale) {
     readCurrentVehicle(adminClient, employeeId),
   ]);
   const vehicle = assignment?.vehicles;
-  // Read-only. Renewal upload is T3, and no document mapping is touched here.
+  // Read-only — renewal happens through /iqama, /id, /license, /personalphoto
+  // (see documentUpdateAction), reachable from "📝 Request Data Update".
   return [
     telegramT(locale, 'rider.documents.title'),
     expiryLine('rider.doc.residency', employee.residency_expiry, today, locale),
@@ -427,6 +522,125 @@ async function documentsReply(adminClient, employeeId, today, locale) {
     expiryLine('rider.doc.health_insurance', employee.health_insurance_expiry, today, locale),
     ...vehicleDocumentLines(vehicle, today, locale),
   ].join('\n');
+}
+
+const SPONSORSHIP_STATUS_KEYS = {
+  sponsored: 'rider.profile.sponsorship.sponsored',
+  not_sponsored: 'rider.profile.sponsorship.not_sponsored',
+  absconded: 'rider.profile.sponsorship.absconded',
+  terminated: 'rider.profile.sponsorship.terminated',
+};
+
+const LICENSE_STATUS_KEYS = {
+  has_license: 'rider.profile.license_status.has_license',
+  no_license: 'rider.profile.license_status.no_license',
+  applied: 'rider.profile.license_status.applied',
+};
+
+/** "My Profile": every field is read-only here — see rider.request_update.* for edits. */
+async function employeeProfileRow(adminClient, employeeId) {
+  const response = await adminClient
+    .from('employees')
+    .select([
+      'name', 'phone', 'nationality', 'job_title', 'preferred_language', 'sponsorship_status',
+      'license_status', 'residency_expiry', 'health_insurance_expiry', 'license_expiry', 'iban',
+      'id_photo_url', 'iqama_photo_url', 'license_photo_url', 'personal_photo_url',
+    ].join(', '))
+    .eq('id', employeeId)
+    .maybeSingle();
+  return throwIfError(response) ?? {};
+}
+
+function profileDocumentLine(locale, labelKey, storedUrl) {
+  return telegramT(locale, storedUrl ? 'rider.profile.doc_on_file' : 'rider.profile.doc_missing', {
+    label: telegramT(locale, labelKey),
+  });
+}
+
+async function profileReply(adminClient, employeeId, locale) {
+  const employee = await employeeProfileRow(adminClient, employeeId);
+  const notRecorded = telegramT(locale, 'rider.value.not_recorded');
+  const orNotRecorded = (value) => value ?? notRecorded;
+
+  return [
+    telegramT(locale, 'rider.profile.title'),
+    '',
+    telegramT(locale, 'rider.profile.field_name', { value: orNotRecorded(employee.name) }),
+    telegramT(locale, 'rider.profile.field_phone', { value: orNotRecorded(employee.phone) }),
+    telegramT(locale, 'rider.profile.field_nationality', { value: orNotRecorded(employee.nationality) }),
+    telegramT(locale, 'rider.profile.field_job_title', { value: orNotRecorded(employee.job_title) }),
+    telegramT(locale, 'rider.profile.field_language', {
+      value: telegramT(locale, employee.preferred_language === 'en' ? 'rider.profile.language.en' : 'rider.profile.language.ar'),
+    }),
+    telegramT(locale, 'rider.profile.field_sponsorship_status', {
+      value: translateStoredValue(locale, SPONSORSHIP_STATUS_KEYS, employee.sponsorship_status),
+    }),
+    telegramT(locale, 'rider.profile.field_license_status', {
+      value: translateStoredValue(locale, LICENSE_STATUS_KEYS, employee.license_status),
+    }),
+    telegramT(locale, 'rider.profile.field_residency_expiry', { value: formatDate(employee.residency_expiry, locale) }),
+    telegramT(locale, 'rider.profile.field_health_insurance_expiry', { value: formatDate(employee.health_insurance_expiry, locale) }),
+    telegramT(locale, 'rider.profile.field_license_expiry', { value: formatDate(employee.license_expiry, locale) }),
+    telegramT(locale, 'rider.profile.field_iban', { value: orNotRecorded(employee.iban) }),
+    '',
+    telegramT(locale, 'rider.profile.documents_title'),
+    profileDocumentLine(locale, 'rider.doc.id_document', employee.id_photo_url),
+    profileDocumentLine(locale, 'rider.doc.residency', employee.iqama_photo_url),
+    profileDocumentLine(locale, 'rider.doc.license', employee.license_photo_url),
+    profileDocumentLine(locale, 'rider.doc.personal', employee.personal_photo_url),
+    '',
+    telegramT(locale, 'rider.profile.footer_hint'),
+  ].join('\n');
+}
+
+const MY_REQUESTS_STATUS_KEYS = {
+  pending: 'rider.my_requests.status.pending',
+  resolved: 'rider.my_requests.status.resolved',
+  rejected: 'rider.my_requests.status.rejected',
+};
+
+/** Request type → the menu label already declared for it. Reused, not duplicated. */
+const REQUEST_TYPE_LABEL_KEYS = {
+  attendance_correction: 'rider.menu.attendance_fix',
+  vehicle_fault: 'rider.menu.fault',
+  iban_update: 'rider.menu.iban',
+  check_in: 'rider.menu.check_in',
+  check_out: 'rider.menu.check_out',
+  name_change: 'rider.menu.name_change',
+  phone_change: 'rider.menu.phone_change',
+  language_change: 'rider.menu.language_change',
+  document_update_id: 'rider.menu.document_update_id',
+  document_update_iqama: 'rider.menu.document_update_iqama',
+  document_update_license: 'rider.menu.document_update_license',
+  document_update_personal: 'rider.menu.document_update_personal',
+};
+
+/** "My Requests": only this rider's own requests — the query is scoped by employeeId. */
+async function myRequestsReply(adminClient, employeeId, locale) {
+  const response = await adminClient
+    .from('telegram_rider_requests')
+    .select('request_type, status, created_at, resolution_note')
+    .eq('employee_id', employeeId)
+    .order('created_at', { ascending: false })
+    .limit(10);
+  const rows = throwIfError(response) ?? [];
+  if (rows.length === 0) return telegramT(locale, 'rider.my_requests.empty');
+
+  const lines = [telegramT(locale, 'rider.my_requests.title'), ''];
+  for (const row of rows) {
+    const typeLabelKey = REQUEST_TYPE_LABEL_KEYS[row.request_type];
+    const typeLabel = typeLabelKey ? telegramT(locale, typeLabelKey) : row.request_type;
+    const statusLabel = telegramT(locale, MY_REQUESTS_STATUS_KEYS[row.status] ?? 'rider.my_requests.status.pending');
+    lines.push(telegramT(locale, 'rider.my_requests.entry', {
+      status: statusLabel,
+      type: typeLabel,
+      date: formatDate(String(row.created_at ?? '').slice(0, 10), locale),
+    }));
+    if (row.status !== 'pending' && row.resolution_note) {
+      lines.push(telegramT(locale, 'rider.my_requests.note', { note: String(row.resolution_note).slice(0, 160) }));
+    }
+  }
+  return lines.join('\n');
 }
 
 async function readViolations(adminClient, employeeId) {
@@ -702,6 +916,156 @@ async function submitIban(context, employee, action, message) {
     : telegramT(locale, 'rider.iban.saved');
 }
 
+/** Shared admin-group notice for the 3 profile-field request types. */
+async function notifyProfileFieldAdmin(context, employee, requestId, titleAr, detailAr) {
+  const replyMarkup = requestId ? {
+    inline_keyboard: [[
+      { text: '✅ موافقة', callback_data: `req:approve:${requestId}` },
+      { text: '❌ رفض', callback_data: `req:reject:${requestId}` },
+    ]],
+  } : undefined;
+
+  await context.sendMessage(context.settings.admin_group_id, [
+    titleAr,
+    `المندوب: ${employee.name}`,
+    detailAr,
+    `رقم الطلب: ${requestId ?? 'مسجل'}`,
+    '',
+    '⚠️ يُرجى مراجعة الطلب والموافقة من لوحة الإدارة أو اتخاذ القرار من الأزرار أدناه.',
+  ].join('\n'), replyMarkup ? { replyMarkup } : {});
+}
+
+async function campaignIdForSubmission(adminClient, employeeId, requestType) {
+  const { attributeCampaignResponse } = await import('./domains/telegramCampaigns.js');
+  return attributeCampaignResponse(adminClient, employeeId, requestType);
+}
+
+async function submitNameChange(context, employee, action, message) {
+  const locale = context.locale;
+  const saved = await insertRiderRequest(context.adminClient, {
+    employee_id: employee.id,
+    request_type: 'name_change',
+    description: telegramT(locale, 'rider.name.request_description', { name: action.proposedName }),
+    proposed_name: action.proposedName,
+    campaign_id: await campaignIdForSubmission(context.adminClient, employee.id, 'name_change'),
+    telegram_chat_id: String(context.chatId),
+    telegram_message_id: message.message_id,
+  });
+  if (saved.duplicate) return telegramT(locale, 'rider.request.duplicate_pending');
+  if (!context.settings.admin_group_id) return telegramT(locale, 'rider.name.saved_no_group', { id: saved.id });
+  const notificationFailed = await adminNotificationFailed(
+    context,
+    saved.id,
+    () => notifyProfileFieldAdmin(context, employee, saved.id, '✏️ طلب تغيير اسم جديد', `الاسم الجديد: ${action.proposedName}`),
+  );
+  return notificationFailed
+    ? telegramT(locale, 'rider.name.saved_notify_failed', { id: saved.id })
+    : telegramT(locale, 'rider.name.saved');
+}
+
+async function submitPhoneChange(context, employee, action, message) {
+  const locale = context.locale;
+  const saved = await insertRiderRequest(context.adminClient, {
+    employee_id: employee.id,
+    request_type: 'phone_change',
+    description: telegramT(locale, 'rider.phone.request_description', { phone: action.proposedPhone }),
+    proposed_phone: action.proposedPhone,
+    campaign_id: await campaignIdForSubmission(context.adminClient, employee.id, 'phone_change'),
+    telegram_chat_id: String(context.chatId),
+    telegram_message_id: message.message_id,
+  });
+  if (saved.duplicate) return telegramT(locale, 'rider.request.duplicate_pending');
+  if (!context.settings.admin_group_id) return telegramT(locale, 'rider.phone.saved_no_group', { id: saved.id });
+  const notificationFailed = await adminNotificationFailed(
+    context,
+    saved.id,
+    () => notifyProfileFieldAdmin(context, employee, saved.id, '📱 طلب تغيير جوال جديد', `الجوال الجديد: ${action.proposedPhone}`),
+  );
+  return notificationFailed
+    ? telegramT(locale, 'rider.phone.saved_notify_failed', { id: saved.id })
+    : telegramT(locale, 'rider.phone.saved');
+}
+
+async function submitLanguageChange(context, employee, action, message) {
+  const locale = context.locale;
+  const saved = await insertRiderRequest(context.adminClient, {
+    employee_id: employee.id,
+    request_type: 'language_change',
+    description: telegramT(locale, 'rider.language.request_description', { language: action.proposedLanguage }),
+    proposed_language: action.proposedLanguage,
+    campaign_id: await campaignIdForSubmission(context.adminClient, employee.id, 'language_change'),
+    telegram_chat_id: String(context.chatId),
+    telegram_message_id: message.message_id,
+  });
+  if (saved.duplicate) return telegramT(locale, 'rider.request.duplicate_pending');
+  if (!context.settings.admin_group_id) return telegramT(locale, 'rider.language.saved_no_group', { id: saved.id });
+  const notificationFailed = await adminNotificationFailed(
+    context,
+    saved.id,
+    () => notifyProfileFieldAdmin(context, employee, saved.id, '🌐 طلب تغيير لغة جديد', `اللغة الجديدة: ${action.proposedLanguage}`),
+  );
+  return notificationFailed
+    ? telegramT(locale, 'rider.language.saved_notify_failed', { id: saved.id })
+    : telegramT(locale, 'rider.language.saved');
+}
+
+/** Admin-group notice for a document-renewal submission. PDF goes as a document, everything else as a photo. */
+async function notifyDocumentUpdateAdmin(context, employee, requestId, meta, action) {
+  if (!context.settings.admin_group_id) return;
+  const replyMarkup = requestId ? {
+    inline_keyboard: [[
+      { text: '✅ موافقة', callback_data: `req:approve:${requestId}` },
+      { text: '❌ رفض', callback_data: `req:reject:${requestId}` },
+    ]],
+  } : undefined;
+  const caption = [meta.adminTitleAr, `المندوب: ${employee.name}`, `رقم الطلب: ${requestId ?? 'مسجل'}`].join('\n');
+  const isPdf = action.mimeType === 'application/pdf';
+
+  await context.callBot(isPdf ? 'sendDocument' : 'sendPhoto', {
+    chat_id: context.settings.admin_group_id,
+    [isPdf ? 'document' : 'photo']: action.fileId,
+    caption,
+    ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+  });
+}
+
+async function submitDocumentUpdate(context, employee, action, message, requestType) {
+  const locale = context.locale;
+  const meta = DOCUMENT_SLOT_META[requestType];
+  const documentLabel = telegramT(locale, meta.labelKey);
+  const saved = await insertRiderRequest(context.adminClient, {
+    employee_id: employee.id,
+    request_type: requestType,
+    description: telegramT(locale, 'rider.document.request_description', { document: documentLabel }),
+    campaign_id: await campaignIdForSubmission(context.adminClient, employee.id, requestType),
+    telegram_chat_id: String(context.chatId),
+    telegram_message_id: message.message_id,
+    telegram_photo_file_id: action.fileId,
+    telegram_document_mime_type: action.mimeType,
+    telegram_document_file_size: action.fileSize ?? null,
+  });
+  if (saved.duplicate) return telegramT(locale, 'rider.request.duplicate_pending');
+  if (!context.settings.admin_group_id) {
+    return telegramT(locale, 'rider.document.saved_no_group', { document: documentLabel, id: saved.id });
+  }
+  const notificationFailed = await adminNotificationFailed(
+    context,
+    saved.id,
+    () => notifyDocumentUpdateAdmin(context, employee, saved.id, meta, action),
+  );
+  return notificationFailed
+    ? telegramT(locale, 'rider.document.saved_notify_failed', { document: documentLabel, id: saved.id })
+    : telegramT(locale, 'rider.document.saved', { document: documentLabel });
+}
+
+function documentHelpText(locale, requestType) {
+  const meta = DOCUMENT_SLOT_META[requestType];
+  return telegramT(locale, 'rider.document.help', {
+    document: telegramT(locale, meta.labelKey),
+    command: meta.command.slice(1),
+  });
+}
+
 async function insertRiderRequest(adminClient, requestPayload) {
   const requestResponse = await adminClient.from('telegram_rider_requests').insert(requestPayload).select('id').maybeSingle();
   if (requestResponse.error?.code === '23505') return { duplicate: true, id: null };
@@ -965,6 +1329,23 @@ const RIDER_ACTION_REPLIES = {
   fault_submit: async ({ context, employee, action, message }) => ({ text: await submitFault(context, employee, action, message) }),
   attendance_fix_submit: async ({ context, employee, action, message }) => ({ text: await submitAttendanceFix(context, employee, action, message) }),
   iban_submit: async ({ context, employee, action, message }) => ({ text: await submitIban(context, employee, action, message) }),
+  profile: async ({ context, employee }) => ({ text: await profileReply(context.adminClient, employee.id, context.locale) }),
+  request_update: async ({ context }) => ({ text: telegramT(context.locale, 'rider.request_update.body') }),
+  my_requests: async ({ context, employee }) => ({ text: await myRequestsReply(context.adminClient, employee.id, context.locale) }),
+  name_change_help: async ({ context }) => ({ text: telegramT(context.locale, 'rider.name.help') }),
+  phone_change_help: async ({ context }) => ({ text: telegramT(context.locale, 'rider.phone.help') }),
+  language_change_help: async ({ context }) => ({ text: telegramT(context.locale, 'rider.language.help') }),
+  document_update_id_help: async ({ context }) => ({ text: documentHelpText(context.locale, 'document_update_id') }),
+  document_update_iqama_help: async ({ context }) => ({ text: documentHelpText(context.locale, 'document_update_iqama') }),
+  document_update_license_help: async ({ context }) => ({ text: documentHelpText(context.locale, 'document_update_license') }),
+  document_update_personal_help: async ({ context }) => ({ text: documentHelpText(context.locale, 'document_update_personal') }),
+  name_change_submit: async ({ context, employee, action, message }) => ({ text: await submitNameChange(context, employee, action, message) }),
+  phone_change_submit: async ({ context, employee, action, message }) => ({ text: await submitPhoneChange(context, employee, action, message) }),
+  language_change_submit: async ({ context, employee, action, message }) => ({ text: await submitLanguageChange(context, employee, action, message) }),
+  document_update_id_submit: async ({ context, employee, action, message }) => ({ text: await submitDocumentUpdate(context, employee, action, message, 'document_update_id') }),
+  document_update_iqama_submit: async ({ context, employee, action, message }) => ({ text: await submitDocumentUpdate(context, employee, action, message, 'document_update_iqama') }),
+  document_update_license_submit: async ({ context, employee, action, message }) => ({ text: await submitDocumentUpdate(context, employee, action, message, 'document_update_license') }),
+  document_update_personal_submit: async ({ context, employee, action, message }) => ({ text: await submitDocumentUpdate(context, employee, action, message, 'document_update_personal') }),
 };
 
 /**
@@ -1257,6 +1638,65 @@ export const telegramRiderInternals = {
   expiryLine,
 };
 
+/** document_update_* request_type → the one employees column it may promote to. */
+const DOCUMENT_REQUEST_COLUMNS = {
+  document_update_id: 'id_photo_url',
+  document_update_iqama: 'iqama_photo_url',
+  document_update_license: 'license_photo_url',
+  document_update_personal: 'personal_photo_url',
+};
+
+const DOCUMENT_MIME_EXTENSIONS = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'application/pdf': 'pdf',
+};
+
+function documentExtensionFor(mimeType, telegramFilePath) {
+  if (mimeType && DOCUMENT_MIME_EXTENSIONS[mimeType]) return DOCUMENT_MIME_EXTENSIONS[mimeType];
+  const fromPath = /\.([a-zA-Z0-9]+)$/u.exec(telegramFilePath ?? '')?.[1];
+  return fromPath ? fromPath.toLowerCase() : 'jpg';
+}
+
+/**
+ * Downloads a rider-submitted document from Telegram and uploads it into the
+ * canonical `employee-documents` bucket, returning the resulting storage path.
+ *
+ * Runs BEFORE resolve_telegram_rider_request: Postgres cannot call the Telegram
+ * or Storage APIs, so the RPC only ever receives a path already sitting in the
+ * bucket, never a client-declared one. Mirrors getRiderRequestPhoto's download
+ * (bot token stays server-side) but writes the bytes to Storage instead of
+ * returning them.
+ */
+async function promoteRiderDocument(adminClient, request, {
+  botToken, callBot, fetchImpl,
+}) {
+  const fileResponse = await callBot(botToken, 'getFile', { file_id: request.telegram_photo_file_id }, fetchImpl);
+  if (!fileResponse?.ok || !fileResponse?.result?.file_path) {
+    throw new Error('Telegram document file not found or expired');
+  }
+
+  const downloadUrl = `https://api.telegram.org/file/bot${botToken}/${fileResponse.result.file_path}`;
+  const fileFetchResponse = await (fetchImpl ?? fetch)(downloadUrl);
+  if (!fileFetchResponse.ok) throw new Error('Telegram document could not be downloaded');
+
+  const buffer = Buffer.from(await fileFetchResponse.arrayBuffer());
+  const extension = documentExtensionFor(request.telegram_document_mime_type, fileResponse.result.file_path);
+  const slot = request.request_type.replace('document_update_', '');
+  const storagePath = `${request.employee_id}/${slot}-telegram-${Date.now()}.${extension}`;
+
+  const { error: uploadError } = await adminClient.storage
+    .from('employee-documents')
+    .upload(storagePath, buffer, {
+      contentType: request.telegram_document_mime_type || 'image/jpeg',
+      upsert: true,
+    });
+  if (uploadError) throw new Error(uploadError.message);
+
+  return storagePath;
+}
+
 /**
  * Resolves one rider request through the transactional RPC.
  *
@@ -1275,6 +1715,16 @@ export const telegramRiderInternals = {
  * attendance-scoped caller cannot resolve an iban_update by guessing its id.
  * Callers that omit it get the attendance/settings-free default of nothing,
  * which fails closed.
+ *
+ * `botToken` drives two T3 additions, both best-effort towards the rider but
+ * mandatory for the document case:
+ *  - a document_update_* approval MUST promote the file before the RPC runs —
+ *    without a token there is nothing to call Telegram with, so this throws
+ *    rather than marking the request resolved with no file actually moved;
+ *  - every resolution (old types included) then notifies the rider, in their
+ *    own language, replacing the admin-group callback path's previous
+ *    hardcoded-Arabic notice. A failure here is swallowed: the decision has
+ *    already been applied and must not be undone by a delivery hiccup.
  */
 export async function resolveRiderRequest(adminClient, {
   requestId,
@@ -1282,13 +1732,23 @@ export async function resolveRiderRequest(adminClient, {
   allowedTypes,
   resolvedBy = null,
   resolvedByAdminName,
+  botToken = null,
+  callBot: callBotOverride,
+  fetchImpl,
 }) {
   const { data: request, error: readError } = await adminClient
     .from('telegram_rider_requests')
-    .select('*, employees(id, name, telegram_chat_id)')
+    .select('*, employees(id, name, telegram_chat_id, preferred_language)')
     .eq('id', requestId)
     .maybeSingle();
   if (readError) throw new Error(readError.message);
+
+  let promotedDocumentPath = null;
+  if (decision === 'approve' && request && DOCUMENT_REQUEST_COLUMNS[request.request_type]) {
+    if (!botToken) throw new Error('Cannot approve a document update without a configured bot token');
+    const callBot = callBotOverride ?? (await import('./telegramWebhook.js')).callTelegramBotEnvelope;
+    promotedDocumentPath = await promoteRiderDocument(adminClient, request, { botToken, callBot, fetchImpl });
+  }
 
   const { data, error } = await adminClient.rpc('resolve_telegram_rider_request', {
     p_request_id: requestId,
@@ -1297,6 +1757,7 @@ export async function resolveRiderRequest(adminClient, {
     p_resolved_by: resolvedBy,
     p_resolved_by_label: resolvedByAdminName ?? null,
     p_resolution_note: null,
+    p_promoted_document_path: promotedDocumentPath,
   });
 
   if (error) {
@@ -1314,12 +1775,26 @@ export async function resolveRiderRequest(adminClient, {
     return { success: false, reason: 'not_found' };
   }
 
+  const riderChatId = request?.telegram_chat_id || request?.employees?.telegram_chat_id;
+  if (riderChatId && botToken) {
+    const noticeLocale = resolveTelegramLocale({ employeePreferredLanguage: request?.employees?.preferred_language });
+    const noticeKey = outcome.current_status === 'resolved'
+      ? 'rider.notice.request_approved'
+      : 'rider.notice.request_rejected';
+    try {
+      const { sendTelegramMessage } = await import('./telegramWebhook.js');
+      await sendTelegramMessage(botToken, riderChatId, telegramT(noticeLocale, noticeKey), { fetchImpl });
+    } catch {
+      // The decision is already applied; a notification failure must not undo it.
+    }
+  }
+
   return {
     success: true,
     status: outcome.current_status,
     request,
     employeeName: request?.employees?.name ?? 'المندوب',
-    riderChatId: request?.telegram_chat_id || request?.employees?.telegram_chat_id,
+    riderChatId,
   };
 }
 
