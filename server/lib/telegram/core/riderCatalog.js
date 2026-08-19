@@ -418,4 +418,197 @@ export const TELEGRAM_RIDER_MESSAGES = Object.freeze({
     ar: '⚠️ لديك مخالفات لم تسجل الاطلاع عليها:',
     en: '⚠️ You have violations you have not acknowledged:',
   },
+
+  // ── T3: profile / request-update / my-requests menu ────────────────────────
+  'rider.menu.profile': { ar: '👤 بياناتي', en: '👤 My Profile' },
+  'rider.menu.request_update': { ar: '📝 طلب تعديل البيانات', en: '📝 Request Data Update' },
+  'rider.menu.my_requests': { ar: '📋 طلباتي', en: '📋 My Requests' },
+  // Not keyboard buttons (command-only — see riderMenu.js), but every entry in
+  // RIDER_MENU_ACTIONS needs a real label: the label→action index is built
+  // once over the whole list at module load.
+  'rider.menu.name_change': { ar: '✏️ تغيير الاسم', en: '✏️ Change Name' },
+  'rider.menu.phone_change': { ar: '📱 تغيير رقم الجوال', en: '📱 Change Phone Number' },
+  'rider.menu.language_change': { ar: '🌐 تغيير اللغة', en: '🌐 Change Language' },
+  'rider.menu.document_update_id': { ar: '🪪 تحديث الهوية', en: '🪪 Update ID' },
+  'rider.menu.document_update_iqama': { ar: '🛂 تحديث الإقامة', en: '🛂 Update Residency (Iqama)' },
+  'rider.menu.document_update_license': { ar: '🚙 تحديث رخصة القيادة', en: '🚙 Update Driving Licence' },
+  'rider.menu.document_update_personal': { ar: '🖼️ تحديث الصورة الشخصية', en: '🖼️ Update Personal Photo' },
+
+  'rider.command.profile': { ar: 'عرض بياناتك الأساسية', en: 'Show your basic profile' },
+  'rider.command.requestupdate': { ar: 'قائمة طلبات تعديل البيانات المتاحة', en: 'List the available data-update requests' },
+  'rider.command.myrequests': { ar: 'حالة طلباتك السابقة', en: 'The status of your past requests' },
+  'rider.command.name': { ar: 'طلب تغيير الاسم: الاسم الجديد', en: 'Request a name change: the new name' },
+  'rider.command.phone': { ar: 'طلب تغيير رقم الجوال', en: 'Request a phone number change' },
+  'rider.command.language': { ar: 'طلب تغيير اللغة: ar أو en', en: 'Request a language change: ar or en' },
+  'rider.command.idphoto': { ar: 'إرسال صورة الهوية الجديدة', en: 'Send your renewed ID photo' },
+  'rider.command.iqama': { ar: 'إرسال صورة الإقامة الجديدة', en: 'Send your renewed residency document' },
+  'rider.command.license': { ar: 'إرسال صورة رخصة القيادة الجديدة', en: 'Send your renewed driving licence' },
+  'rider.command.personalphoto': { ar: 'إرسال صورتك الشخصية الجديدة', en: 'Send your new personal photo' },
+
+  // ── My Profile (read-only) ──────────────────────────────────────────────────
+  'rider.profile.title': { ar: '👤 بياناتي', en: '👤 My Profile' },
+  'rider.profile.field_name': { ar: 'الاسم: {value}', en: 'Name: {value}' },
+  'rider.profile.field_phone': { ar: 'الجوال: {value}', en: 'Phone: {value}' },
+  'rider.profile.field_nationality': { ar: 'الجنسية: {value}', en: 'Nationality: {value}' },
+  'rider.profile.field_job_title': { ar: 'المسمى الوظيفي: {value}', en: 'Job title: {value}' },
+  'rider.profile.field_language': { ar: 'لغة البوت: {value}', en: 'Bot language: {value}' },
+  'rider.profile.field_sponsorship_status': { ar: 'حالة الكفالة: {value}', en: 'Sponsorship status: {value}' },
+  'rider.profile.field_license_status': { ar: 'حالة الرخصة: {value}', en: 'Licence status: {value}' },
+  'rider.profile.field_residency_expiry': { ar: 'انتهاء الإقامة: {value}', en: 'Residency expiry: {value}' },
+  'rider.profile.field_health_insurance_expiry': { ar: 'انتهاء التأمين الصحي: {value}', en: 'Health insurance expiry: {value}' },
+  'rider.profile.field_license_expiry': { ar: 'انتهاء رخصة القيادة: {value}', en: 'Driving licence expiry: {value}' },
+  'rider.profile.field_iban': { ar: 'الآيبان: {value}', en: 'IBAN: {value}' },
+  'rider.profile.documents_title': { ar: 'حالة المستندات:', en: 'Document status:' },
+  'rider.profile.doc_on_file': { ar: '• {label}: مسجّلة ✅', en: '• {label}: on file ✅' },
+  'rider.profile.doc_missing': { ar: '• {label}: غير مسجّلة ❌', en: '• {label}: missing ❌' },
+  'rider.profile.footer_hint': {
+    ar: 'لتعديل أي بيانات استخدم «📝 طلب تعديل البيانات».',
+    en: 'To change any of this, use "📝 Request Data Update".',
+  },
+  'rider.profile.language.ar': { ar: 'العربية', en: 'Arabic' },
+  'rider.profile.language.en': { ar: 'الإنجليزية', en: 'English' },
+  'rider.profile.sponsorship.sponsored': { ar: 'مكفول', en: 'Sponsored' },
+  'rider.profile.sponsorship.not_sponsored': { ar: 'غير مكفول', en: 'Not sponsored' },
+  'rider.profile.sponsorship.absconded': { ar: 'هارب', en: 'Absconded' },
+  'rider.profile.sponsorship.terminated': { ar: 'منتهي الكفالة', en: 'Sponsorship terminated' },
+  'rider.profile.license_status.has_license': { ar: 'يمتلك رخصة', en: 'Holds a licence' },
+  'rider.profile.license_status.no_license': { ar: 'لا يمتلك رخصة', en: 'No licence' },
+  'rider.profile.license_status.applied': { ar: 'تقدم بطلب', en: 'Applied' },
+
+  // ── Request Data Update (menu) ──────────────────────────────────────────────
+  'rider.request_update.title': { ar: '📝 طلب تعديل البيانات', en: '📝 Request Data Update' },
+  'rider.request_update.body': {
+    ar: 'اختر ما تريد تحديثه بإرسال الأمر المناسب:\n\n✏️ /name الاسم الجديد\n📱 /phone رقم الجوال الجديد\n🌐 /language ar أو en\n🏦 /iban رقم الآيبان الجديد\n🪪 /idphoto (أرفق صورة الهوية)\n🛂 /iqama (أرفق صورة الإقامة)\n🚙 /license (أرفق صورة رخصة القيادة)\n🖼️ /personalphoto (أرفق صورتك الشخصية)\n\nكل طلب يُرسل للإدارة للمراجعة ولا يُطبّق إلا بعد الموافقة.',
+    en: 'Choose what to update by sending the matching command:\n\n✏️ /name the new name\n📱 /phone the new phone number\n🌐 /language ar or en\n🏦 /iban the new IBAN\n🪪 /idphoto (attach your ID photo)\n🛂 /iqama (attach your residency document)\n🚙 /license (attach your driving licence)\n🖼️ /personalphoto (attach your personal photo)\n\nEvery request is sent to administration for review and only applies once approved.',
+  },
+
+  // ── Name / phone / language change ──────────────────────────────────────────
+  'rider.name.help': {
+    ar: 'أرسل الاسم الجديد بهذه الصيغة:\n/name الاسم الكامل الجديد',
+    en: 'Send the new name in this format:\n/name The New Full Name',
+  },
+  'rider.name.saved': {
+    ar: '✅ تم إرسال طلب تغيير الاسم للإدارة. سيتم تطبيقه بعد المراجعة.',
+    en: '✅ Your name change request has been sent to administration. It applies once reviewed.',
+  },
+  'rider.name.saved_no_group': {
+    ar: '✅ تم تسجيل طلب تغيير الاسم ({id}). مجموعة الإدارة غير مربوطة بالبوت؛ تواصل مع الإدارة.',
+    en: '✅ Your name change request was recorded ({id}). The admin group is not linked to the bot; contact administration.',
+  },
+  'rider.name.saved_notify_failed': {
+    ar: '✅ تم تسجيل طلب تغيير الاسم ({id})، لكن تعذر إرسال التنبيه الفوري للإدارة.',
+    en: '✅ Your name change request was recorded ({id}), but the immediate notification to administration failed.',
+  },
+  'rider.name.request_description': { ar: 'طلب تغيير الاسم إلى {name}', en: 'Request to change the name to {name}' },
+
+  'rider.phone.help': {
+    ar: 'أرسل رقم الجوال الجديد بهذه الصيغة:\n/phone 05xxxxxxxx',
+    en: 'Send the new phone number in this format:\n/phone 05xxxxxxxx',
+  },
+  'rider.phone.saved': {
+    ar: '✅ تم إرسال طلب تغيير رقم الجوال للإدارة. سيتم تطبيقه بعد المراجعة.',
+    en: '✅ Your phone number change request has been sent to administration. It applies once reviewed.',
+  },
+  'rider.phone.saved_no_group': {
+    ar: '✅ تم تسجيل طلب تغيير الجوال ({id}). مجموعة الإدارة غير مربوطة بالبوت؛ تواصل مع الإدارة.',
+    en: '✅ Your phone change request was recorded ({id}). The admin group is not linked to the bot; contact administration.',
+  },
+  'rider.phone.saved_notify_failed': {
+    ar: '✅ تم تسجيل طلب تغيير الجوال ({id})، لكن تعذر إرسال التنبيه الفوري للإدارة.',
+    en: '✅ Your phone change request was recorded ({id}), but the immediate notification to administration failed.',
+  },
+  'rider.phone.request_description': { ar: 'طلب تغيير الجوال إلى {phone}', en: 'Request to change the phone number to {phone}' },
+
+  'rider.language.help': {
+    ar: 'أرسل اللغة المطلوبة بهذه الصيغة:\n/language ar (العربية) أو /language en (الإنجليزية)',
+    en: 'Send the requested language in this format:\n/language ar (Arabic) or /language en (English)',
+  },
+  'rider.language.saved': {
+    ar: '✅ تم إرسال طلب تغيير اللغة للإدارة. سيتم تطبيقه بعد المراجعة.',
+    en: '✅ Your language change request has been sent to administration. It applies once reviewed.',
+  },
+  'rider.language.saved_no_group': {
+    ar: '✅ تم تسجيل طلب تغيير اللغة ({id}). مجموعة الإدارة غير مربوطة بالبوت؛ تواصل مع الإدارة.',
+    en: '✅ Your language change request was recorded ({id}). The admin group is not linked to the bot; contact administration.',
+  },
+  'rider.language.saved_notify_failed': {
+    ar: '✅ تم تسجيل طلب تغيير اللغة ({id})، لكن تعذر إرسال التنبيه الفوري للإدارة.',
+    en: '✅ Your language change request was recorded ({id}), but the immediate notification to administration failed.',
+  },
+  'rider.language.request_description': { ar: 'طلب تغيير لغة البوت إلى {language}', en: 'Request to change the bot language to {language}' },
+
+  // Shared across the 4 document-renewal slots. {document} is the slot's own
+  // label (rider.doc.id_document / residency / license / personal).
+  'rider.document.help': {
+    ar: 'أرسل {document} كصورة أو ملف PDF مع الأمر /{command} في نفس الرسالة.',
+    en: 'Send your {document} as a photo or PDF file, with the /{command} command in the same message.',
+  },
+  'rider.document.duplicate': {
+    ar: 'لديك بالفعل طلب قيد المراجعة لهذا العنصر.',
+    en: 'You already have a pending request for this item.',
+  },
+  'rider.document.saved': {
+    ar: '✅ تم إرسال {document} للإدارة للمراجعة. سيتم تحديثها بعد الموافقة.',
+    en: '✅ Your {document} has been sent to administration for review. It updates once approved.',
+  },
+  'rider.document.saved_no_group': {
+    ar: '✅ تم تسجيل طلب تحديث {document} ({id}). مجموعة الإدارة غير مربوطة بالبوت؛ تواصل مع الإدارة.',
+    en: '✅ Your {document} update request was recorded ({id}). The admin group is not linked to the bot; contact administration.',
+  },
+  'rider.document.saved_notify_failed': {
+    ar: '✅ تم تسجيل طلب تحديث {document} ({id})، لكن تعذر إرسال التنبيه الفوري للإدارة.',
+    en: '✅ Your {document} update request was recorded ({id}), but the immediate notification to administration failed.',
+  },
+  'rider.document.request_description': { ar: 'طلب تحديث {document}', en: 'Request to update the {document}' },
+  'rider.doc.id_document': { ar: 'صورة الهوية', en: 'ID photo' },
+  'rider.doc.personal': { ar: 'الصورة الشخصية', en: 'Personal photo' },
+
+  // ── Shared: duplicate pending request (section 22) ──────────────────────────
+  'rider.request.duplicate_pending': {
+    ar: 'لديك بالفعل طلب قيد المراجعة لهذا العنصر.',
+    en: 'You already have a pending request for this item.',
+  },
+
+  // ── My Requests ──────────────────────────────────────────────────────────────
+  'rider.my_requests.title': { ar: '📋 طلباتي', en: '📋 My Requests' },
+  'rider.my_requests.empty': {
+    ar: 'لا توجد لديك طلبات مسجّلة حتى الآن.',
+    en: 'You have no requests recorded yet.',
+  },
+  'rider.my_requests.status.pending': { ar: '🟡 قيد المراجعة', en: '🟡 Pending' },
+  'rider.my_requests.status.resolved': { ar: '🟢 تمت الموافقة', en: '🟢 Approved' },
+  'rider.my_requests.status.rejected': { ar: '🔴 مرفوض', en: '🔴 Rejected' },
+  'rider.my_requests.entry': {
+    ar: '{status} — {type} ({date})',
+    en: '{status} — {type} ({date})',
+  },
+  'rider.my_requests.note': { ar: '  ملاحظة: {note}', en: '  Note: {note}' },
+
+  // ── Data-update campaigns ────────────────────────────────────────────────────
+  'rider.campaign.title': { ar: '🔔 مطلوب تحديث بياناتك', en: '🔔 Data Update Required' },
+  'rider.campaign.intro': { ar: 'يرجى تحديث:', en: 'Please update:' },
+  'rider.campaign.field.name': { ar: 'الاسم', en: 'Name' },
+  'rider.campaign.field.phone': { ar: 'رقم الجوال', en: 'Phone number' },
+  'rider.campaign.field.language': { ar: 'لغة البوت', en: 'Bot language' },
+  'rider.campaign.field.iban': { ar: 'رقم الآيبان', en: 'IBAN' },
+  'rider.campaign.cta': {
+    ar: 'استخدم الأمر المناسب من «📝 طلب تعديل البيانات» لبدء التحديث.',
+    en: 'Use the matching command under "📝 Request Data Update" to start.',
+  },
+
+  // ── Private salary slip delivery ────────────────────────────────────────────
+  'rider.salary_slip.caption': {
+    ar: '📄 قسيمة الراتب\n\nالموظف: {name}\nالشهر: {month}\n\nمرفق قسيمة راتبك الخاصة بالشهر المحدد.',
+    en: '📄 Salary Slip\n\nEmployee: {name}\nMonth: {month}\n\nYour salary slip for the selected month is attached.',
+  },
+
+  // ── Shared approval / rejection notice (applies to every request type) ─────
+  'rider.notice.request_approved': {
+    ar: '🎉 تمت الموافقة على طلبك.',
+    en: '🎉 Your request has been approved.',
+  },
+  'rider.notice.request_rejected': {
+    ar: '❌ تم رفض طلبك.',
+    en: '❌ Your request was rejected.',
+  },
 });

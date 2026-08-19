@@ -29,6 +29,7 @@ describe('SalaryActionsBar', () => {
     openWpsDialog: vi.fn(),
     loadXlsx: vi.fn(),
     loadJsPdf: vi.fn(),
+    onOpenTelegramSlipSend: vi.fn(),
   };
 
   it('renders search input and view mode buttons', () => {

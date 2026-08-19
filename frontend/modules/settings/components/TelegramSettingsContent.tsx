@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2, Search, UserCheck, Boxes } from 'lucide-react';
+import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2, Search, UserCheck, Boxes, Megaphone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -32,6 +32,7 @@ import { findBotTokenIssue } from '@modules/settings/lib/botTokenIssues';
 import TelegramAudiencePanel from '@modules/settings/components/TelegramAudiencePanel';
 import TelegramDashboardOverview from '@modules/settings/components/TelegramDashboardOverview';
 import TelegramRequestsTable from '@modules/settings/components/TelegramRequestsTable';
+import TelegramCampaignsPanel from '@modules/settings/components/TelegramCampaignsPanel';
 import TelegramBotInspectorModal from '@modules/settings/components/TelegramBotInspectorModal';
 import TelegramBotRolesPanel from '@modules/settings/components/TelegramBotRolesPanel';
 import { useLanguage } from '@app/providers/LanguageContext';
@@ -327,6 +328,11 @@ export default function TelegramSettingsContent() {
             )}
           </TabsTrigger>
 
+          <TabsTrigger value="campaigns" className="gap-2 font-bold px-4 py-2 text-xs">
+            <Megaphone className="h-4 w-4" />
+            <span>حملات تحديث البيانات</span>
+          </TabsTrigger>
+
           <TabsTrigger value="broadcast" className="gap-2 font-bold px-4 py-2 text-xs">
             <Radio className="h-4 w-4" />
             <span>البث الجماعي والجمهور</span>
@@ -359,6 +365,11 @@ export default function TelegramSettingsContent() {
             onRequestResolved={fetchStats}
             onPendingCountChange={handlePendingCountChange}
           />
+        </TabsContent>
+
+        {/* Tab: Profile & document-renewal campaigns (T3) */}
+        <TabsContent value="campaigns" className="space-y-6">
+          <TelegramCampaignsPanel canEdit={canEdit} canView={permissions.can_view} />
         </TabsContent>
 
         {/* Tab 3: Broadcast & Audience */}

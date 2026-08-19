@@ -42,10 +42,10 @@ import { telegramT } from './i18n.js';
  * `command` is the slash command that reaches the same action, or null where the
  * action is only reachable by button.
  *
- * The list is deliberately limited to actions that ALREADY EXIST in this repository.
- * A menu button whose handler does not exist is worse than a missing button: the rider
- * taps it, gets the fallback, and learns not to trust the menu. Profile reads and
- * document renewal are T3 and are absent here on purpose.
+ * The list was previously limited to actions that already existed in this repository —
+ * T3 adds the profile/request-update/my-requests surface and its 7 commands
+ * (name/phone/language change, and the 4 document renewal slots), following the exact
+ * same stateless single-message pattern as `/iban` and `/fault`.
  */
 export const RIDER_MENU_ACTIONS = Object.freeze([
   { action: 'check_in', labelKey: 'rider.menu.check_in', command: 'checkin' },
@@ -64,6 +64,23 @@ export const RIDER_MENU_ACTIONS = Object.freeze([
   { action: 'review', labelKey: 'rider.menu.review', command: 'review' },
   { action: 'ranking', labelKey: 'rider.menu.ranking', command: 'ranking' },
   { action: 'iban', labelKey: 'rider.menu.iban', command: 'iban' },
+  { action: 'profile', labelKey: 'rider.menu.profile', command: 'profile' },
+  { action: 'request_update', labelKey: 'rider.menu.request_update', command: 'requestupdate' },
+  { action: 'my_requests', labelKey: 'rider.menu.my_requests', command: 'myrequests' },
+  // Reachable only by slash command, not a keyboard button (absent from
+  // RIDER_KEYBOARD_LAYOUT below) — a rider gets to these from the /profile or
+  // /requestupdate help text. Each still needs a real labelKey: the shared
+  // label→action index is built once at module load over every entry here.
+  { action: 'name_change', labelKey: 'rider.menu.name_change', command: 'name' },
+  { action: 'phone_change', labelKey: 'rider.menu.phone_change', command: 'phone' },
+  { action: 'language_change', labelKey: 'rider.menu.language_change', command: 'language' },
+  // Not /id: that literal is already claimed by the pre-existing "show me this
+  // chat's ID" debug utility in telegramWebhook.js (/id, /chatid, /myid all
+  // intercept unconditionally, before rider self-service ever runs).
+  { action: 'document_update_id', labelKey: 'rider.menu.document_update_id', command: 'idphoto' },
+  { action: 'document_update_iqama', labelKey: 'rider.menu.document_update_iqama', command: 'iqama' },
+  { action: 'document_update_license', labelKey: 'rider.menu.document_update_license', command: 'license' },
+  { action: 'document_update_personal', labelKey: 'rider.menu.document_update_personal', command: 'personalphoto' },
 ]);
 
 /**
@@ -85,6 +102,8 @@ const RIDER_KEYBOARD_LAYOUT = Object.freeze([
   ['review', 'ranking'],
   ['fault', 'iban'],
   ['attendance_fix', 'orders_date'],
+  ['profile', 'request_update'],
+  ['my_requests'],
 ]);
 
 const ACTION_BY_ID = new Map(RIDER_MENU_ACTIONS.map((entry) => [entry.action, entry]));
@@ -163,6 +182,22 @@ export function matchRiderMenuAction(text) {
 /** Every label the bot recognises, in every locale. Exists so tests can enumerate it. */
 export function riderMenuLabels() {
   return [...ACTION_BY_LABEL.keys()];
+}
+
+/**
+ * The actions that actually have a keyboard button, in keyboard order.
+ *
+ * Distinct from `RIDER_MENU_ACTIONS` itself: that list also carries T3's 7
+ * command-only actions (`/name`, `/iqama`, …), which exist so their labels join
+ * the shared label→action index but were deliberately never added to
+ * `RIDER_KEYBOARD_LAYOUT` — a rider reaches them by typing the command, not by
+ * tapping a button. Anything that summarises "what's on your keyboard" (the
+ * welcome menu text) must enumerate THIS list, not the full action table, or a
+ * command-only action would print as a bullet point for a button that does not
+ * exist.
+ */
+export function riderMenuVisibleActions() {
+  return RIDER_KEYBOARD_LAYOUT.flat().map((actionId) => ACTION_BY_ID.get(actionId));
 }
 
 /**

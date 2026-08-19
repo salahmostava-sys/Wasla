@@ -197,7 +197,7 @@ select is(
 
 -- ═══ 6. Atomic resolver ═════════════════════════════════════════════════════
 select is(
-  (select prosecdef from pg_proc where oid = 'public.resolve_telegram_rider_request(uuid,text,text[],uuid,text,text)'::regprocedure),
+  (select prosecdef from pg_proc where oid = 'public.resolve_telegram_rider_request(uuid,text,text[],uuid,text,text,text)'::regprocedure),
   false,
   'resolver stays SECURITY INVOKER — no privilege escalation route'
 );
@@ -341,7 +341,7 @@ select throws_ok(
 -- reopen the double-apply window with every other test still passing.
 select ok(
   (select prosrc from pg_proc
-   where oid = 'public.resolve_telegram_rider_request(uuid,text,text[],uuid,text,text)'::regprocedure)
+   where oid = 'public.resolve_telegram_rider_request(uuid,text,text[],uuid,text,text,text)'::regprocedure)
    ~* 'for\s+update',
   'the resolver still takes FOR UPDATE on the request row — the serialisation point for concurrent approvals'
 );

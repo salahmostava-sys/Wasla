@@ -360,3 +360,108 @@ test('a denied request never explains that payroll was what it asked for', () =>
     }
   }
 });
+
+// ─── T3 security review (§16): explicit salary-slip deny coverage ────────────
+//
+// T3's salary-slip actions (salary_slip_upload/send_preview/send_batch/
+// delivery_log) live entirely in server/lib/domains/telegram.js, reached only
+// through the authenticated web-admin action dispatcher — never through this
+// bot's command/callback router. There is therefore no operations command or
+// callback that reaches them structurally (see telegramWebhook.test.js's
+// "an operations bot update reaches the operations handler and nothing else",
+// which is the router-level proof of that isolation). These tests cover the
+// three deny mechanisms this module actually offers, against the exact T3
+// strings a reviewer would craft.
+
+test('T3: crafted commands/callbacks naming salary-slip actions are refused as payroll-sensitive text', () => {
+  for (const candidate of [
+    '/salary_slip_send_batch',
+    '/salary_slip_upload',
+    'salary_slip_delivery_log',
+    'salary_slip_delivery_log:emp-123',
+    'action:salary_slip_send_batch',
+    'payroll_slips',
+    'قسيمة راتب',
+  ]) {
+    assert.equal(
+      isPayrollSensitiveText(candidate), true,
+      `expected "${candidate}" to be recognised as payroll-sensitive text`,
+    );
+    assert.ok(deniedText(candidate), `expected a command reading "${candidate}" to be denied`);
+  }
+});
+
+test('T3: IBAN text is still explicitly NOT payroll-sensitive — the deny list must not widen onto it', () => {
+  for (const candidate of ['/iban', 'iban_update', 'iban:approve:req-1', 'تحديث الآيبان']) {
+    assert.equal(isPayrollSensitiveText(candidate), false, `"${candidate}" must remain allowed`);
+  }
+});
+
+test('T3: an exact salary_slip field is still refused outbound to operations', () => {
+  assert.throws(
+    () => assertNoPayrollFields('operations', { salary_slip: 'some-value' }),
+    (error) => error instanceof TelegramDeniedError && error.reason === 'payroll_column_denied',
+  );
+});
+
+// FIXED (was: reported, not fixed — see the accompanying review). assertNoPayrollFields
+// used to match field NAMES by exact set membership only, not by the same
+// prefix/token matching isDeniedCapability and isPayrollSensitiveText already use.
+// The exact literal "salary_slip" was caught but its plural, a nested "_id" variant,
+// and the literal T3 action name were not. assertNoPayrollFields now also runs
+// isPayrollSensitiveText(key), so any key that tokenizes to a payroll term (or
+// contains one as a leading whole-token sequence, e.g. "salary_slip_send_batch")
+// is denied, not just the literal columns in PAYROLL_EMPLOYEE_COLUMNS.
+test('T3: assertNoPayrollFields now catches salary/payroll field-name variants beyond the exact literal', () => {
+  const refuses = (payload) => {
+    try {
+      assertNoPayrollFields('operations', payload);
+      return false;
+    } catch (error) {
+      return error instanceof TelegramDeniedError && error.reason === 'payroll_column_denied';
+    }
+  };
+  assert.ok(refuses({ payroll_slips: 'x' }), 'plural "payroll_slips" must now be denied');
+  assert.ok(refuses({ salary_slips: 'x' }), 'plural "salary_slips" must now be denied');
+  assert.ok(refuses({ nested: { salary_slip_id: 'x' } }), 'a nested "_id"-suffixed key must now be denied');
+  assert.ok(refuses({ salary_slip_send_batch: 'x' }), 'the literal T3 action name must now be denied');
+  assert.ok(refuses({ salary_slip_send: 'x' }), 'salary_slip_send must be denied');
+  assert.ok(refuses({ salary_slip_delivery: 'x' }), 'salary_slip_delivery must be denied');
+  assert.ok(refuses({ salary_slip_delivery_log: 'x' }), 'salary_slip_delivery_log must be denied');
+  assert.ok(refuses({ payroll_slip: 'x' }), 'singular "payroll_slip" must be denied');
+  assert.ok(refuses({ payroll_amount: 'x' }), 'payroll_amount must be denied');
+  assert.ok(refuses({ rows: [{ nested: { deep: { salary_slip_send_batch: 'x' } } }] }), 'a deeply nested array/object form must be denied');
+});
+
+test('T3: the field-name hardening does not widen onto IBAN or ordinary words', () => {
+  const allows = (payload) => {
+    try {
+      assertNoPayrollFields('operations', payload);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  assert.ok(allows({ iban: 'SA1234567890123456789012' }), 'iban must remain allowed');
+  assert.ok(allows({ IBAN: 'SA1234567890123456789012' }), 'IBAN (any case) must remain allowed');
+  assert.ok(allows({ employee_iban: 'SA1234567890123456789012' }), 'employee_iban must remain allowed');
+  assert.ok(allows({ bank_account: 'SA1234567890123456789012' }), 'bank_account must remain allowed');
+  assert.ok(allows({ bank_account_number: 'SA1234567890123456789012' }), 'bank_account_number must remain allowed');
+  assert.ok(allows({ 'تحديث_الآيبان': 'SA1234567890123456789012' }), 'an IBAN-update-labeled field name must remain allowed');
+  assert.ok(allows({ sewage: 'x' }), '"sewage" must remain allowed as a field name');
+  assert.ok(allows({ 'تاجر': 'x' }), '"تاجر" must remain allowed as a field name');
+  assert.ok(allows({ 'مهاجر': 'x' }), '"مهاجر" must remain allowed as a field name');
+  assert.ok(allows({ nested: { 'مسيرة_الموظف': 'x' } }), '"مسيرة الموظف" must remain allowed nested');
+});
+
+test('T3: isDeniedCapability does not recognise underscore-separated T3 action names — a hierarchy-prefix-only limitation, documented not fixed', () => {
+  // isDeniedCapability is never actually called with these strings in production
+  // (salary-slip actions do not pass through this capability system at all), but
+  // recording its real behavior here means a future capability-id scheme for T3
+  // gets this fact for free instead of rediscovering it.
+  assert.equal(isDeniedCapability('operations', 'salary_slip_send_batch'), false);
+  assert.equal(isDeniedCapability('operations', 'salary.slip_send_batch'), true);
+  // IBAN must remain unaffected either way.
+  assert.equal(isDeniedCapability('operations', 'iban'), false);
+  assert.equal(isDeniedCapability('operations', 'iban_update'), false);
+});

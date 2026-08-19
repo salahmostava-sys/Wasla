@@ -386,6 +386,11 @@ test('menu activation uses the canonical rider token for webhook and commands', 
     'documents', 'violations',
     'performance', 'review', 'ranking',
     'iban',
+    // T3: profile / request-update / my-requests, and the 7 stateless
+    // single-message commands they lead to.
+    'profile', 'requestupdate', 'myrequests',
+    'name', 'phone', 'language',
+    'idphoto', 'iqama', 'license', 'personalphoto',
   ];
 
   const cases = [
@@ -482,6 +487,57 @@ test('webhook activation trusts only an explicit HTTPS deployment origin', () =>
     else process.env.VERCEL_PROJECT_PRODUCTION_URL = originalVercel;
   }
 });
+
+/**
+ * T2 hardening follow-up (T3 section 57.B): a LINKED rider's own `/menu` (and
+ * `/start`) reply, in both bot-supported languages, end to end through
+ * processTelegramUpdate — not just the label-matching unit tests in
+ * riderMenu.js, which never render the full welcome text or a real keyboard
+ * payload. Also pins the T3 fix in riderMenuVisibleActions(): the welcome text
+ * must list only what actually has a keyboard button, never the 7 command-only
+ * T3 actions (/name, /iqama, …) that were added to RIDER_MENU_ACTIONS for label
+ * matching but were deliberately never given a button.
+ */
+for (const [preferredLanguage, expectations] of [
+  ['ar', { greeting: /أهلاً بك يا أحمد علي/u, hint: /لا تحتاج لفتح قائمة تيليجرام/u, notGreeting: /Welcome to the Wasla bot/u }],
+  ['en', { greeting: /Welcome to the Wasla bot, أحمد علي/u, hint: /No need to open the Telegram side menu/u, notGreeting: /أهلاً بك يا/u }],
+]) {
+  test(`a linked rider's /menu reply renders the ${preferredLanguage} welcome and keyboard, with no command-only bullets`, async () => {
+    const adminClient = createAdminClient({ employees: [{ ...employee, preferred_language: preferredLanguage }] });
+    const telegram = createTelegramFetch();
+
+    await processTelegramUpdate({
+      adminClient, settings, update: privateUpdate('/menu'), fetchImpl: telegram.fetchImpl,
+    });
+
+    assert.equal(telegram.calls.length, 1);
+    const { text, reply_markup: replyMarkup } = telegram.calls[0].body;
+    assert.match(text, expectations.greeting);
+    assert.match(text, expectations.hint);
+    assert.doesNotMatch(text, expectations.notGreeting);
+
+    // The keyboard itself renders, in the same language.
+    assert.ok(Array.isArray(replyMarkup?.keyboard) && replyMarkup.keyboard.length > 0);
+    const buttonLabels = replyMarkup.keyboard.flat().map((button) => button.text);
+    const expectedIban = preferredLanguage === 'en' ? '🏦 Update IBAN' : '🏦 تحديث الآيبان';
+    assert.ok(buttonLabels.includes(expectedIban), `keyboard is missing the ${preferredLanguage} IBAN button`);
+
+    // The bullet list mirrors the keyboard exactly: T3's 7 command-only actions
+    // (reachable only via /name, /iqama, etc.) must never appear as a bullet for
+    // a button that does not exist.
+    for (const commandOnlyLabel of [
+      preferredLanguage === 'en' ? '✏️ Change Name' : '✏️ تغيير الاسم',
+      preferredLanguage === 'en' ? '🪪 Update ID' : '🪪 تحديث الهوية',
+    ]) {
+      assert.doesNotMatch(text, new RegExp(commandOnlyLabel.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
+      assert.ok(!buttonLabels.includes(commandOnlyLabel));
+    }
+
+    // But the new T3 buttons that DO have a real keyboard slot are present.
+    const expectedProfile = preferredLanguage === 'en' ? '👤 My Profile' : '👤 بياناتي';
+    assert.ok(buttonLabels.includes(expectedProfile));
+  });
+}
 
 test('scheduled rider alerts reject non-GET and unauthenticated requests before database access', async () => {
   const original = process.env.CRON_SECRET;

@@ -3,7 +3,7 @@ import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
-import { Search, LayoutGrid, Table2, FileText, Archive, CheckCircle, Building2 } from 'lucide-react';
+import { Search, LayoutGrid, Table2, FileText, Archive, CheckCircle, Building2, Send } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 
@@ -33,6 +33,7 @@ interface SalaryActionsBarProps {
   openWpsDialog: () => void;
   loadXlsx: () => void;
   loadJsPdf: () => void;
+  onOpenTelegramSlipSend: () => void;
 }
 
 export function SalaryActionsBar({
@@ -57,6 +58,7 @@ export function SalaryActionsBar({
   batchIndex,
   exportMergedPDF,
   openWpsDialog,
+  onOpenTelegramSlipSend,
 }: Readonly<SalaryActionsBarProps>) {
   return (
     <div className="flex items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card overflow-x-auto">
@@ -130,6 +132,10 @@ export function SalaryActionsBar({
               <DropdownMenuItem onClick={openWpsDialog} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
                 <Building2 size={14} className="text-muted-foreground shrink-0" />
                 <span>حماية الأجور (WPS / مُدد)</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onOpenTelegramSlipSend} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                <Send size={14} className="text-muted-foreground shrink-0" />
+                <span>إرسال القسائم عبر تليجرام</span>
               </DropdownMenuItem>
             </>
           }
