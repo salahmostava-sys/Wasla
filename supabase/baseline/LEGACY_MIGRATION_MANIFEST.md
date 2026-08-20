@@ -11,14 +11,14 @@ metadata for audit and baseline bootstrap seeding only.
 
 | Field | Value |
 |-------|-------|
-| **Total migrations** | 290 |
+| **Total migrations** | 296 |
 | **BASELINE HISTORY COVERAGE CUTOFF** | `20260812003000` |
 | **Cutoff file** | `20260812003000_maintenance_invoice_item_history.sql` |
 | **Covered historical count** | 284 |
-| **Forward after cutoff** | 6 |
+| **Forward after cutoff** | 12 |
 | **Earliest version** | `20260106000000` |
-| **Immutable through (Production)** | `20260816130000` |
-| **Generated** | 2026-08-16T13:11:29.210Z |
+| **Immutable through (Production)** | `20260819030000` |
+| **Generated** | 2026-08-20T06:50:20.329Z |
 
 ---
 
@@ -40,6 +40,12 @@ security repairs. It is **not** a literal byte-for-byte Production snapshot at t
 - `20260816120000` — `20260816120000_reconcile_production_drift_batch_a.sql`
 - `20260816121000` — `20260816121000_target_bonus_once_per_employee_month.sql`
 - `20260816130000` — `20260816130000_delete_maintenance_invoice.sql`
+- `20260816170000` — `20260816170000_telegram_rider_photo_checkin.sql`
+- `20260816190000` — `20260816190000_cascade_delete_violation_reviews.sql`
+- `20260817120000` — `20260817120000_telegram_multi_bot_foundation.sql`
+- `20260819010000` — `20260819010000_telegram_data_campaigns.sql`
+- `20260819020000` — `20260819020000_telegram_rider_requests_t3_types.sql`
+- `20260819030000` — `20260819030000_payroll_slips_storage.sql`
 
 ---
 

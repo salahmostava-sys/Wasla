@@ -1,5 +1,5 @@
 {
-  "immutableThrough": "20260816130000",
+  "immutableThrough": "20260819030000",
   "baselineHistoryCoverageCutoff": "20260812003000",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
@@ -34,7 +34,13 @@
     "20260813150000_profiles_super_admin.sql",
     "20260816120000_reconcile_production_drift_batch_a.sql",
     "20260816121000_target_bonus_once_per_employee_month.sql",
-    "20260816130000_delete_maintenance_invoice.sql"
+    "20260816130000_delete_maintenance_invoice.sql",
+    "20260816170000_telegram_rider_photo_checkin.sql",
+    "20260816190000_cascade_delete_violation_reviews.sql",
+    "20260817120000_telegram_multi_bot_foundation.sql",
+    "20260819010000_telegram_data_campaigns.sql",
+    "20260819020000_telegram_rider_requests_t3_types.sql",
+    "20260819030000_payroll_slips_storage.sql"
   ],
   "approvedSqlPaths": [
     "supabase/migrations",

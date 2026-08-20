@@ -96,7 +96,7 @@ select is(
    from pg_constraint
    where conrelid = 'public.telegram_rider_requests'::regclass
      and conname = 'telegram_rider_requests_type_check'),
-  'CHECK (request_type = ANY (ARRAY[''attendance_correction''::text, ''vehicle_fault''::text, ''iban_update''::text]))',
+  'CHECK (request_type = ANY (ARRAY[''attendance_correction''::text, ''vehicle_fault''::text, ''iban_update''::text, ''check_in''::text, ''check_out''::text, ''name_change''::text, ''phone_change''::text, ''language_change''::text, ''document_update_id''::text, ''document_update_iqama''::text, ''document_update_license''::text, ''document_update_personal''::text]))',
   'Telegram rider requests retain the final request-type set'
 );
 select ok(
@@ -104,7 +104,7 @@ select ok(
    from pg_constraint
    where conrelid = 'public.telegram_rider_requests'::regclass
      and conname = 'telegram_rider_requests_shape_check')
-    like '%request_type = ''iban_update''::text%char_length(btrim(new_iban)) >= 24%char_length(btrim(new_iban)) <= 24%',
+    like '%request_type = ''iban_update''::text%char_length(btrim(new_iban)) = 24%',
   'Telegram IBAN requests retain the final shape invariant'
 );
 select ok(
