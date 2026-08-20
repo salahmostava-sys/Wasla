@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-08-16T13:11:29.210Z",
+  "generatedAt": "2026-08-20T06:50:20.329Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20260816130000",
+  "immutableThrough": "20260819030000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 6,
-  "totalMigrationCount": 290,
+  "forwardAfterCutoffCount": 12,
+  "totalMigrationCount": 296,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20260816130000",
+  "latestVersion": "20260819030000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1760,6 +1760,42 @@
       "filename": "20260816130000_delete_maintenance_invoice.sql",
       "relativePath": "supabase/migrations/20260816130000_delete_maintenance_invoice.sql",
       "sha256": "0d0863a73c2c258166c8ef047c6d3ceb89288e7b607d7096f29c7149aca9e451"
+    },
+    {
+      "version": "20260816170000",
+      "filename": "20260816170000_telegram_rider_photo_checkin.sql",
+      "relativePath": "supabase/migrations/20260816170000_telegram_rider_photo_checkin.sql",
+      "sha256": "882679deb94734d9252442c0d6de3f87b94d0b02db113d8733cdbbc6097a2c8a"
+    },
+    {
+      "version": "20260816190000",
+      "filename": "20260816190000_cascade_delete_violation_reviews.sql",
+      "relativePath": "supabase/migrations/20260816190000_cascade_delete_violation_reviews.sql",
+      "sha256": "7ddb37105a8537af32c9712ef011cfe7308a77ff6ff3b85ab6c84e47d3328c1c"
+    },
+    {
+      "version": "20260817120000",
+      "filename": "20260817120000_telegram_multi_bot_foundation.sql",
+      "relativePath": "supabase/migrations/20260817120000_telegram_multi_bot_foundation.sql",
+      "sha256": "6bc274010f216fd4517b70399553d9d75374a0d77baf5be65e9caf74fccef987"
+    },
+    {
+      "version": "20260819010000",
+      "filename": "20260819010000_telegram_data_campaigns.sql",
+      "relativePath": "supabase/migrations/20260819010000_telegram_data_campaigns.sql",
+      "sha256": "4399b504eb28b0fbf01d698077cf822b1e0b9f9bb70ac947bce22379860d0cca"
+    },
+    {
+      "version": "20260819020000",
+      "filename": "20260819020000_telegram_rider_requests_t3_types.sql",
+      "relativePath": "supabase/migrations/20260819020000_telegram_rider_requests_t3_types.sql",
+      "sha256": "4b3522ec74c393b25a02f0460bc3ee65565910f9728752168e048078db88d757"
+    },
+    {
+      "version": "20260819030000",
+      "filename": "20260819030000_payroll_slips_storage.sql",
+      "relativePath": "supabase/migrations/20260819030000_payroll_slips_storage.sql",
+      "sha256": "6e95a95fbed3fbf03952896d17e459738922ee2a130643a745786bcf70e876de"
     }
   ]
 }
