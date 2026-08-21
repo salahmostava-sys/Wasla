@@ -2,7 +2,7 @@
 
 **Branch:** `database-baseline`  
 **Date:** 2026-08-13  
-**Scope:** Local disposable Supabase only — no Production changes.
+**Scope:** Local disposable Supabase only — no Production changes at the time of this report. The validated migration was subsequently deployed to Production and is now part of immutable history; this document remains the pre-deployment validation record.
 
 ---
 

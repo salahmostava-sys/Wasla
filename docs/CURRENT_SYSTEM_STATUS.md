@@ -1,22 +1,29 @@
 # Current System Status
 
-Living summary of the **Wasla** production system as of 2026-08-13. For historical audits and deployment snapshots, see `docs/archive/`.
+Living summary of the **Wasla** production system as of 2026-08-20. For historical audits and deployment snapshots, see `docs/archive/`.
 
 ## Product
 
-**Wasla** — delivery-company operations (employees, orders, payroll, vehicles, attendance, alerts).
+**Wasla** — delivery-company operations (employees, orders, payroll, vehicles, attendance, alerts) with an integrated Telegram bot platform (rider self-service, operations/executive bot foundations).
 
 ## Production
 
 | Item | Status |
 |------|--------|
 | Application | Deployed |
-| Database latest migration | `20260813150000` |
-| Repository migration count | 287 |
+| Database latest migration | `20260819030000` |
+| Repository migrations | Current cutoff is defined in `supabase/migration-policy.json`; the count is derived by audit tooling |
 | Baseline history coverage cutoff | `20260812003000` |
 | Fresh database strategy | Validated baseline `001–008` + forward migrations |
+| Production deployment path | `npm run db:deploy:production` (single supported command; see `DATABASE_CHANGE_POLICY.md`) |
 
 See `DATABASE_CHANGE_POLICY.md`, `MIGRATION_CHECKLIST.md`, and `docs/SUPABASE_MIGRATION_WORKFLOW.md` for database change rules.
+
+## Telegram bot platform
+
+T1 (multi-bot foundation), T2 (management UI + rider experience), and T3 (rider profile/document
+requests, data-update campaigns, private salary-slip delivery) are complete and deployed to
+Production. T4 has not started. See `docs/TELEGRAM_PLATFORM.md` for the current architecture.
 
 ## Permissions
 
@@ -43,6 +50,7 @@ Super Admin is implemented and Production-validated.
 | Migration checklist | [MIGRATION_CHECKLIST.md](../MIGRATION_CHECKLIST.md) |
 | Migration workflow | [docs/SUPABASE_MIGRATION_WORKFLOW.md](./SUPABASE_MIGRATION_WORKFLOW.md) |
 | Legacy migration manifest | [supabase/baseline/LEGACY_MIGRATION_MANIFEST.md](../supabase/baseline/LEGACY_MIGRATION_MANIFEST.md) |
+| Telegram platform architecture | [docs/TELEGRAM_PLATFORM.md](./TELEGRAM_PLATFORM.md) |
 
 ## Historical material (not current status)
 

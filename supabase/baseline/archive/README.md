@@ -9,4 +9,4 @@ Historical snapshots from baseline validation work. **Not** the active governanc
 - `LOCAL_RUNTIME_VALIDATION.md`, `BEHAVIORAL_VALIDATION.md`
 - `TIMESTAMPED_FORWARD_MIGRATION_VALIDATION.md`, `PRODUCTION_FORWARD_MIGRATION_PLAN.md`
 
-Reports in this folder are preserved unchanged for audit traceability. See [DATABASE_CHANGE_POLICY.md](../../DATABASE_CHANGE_POLICY.md) and [docs/CURRENT_SYSTEM_STATUS.md](../../docs/CURRENT_SYSTEM_STATUS.md).
+Reports in this folder are preserved unchanged for audit traceability. See [DATABASE_CHANGE_POLICY.md](../../../DATABASE_CHANGE_POLICY.md) and [docs/CURRENT_SYSTEM_STATUS.md](../../../docs/CURRENT_SYSTEM_STATUS.md).

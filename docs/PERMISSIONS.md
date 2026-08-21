@@ -15,7 +15,7 @@ PostgreSQL (RLS و`has_permission`) هي خط الدفاع الفعلي. الو�
 
 | الموضوع | الملف |
 |---------|--------|
-| حالة النظام | [CURRENT_SYSTEM_STATUS.md](../CURRENT_SYSTEM_STATUS.md) |
+| حالة النظام | [CURRENT_SYSTEM_STATUS.md](./CURRENT_SYSTEM_STATUS.md) |
 | تنفيذ الصلاحيات لكل مستخدم | [permissions/PER_USER_PERMISSIONS_IMPLEMENTATION.md](./permissions/PER_USER_PERMISSIONS_IMPLEMENTATION.md) |
 | Super Admin | [permissions/SUPER_ADMIN_AUTHORIZATION.md](./permissions/SUPER_ADMIN_AUTHORIZATION.md) |
 | استعادة Super Admin | [permissions/SUPER_ADMIN_RECOVERY.md](./permissions/SUPER_ADMIN_RECOVERY.md) |
@@ -41,4 +41,4 @@ PostgreSQL (RLS و`has_permission`) هي خط الدفاع الفعلي. الو�
 
 ## لقطات تاريخية (لا تُستخدم كحالة حالية)
 
-نشر وتدقيق الصلاحيات (2026-08-13): [archive/permissions/2026-08-13/](../archive/permissions/2026-08-13/)
+نشر وتدقيق الصلاحيات (2026-08-13): [archive/permissions/2026-08-13/](./archive/permissions/2026-08-13/)

@@ -9,7 +9,7 @@ Use this checklist before merging or deploying any database change.
 - [ ] Read `DATABASE_CHANGE_POLICY.md`
 - [ ] Run read-only: `supabase migration list --linked` (do not push)
 - [ ] Confirm no pending edit to an already-applied migration file
-- [ ] Confirm new timestamp is **greater than** `20260813150000` (see `supabase/migration-policy.json`)
+- [ ] Confirm new timestamp is **greater than** `immutableThrough` in `supabase/migration-policy.json` (currently `20260819030000`)
 
 ---
 
@@ -69,12 +69,19 @@ applying anything to Production.
 
 ## Before Production deploy
 
-- [ ] Manual backup / restore point verified
-- [ ] **`npm run db:prepush` passes** (mandatory safety gate — read-only linked checks + local replay)
+- [ ] Batch-bound backup evidence under `.backups/` prepared for HIGH risk or data-mutating SQL,
+      including bounded/unbounded `UPDATE`, `DELETE`, `TRUNCATE`, destructive `DROP`/`ALTER`
+      (canonical paths, recomputed checksums, affected-table row counts, repository-generated
+      restore-validation artifact, and human acknowledgement — see `DATABASE_CHANGE_POLICY.md`)
+- [ ] **`npm run db:prepush` passes**, or reports only a reviewed HIGH classification that will
+      be handled by the wrapper's acknowledgement/backup flow
 - [ ] Exactly one pending migration (or approved batch) identified
-- [ ] `supabase db push --linked` approved by human — **never** from `db:baseline-reset` or `db:prepush`
+- [ ] Deploy only via **`npm run db:deploy:production`** — the single supported command that may
+      run `supabase db push --linked`; never from `db:baseline-reset`, `db:prepush`, or a raw CLI call
+- [ ] Type the wrapper's exact current `DEPLOY_CONFIRMATION` (project + HEAD + versions + batch digest)
 - [ ] Post-deploy: read-only validation queries documented in deploy report
-- [ ] Update `immutableThrough` in `supabase/migration-policy.json` to newest applied version
+- [ ] If the wrapper reports `POLICY UPDATE REQUIRED`, update `immutableThrough` in a reviewed
+      follow-up change; the wrapper never edits policy automatically
 
 ---
 

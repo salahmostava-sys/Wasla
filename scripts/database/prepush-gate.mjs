@@ -349,7 +349,6 @@ function verifySqlRisk(report) {
   report.risk.findings = risk.findings;
   if (risk.overall === 'HIGH') {
     report.reviewRequired = true;
-    report.failures.push('Pending migrations contain HIGH risk SQL patterns');
   }
 }
 
@@ -582,7 +581,7 @@ function createReport() {
   };
 }
 
-export async function runPrepushGate() {
+export async function runPrepushGate({ allowHighRisk = false } = {}) {
   const policy = loadPolicy(REPO_ROOT);
   const ownership = loadOwnershipManifest(REPO_ROOT);
   const report = createReport();
@@ -613,9 +612,12 @@ export async function runPrepushGate() {
   report.recommendation = buildRecommendation(report);
   printReport(report);
 
-  const exitCode =
-    report.failures.length > 0 || report.reviewRequired || !report.linked.verified ? 1 : 0;
+  const exitCode = determinePrepushExitCode(report, { allowHighRisk });
   return { report, exitCode };
+}
+
+export function determinePrepushExitCode(report, { allowHighRisk = false } = {}) {
+  return report.failures.length > 0 || (report.reviewRequired && !allowHighRisk) || !report.linked.verified ? 1 : 0;
 }
 
 async function main() {

@@ -2,7 +2,7 @@
 
 **Branch:** `database-baseline`  
 **Date:** 2026-08-13 (target security state reconciliation complete)  
-**Status:** PLAN ONLY — **forward migration SQL not authorized yet**
+**Status:** EXECUTED — authored and deployed as `supabase/migrations/20260813000000_production_security_hardening.sql`, now part of immutable Production history. Kept as the planning record behind that migration; the "not authorized yet" language below describes the plan's state at authoring time, not current status.
 
 ---
 

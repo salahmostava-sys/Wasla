@@ -158,10 +158,10 @@ ALTER TABLE public.maintenance_logs
   ));
 ```
 
-طبّق:
+بعد تحويل التغيير إلى migration أمامية ومراجعتها، استخدم مسار النشر المحكوم الوحيد:
 
 ```bash
-supabase db push
+npm run db:deploy:production
 ```
 
 ### 2. أضف الخيار في الـ Frontend
