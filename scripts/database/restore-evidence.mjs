@@ -9,7 +9,7 @@ function canonicalJson(jsonValue) {
   if (Array.isArray(jsonValue)) return `[${jsonValue.map(canonicalJson).join(',')}]`;
   if (jsonValue && typeof jsonValue === 'object') {
     const properties = Object.keys(jsonValue)
-      .sort()
+      .sort((left, right) => left.localeCompare(right))
       .map((key) => `${JSON.stringify(key)}:${canonicalJson(jsonValue[key])}`);
     return `{${properties.join(',')}}`;
   }
@@ -24,7 +24,8 @@ export function restoreKeyPath(runId) {
 }
 
 export function restoreArtifactSignature(artifact, secret) {
-  const { signature: _signature, ...unsignedArtifact } = artifact;
+  const unsignedArtifact = { ...artifact };
+  delete unsignedArtifact.signature;
   return createHmac('sha256', secret).update(canonicalJson(unsignedArtifact)).digest('hex');
 }
 

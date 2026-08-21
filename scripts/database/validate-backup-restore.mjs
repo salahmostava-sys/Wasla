@@ -22,6 +22,13 @@ import {
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POSTGRES_IMAGE = 'public.ecr.aws/supabase/postgres:17.6.1.143';
+const WINDOWS_DOCKER_BIN = path.join(
+  process.env.LOCALAPPDATA ?? 'C:\\Users\\Public\\AppData\\Local',
+  'Programs', 'DockerDesktop', 'resources', 'bin', 'docker.exe',
+);
+const DOCKER_BIN = process.platform === 'win32'
+  ? (existsSync(WINDOWS_DOCKER_BIN) ? WINDOWS_DOCKER_BIN : 'docker.exe')
+  : '/usr/bin/docker';
 const RELATION = /^[A-Za-z_][A-Za-z0-9_$]*\.[A-Za-z_][A-Za-z0-9_$]*$/u;
 const SHA256 = /^[0-9a-f]{64}$/iu;
 const sha256 = (content) => createHash('sha256').update(content).digest('hex');
@@ -58,7 +65,8 @@ function validatedManifest(manifest) {
   const unsupportedKeys = Object.keys(manifest)
     .filter((key) => !['batchDigest', 'affectedRelations', 'artifactPaths'].includes(key));
   if (unsupportedKeys.length > 0) fail('Caller-provided restored snapshots or metadata are not accepted as restore evidence.');
-  const affectedRelations = [...new Set(manifest.affectedRelations)].sort();
+  const affectedRelations = [...new Set(manifest.affectedRelations)]
+    .sort((left, right) => left.localeCompare(right));
   if (affectedRelations.some((relation) => !RELATION.test(relation))) fail('Affected relations must be schema-qualified identifiers.');
   const artifactPaths = [...new Set(manifest.artifactPaths)];
   if (artifactPaths.some((artifactPath) => typeof artifactPath !== 'string' || path.extname(artifactPath).toLowerCase() !== '.sql')) {
@@ -68,7 +76,7 @@ function validatedManifest(manifest) {
 }
 
 function docker(args, options = {}) {
-  const execution = spawnSync('docker', args, {
+  const execution = spawnSync(DOCKER_BIN, args, {
     encoding: options.input ? undefined : 'utf8',
     input: options.input,
     maxBuffer: 64 * 1024 * 1024,
@@ -85,7 +93,7 @@ function docker(args, options = {}) {
 function waitForPostgres(containerName) {
   const delay = new Int32Array(new SharedArrayBuffer(4));
   for (let attempt = 0; attempt < 120; attempt += 1) {
-    const readiness = spawnSync('docker', ['exec', containerName, 'pg_isready', '-U', 'postgres', '-d', 'postgres'], {
+    const readiness = spawnSync(DOCKER_BIN, ['exec', containerName, 'pg_isready', '-U', 'postgres', '-d', 'postgres'], {
       encoding: 'utf8',
       stdio: 'pipe',
     });
@@ -210,7 +218,8 @@ export function replayRestoreValidation({ repoRoot, restoreValidation }) {
   if (artifact.restoredRelations.some((entry) => !entry || !RELATION.test(String(entry.relation ?? ''))
       || !Number.isInteger(entry.rowCount) || entry.rowCount < 0)
       || new Set(restoredRelationNames).size !== restoredRelationNames.length
-      || JSON.stringify([...restoredRelationNames].sort()) !== JSON.stringify([...artifact.affectedRelations].sort())) {
+      || JSON.stringify([...restoredRelationNames].sort((left, right) => left.localeCompare(right)))
+        !== JSON.stringify([...artifact.affectedRelations].sort((left, right) => left.localeCompare(right)))) {
     fail('Restore-validation replay requires exact, unique restored relation results.');
   }
   const backupPaths = new Set();
@@ -230,7 +239,7 @@ export function replayRestoreValidation({ repoRoot, restoreValidation }) {
   });
   const replay = restoreBackupArtifacts({
     artifactFiles,
-    affectedRelations: [...new Set(artifact.affectedRelations)].sort(),
+    affectedRelations: [...new Set(artifact.affectedRelations)].sort((left, right) => left.localeCompare(right)),
   });
   const expectedRows = new Map(artifact.restoredRelations.map((entry) => [entry.relation, entry.rowCount]));
   const errors = replay.restoredRelations.flatMap((entry) => {
