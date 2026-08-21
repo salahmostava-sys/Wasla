@@ -11,7 +11,8 @@ Policy: `DATABASE_CHANGE_POLICY.md` · Checklist: `MIGRATION_CHECKLIST.md` · Co
 2. If the latest owning migration is still unapplied, extend that file instead of adding
    another correction file.
 3. If it is already applied, create one forward-only migration containing the complete
-   change for that object. Timestamp must be **greater than** `20260813150000`.
+   change for that object. Timestamp must be **greater than** `immutableThrough` in
+   `supabase/migration-policy.json` (currently `20260819030000`).
 4. Keep all definitions of the same function, view, trigger, policy, or index in one new
    migration for the current pull request.
 5. Run:
@@ -30,7 +31,12 @@ npm run db:prepush
 
 `db:prepush` is mandatory and read-only against Production. It never applies a Production push;
 its only `db push` invocation is `--dry-run`.
-Only after a **PASS** and explicit human approval should you push to the linked project.
+
+The push itself has one supported command: `npm run db:deploy:production`
+(`scripts/database/deploy-production.mjs`). No other script may run an unwrapped
+`supabase db push --linked` — see `DATABASE_CHANGE_POLICY.md`'s "Production deployment gate"
+section for the required environment variables (high-risk acknowledgement, backup evidence for
+destructive migrations, and the final confirmation).
 
 The migration guard reads `supabase/migration-policy.json`. It rejects changes to versions
 at or below `immutableThrough`, backdated additions, duplicate timestamps, repeated SQL
@@ -62,7 +68,9 @@ commit (or an immediate follow-up commit) to the newest applied version.
 broken (`20260226083236_*.sql`) and unnecessary.
 
 **Do not** move historical migrations out of `supabase/migrations/`. Production and the
-Supabase CLI require all 287 applied files to remain in place.
+Supabase CLI requires all applied files to remain in place. The current cutoff is defined by
+`immutableThrough` in `supabase/migration-policy.json`; migration count is derived by the audit
+tooling rather than stored in that policy file.
 
 Use the isolated bootstrap instead:
 

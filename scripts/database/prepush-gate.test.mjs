@@ -22,6 +22,7 @@ import {
   summarizeCatalogDifferences,
 } from './prepush-ownership.mjs';
 import { scanSqlRisk } from './prepush-sql-risk.mjs';
+import { determinePrepushExitCode } from './prepush-gate.mjs';
 
 const ownership = buildOwnershipManifest({
   waslaOwnedSchemas: ['public', 'private', 'app_archive'],
@@ -154,6 +155,20 @@ test('scanSqlRisk classifies destructive statements as HIGH', () => {
   const result = scanSqlRisk('DROP TABLE public.widgets;');
   assert.equal(result.overall, 'HIGH');
   assert.match(result.findings[0].label, /DROP TABLE/u);
+});
+
+test('scanSqlRisk classifies bounded and unbounded UPDATE as HIGH while ignoring comments and strings', () => {
+  assert.equal(scanSqlRisk('UPDATE public.widgets SET enabled = false;').overall, 'HIGH');
+  assert.equal(scanSqlRisk('UPDATE public.widgets SET enabled = false WHERE id = 1;').overall, 'HIGH');
+  assert.equal(scanSqlRisk('-- UPDATE public.widgets SET enabled = false;\nSELECT 1;').overall, 'LOW');
+  assert.equal(scanSqlRisk("SELECT 'UPDATE public.widgets SET enabled = false';").overall, 'LOW');
+});
+
+test('HIGH risk remains blocked normally but is reachable through the governed deployment flow', () => {
+  const report = { failures: [], reviewRequired: true, linked: { verified: true } };
+  assert.equal(determinePrepushExitCode(report), 1);
+  assert.equal(determinePrepushExitCode(report, { allowHighRisk: true }), 0);
+  assert.equal(determinePrepushExitCode({ ...report, failures: ['real failure'] }, { allowHighRisk: true }), 1);
 });
 
 test('scanSqlRisk flags replaced functions and requires review for security-definer functions', () => {

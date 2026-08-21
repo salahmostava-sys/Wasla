@@ -94,12 +94,16 @@ WHERE ai.status IN (_const_installment_pending(), _const_installment_deferred())
 3. **الوضوح**: الأسماء الواضحة تجعل الكود أسهل للقراءة
 4. **SonarCloud**: يحل مشاكل "Define a constant instead of duplicating this literal"
 
-## التطبيق على Migrations الموجودة
+## التطبيق على migrations جديدة أو غير مطبقة فقط
 
-لتطبيق هذه الثوابت على migrations موجودة:
+لا تعدّل migration مطبقة لإدخال هذه الثوابت. الملفات الواقعة عند أو قبل `immutableThrough`
+في `supabase/migration-policy.json` تاريخ إنتاج immutable. استخدم الدوال في migration جديدة
+forward-only، أو في migration غير مطبقة بعد عندما يكون تعديلها آمناً.
+
+للتطبيق في migration مسموح تعديلها:
 
 1. قم بتشغيل `_constants.sql` أولاً
-2. استبدل القيم المكررة بالدوال المناسبة
+2. استبدل القيم المكررة بالدوال المناسبة داخل الملف الجديد/غير المطبق فقط
 3. اختبر الـ migration في بيئة تطوير
 4. تأكد من أن النتائج مطابقة للنسخة القديمة
 
@@ -145,6 +149,6 @@ $$;
 ## الخطوات التالية
 
 1. ✅ إنشاء ملف `_constants.sql`
-2. ⏳ تطبيق الثوابت على migrations الموجودة
-3. ⏳ إضافة ثوابت جديدة عند الحاجة
-4. ⏳ توثيق أي ثوابت إضافية في هذا الملف
+2. ✅ تطبيق الثوابت على نطاق واسع عبر migrations الموجودة (انظر `docs/SUPABASE_USAGE_CLASSIFICATION.md` لقائمة دوال `_const_*` المستخدمة فعليًا)
+3. مستمر: إضافة ثوابت جديدة عند الحاجة في migrations جديدة
+4. مستمر: توثيق أي ثوابت إضافية في هذا الملف

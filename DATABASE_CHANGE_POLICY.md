@@ -1,7 +1,7 @@
 # Database Change Policy
 
 **Status:** Active  
-**Last updated:** 2026-08-14
+**Last updated:** 2026-08-20
 
 This policy governs all schema and migration changes for the Wasla Supabase project.
 
@@ -9,16 +9,17 @@ This policy governs all schema and migration changes for the Wasla Supabase proj
 
 ## Immutable Production migration history
 
-All migration versions applied to Production through **`20260813150000`** are **immutable**.
+All migration versions applied to Production through **`20260819030000`** are **immutable**.
 
 | Rule | Detail |
 |------|--------|
-| **Protected range** | `20260106000000` → `20260813150000` (287 versions) |
+| **Protected range** | `20260106000000` → `20260819030000` (296 versions) |
 | **Physical location** | All files remain in `supabase/migrations/` — never moved, deleted, or trimmed |
 | **Forbidden on Production** | `migration repair`, `db reset --linked`, deleting `supabase_migrations.schema_migrations` rows, editing applied SQL |
 | **Remote history** | Supabase CLI compares local `supabase/migrations/` against remote history; every applied version must have a matching file |
+| **Enforcement** | `npm run audit:migrations` (`scripts/check-migration-history.mjs`) rejects any edit, delete, or backdated addition at or below `immutableThrough` — this runs in `.husky/pre-push` on every push, not only in CI |
 
-After each Production deploy, update `immutableThrough` in `supabase/migration-policy.json` to the newest applied version in the same or immediate follow-up commit.
+After each Production deploy, update `immutableThrough` in `supabase/migration-policy.json` to the newest applied version in the same or immediate follow-up commit. `npm run db:deploy:production` and `npm run test:deploy-guard` both detect and report when `immutableThrough` has fallen behind Production's actual latest applied migration (`checkImmutableCutoffFreshness` in `scripts/database/deploy-guard.mjs`).
 
 ---
 
@@ -79,11 +80,70 @@ ownership, remote unavailability, or any Wasla-owned semantic drift fails closed
 **The gate never applies a Production push; its only `db push` invocation is `--dry-run`.**
 It fails closed on uncertainty.
 
+## Production deployment gate (the only path allowed to push)
+
+```bash
+npm run db:deploy:production
+```
+
+This is the **single supported command that may run `supabase db push --linked`** against
+Production. No other script, npm alias, or CI workflow may invoke a raw, unwrapped
+`db push --linked` — `npm run test:deploy-guard` fails if one is ever added anywhere else in
+the repository (`scanRepositoryForBlockedCommands`).
+
+`scripts/database/deploy-production.mjs`, in order:
+
+1. Runs the full `db:prepush` gate above (git state, project ref, migration history, dry-run,
+   lint, drift, SQL risk, isolated replay, pgTAP/app tests). HIGH risk is reported for the
+   wrapper's controlled acknowledgement/backup flow; every other prerequisite still stops.
+2. Re-reads `supabase/.temp/project-ref` in the final pre-spawn critical section and asserts it
+   matches `productionProjectRef` (never relinks and never trusts only the earlier gate result).
+3. Fails if `immutableThrough` is already stale relative to Production's actual latest applied
+   migration.
+4. Masks SQL comments/string/dollar-quoted literal bodies, then scans every pending migration
+   for data mutation/destruction (`UPDATE`, `DELETE`, `TRUNCATE`, `DROP TABLE`, `DROP COLUMN`,
+   and a type-rewriting `ALTER COLUMN`). Bounded and unbounded updates are both data-mutating.
+5. If the overall risk is `HIGH`, requires `DEPLOY_HIGH_RISK_ACK=ACKNOWLEDGED`.
+6. For HIGH risk or data-mutating SQL, requires `BACKUP_EVIDENCE_PATH` to be a relative path
+   under gitignored `.backups/`. Evidence and artifact paths are canonicalized; traversal,
+   outside absolute paths, missing files, and symlink escapes fail. The wrapper recomputes all
+   SHA-256 values and independently binds evidence to the exact pending versions, migration
+   content batch digest, affected relations, per-relation row counts, backup artifacts, a
+   separate repository restore-validation artifact, and explicit human acknowledgement.
+   A caller-written `pass: true` value or restored-result JSON is not restore evidence. Generate
+   the artifact from one or more plain-SQL backup files with
+   `npm run db:validate-backup-restore -- <.backups/manifest.json> <.backups/output.json>`;
+   the repository workflow imports the exact files into a network-isolated disposable Postgres
+   container, queries every affected relation itself, and HMAC-signs the result with a per-run
+   secret stored only under gitignored `.backups/.restore-validation-keys/`. The signature is a
+   tamper marker, not a local trust anchor: before allowing confirmation, the deployment wrapper
+   independently imports the checksum-bound SQL again into a new isolated Postgres container and
+   requires its own relation row counts to exactly match the evidence.
+7. Requires the exact `DEPLOY_CONFIRMATION` printed by the wrapper. It binds the Production
+   project ref, full repository HEAD, exact pending migration versions, and full batch digest;
+   changing any component invalidates an earlier confirmation.
+8. Immediately before spawn, recomputes HEAD and the migration batch and freshly checks the
+   linked project identity. Any change suppresses the push.
+9. Runs the push, then parses `supabase migration list --linked` using the shared table/JSON
+   parser and confirms every previously pending version is applied.
+10. Compares the latest remote version to `immutableThrough`. If it is newer, deployment may
+    be complete but the wrapper exits with `POLICY UPDATE REQUIRED` and does not claim fully
+    synchronized governance. It never edits the policy automatically.
+
+It never runs `migration repair`, never retries a failed push, and never marks a failed
+migration as applied — a failure means stop and get a human to look at Production.
+
+Deployment-specific schema/RLS/storage verification (e.g. the exact columns/constraints one
+particular migration batch introduces) remains a targeted, read-only step run per deployment —
+it is inherently specific to what that batch changes and is not something a generic gate can
+derive on its own.
+
 Workflow:
 
-1. `npm run db:prepush` → **PASS** (or resolve failures)
-2. Explicit human approval
-3. Only then: `supabase db push --linked`
+1. `npm run db:prepush` → **PASS**, or a reviewed HIGH classification with no other failures
+2. Prepare bound backup/restore evidence when required and obtain explicit human approval
+3. Run `npm run db:deploy:production`, copy its exact current confirmation, then rerun with the
+   required environment variables
 
 ---
 
@@ -91,9 +151,11 @@ Workflow:
 
 1. Confirm Production state with `supabase migration list --linked` (read-only).
 2. If the latest migration is unapplied locally and on Production, extend it only when safe.
-3. Otherwise create **one forward-only** migration with timestamp **greater than** `20260813150000`.
+3. Otherwise create **one forward-only** migration with timestamp **greater than**
+   `immutableThrough` in `supabase/migration-policy.json`.
 4. Run `npm run test:migrations` and `npm run audit:migrations`.
-5. Deploy to Production only with explicit human approval — never via baseline bootstrap.
+5. Deploy to Production only with explicit human approval, via `npm run db:deploy:production` —
+   never via baseline bootstrap or a raw CLI push.
 
 ---
 
@@ -136,9 +198,22 @@ migration provenance.
 
 ---
 
+## Rules for AI agents (Claude, Gemini, Codex, Copilot, or any other assistant)
+
+The full rule set lives in `.agents/rules/supabase-migrations.md` (loaded automatically for AI
+coding agents in this repository). Summary: an AI agent must never edit an applied migration,
+run `supabase db push --linked` outside `npm run db:deploy:production`, run
+`migration repair` or `db reset --linked` for any reason, silently mark a failed migration as
+applied, bypass `db:prepush`/`db:deploy:production`, or accept a data-loss migration's risk on
+a human's behalf — `DEPLOY_HIGH_RISK_ACK` and `BACKUP_EVIDENCE_PATH.humanAcknowledgement` must
+always be supplied by an actual human, never fabricated by the agent itself.
+
+---
+
 ## References
 
 - `MIGRATION_CHECKLIST.md`
 - `docs/SUPABASE_MIGRATION_WORKFLOW.md`
 - `supabase/migration-policy.json`
 - `.agents/rules/supabase-migrations.md`
+- `scripts/database/README.md`

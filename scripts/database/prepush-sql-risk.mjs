@@ -2,6 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { splitSqlStatements } from '../check-migration-history.mjs';
+import { maskSqlNonExecutableText } from './deploy-guard.mjs';
 
 const RISK_RULES = [
   { pattern: /\bDROP\s+TABLE\b/iu, level: 'HIGH', label: 'DROP TABLE' },
@@ -27,7 +28,7 @@ const RISK_RULES = [
     label: 'CREATE OR REPLACE FUNCTION',
   },
   { pattern: /\bDELETE\s+FROM\b/iu, level: 'MEDIUM', label: 'DELETE' },
-  { pattern: /\bUPDATE\b[\s\S]*?\bSET\b/iu, level: 'MEDIUM', label: 'UPDATE' },
+  { pattern: /\bUPDATE\b[\s\S]*?\bSET\b/iu, level: 'HIGH', label: 'UPDATE' },
   {
     pattern: /\bALTER\s+TABLE\b[\s\S]*?\bADD\s+CONSTRAINT\b[\s\S]*?\bFOREIGN\s+KEY\b/iu,
     level: 'MEDIUM',
@@ -62,11 +63,11 @@ const LEVEL_RANK = { LOW: 0, MEDIUM: 1, HIGH: 2 };
 
 export function scanSqlRisk(sql, { filename = 'migration.sql' } = {}) {
   const findings = [];
-  const statements = splitSqlStatements(sql);
+  const statements = splitSqlStatements(maskSqlNonExecutableText(sql));
 
   for (const [index, statement] of statements.entries()) {
     const normalized = statement.replace(/\s+/gu, ' ').trim();
-    if (!normalized || normalized.startsWith('--')) continue;
+    if (!normalized) continue;
 
     for (const rule of RISK_RULES) {
       if (!rule.pattern.test(normalized)) continue;

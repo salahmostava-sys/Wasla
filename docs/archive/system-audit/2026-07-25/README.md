@@ -2,7 +2,7 @@
 
 **Historical audit.** Findings reflect the system as reviewed in July 2026 — **not** current production status.
 
-For current state see [docs/CURRENT_SYSTEM_STATUS.md](../../CURRENT_SYSTEM_STATUS.md).
+For current state see [docs/CURRENT_SYSTEM_STATUS.md](../../../CURRENT_SYSTEM_STATUS.md).
 
 ---
 

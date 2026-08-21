@@ -2,10 +2,10 @@
 
 **Historical material.** For current database governance, use:
 
-- [DATABASE_CHANGE_POLICY.md](../../DATABASE_CHANGE_POLICY.md)
-- [MIGRATION_CHECKLIST.md](../../MIGRATION_CHECKLIST.md)
+- [DATABASE_CHANGE_POLICY.md](../../../DATABASE_CHANGE_POLICY.md)
+- [MIGRATION_CHECKLIST.md](../../../MIGRATION_CHECKLIST.md)
 - [docs/SUPABASE_MIGRATION_WORKFLOW.md](../../SUPABASE_MIGRATION_WORKFLOW.md)
-- [supabase/baseline/LEGACY_MIGRATION_MANIFEST.md](../../supabase/baseline/LEGACY_MIGRATION_MANIFEST.md)
+- [supabase/baseline/LEGACY_MIGRATION_MANIFEST.md](../../../supabase/baseline/LEGACY_MIGRATION_MANIFEST.md)
 
 | File | Note |
 |------|------|

@@ -40,9 +40,49 @@ The ownership implementation is in `prepush-ownership.mjs`. Wasla schemas come f
 `auth` come from the corresponding registry files. The platform schema allowlist covers known
 Supabase and installed-extension namespaces. Anything else is `UNKNOWN` and blocks the gate.
 
-Workflow: `db:prepush` PASS → human approval → `supabase db push --linked`
-
 Tests: `npm run test:prepush-gate`
+
+## Production deployment gate (the only command that pushes)
+
+```bash
+npm run db:deploy:production
+```
+
+`scripts/database/deploy-production.mjs` is the single supported path to
+`supabase db push --linked`. It runs the full `db:prepush` gate above in classification mode,
+then adds: a fresh project-ref check in the final pre-spawn critical section, pre/post
+`immutableThrough` checks, comment/string-aware data-mutation detection (including `UPDATE`),
+batch- and table-bound backup evidence with real-path containment and recomputed checksums,
+an exact batch-bound confirmation, the push itself, and a shared-parser post-push history check.
+
+Required environment variables, set only after a human has reviewed the gate's output:
+
+| Variable | Required when |
+|----------|---------------|
+| `DEPLOY_HIGH_RISK_ACK=ACKNOWLEDGED` | Overall SQL risk is `HIGH` |
+| `BACKUP_EVIDENCE_PATH=<relative .backups/ path>` | Overall risk is `HIGH`, or pending SQL mutates/destructively changes data (`UPDATE`, `DELETE`, `TRUNCATE`, destructive `DROP`/`ALTER`) |
+| `DEPLOY_CONFIRMATION=<exact token printed by the gate>` | Always; binds Production ref, full HEAD SHA, exact pending versions, and migration-content batch digest |
+
+Restore evidence is generated with `npm run db:validate-backup-restore -- <manifest> <output>`
+from a manifest containing the batch digest, affected relations, and plain-SQL backup artifact
+paths under `.backups/`. The repository workflow starts a uniquely named, network-isolated
+disposable Postgres container, imports the exact SQL artifacts, and queries each restored
+relation itself. It emits row counts and artifact checksums bound by an HMAC whose per-run key
+lives only under gitignored `.backups/.restore-validation-keys/`. Caller-supplied restored JSON
+is not accepted. The HMAC detects ordinary artifact editing but is not treated as a local trust
+anchor: the Production wrapper independently restores the same checksum-bound SQL in a fresh
+isolated container and compares its own row counts before it permits confirmation. Every
+container is removed after validation and no linked database is contacted.
+
+No other executable surface may run a raw `supabase db push`: the scanner covers npm scripts,
+Husky hooks, workflows, root shell/PowerShell scripts, and JS/MJS/CJS/SH/PS1 files under
+`scripts/`, including npx, path-qualified binaries, multiline shell, PowerShell, and process
+argv forms. Documentation prose is not executable and is not scanned. The same scanner rejects
+executable `migration repair` and linked reset commands.
+
+Workflow: `db:prepush` PASS → human approval → `npm run db:deploy:production`
+
+Tests: `npm run test:deploy-guard` and `npm run test:deploy-production`
 
 ---
 

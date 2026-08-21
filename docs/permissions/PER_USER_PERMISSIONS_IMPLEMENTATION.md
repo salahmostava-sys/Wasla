@@ -140,7 +140,7 @@ Existing modules use `usePermissions(pageKey)` for edit/delete/approve buttons. 
 - `supabase/migrations/20260813140000_effective_permission_precedence.sql` — role templates, `has_permission()` precedence, RLS hardening
 - `supabase/migrations/20260813150000_profiles_super_admin.sql` — explicit Super Admin flag
 
-These migrations are applied in Production. New database work must follow `DATABASE_CHANGE_POLICY.md` (forward-only after `20260813150000`).
+These migrations are applied in Production. New database work must follow `DATABASE_CHANGE_POLICY.md` (forward-only after `immutableThrough` in `supabase/migration-policy.json`).
 
 ---
 

@@ -1,8 +1,8 @@
-﻿-- تشغيل مرة واحدة في Supabase → SQL Editor إذا ظهرت رسالة:
+﻿-- HISTORICAL / ONE-OFF SQL — لا تنفّذ هذا الملف مباشرةً على Production.
 -- "Could not find the table 'public.spare_parts' in the schema cache"
 -- آمن للتكرار: يستخدم IF NOT EXISTS / DROP IF EXISTS حيث يلزم.
--- للجداول الكاملة (maintenance_logs، maintenance_parts، المحفزات) شغّل أيضاً
--- الترحيلات 20260328221000 و 20260328222000 أو: npx supabase link && npx supabase db push
+-- إذا ظل أي تغيير مطلوباً، حوّله إلى migration أمامية مُراجعة وانشرها فقط عبر
+-- npm run db:deploy:production. هذا الملف ليس مسار نشر نشطاً.
 
 BEGIN;
 

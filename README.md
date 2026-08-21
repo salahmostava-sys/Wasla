@@ -112,7 +112,7 @@ Wasla/                             ← npm workspaces (frontend + server)
 ├── docs/                      ← توثيق النظام والتدقيق
 │
 └── supabase/                  ← Database only
-    └── migrations/            ← SQL migrations (مرتّبة بالتاريخ · ٢٨٧ ملفًا)
+    └── migrations/            ← SQL migrations (مرتّبة بالتاريخ؛ cutoff في migration-policy.json والعدد مشتق بأداة التدقيق)
 ```
 
 **التوثيق الحالي:** [docs/CURRENT_SYSTEM_STATUS.md](docs/CURRENT_SYSTEM_STATUS.md) · [docs/PERMISSIONS.md](docs/PERMISSIONS.md) · [DATABASE_CHANGE_POLICY.md](DATABASE_CHANGE_POLICY.md) · [MIGRATION_CHECKLIST.md](MIGRATION_CHECKLIST.md) · [docs/SUPABASE_MIGRATION_WORKFLOW.md](docs/SUPABASE_MIGRATION_WORKFLOW.md)
@@ -264,10 +264,10 @@ Page → Hook → Service → Supabase
 
 ### Database Migrations
 ```bash
-npx supabase db push
+npm run db:deploy:production
 ```
 
-> ⚠️ **قبل أي migration تمسّ بيانات:** خُذ نسخة احتياطية. لا يوجد في المشروع مسار تراجع تلقائي لـ ٢٨٧ migration. راجع [MIGRATION_CHECKLIST.md](MIGRATION_CHECKLIST.md) و[docs/SUPABASE_MIGRATION_WORKFLOW.md](docs/SUPABASE_MIGRATION_WORKFLOW.md).
+> ⚠️ **قبل أي migration تمسّ بيانات:** خُذ نسخة احتياطية. لا يوجد في المشروع مسار تراجع تلقائي لأي migration مُطبَّقة. راجع [MIGRATION_CHECKLIST.md](MIGRATION_CHECKLIST.md) و[docs/SUPABASE_MIGRATION_WORKFLOW.md](docs/SUPABASE_MIGRATION_WORKFLOW.md).
 
 ---
 
