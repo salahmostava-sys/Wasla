@@ -122,8 +122,6 @@ function tokenManagedByEnvironment(role, env) {
  * the mapping lands, the compiler-visible thing to change is one line here and the
  * card starts telling the truth on its own.
  */
-const EXECUTIVE_ACTOR_MAPPING_IMPLEMENTED = false;
-
 /** Trims a possibly-null identifier to a non-empty string, or null. */
 function normalizeIdentifier(value) {
   if (value === null || value === undefined) return null;
@@ -137,13 +135,13 @@ function normalizeIdentifier(value) {
  * The token requirement is listed first because it is the one that makes the others
  * moot, and the UI renders the list in order.
  */
-function roleRequirements(role, { configured, operationsGroupConfigured }) {
+function roleRequirements(role, { configured, operationsGroupConfigured, executiveActorMappingConfigured }) {
   const missing = [];
   if (!configured) missing.push(TELEGRAM_ROLE_REQUIREMENTS.BOT_TOKEN);
   if (role === TELEGRAM_BOT_ROLE_OPERATIONS && !operationsGroupConfigured) {
     missing.push(TELEGRAM_ROLE_REQUIREMENTS.OPERATIONS_GROUP);
   }
-  if (role === TELEGRAM_BOT_ROLE_EXECUTIVE && !EXECUTIVE_ACTOR_MAPPING_IMPLEMENTED) {
+  if (role === TELEGRAM_BOT_ROLE_EXECUTIVE && !executiveActorMappingConfigured) {
     missing.push(TELEGRAM_ROLE_REQUIREMENTS.EXECUTIVE_ACTOR_MAPPING);
   }
   return missing;
@@ -166,10 +164,10 @@ function roleStatus(configured, missingRequirements) {
  * deployment: one bot is serving both riders and the operations group, and an operator
  * looking at three cards would otherwise have no way to see that.
  */
-function botRoleDescriptor(role, { registry, operationsGroupConfigured, multiBotColumnsAvailable, env }) {
+function botRoleDescriptor(role, { registry, operationsGroupConfigured, executiveActorMappingConfigured, multiBotColumnsAvailable, env }) {
   const bot = findBotByRole(registry, role);
   const configured = Boolean(bot);
-  const missingRequirements = roleRequirements(role, { configured, operationsGroupConfigured });
+  const missingRequirements = roleRequirements(role, { configured, operationsGroupConfigured, executiveActorMappingConfigured });
 
   return {
     role,
@@ -203,6 +201,7 @@ export function buildTelegramManagementStatus({
   settings,
   registry,
   multiBotColumnsAvailable,
+  executiveActorMappingConfigured = false,
   env = process.env,
 }) {
   // §19: `operations_group_id` only. `authorizeOperationsAction` falls back to
@@ -221,7 +220,7 @@ export function buildTelegramManagementStatus({
     multi_bot_columns_available: multiBotColumnsAvailable === true,
     service_enabled: settings?.enabled !== false,
     roles: TELEGRAM_BOT_ROLES.map((role) => botRoleDescriptor(role, {
-      registry, operationsGroupConfigured, multiBotColumnsAvailable, env,
+      registry, operationsGroupConfigured, executiveActorMappingConfigured, multiBotColumnsAvailable, env,
     })),
     operations_group: {
       configured: operationsGroupConfigured,
@@ -244,7 +243,7 @@ export function buildTelegramManagementStatus({
     },
     executive: {
       // Honest, and the reason the Executive card cannot claim readiness.
-      actor_mapping_configured: EXECUTIVE_ACTOR_MAPPING_IMPLEMENTED,
+      actor_mapping_configured: executiveActorMappingConfigured === true,
     },
   };
 }

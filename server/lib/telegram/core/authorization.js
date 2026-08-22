@@ -307,6 +307,13 @@ export async function authorizeExecutiveAction(bot, {
 export function assertExecutiveDomain(actor, capability) {
   const domains = Array.isArray(actor?.allowedDomains) ? actor.allowedDomains : [];
   const normalized = typeof capability === 'string' ? capability.trim().toLowerCase() : '';
+  // Payroll is deliberately not inherited from the broader finance domain. It is
+  // a second, exact opt-in so granting ordinary finance summaries cannot silently
+  // expose salary information on a personal device.
+  if (normalized === 'executive.finance.payroll'
+      && !domains.some((domain) => String(domain).trim().toLowerCase() === normalized)) {
+    throw new TelegramAuthorizationError('executive_domain_not_configured', 'Not available');
+  }
   const permitted = domains.some((domain) => {
     const prefix = typeof domain === 'string' ? domain.trim().toLowerCase() : '';
     return prefix !== '' && (normalized === prefix || normalized.startsWith(`${prefix}.`));

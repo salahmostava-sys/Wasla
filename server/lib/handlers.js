@@ -21,4 +21,4 @@ export {
 } from './domains/telegram.js';
 export { adminUpdateUserHandler } from './domains/admin.js';
 export { aiAnalyticsHandler, aiChatHandler, groqChatHandler } from './domains/ai.js';
-export { telegramRiderAlertsHandler, telegramWebhookHandler } from './telegramWebhook.js';
+export { telegramOperationsAlertsHandler, telegramRiderAlertsHandler, telegramWebhookHandler } from './telegramWebhook.js';

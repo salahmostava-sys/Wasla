@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -34,6 +35,7 @@ interface SalaryActionsBarProps {
   loadXlsx: () => void;
   loadJsPdf: () => void;
   onOpenTelegramSlipSend: () => void;
+  telegramSlipSendDisabled?: boolean;
 }
 
 export function SalaryActionsBar({
@@ -59,7 +61,9 @@ export function SalaryActionsBar({
   exportMergedPDF,
   openWpsDialog,
   onOpenTelegramSlipSend,
+  telegramSlipSendDisabled = false,
 }: Readonly<SalaryActionsBarProps>) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card overflow-x-auto">
       <input
@@ -133,9 +137,9 @@ export function SalaryActionsBar({
                 <Building2 size={14} className="text-muted-foreground shrink-0" />
                 <span>حماية الأجور (WPS / مُدد)</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={onOpenTelegramSlipSend} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+              <DropdownMenuItem disabled={telegramSlipSendDisabled} onClick={onOpenTelegramSlipSend} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
                 <Send size={14} className="text-muted-foreground shrink-0" />
-                <span>إرسال القسائم عبر تليجرام</span>
+                <span>{t('salarySlipBulkTelegramAction')}</span>
               </DropdownMenuItem>
             </>
           }

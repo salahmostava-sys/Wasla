@@ -4,8 +4,11 @@ import {
   configureTelegramRiderMenu,
   formatRiderMessage,
   getTelegramSettings,
+  getSalarySlipPayrollStatus,
   previewRiderDailyBatch,
-  sendTelegramSettingsTest,
+  resendSalarySlip,
+  sendSalarySlipBatch,
+  sendTelegramTestToMe,
   updateTelegramSettings,
 } from './telegramService';
 
@@ -78,9 +81,13 @@ describe('telegramService', () => {
     const browserFetch = vi.spyOn(globalThis, 'fetch');
     callServerFunctionMock.mockResolvedValue({ success: true, messageId: 42 });
 
-    const delivery = await sendTelegramSettingsTest('-100123456', 'test');
+    const delivery = await sendTelegramTestToMe('generic', 'en');
 
     expect(delivery).toEqual({ success: true, messageId: 42 });
+    expect(callServerFunctionMock).toHaveBeenCalledWith('telegram', {
+      action: 'send_test_to_me', message_type: 'generic', locale: 'en',
+    });
+    expect(callServerFunctionMock.mock.calls[0]?.[1]).not.toHaveProperty('chat_id');
     expect(browserFetch).not.toHaveBeenCalled();
     browserFetch.mockRestore();
   });
@@ -111,6 +118,30 @@ describe('telegramService', () => {
       action: 'rider_daily_preview',
       employee_ids: ['employee-1', 'employee-2'],
       notification_date: '2026-07-25',
+    });
+  });
+
+  it('loads Payroll salary-slip row status without a client-supplied Telegram target', async () => {
+    callServerFunctionMock.mockResolvedValue({ month_year: '2026-07', rows: [] });
+    await getSalarySlipPayrollStatus({ monthYear: '2026-07' });
+    expect(callServerFunctionMock).toHaveBeenCalledWith('telegram', {
+      action: 'salary_slip_payroll_status', month_year: '2026-07',
+    });
+    expect(callServerFunctionMock.mock.calls[0]?.[1]).not.toHaveProperty('chat_id');
+  });
+
+  it('keeps bulk send duplicate-safe and exposes resend as a separate action', async () => {
+    callServerFunctionMock.mockResolvedValue({ month_year: '2026-07', requested: 1, sent: 0, already_sent: 1, failed: 0, skipped: 0, results: [] });
+    await sendSalarySlipBatch({ monthYear: '2026-07', employeeIds: ['employee-1'] });
+    expect(callServerFunctionMock).toHaveBeenLastCalledWith('telegram', {
+      action: 'salary_slip_send_batch', month_year: '2026-07', employee_ids: ['employee-1'],
+    });
+    expect(callServerFunctionMock.mock.calls.at(-1)?.[1]).not.toHaveProperty('force');
+    expect(callServerFunctionMock.mock.calls.at(-1)?.[1]).not.toHaveProperty('chat_id');
+
+    await resendSalarySlip({ monthYear: '2026-07', employeeId: 'employee-1' });
+    expect(callServerFunctionMock).toHaveBeenLastCalledWith('telegram', {
+      action: 'salary_slip_resend', month_year: '2026-07', employee_id: 'employee-1',
     });
   });
 });
