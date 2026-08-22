@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2, Search, UserCheck, Boxes, Megaphone } from 'lucide-react';
+import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, Settings2, Search, UserCheck, Boxes, Megaphone, History, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -8,13 +8,14 @@ import { Switch } from '@shared/components/ui/switch';
 import { Label } from '@shared/components/ui/label';
 import { Badge } from '@shared/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@shared/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
 import {
   getTelegramSettings,
   updateTelegramSettings,
   formatRiderMessage,
   DEFAULT_RIDER_TEMPLATE,
-  sendTelegramSettingsTest,
+  sendTelegramTestToMe,
   configureTelegramRiderMenu,
   getTelegramDashboardStats,
   type TelegramSettings,
@@ -37,6 +38,12 @@ import TelegramBotInspectorModal from '@modules/settings/components/TelegramBotI
 import TelegramBotRolesPanel from '@modules/settings/components/TelegramBotRolesPanel';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { withPendingRequestCount } from '@modules/settings/lib/telegramRequestStats';
+import {
+  TelegramExecutiveAccessPanel,
+  TelegramOperationsPanel,
+  TelegramRiderSimulatorPanel,
+  TelegramSentHistoryPanel,
+} from './TelegramControlCenterPanels';
 
 const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 
@@ -53,6 +60,7 @@ export default function TelegramSettingsContent() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [testMessageType, setTestMessageType] = useState<'rider_menu' | 'generic' | 'campaign_preview' | 'operations_alert' | 'executive_summary'>('rider_menu');
   const [configuringMenu, setConfiguringMenu] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
@@ -66,8 +74,6 @@ export default function TelegramSettingsContent() {
     rider_message_template: DEFAULT_RIDER_TEMPLATE,
     enabled: true,
   });
-
-  const [testChatId, setTestChatId] = useState('');
 
   const handlePendingCountChange = useCallback((count: number) => {
     setStats((current) => withPendingRequestCount(current, count));
@@ -151,37 +157,18 @@ export default function TelegramSettingsContent() {
       });
       return;
     }
-    const targetChatId = testChatId || settings.admin_personal_chat_id || settings.admin_group_id;
-    if (!targetChatId) {
-      toast({
-        title: 'تنبيه',
-        description: 'يرجى إدخال معرّف المحادثة أو حفظ معرّف المدير/الجروب لتجربة الإرسال.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
     setTesting(true);
-    const samplePreviewText = formatRiderMessage(settings.rider_message_template, {
-      employeeName: 'أحمد علي (تجربة)',
-      dateStr: new Date().toLocaleDateString('ar-SA'),
-      dailyOrders: 25,
-      monthTotal: 480,
-      target: 500,
-      remaining: 20,
-    });
-
     try {
-      const res = await sendTelegramSettingsTest(targetChatId, samplePreviewText);
+      const res = await sendTelegramTestToMe(testMessageType, isRTL ? 'ar' : 'en');
       toast({
-        title: 'تم إرسال التجربة بنجاح',
-        description: `وصلت الرسالة لتليجرام بنجاح (رقم الرسالة: #${res.messageId})`,
+        title: t('telegramTestSentTitle'),
+        description: t('telegramTestSentDescription', { id: res.messageId }),
       });
       fetchStats();
     } catch (error) {
       toast({
-        title: 'فشل الإرسال',
-        description: getErrorMessage(error, 'تأكد من إعدادات البوت ومعرّف المحادثة.'),
+        title: t('telegramTestFailedTitle'),
+        description: getErrorMessage(error, t('telegramTestLinkHint')),
         variant: 'destructive',
       });
     } finally {
@@ -318,6 +305,19 @@ export default function TelegramSettingsContent() {
             <span>ملخص العمليات</span>
           </TabsTrigger>
 
+          <TabsTrigger value="history" className="gap-2 font-bold px-4 py-2 text-xs">
+            <History className="h-4 w-4" /><span>{t('telegramSentHistory')}</span>
+          </TabsTrigger>
+          <TabsTrigger value="simulator" className="gap-2 font-bold px-4 py-2 text-xs">
+            <Eye className="h-4 w-4" /><span>{t('telegramSimulatorTab')}</span>
+          </TabsTrigger>
+          <TabsTrigger value="operations" className="gap-2 font-bold px-4 py-2 text-xs">
+            <AlertTriangle className="h-4 w-4" /><span>{t('telegramOperationsAlerts')}</span>
+          </TabsTrigger>
+          <TabsTrigger value="executive" className="gap-2 font-bold px-4 py-2 text-xs">
+            <UserCheck className="h-4 w-4" /><span>{t('telegramExecutiveAccess')}</span>
+          </TabsTrigger>
+
           <TabsTrigger value="requests" className="gap-2 font-bold px-4 py-2 text-xs relative">
             <ClipboardList className="h-4 w-4" />
             <span>طلبات المندوبين</span>
@@ -357,6 +357,11 @@ export default function TelegramSettingsContent() {
             onNavigateRequests={() => setActiveTab('requests')}
           />
         </TabsContent>
+
+        <TabsContent value="history"><TelegramSentHistoryPanel canEdit={canEdit} /></TabsContent>
+        <TabsContent value="simulator"><TelegramRiderSimulatorPanel /></TabsContent>
+        <TabsContent value="operations"><TelegramOperationsPanel canEdit={canEdit} /></TabsContent>
+        <TabsContent value="executive"><TelegramExecutiveAccessPanel canEdit={canEdit} /></TabsContent>
 
         {/* Tab 2: Rider Requests */}
         <TabsContent value="requests" className="space-y-6">
@@ -553,18 +558,13 @@ export default function TelegramSettingsContent() {
               <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
                 <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
                   <Send size={16} className="text-primary" />
-                  <span>اختبار الإرسال المباشر</span>
+                  <span>{t('telegramDirectTestTitle')}</span>
                 </h3>
 
                 <div className="space-y-2">
-                  <Label className="text-xs font-semibold">معرّف المحادثة للاختبار (Chat ID)</Label>
+                  <p className="text-xs text-muted-foreground">{t('telegramDirectTestDescription')}</p>
                   <div className="flex gap-2">
-                    <Input
-                      value={testChatId}
-                      onChange={(e) => setTestChatId(e.target.value)}
-                      placeholder="أدخل Chat ID أو اتركه فارغاً للإرسال لك أو لجروب الإدارة"
-                      className="text-xs bg-muted/20 flex-1"
-                    />
+                    <Select value={testMessageType} onValueChange={(value) => setTestMessageType(value as typeof testMessageType)}><SelectTrigger aria-label={t('telegramTestMessageType')}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="rider_menu">{t('telegramTestRiderMenu')}</SelectItem><SelectItem value="generic">{t('telegramTestGeneric')}</SelectItem><SelectItem value="campaign_preview">{t('telegramTestCampaignPreview')}</SelectItem><SelectItem value="operations_alert">{t('telegramTestOperationsAlert')}</SelectItem><SelectItem value="executive_summary">{t('telegramTestExecutiveSummary')}</SelectItem></SelectContent></Select>
                     <Button
                       onClick={handleSendTest}
                       disabled={testing || !canEdit}
@@ -573,7 +573,7 @@ export default function TelegramSettingsContent() {
                       className="gap-1.5 h-9 text-xs font-bold shrink-0"
                     >
                       {testing ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
-                      <span>{testing ? 'جارٍ الإرسال...' : 'إرسال تجربة'}</span>
+                      <span>{testing ? t('telegramTestSending') : t('telegramSendTestToMe')}</span>
                     </Button>
                   </div>
                 </div>

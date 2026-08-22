@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { useLanguage } from '@app/providers/LanguageContext';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -36,6 +39,7 @@ import { useToast } from '@shared/hooks/use-toast';
 import { getErrorMessage } from '@services/serviceError';
 import {
   previewSalarySlipSend,
+  resendSalarySlip,
   sendSalarySlipBatch,
   uploadSalarySlip,
   type SalarySlipPreviewResult,
@@ -53,6 +57,30 @@ import { cn } from '@shared/lib/utils';
 type RecipientMode = 'single' | 'selected' | 'all';
 type PrepareStatus = 'pending' | 'uploading' | 'uploaded' | 'failed';
 
+function buildEmployeeOptions(rows: SalaryRow[]): SelectOption[] {
+  const seen = new Set<string>();
+  const options: SelectOption[] = [];
+  for (const row of rows) {
+    if (seen.has(row.employeeId)) continue;
+    seen.add(row.employeeId);
+    options.push({ value: row.employeeId, label: row.employeeName });
+  }
+  return options;
+}
+
+function resolveScopeIds(mode: RecipientMode, singleId: string, selectedIds: string[]): string[] | undefined {
+  if (mode === 'all') return undefined;
+  if (mode === 'single') return singleId ? [singleId] : [];
+  return selectedIds;
+}
+
+function canPrepareScope(canEdit: boolean, mode: RecipientMode, singleId: string, selectedIds: string[]): boolean {
+  if (!canEdit) return false;
+  if (mode === 'single') return Boolean(singleId);
+  if (mode === 'selected') return selectedIds.length > 0;
+  return true;
+}
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -64,14 +92,16 @@ interface Props {
   monthLabel: string;
   projectName?: string;
   template: SalarySlipTemplate | null;
+  initialEmployeeId?: string;
+  onDeliveryChange?: () => void;
 }
 
-const PREVIEW_STATUS_LABEL: Record<SalarySlipPreviewRow['status'], string> = {
-  ready: 'جاهز للإرسال',
-  already_sent: 'أُرسل مسبقًا',
-  not_linked: 'غير مرتبط بتليجرام',
-  slip_unavailable: 'القسيمة غير متوفرة',
-  not_eligible: 'غير مؤهل',
+const PREVIEW_STATUS_KEY: Record<SalarySlipPreviewRow['status'], string> = {
+  ready: 'salarySlipPreviewReady',
+  already_sent: 'salarySlipAlreadySent',
+  not_linked: 'salarySlipTelegramNotLinked',
+  slip_unavailable: 'salarySlipPreviewUnavailable',
+  not_eligible: 'salarySlipPreviewNotEligible',
 };
 
 const PREVIEW_STATUS_CLASS: Record<SalarySlipPreviewRow['status'], string> = {
@@ -134,7 +164,7 @@ interface PrepareAndPreviewArgs {
 async function prepareAndPreview(args: PrepareAndPreviewArgs): Promise<SalarySlipPreviewResult> {
   const { monthYear, scopeIds, rows, setPreparing, setPrepareStatus, setStatus } = args;
   const initial = await previewSalarySlipSend({ monthYear, employeeIds: scopeIds });
-  const missing = initial.rows.filter((row) => !row.slip_available);
+  const missing = initial.rows.filter((row) => row.status === 'slip_unavailable');
   if (missing.length === 0) return initial;
 
   setPreparing(true);
@@ -157,23 +187,33 @@ function withReasonSuffix(label: string, reason: string | undefined): string {
 }
 
 /** Exact wording the spec asks for, matched by outcome and (for skipped rows) by reason. */
-function describeSendResultRow(row: SalarySlipSendResultRow): string {
-  if (row.outcome === 'sent') return '✅ تم الإرسال';
-  if (row.outcome === 'already_sent') return '⚠️ تم الإرسال مسبقًا';
-  if (row.outcome === 'failed') return withReasonSuffix('❌ فشل الإرسال', row.reason);
+function describeSendResultRow(row: SalarySlipSendResultRow, t: TFunction): string {
+  if (row.outcome === 'sent') return t('salarySlipResultSent');
+  if (row.outcome === 'already_sent') return t('salarySlipResultAlreadySent');
+  if (row.outcome === 'failed') return withReasonSuffix(t('salarySlipResultFailed'), row.reason);
   const reason = (row.reason ?? row.error_code ?? '').toLowerCase();
-  if (reason.includes('link')) return '⚠️ رقم غير مرتبط بتيليجرام';
-  if (reason.includes('slip') || reason.includes('unavailable')) return '⚠️ القسيمة غير متوفرة';
-  return withReasonSuffix('⏭️ تم التخطي', row.reason);
+  if (reason.includes('link')) return t('salarySlipResultNotLinked');
+  if (reason.includes('slip') || reason.includes('unavailable')) return t('salarySlipResultUnavailable');
+  return withReasonSuffix(t('salarySlipResultSkipped'), row.reason);
+}
+
+/** Summarizes every non-success outcome so the operator never sees an overstated success message. */
+function describeBatchResult(result: SalarySlipBatchResult, t: TFunction): string {
+  const parts: string[] = [];
+  if (result.failed > 0) parts.push(t('salarySlipBatchFailedCount', { count: result.failed }));
+  if (result.skipped > 0) parts.push(t('salarySlipBatchSkippedCount', { count: result.skipped }));
+  if (result.already_sent > 0) parts.push(t('salarySlipBatchAlreadyCount', { count: result.already_sent }));
+  return parts.length > 0 ? parts.join(' ') : t('salarySlipBatchAllDelivered');
 }
 
 /** The per-employee upload progress list shown while missing slips are being prepared. */
 function PrepareStatusList({
   prepareStatus, rows,
 }: Readonly<{ prepareStatus: Record<string, PrepareStatus>; rows: SalaryRow[] }>) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-lg border bg-muted/20 p-3">
-      <p className="mb-2 text-xs font-bold text-muted-foreground">تجهيز القسائم الناقصة</p>
+      <p className="mb-2 text-xs font-bold text-muted-foreground">{t('salarySlipPrepareMissingTitle')}</p>
       <ul className="space-y-1 text-xs">
         {Object.entries(prepareStatus).map(([employeeId, status]) => (
           <li key={employeeId} className="flex items-center justify-between gap-2">
@@ -181,7 +221,7 @@ function PrepareStatusList({
             {status === 'uploading' && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />}
             {status === 'uploaded' && <CheckCircle2 className="h-3.5 w-3.5 text-success" />}
             {status === 'failed' && <XCircle className="h-3.5 w-3.5 text-destructive" />}
-            {status === 'pending' && <span className="text-muted-foreground">بالانتظار</span>}
+            {status === 'pending' && <span className="text-muted-foreground">{t('salarySlipPending')}</span>}
           </li>
         ))}
       </ul>
@@ -193,14 +233,15 @@ function PrepareStatusList({
 function SendResultList({
   sendResult, preview,
 }: Readonly<{ sendResult: SalarySlipBatchResult; preview: SalarySlipPreviewResult }>) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-lg border bg-muted/20 p-3">
-      <p className="mb-2 text-xs font-bold text-muted-foreground">نتيجة الإرسال</p>
+      <p className="mb-2 text-xs font-bold text-muted-foreground">{t('salarySlipSendResult')}</p>
       <ul className="space-y-1 text-xs">
         {sendResult.results.map((row) => (
           <li key={row.employee_id} className="flex items-center justify-between gap-2">
             <span>{preview.rows.find((r) => r.employee_id === row.employee_id)?.employee_name ?? row.employee_id}</span>
-            <span>{describeSendResultRow(row)}</span>
+            <span>{describeSendResultRow(row, t)}</span>
           </li>
         ))}
       </ul>
@@ -221,32 +262,36 @@ interface SlipPreviewSectionProps {
 function SlipPreviewSection({
   preview, sendResult, monthLabel, busy, onRefresh, onResendRequested,
 }: Readonly<SlipPreviewSectionProps>) {
+  const { t } = useTranslation();
   return (
     <section className="grid gap-3" aria-labelledby="salary-slip-preview-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="salary-slip-preview-title" className="font-bold">معاينة الإرسال — {monthLabel}</h3>
+        <h3 id="salary-slip-preview-title" className="font-bold">{t('salarySlipPreviewTitle', { month: monthLabel })}</h3>
         <Button variant="outline" size="sm" onClick={onRefresh} disabled={busy}>
-          <RefreshCw className={cn('h-4 w-4', busy && 'animate-spin')} /> تحديث المعاينة
+          <RefreshCw className={cn('h-4 w-4', busy && 'animate-spin')} /> {t('salarySlipRefreshPreview')}
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <StatBox label="الإجمالي" value={preview.requested} />
-        <StatBox label="مرتبط بتليجرام" value={preview.telegram_linked} />
-        <StatBox label="القسيمة متوفرة" value={preview.slip_available} />
-        <StatBox label="أُرسلت مسبقًا" value={preview.already_sent} className="text-warning" />
-        <StatBox label="جاهز للإرسال" value={preview.ready} className="text-success" />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <StatBox label={t('salarySlipEligibleRiders')} value={preview.eligible_riders} />
+        <StatBox label={t('salarySlipLinkedRiders')} value={preview.linked_riders} />
+        <StatBox label={t('salarySlipMissingLink')} value={preview.missing_telegram_link} />
+        <StatBox label={t('salarySlipPdfReady')} value={preview.pdf_ready} />
+        <StatBox label={t('salarySlipPdfMissing')} value={preview.pdf_missing} />
+        <StatBox label={t('salarySlipAlreadySent')} value={preview.already_sent} className="text-warning" />
+        <StatBox label={t('salarySlipFailedPreviously')} value={preview.failed_previously} className="text-destructive" />
+        <StatBox label={t('salarySlipWillSendNow')} value={preview.will_send_now} className="text-success" />
       </div>
 
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full min-w-[560px] text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
-              <th scope="col" className="px-3 py-2 text-right font-medium">الموظف</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">مرتبط بتليجرام</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">القسيمة متوفرة</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">الحالة</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">إجراء</th>
+              <th scope="col" className="px-3 py-2 text-start font-medium">{t('salarySlipEmployeeColumn')}</th>
+              <th scope="col" className="px-3 py-2 text-center font-medium">{t('salarySlipLinkedColumn')}</th>
+              <th scope="col" className="px-3 py-2 text-center font-medium">{t('salarySlipAvailableColumn')}</th>
+              <th scope="col" className="px-3 py-2 text-start font-medium">{t('salarySlipStatusColumn')}</th>
+              <th scope="col" className="px-3 py-2 text-center font-medium">{t('salarySlipActionColumn')}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -257,7 +302,7 @@ function SlipPreviewSection({
                 <td className="px-3 py-2 text-center">{row.slip_available ? '✅' : '—'}</td>
                 <td className="px-3 py-2">
                   <Badge variant="outline" className={cn('whitespace-nowrap', PREVIEW_STATUS_CLASS[row.status])}>
-                    {PREVIEW_STATUS_LABEL[row.status]}
+                    {t(PREVIEW_STATUS_KEY[row.status])}
                   </Badge>
                 </td>
                 <td className="px-3 py-2 text-center">
@@ -269,7 +314,7 @@ function SlipPreviewSection({
                       className="h-7 px-2 text-[11px]"
                       onClick={() => onResendRequested({ employeeId: row.employee_id, employeeName: row.employee_name })}
                     >
-                      إعادة الإرسال
+                      {t('salarySlipResend')}
                     </Button>
                   )}
                 </td>
@@ -300,27 +345,28 @@ function RecipientSelector({
   recipientMode, onModeChange, totalCount, employeeOptions,
   singleEmployeeId, onSingleEmployeeChange, selectedEmployeeIds, onSelectedEmployeesChange,
 }: Readonly<RecipientSelectorProps>) {
+  const { t } = useTranslation();
   return (
     <>
       <fieldset className="grid gap-2">
-        <legend className="mb-1 text-sm font-bold">المستلمون</legend>
-        <div className="flex gap-2" role="group" aria-label="اختيار نطاق المستلمين">
+        <legend className="mb-1 text-sm font-bold">{t('salarySlipRecipients')}</legend>
+        <div className="flex gap-2" role="group" aria-label={t('salarySlipRecipientScope')}>
           <Button type="button" size="sm" variant={recipientMode === 'single' ? 'default' : 'outline'} onClick={() => onModeChange('single')} className="flex-1">
-            موظف واحد
+            {t('salarySlipOneEmployee')}
           </Button>
           <Button type="button" size="sm" variant={recipientMode === 'selected' ? 'default' : 'outline'} onClick={() => onModeChange('selected')} className="flex-1">
-            موظفون محددون
+            {t('salarySlipSelectedEmployees')}
           </Button>
           <Button type="button" size="sm" variant={recipientMode === 'all' ? 'default' : 'outline'} onClick={() => onModeChange('all')} className="flex-1">
-            كل المؤهلين ({totalCount.toLocaleString('en-US')})
+            {t('salarySlipAllEligible', { count: totalCount })}
           </Button>
         </div>
       </fieldset>
 
       {recipientMode === 'single' && (
         <Select value={singleEmployeeId} onValueChange={onSingleEmployeeChange}>
-          <SelectTrigger aria-label="اختر الموظف">
-            <SelectValue placeholder="اختر الموظف" />
+          <SelectTrigger aria-label={t('salarySlipSelectEmployee')}>
+            <SelectValue placeholder={t('salarySlipSelectEmployee')} />
           </SelectTrigger>
           <SelectContent>
             {employeeOptions.map((opt) => (
@@ -335,14 +381,34 @@ function RecipientSelector({
           options={employeeOptions}
           value={selectedEmployeeIds}
           onChange={onSelectedEmployeesChange}
-          placeholder="اختر موظفًا واحدًا أو أكثر"
-          searchPlaceholder="ابحث باسم الموظف"
-          emptyText="لا توجد نتائج"
-          bulkActions={{ selectAll: 'تحديد الكل', clear: 'مسح التحديد' }}
+          placeholder={t('salarySlipSelectEmployees')}
+          searchPlaceholder={t('salarySlipSearchEmployee')}
+          emptyText={t('salarySlipNoResults')}
+          bulkActions={{ selectAll: t('salarySlipSelectAll'), clear: t('salarySlipClearSelection') }}
         />
       )}
     </>
   );
+}
+
+function RecipientScope({
+  initialEmployeeId,
+  employeeOptions,
+  selectorProps,
+}: Readonly<{
+  initialEmployeeId?: string;
+  employeeOptions: SelectOption[];
+  selectorProps: RecipientSelectorProps;
+}>) {
+  const { t } = useTranslation();
+  if (initialEmployeeId) {
+    return (
+      <div className="rounded-lg border bg-muted/20 p-3 text-sm">
+        {t('salarySlipRecipient')}: <strong>{employeeOptions.find((option) => option.value === initialEmployeeId)?.label ?? initialEmployeeId}</strong>
+      </div>
+    );
+  }
+  return <RecipientSelector {...selectorProps} />;
 }
 
 export function SalarySlipTelegramSendPanel({
@@ -353,14 +419,18 @@ export function SalarySlipTelegramSendPanel({
   monthLabel,
   projectName,
   template,
+  initialEmployeeId,
+  onDeliveryChange,
 }: Readonly<Props>) {
+  const { t } = useTranslation();
+  const { isRTL } = useLanguage();
   const { toast } = useToast();
   const { permissions } = usePermissions('salaries');
   const canEdit = permissions.can_edit;
   const { branding } = useCompanyBranding();
 
-  const [recipientMode, setRecipientMode] = useState<RecipientMode>('all');
-  const [singleEmployeeId, setSingleEmployeeId] = useState('');
+  const [recipientMode, setRecipientMode] = useState<RecipientMode>(initialEmployeeId ? 'single' : 'all');
+  const [singleEmployeeId, setSingleEmployeeId] = useState(initialEmployeeId ?? '');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
 
   const [preparing, setPreparing] = useState(false);
@@ -374,25 +444,14 @@ export function SalarySlipTelegramSendPanel({
   const [resendTarget, setResendTarget] = useState<{ employeeId: string; employeeName: string } | null>(null);
   const [resending, setResending] = useState(false);
 
-  const employeeOptions = useMemo<SelectOption[]>(() => {
-    const seen = new Set<string>();
-    const options: SelectOption[] = [];
-    for (const row of rows) {
-      if (seen.has(row.employeeId)) continue;
-      seen.add(row.employeeId);
-      options.push({ value: row.employeeId, label: row.employeeName });
-    }
-    return options;
-  }, [rows]);
+  const employeeOptions = useMemo<SelectOption[]>(() => buildEmployeeOptions(rows), [rows]);
 
-  const scopeIds = useMemo<string[] | undefined>(() => {
-    if (recipientMode === 'all') return undefined;
-    if (recipientMode === 'single') return singleEmployeeId ? [singleEmployeeId] : [];
-    return selectedEmployeeIds;
-  }, [recipientMode, singleEmployeeId, selectedEmployeeIds]);
+  const scopeIds = useMemo<string[] | undefined>(
+    () => resolveScopeIds(recipientMode, singleEmployeeId, selectedEmployeeIds),
+    [recipientMode, singleEmployeeId, selectedEmployeeIds],
+  );
 
-  const canPrepare = canEdit && (recipientMode !== 'single' || Boolean(singleEmployeeId))
-    && (recipientMode !== 'selected' || selectedEmployeeIds.length > 0);
+  const canPrepare = canPrepareScope(canEdit, recipientMode, singleEmployeeId, selectedEmployeeIds);
 
   const resetOutcome = () => {
     setPreview(null);
@@ -402,8 +461,8 @@ export function SalarySlipTelegramSendPanel({
 
   const resetAll = () => {
     resetOutcome();
-    setRecipientMode('all');
-    setSingleEmployeeId('');
+    setRecipientMode(initialEmployeeId ? 'single' : 'all');
+    setSingleEmployeeId(initialEmployeeId ?? '');
     setSelectedEmployeeIds([]);
     setPreparing(false);
     setPreviewLoading(false);
@@ -439,7 +498,7 @@ export function SalarySlipTelegramSendPanel({
       setPreview(finalPreview);
     } catch (err) {
       toast({
-        title: 'تعذر تجهيز المعاينة',
+        title: t('salarySlipPreviewFailed'),
         description: getErrorMessage(err),
         variant: 'destructive',
       });
@@ -449,23 +508,36 @@ export function SalarySlipTelegramSendPanel({
     }
   }
 
+  async function refreshPreviewAfterDelivery() {
+    try {
+      const refreshed = await previewSalarySlipSend({ monthYear: selectedMonth, employeeIds: scopeIds });
+      setPreview(refreshed);
+    } catch {
+      toast({
+        title: t('salarySlipRefreshFailed'),
+        description: t('salarySlipRefreshFailedHint'),
+        variant: 'destructive',
+      });
+    }
+  }
+
   async function handleSend() {
     if (!canEdit || !preview) return;
     setSending(true);
     try {
       const result = await sendSalarySlipBatch({ monthYear: selectedMonth, employeeIds: scopeIds });
       setSendResult(result);
+      onDeliveryChange?.();
       toast({
-        title: `تم إرسال ${result.sent.toLocaleString('en-US')} قسيمة راتب`,
-        description: result.failed
-          ? `فشل إرسال ${result.failed.toLocaleString('en-US')} قسيمة، راجع القائمة أدناه.`
-          : 'وصلت القسائم إلى جميع المستلمين المؤهلين.',
+        title: t('salarySlipBatchSentTitle', { count: result.sent }),
+        description: describeBatchResult(result, t),
         variant: result.failed ? 'destructive' : undefined,
       });
+      await refreshPreviewAfterDelivery();
     } catch (err) {
       toast({
-        title: 'تعذر إرسال قسائم الرواتب',
-        description: getErrorMessage(err, 'تأكد من صلاحية الرواتب الخاصة بك (مالية/إدارة) قبل المحاولة مجددًا.'),
+        title: t('salarySlipBatchFailedTitle'),
+        description: getErrorMessage(err, t('salarySlipPermissionHint')),
         variant: 'destructive',
       });
     } finally {
@@ -477,25 +549,21 @@ export function SalarySlipTelegramSendPanel({
     if (!resendTarget || !canEdit) return;
     setResending(true);
     try {
-      const result = await sendSalarySlipBatch({
+      const result = await resendSalarySlip({
         monthYear: selectedMonth,
-        employeeIds: [resendTarget.employeeId],
-        force: true,
+        employeeId: resendTarget.employeeId,
       });
       toast({
-        title: result.sent > 0 ? 'تمت إعادة الإرسال' : 'تعذّرت إعادة الإرسال',
-        description: `${resendTarget.employeeName}: ${result.results[0] ? describeSendResultRow(result.results[0]) : ''}`,
+        title: t(result.sent > 0 ? 'salarySlipResendSucceeded' : 'salarySlipResendFailed'),
+        description: `${resendTarget.employeeName}: ${result.results[0] ? describeSendResultRow(result.results[0], t) : ''}`,
         variant: result.sent > 0 ? undefined : 'destructive',
       });
       setResendTarget(null);
-      // Refresh whichever list is currently on screen so the row reflects the new state.
-      if (preview) {
-        const refreshed = await previewSalarySlipSend({ monthYear: selectedMonth, employeeIds: scopeIds });
-        setPreview(refreshed);
-      }
+      onDeliveryChange?.();
+      await refreshPreviewAfterDelivery();
     } catch (err) {
       toast({
-        title: 'تعذّرت إعادة الإرسال',
+        title: t('salarySlipResendFailed'),
         description: getErrorMessage(err),
         variant: 'destructive',
       });
@@ -509,31 +577,35 @@ export function SalarySlipTelegramSendPanel({
   return (
     <>
       <Dialog open={open} onOpenChange={handleClose}>
-        <DialogContent className="max-h-[92vh] w-[calc(100%-1rem)] overflow-y-auto sm:max-w-3xl" dir="rtl">
+        <DialogContent className="max-h-[92vh] w-[calc(100%-1rem)] overflow-y-auto sm:max-w-3xl" dir={isRTL ? 'rtl' : 'ltr'}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Send className="h-5 w-5 text-primary" /> إرسال قسائم الرواتب عبر تليجرام
+              <Send className="h-5 w-5 text-primary" /> {t('salarySlipTelegramPanelTitle')}
             </DialogTitle>
             <DialogDescription>
-              يُجهّز النظام أي قسيمة ناقصة لشهر {monthLabel} تلقائيًا، ثم يعرض معاينة قبل الإرسال الفعلي.
+              {t('salarySlipTelegramPanelDescription', { month: monthLabel })}
             </DialogDescription>
           </DialogHeader>
 
           {!canEdit ? (
             <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive">
-              لا تملك صلاحية تعديل الرواتب، لذا لا يمكنك إرسال قسائم الرواتب عبر تليجرام.
+              {t('salarySlipTelegramNoPermission')}
             </div>
           ) : (
             <div className="grid gap-4">
-              <RecipientSelector
-                recipientMode={recipientMode}
-                onModeChange={(mode) => { setRecipientMode(mode); resetOutcome(); }}
-                totalCount={rows.length}
+              <RecipientScope
+                initialEmployeeId={initialEmployeeId}
                 employeeOptions={employeeOptions}
-                singleEmployeeId={singleEmployeeId}
-                onSingleEmployeeChange={(value) => { setSingleEmployeeId(value); resetOutcome(); }}
-                selectedEmployeeIds={selectedEmployeeIds}
-                onSelectedEmployeesChange={(value) => { setSelectedEmployeeIds(value); resetOutcome(); }}
+                selectorProps={{
+                  recipientMode,
+                  onModeChange: (mode) => { setRecipientMode(mode); resetOutcome(); },
+                  totalCount: rows.length,
+                  employeeOptions,
+                  singleEmployeeId,
+                  onSingleEmployeeChange: (value) => { setSingleEmployeeId(value); resetOutcome(); },
+                  selectedEmployeeIds,
+                  onSelectedEmployeesChange: (value) => { setSelectedEmployeeIds(value); resetOutcome(); },
+                }}
               />
 
               {!preview && (
@@ -543,7 +615,7 @@ export function SalarySlipTelegramSendPanel({
                   onClick={() => void runPrepareAndPreview()}
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
-                  {preparing ? 'جارٍ تجهيز القسائم الناقصة...' : previewLoading ? 'جارٍ تحميل المعاينة...' : 'تجهيز ومعاينة'}
+                  {preparing ? t('salarySlipPreparingMissing') : previewLoading ? t('salarySlipLoadingPreview') : t('salarySlipPreparePreview')}
                 </Button>
               )}
 
@@ -565,11 +637,11 @@ export function SalarySlipTelegramSendPanel({
           )}
 
           <DialogFooter className="gap-2 border-t pt-4">
-            <Button variant="outline" onClick={() => handleClose(false)} disabled={sending}>إغلاق</Button>
+            <Button variant="outline" onClick={() => handleClose(false)} disabled={sending}>{t('salarySlipClose')}</Button>
             {canEdit && preview && preview.ready > 0 && (
               <Button className="gap-2" disabled={sending} onClick={() => void handleSend()}>
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                {sending ? 'جارٍ الإرسال...' : `إرسال (${preview.ready.toLocaleString('en-US')})`}
+                {sending ? t('salarySlipSending') : t('salarySlipSendCount', { count: preview.ready })}
               </Button>
             )}
           </DialogFooter>
@@ -577,18 +649,18 @@ export function SalarySlipTelegramSendPanel({
       </Dialog>
 
       <AlertDialog open={resendTarget !== null} onOpenChange={(isOpen) => !isOpen && setResendTarget(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'}>
           <AlertDialogHeader>
-            <AlertDialogTitle>تأكيد إعادة الإرسال</AlertDialogTitle>
+            <AlertDialogTitle>{t('salarySlipConfirmResendTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              تم إرسال قسيمة {resendTarget?.employeeName} مسبقًا لشهر {monthLabel}. هل تريد إعادة إرسالها الآن؟
+              {t('salarySlipConfirmResendDescription', { employee: resendTarget?.employeeName, month: monthLabel })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={resending}>إلغاء</AlertDialogCancel>
+            <AlertDialogCancel disabled={resending}>{t('salarySlipCancel')}</AlertDialogCancel>
             <AlertDialogAction disabled={resending} onClick={() => void handleResend()}>
               {resending ? <Loader2 className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}
-              تأكيد إعادة الإرسال
+              {t('salarySlipConfirmResend')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -9,7 +9,7 @@ import { executeTelegramCampaignAction, attributeCampaignResponse } from './tele
  * sending never invents a fake 100% — every recipient ends sent/failed/skipped.
  */
 
-function makeTable(rows, { insertResult } = {}) {
+function makeTable(rows, { insertResult, updateErrorFor } = {}) {
   const state = { rows, inserted: [], updated: [] };
   const newBuilder = () => {
     const filters = {};
@@ -45,6 +45,8 @@ function makeTable(rows, { insertResult } = {}) {
             };
           },
           then(resolve) {
+            const error = updateErrorFor?.(payload) ?? null;
+            if (error) { resolve({ error }); return; }
             const matches = state.rows.filter((row) => matchesFilters(row, updateFilters));
             matches.forEach((row) => Object.assign(row, payload));
             resolve({ error: null });
@@ -75,8 +77,10 @@ function matchesFilters(row, filters) {
 }
 
 function createAdminClient(tables) {
+  const auditLog = tables.admin_action_log ?? makeTable([]);
   return {
     from(table) {
+      if (table === 'admin_action_log') return auditLog.builder();
       if (!tables[table]) throw new Error(`Unexpected table: ${table}`);
       return tables[table].builder();
     },
@@ -155,6 +159,60 @@ test('campaign_send renders the message in each rider\'s own language, never bil
   } finally {
     global.fetch = originalFetch;
   }
+});
+
+test('campaign_send writes a sanitized actor-attributed launch audit even with no recipients', async () => {
+  const campaignsTable = makeTable([
+    { id: 'camp-audit', status: 'draft', requested_fields: ['name'], requested_documents: [], started_at: null },
+  ]);
+  const auditLog = makeTable([]);
+  const client = createAdminClient({
+    telegram_data_campaigns: campaignsTable,
+    telegram_campaign_recipients: makeTable([]),
+    employees: makeTable([]),
+    admin_action_log: auditLog,
+  });
+
+  const result = await executeTelegramCampaignAction(
+    client,
+    { bot_token: 'T', enabled: true },
+    { action: 'campaign_send', campaign_id: 'camp-audit' },
+    { actorUserId: 'admin-1' },
+  );
+
+  assert.deepEqual(result, { campaign_id: 'camp-audit', sent: 0, failed: 0, skipped: 0 });
+  assert.deepEqual(auditLog.state.inserted, [{
+    user_id: 'admin-1',
+    action: 'telegram_campaign_delivery_completed',
+    table_name: 'telegram_data_campaigns',
+    record_id: 'camp-audit',
+    meta: { sent: 0, failed: 0, skipped: 0 },
+  }]);
+  assert.doesNotMatch(JSON.stringify(auditLog.state.inserted), /bot_token|webhook|message|api\.telegram/iu);
+});
+
+test('campaign_send does not write a completion audit when completion persistence fails', async () => {
+  const campaignsTable = makeTable([
+    { id: 'camp-persist', status: 'draft', requested_fields: ['name'], requested_documents: [], started_at: null },
+  ], { updateErrorFor: (payload) => payload.status === 'completed' ? { message: 'completion write failed' } : null });
+  const auditLog = makeTable([]);
+  const client = createAdminClient({
+    telegram_data_campaigns: campaignsTable,
+    telegram_campaign_recipients: makeTable([]),
+    employees: makeTable([]),
+    admin_action_log: auditLog,
+  });
+
+  await assert.rejects(
+    () => executeTelegramCampaignAction(
+      client,
+      { bot_token: 'T', enabled: true },
+      { action: 'campaign_send', campaign_id: 'camp-persist' },
+      { actorUserId: 'admin-1' },
+    ),
+    /completion write failed/u,
+  );
+  assert.deepEqual(auditLog.state.inserted, []);
 });
 
 test('campaign_send tallies sent/failed/skipped and never fakes a full success', async () => {
@@ -317,11 +375,13 @@ test('campaign_send: two concurrent calls for the same campaign send exactly onc
     id: 'e1', name: 'Rider One', telegram_chat_id: '111', status: 'active',
     sponsorship_status: 'not_sponsored', telegram_notifications_enabled: true, preferred_language: 'ar',
   }]);
+  const auditLog = makeTable([]);
   const client = {
     from(table) {
       if (table === 'telegram_data_campaigns') return campaigns.builder();
       if (table === 'telegram_campaign_recipients') return recipients.builder();
       if (table === 'employees') return employees.builder();
+      if (table === 'admin_action_log') return auditLog.builder();
       throw new Error(`Unexpected table: ${table}`);
     },
   };
@@ -357,11 +417,13 @@ test('campaign_send: concurrency protection does not suppress legitimate differe
     { id: 'e2', name: 'Rider Two', telegram_chat_id: '222', status: 'active', sponsorship_status: 'not_sponsored', telegram_notifications_enabled: true, preferred_language: 'ar' },
     { id: 'e3', name: 'Rider Three', telegram_chat_id: '333', status: 'active', sponsorship_status: 'not_sponsored', telegram_notifications_enabled: true, preferred_language: 'ar' },
   ]);
+  const auditLog = makeTable([]);
   const client = {
     from(table) {
       if (table === 'telegram_data_campaigns') return campaigns.builder();
       if (table === 'telegram_campaign_recipients') return recipients.builder();
       if (table === 'employees') return employees.builder();
+      if (table === 'admin_action_log') return auditLog.builder();
       throw new Error(`Unexpected table: ${table}`);
     },
   };
@@ -392,11 +454,13 @@ test('campaign_send: a failed send settles to failed, not stuck claimed', async 
     id: 'e1', name: 'Rider One', telegram_chat_id: '111', status: 'active',
     sponsorship_status: 'not_sponsored', telegram_notifications_enabled: true, preferred_language: 'ar',
   }]);
+  const auditLog = makeTable([]);
   const client = {
     from(table) {
       if (table === 'telegram_data_campaigns') return campaigns.builder();
       if (table === 'telegram_campaign_recipients') return recipients.builder();
       if (table === 'employees') return employees.builder();
+      if (table === 'admin_action_log') return auditLog.builder();
       throw new Error(`Unexpected table: ${table}`);
     },
   };

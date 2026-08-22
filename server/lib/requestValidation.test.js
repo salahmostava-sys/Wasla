@@ -184,13 +184,20 @@ test('telegram batch validation bounds the recipient list', () => {
   );
 });
 
-test('telegram validation rejects an unsafe chat identifier', () => {
-  const invalid = validateTelegramRequest({
+test('Test To Me accepts no caller-supplied Telegram target', () => {
+  assert.equal(validateTelegramRequest({
+    action: 'send_test_to_me', message_type: 'generic', locale: 'en',
+  }).ok, true);
+  const arbitraryTarget = validateTelegramRequest({
+    action: 'send_test_to_me', message_type: 'generic', locale: 'en', chat_id: '12345',
+  });
+  const removedLegacyAction = validateTelegramRequest({
     action: 'settings_test',
-    chat_id: 'chat-id<script>',
+    chat_id: '12345',
     text: 'test',
   });
-  assert.equal(invalid.ok, false);
+  assert.equal(arbitraryTarget.ok, false);
+  assert.equal(removedLegacyAction.ok, false);
 });
 
 test('telegram menu activation accepts only its empty strict action', () => {
@@ -351,4 +358,31 @@ test('groq-chat applies the same message restrictions', () => {
   assert.equal(validateGroqRequest({
     messages: [{ role: 'user', content: 'hello' }],
   }).ok, true);
+});
+
+test('salary-slip Payroll actions reject arbitrary chat ids and use a separate resend contract', () => {
+  const employeeId = '11111111-1111-4111-8111-111111111111';
+  assert.equal(validateTelegramRequest({
+    action: 'salary_slip_send_batch', month_year: '2026-07', employee_ids: [employeeId], chat_id: '999',
+  }).ok, false);
+  assert.equal(validateTelegramRequest({
+    action: 'salary_slip_send_batch', month_year: '2026-07', employee_ids: [employeeId], force: true,
+  }).ok, false);
+  assert.equal(validateTelegramRequest({
+    action: 'salary_slip_resend', month_year: '2026-07', employee_id: employeeId,
+  }).ok, true);
+  assert.equal(validateTelegramRequest({
+    action: 'salary_slip_payroll_status', month_year: '2026-07', chat_id: '999',
+  }).ok, false);
+});
+
+test('telegram validation accepts the required read-only salary and campaign simulator screens', () => {
+  for (const screen of ['salary_slip_resend', 'campaign_response']) {
+    const result = validateTelegramRequest({
+      action: 'rider_simulator',
+      employee_id: userId,
+      screen,
+    });
+    assert.equal(result.ok, true, `${screen} should be an allowed simulator-only screen`);
+  }
 });

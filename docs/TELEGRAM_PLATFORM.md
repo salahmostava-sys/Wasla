@@ -19,8 +19,7 @@ first, falling back to the matching `telegram_settings` column:
 
 Bot credentials use this server-side configuration mechanism. Repository documentation does
 not assert the current live credential state. The operations and executive columns exist
-(added in the T1 migration), while their handlers remain unwired — see "Not yet implemented"
-below.
+(added in T1), and T4 wires both roles to separate, fail-closed runtimes.
 
 Inbound webhook requests are routed by matching Telegram's `X-Telegram-Bot-Api-Secret-Token`
 header against `HMAC-SHA256(service_role_key, bot_token)` for each configured bot — never by
@@ -90,9 +89,19 @@ it at a server-decided path (`{employee_id}/{month_year}.pdf`), and re-validates
 Sending uses the same claim-then-settle pattern as campaigns, with a sanitized `error_code` on
 failure (never the raw Telegram error text, which could echo request content).
 
-Authorization requires **both** the `settings` Telegram-admin permission and a separate payroll
-role check (`server/lib/domains/payrollRole.js`) — deliberately, so neither alone is enough to
-move payroll data over Telegram.
+Payroll is the primary operational sender: salary record/run → generate/view the canonical slip
+→ send via Telegram. The Telegram Control Center is monitoring/history only. Row status is shown
+in Payroll as not linked/not sent/sent/failed, and month/run bulk send always previews eligible,
+linked, missing-link, PDF-ready, PDF-missing, already-sent, previously-failed, and will-send counts.
+Missing links and per-recipient failures are isolated from the rest of the batch.
+
+Authorization requires **both** the server-side `salaries.can_view`/`salaries.can_edit` permission
+appropriate to the action and a separate admin/finance payroll role check
+(`server/lib/domains/payrollRole.js`). Bulk send never accepts a force flag; duplicate successful
+delivery is blocked by the database claim, while a dedicated single-recipient resend action is
+available only after explicit confirmation. The server resolves the rider's private chat from the
+employee record and accepts no arbitrary `chat_id`. Telegram outcomes never update salary
+calculation, approval, salary records, or the canonical PDF.
 
 ## Security boundaries
 
@@ -111,32 +120,40 @@ currently populated by any production call site) → the rider's Telegram device
 `language_code` → `employees.preferred_language` → Arabic default. An approved `language_change`
 request writes directly to `employees.preferred_language`, which this resolver then reads.
 
-Group messages (for the operations bot) support `telegram_settings.group_language_mode`
-(`ar`/`en`/`bilingual`, added in T1); the helper that expands this into a locale list exists and
-is read by the operations router, but has no live call site yet — see below.
+Group messages support `telegram_settings.group_language_mode` (`ar`/`en`/`bilingual`). T4
+uses it for operations command replies and scheduled expiry alerts.
 
-## Implemented vs. not yet implemented
+## T4: Telegram Control Center and role runtimes
 
-**Implemented and live**: rider bot (self-service, profile/document requests, campaigns,
-private salary-slip delivery), the request/approval model, bot-token security, RLS/grant
-posture on every Telegram table, ar/en rider-facing locale resolution.
+T4 extends the existing Telegram architecture as one managed platform:
 
-**Foundation only, not wired to a live handler**:
-- Operations and executive bot routing (`server/lib/telegram/router.js`) returns
-  `unimplemented: true` for both — no handler is registered for either role.
-- Telegram-user-to-Wasla-user actor mapping does not exist; `authorizeOperationsAction()` /
-  `authorizeExecutiveAction()` are implemented and tested but every production call site would
-  fail closed (`sender_not_wasla_user`) because nothing supplies the actor-resolution callback
-  they require. `server/lib/telegram/management.js` marks this explicitly:
-  `EXECUTIVE_ACTOR_MAPPING_IMPLEMENTED = false`.
-- `operations_group_id` is not finalized — code still falls back to `admin_group_id` (the
-  existing rider-notification group) when it's unset.
-- `group_language_mode` has no live group-message call site yet.
+- `telegram_delivery_log` is the canonical, sanitized outbox for all three roles;
+  `telegram_delivery_attempts` records every attempt. T1–T3 delivery tables are mirrored by
+  database triggers. Salary history stores only a document label/period. Retry is restricted
+  to failed, non-mutating test/generic/alert/summary deliveries and remains idempotent.
+  Every Payroll salary-slip attempt is mirrored here; generic preview text contains only the
+  document label and payroll period, never an amount, employee identity, or payroll payload.
+- The existing settings page is the Control Center: role status, sent history, read-only
+  View-as-Rider, campaigns, requests, operations alerts, executive access, and settings.
+  “Test To Me” resolves the current Wasla user's verified mapping on the server and accepts no
+  chat id from the browser.
+- `telegram_actor_mappings` maps one verified Telegram user to one Wasla auth user. Short-lived
+  `/link` challenges are stored only as SHA-256 hashes. Operations and executive access also
+  require an active Wasla profile and the canonical `user_permissions` capability for every
+  command. Telegram group membership alone grants nothing.
+- The operations runtime is group-only, restricted to `operations_group_id`, and uses an
+  allowlisted command-to-capability map. Its deny policy rejects payroll/salary keys, with IBAN
+  review isolated behind its own permission. The daily alert endpoint is CRON-secret protected,
+  uses exact configured thresholds, deduplicates each subject/date/threshold, and records sends
+  in the canonical outbox.
+- The executive runtime is private-chat-only. Each mapping carries an explicit allowlist of
+  executive domains; wildcard/full-access values are rejected. Payroll is denied unless the
+  distinct `executive.finance.payroll` domain and `salaries.can_view` are both present.
+- All T4 tables are RLS-enabled and browser roles are explicitly revoked. T4 RPCs are
+  `SECURITY INVOKER` and executable only by `service_role`.
 
-**Phase numbering note**: campaigns and salary-slip delivery were originally scoped as a later
-phase in early T1 planning, but shipped under T3 instead. T4 authoritative scope is not
-currently defined in repository documentation. It must be explicitly defined before T4
-implementation begins.
+No preview or simulator path calls a Telegram API or a business mutation handler. Preview
+locale overrides are transient and never update the employee.
 
 ## Reference: key files
 
@@ -154,6 +171,11 @@ implementation begins.
 | Rider bot core + low-level Telegram calls | `server/lib/telegramWebhook.js` |
 | Rider self-service business logic | `server/lib/telegramRiderSelfService.js` |
 | Admin domain logic | `server/lib/domains/telegram.js` |
+| Canonical outbox / attempt lifecycle | `server/lib/telegram/delivery.js` |
+| Actor mapping and linking | `server/lib/telegram/actors.js` |
+| Operations / executive runtimes | `server/lib/telegram/operations.js`, `telegram/executive.js` |
+| Operations alerts | `server/lib/telegram/alerts.js`, `api/telegram-operations-alerts.js` |
+| Read-only rider simulator | `server/lib/telegram/simulator.js` |
 | Campaign send logic | `server/lib/domains/telegramCampaigns.js` |
 | Salary-slip send logic | `server/lib/domains/telegramSalarySlips.js` |
 | Frontend admin UI | `frontend/modules/settings/components/Telegram*.tsx` |
@@ -167,4 +189,5 @@ implementation begins.
 `20260816170000_telegram_rider_photo_checkin.sql`,
 `20260819010000_telegram_data_campaigns.sql`,
 `20260819020000_telegram_rider_requests_t3_types.sql`,
-`20260819030000_payroll_slips_storage.sql` (T3).
+`20260819030000_payroll_slips_storage.sql` (T3),
+`20260821142623_telegram_t4_control_center.sql` (T4).

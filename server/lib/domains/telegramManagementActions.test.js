@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { validateTelegramRequest } from '../requestValidation.js';
+import {
+  updateTelegramGroupLanguageMode,
+  updateTelegramOperationsGroup,
+} from './telegram.js';
 
 /**
  * The request contract for the three management actions T2a adds.
@@ -252,6 +256,78 @@ test('update_operations_group cannot carry a token through', () => {
       `update_operations_group must reject ${Object.keys(extra)[0]}`,
     );
   }
+});
+
+function createManagementAuditClient(settingsRow) {
+  const audits = [];
+  return {
+    audits,
+    client: {
+      from(table) {
+        if (table === 'admin_action_log') {
+          return { async insert(payload) { audits.push(payload); return { error: null }; } };
+        }
+        if (table === 'telegram_actor_mappings') {
+          const builder = {
+            select() { return builder; },
+            eq() { return builder; },
+            then(resolve) { resolve({ count: 0, error: null }); },
+          };
+          return builder;
+        }
+        if (table !== 'telegram_settings') throw new Error(`Unexpected table: ${table}`);
+        return {
+          update(payload) {
+            Object.assign(settingsRow, payload);
+            const builder = {
+              eq() { return builder; },
+              select() { return builder; },
+              async single() { return { data: settingsRow, error: null }; },
+              then(resolve) { resolve({ error: null }); },
+            };
+            return builder;
+          },
+          select() {
+            const builder = {
+              order() { return builder; },
+              limit() { return builder; },
+              async maybeSingle() { return { data: settingsRow, error: null }; },
+            };
+            return builder;
+          },
+        };
+      },
+    },
+  };
+}
+
+test('operations group and language updates write actor-attributed audits without chat ids or tokens', async () => {
+  const settings = {
+    id: 'settings-1', bot_token: null, operations_bot_token: null, executive_bot_token: null,
+    admin_group_id: null, operations_group_id: null, admin_personal_chat_id: null,
+    group_language_mode: 'ar', rider_message_template: null, enabled: true,
+  };
+  const { client, audits } = createManagementAuditClient(settings);
+  const context = { actorUserId: 'admin-1', multiBotColumnsAvailable: true };
+
+  await updateTelegramOperationsGroup(
+    client, settings, { operations_group_id: '-1001234567890' }, context,
+  );
+  await updateTelegramGroupLanguageMode(
+    client, settings, { group_language_mode: 'bilingual' }, context,
+  );
+
+  assert.deepEqual(audits, [
+    {
+      user_id: 'admin-1', action: 'telegram_operations_group_updated',
+      table_name: 'telegram_settings', record_id: 'settings-1', meta: { configured: true },
+    },
+    {
+      user_id: 'admin-1', action: 'telegram_operations_group_language_updated',
+      table_name: 'telegram_settings', record_id: 'settings-1', meta: { group_language_mode: 'bilingual' },
+    },
+  ]);
+  assert.doesNotMatch(JSON.stringify(audits), /-1001234567890|bot_token|webhook_secret/iu);
 });
 
 // ── The union itself ─────────────────────────────────────────────────────────

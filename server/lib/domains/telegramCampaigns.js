@@ -11,6 +11,7 @@
 import { createRequire } from 'node:module';
 import { telegramT } from '../telegram/core/i18n.js';
 import { resolveTelegramLocale } from '../telegram/core/locale.js';
+import { writeTelegramAdminAudit } from '../telegram/audit.js';
 import {
   BATCH_SEND_CONCURRENCY,
   TelegramRequestError,
@@ -156,6 +157,16 @@ async function claimCampaignRecipient(adminClient, recipientId) {
   return data?.id ?? null;
 }
 
+async function updateCampaignRow(adminClient, campaignId, values) {
+  const { error } = await adminClient.from('telegram_data_campaigns').update(values).eq('id', campaignId);
+  if (error) throw new Error(error.message);
+}
+
+async function updateCampaignRecipientRow(adminClient, recipientId, values) {
+  const { error } = await adminClient.from('telegram_campaign_recipients').update(values).eq('id', recipientId);
+  if (error) throw new Error(error.message);
+}
+
 async function sendCampaignToRecipient(adminClient, settings, campaign, recipient, employee) {
   const claimedId = await claimCampaignRecipient(adminClient, recipient.id);
   if (claimedId === null) {
@@ -174,10 +185,9 @@ async function sendCampaignToRecipient(adminClient, settings, campaign, recipien
   };
   try {
     const result = await postTelegramMessage(settings.bot_token, delivery);
-    await adminClient
-      .from('telegram_campaign_recipients')
-      .update({ delivery_status: 'sent', delivered_at: new Date().toISOString() })
-      .eq('id', recipient.id);
+    await updateCampaignRecipientRow(adminClient, recipient.id, {
+      delivery_status: 'sent', delivered_at: new Date().toISOString(),
+    });
     return { outcome: 'sent', unformatted: result.unformatted === true };
   } catch (error) {
     const message = error?.message ?? String(error);
@@ -185,10 +195,9 @@ async function sendCampaignToRecipient(adminClient, settings, campaign, recipien
     // claimed-forever over an ordinary send failure. A future campaign_send
     // call only ever re-selects 'pending' rows, so retrying a failure is a
     // deliberate, explicit action (not automatic) — same as salary-slip resend.
-    await adminClient
-      .from('telegram_campaign_recipients')
-      .update({ delivery_status: 'failed', error_message: message.slice(0, 300) })
-      .eq('id', recipient.id);
+    await updateCampaignRecipientRow(adminClient, recipient.id, {
+      delivery_status: 'failed', error_message: message.slice(0, 300),
+    });
     logError('Campaign send failed', { campaign_id: campaign.id, employee_id: employee.id, error: message });
     return { outcome: 'failed' };
   }
@@ -200,7 +209,7 @@ async function sendCampaignToRecipient(adminClient, settings, campaign, recipien
  * BATCH_SEND_CONCURRENCY). No fake 100% — every recipient ends in sent, failed
  * or skipped, and the counts always add up to how many were pending.
  */
-async function sendCampaign(adminClient, settings, request) {
+async function sendCampaign(adminClient, settings, request, context) {
   if (!settings?.bot_token) throw new TelegramRequestError('Telegram bot token is not configured', 503);
   if (!settings.enabled) throw new TelegramRequestError('Telegram notifications are disabled', 409);
 
@@ -222,10 +231,9 @@ async function sendCampaign(adminClient, settings, request) {
     .eq('delivery_status', 'pending');
   if (recipientsError) throw new Error(recipientsError.message);
 
-  await adminClient
-    .from('telegram_data_campaigns')
-    .update({ status: 'sending', started_at: campaign.started_at ?? new Date().toISOString() })
-    .eq('id', campaign.id);
+  await updateCampaignRow(adminClient, campaign.id, {
+    status: 'sending', started_at: campaign.started_at ?? new Date().toISOString(),
+  });
 
   const employeeIds = (recipients ?? []).map((row) => row.employee_id);
   const employees = employeeIds.length ? await readTelegramAudienceRows(adminClient, employeeIds) : [];
@@ -234,26 +242,32 @@ async function sendCampaign(adminClient, settings, request) {
   const outcomes = await mapWithConcurrency(recipients ?? [], BATCH_SEND_CONCURRENCY, async (recipient) => {
     const employee = employeeById.get(recipient.employee_id);
     if (!employee || !isTelegramAudienceEligible(employee)) {
-      await adminClient
-        .from('telegram_campaign_recipients')
-        .update({ delivery_status: 'skipped', skip_reason: !employee ? 'unknown_employee' : 'not_eligible' })
-        .eq('id', recipient.id);
+      await updateCampaignRecipientRow(adminClient, recipient.id, {
+        delivery_status: 'skipped', skip_reason: !employee ? 'unknown_employee' : 'not_eligible',
+      });
       return { outcome: 'skipped' };
     }
     return sendCampaignToRecipient(adminClient, settings, campaign, recipient, employee);
   });
 
-  await adminClient
-    .from('telegram_data_campaigns')
-    .update({ status: 'completed', completed_at: new Date().toISOString() })
-    .eq('id', campaign.id);
+  await updateCampaignRow(adminClient, campaign.id, {
+    status: 'completed', completed_at: new Date().toISOString(),
+  });
 
-  return {
+  const summary = {
     campaign_id: campaign.id,
     sent: outcomes.filter((outcome) => outcome?.outcome === 'sent').length,
     failed: outcomes.filter((outcome) => outcome?.outcome === 'failed').length,
     skipped: outcomes.filter((outcome) => outcome?.outcome === 'skipped').length,
   };
+  await writeTelegramAdminAudit(adminClient, {
+    actorUserId: context.actorUserId,
+    action: 'telegram_campaign_delivery_completed',
+    tableName: 'telegram_data_campaigns',
+    recordId: campaign.id,
+    meta: { sent: summary.sent, failed: summary.failed, skipped: summary.skipped },
+  });
+  return summary;
 }
 
 function countBy(rows, field) {
@@ -297,7 +311,7 @@ async function readCampaignProgress(adminClient, request) {
 export async function executeTelegramCampaignAction(adminClient, settings, request, context) {
   if (request.action === 'campaign_list') return listCampaigns(adminClient);
   if (request.action === 'campaign_create') return createCampaign(adminClient, request, context);
-  if (request.action === 'campaign_send') return sendCampaign(adminClient, settings, request);
+  if (request.action === 'campaign_send') return sendCampaign(adminClient, settings, request, context);
   if (request.action === 'campaign_progress') return readCampaignProgress(adminClient, request);
   throw new TelegramRequestError('Unknown campaign action', 400);
 }

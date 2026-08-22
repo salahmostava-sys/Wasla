@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { CheckCircle, Download, Globe, Loader2 } from 'lucide-react';
+import { CheckCircle, Download, Eye, Globe, Loader2, Send } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { getSlipTranslations, LANGUAGE_META } from '@shared/lib/salarySlipTranslations';
@@ -14,6 +15,8 @@ import { aiService, type SalaryAnalysisResponse } from '@services/aiService';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 import { toast } from '@shared/components/ui/sonner';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
+import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService';
+import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
 
 export type PayslipModalProps = Readonly<{
   row: SalaryRow;
@@ -22,6 +25,10 @@ export type PayslipModalProps = Readonly<{
   selectedMonth: string;
   companyName?: string;
   canApprove: boolean;
+  canSendTelegram: boolean;
+  telegramDeliveryStatus?: SalarySlipPayrollDeliveryStatus;
+  onSendTelegram: () => void;
+  onViewTelegramDelivery: () => void;
   template: SalarySlipTemplate | null;
 }>;
 
@@ -32,8 +39,13 @@ export function PayslipModal({
   selectedMonth,
   companyName,
   canApprove,
+  canSendTelegram,
+  telegramDeliveryStatus,
+  onSendTelegram,
+  onViewTelegramDelivery,
   template,
 }: Readonly<PayslipModalProps>) {
+  const { t: appT } = useTranslation();
   const t = getSlipTranslations(row.preferredLanguage);
   const meta = LANGUAGE_META[row.preferredLanguage];
   const dir = meta.dir;
@@ -168,9 +180,20 @@ export function PayslipModal({
         <div className="flex gap-2 justify-between pt-2">
           <Button variant="outline" onClick={onClose}>{t.close}</Button>
           <div className="flex gap-2">
+            <SalarySlipTelegramStatusBadge status={telegramDeliveryStatus} />
+            {telegramDeliveryStatus && (
+              <Button variant="ghost" className="gap-2" onClick={onViewTelegramDelivery}>
+                <Eye size={14} /> {appT('salarySlipViewDelivery')}
+              </Button>
+            )}
             {canApprove && (row.status === 'pending' || row.isDirty) && (
               <Button variant="default" className="gap-2" onClick={onApprove}>
                 <CheckCircle size={14} /> {t.approve}
+              </Button>
+            )}
+            {canSendTelegram && (
+              <Button variant="outline" className="gap-2" onClick={onSendTelegram}>
+                <Send size={14} /> {appT('salarySlipSendTelegram')}
               </Button>
             )}
             <Button onClick={handleExportPDF} disabled={exporting} className="gap-2">

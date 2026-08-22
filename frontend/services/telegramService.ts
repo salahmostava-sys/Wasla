@@ -100,6 +100,33 @@ export interface SendResult {
   error?: string;
 }
 
+export type TelegramDeliveryStatus = 'queued' | 'sending' | 'sent' | 'failed' | 'cancelled' | 'skipped';
+export interface TelegramDeliveryRow {
+  id: string;
+  bot_role: TelegramBotRole;
+  recipient_type: 'rider' | 'operations_group' | 'wasla_user';
+  employee_id: string | null;
+  message_category: string;
+  delivery_source: string;
+  locale: 'ar' | 'en' | 'bilingual';
+  safe_preview_text: string;
+  telegram_message_id: number | null;
+  status: TelegramDeliveryStatus;
+  attempt_count: number;
+  last_error_code: string | null;
+  created_at: string;
+}
+export interface TelegramDeliveryHistory { rows: TelegramDeliveryRow[]; page: number; page_size: number; total: number }
+export interface TelegramDeliveryAttempt { attempt_no: number; status: string; telegram_message_id: number | null; error_code: string | null; started_at: string; completed_at: string | null }
+export interface RiderSimulation {
+  simulated: true; read_only: true; locale: 'ar' | 'en'; screen: string; text: string;
+  employee: { id: string; name: string; status: string }; data_as_of: string | null;
+}
+export interface TelegramActorMapping {
+  id: string; user_name: string; telegram_user_id: string; operations_enabled: boolean;
+  executive_enabled: boolean; executive_domains: string[]; is_active: boolean; verified_at: string;
+}
+
 export interface RiderMenuActivationResult {
   success: boolean;
   webhook_url: string;
@@ -217,15 +244,73 @@ export function formatRiderMessage(
     .replace(/\{REMAINING\}/g, params.remaining.toLocaleString('en-US'));
 }
 
-export function sendTelegramSettingsTest(
-  chatId: number | string,
-  text: string,
+export function sendTelegramTestToMe(
+  messageType: 'rider_menu' | 'generic' | 'campaign_preview' | 'operations_alert' | 'executive_summary' = 'generic',
+  locale: 'ar' | 'en' = 'ar',
 ): Promise<SendResult> {
   return callServerFunction<SendResult>('telegram', {
-    action: 'settings_test',
-    chat_id: chatId,
-    text,
+    action: 'send_test_to_me',
+    message_type: messageType,
+    locale,
   });
+}
+
+export function getTelegramDeliveryHistory(filters: {
+  bot_role?: TelegramBotRole; status?: TelegramDeliveryStatus; category?: string; employee_id?: string;
+  campaign_id?: string; salary_slip_delivery_id?: string; locale?: 'ar' | 'en' | 'bilingual';
+  from?: string; to?: string; page?: number; page_size?: number;
+} = {}): Promise<TelegramDeliveryHistory> {
+  return callServerFunction<TelegramDeliveryHistory>('telegram', { action: 'delivery_history', ...filters });
+}
+
+export function getTelegramDeliveryDetails(deliveryId: string): Promise<{ delivery: TelegramDeliveryRow; attempts: TelegramDeliveryAttempt[] }> {
+  return callServerFunction('telegram', { action: 'delivery_details', delivery_id: deliveryId });
+}
+
+export function retryTelegramDelivery(deliveryId: string): Promise<SendResult> {
+  return callServerFunction<SendResult>('telegram', { action: 'retry_delivery', delivery_id: deliveryId });
+}
+
+export function simulateTelegramRider(params: {
+  employeeId: string; locale?: 'ar' | 'en'; screen?: string;
+}): Promise<RiderSimulation> {
+  return callServerFunction<RiderSimulation>('telegram', {
+    action: 'rider_simulator', employee_id: params.employeeId,
+    ...(params.locale ? { locale: params.locale } : {}), screen: params.screen ?? 'menu',
+  });
+}
+
+export function getTelegramActorMappings(): Promise<{ rows: TelegramActorMapping[] }> {
+  return callServerFunction<{ rows: TelegramActorMapping[] }>('telegram', { action: 'actor_mapping_list' });
+}
+
+export function getTelegramActorCandidates(): Promise<{ rows: Array<{ id: string; name: string }> }> {
+  return callServerFunction('telegram', { action: 'actor_candidate_list' });
+}
+
+export function createTelegramActorLink(params: {
+  userId: string; roles: Array<'operations' | 'executive'>; executiveDomains?: string[];
+}): Promise<{ code: string; expires_at: string }> {
+  return callServerFunction<{ code: string; expires_at: string }>('telegram', {
+    action: 'actor_link_create', user_id: params.userId, roles: params.roles,
+    executive_domains: params.executiveDomains ?? [],
+  });
+}
+
+export function updateTelegramActorMapping(mapping: TelegramActorMapping): Promise<TelegramActorMapping> {
+  return callServerFunction<TelegramActorMapping>('telegram', {
+    action: 'actor_mapping_update', mapping_id: mapping.id,
+    operations_enabled: mapping.operations_enabled, executive_enabled: mapping.executive_enabled,
+    executive_domains: mapping.executive_domains, is_active: mapping.is_active,
+  });
+}
+
+export function getTelegramAlertConfig(): Promise<{ is_enabled: boolean; thresholds: number[]; updated_at: string }> {
+  return callServerFunction<{ is_enabled: boolean; thresholds: number[]; updated_at: string }>('telegram', { action: 'alert_config_get' });
+}
+
+export function updateTelegramAlertConfig(isEnabled: boolean, thresholds: number[]) {
+  return callServerFunction('telegram', { action: 'alert_config_update', is_enabled: isEnabled, thresholds });
 }
 
 export function sendEmployeeTelegramTest(employeeId: string): Promise<SendResult> {
@@ -797,17 +882,45 @@ export interface SalarySlipPreviewRow {
   employee_name: string;
   telegram_linked: boolean;
   slip_available: boolean;
+  failed_previously: boolean;
+  delivery_status: SalarySlipPayrollDeliveryStatus;
   status: SalarySlipPreviewStatus;
 }
 
 export interface SalarySlipPreviewResult {
   month_year: string;
   requested: number;
+  eligible_riders: number;
+  linked_riders: number;
+  missing_telegram_link: number;
+  pdf_ready: number;
+  pdf_missing: number;
   telegram_linked: number;
   slip_available: number;
   already_sent: number;
+  failed_previously: number;
+  will_send_now: number;
   ready: number;
   rows: SalarySlipPreviewRow[];
+}
+
+export type SalarySlipPayrollDeliveryStatus = 'not_linked' | 'not_sent' | 'sending' | 'sent' | 'failed';
+
+export interface SalarySlipPayrollStatusResult {
+  month_year: string;
+  rows: Array<{ employee_id: string; delivery_status: SalarySlipPayrollDeliveryStatus }>;
+}
+
+/** Lightweight row-level status for the active Payroll month. */
+export function getSalarySlipPayrollStatus(params: {
+  monthYear: string;
+  employeeIds?: string[];
+}): Promise<SalarySlipPayrollStatusResult> {
+  return callServerFunction<SalarySlipPayrollStatusResult>('telegram', {
+    action: 'salary_slip_payroll_status',
+    month_year: params.monthYear,
+    ...(params.employeeIds ? { employee_ids: params.employeeIds } : {}),
+  });
 }
 
 /** Omit `employeeIds` to preview every employee eligible for that month. */
@@ -844,20 +957,29 @@ export interface SalarySlipBatchResult {
 /**
  * Sends the slip already uploaded for each employee in scope.
  *
- * `force: true` is required to deliberately resend to someone already in the
- * `already_sent` state — never pass it implicitly, only after an explicit
- * operator confirmation.
+ * Duplicate successful deliveries are blocked. Deliberate resend has its own
+ * API below and is never represented as a bulk-send flag.
  */
 export function sendSalarySlipBatch(params: {
   monthYear: string;
   employeeIds?: string[];
-  force?: boolean;
 }): Promise<SalarySlipBatchResult> {
   return callServerFunction<SalarySlipBatchResult>('telegram', {
     action: 'salary_slip_send_batch',
     month_year: params.monthYear,
     ...(params.employeeIds ? { employee_ids: params.employeeIds } : {}),
-    ...(params.force ? { force: true } : {}),
+  });
+}
+
+/** Dedicated, explicitly confirmed resend for one previously sent salary slip. */
+export function resendSalarySlip(params: {
+  monthYear: string;
+  employeeId: string;
+}): Promise<SalarySlipBatchResult> {
+  return callServerFunction<SalarySlipBatchResult>('telegram', {
+    action: 'salary_slip_resend',
+    month_year: params.monthYear,
+    employee_id: params.employeeId,
   });
 }
 

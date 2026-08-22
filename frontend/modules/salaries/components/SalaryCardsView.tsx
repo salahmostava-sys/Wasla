@@ -7,6 +7,8 @@ import { statusLabels, statusStyles, SALARY_CARD_SKELETON_KEYS } from '@modules/
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { getSalaryApprovalBlockReason } from '@modules/salaries/lib/salaryDomain';
+import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService';
+import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
 
 interface SalaryCardsViewProps {
   loadingData: boolean;
@@ -17,6 +19,7 @@ interface SalaryCardsViewProps {
   markAsPaid: (row: SalaryRow) => void;
   markingPaid: string | null;
   setPayslipRow: React.Dispatch<React.SetStateAction<SalaryRow | null>>;
+  telegramDeliveryStatusByEmployee: Record<string, SalarySlipPayrollDeliveryStatus>;
   /** FIX #6: gate approve/pay actions behind permission */
   canEdit: boolean;
   canApprove: boolean;
@@ -32,6 +35,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
     markAsPaid,
     markingPaid,
     setPayslipRow,
+    telegramDeliveryStatusByEmployee,
     canEdit,
     canApprove,
   } = props;
@@ -114,6 +118,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                   <span className="text-base font-black text-success">{formatCurrency(c.netSalary)}</span>
                 </div>
                 <div className="flex gap-2">
+                  <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />
                   {needsApproval && canApprove && (
                     <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-success border-success/30 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={approvingRowId === r.id || !!approvalBlockReason}>
                       {approvingRowId === r.id ? '...' : <><CheckCircle size={11} /> اعتماد</>}

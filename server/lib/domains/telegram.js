@@ -15,6 +15,7 @@ import {
   TelegramWebhookError,
 } from '../telegramWebhook.js';
 import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
+import { writeTelegramAdminAudit } from '../telegram/audit.js';
 import { buildTelegramBotRegistry, resolveTelegramBotToken } from '../telegram/core/botRegistry.js';
 import {
   buildTelegramManagementStatus,
@@ -52,7 +53,17 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   update_operations_group: ['settings', 'can_edit'],
   configure_rider_menu: ['settings', 'can_edit'],
   update_settings: ['settings', 'can_edit'],
-  settings_test: ['settings', 'can_edit'],
+  send_test_to_me: ['settings', 'can_edit'],
+  delivery_history: ['settings', 'can_view'],
+  delivery_details: ['settings', 'can_view'],
+  retry_delivery: ['settings', 'can_edit'],
+  rider_simulator: ['settings', 'can_view'],
+  actor_mapping_list: ['settings', 'can_view'],
+  actor_candidate_list: ['settings', 'can_view'],
+  actor_link_create: ['settings', 'can_edit'],
+  actor_mapping_update: ['settings', 'can_edit'],
+  alert_config_get: ['settings', 'can_view'],
+  alert_config_update: ['settings', 'can_edit'],
   broadcast: ['settings', 'can_edit'],
   employee_test: ['employees', 'can_edit'],
   rider_daily_preview: ['orders', 'can_edit'],
@@ -70,14 +81,15 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   campaign_create: ['settings', 'can_edit'],
   campaign_send: ['settings', 'can_edit'],
   campaign_progress: ['settings', 'can_view'],
-  // Salary slips are gated in requireSalaryTelegramPermission below: BOTH
-  // settings.can_edit/can_view (the Telegram-admin surface) AND the payroll
-  // role check server/lib/domains/salary.js already applies — per T3 section
-  // 46, one alone must not be enough to move payroll data over Telegram.
-  salary_slip_send_preview: ['settings', 'can_view'],
-  salary_slip_send_batch: ['settings', 'can_edit'],
-  salary_slip_upload: ['settings', 'can_edit'],
-  salary_slip_delivery_log: ['settings', 'can_view'],
+  // Payroll is the operational sender. Telegram Control Center is only the
+  // monitoring/history surface, so these actions use Payroll permissions and
+  // are additionally role-gated server-side by assertSalarySlipPayrollPermission.
+  salary_slip_payroll_status: ['salaries', 'can_view'],
+  salary_slip_send_preview: ['salaries', 'can_view'],
+  salary_slip_send_batch: ['salaries', 'can_edit'],
+  salary_slip_resend: ['salaries', 'can_edit'],
+  salary_slip_upload: ['salaries', 'can_edit'],
+  salary_slip_delivery_log: ['salaries', 'can_view'],
 };
 
 /**
@@ -173,6 +185,25 @@ async function assertTelegramPermission(callerClient, userId, action) {
     throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
   }
   return {};
+}
+
+export async function assertSalarySlipPayrollPermission(callerClient, userId, action) {
+  await assertTelegramPermission(callerClient, userId, action);
+  const hasPayrollRole = await callerHasPayrollRole(callerClient, userId);
+  if (!hasPayrollRole) {
+    throw new TelegramRequestError('Only admin/finance may access salary-slip delivery', 403);
+  }
+  return {};
+}
+
+export async function callerCanViewSalarySlipDetails(callerClient, userId) {
+  try {
+    await assertSalarySlipPayrollPermission(callerClient, userId, 'salary_slip_delivery_log');
+    return true;
+  } catch (error) {
+    if (error instanceof TelegramRequestError && error.status === 403) return false;
+    throw error;
+  }
 }
 
 function publicTelegramSettings(settings) {
@@ -1272,11 +1303,15 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
  * and the schema flag comes from the settings read. `buildTelegramManagementStatus`
  * owns the projection, so this function cannot accidentally widen the response.
  */
-function readTelegramBotRoles(context) {
+async function readTelegramBotRoles(adminClient, context) {
+  const mappings = await adminClient.from('telegram_actor_mappings')
+    .select('id', { count: 'exact', head: true })
+    .eq('executive_enabled', true).eq('is_active', true);
   return buildTelegramManagementStatus({
     settings: context.storedSettings,
     registry: context.registry,
     multiBotColumnsAvailable: context.multiBotColumnsAvailable,
+    executiveActorMappingConfigured: !mappings.error && (mappings.count ?? 0) > 0,
   });
 }
 
@@ -1345,7 +1380,7 @@ async function saveTelegramBotToken(adminClient, currentSettings, request, conte
   // that makes the role count as configured.
   const { settings: storedSettings, multiBotColumnsAvailable } =
     await readTelegramSettingsWithSchema(adminClient);
-  return readTelegramBotRoles({
+  return readTelegramBotRoles(adminClient, {
     storedSettings,
     multiBotColumnsAvailable,
     registry: buildTelegramBotRegistry({
@@ -1372,7 +1407,7 @@ function readTelegramWebhook(request, context) {
  * `admin_group_id`, which the management screen reports as an inheritance rather than as
  * a configured group.
  */
-async function updateTelegramOperationsGroup(adminClient, currentSettings, request, context) {
+export async function updateTelegramOperationsGroup(adminClient, currentSettings, request, context) {
   if (!context.multiBotColumnsAvailable) {
     throw new TelegramRequestError(
       'Saving this bot configuration requires the new Telegram database settings to be activated',
@@ -1391,9 +1426,17 @@ async function updateTelegramOperationsGroup(adminClient, currentSettings, reque
     .eq('id', currentSettings.id);
   if (error) throw new Error(error.message);
 
+  await writeTelegramAdminAudit(adminClient, {
+    actorUserId: context.actorUserId,
+    action: 'telegram_operations_group_updated',
+    tableName: 'telegram_settings',
+    recordId: currentSettings.id,
+    meta: { configured: request.operations_group_id !== null },
+  });
+
   const { settings: storedSettings, multiBotColumnsAvailable } =
     await readTelegramSettingsWithSchema(adminClient);
-  return readTelegramBotRoles({
+  return readTelegramBotRoles(adminClient, {
     storedSettings,
     multiBotColumnsAvailable,
     registry: buildTelegramBotRegistry({
@@ -1412,7 +1455,7 @@ async function updateTelegramOperationsGroup(adminClient, currentSettings, reque
  * one that never ran. The value itself is re-validated by the schema in
  * requestValidation.js against the same three modes the CHECK constraint allows.
  */
-async function updateTelegramGroupLanguageMode(adminClient, currentSettings, request, context) {
+export async function updateTelegramGroupLanguageMode(adminClient, currentSettings, request, context) {
   if (!context.multiBotColumnsAvailable) {
     throw new TelegramRequestError(
       'The Telegram multi-bot configuration has not been activated on this database yet',
@@ -1434,12 +1477,20 @@ async function updateTelegramGroupLanguageMode(adminClient, currentSettings, req
     .single();
   if (error) throw new Error(error.message);
 
+  await writeTelegramAdminAudit(adminClient, {
+    actorUserId: context.actorUserId,
+    action: 'telegram_operations_group_language_updated',
+    tableName: 'telegram_settings',
+    recordId: currentSettings.id,
+    meta: { group_language_mode: saved?.group_language_mode ?? null },
+  });
+
   return { group_language_mode: saved?.group_language_mode ?? null };
 }
 
 async function executeTelegramAction(adminClient, settings, request, context = {}) {
   if (request.action === 'get_settings') return publicTelegramSettings(settings);
-  if (request.action === 'get_bot_roles') return readTelegramBotRoles(context);
+  if (request.action === 'get_bot_roles') return readTelegramBotRoles(adminClient, context);
   if (request.action === 'test_bot_connection') return testTelegramBotRole(request, context);
   if (request.action === 'read_webhook_status') return readTelegramWebhook(request, context);
   if (request.action === 'test_bot_token') return testTelegramBotToken(request);
@@ -1453,6 +1504,14 @@ async function executeTelegramAction(adminClient, settings, request, context = {
     return updateTelegramGroupLanguageMode(adminClient, settings, request, context);
   }
   if (request.action === 'get_audience') return readTelegramAudience(adminClient);
+  if ([
+    'send_test_to_me', 'delivery_history', 'delivery_details', 'retry_delivery', 'rider_simulator',
+    'actor_mapping_list', 'actor_candidate_list', 'actor_link_create', 'actor_mapping_update',
+    'alert_config_get', 'alert_config_update',
+  ].includes(request.action)) {
+    const { executeControlCenterAction } = await import('../telegram/controlCenter.js');
+    return executeControlCenterAction(adminClient, request, context);
+  }
   if (request.action === 'get_telegram_dashboard_stats') {
     return getTelegramDashboardStats(adminClient, settings);
   }
@@ -1546,17 +1605,9 @@ export async function telegramHandler(req, res) {
     const validation = validateTelegramRequest(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const request = validation.value;
-    const authorization = await assertTelegramPermission(auth.callerClient, auth.user.id, request.action);
-
-    // Salary slips need BOTH the Telegram-admin permission above AND the same
-    // payroll role salary.js requires for the calculation RPCs — settings.can_edit
-    // alone must never be enough to move payroll data over Telegram (T3 section 46).
-    if (request.action.startsWith('salary_slip_')) {
-      const hasPayrollRole = await callerHasPayrollRole(auth.callerClient, auth.user.id);
-      if (!hasPayrollRole) {
-        return res.status(403).json({ error: 'Only admin/finance may send salary slips' });
-      }
-    }
+    const authorization = request.action.startsWith('salary_slip_')
+      ? await assertSalarySlipPayrollPermission(auth.callerClient, auth.user.id, request.action)
+      : await assertTelegramPermission(auth.callerClient, auth.user.id, request.action);
 
     const adminClient = getAdminClient();
     const rateLimit = await checkRateLimit(adminClient, {
@@ -1580,12 +1631,16 @@ export async function telegramHandler(req, res) {
       settings: storedSettings,
       serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
     });
+    const canViewPayroll = ['delivery_history', 'delivery_details'].includes(request.action)
+      ? await callerCanViewSalarySlipDetails(auth.callerClient, auth.user.id)
+      : false;
     return res.json(await executeTelegramAction(adminClient, settings, request, {
       allowedRequestTypes: authorization?.allowedTypes ?? [],
       actorUserId: auth.user.id,
       storedSettings,
       registry,
       multiBotColumnsAvailable,
+      canViewPayroll,
     }));
   } catch (error) {
     const message = getErrorMessage(error);

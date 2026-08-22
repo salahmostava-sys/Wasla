@@ -11,6 +11,7 @@ import {
   aiChatHandler,
   aiAnalyticsHandler,
   telegramHandler,
+  telegramOperationsAlertsHandler,
   telegramRiderAlertsHandler,
   telegramWebhookHandler,
 } from './lib/handlers.js';
@@ -77,7 +78,7 @@ app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 // ── Authentication Middleware ────────────────────────────────────────────────
 app.use('/api/*', (req, res, next) => {
-  if (req.path === '/api/telegram-webhook' || req.path === '/api/telegram-rider-alerts') return next();
+  if (req.path === '/api/telegram-webhook' || req.path === '/api/telegram-rider-alerts' || req.path === '/api/telegram-operations-alerts') return next();
   const authHeader = req.headers['authorization'] || req.headers['Authorization'];
   if (!authHeader) {
     return res.status(401).json({ error: 'No authorization header provided' });
@@ -108,6 +109,7 @@ app.post('/api/telegram', telegramHandler);
 
 app.post('/api/telegram-webhook', telegramWebhookHandler);
 app.get('/api/telegram-rider-alerts', telegramRiderAlertsHandler);
+app.get('/api/telegram-operations-alerts', telegramOperationsAlertsHandler);
 
 // ── Error Handling ────────────────────────────────────────────────────────────
 

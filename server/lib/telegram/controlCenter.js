@@ -1,0 +1,258 @@
+import { createTelegramLinkChallenge, validateExecutiveDomains } from './actors.js';
+import {
+  beginTelegramDeliveryAttempt,
+  createTelegramDelivery,
+  isTelegramDeliveryRetrySafe,
+  settleTelegramDeliveryAttempt,
+} from './delivery.js';
+import { findBotByRole } from './core/botRegistry.js';
+import { riderKeyboard } from './core/riderMenu.js';
+import { menuText } from '../telegramWebhook.js';
+import { callTelegramBotEnvelope } from './core/client.js';
+import { simulateRider } from './simulator.js';
+import { writeTelegramAdminAudit } from './audit.js';
+
+const TEST_COPY = Object.freeze({
+  generic: {
+    ar: 'رسالة تجريبية آمنة من مركز تحكم تليجرام في وصلة.',
+    en: 'Safe test message from Wasla Telegram Control Center.',
+  },
+  campaign_preview: {
+    ar: 'معاينة حملة تجريبية — لن تُحدّث هذه الرسالة أي بيانات.',
+    en: 'Test campaign preview — this message will not update any data.',
+  },
+  operations_alert: {
+    ar: 'تنبيه عمليات تجريبي — لا يتطلب أي إجراء.',
+    en: 'Test operations alert — no action is required.',
+  },
+  executive_summary: {
+    ar: 'ملخص تنفيذي تجريبي — لا يحتوي على بيانات تشغيلية.',
+    en: 'Test executive summary — no operational data is included.',
+  },
+});
+
+function safeErrorCode(error) {
+  const raw = String(error?.code ?? error?.name ?? 'telegram_rejected').toLowerCase();
+  return raw.replace(/[^a-z0-9_]/gu, '_').slice(0, 80) || 'telegram_rejected';
+}
+
+export async function readDeliveryHistory(adminClient, request, { canViewPayroll = false } = {}) {
+  const start = (request.page - 1) * request.page_size;
+  let query = adminClient.from('telegram_delivery_log').select(
+    'id, bot_role, recipient_type, employee_id, campaign_id, salary_slip_delivery_id, request_id, message_category, delivery_source, locale, safe_preview_text, document_type, telegram_message_id, status, attempt_count, last_error_code, created_at, sent_at, failed_at',
+    { count: 'exact' },
+  );
+  if (request.bot_role) query = query.eq('bot_role', request.bot_role);
+  if (request.status) query = query.eq('status', request.status);
+  if (request.category) query = query.eq('message_category', request.category);
+  if (request.employee_id) query = query.eq('employee_id', request.employee_id);
+  if (request.campaign_id) query = query.eq('campaign_id', request.campaign_id);
+  if (request.salary_slip_delivery_id) query = query.eq('salary_slip_delivery_id', request.salary_slip_delivery_id);
+  if (request.locale) query = query.eq('locale', request.locale);
+  if (request.from) query = query.gte('created_at', `${request.from}T00:00:00.000Z`);
+  if (request.to) query = query.lt('created_at', `${request.to}T23:59:59.999Z`);
+  const result = await query
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(start, start + request.page_size - 1);
+  if (result.error) throw new Error(result.error.message);
+  const rows = (result.data ?? []).map((row) => {
+    if (canViewPayroll || row.message_category !== 'salary_slip') return row;
+    return { ...row, employee_id: null, salary_slip_delivery_id: null, safe_preview_text: 'Salary slip' };
+  });
+  return { rows, page: request.page, page_size: request.page_size, total: result.count ?? rows.length };
+}
+
+export async function readDeliveryDetails(adminClient, request, { canViewPayroll = false } = {}) {
+  const [delivery, attempts] = await Promise.all([
+    adminClient.from('telegram_delivery_log').select(
+      'id, bot_role, recipient_type, employee_id, campaign_id, salary_slip_delivery_id, request_id, message_category, delivery_source, locale, safe_preview_text, document_type, telegram_message_id, status, attempt_count, last_error_code, created_at, sent_at, failed_at',
+    ).eq('id', request.delivery_id).maybeSingle(),
+    adminClient.from('telegram_delivery_attempts').select(
+      'attempt_no, status, telegram_message_id, error_code, started_at, completed_at',
+    ).eq('delivery_id', request.delivery_id).order('attempt_no'),
+  ]);
+  if (delivery.error) throw new Error(delivery.error.message);
+  if (attempts.error) throw new Error(attempts.error.message);
+  if (!delivery.data) throw Object.assign(new Error('Delivery not found'), { status: 404 });
+  const row = !canViewPayroll && delivery.data.message_category === 'salary_slip'
+    ? { ...delivery.data, employee_id: null, salary_slip_delivery_id: null, safe_preview_text: 'Salary slip' }
+    : delivery.data;
+  return { delivery: row, attempts: attempts.data ?? [] };
+}
+
+async function mappedTarget(adminClient, userId, role) {
+  const result = await adminClient.from('telegram_actor_mappings')
+    .select('telegram_user_id, operations_enabled, executive_enabled, is_active, verified_at')
+    .eq('user_id', userId).eq('is_active', true).maybeSingle();
+  if (result.error) throw new Error(result.error.message);
+  const mapping = result.data;
+  if (!mapping?.verified_at || (role === 'operations' && !mapping.operations_enabled)
+      || (role === 'executive' && !mapping.executive_enabled)) {
+    const error = new Error('Your Wasla user is not linked to this Telegram bot role');
+    error.status = 409;
+    throw error;
+  }
+  return String(mapping.telegram_user_id);
+}
+
+async function sendTracked(adminClient, { registry, actorUserId, role, category, text, locale, replyMarkup }) {
+  const chatId = await mappedTarget(adminClient, actorUserId, role);
+  const bot = findBotByRole(registry, role);
+  if (!bot?.token) {
+    const error = new Error(`${role} Telegram bot is not configured`);
+    error.status = 503;
+    throw error;
+  }
+  const created = await createTelegramDelivery(adminClient, {
+    botRole: role, recipientType: 'wasla_user', telegramChatId: chatId,
+    category, source: 'test', locale, text,
+    idempotencyKey: `test:${actorUserId}:${role}:${category}:${Date.now()}`,
+    metadata: { test: true, actor_user_id: actorUserId },
+  });
+  const attempt = await beginTelegramDeliveryAttempt(adminClient, created.delivery.id);
+  try {
+    const sent = await callTelegramBotEnvelope(bot.token, 'sendMessage', {
+      chat_id: chatId, text, ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+    });
+    await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
+      status: 'sent', telegramMessageId: sent?.message_id,
+    });
+    return { success: true, delivery_id: created.delivery.id, messageId: sent?.message_id };
+  } catch (error) {
+    await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
+      status: 'failed', errorCode: safeErrorCode(error),
+    });
+    throw error;
+  }
+}
+
+export async function sendTestToMe(adminClient, request, context) {
+  const role = request.message_type === 'operations_alert' ? 'operations'
+    : request.message_type === 'executive_summary' ? 'executive' : 'rider';
+  const text = request.message_type === 'rider_menu'
+    ? menuText(request.locale === 'en' ? 'Test user' : 'مستخدم تجريبي', request.locale)
+    : TEST_COPY[request.message_type][request.locale];
+  return sendTracked(adminClient, {
+    ...context, role, category: request.message_type, text, locale: request.locale,
+    replyMarkup: request.message_type === 'rider_menu' ? riderKeyboard(request.locale) : null,
+  });
+}
+
+export async function retryDelivery(adminClient, request, context) {
+  const found = await adminClient.from('telegram_delivery_log').select('*').eq('id', request.delivery_id).maybeSingle();
+  if (found.error) throw new Error(found.error.message);
+  if (!isTelegramDeliveryRetrySafe(found.data)) {
+    const error = new Error('This delivery is not safe to retry');
+    error.status = 409;
+    throw error;
+  }
+  const bot = findBotByRole(context.registry, found.data.bot_role);
+  if (!bot?.token || !found.data.telegram_chat_id) throw Object.assign(new Error('Delivery target is unavailable'), { status: 409 });
+  await writeTelegramAdminAudit(adminClient, {
+    actorUserId: context.actorUserId,
+    action: 'telegram_delivery_retry_invoked',
+    tableName: 'telegram_delivery_log',
+    recordId: found.data.id,
+    meta: {
+      bot_role: found.data.bot_role,
+      delivery_source: found.data.delivery_source,
+    },
+  });
+  const attempt = await beginTelegramDeliveryAttempt(adminClient, found.data.id);
+  try {
+    const sent = await callTelegramBotEnvelope(bot.token, 'sendMessage', {
+      chat_id: found.data.telegram_chat_id, text: found.data.safe_preview_text,
+    });
+    await settleTelegramDeliveryAttempt(adminClient, found.data.id, attempt, { status: 'sent', telegramMessageId: sent?.message_id });
+    return { success: true, delivery_id: found.data.id, messageId: sent?.message_id };
+  } catch (error) {
+    await settleTelegramDeliveryAttempt(adminClient, found.data.id, attempt, { status: 'failed', errorCode: safeErrorCode(error) });
+    throw error;
+  }
+}
+
+export async function listActorMappings(adminClient) {
+  const result = await adminClient.from('telegram_actor_mappings')
+    .select('id, user_id, telegram_user_id, operations_enabled, executive_enabled, executive_domains, is_active, verified_at, updated_at')
+    .order('updated_at', { ascending: false });
+  if (result.error) throw new Error(result.error.message);
+  const mappings = result.data ?? [];
+  const profileResult = mappings.length
+    ? await adminClient.from('profiles').select('id, name').in('id', mappings.map((mapping) => mapping.user_id))
+    : { data: [], error: null };
+  if (profileResult.error) throw new Error(profileResult.error.message);
+  const names = new Map((profileResult.data ?? []).map((profile) => [profile.id, profile.name]));
+  return { rows: mappings.map(({ user_id: userId, ...mapping }) => ({ ...mapping, user_name: names.get(userId) ?? 'Wasla user' })) };
+}
+
+export async function listActorCandidates(adminClient) {
+  const profiles = await adminClient.from('profiles').select('id, name').eq('is_active', true).order('name').limit(500);
+  if (profiles.error) throw new Error(profiles.error.message);
+  return { rows: profiles.data ?? [] };
+}
+
+export async function updateActorMapping(adminClient, request, actorUserId) {
+  if (request.is_active && !request.operations_enabled && !request.executive_enabled) {
+    const error = new Error('An active mapping requires at least one role');
+    error.status = 400;
+    throw error;
+  }
+  const domains = request.executive_enabled ? validateExecutiveDomains(request.executive_domains) : [];
+  const result = await adminClient.from('telegram_actor_mappings').update({
+    operations_enabled: request.operations_enabled,
+    executive_enabled: request.executive_enabled,
+    executive_domains: domains,
+    is_active: request.is_active,
+    updated_at: new Date().toISOString(),
+  }).eq('id', request.mapping_id)
+    .select('id, user_id, operations_enabled, executive_enabled, executive_domains, is_active, verified_at').single();
+  if (result.error) throw new Error(result.error.message);
+  const audit = await adminClient.from('admin_action_log').insert({
+    user_id: actorUserId, action: request.is_active ? 'telegram_actor_mapping_updated' : 'telegram_actor_mapping_revoked',
+    table_name: 'telegram_actor_mappings', record_id: request.mapping_id,
+    meta: { operations_enabled: request.operations_enabled, executive_enabled: request.executive_enabled, executive_domains: domains },
+  });
+  if (audit.error) throw new Error(audit.error.message);
+  return result.data;
+}
+
+export async function readAlertConfig(adminClient) {
+  const result = await adminClient.from('telegram_operations_alert_config')
+    .select('is_enabled, thresholds, updated_at').eq('id', true).single();
+  if (result.error) throw new Error(result.error.message);
+  return result.data;
+}
+
+export async function updateAlertConfig(adminClient, request, actorUserId) {
+  const thresholds = [...new Set(request.thresholds)].sort((a, b) => b - a);
+  const result = await adminClient.from('telegram_operations_alert_config').update({
+    is_enabled: request.is_enabled, thresholds, updated_by: actorUserId, updated_at: new Date().toISOString(),
+  }).eq('id', true).select('is_enabled, thresholds, updated_at').single();
+  if (result.error) throw new Error(result.error.message);
+  const audit = await adminClient.from('admin_action_log').insert({
+    user_id: actorUserId, action: 'telegram_operations_alert_config_updated',
+    table_name: 'telegram_operations_alert_config', record_id: 'singleton',
+    meta: { is_enabled: request.is_enabled, thresholds },
+  });
+  if (audit.error) throw new Error(audit.error.message);
+  return result.data;
+}
+
+export async function executeControlCenterAction(adminClient, request, context) {
+  if (request.action === 'delivery_history') return readDeliveryHistory(adminClient, request, context);
+  if (request.action === 'delivery_details') return readDeliveryDetails(adminClient, request, context);
+  if (request.action === 'retry_delivery') return retryDelivery(adminClient, request, context);
+  if (request.action === 'rider_simulator') return simulateRider(adminClient, request);
+  if (request.action === 'send_test_to_me') return sendTestToMe(adminClient, request, context);
+  if (request.action === 'actor_mapping_list') return listActorMappings(adminClient);
+  if (request.action === 'actor_candidate_list') return listActorCandidates(adminClient);
+  if (request.action === 'actor_link_create') return createTelegramLinkChallenge(adminClient, {
+    userId: request.user_id, roles: request.roles, executiveDomains: request.executive_domains,
+    createdBy: context.actorUserId,
+  });
+  if (request.action === 'actor_mapping_update') return updateActorMapping(adminClient, request, context.actorUserId);
+  if (request.action === 'alert_config_get') return readAlertConfig(adminClient);
+  if (request.action === 'alert_config_update') return updateAlertConfig(adminClient, request, context.actorUserId);
+  return null;
+}

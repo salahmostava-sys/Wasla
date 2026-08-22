@@ -44,6 +44,8 @@ import type { SalaryRow, SchemeData, SortDir } from '@modules/salaries/types/sal
 import { getSalaryRowActivityTotals, hasPlatformActivity } from '@modules/salaries/lib/salaryUtils';
 import { getSalaryApprovalBlockReason } from '@modules/salaries/lib/salaryDomain';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService';
+import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
 
 // ── Style constants ───────────────────────────────────────────────────────────
 /** Height of each row in pixels — must be fixed for virtual list to work correctly */
@@ -72,6 +74,7 @@ interface SalaryTableProps {
   editingCell: { rowId: string; platform: string } | null;
   setEditingCell: React.Dispatch<React.SetStateAction<{ rowId: string; platform: string } | null>>;
   setPayslipRow: React.Dispatch<React.SetStateAction<SalaryRow | null>>;
+  telegramDeliveryStatusByEmployee: Record<string, SalarySlipPayrollDeliveryStatus>;
   persistEmployeePaymentMethod: (row: SalaryRow, next: 'bank' | 'cash') => void;
   employeeFieldSaving: string | null;
   openEmployeeDetail: (row: SalaryRow) => void;
@@ -102,6 +105,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
   markAsPaid,
   markingPaid,
   setPayslipRow,
+  telegramDeliveryStatusByEmployee,
   persistEmployeePaymentMethod,
   employeeFieldSaving,
   openEmployeeDetail,
@@ -126,6 +130,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
   markAsPaid: SalaryTableProps['markAsPaid'];
   markingPaid: SalaryTableProps['markingPaid'];
   setPayslipRow: SalaryTableProps['setPayslipRow'];
+  telegramDeliveryStatusByEmployee: SalaryTableProps['telegramDeliveryStatusByEmployee'];
   persistEmployeePaymentMethod: SalaryTableProps['persistEmployeePaymentMethod'];
   employeeFieldSaving: SalaryTableProps['employeeFieldSaving'];
   openEmployeeDetail: SalaryTableProps['openEmployeeDetail'];
@@ -267,6 +272,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
       </td>
       <td className={`${tdClass} border-l border-border`}>
         <div className="flex items-center justify-center gap-1.5">
+          <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />
           {needsApproval && canApprove && (
             <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-success border-success/40 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={approvingRowId === r.id || !!approvalBlockReason}>
               {approvingRowId === r.id ? <Loader2 size={11} className="animate-spin" /> : <><CheckCircle size={11} /> اعتماد</>}
@@ -298,6 +304,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
     appCustomColumns, empPlatformScheme, sortField, sortDir, handleSort,
     updateRow, updatePlatformOrders, approveRow, unapproveRow, approvingRowId,
     markAsPaid, markingPaid, editingCell, setEditingCell, setPayslipRow,
+    telegramDeliveryStatusByEmployee,
     persistEmployeePaymentMethod, employeeFieldSaving,
     openEmployeeDetail,
   } = props;
@@ -514,6 +521,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
                     markAsPaid={stableMarkAsPaid}
                     markingPaid={markingPaid}
                     setPayslipRow={stableSetPayslipRow}
+                    telegramDeliveryStatusByEmployee={telegramDeliveryStatusByEmployee}
                     persistEmployeePaymentMethod={stablePersistPayment}
                     employeeFieldSaving={employeeFieldSaving}
                     openEmployeeDetail={stableOpenEmployeeDetail}

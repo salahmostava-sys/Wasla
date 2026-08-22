@@ -37,6 +37,10 @@ import type JSZip from 'jszip';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { salarySlipTemplateService } from '@services/salarySlipTemplateService';
+import {
+  getSalarySlipPayrollStatus,
+  type SalarySlipPayrollDeliveryStatus,
+} from '@services/telegramService';
 
 const PayslipModal = lazy(() =>
   import('@modules/salaries/components/PayslipModal').then((module) => ({
@@ -56,6 +60,11 @@ const SalaryDetailDialog = lazy(() =>
 const SalarySlipTelegramSendPanel = lazy(() =>
   import('@modules/salaries/components/SalarySlipTelegramSendPanel').then((module) => ({
     default: module.SalarySlipTelegramSendPanel,
+  })),
+);
+const SalarySlipTelegramDeliveryDialog = lazy(() =>
+  import('@modules/salaries/components/SalarySlipTelegramDeliveryDialog').then((module) => ({
+    default: module.SalarySlipTelegramDeliveryDialog,
   })),
 );
 
@@ -106,6 +115,21 @@ const Salaries = () => {
   const [employeeFieldSaving, setEmployeeFieldSaving] = useState<string | null>(null);
   const [detailRow, setDetailRow] = useState<SalaryRow | null>(null);
   const [telegramSlipSendOpen, setTelegramSlipSendOpen] = useState(false);
+  const [telegramSlipEmployeeId, setTelegramSlipEmployeeId] = useState<string | undefined>();
+  const [telegramDeliveryDetail, setTelegramDeliveryDetail] = useState<{ employeeId: string; employeeName: string } | null>(null);
+
+  const { data: telegramSlipStatuses, refetch: refetchTelegramSlipStatuses } = useQuery({
+    queryKey: ['salary-slip-telegram-status', uid, selectedMonth],
+    queryFn: () => getSalarySlipPayrollStatus({ monthYear: selectedMonth }),
+    enabled: _enabled && permissions.can_view,
+    staleTime: 30_000,
+  });
+  const telegramDeliveryStatusByEmployee = useMemo<Record<string, SalarySlipPayrollDeliveryStatus>>(
+    () => Object.fromEntries(
+      (telegramSlipStatuses?.rows ?? []).map((row) => [row.employee_id, row.delivery_status]),
+    ),
+    [telegramSlipStatuses],
+  );
 
   // Batch PDF state — grouped to reduce individual useState calls
   const [batch, setBatch] = useState<{ queue: SalaryRow[]; index: number; zip: JSZip | null; month: string }>({
@@ -271,6 +295,9 @@ const Salaries = () => {
   });
 
   const monthLabel = months.find((m) => m.v === selectedMonth)?.l || selectedMonth;
+  const visibleTelegramDeliveryStatusByEmployee = isShowingPlaceholder
+    ? {}
+    : telegramDeliveryStatusByEmployee;
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -395,7 +422,11 @@ const Salaries = () => {
         openWpsDialog={wps.openWpsDialog}
         loadXlsx={() => { void loadXlsx(); }}
         loadJsPdf={() => { void loadJsPdf(); }}
-        onOpenTelegramSlipSend={() => setTelegramSlipSendOpen(true)}
+        onOpenTelegramSlipSend={() => {
+          setTelegramSlipEmployeeId(undefined);
+          setTelegramSlipSendOpen(true);
+        }}
+        telegramSlipSendDisabled={loadingData || isShowingPlaceholder || !permissions.can_edit}
       />
 
       <BatchProgressBar
@@ -424,6 +455,7 @@ const Salaries = () => {
             markAsPaid={actions.markAsPaid}
             markingPaid={markingPaid}
             setPayslipRow={setPayslipRow}
+            telegramDeliveryStatusByEmployee={visibleTelegramDeliveryStatusByEmployee}
             canEdit={permissions.can_edit}
             canApprove={permissions.can_approve === true}
           />
@@ -453,6 +485,7 @@ const Salaries = () => {
           editingCell={editingCell}
           setEditingCell={setEditingCell}
           setPayslipRow={setPayslipRow}
+          telegramDeliveryStatusByEmployee={visibleTelegramDeliveryStatusByEmployee}
           persistEmployeePaymentMethod={actions.persistEmployeePaymentMethod}
           employeeFieldSaving={employeeFieldSaving}
           openEmployeeDetail={actions.openEmployeeDetail}
@@ -469,8 +502,19 @@ const Salaries = () => {
             companyName={projectName}
             canApprove={permissions.can_approve === true}
             template={salarySlipTemplate}
+            canSendTelegram={permissions.can_edit && !loadingData && !isShowingPlaceholder}
+            telegramDeliveryStatus={visibleTelegramDeliveryStatusByEmployee[payslipRow.employeeId]}
             onClose={() => setPayslipRow(null)}
             onApprove={() => { actions.approveRow(payslipRow.id); setPayslipRow(null); }}
+            onSendTelegram={() => {
+              setTelegramSlipEmployeeId(payslipRow.employeeId);
+              setPayslipRow(null);
+              setTelegramSlipSendOpen(true);
+            }}
+            onViewTelegramDelivery={() => {
+              setTelegramDeliveryDetail({ employeeId: payslipRow.employeeId, employeeName: payslipRow.employeeName });
+              setPayslipRow(null);
+            }}
           />
         </Suspense>
       )}
@@ -485,6 +529,19 @@ const Salaries = () => {
             monthLabel={monthLabel}
             projectName={projectName}
             template={salarySlipTemplate}
+            initialEmployeeId={telegramSlipEmployeeId}
+            onDeliveryChange={() => { void refetchTelegramSlipStatuses(); }}
+          />
+        </Suspense>
+      )}
+
+      {telegramDeliveryDetail && (
+        <Suspense fallback={<InlineLoader />}>
+          <SalarySlipTelegramDeliveryDialog
+            employeeId={telegramDeliveryDetail.employeeId}
+            employeeName={telegramDeliveryDetail.employeeName}
+            monthYear={selectedMonth}
+            onClose={() => setTelegramDeliveryDetail(null)}
           />
         </Suspense>
       )}

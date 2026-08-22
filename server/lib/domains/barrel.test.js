@@ -26,6 +26,7 @@ test('handlers.js re-exports exactly the public handler surface', async () => {
     'readTelegramAudience',
     'salaryEngineHandler',
     'telegramHandler',
+    'telegramOperationsAlertsHandler',
     'telegramRiderAlertsHandler',
     'telegramWebhookHandler',
   ];

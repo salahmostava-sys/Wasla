@@ -1,0 +1,196 @@
+import {
+  resolveTelegramActor,
+  telegramLinkCodeFromText,
+  verifyTelegramLinkChallenge,
+} from './actors.js';
+import {
+  authorizeExecutiveAction,
+  TelegramAuthorizationError,
+} from './core/authorization.js';
+import { updateChatId, updateCommandText, updateMessage, updateSender } from './router.js';
+import {
+  beginTelegramDeliveryAttempt,
+  createTelegramDelivery,
+  settleTelegramDeliveryAttempt,
+} from './delivery.js';
+import { callTelegramBotEnvelope } from './core/client.js';
+import { checkRateLimit } from '../rateLimit.js';
+
+const INTENTS = Object.freeze([
+  { names: ['/start', '/help', '/menu'], action: 'help', capability: 'executive.summary' },
+  { names: ['/summary'], action: 'summary', capability: 'executive.summary' },
+  { names: ['/workforce'], action: 'workforce', capability: 'executive.workforce' },
+  { names: ['/attendance'], action: 'attendance', capability: 'executive.operations' },
+  { names: ['/orders'], action: 'orders', capability: 'executive.operations' },
+  { names: ['/vehicles'], action: 'vehicles', capability: 'executive.fleet' },
+  { names: ['/documents', '/violations'], action: 'compliance', capability: 'executive.compliance' },
+  { names: ['/requests'], action: 'requests', capability: 'executive.requests' },
+  { names: ['/finance'], action: 'finance', capability: 'executive.finance' },
+  { names: ['/payroll'], action: 'payroll', capability: 'executive.finance.payroll' },
+]);
+
+export function parseExecutiveIntent(text) {
+  const token = String(text ?? '').trim().toLowerCase().split(/\s+/u)[0]?.split('@')[0] ?? '';
+  const spec = INTENTS.find((candidate) => candidate.names.includes(token));
+  return spec ? { action: spec.action, capability: spec.capability } : null;
+}
+
+async function count(adminClient, table, configure = (query) => query) {
+  const result = await configure(adminClient.from(table).select('id', { count: 'exact', head: true }));
+  if (result.error) throw new Error(result.error.message);
+  return result.count ?? 0;
+}
+
+function currentMonth() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit',
+  }).format(new Date());
+}
+
+function response(ar, en, locale) {
+  return { text: locale === 'en' ? en : ar };
+}
+
+export async function readExecutiveData(adminClient, intent, locale = 'ar') {
+  if (intent.action === 'help') {
+    return response(
+      'الأوامر: /summary /workforce /attendance /orders /vehicles /documents /violations /requests /finance. يظهر /payroll فقط بصلاحية مستقلة.',
+      'Commands: /summary /workforce /attendance /orders /vehicles /documents /violations /requests /finance. /payroll requires a separate grant.',
+      locale,
+    );
+  }
+  if (intent.action === 'summary') {
+    const [workforce, vehicles, requests] = await Promise.all([
+      count(adminClient, 'employees', (query) => query.eq('status', 'active')),
+      count(adminClient, 'vehicles', (query) => query.eq('status', 'active')),
+      count(adminClient, 'telegram_rider_requests', (query) => query.eq('status', 'pending')),
+    ]);
+    return response(`ملخص الشركة: ${workforce} موظف نشط · ${vehicles} مركبة نشطة · ${requests} طلب معلق`, `Company summary: ${workforce} active staff · ${vehicles} active vehicles · ${requests} pending requests`, locale);
+  }
+  if (intent.action === 'workforce') {
+    const total = await count(adminClient, 'employees', (query) => query.eq('status', 'active'));
+    return response(`القوى العاملة النشطة: ${total}`, `Active workforce: ${total}`, locale);
+  }
+  if (intent.action === 'attendance') {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
+    const total = await count(adminClient, 'attendance', (query) => query.eq('date', today));
+    return response(`سجلات الحضور اليوم: ${total}`, `Attendance records today: ${total}`, locale);
+  }
+  if (intent.action === 'orders') {
+    const result = await adminClient.from('daily_orders').select('orders_count').gte('date', `${currentMonth()}-01`);
+    if (result.error) throw new Error(result.error.message);
+    const total = (result.data ?? []).reduce((sum, row) => sum + Number(row.orders_count ?? 0), 0);
+    return response(`طلبات الشهر: ${total}`, `Orders this month: ${total}`, locale);
+  }
+  if (intent.action === 'vehicles') {
+    const total = await count(adminClient, 'vehicles', (query) => query.eq('status', 'active'));
+    return response(`المركبات النشطة: ${total}`, `Active vehicles: ${total}`, locale);
+  }
+  if (intent.action === 'compliance') {
+    const total = await count(adminClient, 'alerts', (query) => query.in('status', ['open', 'in_progress']));
+    return response(`تنبيهات الامتثال المفتوحة: ${total}`, `Open compliance alerts: ${total}`, locale);
+  }
+  if (intent.action === 'requests') {
+    const total = await count(adminClient, 'telegram_rider_requests', (query) => query.eq('status', 'pending'));
+    return response(`طلبات المندوبين المعلقة: ${total}`, `Pending rider requests: ${total}`, locale);
+  }
+  if (intent.action === 'finance') {
+    const result = await adminClient.from('finance_transactions')
+      .select('type, amount, reference_type').eq('month_year', currentMonth())
+      .or('reference_type.is.null,reference_type.neq.salaries')
+      .not('category', 'ilike', '%salary%').not('category', 'ilike', '%payroll%')
+      .not('category', 'ilike', '%راتب%').not('category', 'ilike', '%رواتب%');
+    if (result.error) throw new Error(result.error.message);
+    const totals = (result.data ?? []).reduce((sum, row) => {
+      sum[row.type] = (sum[row.type] ?? 0) + Number(row.amount ?? 0);
+      return sum;
+    }, {});
+    return response(`الملخص المالي دون الرواتب: إيرادات ${totals.revenue ?? 0} · مصروفات ${totals.expense ?? 0}`, `Finance excluding payroll: revenue ${totals.revenue ?? 0} · expenses ${totals.expense ?? 0}`, locale);
+  }
+  if (intent.action === 'payroll') {
+    const result = await adminClient.from('salary_records').select('net_salary').eq('month_year', currentMonth()).eq('is_approved', true);
+    if (result.error) throw new Error(result.error.message);
+    const total = (result.data ?? []).reduce((sum, row) => sum + Number(row.net_salary ?? 0), 0);
+    return response(`إجمالي الرواتب المعتمدة: ${total}`, `Approved payroll total: ${total}`, locale);
+  }
+  throw new Error('Unsupported executive action');
+}
+
+export async function deliverExecutiveMessage({ adminClient, bot, update, text, intent, locale }) {
+  const chatId = updateChatId(update);
+  const created = await createTelegramDelivery(adminClient, {
+    botRole: 'executive', recipientType: 'wasla_user', telegramChatId: chatId,
+    category: intent.action === 'payroll' ? 'payroll_summary' : 'executive_summary',
+    source: 'executive_summary', locale, text,
+    idempotencyKey: `executive:update:${update.update_id}:${intent.action}`,
+    metadata: intent.action === 'payroll' ? { period: currentMonth() } : { capability: intent.capability },
+  });
+  if (!created.created) return;
+  const attemptNo = await beginTelegramDeliveryAttempt(adminClient, created.delivery.id);
+  try {
+    const envelope = await callTelegramBotEnvelope(bot.token, 'sendMessage', { chat_id: chatId, text });
+    if (envelope?.ok !== true) throw new Error('telegram_rejected');
+    await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attemptNo, {
+      status: 'sent', telegramMessageId: envelope.result?.message_id,
+    });
+  } catch (error) {
+    await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attemptNo, {
+      status: 'failed', errorCode: error?.message === 'telegram_rejected' ? 'telegram_rejected' : 'transport_error',
+    });
+    throw error;
+  }
+}
+
+export async function handleExecutiveUpdate({
+  bot, update, adminClient, locale = updateSender(update)?.language_code === 'en' ? 'en' : 'ar',
+  resolveActor = (telegramUserId, capability) => resolveTelegramActor(adminClient, telegramUserId, { role: 'executive', capability }),
+  readData = (intent) => readExecutiveData(adminClient, intent, locale),
+  deliver = (delivery) => deliverExecutiveMessage({ adminClient, bot, update, locale, ...delivery }),
+}) {
+  if (updateMessage(update)?.chat?.type !== 'private') {
+    return { handled: true, denied: true, reason: 'private_chat_required', role: bot?.role };
+  }
+  const linkCode = telegramLinkCodeFromText(updateCommandText(update));
+  if (linkCode) {
+    const senderId = updateSender(update)?.id;
+    const limit = await checkRateLimit(adminClient, {
+      subject: String(senderId ?? 'unknown'), action: 'telegram_actor_link', limit: 5, windowSeconds: 300,
+    });
+    if (!limit.allowed) return { handled: true, denied: true, reason: 'link_rate_limited', role: bot?.role };
+    const verification = await verifyTelegramLinkChallenge(adminClient, {
+      code: linkCode, telegramUserId: senderId, botRole: 'executive',
+    });
+    await deliver({
+      text: verification.verified
+        ? (locale === 'en' ? 'Telegram is now linked to your Wasla account.' : 'تم ربط حساب تيليجرام بحساب وصلة.')
+        : (locale === 'en' ? 'The link code is invalid or expired.' : 'تعذر التحقق من رمز الربط.'),
+      intent: { action: 'link', capability: 'actor_link' }, scope: null,
+    });
+    return { handled: true, linked: verification.verified, role: bot?.role };
+  }
+  const intent = parseExecutiveIntent(updateCommandText(update));
+  if (!intent) return { handled: true, ignored: true, reason: 'unknown_command' };
+  try {
+    const telegramUserId = updateSender(update)?.id;
+    let actor = null;
+    const scope = await authorizeExecutiveAction(bot, {
+      senderTelegramUserId: telegramUserId,
+      capability: intent.capability,
+      resolveExecutiveActor: async (senderId) => {
+        actor = await resolveActor(senderId, intent.capability);
+        return actor;
+      },
+    });
+    if (!actor?.capabilities?.includes(intent.capability)) {
+      throw new TelegramAuthorizationError('missing_executive_permission');
+    }
+    const payload = await readData(intent, { actor: scope, locale });
+    await deliver({ text: payload.text, intent, scope });
+    return { handled: true, role: bot.role, capability: intent.capability };
+  } catch (error) {
+    if (error instanceof TelegramAuthorizationError) {
+      return { handled: true, denied: true, reason: error.reason, role: bot?.role };
+    }
+    throw error;
+  }
+}

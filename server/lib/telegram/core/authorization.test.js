@@ -376,9 +376,16 @@ test('executive finance requires the finance domain to be configured explicitly'
     await reasonOf(() => executiveCall({ capability: 'executive.finance.payroll' })),
     'executive_domain_not_configured',
   );
+  assert.equal(
+    await reasonOf(() => executiveCall({
+      capability: 'executive.finance.payroll',
+      resolveExecutiveActor: executiveActor({ allowedDomains: ['executive.finance'] }),
+    })),
+    'executive_domain_not_configured',
+  );
   const scope = await executiveCall({
     capability: 'executive.finance.payroll',
-    resolveExecutiveActor: executiveActor({ allowedDomains: ['executive.finance'] }),
+    resolveExecutiveActor: executiveActor({ allowedDomains: ['executive.finance.payroll'] }),
   });
   assert.equal(scope.capability, 'executive.finance.payroll');
 });

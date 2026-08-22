@@ -35,6 +35,11 @@ import {
 } from './telegram/core/riderMenu.js';
 import { redactTokens, redactingLogger } from './telegram/core/redact.js';
 import { routeTelegramUpdate, updateChatId, updateSender } from './telegram/router.js';
+import { handleOperationsUpdate } from './telegram/operations.js';
+import { handleExecutiveUpdate } from './telegram/executive.js';
+import { sendOperationsAlerts } from './telegram/alerts.js';
+import { callTelegramBot, callTelegramBotEnvelope, TelegramWebhookError } from './telegram/core/client.js';
+export { callTelegramBot, callTelegramBotEnvelope, TelegramWebhookError } from './telegram/core/client.js';
 
 const require = createRequire(import.meta.url);
 const {
@@ -51,7 +56,6 @@ const {
  */
 const logTelegramError = redactingLogger(logError);
 
-const TELEGRAM_API_BASE = 'https://api.telegram.org';
 const WEBHOOK_PATH = '/api/telegram-webhook';
 /**
  * Request types resolvable from the Telegram admin surfaces.
@@ -99,67 +103,6 @@ const UNLINKED_KEYBOARD = {
 };
 
 
-
-export class TelegramWebhookError extends Error {
-  constructor(message, status) {
-    super(message);
-    this.name = 'TelegramWebhookError';
-    this.status = status;
-  }
-}
-
-async function readTelegramResponse(response) {
-  try {
-    return await response.json();
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      throw new TelegramWebhookError('Telegram returned an invalid response', 502);
-    }
-    throw error;
-  }
-}
-
-/**
- * One Telegram call, returning the envelope Telegram actually sent.
- *
- * Split from `callTelegramBot` because a refusal and an unreachable network are the
- * same 502 once they have both been turned into a thrown TelegramWebhookError, and
- * the connection test in telegram/management.js has to tell them apart: "the token is
- * wrong" and "Telegram could not be reached" are different things for an operator to
- * do next. A transport failure still throws — there is no envelope to return — while
- * `{ ok: false, description }` comes back as data.
- *
- * Everything else keeps using `callTelegramBot`, whose throw-on-refusal contract is
- * what its ~20 call sites are written against.
- */
-export async function callTelegramBotEnvelope(botToken, method, payload, fetchImpl = fetch) {
-  let response;
-  try {
-    response = await fetchImpl(`${TELEGRAM_API_BASE}/bot${botToken}/${method}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-  } catch (error) {
-    if (error instanceof TypeError) {
-      throw new TelegramWebhookError('Telegram service is unavailable', 502);
-    }
-    throw error;
-  }
-
-  const envelope = await readTelegramResponse(response);
-  // A non-2xx with a parseable body is still an answer FROM Telegram, so it is
-  // reported as `ok: false` rather than as a transport failure.
-  return response.ok ? envelope : { ...envelope, ok: false };
-}
-
-export async function callTelegramBot(botToken, method, payload, fetchImpl = fetch) {
-  const result = await callTelegramBotEnvelope(botToken, method, payload, fetchImpl);
-  if (result?.ok !== true) {
-    throw new TelegramWebhookError(result?.description || 'Telegram rejected the request', 502);
-  }
-  return result.result;
-}
 
 /**
  * The secret registered with setWebhook for one bot.
@@ -363,7 +306,7 @@ function isRealIsoDate(value) {
  * the friendlier one — a rider who typed something the bot does not understand gets the
  * menu rather than an error.
  */
-function parseRiderAction(rawText) {
+export function parseRiderAction(rawText) {
   const text = rawText.trim();
   const [rawCommand, argument] = text.split(/\s+/u);
   const command = rawCommand?.split('@')[0]?.toLowerCase();
@@ -384,7 +327,7 @@ function parseRiderAction(rawText) {
 const formatNumber = (value) => Number(value ?? 0).toLocaleString('en-US');
 const formatDate = (isoDate) => isoDate.split('-').reverse().join('-');
 
-function formatOrderReply(action, row, isoDate, locale) {
+export function formatOrderReply(action, row, isoDate, locale) {
   // Every figure below is read straight off the row the RPC returned. The locale picks
   // the sentence; it never touches the arithmetic.
   const dailyOrders = formatNumber(row.daily_orders);
@@ -407,7 +350,7 @@ function formatOrderReply(action, row, isoDate, locale) {
   });
 }
 
-async function readRiderFigures(adminClient, employeeId, requestedDate) {
+export async function readRiderFigures(adminClient, employeeId, requestedDate) {
   const reportDate = requestedDate ?? await readLatestOrderDate(adminClient, employeeId);
   if (!reportDate) return { reportDate: null, row: null };
   const rows = await readRiderDailyRows(adminClient, {
@@ -429,7 +372,7 @@ async function readRiderFigures(adminClient, employeeId, requestedDate) {
  * reaching riders as literal asterisks. The rider's name is interpolated as plain text,
  * which for the same reason cannot carry markup.
  */
-function menuText(employeeName, locale) {
+export function menuText(employeeName, locale) {
   return [
     telegramT(locale, 'rider.main_menu.greeting', { name: employeeName }),
     '',
@@ -1041,8 +984,8 @@ export async function telegramWebhookHandler(req, res) {
         rider: ({ adminClient: client, settings: config, update }) => processTelegramUpdate({
           adminClient: client, settings: config, update, botToken: bot.token,
         }),
-        // operations/executive intentionally absent in T1 — the boundary ships
-        // before the features do. T5 and T6 add them here.
+        operations: (options) => handleOperationsUpdate(options),
+        executive: (options) => handleExecutiveUpdate(options),
       },
     });
 
@@ -1095,6 +1038,26 @@ export async function telegramRiderAlertsHandler(req, res) {
   } catch (error) {
     const status = error instanceof TelegramWebhookError ? error.status : 500;
     logError('Telegram rider alerts failed', { status, error: getErrorMessage(error) });
+    return res.status(status).json({ error: status === 500 ? 'Internal server error' : error.message });
+  }
+}
+
+export async function telegramOperationsAlertsHandler(req, res) {
+  try {
+    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+    const cronSecret = process.env.CRON_SECRET;
+    if (!cronSecret) throw new TelegramWebhookError('CRON_SECRET is not configured', 503);
+    if (!webhookSecretMatches(req.headers?.authorization, `Bearer ${cronSecret}`)) {
+      return res.status(401).json({ error: 'Invalid cron authorization' });
+    }
+    const adminClient = getAdminClient();
+    const settings = await readTelegramSettings(adminClient);
+    const botToken = resolveTelegramBotToken(TELEGRAM_BOT_ROLE_OPERATIONS, settings);
+    const summary = await sendOperationsAlerts({ adminClient, settings, botToken });
+    return res.json({ ok: true, ...summary });
+  } catch (error) {
+    const status = error instanceof TelegramWebhookError ? error.status : 500;
+    logError('Telegram operations alerts failed', { status, error: getErrorMessage(error) });
     return res.status(status).json({ error: status === 500 ? 'Internal server error' : error.message });
   }
 }

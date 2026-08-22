@@ -1,0 +1,81 @@
+import { riderKeyboard } from './core/riderMenu.js';
+import { formatOrderReply, menuText, parseRiderAction, readRiderFigures } from '../telegramWebhook.js';
+import { replyForRiderSelfServiceAction } from '../telegramRiderSelfService.js';
+
+const SCREEN_TEXT = Object.freeze({
+  menu: '/menu',
+  orders_latest: '/orders',
+  orders_month: '/month',
+  orders_target: '/target',
+});
+
+const SAFE_ACTION_BY_SCREEN = Object.freeze({
+  profile: 'profile', attendance: 'attendance', vehicle: 'vehicle', documents: 'documents',
+  violations: 'violations', performance: 'performance', review: 'review', ranking: 'ranking',
+  my_requests: 'my_requests', request_update: 'request_update', check_in: 'check_in_prompt',
+  fault: 'fault_help', attendance_fix: 'attendance_fix_help', iban: 'iban_help',
+  name_change: 'name_change_help', phone_change: 'phone_change_help', language_change: 'language_change_help',
+  document_update_id: 'document_update_id_help', document_update_iqama: 'document_update_iqama_help',
+  document_update_license: 'document_update_license_help', document_update_personal: 'document_update_personal_help',
+});
+
+const simulationOnlyText = (locale) => locale === 'en'
+  ? 'Simulation — no action will be submitted.'
+  : 'محاكاة — لن يتم إرسال أي إجراء.';
+
+const SIMULATION_ONLY_SCREEN_COPY = Object.freeze({
+  salary_slip_resend: {
+    ar: 'معاينة إعادة إرسال قسيمة الراتب فقط. لن تُرسل أي قسيمة فعلية.',
+    en: 'Salary-slip resend preview only. No real salary slip will be sent.',
+  },
+  campaign_response: {
+    ar: 'معاينة استجابة الحملة فقط. لن يُرسل أو يُعتمد أي تحديث فعلي.',
+    en: 'Campaign-response preview only. No real update will be submitted or approved.',
+  },
+});
+
+/** Read-only rider preview. It never invokes a mutation handler or Telegram API. */
+export async function simulateRider(adminClient, { employeeId, locale: requestedLocale, screen = 'menu' }) {
+  const result = await adminClient.from('employees')
+    .select('id, name, preferred_language, status, telegram_notifications_enabled')
+    .eq('id', employeeId).maybeSingle();
+  if (result.error) throw new Error(result.error.message);
+  if (!result.data) {
+    const error = new Error('Employee not found');
+    error.status = 404;
+    throw error;
+  }
+  const employee = result.data;
+  const locale = requestedLocale ?? (employee.preferred_language === 'en' ? 'en' : 'ar');
+  const action = parseRiderAction(SCREEN_TEXT[screen] ?? '/menu');
+  let text = menuText(employee.name, locale);
+  let dataAsOf = null;
+  if (SCREEN_TEXT[screen] && action.kind !== 'menu') {
+    const figures = await readRiderFigures(adminClient, employee.id, null);
+    dataAsOf = figures.reportDate;
+    text = figures.row && figures.reportDate
+      ? formatOrderReply(action, figures.row, figures.reportDate, locale)
+      : (locale === 'en' ? 'No order data is available.' : 'لا توجد بيانات طلبات متاحة.');
+  } else if (screen === 'check_out') {
+    text = simulationOnlyText(locale);
+  } else if (SIMULATION_ONLY_SCREEN_COPY[screen]) {
+    text = `${SIMULATION_ONLY_SCREEN_COPY[screen][locale]}\n\n${simulationOnlyText(locale)}`;
+  } else if (SAFE_ACTION_BY_SCREEN[screen]) {
+    const reply = await replyForRiderSelfServiceAction({
+      adminClient, locale, chatId: null, settings: {},
+      sendMessage: () => { throw new Error('Simulation cannot send Telegram messages'); },
+      callBot: () => { throw new Error('Simulation cannot call Telegram'); },
+    }, employee, { kind: SAFE_ACTION_BY_SCREEN[screen] }, {});
+    text = `${reply?.text ?? simulationOnlyText(locale)}\n\n${simulationOnlyText(locale)}`;
+  }
+  return {
+    simulated: true,
+    read_only: true,
+    employee: { id: employee.id, name: employee.name, status: employee.status },
+    locale,
+    screen,
+    text,
+    keyboard: riderKeyboard(locale),
+    data_as_of: dataAsOf,
+  };
+}
