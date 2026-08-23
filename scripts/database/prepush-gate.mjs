@@ -19,7 +19,6 @@ import {
   validateMigrationHistory,
 } from './prepush-gate-lib.mjs';
 import {
-  catalogComparisonOutcome,
   classifyLintIssues,
   compareWaslaCatalogs,
   loadOwnershipManifest,
@@ -30,6 +29,11 @@ import {
   parsePendingStatements,
 } from './prepush-pending-attribution.mjs';
 import { scanPendingMigrationRisk } from './prepush-sql-risk.mjs';
+import {
+  loadDriftBaseline,
+  MISSING_BASELINE_FAILURE,
+  verifyDriftBaseline,
+} from './drift-baseline.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CATALOG_SNAPSHOT_PATH = path.join(REPO_ROOT, 'scripts', 'baseline', 'catalog-snapshot.sql');
@@ -264,7 +268,55 @@ function verifyExternalLint(report) {
   if (lint.ok) report.externalLint.findings = parseLintOutput(lint.output).issues;
 }
 
-function verifyDrift(ownership, report) {
+function recordBaselineResult(report, baselineResult, baselinePath) {
+  report.drift.baseline = {
+    path: baselinePath,
+    status: baselineResult.status,
+    errors: baselineResult.errors ?? [],
+    driftCount: baselineResult.driftCount ?? null,
+    driftHash: baselineResult.driftHash ?? null,
+    newDriftCount: baselineResult.newDriftCount ?? null,
+    missingBaselineCount: baselineResult.missingBaselineCount ?? null,
+  };
+}
+
+function verifyHistoricalDriftBaseline(policy, report, differences) {
+  const baselinePath = policy.approvedHistoricalDriftBaseline;
+  if (!baselinePath) {
+    recordBaselineResult(report, { status: 'NOT CONFIGURED', errors: [] }, null);
+    report.drift.newMaterialCount = differences.length;
+    if (differences.length > 0) report.failures.push(MISSING_BASELINE_FAILURE);
+    return;
+  }
+
+  const loaded = loadDriftBaseline({ repoRoot: REPO_ROOT, relativePath: baselinePath });
+  if (loaded.status !== 'LOADED') {
+    recordBaselineResult(report, loaded, baselinePath);
+    report.drift.newMaterialCount = differences.length;
+    if (loaded.errors.length > 0) report.failures.push(...loaded.errors);
+    else if (differences.length > 0) report.failures.push(MISSING_BASELINE_FAILURE);
+    return;
+  }
+
+  const verification = verifyDriftBaseline({
+    baseline: loaded.baseline,
+    projectRef: report.linked.ref,
+    baselineThroughMigration: policy.immutableThrough,
+    differences,
+  });
+  recordBaselineResult(report, {
+    status: verification.ok ? 'MATCH' : 'MISMATCH',
+    errors: verification.errors,
+    driftCount: verification.driftCount,
+    driftHash: verification.driftHash,
+    newDriftCount: verification.newDriftCount,
+    missingBaselineCount: verification.missingBaselineCount,
+  }, baselinePath);
+  report.drift.newMaterialCount = verification.newDriftCount;
+  if (!verification.ok) report.failures.push(`DRIFT BASELINE MISMATCH: ${verification.errors.join(' ')}`);
+}
+
+function verifyDrift(policy, ownership, report) {
   if (!report.localReplay.catalog) {
     report.drift.status = 'UNVERIFIED';
     report.failures.push('Cannot verify remote drift because isolated local replay did not produce a catalog');
@@ -321,6 +373,7 @@ function verifyDrift(ownership, report) {
     report.drift.pendingConflicts = attribution.conflicts;
     report.drift.expectedPendingSummary = summarizeCatalogDifferences(attribution.expected);
     report.drift.differences = unexplained;
+    report.drift.baselineDifferences = attribution.unexplained;
     report.drift.normalized = comparison.normalized;
     report.drift.external = comparison.external;
     report.drift.unknown = comparison.unknown;
@@ -328,9 +381,18 @@ function verifyDrift(ownership, report) {
     report.drift.normalizedSummary = summarizeCatalogDifferences(comparison.normalized);
     report.drift.externalSummary = summarizeCatalogDifferences(comparison.external);
     report.drift.unknownSummary = summarizeCatalogDifferences(comparison.unknown);
-    const outcome = catalogComparisonOutcome({ ...comparison, material: unexplained });
-    report.drift.status = outcome.status;
-    report.failures.push(...outcome.failures);
+    report.drift.status = comparison.unknown.length > 0
+      ? 'UNVERIFIED'
+      : attribution.conflicts.length > 0
+        ? 'FOUND'
+        : attribution.unexplained.length > 0
+          ? 'FOUND'
+          : 'NONE';
+    if (comparison.unknown.length > 0) report.failures.push(`Catalog contains ${comparison.unknown.length} object(s) with unknown ownership`);
+    if (attribution.conflicts.length > 0) {
+      report.failures.push(`T4 migration conflicts detected (${attribution.conflicts.length}); historical drift baselines cannot authorize conflicts.`);
+    }
+    verifyHistoricalDriftBaseline(policy, report, attribution.unexplained);
   } catch (error) {
     report.drift.status = 'UNVERIFIED';
     report.failures.push(`Remote catalog query returned an unusable response: ${error.message}`);
@@ -485,6 +547,15 @@ function printReport(report) {
       ? [`PRE-EXISTING PRODUCTION DRIFT (without pending migrations): ${report.drift.preExistingCount}`]
       : []),
     `WASLA MATERIAL DRIFT: ${report.drift.differences.length}`,
+    `KNOWN HISTORICAL DRIFT: ${report.drift.baselineDifferences.length}`,
+    `DRIFT BASELINE: ${report.drift.baseline.status}`,
+    ...(report.drift.baseline.driftCount != null
+      ? [`DRIFT BASELINE COUNT: ${report.drift.baseline.driftCount}`]
+      : []),
+    ...(report.drift.baseline.driftHash
+      ? [`DRIFT BASELINE HASH: ${report.drift.baseline.driftHash}`]
+      : []),
+    `NEW MATERIAL DRIFT: ${report.drift.newMaterialCount}`,
     `UNKNOWN DRIFT: ${report.drift.unknown.length}`,
     ...((report.drift.expectedPending ?? []).length > 0
       ? [
@@ -571,6 +642,12 @@ function createReport() {
       unknown: [],
       expectedPending: [],
       pendingConflicts: [],
+      baselineDifferences: [],
+      newMaterialCount: 0,
+      baseline: {
+        status: 'UNVERIFIED', path: null, errors: [], driftCount: null, driftHash: null,
+        newDriftCount: null, missingBaselineCount: null,
+      },
     },
     risk: { level: 'LOW', findings: [] },
     localReplay: { pass: false, status: 'FAIL' },
@@ -606,7 +683,7 @@ export async function runPrepushGate({ allowHighRisk = false } = {}) {
   verifyExternalLint(report);
   verifySqlRisk(report);
   await verifyLocalReplay(policy, report);
-  verifyDrift(ownership, report);
+  verifyDrift(policy, ownership, report);
   verifyAppTests(report);
 
   report.recommendation = buildRecommendation(report);

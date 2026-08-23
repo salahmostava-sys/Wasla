@@ -28,6 +28,7 @@ Use this checklist before merging or deploying any database change.
 ```powershell
 npm run test:migrations
 npm run test:baseline-tools
+npm run test:drift-baseline
 npm run audit:migrations
 npm run db:baseline-reset
 ```
@@ -36,6 +37,13 @@ npm run db:baseline-reset
 - [ ] Baseline bootstrap passes (isolated workdir)
 - [ ] pgTAP tests pass inside bootstrap (when Docker available)
 - [ ] Application tests pass if app code depends on schema
+
+For a reviewed historical drift baseline candidate only:
+
+- [ ] Run `npm run db:baseline:review -- --output .tmp/production-drift-baseline.candidate.json`
+- [ ] Review project ref, immutable boundary, count, fingerprint, every entry's metadata, and pending attribution
+- [ ] Run `npm run db:baseline:approve -- --candidate .tmp/production-drift-baseline.candidate.json --by <operator-id> --reason "<review reason>" --acknowledge APPROVED`
+- [ ] Confirm the approved artifact is created once at the policy-referenced path and contains no sensitive data
 
 For an approved baseline reconciliation only:
 
@@ -61,8 +69,8 @@ npm run db:prepush
 ```
 
 This runs migration immutability checks, linked history alignment, dry-run, ownership-scoped
-lint, strict Wasla-owned drift detection, SQL risk classification, isolated baseline replay,
-and targeted tests — without
+lint, approved-historical-drift fingerprint validation, strict new-drift/conflict detection,
+SQL risk classification, isolated baseline replay, and targeted tests — without
 applying anything to Production.
 
 ---

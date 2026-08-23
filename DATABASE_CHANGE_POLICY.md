@@ -75,10 +75,44 @@ This executes `scripts/database/prepush-gate.mjs`, which performs read-only link
 migration immutability enforcement, SQL risk classification, isolated baseline replay with
 pending migrations, and targeted SQL/app tests. Wasla ownership is derived from the validated
 baseline registries. Known platform/extension findings are reported separately; unknown
-ownership, remote unavailability, or any Wasla-owned semantic drift fails closed.
+ownership, remote unavailability, unknown drift, conflicts, or any new Wasla-owned semantic
+drift fails closed. An approved historical drift baseline is the only reviewed exception.
 
 **The gate never applies a Production push; its only `db push` invocation is `--dry-run`.**
 It fails closed on uncertainty.
+
+### Approved historical drift baseline
+
+Reviewed Production differences that predate the current migration batch may be represented
+by the policy-referenced `supabase/baseline/production-drift-baseline.json` artifact. The
+artifact is machine-verified against the Production project ref, `immutableThrough` boundary,
+drift count, and a SHA-256 fingerprint of canonical metadata-only drift entries. It does not
+claim that Production and migrations are synchronized, repair any drift, or include business
+row values. New, changed, or missing drift entries produce `DRIFT BASELINE MISMATCH` and block.
+
+The normal deployment command never creates or updates this artifact. To produce a review-only
+candidate from the current read-only gate, use:
+
+```powershell
+npm run db:baseline:review -- --output .tmp/production-drift-baseline.candidate.json
+```
+
+The candidate is not approved. An operator must review the exact project, migration boundary,
+count, fingerprint, all entry metadata, and the pending-migration attribution. The explicit
+promotion command requires an acknowledgement token and writes the policy-referenced artifact
+exactly once; it refuses to overwrite an existing approval:
+
+```powershell
+npm run db:baseline:approve -- --candidate .tmp/production-drift-baseline.candidate.json `
+  --by <operator-id> `
+  --reason "Reviewed pre-T4 production drift baseline required to allow future fail-closed migrations without reconciling historical schema drift." `
+  --acknowledge APPROVED
+```
+
+When the governance files themselves are the only uncommitted changes, the review may explicitly
+allow that reviewed state with `--allow-governance-changes` (the command still rejects any other
+working-tree path). The candidate remains metadata-only and is never auto-promoted by deployment.
+Historical drift cleanup remains a separate project; baseline approval never reconciles it.
 
 ## Production deployment gate (the only path allowed to push)
 
