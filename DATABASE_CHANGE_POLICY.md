@@ -1,7 +1,7 @@
 # Database Change Policy
 
 **Status:** Active  
-**Last updated:** 2026-08-20
+**Last updated:** 2026-08-24
 
 This policy governs all schema and migration changes for the Wasla Supabase project.
 
@@ -9,11 +9,11 @@ This policy governs all schema and migration changes for the Wasla Supabase proj
 
 ## Immutable Production migration history
 
-All migration versions applied to Production through **`20260819030000`** are **immutable**.
+All migration versions applied to Production through **`20260821142623`** are **immutable**.
 
 | Rule | Detail |
 |------|--------|
-| **Protected range** | `20260106000000` → `20260819030000` (296 versions) |
+| **Protected range** | `20260106000000` → `20260821142623` (297 versions) |
 | **Physical location** | All files remain in `supabase/migrations/` — never moved, deleted, or trimmed |
 | **Forbidden on Production** | `migration repair`, `db reset --linked`, deleting `supabase_migrations.schema_migrations` rows, editing applied SQL |
 | **Remote history** | Supabase CLI compares local `supabase/migrations/` against remote history; every applied version must have a matching file |
@@ -113,6 +113,16 @@ When the governance files themselves are the only uncommitted changes, the revie
 allow that reviewed state with `--allow-governance-changes` (the command still rejects any other
 working-tree path). The candidate remains metadata-only and is never auto-promoted by deployment.
 Historical drift cleanup remains a separate project; baseline approval never reconciles it.
+
+### Applied-state metadata exceptions
+
+The policy may contain exact, fingerprint-bound `appliedStateExceptions` for metadata
+created by an applied migration whose Production ACL representation differs from the
+disposable replay's owner-default representation. These entries are classified
+`EXPECTED_T4_APPLIED_STATE`, are bounded by `throughMigration`, and are matched on section,
+identifier, field, and both canonical local/remote fingerprints. They are not historical
+drift, do not change the approved 566-entry baseline, and any different or new metadata
+difference remains a blocking drift failure.
 
 ## Production deployment gate (the only path allowed to push)
 

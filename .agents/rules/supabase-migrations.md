@@ -14,8 +14,8 @@ Rules:
 
 ## Immutable Production history
 
-- All migrations through **`20260819030000`** are immutable. Never edit, delete, rename, or move them out of `supabase/migrations/`.
-- New migration timestamps must be **greater than** `20260819030000`.
+- All migrations through **`20260821142623`** are immutable. Never edit, delete, rename, or move them out of `supabase/migrations/`.
+- New migration timestamps must be **greater than** `20260821142623`.
 - Read `DATABASE_CHANGE_POLICY.md` and `supabase/migration-policy.json` before any migration work.
 
 ## Baseline history coverage cutoff

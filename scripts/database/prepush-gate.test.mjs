@@ -21,13 +21,45 @@ import {
   loadOwnershipManifest,
   summarizeCatalogDifferences,
 } from './prepush-ownership.mjs';
+import { canonicalizeDriftDifference } from './drift-baseline.mjs';
 import { scanSqlRisk } from './prepush-sql-risk.mjs';
-import { determinePrepushExitCode } from './prepush-gate.mjs';
+import { classifyAppliedStateDifferences, determinePrepushExitCode } from './prepush-gate.mjs';
 
 const ownership = buildOwnershipManifest({
   waslaOwnedSchemas: ['public', 'private', 'app_archive'],
   waslaOwnedPolicies: ['storage|objects|Wasla upload policy'],
   waslaOwnedTriggers: ['auth|users|on_auth_user_created'],
+});
+
+test('applied-state exceptions accept only the exact reviewed T4 metadata fingerprint', () => {
+  const difference = {
+    section: 'routines',
+    id: 'public|mirror_telegram_campaign_delivery()',
+    kind: 'field',
+    field: 'execute_acl',
+    local: { replay: 'owner-default' },
+    remote: { production: 'explicit-execute' },
+  };
+  const canonical = canonicalizeDriftDifference(difference);
+  const exception = {
+    throughMigration: '20260821142623',
+    classification: 'EXPECTED_T4_APPLIED_STATE',
+    ...canonical,
+    reason: 'reviewed T4 ACL normalization',
+  };
+  const accepted = classifyAppliedStateDifferences({
+    policy: { immutableThrough: '20260821142623', appliedStateExceptions: [exception] },
+    differences: [difference],
+  });
+  assert.equal(accepted.accepted.length, 1);
+  assert.equal(accepted.unexplained.length, 0);
+
+  const rejected = classifyAppliedStateDifferences({
+    policy: { immutableThrough: '20260821142623', appliedStateExceptions: [exception] },
+    differences: [{ ...difference, remote: { production: 'changed' } }],
+  });
+  assert.equal(rejected.accepted.length, 0, 'different observed ACL values must remain unexplained');
+  assert.equal(rejected.unexplained.length, 1);
 });
 
 test('parseMigrationListOutput reads local and remote columns', () => {

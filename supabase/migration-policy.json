@@ -1,5 +1,5 @@
 {
-  "immutableThrough": "20260819030000",
+  "immutableThrough": "20260821142623",
   "baselineHistoryCoverageCutoff": "20260812003000",
   "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline.json",
   "migrationsDirectory": "supabase/migrations",
@@ -41,7 +41,43 @@
     "20260817120000_telegram_multi_bot_foundation.sql",
     "20260819010000_telegram_data_campaigns.sql",
     "20260819020000_telegram_rider_requests_t3_types.sql",
-    "20260819030000_payroll_slips_storage.sql"
+    "20260819030000_payroll_slips_storage.sql",
+    "20260821142623_telegram_t4_control_center.sql"
+  ],
+  "appliedStateExceptions": [
+    {
+      "throughMigration": "20260821142623",
+      "section": "routines",
+      "id": "public|mirror_telegram_campaign_delivery()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1",
+      "classification": "EXPECTED_T4_APPLIED_STATE",
+      "reason": "T4-created mirror routine production ACL is explicit while disposable replay retains owner-default ACL."
+    },
+    {
+      "throughMigration": "20260821142623",
+      "section": "routines",
+      "id": "public|mirror_telegram_notification_delivery()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1",
+      "classification": "EXPECTED_T4_APPLIED_STATE",
+      "reason": "T4-created mirror routine production ACL is explicit while disposable replay retains owner-default ACL."
+    },
+    {
+      "throughMigration": "20260821142623",
+      "section": "routines",
+      "id": "public|mirror_telegram_salary_delivery()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1",
+      "classification": "EXPECTED_T4_APPLIED_STATE",
+      "reason": "T4-created mirror routine production ACL is explicit while disposable replay retains owner-default ACL."
+    }
   ],
   "approvedSqlPaths": [
     "supabase/migrations",
