@@ -22,6 +22,8 @@ import {
 import { runPrepushGate } from './prepush-gate.mjs';
 import { listPendingLocalMigrations, parseMigrationListOutput } from './prepush-gate-lib.mjs';
 import { replayRestoreValidation } from './validate-backup-restore.mjs';
+import { validateApplicationBackup } from './application-backup-restore.mjs';
+import { determineRecoveryMode, RECOVERY_MODES } from './schema-only-recovery.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SUPABASE_BIN = process.platform === 'win32'
@@ -50,6 +52,7 @@ function defaultDependencies(repoRoot) {
       return result.output.toLowerCase();
     },
     runSupabase: (args) => runCommand(SUPABASE_BIN, args, repoRoot),
+    validateApplicationBackup,
     beforeFinalVerification: () => {},
   };
 }
@@ -108,16 +111,64 @@ function sameMigrationBatchSnapshot(left, right) {
   });
 }
 
-function verifyBackupEvidence({ repoRoot, evidencePath, batch, relations, report }) {
+function expectedBaselineFingerprint({ repoRoot, policy }) {
+  const baselinePath = path.resolve(repoRoot, policy.approvedHistoricalDriftBaseline ?? '');
+  return JSON.parse(readFileSync(baselinePath, 'utf8')).canonical_drift_hash;
+}
+
+function replaySchemaOnlyRestore({ runtime, repoRoot, evidence, projectRef, report }) {
+  const inputs = evidence.backup?.applicationRestoreInputs;
+  try {
+    const replay = runtime.validateApplicationBackup({
+      repoRoot,
+      schemaPath: inputs?.schemaPath,
+      dataPath: inputs?.dataPath,
+      sourceProjectRef: evidence.backup?.sourceProjectRef,
+      expectedProjectRef: projectRef,
+    });
+    const pass = replay.status === 'passed' && replay.applicationFailures === 0 && replay.unknownErrors === 0;
+    report.steps.applicationRestoreReplay = {
+      pass,
+      managedGapCount: replay.managedGaps?.length ?? 0,
+      unknownErrorCount: replay.unknownErrors ?? null,
+    };
+    if (!pass) addFailure(report, 'Independent application-owned backup restore failed.');
+  } catch (error) {
+    report.steps.applicationRestoreReplay = { pass: false };
+    addFailure(report, `Independent application-owned backup restore failed: ${error.message}`);
+  }
+}
+
+function verifyBackupEvidence({ runtime, repoRoot, policy, evidencePath, batch, relations, recoveryMode, report }) {
   const loaded = loadBackupEvidence({ repoRoot, evidencePath });
   if (!loaded.ok) {
     report.failures.push(...loaded.errors);
     return;
   }
-  const verified = validateBackupEvidence({ repoRoot, evidence: loaded.evidence, expectedBatch: batch, expectedRelations: relations });
+  const schemaOnly = loaded.evidence.recoveryMode === RECOVERY_MODES.HIGH_RISK_SCHEMA_ONLY;
+  const evidenceMode = schemaOnly
+    ? RECOVERY_MODES.HIGH_RISK_SCHEMA_ONLY
+    : RECOVERY_MODES.DATA_MUTATING_OR_DESTRUCTIVE;
+  if (evidenceMode !== recoveryMode) {
+    addFailure(report, `Backup evidence recovery mode ${evidenceMode} does not match required mode ${recoveryMode}.`);
+    return;
+  }
+  const verified = validateBackupEvidence({
+    repoRoot,
+    evidence: loaded.evidence,
+    expectedBatch: batch,
+    expectedRelations: relations,
+    expectedProjectRef: policy.productionProjectRef,
+    expectedImmutableThrough: policy.immutableThrough,
+    expectedBaselineFingerprint: schemaOnly ? expectedBaselineFingerprint({ repoRoot, policy }) : undefined,
+  });
   report.steps.backupEvidence = { path: evidencePath, pass: verified.ok };
   if (!verified.ok) {
     report.failures.push(...verified.errors);
+    return;
+  }
+  if (schemaOnly) {
+    replaySchemaOnlyRestore({ runtime, repoRoot, evidence: loaded.evidence, projectRef: policy.productionProjectRef, report });
     return;
   }
   try {
@@ -130,7 +181,7 @@ function verifyBackupEvidence({ repoRoot, evidencePath, batch, relations, report
   }
 }
 
-function verifyRiskControls({ env, repoRoot, gate, batch, relations, dataLossFindings, report }) {
+function verifyRiskControls({ runtime, env, repoRoot, policy, gate, batch, relations, dataLossFindings, report }) {
   const highRisk = gate.report.risk.level === 'HIGH';
   const acknowledged = env.DEPLOY_HIGH_RISK_ACK === 'ACKNOWLEDGED';
   report.steps.highRiskAcknowledgement = { required: highRisk, pass: !highRisk || acknowledged };
@@ -138,11 +189,32 @@ function verifyRiskControls({ env, repoRoot, gate, batch, relations, dataLossFin
     addFailure(report, 'HIGH-risk migrations require explicit human acknowledgement with DEPLOY_HIGH_RISK_ACK=ACKNOWLEDGED.');
   }
   if (!highRisk && dataLossFindings.length === 0) return;
+  const recovery = determineRecoveryMode({
+    riskLevel: gate.report.risk.level,
+    affectedRelations: relations,
+    dataLossFindings,
+    destructiveFindings: dataLossFindings.flatMap((item) => item.findings ?? []),
+    riskFindings: gate.report.risk.findings,
+  });
+  report.steps.recoveryMode = recovery;
+  if (highRisk && !recovery.allowed && relations.length === 0 && dataLossFindings.length === 0) {
+    addFailure(report, 'HIGH-risk migration cannot use schema-only recovery because its risk is not limited to reviewed schema/security operations.');
+    return;
+  }
   if (!env.BACKUP_EVIDENCE_PATH) {
     addFailure(report, 'HIGH-risk or data-mutating migrations require verified backup evidence under .backups/.');
     return;
   }
-  verifyBackupEvidence({ repoRoot, evidencePath: env.BACKUP_EVIDENCE_PATH, batch, relations, report });
+  verifyBackupEvidence({
+    runtime,
+    repoRoot,
+    policy,
+    evidencePath: env.BACKUP_EVIDENCE_PATH,
+    batch,
+    relations,
+    recoveryMode: recovery.mode,
+    report,
+  });
 }
 
 async function prepareDeployment({ runtime, repoRoot, policy, env, report }) {
@@ -172,7 +244,7 @@ async function prepareDeployment({ runtime, repoRoot, policy, env, report }) {
   const dataLossFindings = scanPendingFilesForDataLoss(pendingFilePaths);
   const relations = affectedRelations(dataLossFindings);
   report.steps.dataLossFindings = dataLossFindings.map((item) => ({ file: path.relative(repoRoot, item.file).replaceAll('\\', '/'), findings: item.findings }));
-  verifyRiskControls({ env, repoRoot, gate, batch, relations, dataLossFindings, report });
+  verifyRiskControls({ runtime, env, repoRoot, policy, gate, batch, relations, dataLossFindings, report });
   if (report.failures.length > 0) return { failure: stopped(report) };
   const headSha = runtime.readHeadSha();
   const requiredConfirmation = buildDeploymentConfirmation({ projectRef: policy.productionProjectRef, headSha, pendingVersions: batch.versions, batchDigest: batch.digest });

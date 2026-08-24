@@ -17,6 +17,7 @@ import {
   restoreKeyPath,
   restoreSignatureMatches,
 } from './restore-evidence.mjs';
+import { RECOVERY_MODES, validateSchemaOnlyEvidence } from './schema-only-recovery.mjs';
 
 export const BLOCKED_RAW_COMMANDS = ['db push', 'migration repair', 'db reset --linked'];
 
@@ -391,7 +392,54 @@ function verifyRestoreArtifact({ repoRoot, restoreValidation, evidence, expected
   verifyRestoredRelations({ artifact, evidence, expectedRelations, errors });
 }
 
-export function validateBackupEvidence({ evidence, repoRoot, expectedBatch, expectedRelations }) {
+function schemaOnlyArtifactHashReader(repoRoot, errors) {
+  return (relativePath) => {
+    const realPath = resolveBackupFile(repoRoot, relativePath, errors);
+    if (!realPath) throw new Error('backup artifact cannot be resolved');
+    return createHash('sha256').update(readFileSync(realPath)).digest('hex');
+  };
+}
+
+function validateSchemaOnlyBackupEvidence({
+  evidence,
+  repoRoot,
+  expectedBatch,
+  expectedProjectRef,
+  expectedImmutableThrough,
+  expectedBaselineFingerprint,
+}) {
+  const fileErrors = [];
+  const result = validateSchemaOnlyEvidence({
+    evidence,
+    expectedBatch,
+    expectedProjectRef,
+    expectedImmutableThrough,
+    expectedBaselineFingerprint,
+    requireOperatorApproval: true,
+    readArtifact: schemaOnlyArtifactHashReader(repoRoot, fileErrors),
+  });
+  return { ok: result.ok && fileErrors.length === 0, errors: [...result.errors, ...fileErrors] };
+}
+
+export function validateBackupEvidence({
+  evidence,
+  repoRoot,
+  expectedBatch,
+  expectedRelations,
+  expectedProjectRef,
+  expectedImmutableThrough,
+  expectedBaselineFingerprint,
+}) {
+  if (evidence?.recoveryMode === RECOVERY_MODES.HIGH_RISK_SCHEMA_ONLY) {
+    return validateSchemaOnlyBackupEvidence({
+      evidence,
+      repoRoot,
+      expectedBatch,
+      expectedProjectRef,
+      expectedImmutableThrough,
+      expectedBaselineFingerprint,
+    });
+  }
   const errors = [];
   if (!evidence || typeof evidence !== 'object') return { ok: false, errors: ['Backup evidence is missing or not a JSON object.'] };
   if (evidence.schemaVersion !== 1) errors.push('Backup evidence schemaVersion must be 1.');

@@ -139,6 +139,57 @@ function addRepositoryGeneratedEvidence(f) {
   return evidencePath;
 }
 
+function addSchemaOnlyEvidence(f, approvalStatus) {
+  const baselinePath = 'supabase/baseline/production-drift-baseline.json';
+  write(f.repoRoot, baselinePath, JSON.stringify({ canonical_drift_hash: 'c'.repeat(64) }));
+  f.deps.loadPolicy = () => ({
+    productionProjectRef: PROJECT,
+    immutableThrough: '20260819030000',
+    approvedHistoricalDriftBaseline: baselinePath,
+  });
+  f.deps.validateApplicationBackup = () => ({
+    status: 'passed', applicationFailures: 0, unknownErrors: 0, managedGaps: [],
+  });
+  const schemaPath = '.backups/run/schema.sql';
+  const dataPath = '.backups/run/data.sql';
+  const schema = 'CREATE TABLE public.widgets (id bigint);';
+  const data = 'COPY public.widgets (id) FROM stdin;\n1\n\\.\n';
+  write(f.repoRoot, schemaPath, schema);
+  write(f.repoRoot, dataPath, data);
+  const evidence = {
+    schemaVersion: 2,
+    recoveryMode: 'high_risk_schema_only',
+    projectRef: PROJECT,
+    batchDigest: f.batch.digest,
+    pendingMigrationVersions: f.batch.versions,
+    migrationFiles: f.batch.files.map(({ version, filename, contentDigest }) => ({ version, filename, contentDigest })),
+    immutableThrough: '20260819030000',
+    baselineFingerprint: 'c'.repeat(64),
+    backup: {
+      sourcePath: '.backups/run', sourceProjectRef: PROJECT, sourceMatch: true,
+      capturedAt: '2026-08-13T10:25:43Z',
+      artifacts: [
+        { path: schemaPath, sha256: sha256(schema) },
+        { path: dataPath, sha256: sha256(data) },
+      ],
+      applicationRestoreInputs: { schemaPath, dataPath },
+    },
+    affectedRelationsCount: 0,
+    destructiveAnalysis: { destructive: false, dataMutating: false, findings: [] },
+    applicationRestore: { status: 'passed', coreSchema: true, businessData: true, unknownErrors: 0, applicationFailures: 0 },
+    managedGaps: [{ classification: 'SUPABASE_MANAGED_EXPECTED_GAP', schema: 'auth', relation: 'users' }],
+    isolatedReplay: { status: 'passed', migrationVersion: f.batch.versions[0] },
+    migrationAudit: { status: 'passed' },
+    t4Conflicts: 0,
+    operatorApproval: approvalStatus === 'APPROVED'
+      ? { status: 'APPROVED', by: 'operator', at: '2026-08-24T00:00:00Z', statement: 'Approved.' }
+      : { status: 'PENDING' },
+  };
+  const evidencePath = '.backups/run/schema-only-evidence.json';
+  write(f.repoRoot, evidencePath, JSON.stringify(evidence));
+  return evidencePath;
+}
+
 test('wrapper: a failed prerequisite suppresses db push', async (t) => {
   const f = fixture(t);
   f.gate.exitCode = 1;
@@ -255,6 +306,46 @@ test('wrapper: repository-restored HIGH evidence and acknowledgement reach final
   });
   assert.equal(result.status, 'READY_FOR_CONFIRMATION');
   assert.equal(result.report.steps.backupEvidence.pass, true);
+  assert.equal(f.calls.length, 0);
+});
+
+test('wrapper: schema-only candidate without operator approval is blocked', async (t) => {
+  const f = fixture(t, { sql: 'GRANT SELECT ON public.widgets TO authenticated;', risk: 'HIGH' });
+  f.gate.report.risk.findings = [{ label: 'GRANT' }];
+  const evidencePath = addSchemaOnlyEvidence(f, 'PENDING');
+  const result = await runProductionDeployment({
+    repoRoot: f.repoRoot,
+    env: { DEPLOY_HIGH_RISK_ACK: 'ACKNOWLEDGED', BACKUP_EVIDENCE_PATH: evidencePath },
+    deps: f.deps,
+  });
+  assert.match(result.report.failures.join('\n'), /operator approval/iu);
+  assert.equal(f.calls.length, 0);
+});
+
+test('wrapper: approved schema-only evidence replays backup and reaches confirmation', async (t) => {
+  const f = fixture(t, { sql: 'GRANT SELECT ON public.widgets TO authenticated;', risk: 'HIGH' });
+  f.gate.report.risk.findings = [{ label: 'GRANT' }];
+  const evidencePath = addSchemaOnlyEvidence(f, 'APPROVED');
+  const result = await runProductionDeployment({
+    repoRoot: f.repoRoot,
+    env: { DEPLOY_HIGH_RISK_ACK: 'ACKNOWLEDGED', BACKUP_EVIDENCE_PATH: evidencePath },
+    deps: f.deps,
+  });
+  assert.equal(result.status, 'READY_FOR_CONFIRMATION');
+  assert.equal(result.report.steps.applicationRestoreReplay.pass, true);
+  assert.equal(f.calls.length, 0);
+});
+
+test('wrapper: data-mutating HIGH batch rejects approved schema-only evidence', async (t) => {
+  const f = fixture(t, { sql: 'UPDATE public.widgets SET id = id + 1;', risk: 'HIGH' });
+  const evidencePath = addSchemaOnlyEvidence(f, 'APPROVED');
+  const result = await runProductionDeployment({
+    repoRoot: f.repoRoot,
+    env: { DEPLOY_HIGH_RISK_ACK: 'ACKNOWLEDGED', BACKUP_EVIDENCE_PATH: evidencePath },
+    deps: f.deps,
+  });
+  assert.match(result.report.failures.join('\n'), /recovery mode/iu);
+  assert.equal(result.report.steps.applicationRestoreReplay, undefined);
   assert.equal(f.calls.length, 0);
 });
 

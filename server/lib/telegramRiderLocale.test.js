@@ -324,7 +324,9 @@ for (const flow of FLOWS) {
   });
 }
 
-test('an unknown locale falls back to Arabic for every flow', async () => {
+test('an unknown locale falls back to Arabic for every flow', async (t) => {
+  // Keep the two replies for timestamped submissions on the same wall-clock second.
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-08-24T07:56:22.000Z') });
   for (const flow of FLOWS) {
     // A rider whose Telegram app reports a language Wasla does not support must get the
     // primary language, not a blank and not the key.

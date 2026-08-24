@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  approveDriftBaseline,
+  buildDriftBaseline,
+  summarizeDriftDifferences,
+  verifyDriftBaselineCandidate,
+  verifyDriftBaseline,
+} from './drift-baseline.mjs';
+
+const PROJECT = 'plxpehtkabmfkdlgjyin';
+const BOUNDARY = '20260819030000';
+
+function difference(overrides = {}) {
+  return {
+    section: 'grants',
+    id: 'public|employees|anon|SELECT',
+    kind: 'remote-only',
+    field: 'privilege',
+    local: null,
+    remote: { schema_name: 'public', relation_name: 'employees', grantee: 'anon', privilege_type: 'SELECT' },
+    ...overrides,
+  };
+}
+
+function approvedBaseline(differences = [difference()]) {
+  return buildDriftBaseline({
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences,
+    generatedAt: '2026-08-23T00:00:00.000Z',
+    approvedAt: '2026-08-23T01:00:00.000Z',
+    approvedBy: 'operator',
+    approvalReason: 'Reviewed historical Production drift.',
+    status: 'approved',
+  });
+}
+
+test('exact historical baseline match passes', () => {
+  const differences = [difference()];
+  const result = verifyDriftBaseline({
+    baseline: approvedBaseline(differences),
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences,
+  });
+  assert.equal(result.ok, true, result.errors.join('\n'));
+  assert.equal(result.driftCount, 1);
+  assert.equal(result.newDriftCount, 0);
+});
+
+test('same count with a changed drift item blocks', () => {
+  const result = verifyDriftBaseline({
+    baseline: approvedBaseline(),
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences: [difference({ remote: { privilege_type: 'INSERT' } })],
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.errors.join('\n'), /hash|entries/iu);
+  assert.equal(result.newDriftCount, 1);
+});
+
+test('one new drift item blocks', () => {
+  const baselineDifferences = [difference()];
+  const result = verifyDriftBaseline({
+    baseline: approvedBaseline(baselineDifferences),
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences: [...baselineDifferences, difference({ id: 'public|orders|anon|SELECT' })],
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.errors.join('\n'), /count|hash|entries/iu);
+  assert.equal(result.newDriftCount, 1);
+});
+
+test('a disappeared baseline item blocks', () => {
+  const result = verifyDriftBaseline({
+    baseline: approvedBaseline(),
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences: [],
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.errors.join('\n'), /count|hash|entries/iu);
+  assert.equal(result.newDriftCount, 0);
+});
+
+test('wrong project and migration boundary block', () => {
+  const result = verifyDriftBaseline({
+    baseline: approvedBaseline(),
+    projectRef: 'wrong-project',
+    baselineThroughMigration: '20260818000000',
+    differences: [difference()],
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.errors.join('\n'), /project|boundary/iu);
+});
+
+test('tampered baseline fingerprint blocks', () => {
+  const baseline = approvedBaseline();
+  baseline.canonical_drift_hash = 'f'.repeat(64);
+  const result = verifyDriftBaseline({
+    baseline,
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences: [difference()],
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.errors.join('\n'), /hash/iu);
+});
+
+test('candidate or missing approval metadata blocks', () => {
+  const baseline = buildDriftBaseline({
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences: [difference()],
+    generatedAt: '2026-08-23T00:00:00.000Z',
+  });
+  const result = verifyDriftBaseline({
+    baseline,
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences: [difference()],
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.errors.join('\n'), /approved|status/iu);
+});
+
+test('candidate identity can be verified before approval', () => {
+  const differences = [difference()];
+  const candidate = buildDriftBaseline({
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences,
+    generatedAt: '2026-08-23T00:00:00.000Z',
+    status: 'candidate',
+  });
+  const result = verifyDriftBaselineCandidate({
+    baseline: candidate,
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences,
+  });
+  assert.equal(result.ok, true, result.errors.join('\n'));
+});
+
+test('candidate promotion requires explicit approval metadata and preserves identity', () => {
+  const candidate = buildDriftBaseline({
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences: [difference()],
+    generatedAt: '2026-08-23T00:00:00.000Z',
+    status: 'candidate',
+  });
+  const approved = approveDriftBaseline({
+    candidate,
+    approvedAt: '2026-08-23T01:00:00.000Z',
+    approvedBy: 'operator',
+    approvalReason: 'Reviewed historical Production drift.',
+  });
+  assert.equal(approved.status, 'approved');
+  assert.equal(approved.project_ref, PROJECT);
+  assert.equal(approved.baseline_through_migration, BOUNDARY);
+  assert.equal(approved.canonical_drift_hash, candidate.canonical_drift_hash);
+  assert.equal(approved.approved_by, 'operator');
+  assert.equal(verifyDriftBaseline({
+    baseline: approved,
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences: [difference()],
+  }).ok, true);
+});
+
+test('zero drift has a stable empty fingerprint', () => {
+  const summary = summarizeDriftDifferences([]);
+  assert.equal(summary.count, 0);
+  assert.match(summary.hash, /^[0-9a-f]{64}$/u);
+});

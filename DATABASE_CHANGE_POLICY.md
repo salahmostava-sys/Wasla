@@ -75,10 +75,44 @@ This executes `scripts/database/prepush-gate.mjs`, which performs read-only link
 migration immutability enforcement, SQL risk classification, isolated baseline replay with
 pending migrations, and targeted SQL/app tests. Wasla ownership is derived from the validated
 baseline registries. Known platform/extension findings are reported separately; unknown
-ownership, remote unavailability, or any Wasla-owned semantic drift fails closed.
+ownership, remote unavailability, unknown drift, conflicts, or any new Wasla-owned semantic
+drift fails closed. An approved historical drift baseline is the only reviewed exception.
 
 **The gate never applies a Production push; its only `db push` invocation is `--dry-run`.**
 It fails closed on uncertainty.
+
+### Approved historical drift baseline
+
+Reviewed Production differences that predate the current migration batch may be represented
+by the policy-referenced `supabase/baseline/production-drift-baseline.json` artifact. The
+artifact is machine-verified against the Production project ref, `immutableThrough` boundary,
+drift count, and a SHA-256 fingerprint of canonical metadata-only drift entries. It does not
+claim that Production and migrations are synchronized, repair any drift, or include business
+row values. New, changed, or missing drift entries produce `DRIFT BASELINE MISMATCH` and block.
+
+The normal deployment command never creates or updates this artifact. To produce a review-only
+candidate from the current read-only gate, use:
+
+```powershell
+npm run db:baseline:review -- --output .tmp/production-drift-baseline.candidate.json
+```
+
+The candidate is not approved. An operator must review the exact project, migration boundary,
+count, fingerprint, all entry metadata, and the pending-migration attribution. The explicit
+promotion command requires an acknowledgement token and writes the policy-referenced artifact
+exactly once; it refuses to overwrite an existing approval:
+
+```powershell
+npm run db:baseline:approve -- --candidate .tmp/production-drift-baseline.candidate.json `
+  --by <operator-id> `
+  --reason "Reviewed pre-T4 production drift baseline required to allow future fail-closed migrations without reconciling historical schema drift." `
+  --acknowledge APPROVED
+```
+
+When the governance files themselves are the only uncommitted changes, the review may explicitly
+allow that reviewed state with `--allow-governance-changes` (the command still rejects any other
+working-tree path). The candidate remains metadata-only and is never auto-promoted by deployment.
+Historical drift cleanup remains a separate project; baseline approval never reconciles it.
 
 ## Production deployment gate (the only path allowed to push)
 
@@ -107,10 +141,23 @@ the repository (`scanRepositoryForBlockedCommands`).
 6. For HIGH risk or data-mutating SQL, requires `BACKUP_EVIDENCE_PATH` to be a relative path
    under gitignored `.backups/`. Evidence and artifact paths are canonicalized; traversal,
    outside absolute paths, missing files, and symlink escapes fail. The wrapper recomputes all
-   SHA-256 values and independently binds evidence to the exact pending versions, migration
-   content batch digest, affected relations, per-relation row counts, backup artifacts, a
-   separate repository restore-validation artifact, and explicit human acknowledgement.
-   A caller-written `pass: true` value or restored-result JSON is not restore evidence. Generate
+   SHA-256 values. Recovery evidence uses one of two explicit modes:
+   - `data_mutating_or_destructive` retains the existing relation-level workflow and binds the
+     exact pending versions, migration content batch digest, affected relations, per-relation
+     row counts, backup artifacts, a separate restore-validation artifact, and human approval.
+   - `high_risk_schema_only` is allowed only when the batch is HIGH solely because of reviewed
+     schema/security operations, has zero affected relations, and the executable SQL scan finds
+     no mutation, data loss, or destructive ALTER. Its evidence is bound to the Production ref,
+     immutable boundary, approved drift fingerprint, exact migration hashes, backup source and
+     hashes, application-owned restore result, explicitly allowlisted Supabase-managed gaps,
+     isolated migration/pgTAP replay, migration audit, zero pending conflicts, and operator
+     approval. Before confirmation the wrapper repeats the application-owned restore in a new,
+     network-isolated disposable Supabase-compatible Postgres environment. Unknown restore
+     failures and any Wasla-owned schema or data failure always block.
+   The schema-only candidate for the reviewed T4 batch is generated with
+   `npm run db:backup:evidence:t4`; generation leaves approval `PENDING` and never deploys.
+   For the relation-level mode, a caller-written `pass: true` value or restored-result JSON is
+   not restore evidence. Generate
    the artifact from one or more plain-SQL backup files with
    `npm run db:validate-backup-restore -- <.backups/manifest.json> <.backups/output.json>`;
    the repository workflow imports the exact files into a network-isolated disposable Postgres

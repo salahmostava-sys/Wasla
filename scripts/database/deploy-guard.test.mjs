@@ -159,6 +159,52 @@ test('governance: valid on-disk backup evidence is accepted', (t) => {
   assert.equal(result.ok, true, result.errors.join('\n'));
 });
 
+test('governance: valid schema-only evidence is bound to on-disk backup hashes', (t) => {
+  const root = tempRepo(t);
+  const migration = write(root, 'supabase/migrations/20260821142623_t4.sql', 'BEGIN; GRANT SELECT ON public.widgets TO authenticated; COMMIT;');
+  const batch = calculateMigrationBatch({ repoRoot: root, pendingFilePaths: [migration] });
+  const schemaPath = '.backups/run/schema.sql';
+  const dataPath = '.backups/run/data.sql';
+  write(root, schemaPath, 'CREATE TABLE public.widgets (id bigint);');
+  write(root, dataPath, 'COPY public.widgets (id) FROM stdin;\n1\n\\.\n');
+  const evidence = {
+    schemaVersion: 2,
+    recoveryMode: 'high_risk_schema_only',
+    projectRef: 'prod',
+    batchDigest: batch.digest,
+    pendingMigrationVersions: batch.versions,
+    migrationFiles: batch.files.map(({ version, filename, contentDigest }) => ({ version, filename, contentDigest })),
+    immutableThrough: '20260819030000',
+    baselineFingerprint: 'b'.repeat(64),
+    backup: {
+      sourcePath: '.backups/run', sourceProjectRef: 'prod', sourceMatch: true,
+      capturedAt: '2026-08-13T10:25:43Z',
+      artifacts: [
+        { path: schemaPath, sha256: sha256('CREATE TABLE public.widgets (id bigint);') },
+        { path: dataPath, sha256: sha256('COPY public.widgets (id) FROM stdin;\n1\n\\.\n') },
+      ],
+      applicationRestoreInputs: { schemaPath, dataPath },
+    },
+    affectedRelationsCount: 0,
+    destructiveAnalysis: { destructive: false, dataMutating: false, findings: [] },
+    applicationRestore: { status: 'passed', coreSchema: true, businessData: true, unknownErrors: 0, applicationFailures: 0 },
+    managedGaps: [{ classification: 'SUPABASE_MANAGED_EXPECTED_GAP', schema: 'auth', relation: 'users' }],
+    isolatedReplay: { status: 'passed', migrationVersion: batch.versions[0] },
+    migrationAudit: { status: 'passed' },
+    t4Conflicts: 0,
+    operatorApproval: { status: 'APPROVED', by: 'operator', at: '2026-08-24T00:00:00Z', statement: 'Approved.' },
+  };
+  const options = {
+    repoRoot: root, evidence, expectedBatch: batch, expectedRelations: [], expectedProjectRef: 'prod',
+    expectedImmutableThrough: '20260819030000', expectedBaselineFingerprint: 'b'.repeat(64),
+  };
+  assert.equal(validateBackupEvidence(options).ok, true);
+  write(root, dataPath, 'mutated');
+  const mutated = validateBackupEvidence(options);
+  assert.equal(mutated.ok, false);
+  assert.match(mutated.errors.join('\n'), /hash mismatch/iu);
+});
+
 test('governance: manually edited restore metadata is rejected even when its file checksum is updated', (t) => {
   const fixture = createEvidenceFixture(t);
   const restorePath = '.backups/run/restore-validation.json';
