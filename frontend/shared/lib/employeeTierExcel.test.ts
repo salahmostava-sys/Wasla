@@ -4,6 +4,7 @@ import {
   EMPLOYEE_TIER_TEMPLATE_HEADERS,
   EMPLOYEE_TIER_TEMPLATE_HEADERS_EN,
   findEmployeeIdByName,
+  isTierDeliveryStatusSupported,
   isTierMatrixRowEmpty,
   mapPlatformNamesToIds,
   parseTierDeliveryStatus,
@@ -99,6 +100,14 @@ describe('employeeTierExcel utility', () => {
       expect(parseTierDeliveryStatus('no')).toBe('not_delivered');
       expect(parseTierDeliveryStatus('لا')).toBe('not_delivered');
       expect(parseTierDeliveryStatus('غير مسلم')).toBe('not_delivered');
+      expect(parseTierDeliveryStatus('غير مسلّمة')).toBe('not_delivered');
+    });
+
+    it('distinguishes supported blank/default statuses from invalid values', () => {
+      expect(isTierDeliveryStatusSupported('')).toBe(true);
+      expect(isTierDeliveryStatusSupported('Not delivered')).toBe(true);
+      expect(isTierDeliveryStatusSupported('غير مسلّمة')).toBe(true);
+      expect(isTierDeliveryStatusSupported('maybe')).toBe(false);
     });
   });
 

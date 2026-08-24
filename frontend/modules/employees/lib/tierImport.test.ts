@@ -103,6 +103,15 @@ describe('collectTierImportValidatedRows', () => {
     expect(rowErrors).toEqual(['سطر 2: منصات غير معروفة: NotARealApp']);
   });
 
+  it('rejects an unknown delivery status instead of silently marking the SIM delivered', () => {
+    const matrix = [HEADER_ROW, ['', 'Ahmed Ali', 'باقة أساسية', 'maybe', 'Jahez', '']];
+
+    const { validatedRows, rowErrors } = collectTierImportValidatedRows(matrix, apps, employees);
+
+    expect(validatedRows).toEqual([]);
+    expect(rowErrors).toEqual(['سطر 2: حالة غير معروفة: maybe']);
+  });
+
   it('processes every data row and preserves the original row index for each', () => {
     const matrix = [
       HEADER_ROW,

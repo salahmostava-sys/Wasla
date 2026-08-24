@@ -59,6 +59,18 @@ export function resolveTierImportColumns(headers: readonly unknown[]): TierImpor
 
 const STATUS_DELIVERED = 'delivered';
 const STATUS_NOT_DELIVERED = 'not_delivered';
+const DELIVERED_VALUES = new Set(['delivered', 'yes', 'نعم', '1', 'true', 'مسلّمة', 'مسلمة']);
+const NOT_DELIVERED_VALUES = new Set([
+  'not_delivered',
+  'not delivered',
+  'no',
+  'لا',
+  '0',
+  'false',
+  'غير مسلم',
+  'غير مسلمة',
+  'غير مسلّمة',
+]);
 
 function toSafeText(value: unknown): string {
   if (value === null || value === undefined) return '';
@@ -88,24 +100,18 @@ export function parseTierRenewalDate(value: unknown): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function normalizeDeliveryStatus(value: unknown): string {
+  return toSafeText(value).trim().toLocaleLowerCase('en-US');
+}
+
+export function isTierDeliveryStatusSupported(value: unknown): boolean {
+  const status = normalizeDeliveryStatus(value);
+  return !status || DELIVERED_VALUES.has(status) || NOT_DELIVERED_VALUES.has(status);
+}
+
 export function parseTierDeliveryStatus(value: unknown): typeof STATUS_DELIVERED | typeof STATUS_NOT_DELIVERED {
-  const s = toSafeText(value)
-    .trim()
-    .toLowerCase();
-  if (!s) return STATUS_DELIVERED;
-  if (
-    ['not_delivered', 'not delivered', 'no', 'لا', '0', 'false'].includes(s) ||
-    s === 'غير مسلم' ||
-    s === 'غير مسلمة'
-  ) {
-    return STATUS_NOT_DELIVERED;
-  }
-  if (
-    ['delivered', 'yes', 'نعم', '1', 'true', 'مسلّمة', 'مسلمة'].includes(s)
-  ) {
-    return STATUS_DELIVERED;
-  }
-  return STATUS_DELIVERED;
+  const status = normalizeDeliveryStatus(value);
+  return NOT_DELIVERED_VALUES.has(status) ? STATUS_NOT_DELIVERED : STATUS_DELIVERED;
 }
 
 export function splitTierPlatformNames(raw: unknown): string[] {

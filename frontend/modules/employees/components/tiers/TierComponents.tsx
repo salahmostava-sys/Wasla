@@ -3,12 +3,14 @@ import { Popover, PopoverContent, PopoverTrigger } from '@shared/components/ui/p
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Check, ChevronsUpDown, ChevronUp, ChevronDown } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { AppRow, Employee, SortDir } from '@modules/employees/types/tier.types';
 
 
 export const AppMultiSelect = ({
   apps, selected, onChange,
 }: { apps: AppRow[]; selected: string[]; onChange: (ids: string[]) => void }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const toggle = (id: string) =>
     onChange(selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id]);
@@ -17,9 +19,9 @@ export const AppMultiSelect = ({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" type="button" className="min-h-[32px] w-full flex flex-wrap gap-1 items-center px-2 py-1 rounded-lg border border-border/50 bg-background hover:border-primary/50 transition-colors text-start">
+        <Button aria-label={t('communicationsPlatforms')} variant="ghost" type="button" className="min-h-[38px] w-full flex flex-wrap gap-1 items-center px-2 py-1 rounded-lg border border-border/50 bg-background hover:border-primary/50 transition-colors text-start">
           {chosen.length === 0
-            ? <span className="text-xs text-muted-foreground">اختر منصة...</span>
+            ? <span className="text-xs text-muted-foreground">{t('communicationsSelectPlatforms')}</span>
             : chosen.map(a => (
               <span key={a.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold"
                 style={{ background: a.brand_color, color: a.text_color }}>
@@ -45,6 +47,7 @@ export const AppMultiSelect = ({
 export const EmployeeSelect = ({
   employees, value, onChange,
 }: { employees: Employee[]; value: string; onChange: (id: string) => void }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const ref = useRef<HTMLDivElement>(null);
@@ -59,23 +62,23 @@ export const EmployeeSelect = ({
 
   return (
     <div ref={ref} className="relative">
-      <Button variant="ghost" type="button" onClick={() => setOpen(o => !o)}
+      <Button aria-label={t('communicationsRider')} variant="ghost" type="button" onClick={() => setOpen(o => !o)}
         className="w-full min-w-[160px] flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg border border-border/50 bg-background hover:border-primary/50 transition-colors text-sm">
         <span className={chosen ? 'text-foreground' : 'text-muted-foreground'}>
-          {chosen ? chosen.name : 'بدون مندوب'}
+          {chosen ? chosen.name : t('communicationsNoRider')}
         </span>
         <ChevronsUpDown size={12} className="text-muted-foreground flex-shrink-0" />
       </Button>
       {open && (
         <div className="absolute z-50 top-full mt-1 w-56 bg-popover border border-border shadow-card overflow-hidden rounded-2xl">
           <div className="p-1.5 border-b border-border">
-            <Input value={q} onChange={e => setQ(e.target.value)} placeholder="بحث..." className="h-7 text-xs" autoFocus />
+            <Input aria-label={t('communicationsSearchRiders')} value={q} onChange={e => setQ(e.target.value)} placeholder={t('search')} className="h-8 text-xs" autoFocus />
           </div>
           <div className="max-h-48 overflow-y-auto">
             <Button variant="ghost" type="button" onClick={() => { onChange(''); setOpen(false); setQ(''); }}
               className="w-full flex items-center gap-2 px-2.5 py-2 hover:bg-muted transition-colors text-sm text-start border-b border-border mb-1">
               <Check size={13} className={!value ? 'text-primary' : 'opacity-0'} />
-              <span className="text-muted-foreground italic">بدون مندوب</span>
+              <span className="text-muted-foreground italic">{t('communicationsNoRider')}</span>
             </Button>
             {filtered.map(e => (
               <Button variant="ghost" type="button" key={e.id} onClick={() => { onChange(e.id); setOpen(false); setQ(''); }}
@@ -83,11 +86,11 @@ export const EmployeeSelect = ({
                 <Check size={13} className={e.id === value ? 'text-primary' : 'opacity-0'} />
                 <span>{e.name}</span>
                 {e.sponsorship_status === 'absconded' && (
-                  <span className="mr-auto text-[10px] text-destructive">هروب</span>
+                  <span className="ms-auto text-[10px] text-destructive">{t('absconded')}</span>
                 )}
               </Button>
             ))}
-            {filtered.length === 0 && <p className="text-xs text-muted-foreground p-3 text-center">لا نتائج</p>}
+            {filtered.length === 0 && <p className="text-xs text-muted-foreground p-3 text-center">{t('communicationsNoRiderResults')}</p>}
           </div>
         </div>
       )}

@@ -5,6 +5,7 @@ import {
   EMPLOYEE_TIER_IO_COLUMNS,
   findEmployeeIdByName,
   isTierMatrixRowEmpty,
+  isTierDeliveryStatusSupported,
   mapPlatformNamesToIds,
   parseTierDeliveryStatus,
   parseTierRenewalDate,
@@ -23,6 +24,26 @@ export interface ValidatedTierRow {
   payload: TierCreatePayload;
 }
 
+export interface TierImportMessages {
+  headerMismatch: string;
+  requiredFields: (rowNumber: number) => string;
+  riderNotFound: (rowNumber: number, riderName: string) => string;
+  unknownPlatforms: (rowNumber: number, platformNames: string) => string;
+  unknownStatus: (rowNumber: number, status: string) => string;
+  saveFailed: string;
+  saveFailure: (rowNumber: number, errorMessage: string) => string;
+}
+
+const DEFAULT_IMPORT_MESSAGES: TierImportMessages = {
+  headerMismatch: 'صف العناوين لا يطابق قالب الاتصالات المدعوم',
+  requiredFields: (rowNumber) => `سطر ${rowNumber}: اسم المندوب ونوع الباقة مطلوبان`,
+  riderNotFound: (rowNumber, riderName) => `سطر ${rowNumber}: لم يُعثر على مندوب «${riderName}»`,
+  unknownPlatforms: (rowNumber, platformNames) => `سطر ${rowNumber}: منصات غير معروفة: ${platformNames}`,
+  unknownStatus: (rowNumber, status) => `سطر ${rowNumber}: حالة غير معروفة: ${status}`,
+  saveFailed: 'فشل الحفظ',
+  saveFailure: (rowNumber, errorMessage) => `سطر ${rowNumber}: ${errorMessage}`,
+};
+
 function getUnknownPlatformNames(platformNames: string[], apps: AppRow[]): string[] {
   const knownNames = new Set(apps.map((app) => app.name.trim().toLocaleLowerCase('en-US')));
   return platformNames.filter((name) => !knownNames.has(name.toLocaleLowerCase('en-US')));
@@ -38,59 +59,77 @@ function getTierImportRow(values: unknown[], columns: TierImportColumns): Record
   return row;
 }
 
+interface TierImportRowContext {
+  values: unknown[];
+  matrixIndex: number;
+  columns: TierImportColumns;
+  apps: AppRow[];
+  employees: Employee[];
+  messages: TierImportMessages;
+}
+
+function validateTierImportRow(context: TierImportRowContext): ValidatedTierRow | string | null {
+  if (isTierMatrixRowEmpty(context.values)) return null;
+  const rowNumber = context.matrixIndex + 1;
+  const row = getTierImportRow(context.values, context.columns);
+  const employeeName = toCellText(row.employee_name).trim();
+  const packageType = toCellText(row.package_type).trim();
+  if (!employeeName || !packageType) return context.messages.requiredFields(rowNumber);
+
+  const employeeId = findEmployeeIdByName(context.employees, employeeName);
+  if (!employeeId) return context.messages.riderNotFound(rowNumber, employeeName);
+
+  const rawStatus = toCellText(row.delivery_status).trim();
+  if (!isTierDeliveryStatusSupported(rawStatus)) {
+    return context.messages.unknownStatus(rowNumber, rawStatus);
+  }
+
+  const platformNames = splitTierPlatformNames(row.platforms);
+  const unknownPlatforms = getUnknownPlatformNames(platformNames, context.apps);
+  if (unknownPlatforms.length > 0) {
+    return context.messages.unknownPlatforms(rowNumber, unknownPlatforms.join('، '));
+  }
+
+  const simNumber = toCellText(row.sim_number).trim();
+  return {
+    rowIndex: context.matrixIndex,
+    payload: {
+      sim_number: simNumber || null,
+      employee_id: employeeId,
+      package_type: packageType,
+      renewal_date: parseTierRenewalDate(row.renewal_date),
+      delivery_status: parseTierDeliveryStatus(row.delivery_status),
+      app_ids: mapPlatformNamesToIds(platformNames, context.apps),
+      notes: toCellText(row.notes).trim() || null,
+      start_date: new Date().toISOString().slice(0, 10),
+    },
+  };
+}
+
 /** Parses sheet matrix rows into validated tier payloads (Sonar: lowers cognitive complexity of import). */
 export function collectTierImportValidatedRows(
   matrix: unknown[][],
   apps: AppRow[],
   employees: Employee[],
+  messages: TierImportMessages = DEFAULT_IMPORT_MESSAGES,
 ): { validatedRows: ValidatedTierRow[]; rowErrors: string[] } {
   const validatedRows: ValidatedTierRow[] = [];
   const rowErrors: string[] = [];
   const columns = resolveTierImportColumns(Array.isArray(matrix[0]) ? matrix[0] : []);
   if (!columns) {
-    return { validatedRows, rowErrors: ['صف العناوين لا يطابق قالب الاتصالات المدعوم'] };
+    return { validatedRows, rowErrors: [messages.headerMismatch] };
   }
-  for (let i = 1; i < matrix.length; i++) {
-    const line = matrix[i];
-    const values = Array.isArray(line) ? line : [];
-    if (isTierMatrixRowEmpty(values)) continue;
-    const row = getTierImportRow(values, columns);
-    const employeeName = toCellText(row.employee_name).trim();
-    const packageType = toCellText(row.package_type).trim();
-    if (!employeeName || !packageType) {
-      rowErrors.push(`سطر ${i + 1}: اسم المندوب ونوع الباقة مطلوبان`);
-      continue;
-    }
-    const empId = findEmployeeIdByName(employees, employeeName);
-    if (!empId) {
-      rowErrors.push(`سطر ${i + 1}: لم يُعثر على مندوب «${employeeName}»`);
-      continue;
-    }
-    const renewal = parseTierRenewalDate(row.renewal_date);
-    const delivery = parseTierDeliveryStatus(row.delivery_status);
-    const platformNames = splitTierPlatformNames(row.platforms);
-    const unknownPlatformNames = getUnknownPlatformNames(platformNames, apps);
-    if (unknownPlatformNames.length > 0) {
-      rowErrors.push(`سطر ${i + 1}: منصات غير معروفة: ${unknownPlatformNames.join('، ')}`);
-      continue;
-    }
-    const appIds = mapPlatformNamesToIds(platformNames, apps);
-    const simRaw = row.sim_number;
-    const simText = toCellText(simRaw).trim();
-    const simStr = simText === '' ? null : simText;
-    validatedRows.push({
-      rowIndex: i,
-      payload: {
-        sim_number: simStr,
-        employee_id: empId,
-        package_type: packageType,
-        renewal_date: renewal,
-        delivery_status: delivery,
-        app_ids: appIds,
-        notes: toCellText(row.notes).trim() || null,
-        start_date: new Date().toISOString().slice(0, 10),
-      },
+  for (let matrixIndex = 1; matrixIndex < matrix.length; matrixIndex++) {
+    const validationOutcome = validateTierImportRow({
+      values: Array.isArray(matrix[matrixIndex]) ? matrix[matrixIndex] : [],
+      matrixIndex,
+      columns,
+      apps,
+      employees,
+      messages,
     });
+    if (typeof validationOutcome === 'string') rowErrors.push(validationOutcome);
+    else if (validationOutcome) validatedRows.push(validationOutcome);
   }
   return { validatedRows, rowErrors };
 }
@@ -129,6 +168,7 @@ export function mergeTierImportFailures(
   results: PromiseSettledResult<unknown>[],
   validatedRows: ValidatedTierRow[],
   rowErrors: string[],
+  messages: TierImportMessages = DEFAULT_IMPORT_MESSAGES,
 ): number {
   let success = 0;
   results.forEach((result, idx) => {
@@ -137,7 +177,10 @@ export function mergeTierImportFailures(
     } else {
       const { rowIndex } = validatedRows[idx];
       logError('[EmployeeTiers] import row failed', result.reason, { level: 'warn' });
-      rowErrors.push(`سطر ${rowIndex + 1}: ${getErrorMessage(result.reason, 'فشل الحفظ')}`);
+      rowErrors.push(messages.saveFailure(
+        rowIndex + 1,
+        getErrorMessage(result.reason, messages.saveFailed),
+      ));
     }
   });
   return success;

@@ -88,4 +88,24 @@ describe('Date Picker Range Audit & Debugging Tests', () => {
     expect(weekdays.every((day) => (day.textContent?.length ?? 0) <= 2)).toBe(true);
     expect(weekdays.every((day) => Boolean(day.getAttribute('aria-label')))).toBe(true);
   });
+
+  it('moves to the correct previous and next months in Arabic RTL', () => {
+    render(
+      <DayPickerRange
+        locale="ar-SA"
+        value={{ start: '2026-08-01', end: '2026-08-10' }}
+      />,
+    );
+
+    const monthName = (monthIndex: number) => new Intl.DateTimeFormat('ar-SA', {
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(2026, monthIndex, 1));
+
+    fireEvent.click(screen.getByRole('button', { name: 'الشهر السابق' }));
+    expect(screen.getByRole('grid', { name: monthName(6) })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'الشهر القادم' }));
+    expect(screen.getByRole('grid', { name: monthName(7) })).toBeInTheDocument();
+  });
 });

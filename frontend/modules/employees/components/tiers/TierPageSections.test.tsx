@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TierRow } from '@modules/employees/types/tier.types';
-import { TierEmptyState, TierStats, TierToolbar } from './TierPageSections';
+import { TierEmptyState, TierPageHeader, TierStats, TierToolbar } from './TierPageSections';
 
 function tier(id: string, overrides: Partial<TierRow> = {}): TierRow {
   return {
@@ -29,7 +29,7 @@ describe('tier page sections', () => {
     expect(onResetFilters).toHaveBeenCalledOnce();
 
     rerender(<TierEmptyState hasActiveFilters={false} onResetFilters={onResetFilters} />);
-    expect(screen.getByText('لا توجد شرائح مسجلة')).toBeInTheDocument();
+    expect(screen.getByText('لا توجد اتصالات مسجلة')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'مسح الفلاتر' })).not.toBeInTheDocument();
   });
 
@@ -58,25 +58,15 @@ describe('tier page sections', () => {
         onSearchChange={onSearchChange}
         statusFilter="delivered"
         onStatusFilterChange={onStatusFilterChange}
-        selectedCount={0}
-        onBulkDelete={vi.fn()}
-        bulkDeleting={false}
-        canDelete
-        canEdit
-        fileActionsLoading={false}
         loading={false}
         hasActiveFilters
         onResetFilters={vi.fn()}
         visibleCount={2}
         totalCount={3}
-        onDownloadTemplate={vi.fn()}
-        onImportFile={vi.fn()}
-        onExport={vi.fn()}
-        onPrint={vi.fn()}
       />,
     );
 
-    fireEvent.change(screen.getByRole('searchbox', { name: 'البحث في شرائح الموظفين' }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'البحث في الاتصالات' }), {
       target: { value: '050' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'غير مسلّمة' }));
@@ -85,5 +75,27 @@ describe('tier page sections', () => {
     expect(onSearchChange).toHaveBeenCalledWith('050');
     expect(onStatusFilterChange).toHaveBeenCalledWith('not_delivered');
     expect(screen.getByText('2 من 3 سجل')).toBeInTheDocument();
+  });
+
+  it('groups Files next to Add SIM in the responsive page actions', () => {
+    render(
+      <TierPageHeader
+        addingRow={false}
+        canEdit
+        fileActionsLoading={false}
+        loading={false}
+        onAdd={vi.fn()}
+        onDownloadTemplate={vi.fn()}
+        onImportFile={vi.fn()}
+        onExport={vi.fn()}
+        onPrint={vi.fn()}
+      />,
+    );
+
+    const actions = screen.getByRole('group', { name: 'إجراءات صفحة الاتصالات' });
+    expect(within(actions).getAllByRole('button').map((button) => button.textContent?.trim())).toEqual([
+      'الملفات',
+      'إضافة شريحة',
+    ]);
   });
 });

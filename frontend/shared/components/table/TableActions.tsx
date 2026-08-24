@@ -17,6 +17,8 @@ export type TableActionsProps = Readonly<{
     export: string;
     print: string;
   }>;
+  triggerText?: string;
+  ariaLabel?: string;
 }>;
 
 /** Salary/table compact file actions menu. */
@@ -30,14 +32,9 @@ export function TableActions({
   hideImport = false,
   className,
   labels = {},
+  triggerText,
+  ariaLabel,
 }: Readonly<TableActionsProps>) {
-  const L = {
-    template: labels.template ?? 'تحميل قالب الاستيراد',
-    import: labels.import ?? 'استيراد Excel',
-    export: labels.export ?? 'تصدير Excel',
-    print: labels.print ?? 'طباعة الجدول',
-  };
-
   return (
     <FileActionsMenu
       onExport={onExport}
@@ -49,10 +46,9 @@ export function TableActions({
       disabled={disabled}
       hideImport={hideImport}
       className={className}
-      ariaLabel="إجراءات الجدول"
-      labels={L}
-      invalidSizeMessage="حجم الملف يتجاوز 5 ميجابايت"
-      invalidFormatMessage="صيغة الملف غير مدعومة — استخدم xlsx أو xls"
+      ariaLabel={ariaLabel}
+      labels={labels}
+      triggerText={triggerText}
       logPrefix="[TableActions]"
     />
   );

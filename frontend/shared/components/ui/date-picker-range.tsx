@@ -65,7 +65,7 @@ export function getFirstDayOfWeekInMonth(year: number, month: number, firstDayOf
 }
 
 /**
- * Month and weekday names come from `Intl`, not from a hardcoded list.
+ * Weekday names come from `Intl`, not from a hardcoded list.
  *
  * The component originally carried `["January", …]` and `["Sun", …]`, which put an
  * English calendar inside an Arabic RTL app. A translated copy of those arrays would
@@ -75,13 +75,6 @@ export function getFirstDayOfWeekInMonth(year: number, month: number, firstDayOf
  * 2020-11-01 is a Sunday, which is what anchors the weekday walk — the calendar grid
  * below starts its week on Sunday, matching the Saudi working week.
  */
-function useMonthNames(locale: string): string[] {
-  return React.useMemo(() => {
-    const format = new Intl.DateTimeFormat(locale, { month: "long" });
-    return Array.from({ length: 12 }, (_, index) => format.format(new Date(2020, index, 1)));
-  }, [locale]);
-}
-
 function useWeekdayNames(locale: string): Array<{ short: string; long: string }> {
   return React.useMemo(() => {
     const shortFormat = new Intl.DateTimeFormat(locale, {
@@ -114,7 +107,6 @@ export interface DayPickerRangeProps {
 
 export function DayPickerRange({ value = { start: "", end: "" }, onChange, className, locale = DEFAULT_LOCALE }: Readonly<DayPickerRangeProps>) {
   const today = React.useMemo(() => getTodayCivilDate(), []);
-  const monthNames = useMonthNames(locale);
   const weekdayNames = useWeekdayNames(locale);
   const isRTL = locale.toLocaleLowerCase('en-US').startsWith('ar');
 
@@ -127,6 +119,10 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
 
   // Keyboard navigation focused date
   const [focusedDate, setFocusedDate] = React.useState<CivilDate>(parsedStart || today);
+  const monthLabel = React.useMemo(
+    () => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(viewYear, viewMonth - 1, 1)),
+    [locale, viewMonth, viewYear],
+  );
 
   const prevMonth = () => {
     if (viewMonth === 1) {
@@ -168,10 +164,10 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
 
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      nextDate = addDays(focusedDate, -1);
+      nextDate = addDays(focusedDate, isRTL ? 1 : -1);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
-      nextDate = addDays(focusedDate, 1);
+      nextDate = addDays(focusedDate, isRTL ? -1 : 1);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       nextDate = addDays(focusedDate, -7);
@@ -207,7 +203,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
       data-testid="date-range-calendar"
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
-        "p-3 rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg w-72 font-sans select-none focus:outline-none",
+        "w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-border bg-popover p-3 font-sans text-popover-foreground shadow-lg select-none focus:outline-none",
         className
       )}
       tabIndex={0}
@@ -224,7 +220,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
           {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
         <span className="text-xs font-bold text-foreground">
-          {monthNames[viewMonth - 1]} {viewYear}
+          {monthLabel}
         </span>
         <button
           type="button"
@@ -246,7 +242,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
       </div>
 
       {/* Month Grid (role="grid") */}
-      <div role="grid" aria-label={`${monthNames[viewMonth - 1]} ${viewYear}`} className="grid grid-cols-7 gap-y-1 text-center text-xs">
+      <div role="grid" aria-label={monthLabel} className="grid grid-cols-7 gap-y-1 text-center text-xs">
         {/* Leading empty cells */}
         {Array.from({ length: startDayOffset }).map((_, i) => (
           <div key={`empty-${i}`} />
@@ -272,8 +268,8 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
               className={cn(
                 "relative flex h-8 w-full items-center justify-center cursor-pointer transition-colors text-xs font-medium",
                 // Range Endpoints (range_start / range_end)
-                isStart && "bg-primary text-primary-foreground font-bold rounded-l-lg shadow-sm z-10",
-                isEnd && "bg-primary text-primary-foreground font-bold rounded-r-lg shadow-sm z-10",
+                isStart && "bg-primary text-primary-foreground font-bold rounded-s-lg shadow-sm z-10",
+                isEnd && "bg-primary text-primary-foreground font-bold rounded-e-lg shadow-sm z-10",
                 isStart && isEnd && "rounded-lg",
                 // Range Middle (range_middle)
                 isMiddle && "bg-primary/20 text-primary rounded-none font-medium",
@@ -369,7 +365,7 @@ export function DateRangePickerPopover({
         {value.start && (
           <button
             type="button"
-            aria-label="Clear date range"
+            aria-label={isAr ? 'مسح الفترة الزمنية' : 'Clear date range'}
             onClick={(e) => {
               e.stopPropagation();
               onChange?.({ start: "", end: "" });
@@ -382,7 +378,7 @@ export function DateRangePickerPopover({
       </div>
 
       {isOpen && (
-        <div className="absolute z-50 mt-1.5 shadow-xl animate-in fade-in-50 zoom-in-95">
+        <div className="absolute start-0 z-50 mt-1.5 shadow-xl animate-in fade-in-50 zoom-in-95">
           <DayPickerRange value={value} onChange={onChange} locale={locale} />
         </div>
       )}
