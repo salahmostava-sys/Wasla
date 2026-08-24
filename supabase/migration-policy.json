@@ -1,5 +1,5 @@
 {
-  "immutableThrough": "20260819030000",
+  "immutableThrough": "20260821142623",
   "baselineHistoryCoverageCutoff": "20260812003000",
   "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline.json",
   "migrationsDirectory": "supabase/migrations",
@@ -41,7 +41,8 @@
     "20260817120000_telegram_multi_bot_foundation.sql",
     "20260819010000_telegram_data_campaigns.sql",
     "20260819020000_telegram_rider_requests_t3_types.sql",
-    "20260819030000_payroll_slips_storage.sql"
+    "20260819030000_payroll_slips_storage.sql",
+    "20260821142623_telegram_t4_control_center.sql"
   ],
   "approvedSqlPaths": [
     "supabase/migrations",

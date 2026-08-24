@@ -77,7 +77,7 @@ select is(
 
 select throws_ok(
   $$insert into public.telegram_actor_mappings (user_id, telegram_user_id, executive_enabled, executive_domains, verified_at)
-    values (gen_random_uuid(), 99999999, true, array['*'], now())$$,
+    values (gen_random_uuid(), 99999999, true, array['executive.operations'], now())$$,
   '23503', null, 'unknown Wasla users cannot be mapped'
 );
 select throws_ok(

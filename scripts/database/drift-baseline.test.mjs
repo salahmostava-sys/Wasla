@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
   approveDriftBaseline,
@@ -11,6 +14,7 @@ import {
 
 const PROJECT = 'plxpehtkabmfkdlgjyin';
 const BOUNDARY = '20260819030000';
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 function difference(overrides = {}) {
   return {
@@ -177,4 +181,19 @@ test('zero drift has a stable empty fingerprint', () => {
   const summary = summarizeDriftDifferences([]);
   assert.equal(summary.count, 0);
   assert.match(summary.hash, /^[0-9a-f]{64}$/u);
+});
+
+test('the approved baseline preserves pre-T4 historical drift identity', () => {
+  const policy = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'));
+  const baseline = JSON.parse(readFileSync(path.join(REPO_ROOT, policy.approvedHistoricalDriftBaseline), 'utf8'));
+
+  assert.equal(policy.immutableThrough, '20260821142623');
+  assert.equal(baseline.baseline_through_migration, policy.immutableThrough);
+  assert.equal(baseline.drift_count, 566);
+  assert.equal(baseline.canonical_drift_hash, 'd6022cdb15e4eb0efd928ba39a8dfd64fc6c4ea2b15101108ec9e7d943032b9e');
+  assert.equal(
+    baseline.drift_entries.some((entry) => entry.id.includes('mirror_telegram_')),
+    false,
+    'T4 mirror routine ACL state must not be absorbed into historical drift',
+  );
 });
