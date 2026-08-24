@@ -11,6 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { usePagePresence } from '@shared/hooks/usePagePresence';
 import { PresenceAvatars } from '@shared/components/PresenceAvatars';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
+import { TableToolbarSummary } from '@shared/components/table/TableToolbar';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useAuth } from '@app/providers/AuthContext';
 import { useRealtimePostgresChanges, REALTIME_TABLES_EMPLOYEES } from '@shared/hooks/useRealtimePostgresChanges';
@@ -237,31 +239,44 @@ const Employees = () => {
   }
 
   return (
-    <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Real-time presence — who else is on this page */}
-      {presence.onlineUsers.length > 0 && (
-        <div className="flex items-center justify-end gap-2">
-          <span className="text-[10px] text-muted-foreground">{t('connectedNow')}</span>
-          <PresenceAvatars users={presence.onlineUsers} isAdmin={role === 'admin'} />
-        </div>
-      )}
-
+    <div className="space-y-2" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* ── Tab switcher ── */}
       <Tabs
         value={activeView}
         onValueChange={(view) => setActiveView(view as EmployeeView)}
-        className="space-y-3"
+        className="space-y-2"
       >
-        <TabsList aria-label={t('employees')} className="w-fit">
-          <TabsTrigger value="table" className="gap-2 px-3">
-            <Table2 size={15} aria-hidden />
-            {t('employeeTable')}
-          </TabsTrigger>
-          <TabsTrigger value="kpi" className="gap-2 px-3">
-            <BarChart2 size={15} aria-hidden />
-            {t('performanceIndicators')}
-          </TabsTrigger>
-        </TabsList>
+        <PageHeader
+          title={t('employees')}
+          breadcrumbs={[t('humanResources'), t('employees')]}
+          breadcrumbLabel={t('employeesBreadcrumbLabel')}
+          meta={(
+            <TableToolbarSummary className="sm:ms-0">
+              {t('resultsOfTotal', { filtered: filtered.length, total: data.length })}
+            </TableToolbarSummary>
+          )}
+          actions={(
+            <>
+              {presence.onlineUsers.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-muted-foreground">{t('connectedNow')}</span>
+                  <PresenceAvatars users={presence.onlineUsers} isAdmin={role === 'admin'} />
+                </div>
+              )}
+              <TabsList aria-label={t('employees')} className="w-full max-w-full sm:w-fit">
+                <TabsTrigger value="table" className="min-w-0 flex-1 gap-2 px-3 sm:flex-none">
+                  <Table2 size={15} aria-hidden />
+                  {t('employeeTable')}
+                </TabsTrigger>
+                <TabsTrigger value="kpi" className="min-w-0 flex-1 gap-2 px-3 sm:flex-none">
+                  <BarChart2 size={15} aria-hidden />
+                  {t('performanceIndicators')}
+                </TabsTrigger>
+              </TabsList>
+            </>
+          )}
+          className="mb-0 sm:items-center"
+        />
 
       {/* ── KPI tab ── */}
       <TabsContent value="kpi" className="mt-0">
@@ -269,7 +284,7 @@ const Employees = () => {
       </TabsContent>
 
       {/* ── Table tab ── */}
-      <TabsContent value="table" className="mt-0 space-y-4">
+      <TabsContent value="table" className="mt-0 space-y-2">
       <EmployeeActionsBar
         actionLoading={actionLoading || isUploading}
         permissions={permissions}
@@ -290,8 +305,6 @@ const Employees = () => {
         colFilters={colFilters}
         setColFilter={setColFilterWithPageReset}
         setColFilters={setColFilters}
-        filteredCount={filtered.length}
-        totalCount={data.length}
       />
 
       <EmployeeDetailedTable

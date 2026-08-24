@@ -9,8 +9,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuLabel,
 } from '@shared/components/ui/dropdown-menu';
 import { DataTableActions } from '@shared/components/table/DataTableActions';
-import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
-import { PageHeader } from '@shared/components/layout/PageScaffold';
+import { TableToolbar, TableToolbarGroup, TableToolbarPrimary } from '@shared/components/table/TableToolbar';
 import {
   ALL_COLUMNS,
   type ColKey, type UploadReport, type UploadLiveStats,
@@ -36,8 +35,6 @@ type EmployeeActionsBarProps = {
   colFilters: Record<string, string>;
   setColFilter: (key: string, value: string) => void;
   setColFilters: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  filteredCount: number;
-  totalCount: number;
 };
 
 export function EmployeeActionsBar({
@@ -49,7 +46,6 @@ export function EmployeeActionsBar({
   isUploading, uploadReport, setUploadReport,
   uploadProgress, uploadLiveStats,
   hasActiveFilters, colFilters, setColFilter, setColFilters,
-  filteredCount, totalCount,
 }: Readonly<EmployeeActionsBarProps>) {
   const { t } = useTranslation();
   let floatingUploadBody: React.ReactNode = null;
@@ -93,19 +89,9 @@ export function EmployeeActionsBar({
 
   return (
     <>
-      <PageHeader
-        title={t('employees')}
-        breadcrumbs={[t('humanResources'), t('employees')]}
-        breadcrumbLabel={t('employeesBreadcrumbLabel')}
-      />
-
-      <TableToolbar ariaLabel={t('employeesToolbarLabel')} className="flex flex-col gap-2.5 px-0 py-1.5 sm:flex-row sm:items-center sm:justify-between">
-        <TableToolbarSummary className="sm:ms-0">
-          {t('resultsOfTotal', { filtered: filteredCount, total: totalCount })}
-        </TableToolbarSummary>
-
-        <TableToolbarGroup className="ms-auto flex flex-wrap items-center gap-2">
-          <TableToolbarPrimary className="relative w-full sm:w-60">
+      <TableToolbar ariaLabel={t('employeesToolbarLabel')} className="gap-2 px-0 py-0">
+        <TableToolbarGroup className="w-full gap-2 lg:flex-nowrap">
+          <TableToolbarPrimary className="relative w-full sm:w-60 sm:min-w-56 sm:flex-none lg:w-72">
             <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
               type="search"

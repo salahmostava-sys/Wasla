@@ -25,4 +25,19 @@ describe('PageScaffold', () => {
 
     expect(screen.getByRole('heading', { level: 2, name: 'Ø§Ù„Ù…Ù†ØµØ§Øª' })).toBeVisible();
   });
+
+  it('keeps compact page metadata beside the title and actions in the same header', () => {
+    render(
+      <PageHeader
+        title="Employees"
+        breadcrumbs={['Human Resources', 'Employees']}
+        meta={<output>56 of 56 results</output>}
+        actions={<button type="button">Employee table</button>}
+      />,
+    );
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Employees' });
+    expect(heading.parentElement).toContainElement(screen.getByText('56 of 56 results'));
+    expect(screen.getByRole('button', { name: 'Employee table' })).toBeVisible();
+  });
 });
