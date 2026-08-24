@@ -34,8 +34,15 @@ const SIMULATION_ONLY_SCREEN_COPY = Object.freeze({
   },
 });
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
 /** Read-only rider preview. It never invokes a mutation handler or Telegram API. */
 export async function simulateRider(adminClient, { employeeId, locale: requestedLocale, screen = 'menu' }) {
+  if (!employeeId || !UUID_RE.test(employeeId)) {
+    const error = new Error('A valid employee ID is required');
+    error.status = 400;
+    throw error;
+  }
   const result = await adminClient.from('employees')
     .select('id, name, preferred_language, status, telegram_notifications_enabled')
     .eq('id', employeeId).maybeSingle();

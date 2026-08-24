@@ -243,7 +243,13 @@ export async function executeControlCenterAction(adminClient, request, context) 
   if (request.action === 'delivery_history') return readDeliveryHistory(adminClient, request, context);
   if (request.action === 'delivery_details') return readDeliveryDetails(adminClient, request, context);
   if (request.action === 'retry_delivery') return retryDelivery(adminClient, request, context);
-  if (request.action === 'rider_simulator') return simulateRider(adminClient, request);
+  if (request.action === 'rider_simulator') {
+    return simulateRider(adminClient, {
+      employeeId: request.employee_id,
+      locale: request.locale,
+      screen: request.screen,
+    });
+  }
   if (request.action === 'send_test_to_me') return sendTestToMe(adminClient, request, context);
   if (request.action === 'actor_mapping_list') return listActorMappings(adminClient);
   if (request.action === 'actor_candidate_list') return listActorCandidates(adminClient);
