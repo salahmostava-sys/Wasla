@@ -12,7 +12,7 @@ Policy: `DATABASE_CHANGE_POLICY.md` · Checklist: `MIGRATION_CHECKLIST.md` · Co
    another correction file.
 3. If it is already applied, create one forward-only migration containing the complete
    change for that object. Timestamp must be **greater than** `immutableThrough` in
-   `supabase/migration-policy.json` (currently `20260819030000`).
+   `supabase/migration-policy.json` (currently `20260821142623`).
 4. Keep all definitions of the same function, view, trigger, policy, or index in one new
    migration for the current pull request.
 5. Run:

@@ -220,6 +220,22 @@ test('applied-migration immutability is unconditional, regardless of maintenance
   ]);
 });
 
+test('the applied T4 migration is now immutable in the real policy', () => {
+  const policy = JSON.parse(
+    readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'),
+  );
+  const t4 = 'supabase/migrations/20260821142623_telegram_t4_control_center.sql';
+  assert.equal(policy.immutableThrough, '20260821142623');
+  assert.ok(policy.forwardMigrationsAfterCutoff.includes(path.basename(t4)));
+
+  const errors = evaluateChanges({
+    immutableThrough: policy.immutableThrough,
+    changes: [{ status: 'M', path: t4 }],
+    newFiles: [],
+  });
+  assert.deepEqual(errors, [`Applied migration is immutable (M): ${t4}`]);
+});
+
 // ─── forwardMigrationsAfterCutoff / pending-extra separation ──────────────────
 //
 // The replay applies migrations from two disjoint sources: the policy's

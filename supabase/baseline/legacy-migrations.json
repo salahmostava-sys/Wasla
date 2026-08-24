@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-08-20T06:50:20.329Z",
+  "generatedAt": "2026-08-24T12:23:05.827Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20260819030000",
+  "immutableThrough": "20260821142623",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 12,
-  "totalMigrationCount": 296,
+  "forwardAfterCutoffCount": 13,
+  "totalMigrationCount": 297,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20260819030000",
+  "latestVersion": "20260821142623",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1796,6 +1796,12 @@
       "filename": "20260819030000_payroll_slips_storage.sql",
       "relativePath": "supabase/migrations/20260819030000_payroll_slips_storage.sql",
       "sha256": "6e95a95fbed3fbf03952896d17e459738922ee2a130643a745786bcf70e876de"
+    },
+    {
+      "version": "20260821142623",
+      "filename": "20260821142623_telegram_t4_control_center.sql",
+      "relativePath": "supabase/migrations/20260821142623_telegram_t4_control_center.sql",
+      "sha256": "03e3f3c8f5cd818c97416cc8fb713227a10a47d83110a0ac1facfa2172e729f6"
     }
   ]
 }

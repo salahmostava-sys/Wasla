@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
-  "baseline_through_migration": "20260819030000",
+  "baseline_through_migration": "20260821142623",
   "drift_count": 566,
   "canonical_drift_hash": "d6022cdb15e4eb0efd928ba39a8dfd64fc6c4ea2b15101108ec9e7d943032b9e",
   "drift_entries": [
