@@ -11,7 +11,7 @@ Living summary of the **Wasla** production system as of 2026-08-20. For historic
 | Item | Status |
 |------|--------|
 | Application | Deployed |
-| Database latest migration | `20260819030000` |
+| Database latest migration | `20260821142623` |
 | Repository migrations | Current cutoff is defined in `supabase/migration-policy.json`; the count is derived by audit tooling |
 | Baseline history coverage cutoff | `20260812003000` |
 | Fresh database strategy | Validated baseline `001–008` + forward migrations |

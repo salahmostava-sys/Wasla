@@ -30,6 +30,7 @@ import {
 } from './prepush-pending-attribution.mjs';
 import { scanPendingMigrationRisk } from './prepush-sql-risk.mjs';
 import {
+  canonicalizeDriftDifference,
   loadDriftBaseline,
   MISSING_BASELINE_FAILURE,
   verifyDriftBaseline,
@@ -316,6 +317,35 @@ function verifyHistoricalDriftBaseline(policy, report, differences) {
   if (!verification.ok) report.failures.push(`DRIFT BASELINE MISMATCH: ${verification.errors.join(' ')}`);
 }
 
+export function classifyAppliedStateDifferences({ policy, differences }) {
+  const exceptions = Array.isArray(policy?.appliedStateExceptions)
+    ? policy.appliedStateExceptions
+    : [];
+  const accepted = [];
+  const unexplained = [];
+
+  for (const difference of differences) {
+    const canonical = canonicalizeDriftDifference(difference);
+    const exception = exceptions.find((candidate) => {
+      if (candidate?.classification !== 'EXPECTED_T4_APPLIED_STATE') return false;
+      if (String(candidate.throughMigration ?? '') > String(policy?.immutableThrough ?? '')) return false;
+      return ['section', 'id', 'kind', 'field', 'local_fingerprint', 'remote_fingerprint']
+        .every((field) => candidate[field] === canonical[field]);
+    });
+    if (exception) {
+      accepted.push({
+        ...canonical,
+        classification: exception.classification,
+        reason: exception.reason,
+      });
+    } else {
+      unexplained.push(difference);
+    }
+  }
+
+  return { accepted, unexplained };
+}
+
 function verifyDrift(policy, ownership, report) {
   if (!report.localReplay.catalog) {
     report.drift.status = 'UNVERIFIED';
@@ -367,13 +397,18 @@ function verifyDrift(policy, ownership, report) {
 
     // Conflicts are objects the pending SQL touches where Production does NOT
     // hold the pre-migration value. They are drift, not expected effect.
-    const unexplained = [...attribution.unexplained, ...attribution.conflicts];
+    const appliedState = classifyAppliedStateDifferences({
+      policy,
+      differences: attribution.unexplained,
+    });
+    const unexplained = [...appliedState.unexplained, ...attribution.conflicts];
 
     report.drift.expectedPending = attribution.expected;
     report.drift.pendingConflicts = attribution.conflicts;
+    report.drift.appliedState = appliedState.accepted;
     report.drift.expectedPendingSummary = summarizeCatalogDifferences(attribution.expected);
     report.drift.differences = unexplained;
-    report.drift.baselineDifferences = attribution.unexplained;
+    report.drift.baselineDifferences = appliedState.unexplained;
     report.drift.normalized = comparison.normalized;
     report.drift.external = comparison.external;
     report.drift.unknown = comparison.unknown;
@@ -543,6 +578,7 @@ function printReport(report) {
     `NORMALIZED NON-SEMANTIC: ${report.drift.normalized.length}`,
     `EXPECTED PENDING MIGRATION DIFF: ${(report.drift.expectedPending ?? []).length}`,
     `PENDING MIGRATION CONFLICTS: ${(report.drift.pendingConflicts ?? []).length}`,
+    `EXPECTED APPLIED MIGRATION STATE: ${(report.drift.appliedState ?? []).length}`,
     ...(report.drift.preExistingCount != null
       ? [`PRE-EXISTING PRODUCTION DRIFT (without pending migrations): ${report.drift.preExistingCount}`]
       : []),
@@ -642,6 +678,7 @@ function createReport() {
       unknown: [],
       expectedPending: [],
       pendingConflicts: [],
+      appliedState: [],
       baselineDifferences: [],
       newMaterialCount: 0,
       baseline: {

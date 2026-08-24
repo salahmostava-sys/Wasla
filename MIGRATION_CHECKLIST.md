@@ -9,7 +9,7 @@ Use this checklist before merging or deploying any database change.
 - [ ] Read `DATABASE_CHANGE_POLICY.md`
 - [ ] Run read-only: `supabase migration list --linked` (do not push)
 - [ ] Confirm no pending edit to an already-applied migration file
-- [ ] Confirm new timestamp is **greater than** `immutableThrough` in `supabase/migration-policy.json` (currently `20260819030000`)
+- [ ] Confirm new timestamp is **greater than** `immutableThrough` in `supabase/migration-policy.json` (currently `20260821142623`)
 
 ---
 
