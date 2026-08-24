@@ -26,16 +26,31 @@ import { validateApplicationBackup } from './application-backup-restore.mjs';
 import { determineRecoveryMode, RECOVERY_MODES } from './schema-only-recovery.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SUPABASE_BIN = process.platform === 'win32'
-  ? path.join(process.env.APPDATA ?? '', 'npm', 'supabase.cmd')
-  : 'supabase';
 
-function runCommand(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: 'pipe' });
+export function resolveSupabaseInvocation(args, {
+  platform = process.platform,
+  appData = process.env.APPDATA ?? '',
+  nodeExecutable = process.execPath,
+} = {}) {
+  if (platform !== 'win32') return { file: 'supabase', args };
+  const entrypoint = path.join(appData, 'npm', 'node_modules', 'supabase', 'dist', 'supabase.js');
+  return { file: nodeExecutable, args: [entrypoint, ...args] };
+}
+
+export function runChildProcess({ file, args, cwd }) {
+  const execution = spawnSync(file, args, { cwd, encoding: 'utf8', stdio: 'pipe' });
+  const output = [execution.stdout, execution.stderr, execution.error?.message]
+    .filter(Boolean)
+    .join('\n')
+    .trim();
   return {
-    ok: result.status === 0,
-    output: `${result.stdout ?? ''}${result.stderr ?? ''}`.trim(),
+    ok: execution.status === 0 && !execution.error,
+    output,
   };
+}
+
+export function runSupabaseCli(args, { cwd = REPO_ROOT, ...invocationOptions } = {}) {
+  return runChildProcess({ ...resolveSupabaseInvocation(args, invocationOptions), cwd });
 }
 
 function defaultDependencies(repoRoot) {
@@ -47,11 +62,11 @@ function defaultDependencies(repoRoot) {
       return existsSync(refPath) ? readFileSync(refPath, 'utf8').trim() : null;
     },
     readHeadSha: () => {
-      const result = runCommand('git', ['rev-parse', 'HEAD'], repoRoot);
-      if (!result.ok || !/^[0-9a-f]{40}$/iu.test(result.output)) throw new Error('Could not resolve repository HEAD for deployment confirmation.');
-      return result.output.toLowerCase();
+      const execution = runChildProcess({ file: 'git', args: ['rev-parse', 'HEAD'], cwd: repoRoot });
+      if (!execution.ok || !/^[0-9a-f]{40}$/iu.test(execution.output)) throw new Error('Could not resolve repository HEAD for deployment confirmation.');
+      return execution.output.toLowerCase();
     },
-    runSupabase: (args) => runCommand(SUPABASE_BIN, args, repoRoot),
+    runSupabase: (args) => runSupabaseCli(args, { cwd: repoRoot }),
     validateApplicationBackup,
     beforeFinalVerification: () => {},
   };
