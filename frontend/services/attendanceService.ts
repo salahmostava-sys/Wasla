@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { filterEmployeesForAttendanceMonth, filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 const attendanceService = {
   // eslint-disable-next-line sonarjs/cognitive-complexity
@@ -166,7 +167,7 @@ const attendanceService = {
 
 
   getMonthlyEmployeesAndAttendance: async (startDate: string, endDate: string) => {
-    const [employeesRes, attendanceRes, ordersRes, appsRes, empAppsRes] = await Promise.all([
+    const [employeesRes, attendanceRows, ordersRes, appsRes, empAppsRes] = await Promise.all([
       // No `.eq('status', 'active')` here on purpose: an employee whose status
       // was flipped when their escape was recorded must still reach the client
       // so filterEmployeesForAttendanceMonth() can keep them for a month they
@@ -176,11 +177,20 @@ const attendanceService = {
         .from('employees')
         .select('id, name, national_id, salary_type, base_salary, status, job_title, sponsorship_status, probation_end_date')
         .order('name'),
-      supabase
+      fetchAllPages<{
+        employee_id: string;
+        status: string;
+        note: string | null;
+        date: string;
+        check_in: string | null;
+        check_out: string | null;
+      }>(async (offset, limit) => await supabase
         .from('attendance')
         .select('employee_id, status, note, date, check_in, check_out')
         .gte('date', startDate)
-        .lte('date', endDate),
+        .lte('date', endDate)
+        .order('id')
+        .range(offset, offset + limit - 1)),
       supabase
         .from('daily_orders')
         .select('employee_id')
@@ -196,11 +206,9 @@ const attendanceService = {
         .select('employee_id, app_id'),
     ]);
     if (employeesRes.error) handleSupabaseError(employeesRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.employees');
-    if (attendanceRes.error) handleSupabaseError(attendanceRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.attendance');
     if (ordersRes.error) handleSupabaseError(ordersRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.orders');
     if (appsRes.error) handleSupabaseError(appsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.apps');
     if (empAppsRes.error) handleSupabaseError(empAppsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.empApps');
-    const attendanceRows = attendanceRes.data ?? [];
     const employeeIdsWithMonthActivity = new Set<string>();
     for (const row of attendanceRows) employeeIdsWithMonthActivity.add(row.employee_id);
     for (const row of ordersRes.data ?? []) {

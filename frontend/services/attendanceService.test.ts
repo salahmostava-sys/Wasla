@@ -225,6 +225,51 @@ describe('attendanceService', () => {
       expect(res.attendanceRows).toHaveLength(1);
     });
 
+    it('loads every attendance page after the Supabase row limit', async () => {
+      tableResults.employees = { data: [], error: null };
+      tableResults.daily_orders = { data: [], error: null };
+      tableResults.apps = { data: [], error: null };
+      tableResults.employee_apps = { data: [], error: null };
+
+      const firstPage = Array.from({ length: 1000 }, (_, index) => ({
+        employee_id: `employee-${index}`,
+        date: '2026-04-01',
+        status: 'present',
+      }));
+      const secondPage = [
+        { employee_id: 'employee-1000', date: '2026-04-02', status: 'present' },
+        { employee_id: 'employee-1001', date: '2026-04-03', status: 'late' },
+      ];
+      const pages = [
+        { data: firstPage, error: null },
+        { data: secondPage, error: null },
+      ];
+      let pageIndex = 0;
+      const attendanceBuilder: Record<string, unknown> = {};
+      const chain = () => attendanceBuilder;
+      attendanceBuilder.select = vi.fn(chain);
+      attendanceBuilder.gte = vi.fn(chain);
+      attendanceBuilder.lte = vi.fn(chain);
+      attendanceBuilder.order = vi.fn(chain);
+      attendanceBuilder.range = vi.fn(() => Promise.resolve(pages[pageIndex++]));
+      attendanceBuilder.then = (
+        onFulfilled: (value: (typeof pages)[number]) => unknown,
+        onRejected?: (reason: unknown) => unknown,
+      ) => Promise.resolve(pages[0]).then(onFulfilled, onRejected);
+
+      fromMock.mockImplementation((table: string) => {
+        if (table === 'attendance') return attendanceBuilder;
+        return createQueryBuilder(tableResults[table] ?? { data: null, error: null });
+      });
+
+      const res = await attendanceService.getMonthlyEmployeesAndAttendance('2026-04-01', '2026-04-30');
+
+      expect(res.attendanceRows).toHaveLength(1002);
+      expect(attendanceBuilder.order).toHaveBeenCalledWith('id');
+      expect(attendanceBuilder.range).toHaveBeenNthCalledWith(1, 0, 999);
+      expect(attendanceBuilder.range).toHaveBeenNthCalledWith(2, 1000, 1999);
+    });
+
     it('throws if employees query fails', async () => {
       tableResults.employees = { data: null, error: new Error('emp err') };
       tableResults.attendance = { data: [], error: null };
