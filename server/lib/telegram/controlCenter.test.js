@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { readDeliveryDetails, readDeliveryHistory, retryDelivery } from './controlCenter.js';
+import { readDeliveryDetails, readDeliveryHistory, retryDelivery, executeControlCenterAction } from './controlCenter.js';
 
 const salaryDelivery = {
   id: 'delivery-1', bot_role: 'rider', recipient_type: 'rider', employee_id: 'employee-1',
@@ -90,4 +90,65 @@ test('retry records the initiating Wasla actor without copying message content o
     meta: { bot_role: 'operations', delivery_source: 'operations_alert' },
   }]);
   assert.doesNotMatch(JSON.stringify(auditRows), /Safe alert preview|TEST_TOKEN|bot_token|webhook/iu);
+});
+
+// ─── rider_simulator dispatch: snake_case → camelCase mapping ────────────────
+
+test('executeControlCenterAction passes snake_case employee_id to simulateRider correctly', async () => {
+  const VALID_UUID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+  const receivedQueries = [];
+
+  const employeeQuery = {
+    select() { return this; },
+    eq(col, val) { receivedQueries.push([col, val]); return this; },
+    async maybeSingle() {
+      return {
+        data: {
+          id: VALID_UUID, name: 'Integration Test Rider',
+          preferred_language: 'ar', status: 'active', telegram_notifications_enabled: true,
+        },
+        error: null,
+      };
+    },
+  };
+  const adminClient = {
+    from(table) {
+      assert.equal(table, 'employees');
+      return employeeQuery;
+    },
+    insert() { throw new Error('unexpected insert'); },
+    update() { throw new Error('unexpected update'); },
+    rpc() { throw new Error('unexpected RPC'); },
+  };
+
+  // This is the exact shape the HTTP validation produces — snake_case employee_id.
+  const request = { action: 'rider_simulator', employee_id: VALID_UUID, screen: 'menu' };
+  const context = { actorUserId: 'admin-1', registry: {}, allowedRequestTypes: [] };
+
+  const result = await executeControlCenterAction(adminClient, request, context);
+
+  // The Supabase query must have received the real UUID, not undefined.
+  assert.ok(result, 'executeControlCenterAction returned a result');
+  assert.equal(result.simulated, true);
+  assert.equal(result.read_only, true);
+  assert.equal(result.employee.id, VALID_UUID);
+  assert.deepEqual(receivedQueries[0], ['id', VALID_UUID]);
+});
+
+test('executeControlCenterAction rejects rider_simulator with undefined employee_id', async () => {
+  const adminClient = {
+    from() { throw new Error('should not reach database'); },
+  };
+
+  const request = { action: 'rider_simulator', employee_id: undefined, screen: 'menu' };
+  const context = { actorUserId: 'admin-1', registry: {}, allowedRequestTypes: [] };
+
+  await assert.rejects(
+    () => executeControlCenterAction(adminClient, request, context),
+    (error) => {
+      assert.equal(error.status, 400);
+      assert.match(error.message, /employee ID/iu);
+      return true;
+    },
+  );
 });
