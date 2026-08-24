@@ -420,14 +420,14 @@ function verifyDrift(policy, ownership, report) {
       ? 'UNVERIFIED'
       : attribution.conflicts.length > 0
         ? 'FOUND'
-        : attribution.unexplained.length > 0
+        : appliedState.unexplained.length > 0
           ? 'FOUND'
           : 'NONE';
     if (comparison.unknown.length > 0) report.failures.push(`Catalog contains ${comparison.unknown.length} object(s) with unknown ownership`);
     if (attribution.conflicts.length > 0) {
       report.failures.push(`T4 migration conflicts detected (${attribution.conflicts.length}); historical drift baselines cannot authorize conflicts.`);
     }
-    verifyHistoricalDriftBaseline(policy, report, attribution.unexplained);
+    verifyHistoricalDriftBaseline(policy, report, appliedState.unexplained);
   } catch (error) {
     report.drift.status = 'UNVERIFIED';
     report.failures.push(`Remote catalog query returned an unusable response: ${error.message}`);
