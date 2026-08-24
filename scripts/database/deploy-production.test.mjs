@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 import { buildDeploymentConfirmation, calculateMigrationBatch } from './deploy-guard.mjs';
-import { deploymentMessage, runProductionDeployment } from './deploy-production.mjs';
+import * as deploymentWrapper from './deploy-production.mjs';
 import { generateRestoreValidation } from './validate-backup-restore.mjs';
 import {
   RESTORE_SCHEMA_VERSION,
@@ -18,6 +18,7 @@ import {
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const PROJECT = 'plxpehtkabmfkdlgjyin';
 const HEAD = 'a'.repeat(40);
+const { deploymentMessage, runProductionDeployment } = deploymentWrapper;
 
 function write(root, relative, content) {
   const target = path.join(root, relative);
@@ -138,6 +139,62 @@ function addRepositoryGeneratedEvidence(f) {
   }));
   return evidencePath;
 }
+
+function fakeSupabaseAppData(t, source) {
+  const appData = mkdtempSync(path.join(tmpdir(), 'wasla supabase cli '));
+  t.after(() => rmSync(appData, { recursive: true, force: true }));
+  write(appData, 'npm/node_modules/supabase/dist/supabase.js', source);
+  return appData;
+}
+
+test('Windows Supabase CLI executes through Node from a path containing spaces', (t) => {
+  const appData = fakeSupabaseAppData(t, 'process.stdout.write(JSON.stringify(process.argv.slice(2)));');
+  const args = ['db', 'push', '--dry-run', '--linked', 'path with spaces'];
+  const execution = deploymentWrapper.runSupabaseCli(args, {
+    platform: 'win32', appData, nodeExecutable: process.execPath, cwd: appData,
+  });
+
+  assert.equal(execution.ok, true);
+  assert.deepEqual(JSON.parse(execution.output), args);
+});
+
+test('POSIX Supabase invocation preserves the executable and argument array', () => {
+  const args = ['db', 'push', '--dry-run', '--linked'];
+
+  assert.deepEqual(deploymentWrapper.resolveSupabaseInvocation(args, { platform: 'linux' }), {
+    file: 'supabase',
+    args,
+  });
+});
+
+test('Windows Supabase invocation passes shell metacharacters as literal arguments', (t) => {
+  const appData = fakeSupabaseAppData(t, 'process.stdout.write(JSON.stringify(process.argv.slice(2)));');
+  const args = ['literal&value', 'pipe|value', 'caret^value', 'percent%value', 'quote"value', ';noop', '$(noop)'];
+  const execution = deploymentWrapper.runSupabaseCli(args, {
+    platform: 'win32', appData, nodeExecutable: process.execPath, cwd: appData,
+  });
+
+  assert.equal(execution.ok, true);
+  assert.deepEqual(JSON.parse(execution.output), args);
+});
+
+test('child process launch failure returns a clear blocking error', () => {
+  const missing = path.join(tmpdir(), 'wasla-command-that-does-not-exist');
+  const execution = deploymentWrapper.runChildProcess({ file: missing, args: [], cwd: tmpdir() });
+
+  assert.equal(execution.ok, false);
+  assert.match(execution.output, /ENOENT|not found/iu);
+});
+
+test('non-zero Supabase exit remains a blocking result', (t) => {
+  const appData = fakeSupabaseAppData(t, "process.stderr.write('simulated Supabase failure'); process.exit(7);");
+  const execution = deploymentWrapper.runSupabaseCli(['db', 'push', '--linked'], {
+    platform: 'win32', appData, nodeExecutable: process.execPath, cwd: appData,
+  });
+
+  assert.equal(execution.ok, false);
+  assert.match(execution.output, /simulated Supabase failure/iu);
+});
 
 function addSchemaOnlyEvidence(f, approvalStatus) {
   const baselinePath = 'supabase/baseline/production-drift-baseline.json';
@@ -482,6 +539,24 @@ test('wrapper: db push runs only after every gate passes', async (t) => {
   assert.equal(result.status, 'POLICY_UPDATE_REQUIRED_AFTER_DEPLOYMENT');
   assert.deepEqual(f.calls[0], ['db', 'push', '--linked']);
   assert.deepEqual(f.calls[1], ['migration', 'list', '--linked']);
+});
+
+test('wrapper: non-zero Supabase push stops before post-push history verification', async (t) => {
+  const f = fixture(t);
+  f.deps.runSupabase = (args) => {
+    f.calls.push(args);
+    return { ok: false, output: 'simulated Supabase push failure' };
+  };
+  const result = await runProductionDeployment({
+    repoRoot: f.repoRoot,
+    env: { DEPLOY_CONFIRMATION: f.confirmation },
+    deps: f.deps,
+  });
+
+  assert.equal(result.exitCode, 1);
+  assert.equal(result.report.deployment.pushCompleted, false);
+  assert.deepEqual(f.calls, [['db', 'push', '--linked']]);
+  assert.match(result.report.failures.join('\n'), /simulated Supabase push failure/iu);
 });
 
 test('wrapper: a post-push remote migration beyond immutableThrough requires policy update', async (t) => {
