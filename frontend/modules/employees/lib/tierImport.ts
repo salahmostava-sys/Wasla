@@ -8,7 +8,9 @@ import {
   mapPlatformNamesToIds,
   parseTierDeliveryStatus,
   parseTierRenewalDate,
+  resolveTierImportColumns,
   splitTierPlatformNames,
+  type TierImportColumns,
 } from '@shared/lib/employeeTierExcel';
 import type { AppRow, Employee, TierCreatePayload, TierRow, TierSortField } from '@modules/employees/types/tier.types';
 
@@ -21,6 +23,21 @@ export interface ValidatedTierRow {
   payload: TierCreatePayload;
 }
 
+function getUnknownPlatformNames(platformNames: string[], apps: AppRow[]): string[] {
+  const knownNames = new Set(apps.map((app) => app.name.trim().toLocaleLowerCase('en-US')));
+  return platformNames.filter((name) => !knownNames.has(name.toLocaleLowerCase('en-US')));
+}
+
+function getTierImportRow(values: unknown[], columns: TierImportColumns): Record<string, unknown> {
+  const row: Record<string, unknown> = {};
+  EMPLOYEE_TIER_IO_COLUMNS.forEach((column) => {
+    const index = columns[column.key];
+    row[column.key] = index === undefined ? undefined : values[index];
+  });
+  row.renewal_date = columns.renewal_date === undefined ? undefined : values[columns.renewal_date];
+  return row;
+}
+
 /** Parses sheet matrix rows into validated tier payloads (Sonar: lowers cognitive complexity of import). */
 export function collectTierImportValidatedRows(
   matrix: unknown[][],
@@ -29,14 +46,15 @@ export function collectTierImportValidatedRows(
 ): { validatedRows: ValidatedTierRow[]; rowErrors: string[] } {
   const validatedRows: ValidatedTierRow[] = [];
   const rowErrors: string[] = [];
+  const columns = resolveTierImportColumns(Array.isArray(matrix[0]) ? matrix[0] : []);
+  if (!columns) {
+    return { validatedRows, rowErrors: ['صف العناوين لا يطابق قالب الاتصالات المدعوم'] };
+  }
   for (let i = 1; i < matrix.length; i++) {
     const line = matrix[i];
     const values = Array.isArray(line) ? line : [];
     if (isTierMatrixRowEmpty(values)) continue;
-    const row: Record<string, unknown> = {};
-    EMPLOYEE_TIER_IO_COLUMNS.forEach((col, idx) => {
-      row[col.key] = values[idx];
-    });
+    const row = getTierImportRow(values, columns);
     const employeeName = toCellText(row.employee_name).trim();
     const packageType = toCellText(row.package_type).trim();
     if (!employeeName || !packageType) {
@@ -51,6 +69,11 @@ export function collectTierImportValidatedRows(
     const renewal = parseTierRenewalDate(row.renewal_date);
     const delivery = parseTierDeliveryStatus(row.delivery_status);
     const platformNames = splitTierPlatformNames(row.platforms);
+    const unknownPlatformNames = getUnknownPlatformNames(platformNames, apps);
+    if (unknownPlatformNames.length > 0) {
+      rowErrors.push(`سطر ${i + 1}: منصات غير معروفة: ${unknownPlatformNames.join('، ')}`);
+      continue;
+    }
     const appIds = mapPlatformNamesToIds(platformNames, apps);
     const simRaw = row.sim_number;
     const simText = toCellText(simRaw).trim();
@@ -64,6 +87,7 @@ export function collectTierImportValidatedRows(
         renewal_date: renewal,
         delivery_status: delivery,
         app_ids: appIds,
+        notes: toCellText(row.notes).trim() || null,
         start_date: new Date().toISOString().slice(0, 10),
       },
     });

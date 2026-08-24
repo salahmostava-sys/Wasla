@@ -5,7 +5,6 @@ import { EMPLOYEE_TIER_TEMPLATE_HEADERS } from '@shared/lib/employeeTierExcel';
 import { formatStandardDateTime } from '@shared/lib/formatters';
 import { logError } from '@shared/lib/logger';
 import { printHtmlTable } from '@shared/lib/printTable';
-import { toCellText } from '@shared/lib/text';
 import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { useToast } from '@shared/hooks/use-toast';
 import {
@@ -42,9 +41,9 @@ export function buildTierSpreadsheetRows(
       tier.sim_number ?? '',
       employeeMap[tier.employee_id]?.name ?? '',
       tier.package_type,
-      tier.renewal_date,
       statusLabel(tier.delivery_status),
       platformLabel,
+      tier.notes ?? '',
     ];
   });
 }
@@ -105,19 +104,15 @@ export function useTierFileActions({
         toast({ title: 'الملف فارغ أو لا يحتوي بيانات', variant: 'destructive' });
         return;
       }
-      const actualHeaders = (matrix[0] || []).map((h) => toCellText(h).trim());
-      const headersMatch =
-        actualHeaders.length === EMPLOYEE_TIER_TEMPLATE_HEADERS.length &&
-        actualHeaders.every((h, i) => h === EMPLOYEE_TIER_TEMPLATE_HEADERS[i]);
-      if (!headersMatch) {
+      const { validatedRows, rowErrors } = collectTierImportValidatedRows(matrix, apps, employees);
+      if (rowErrors.length > 0) {
         toast({
-          title: 'هيكل الأعمدة غير مطابق للقالب',
-          description: 'حمّل القالب من «ملفات» ولا تغيّر صف العناوين',
+          title: 'تعذر استيراد الملف',
+          description: rowErrors.slice(0, 5).join(' · '),
           variant: 'destructive',
         });
         return;
       }
-      const { validatedRows, rowErrors } = collectTierImportValidatedRows(matrix, apps, employees);
 
       const results = await Promise.allSettled(
         validatedRows.map(({ payload }) => employeeTierService.createTier(payload))
@@ -149,7 +144,7 @@ export function useTierFileActions({
     const table = document.createElement('table');
     const thead = document.createElement('thead');
     const trh = document.createElement('tr');
-    ['رقم الشريحة', 'المندوب', 'نوع الباقة', 'حالة التسليم', 'تاريخ التجديد', 'المنصات'].forEach((text) => {
+    ['رقم الشريحة', 'المندوب', 'نوع الباقة', 'الحالة', 'المنصات', 'الملاحظات'].forEach((text) => {
       const th = document.createElement('th');
       th.textContent = text;
       trh.appendChild(th);
@@ -166,8 +161,8 @@ export function useTierFileActions({
         employeeMap[tier.employee_id]?.name || '—',
         tier.package_type,
         statusLabel(tier.delivery_status),
-        tier.renewal_date,
         platformLabel,
+        tier.notes || '—',
       ];
       cells.forEach((text) => {
         const td = document.createElement('td');
@@ -178,7 +173,7 @@ export function useTierFileActions({
     });
     table.appendChild(tbody);
     printHtmlTable(table, {
-      title: 'شرائح الشركة',
+      title: 'الاتصالات',
       subtitle: `${tiers.length} سجل — تاريخ الطباعة: ${formatStandardDateTime()}`,
     });
   };

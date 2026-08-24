@@ -82,10 +82,16 @@ function useMonthNames(locale: string): string[] {
   }, [locale]);
 }
 
-function useWeekdayNames(locale: string): string[] {
+function useWeekdayNames(locale: string): Array<{ short: string; long: string }> {
   return React.useMemo(() => {
-    const format = new Intl.DateTimeFormat(locale, { weekday: "short" });
-    return Array.from({ length: 7 }, (_, index) => format.format(new Date(2020, 10, 1 + index)));
+    const shortFormat = new Intl.DateTimeFormat(locale, {
+      weekday: locale.toLocaleLowerCase('en-US').startsWith('ar') ? "narrow" : "short",
+    });
+    const longFormat = new Intl.DateTimeFormat(locale, { weekday: "long" });
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(2020, 10, 1 + index);
+      return { short: shortFormat.format(date), long: longFormat.format(date) };
+    });
   }, [locale]);
 }
 
@@ -110,6 +116,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
   const today = React.useMemo(() => getTodayCivilDate(), []);
   const monthNames = useMonthNames(locale);
   const weekdayNames = useWeekdayNames(locale);
+  const isRTL = locale.toLocaleLowerCase('en-US').startsWith('ar');
 
   const parsedStart = React.useMemo(() => parseCivilDate(value.start), [value.start]);
   const parsedEnd = React.useMemo(() => parseCivilDate(value.end), [value.end]);
@@ -197,6 +204,8 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
 
   return (
     <div
+      data-testid="date-range-calendar"
+      dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
         "p-3 rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg w-72 font-sans select-none focus:outline-none",
         className
@@ -208,30 +217,30 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
       <div className="flex items-center justify-between mb-3 px-1">
         <button
           type="button"
-          aria-label="Previous month"
+          aria-label={isRTL ? 'الشهر السابق' : 'Previous month'}
           onClick={prevMonth}
           className="h-7 w-7 flex items-center justify-center rounded-lg border border-input bg-background hover:bg-accent text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-primary"
         >
-          <ChevronLeft className="h-4 w-4" />
+          {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
         <span className="text-xs font-bold text-foreground">
           {monthNames[viewMonth - 1]} {viewYear}
         </span>
         <button
           type="button"
-          aria-label="Next month"
+          aria-label={isRTL ? 'الشهر القادم' : 'Next month'}
           onClick={nextMonth}
           className="h-7 w-7 flex items-center justify-center rounded-lg border border-input bg-background hover:bg-accent text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-primary"
         >
-          <ChevronRight className="h-4 w-4" />
+          {isRTL ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
       </div>
 
       {/* Weekday Labels Header */}
-      <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-muted-foreground mb-1">
-        {weekdayNames.map((d) => (
-          <div key={d} className="py-1">
-            {d}
+      <div data-testid="date-range-weekdays" className="grid grid-cols-7 text-center text-[11px] font-semibold text-muted-foreground mb-1">
+        {weekdayNames.map((day) => (
+          <div key={day.long} role="columnheader" aria-label={day.long} className="min-w-0 overflow-hidden py-1">
+            {day.short}
           </div>
         ))}
       </div>

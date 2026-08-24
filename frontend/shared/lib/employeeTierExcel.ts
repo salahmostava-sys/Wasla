@@ -1,14 +1,61 @@
-/** أعمدة استيراد/تصدير شرائح الشركة (employee_tiers) — يجب أن تطابق القالب حرفياً لصف العناوين. */
+/** أعمدة استيراد/تصدير الاتصالات (employee_tiers) مع إبقاء المعرّفات الداخلية كما هي. */
 export const EMPLOYEE_TIER_IO_COLUMNS = [
-  { key: 'sim_number', label: 'رقم الشريحة' },
-  { key: 'employee_name', label: 'اسم المندوب' },
-  { key: 'package_type', label: 'نوع الباقة' },
-  { key: 'renewal_date', label: 'تاريخ التجديد' },
-  { key: 'delivery_status', label: 'حالة التسليم' },
-  { key: 'platforms', label: 'المنصات' },
+  { key: 'sim_number', labelAr: 'رقم الشريحة', labelEn: 'SIM Number' },
+  { key: 'employee_name', labelAr: 'المندوب', labelEn: 'Rider' },
+  { key: 'package_type', labelAr: 'نوع الباقة', labelEn: 'Package Type' },
+  { key: 'delivery_status', labelAr: 'الحالة', labelEn: 'Status' },
+  { key: 'platforms', labelAr: 'المنصات', labelEn: 'Platforms' },
+  { key: 'notes', labelAr: 'الملاحظات', labelEn: 'Notes' },
 ] as const;
 
-export const EMPLOYEE_TIER_TEMPLATE_HEADERS = EMPLOYEE_TIER_IO_COLUMNS.map((c) => c.label);
+export const EMPLOYEE_TIER_TEMPLATE_HEADERS = EMPLOYEE_TIER_IO_COLUMNS.map((column) => column.labelAr);
+export const EMPLOYEE_TIER_TEMPLATE_HEADERS_EN = EMPLOYEE_TIER_IO_COLUMNS.map((column) => column.labelEn);
+
+type TierImportColumnKey = typeof EMPLOYEE_TIER_IO_COLUMNS[number]['key'] | 'renewal_date';
+export type TierImportColumns = Partial<Record<TierImportColumnKey, number>>;
+
+const HEADER_ALIASES: Readonly<Record<TierImportColumnKey, readonly string[]>> = {
+  sim_number: ['رقم الشريحة', 'SIM Number'],
+  employee_name: ['المندوب', 'اسم المندوب', 'Rider'],
+  package_type: ['نوع الباقة', 'Package Type'],
+  delivery_status: ['الحالة', 'حالة التسليم', 'Status', 'Delivery Status'],
+  platforms: ['المنصات', 'Platforms'],
+  notes: ['الملاحظات', 'Notes'],
+  renewal_date: ['تاريخ التجديد', 'Renewal Date'],
+};
+
+const normalizeHeader = (value: unknown) => toSafeText(value).trim().toLocaleLowerCase('en-US');
+
+/**
+ * Resolves both the new user-facing template and the previous Arabic template.
+ * Returning null keeps validation all-or-nothing before any row is written.
+ */
+export function resolveTierImportColumns(headers: readonly unknown[]): TierImportColumns | null {
+  const aliases = new Map<string, TierImportColumnKey>();
+  Object.entries(HEADER_ALIASES).forEach(([key, values]) => {
+    values.forEach((value) => aliases.set(normalizeHeader(value), key as TierImportColumnKey));
+  });
+
+  const resolved: TierImportColumns = {};
+  for (let index = 0; index < headers.length; index++) {
+    const normalized = normalizeHeader(headers[index]);
+    if (!normalized) continue;
+    const key = aliases.get(normalized);
+    if (!key || resolved[key] !== undefined) return null;
+    resolved[key] = index;
+  }
+
+  const required: TierImportColumnKey[] = [
+    'sim_number',
+    'employee_name',
+    'package_type',
+    'delivery_status',
+    'platforms',
+  ];
+  if (!required.every((key) => resolved[key] !== undefined)) return null;
+  if (resolved.notes === undefined && resolved.renewal_date === undefined) return null;
+  return resolved;
+}
 
 const STATUS_DELIVERED = 'delivered';
 const STATUS_NOT_DELIVERED = 'not_delivered';
