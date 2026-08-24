@@ -81,6 +81,11 @@ applying anything to Production.
       including bounded/unbounded `UPDATE`, `DELETE`, `TRUNCATE`, destructive `DROP`/`ALTER`
       (canonical paths, recomputed checksums, affected-table row counts, repository-generated
       restore-validation artifact, and human acknowledgement — see `DATABASE_CHANGE_POLICY.md`)
+- [ ] If using `high_risk_schema_only`, confirm explicit eligibility: HIGH schema/security risk,
+      zero affected relations, no mutation/data loss/destructive ALTER, exact project/batch/
+      migration/baseline hashes, application-owned restore PASS, only allowlisted managed gaps,
+      isolated pgTAP replay PASS, zero conflicts, and recorded operator approval. A `PENDING`
+      candidate is not deployable.
 - [ ] **`npm run db:prepush` passes**, or reports only a reviewed HIGH classification that will
       be handled by the wrapper's acknowledgement/backup flow
 - [ ] Exactly one pending migration (or approved batch) identified

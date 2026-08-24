@@ -141,10 +141,23 @@ the repository (`scanRepositoryForBlockedCommands`).
 6. For HIGH risk or data-mutating SQL, requires `BACKUP_EVIDENCE_PATH` to be a relative path
    under gitignored `.backups/`. Evidence and artifact paths are canonicalized; traversal,
    outside absolute paths, missing files, and symlink escapes fail. The wrapper recomputes all
-   SHA-256 values and independently binds evidence to the exact pending versions, migration
-   content batch digest, affected relations, per-relation row counts, backup artifacts, a
-   separate repository restore-validation artifact, and explicit human acknowledgement.
-   A caller-written `pass: true` value or restored-result JSON is not restore evidence. Generate
+   SHA-256 values. Recovery evidence uses one of two explicit modes:
+   - `data_mutating_or_destructive` retains the existing relation-level workflow and binds the
+     exact pending versions, migration content batch digest, affected relations, per-relation
+     row counts, backup artifacts, a separate restore-validation artifact, and human approval.
+   - `high_risk_schema_only` is allowed only when the batch is HIGH solely because of reviewed
+     schema/security operations, has zero affected relations, and the executable SQL scan finds
+     no mutation, data loss, or destructive ALTER. Its evidence is bound to the Production ref,
+     immutable boundary, approved drift fingerprint, exact migration hashes, backup source and
+     hashes, application-owned restore result, explicitly allowlisted Supabase-managed gaps,
+     isolated migration/pgTAP replay, migration audit, zero pending conflicts, and operator
+     approval. Before confirmation the wrapper repeats the application-owned restore in a new,
+     network-isolated disposable Supabase-compatible Postgres environment. Unknown restore
+     failures and any Wasla-owned schema or data failure always block.
+   The schema-only candidate for the reviewed T4 batch is generated with
+   `npm run db:backup:evidence:t4`; generation leaves approval `PENDING` and never deploys.
+   For the relation-level mode, a caller-written `pass: true` value or restored-result JSON is
+   not restore evidence. Generate
    the artifact from one or more plain-SQL backup files with
    `npm run db:validate-backup-restore -- <.backups/manifest.json> <.backups/output.json>`;
    the repository workflow imports the exact files into a network-isolated disposable Postgres

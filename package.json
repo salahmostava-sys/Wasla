@@ -29,6 +29,7 @@
     "db:prepush": "node scripts/database/prepush-gate.mjs",
     "db:deploy:production": "node scripts/database/deploy-production.mjs",
     "db:validate-backup-restore": "node scripts/database/validate-backup-restore.mjs",
+    "db:backup:evidence:t4": "node scripts/database/create-t4-schema-only-evidence.mjs",
     "audit:supabase-usage": "node scripts/audit-supabase-usage.mjs",
     "dev": "concurrently -n api,web -c cyan,green \"npm run dev -w server\" \"npm run dev -w frontend -- --host 0.0.0.0 --port 5173\"",
     "dev:server": "npm run dev -w server",
