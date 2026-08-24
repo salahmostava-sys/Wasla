@@ -15,8 +15,8 @@ const isAnalyze = process.env.ANALYZE === 'true';
  */
 function resolveVendorChunk(id: string): string | undefined {
   if (!id.includes('node_modules')) return undefined;
-  if (id.includes('@sentry')) return 'vendor-sentry';
-  if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf';
+  if (id.includes('@sentry')) return 'vendor-monitoring';
+  if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf-runtime';
   if (id.includes('exceljs')) return 'vendor-excel';
   if (id.includes('jszip')) return 'vendor-zip';
   if (id.includes('lucide-react')) return 'vendor-icons';
