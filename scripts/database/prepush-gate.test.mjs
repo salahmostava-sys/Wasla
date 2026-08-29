@@ -22,6 +22,7 @@ import {
   summarizeCatalogDifferences,
 } from './prepush-ownership.mjs';
 import { canonicalizeDriftDifference } from './drift-baseline.mjs';
+import { attributePendingDifferences } from './prepush-pending-attribution.mjs';
 import { scanSqlRisk } from './prepush-sql-risk.mjs';
 import { classifyAppliedStateDifferences, determinePrepushExitCode } from './prepush-gate.mjs';
 
@@ -201,6 +202,29 @@ test('HIGH risk remains blocked normally but is reachable through the governed d
   assert.equal(determinePrepushExitCode(report), 1);
   assert.equal(determinePrepushExitCode(report, { allowHighRisk: true }), 0);
   assert.equal(determinePrepushExitCode({ ...report, failures: ['real failure'] }, { allowHighRisk: true }), 1);
+});
+
+test('the known pending salary-approval conflict remains visible and blocking', () => {
+  const target = {
+    section: 'routines',
+    id: 'private|private.approve_salary_records(jsonb)',
+    kind: 'field',
+    field: 'routine_body',
+  };
+  const attribution = attributePendingDifferences({
+    materialDifferences: [{ ...target, local: 'PENDING MIGRATION BODY', remote: 'PRODUCTION HOTFIX BODY' }],
+    pendingEffects: [{ ...target, local: 'PENDING MIGRATION BODY', remote: 'PRE-MIGRATION BODY' }],
+    preStateDrift: [target],
+  });
+
+  assert.equal(attribution.conflicts.length, 1);
+  assert.equal(attribution.conflicts[0].id, target.id);
+  assert.equal(attribution.expected.length, 0);
+  assert.equal(determinePrepushExitCode({
+    failures: ['T4 migration conflicts detected (1); historical drift baselines cannot authorize conflicts.'],
+    reviewRequired: true,
+    linked: { verified: true },
+  }, { allowHighRisk: true }), 1);
 });
 
 test('scanSqlRisk flags replaced functions and requires review for security-definer functions', () => {

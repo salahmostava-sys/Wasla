@@ -3,8 +3,8 @@
   "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20260821142623",
-  "drift_count": 566,
-  "canonical_drift_hash": "d6022cdb15e4eb0efd928ba39a8dfd64fc6c4ea2b15101108ec9e7d943032b9e",
+  "drift_count": 565,
+  "canonical_drift_hash": "c93be560f4a4c8b12a3b6ed900abc8a6f743f65de2e75f8a71b95901a6254e20",
   "drift_entries": [
     {
       "section": "routines",
@@ -1149,14 +1149,6 @@
       "field": "not_null",
       "local_fingerprint": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
       "remote_fingerprint": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
-    },
-    {
-      "section": "routines",
-      "id": "private|private.approve_salary_records(jsonb)",
-      "kind": "field",
-      "field": "routine_body",
-      "local_fingerprint": "5bedc86592ef39d24fb69ba0c2dcb802edba1ea03a430b26b2c133a5094c2b61",
-      "remote_fingerprint": "637c1f8aa0521cd8161da3320f9d8d9b24ba6f2495f5dae3c88d83af1ff55353"
     },
     {
       "section": "routines",
