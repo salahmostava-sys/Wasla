@@ -24,4 +24,24 @@ describe('buildBatchSlipHTML', () => {
     expect(html).toContain('ترويسة الرواتب المعتمدة');
     expect(html).toContain('نهاية الكشف');
   });
+
+  it('renders the canonical non-negative net in the batch slip output', () => {
+    const html = buildBatchSlipHTML({
+      ...row,
+      platformSalaries: { Keeta: 100 },
+      platformMetrics: { Keeta: {
+        appName: 'Keeta',
+        workType: 'orders',
+        calculationMethod: 'orders',
+        ordersCount: 1,
+        shiftDays: 0,
+        salary: 100,
+      } },
+      advanceDeduction: 200,
+      violations: 150,
+    }, 'أغسطس 2026', 'وصلة');
+
+    expect(html).toContain('>0 ر.س');
+    expect(html).not.toContain('>-250 ر.س');
+  });
 });

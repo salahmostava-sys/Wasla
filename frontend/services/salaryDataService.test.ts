@@ -13,6 +13,7 @@ const {
   fromMock,
   logErrorMock,
   employeeServiceMock,
+  attendanceServiceMock,
   orderServiceMock,
   appServiceMock,
   fuelServiceMock,
@@ -29,6 +30,7 @@ const {
     ),
     logErrorMock: vi.fn(),
     employeeServiceMock: { getActiveForSalaryContext: vi.fn() },
+    attendanceServiceMock: { getAttendanceByMonth: vi.fn() },
     orderServiceMock: { getSalaryContextOrdersByMonth: vi.fn() },
     appServiceMock: { getActiveWithSalarySchemes: vi.fn() },
     fuelServiceMock: { getMonthlyDailyMileage: vi.fn() },
@@ -45,10 +47,8 @@ const {
     },
     advanceServiceMock: {
       getActiveAndPausedForSalaryContext: vi.fn(),
-      markInstallmentsDeducted: vi.fn(),
       getInstallmentsByIds: vi.fn(),
       getAdvanceInstallmentStatuses: vi.fn(),
-      markAdvanceCompleted: vi.fn(),
       getMonthInstallmentsForAdvances: vi.fn(),
       getPendingInstallmentsForAdvances: vi.fn(),
     },
@@ -68,6 +68,7 @@ vi.mock('@shared/lib/logger', () => ({
 }));
 
 vi.mock('@services/employeeService', () => ({ employeeService: employeeServiceMock }));
+vi.mock('@services/attendanceService', () => ({ default: attendanceServiceMock }));
 vi.mock('@services/orderService', () => ({ orderService: orderServiceMock }));
 vi.mock('@services/appService', () => ({ appService: appServiceMock }));
 vi.mock('@services/fuelService', () => ({ fuelService: fuelServiceMock }));
@@ -84,6 +85,9 @@ const OPTIONAL_FAILURE_PREFIX = '[salaryDataService.getMonthlyContext] optional 
 
 function primeContextSources() {
   employeeServiceMock.getActiveForSalaryContext.mockResolvedValue([{ id: 'emp-1' }]);
+  attendanceServiceMock.getAttendanceByMonth.mockResolvedValue([
+    { employee_id: 'emp-1', date: '2026-03-01', status: 'present' },
+  ]);
   orderServiceMock.getSalaryContextOrdersByMonth.mockResolvedValue([{ id: 'ord-1' }]);
   appServiceMock.getActiveWithSalarySchemes.mockResolvedValue([{ id: 'app-1' }]);
   salaryServiceMock.getMonthRecordsForSalaryContext.mockResolvedValue([{ id: 'rec-1' }]);
@@ -100,7 +104,7 @@ describe('salaryDataService', () => {
   });
 
   describe('getMonthlyContext', () => {
-    it('maps every source onto its documented key and always reports empty attendance', async () => {
+    it('maps every source onto its documented key including monthly attendance', async () => {
       const context = await salaryDataService.getMonthlyContext('2026-03');
 
       expect(context).toEqual({
@@ -108,18 +112,11 @@ describe('salaryDataService', () => {
         extRes: [{ id: 'ext-1' }],
         orders: [{ id: 'ord-1' }],
         appsWithSchemeRes: [{ id: 'app-1' }],
-        attendanceRows: [],
+        attendanceRows: [{ employee_id: 'emp-1', date: '2026-03-01', status: 'present' }],
         fuelRes: [{ id: 'fuel-1' }],
         savedRecords: [{ id: 'rec-1' }],
         allAdvances: [{ id: 'adv-1' }],
       });
-    });
-
-    it('hands each caller its own attendance array instead of a shared one', async () => {
-      const first = await salaryDataService.getMonthlyContext('2026-03');
-      const second = await salaryDataService.getMonthlyContext('2026-03');
-
-      expect(first.attendanceRows).not.toBe(second.attendanceRows);
     });
 
     it.each([
@@ -139,54 +136,44 @@ describe('salaryDataService', () => {
 
       expect(orderServiceMock.getSalaryContextOrdersByMonth).toHaveBeenCalledWith('2026-03');
       expect(salaryServiceMock.getMonthRecordsForSalaryContext).toHaveBeenCalledWith('2026-03');
+      expect(attendanceServiceMock.getAttendanceByMonth).toHaveBeenCalledWith('2026-03');
       expect(externalDeductionServiceMock.getApprovedByMonth).toHaveBeenCalledWith('2026-03');
       expect(employeeServiceMock.getActiveForSalaryContext).toHaveBeenCalledWith();
       expect(appServiceMock.getActiveWithSalarySchemes).toHaveBeenCalledWith();
       expect(advanceServiceMock.getActiveAndPausedForSalaryContext).toHaveBeenCalledWith();
     });
 
-    it('keeps the base grid intact when an optional source rejects', async () => {
+    it('blocks payroll loading when external deductions fail', async () => {
       const failure = new Error('external deductions unavailable');
       externalDeductionServiceMock.getApprovedByMonth.mockRejectedValue(failure);
 
-      const context = await salaryDataService.getMonthlyContext('2026-03');
-
-      expect(context.extRes).toEqual([]);
-      expect(context.employees).toEqual([{ id: 'emp-1' }]);
-      expect(context.fuelRes).toEqual([{ id: 'fuel-1' }]);
-      expect(context.allAdvances).toEqual([{ id: 'adv-1' }]);
-      expect(logErrorMock).toHaveBeenCalledWith(
-        `${OPTIONAL_FAILURE_PREFIX}: external_deductions`,
-        failure,
-        { level: 'warn' },
-      );
+      await expect(salaryDataService.getMonthlyContext('2026-03')).rejects.toBe(failure);
+      expect(logErrorMock).not.toHaveBeenCalled();
     });
 
-    it('degrades every optional source independently and warns once per label', async () => {
-      const extFailure = new Error('ext down');
-      const fuelFailure = new Error('fuel down');
-      const advanceFailure = new Error('advances down');
-      externalDeductionServiceMock.getApprovedByMonth.mockRejectedValue(extFailure);
-      fuelServiceMock.getMonthlyDailyMileage.mockRejectedValue(fuelFailure);
+    it('blocks payroll loading when advances fail', async () => {
+      const advanceFailure = new Error('advances unavailable');
       advanceServiceMock.getActiveAndPausedForSalaryContext.mockRejectedValue(advanceFailure);
+
+      await expect(salaryDataService.getMonthlyContext('2026-03')).rejects.toBe(advanceFailure);
+      expect(logErrorMock).not.toHaveBeenCalled();
+    });
+
+    it('keeps only non-financial mileage optional', async () => {
+      const fuelFailure = new Error('fuel down');
+      fuelServiceMock.getMonthlyDailyMileage.mockRejectedValue(fuelFailure);
 
       const context = await salaryDataService.getMonthlyContext('2026-03');
 
-      expect(context.extRes).toEqual([]);
+      expect(context.extRes).toEqual([{ id: 'ext-1' }]);
       expect(context.fuelRes).toEqual([]);
-      expect(context.allAdvances).toEqual([]);
-      expect(context.savedRecords).toEqual([{ id: 'rec-1' }]);
-      expect(logErrorMock).toHaveBeenCalledTimes(3);
+      expect(context.allAdvances).toEqual([{ id: 'adv-1' }]);
       expect(logErrorMock).toHaveBeenCalledWith(
         `${OPTIONAL_FAILURE_PREFIX}: vehicle_mileage_daily`,
         fuelFailure,
         { level: 'warn' },
       );
-      expect(logErrorMock).toHaveBeenCalledWith(
-        `${OPTIONAL_FAILURE_PREFIX}: advances`,
-        advanceFailure,
-        { level: 'warn' },
-      );
+      expect(logErrorMock).toHaveBeenCalledTimes(1);
     });
 
     it('rejects and never issues the optional batch when a required source fails', async () => {
@@ -204,6 +191,13 @@ describe('salaryDataService', () => {
       salaryServiceMock.getMonthRecordsForSalaryContext.mockRejectedValue(new Error('records down'));
 
       await expect(salaryDataService.getMonthlyContext('2026-03')).rejects.toThrow('records down');
+      expect(logErrorMock).not.toHaveBeenCalled();
+    });
+
+    it('does not show a false zero when the required attendance source fails', async () => {
+      attendanceServiceMock.getAttendanceByMonth.mockRejectedValue(new Error('attendance down'));
+
+      await expect(salaryDataService.getMonthlyContext('2026-03')).rejects.toThrow('attendance down');
       expect(logErrorMock).not.toHaveBeenCalled();
     });
 
@@ -489,30 +483,5 @@ describe('salaryDataService', () => {
       expect(advanceServiceMock.getPendingInstallmentsForAdvances).toHaveBeenCalledWith([]);
     });
 
-    it('forwards installment writes with their arguments in order', async () => {
-      advanceServiceMock.markInstallmentsDeducted.mockResolvedValue({ updated: 2 });
-      advanceServiceMock.markAdvanceCompleted.mockResolvedValue({ id: 'adv-1' });
-
-      const deducted = await salaryDataService.markInstallmentsDeducted(
-        ['inst-1', 'inst-2'],
-        '2026-03-31T21:00:00.000Z',
-      );
-      const completed = await salaryDataService.markAdvanceCompleted('adv-1');
-
-      expect(advanceServiceMock.markInstallmentsDeducted).toHaveBeenCalledWith(
-        ['inst-1', 'inst-2'],
-        '2026-03-31T21:00:00.000Z',
-      );
-      expect(deducted).toEqual({ updated: 2 });
-      expect(completed).toEqual({ id: 'adv-1' });
-    });
-
-    it('propagates installment write failures', async () => {
-      advanceServiceMock.markInstallmentsDeducted.mockRejectedValue(new Error('mark failed'));
-
-      await expect(
-        salaryDataService.markInstallmentsDeducted(['inst-1'], '2026-03-31T21:00:00.000Z'),
-      ).rejects.toThrow('mark failed');
-    });
   });
 });

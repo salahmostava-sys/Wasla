@@ -20,6 +20,7 @@ vi.mock('@services/supabase/client', () => ({
 
 
 import attendanceService from './attendanceService';
+import { buildAttendanceDaysMap } from '@modules/salaries/lib/salaryDomain';
 
 describe('attendanceService', () => {
   beforeEach(() => {
@@ -294,6 +295,46 @@ describe('attendanceService', () => {
       tableResults.attendance = { data: [{ employee_id: 'e1', status: 'present' }], error: null };
       const res = await attendanceService.getAttendanceByMonth('2026-04');
       expect(res).toEqual([{ employee_id: 'e1', status: 'present' }]);
+    });
+
+    it('includes attendance after row 1000 in payroll work days', async () => {
+      const firstPage = Array.from({ length: 1000 }, (_, index) => ({
+        employee_id: `employee-${index}`,
+        date: '2026-04-01',
+        status: 'present',
+      }));
+      const secondPage = [
+        { employee_id: 'employee-1000', date: '2026-04-02', status: 'present' },
+        { employee_id: 'employee-1001', date: '2026-04-03', status: 'late' },
+      ];
+      const pages = [
+        { data: firstPage, error: null },
+        { data: secondPage, error: null },
+      ];
+      let pageIndex = 0;
+      const attendanceBuilder: Record<string, unknown> = {};
+      const chain = () => attendanceBuilder;
+      attendanceBuilder.select = vi.fn(chain);
+      attendanceBuilder.gte = vi.fn(chain);
+      attendanceBuilder.lte = vi.fn(chain);
+      attendanceBuilder.in = vi.fn(chain);
+      attendanceBuilder.order = vi.fn(chain);
+      attendanceBuilder.range = vi.fn(() => Promise.resolve(pages[pageIndex++]));
+      attendanceBuilder.then = (
+        onFulfilled: (page: (typeof pages)[number]) => unknown,
+        onRejected?: (reason: unknown) => unknown,
+      ) => Promise.resolve(pages[0]).then(onFulfilled, onRejected);
+      fromMock.mockReturnValue(attendanceBuilder);
+
+      const rows = await attendanceService.getAttendanceByMonth('2026-04');
+      const workDays = buildAttendanceDaysMap(rows);
+
+      expect(rows).toHaveLength(1002);
+      expect(workDays['employee-1000']).toBe(1);
+      expect(workDays['employee-1001']).toBe(1);
+      expect(attendanceBuilder.order).toHaveBeenCalledWith('id', { ascending: true });
+      expect(attendanceBuilder.range).toHaveBeenNthCalledWith(1, 0, 999);
+      expect(attendanceBuilder.range).toHaveBeenNthCalledWith(2, 1000, 1999);
     });
 
     it('throws on error', async () => {

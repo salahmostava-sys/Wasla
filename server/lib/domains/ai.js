@@ -41,14 +41,14 @@ function classifyAiUpstreamError(error) {
 export async function groqChatHandler(req, res) {
   const requestId = beginRequest(res);
   try {
+    const auth = await requireAuth(req, res);
+    if (!auth) return;
+    const { user: callerUser, callerClient } = auth;
+
     if (!GROQ_API_KEY) {
       logError('GROQ_API_KEY not configured', { request_id: requestId });
       return res.status(500).json({ error: 'AI service is not configured on the server' });
     }
-
-    const auth = await requireAuth(req, res);
-    if (!auth) return;
-    const { user: callerUser, callerClient } = auth;
 
     const { data: roleRows, error: roleError } = await callerClient
       .from('user_roles')
@@ -120,7 +120,8 @@ async function handleAiToolCalls(
     try {
       result = await executeAiTool(callerClient, userRole, toolCall.function.name, fnArgs);
     } catch (e) {
-      result = { error: `Tool error: ${e.message}` };
+      console.error('[ai-chat] tool execution failed', { tool: toolCall.function.name, error: e?.message });
+      result = { error: 'tool execution failed' };
     }
 
     conversation.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
@@ -140,13 +141,13 @@ async function handleAiToolCalls(
 export async function aiChatHandler(req, res) {
   const requestId = beginRequest(res);
   try {
-    if (!GROQ_API_KEY) {
-      return res.status(500).json({ error: 'GROQ_API_KEY not configured' });
-    }
-
     const auth = await requireAuth(req, res);
     if (!auth) return;
     const { user: callerUser, callerClient } = auth;
+
+    if (!GROQ_API_KEY) {
+      return res.status(500).json({ error: 'GROQ_API_KEY not configured' });
+    }
 
     const adminClient = getAdminClient();
     const rl = await checkRateLimit(adminClient, {

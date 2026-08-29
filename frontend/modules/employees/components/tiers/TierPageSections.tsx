@@ -186,13 +186,14 @@ export function TierToolbar(props: Readonly<TierToolbarProps>) {
 
   return (
     <TableToolbar ariaLabel={t('communicationsToolbar')}>
-      <TableToolbarPrimary className="relative isolate sm:max-w-md">
-        <Search size={16} className="pointer-events-none absolute inset-inline-start-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <TableToolbarPrimary className="relative isolate w-full sm:w-72 sm:flex-none">
+        <Search size={14} className="pointer-events-none absolute inset-inline-start-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input
           type="search"
           aria-label={t('communicationsSearchLabel')}
           placeholder={t('communicationsSearchPlaceholder')}
-          className="h-9 w-full ps-9 pe-3"
+          className="h-[38px] w-full ps-9 pe-3"
+          inputClassName="text-start"
           value={props.search}
           onChange={(event) => props.onSearchChange(event.target.value)}
         />

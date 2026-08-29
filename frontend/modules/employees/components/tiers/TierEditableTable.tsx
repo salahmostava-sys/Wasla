@@ -1,8 +1,16 @@
 import { useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
+import { Input } from '@shared/components/ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@shared/components/ui/dropdown-menu';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,7 +54,16 @@ function PlatformList({ tier, apps }: Readonly<{ tier: TierRow; apps: AppRow[] }
   if (selected.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
     <div className="flex flex-wrap gap-1">
-      {selected.map((app) => <Badge key={app.id} variant="outline">{app.name}</Badge>)}
+      {selected.map((app) => (
+        <Badge
+          key={app.id}
+          variant="outline"
+          className="border-transparent"
+          style={{ backgroundColor: app.brand_color, color: app.text_color }}
+        >
+          {app.name}
+        </Badge>
+      ))}
     </div>
   );
 }
@@ -98,8 +115,8 @@ export function TierEditableTable({
               <col className="w-[12%]" />
               <col className="w-[11%]" />
               <col className="w-[16%]" />
-              <col className="w-[13%]" />
-              <col className="w-[8%]" />
+              <col className="w-[16%]" />
+              <col className="w-[5%]" />
             </colgroup>
             <thead className="bg-muted/50">
               <tr>
@@ -123,6 +140,8 @@ export function TierEditableTable({
               ) : rows.map((tier, index) => {
                 const simNumber = tier.sim_number || '—';
                 const employeeName = employees.find((employee) => employee.id === tier.employee_id)?.name || '—';
+                const draftTier = editor.getRow(tier);
+                const delivered = tier.delivery_status === STATUS_DELIVERED;
                 return (
                   <tr key={tier.id} className="border-b border-border/30 transition-colors hover:bg-muted/10">
                     <td className="ta-td text-center font-semibold text-muted-foreground">{index + 1}</td>
@@ -130,39 +149,66 @@ export function TierEditableTable({
                     <td className="ta-td">{employeeName}</td>
                     <td className="ta-td">{tier.package_type}</td>
                     <td className="ta-td">
-                      <Badge variant={tier.delivery_status === STATUS_DELIVERED ? 'default' : 'secondary'}>
-                        {t(tier.delivery_status === STATUS_DELIVERED ? 'communicationsDelivered' : 'communicationsNotDelivered')}
+                      <Badge
+                        variant="outline"
+                        className={delivered
+                          ? 'border-success/30 bg-success/10 text-success'
+                          : 'border-warning/30 bg-warning/10 text-warning'}
+                      >
+                        {t(delivered ? 'communicationsDelivered' : 'communicationsNotDelivered')}
                       </Badge>
                     </td>
                     <td className="ta-td"><PlatformList tier={tier} apps={apps} /></td>
-                    <td className="ta-td"><span className="line-clamp-2" title={tier.notes ?? undefined}>{tier.notes || '—'}</span></td>
-                    <td className="ta-td" aria-label={t('communicationsRowActions', { sim: simNumber })}>
-                      <div className="flex items-center justify-center gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0"
-                          aria-label={t('communicationsEditAction', { sim: simNumber })}
-                          title={t('edit')}
-                          disabled={!canEdit}
-                          onClick={() => setEditingTier(tier)}
-                        >
-                          <Pencil size={15} aria-hidden />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                          aria-label={t('communicationsDeleteAction', { sim: simNumber })}
-                          title={t('delete')}
-                          disabled={!canDelete || editor.deletingId === tier.id}
-                          onClick={() => setDeleteTarget(tier)}
-                        >
-                          <Trash2 size={15} aria-hidden />
-                        </Button>
-                      </div>
+                    <td className="ta-td !px-1.5">
+                      <Input
+                        type="text"
+                        aria-label={t('communicationsNotesForSim', { sim: simNumber })}
+                        className="h-8 w-full min-w-0 px-2 text-xs"
+                        inputClassName="text-start"
+                        value={draftTier.notes ?? ''}
+                        disabled={!canEdit || editor.savingId === tier.id}
+                        onChange={(event) => editor.patchRow(tier.id, { notes: event.target.value })}
+                        onBlur={() => {
+                          if (canEdit && editor.isDirty(tier)) void editor.saveRow(tier);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') event.currentTarget.blur();
+                        }}
+                      />
+                    </td>
+                    <td className="ta-td !px-1 text-center" aria-label={t('communicationsRowActions', { sim: simNumber })}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-muted-foreground"
+                            aria-label={t('communicationsRowActions', { sim: simNumber })}
+                          >
+                            <MoreVertical size={17} aria-hidden />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-28 min-w-28">
+                          <DropdownMenuItem
+                            className="whitespace-nowrap"
+                            disabled={!canEdit}
+                            onClick={() => setEditingTier(tier)}
+                          >
+                            <Pencil size={14} aria-hidden />
+                            {t('communicationsEditAction')}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="whitespace-nowrap text-destructive focus:text-destructive"
+                            disabled={!canDelete || editor.deletingId === tier.id}
+                            onClick={() => setDeleteTarget(tier)}
+                          >
+                            <Trash2 size={14} aria-hidden />
+                            {t('communicationsDeleteAction')}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </td>
                   </tr>
                 );

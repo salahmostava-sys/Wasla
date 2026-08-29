@@ -15,6 +15,7 @@ import { createPagedResult } from '@shared/types/pagination';
 import { sanitizeStoragePath } from '@shared/lib/storagePath';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
+import { logError } from '@shared/lib/logger';
 import type { TablesInsert, TablesUpdate } from '@services/supabase/types';
 
 export type EmployeeAppOption = {
@@ -28,6 +29,76 @@ export type SalarySchemeOption = {
   id: string;
   name: string;
 };
+
+const INLINE_EDITABLE_EMPLOYEE_FIELDS = [
+  'name_en',
+  'city',
+  'nationality',
+] as const;
+
+type InlineEditableEmployeeField = typeof INLINE_EDITABLE_EMPLOYEE_FIELDS[number];
+type InlineEditableTextEmployeeField = Exclude<InlineEditableEmployeeField, 'city'>;
+
+export type InlineEmployeeFieldUpdate =
+  | Readonly<{
+      field: InlineEditableTextEmployeeField;
+      value: string | null;
+    }>
+  | Readonly<{
+      field: 'city';
+      value: string | null;
+      cities: string[] | null;
+    }>;
+
+const INLINE_EDITABLE_EMPLOYEE_FIELD_SET = new Set<string>(INLINE_EDITABLE_EMPLOYEE_FIELDS);
+
+function isInlineEditableEmployeeField(field: string): field is InlineEditableEmployeeField {
+  return INLINE_EDITABLE_EMPLOYEE_FIELD_SET.has(field);
+}
+
+function isInlineCityList(cities: unknown): cities is string[] | null {
+  return cities === null
+    || (Array.isArray(cities) && cities.every((city) => typeof city === 'string'));
+}
+
+function rejectInlineEmployeeUpdate(
+  employeeId: string,
+  field: unknown,
+  reason: string,
+): never {
+  const fieldLabel = typeof field === 'string' && field ? field : 'unknown';
+  const error = new ServiceError(
+    `Employee field "${fieldLabel}" cannot be updated inline: ${reason}`,
+  );
+  logError('[employeeService] rejected inline employee update', error, {
+    level: 'warn',
+    meta: { employeeId, field: fieldLabel },
+  });
+  throw error;
+}
+
+function buildInlineEmployeePatch(
+  employeeId: string,
+  update: InlineEmployeeFieldUpdate,
+): Partial<TablesUpdate<'employees'>> {
+  const candidate = update as Partial<InlineEmployeeFieldUpdate> & { field?: unknown; value?: unknown; cities?: unknown };
+  if (typeof candidate.field !== 'string' || !isInlineEditableEmployeeField(candidate.field)) {
+    return rejectInlineEmployeeUpdate(employeeId, candidate.field, 'field is not allowlisted');
+  }
+  if (candidate.value !== null && typeof candidate.value !== 'string') {
+    return rejectInlineEmployeeUpdate(employeeId, candidate.field, 'value must be a string or null');
+  }
+
+  const value = candidate.value === '' ? null : candidate.value;
+  if (candidate.field === 'city') {
+    if (!isInlineCityList(candidate.cities)) {
+      return rejectInlineEmployeeUpdate(employeeId, candidate.field, 'cities must be a string array or null');
+    }
+    return { city: value, cities: candidate.cities };
+  }
+
+  return { [candidate.field]: value };
+}
 
 /** رسالة موحّدة عند محاولة حذف مندوب له سجل طلبات/عمليات (تُعرض في الواجهة). */
 export const EMPLOYEE_DELETE_BLOCKED_MESSAGE =
@@ -156,7 +227,7 @@ export const employeeService = {
     let query = supabase
       .from('employees')
       .select(
-        'id, name, national_id, phone, city, cities, commercial_record, status, sponsorship_status, license_status, residency_expiry, join_date, job_title',
+        'id, name, national_id, phone, city, cities, commercial_record, qiwa_contract_value, status, sponsorship_status, license_status, residency_expiry, join_date, job_title',
         { count: 'exact' }
       )
       .order('name', { ascending: true })
@@ -292,12 +363,18 @@ export const employeeService = {
       base_salary: number | null;
       iban: string | null;
       bank_account_number: string | null;
+      residency_expiry: string | null;
       city: string | null;
       preferred_language: string | null;
       phone: string | null;
       sponsorship_status: string | null;
       probation_end_date: string | null;
       status: string | null;
+      qiwa_contract_value: number | null;
+      qiwa_basic_salary: number | null;
+      qiwa_housing_allowance: number | null;
+      qiwa_transport_allowance: number | null;
+      qiwa_other_cash_allowances: number | null;
     };
     const allRows: EmployeeSalaryContextRow[] = [];
     let offset = 0;
@@ -306,7 +383,7 @@ export const employeeService = {
       const { data, error } = await supabase
         .from('employees')
         .select(
-          'id, name, job_title, national_id, salary_type, base_salary, iban, bank_account_number, city, preferred_language, phone, sponsorship_status, probation_end_date, status'
+          'id, name, job_title, national_id, salary_type, base_salary, iban, bank_account_number, residency_expiry, city, preferred_language, phone, sponsorship_status, probation_end_date, status, qiwa_contract_value, qiwa_basic_salary, qiwa_housing_allowance, qiwa_transport_allowance, qiwa_other_cash_allowances'
         )
         .order('name')
         .range(offset, offset + PAGE_SIZE - 1);
@@ -373,6 +450,15 @@ export const employeeService = {
       .update(safePayload as TablesInsert<'employees'>)
       .eq('id', employeeId);
     if (error) throw toServiceError(error, 'employeeService.updateEmployee');
+  },
+
+  async updateInlineEmployeeField(employeeId: string, update: InlineEmployeeFieldUpdate) {
+    const patch = buildInlineEmployeePatch(employeeId, update);
+    const { error } = await supabase
+      .from('employees')
+      .update(patch)
+      .eq('id', employeeId);
+    if (error) throw toServiceError(error, 'employeeService.updateInlineEmployeeField');
   },
 
   async uploadEmployeeDocument(storagePath: string, file: File) {

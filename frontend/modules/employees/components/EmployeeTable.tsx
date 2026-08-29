@@ -48,6 +48,7 @@ const EMPLOYEE_COLUMN_WIDTHS: Partial<Record<ColKey, string>> = {
   nationality: "96px",
   platform_apps: "132px",
   commercial_record: "138px",
+  qiwa_contract_value: "132px",
   sponsorship_status: "124px",
   status: "112px",
   join_date: "108px",
@@ -72,8 +73,6 @@ const buildTextOptions = (values: string[], currentValue?: string | null) =>
   );
 const formatDateCell = (value?: string | null) =>
   value ? format(parseISO(value), "yyyy/MM/dd") : EMPTY_DATA_PLACEHOLDER;
-const getDateInputValue = (value?: string | null) =>
-  value?.slice(0, 10) || "";
 const renderTextValue = (
   value?: string | null,
   options?: Readonly<{ dir?: "rtl" | "ltr" | "auto"; className?: string }>,
@@ -108,13 +107,10 @@ function EmployeeDetailedTableInner() {
     setEditEmployee,
     setShowAddModal,
     setDeleteEmployee,
-    setStatusDateDialog,
-    setStatusDate,
     permissions,
     uniqueVals,
     setColFilter,
     tableRef,
-    refetchEmployees,
     presenceActiveRows,
     onRowEditStart,
     onRowEditEnd,
@@ -131,14 +127,12 @@ function EmployeeDetailedTableInner() {
 
   const renderEditableTextCell = (
     employeeId: string,
-    field: string,
+    field: "name_en",
     value?: string | null,
     options?: Readonly<{
       dir?: "rtl" | "ltr" | "auto";
       className?: string;
       placeholder?: string;
-      inputType?: "text" | "email";
-      validate?: (value: string) => string | null;
     }>,
   ) => {
     const display = renderTextValue(value, options);
@@ -147,35 +141,10 @@ function EmployeeDetailedTableInner() {
       <InlineInputEditor
         ariaLabel={`${t('edit')} ${options?.placeholder || field}`}
         value={value || ""}
-        inputType={options?.inputType || "text"}
         dir={options?.dir || "auto"}
         placeholder={options?.placeholder}
-        validate={options?.validate}
-        onSave={(nextValue) => saveField(employeeId, field, nextValue)}
+        onSave={(nextValue) => saveField(employeeId, { field, value: nextValue })}
         renderDisplay={() => display}
-      />
-    );
-  };
-  const renderEditableDate = (
-    employeeId: string,
-    field: string,
-    value?: string | null,
-    display?: React.ReactNode,
-  ) => {
-    const displayNode =
-      display ??
-      (value
-        ? renderTextValue(formatDateCell(value), { dir: "ltr" })
-        : emptyCell);
-    if (!permissions.can_edit) return displayNode;
-    return (
-      <InlineInputEditor
-        ariaLabel={`${t('edit')} ${field}`}
-        value={getDateInputValue(value)}
-        inputType="date"
-        dir="ltr"
-        onSave={(nextValue) => saveField(employeeId, field, nextValue === '' ? null : nextValue)}
-        renderDisplay={() => displayNode}
       />
     );
   };
@@ -308,9 +277,7 @@ function EmployeeDetailedTableInner() {
                         presenceUser,
                         res: residencyStatus, daysColor,
                         permissions,
-                        availableApps,
                         cityOptions,
-                        commercialRecordNames,
                         uniqueVals,
                         emptyCell,
                         saveField,
@@ -318,12 +285,8 @@ function EmployeeDetailedTableInner() {
                         setEditEmployee,
                         setShowAddModal,
                         setDeleteEmployee,
-                        setStatusDateDialog,
-                        setStatusDate,
-                        refetchEmployees,
                         renderTextValue,
                         renderEditableTextCell,
-                        renderEditableDate,
                         formatDateCell,
                         buildTextOptions,
                         t,

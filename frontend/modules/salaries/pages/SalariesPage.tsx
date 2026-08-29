@@ -22,6 +22,8 @@ import { useBatchPdfExport } from '@modules/salaries/hooks/useBatchPdfExport';
 import { SalaryMonthSelector, SalarySummaryCards } from '@modules/salaries/components/SalaryMonthSelector';
 import { SalaryActionsBar, BatchProgressBar } from '@modules/salaries/components/SalaryActionsBar';
 import { SalaryTable } from '@modules/salaries/components/SalaryTable';
+import { buildSalaryTableColumns } from '@modules/salaries/lib/salaryTableColumns';
+import { useSalaryColumnVisibility } from '@modules/salaries/hooks/useSalaryColumnVisibility';
 
 // Phase-5 extracted hooks
 import { useSalaryData } from '@modules/salaries/hooks/useSalaryData';
@@ -31,7 +33,7 @@ import { useSalaryDraft } from '@modules/salaries/hooks/useSalaryDraft';
 
 import { months } from '@modules/salaries/lib/salaryMonths';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
-import { loadJsPdf, loadXlsx } from '@modules/salaries/lib/salaryPdfLoaders';
+import { loadXlsx } from '@modules/salaries/lib/salaryPdfLoaders';
 import type { SalaryRow, SchemeData, SortDir } from '@modules/salaries/types/salary.types';
 import type JSZip from 'jszip';
 import { useTemporalContext } from '@app/providers/TemporalContext';
@@ -110,7 +112,6 @@ const Salaries = () => {
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>(null);
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
-  const [markingPaid, setMarkingPaid] = useState<string | null>(null);
   const [editingCell, setEditingCell] = useState<{ rowId: string; platform: string } | null>(null);
   const [employeeFieldSaving, setEmployeeFieldSaving] = useState<string | null>(null);
   const [detailRow, setDetailRow] = useState<SalaryRow | null>(null);
@@ -246,6 +247,11 @@ const Salaries = () => {
   const platforms = platformMeta.platforms;
   const platformColors = platformMeta.platformColors;
   const appCustomColumns = platformMeta.appCustomColumns;
+  const columnDefinitions = useMemo(
+    () => buildSalaryTableColumns(platforms, appCustomColumns),
+    [platforms, appCustomColumns],
+  );
+  const columnVisibility = useSalaryColumnVisibility(user?.id, columnDefinitions);
 
   // Convenience destructures from salaryMeta
   const appIdByName = salaryMeta.appIdByName;
@@ -266,7 +272,7 @@ const Salaries = () => {
     payslipRow, setPayslipRow,
     sortField, setSortField, sortDir, setSortDir,
     salaryActionLoading, setSalaryActionLoading,
-    setMarkingPaid, setBatchQueue, setBatchIndex, setBatchZip, setBatchMonth,
+    setBatchQueue, setBatchIndex, setBatchZip, setBatchMonth,
     salaryToolbarImportRef, employeeFieldSaving, setEmployeeFieldSaving,
     appIdByName, pricingRulesByAppId: salaryMeta.pricingRulesByAppId, empPlatformScheme,
     setDetailRow,
@@ -408,6 +414,7 @@ const Salaries = () => {
         canEdit={permissions.can_edit}
         canApprove={permissions.can_approve === true}
         approveAll={actions.approveAll}
+        approveAllPending={actions.approveAllPending}
         salaryActionLoading={salaryActionLoading}
         salaryToolbarImportRef={salaryToolbarImportRef}
         onSalaryToolbarImportChange={actions.onSalaryToolbarImportChange}
@@ -421,12 +428,17 @@ const Salaries = () => {
         batchIndex={batchIndex}
         openWpsDialog={wps.openWpsDialog}
         loadXlsx={() => { void loadXlsx(); }}
-        loadJsPdf={() => { void loadJsPdf(); }}
         onOpenTelegramSlipSend={() => {
           setTelegramSlipEmployeeId(undefined);
           setTelegramSlipSendOpen(true);
         }}
         telegramSlipSendDisabled={loadingData || isShowingPlaceholder || !permissions.can_edit}
+        columnDefinitions={columnDefinitions}
+        visibleColumnIds={columnVisibility.visibleColumnIds}
+        isRTL={isRTL}
+        onColumnVisibilityChange={columnVisibility.setColumnVisible}
+        onShowAllColumns={columnVisibility.showAll}
+        onResetColumns={columnVisibility.reset}
       />
 
       <BatchProgressBar
@@ -451,13 +463,13 @@ const Salaries = () => {
             filtered={filtered}
             computeRow={computeRow}
             approveRow={actions.approveRow}
-            approvingRowId={actions.approvingRowId}
+            pendingRowOperations={actions.pendingRowOperations}
+            approveAllPending={actions.approveAllPending}
             markAsPaid={actions.markAsPaid}
-            markingPaid={markingPaid}
             setPayslipRow={setPayslipRow}
             telegramDeliveryStatusByEmployee={visibleTelegramDeliveryStatusByEmployee}
-            canEdit={permissions.can_edit}
             canApprove={permissions.can_approve === true}
+            canPay={permissions.can_pay === true}
           />
         </Suspense>
       )}
@@ -471,6 +483,8 @@ const Salaries = () => {
           platforms={platforms}
           platformColors={platformColors}
           appCustomColumns={appCustomColumns}
+          columnDefinitions={columnDefinitions}
+          visibleColumnIds={columnVisibility.visibleColumnIds}
           empPlatformScheme={empPlatformScheme}
           sortField={sortField}
           sortDir={sortDir}
@@ -479,9 +493,9 @@ const Salaries = () => {
           updatePlatformOrders={actions.updatePlatformOrders}
           approveRow={actions.approveRow}
           unapproveRow={actions.unapproveRow}
-          approvingRowId={actions.approvingRowId}
+          pendingRowOperations={actions.pendingRowOperations}
+          approveAllPending={actions.approveAllPending}
           markAsPaid={actions.markAsPaid}
-          markingPaid={markingPaid}
           editingCell={editingCell}
           setEditingCell={setEditingCell}
           setPayslipRow={setPayslipRow}
@@ -489,8 +503,9 @@ const Salaries = () => {
           persistEmployeePaymentMethod={actions.persistEmployeePaymentMethod}
           employeeFieldSaving={employeeFieldSaving}
           openEmployeeDetail={actions.openEmployeeDetail}
-          canEdit={permissions.can_edit}
           canApprove={permissions.can_approve === true}
+          canPay={permissions.can_pay === true}
+          isRTL={isRTL}
         />
       )}
 
@@ -501,11 +516,12 @@ const Salaries = () => {
             selectedMonth={selectedMonth}
             companyName={projectName}
             canApprove={permissions.can_approve === true}
+            approvalPending={actions.pendingRowOperations[payslipRow.id] !== undefined || actions.approveAllPending}
             template={salarySlipTemplate}
             canSendTelegram={permissions.can_edit && !loadingData && !isShowingPlaceholder}
             telegramDeliveryStatus={visibleTelegramDeliveryStatusByEmployee[payslipRow.employeeId]}
             onClose={() => setPayslipRow(null)}
-            onApprove={() => { actions.approveRow(payslipRow.id); setPayslipRow(null); }}
+            onApprove={() => { void actions.approveRow(payslipRow.id); }}
             onSendTelegram={() => {
               setTelegramSlipEmployeeId(payslipRow.employeeId);
               setPayslipRow(null);

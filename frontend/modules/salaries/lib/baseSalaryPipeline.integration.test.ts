@@ -87,6 +87,7 @@ const approvedSnapshotOf900 = {
   customDeductions: {},
   transfer: 0,
   advanceDeduction: 0,
+  advanceInstallmentIds: [],
   externalDeduction: 0,
   platformIncome: 0,
   engineBaseSalary: 900,
@@ -163,6 +164,7 @@ describe('INTEGRATION: a stale saved record never overrides the schemes', () => 
     const snapshot = buildSalaryRowSnapshot(rows[0]);
 
     expect(snapshot.platformSalaries.Keeta).toBe(1128);
+    expect(snapshot.advanceInstallmentIds).toEqual(rows[0].advanceInstallmentIds);
     expect(netSalaryFromSnapshot(snapshot)).toBe(1128);
   });
 });
@@ -173,8 +175,8 @@ describe('INTEGRATION: an approved snapshot stays the historical record', () => 
    * deliberate boundary. Recomputing them from today's schemes would rewrite
    * money that has already been signed off.
    *
-   * A pending advance installment keeps resolveRowStatus() at 'approved';
-   * with none, an approved record is already considered 'paid'.
+   * Payment state comes from the durable salary record, not live installment
+   * counts; a pending advance installment does not make an approved row paid.
    */
   const rows = buildRowsWith(
     {
@@ -220,6 +222,8 @@ describe('INTEGRATION: a paid row is closed and never flagged', () => {
       attendance_deduction: 0,
       advance_deduction: 0,
       external_deduction: 0,
+      paid_at: '2026-05-31T12:00:00.000Z',
+      paid_by: 'user-1',
       manual_deduction: 0,
       payment_method: 'cash',
       sheet_snapshot: approvedSnapshotOf900,
@@ -230,6 +234,34 @@ describe('INTEGRATION: a paid row is closed and never flagged', () => {
     expect(rows[0].status).toBe('paid');
     expect(computeSalaryRow(rows[0]).totalPlatformSalary).toBe(900);
     expect(rows[0].snapshotStale).toBe(false);
+  });
+});
+
+describe('INTEGRATION: installment lifecycle never implies salary payment', () => {
+  const rows = buildRowsWith({
+    'emp-1': {
+      is_approved: true,
+      net_salary: 900,
+      base_salary: 900,
+      allowances: 0,
+      attendance_deduction: 0,
+      advance_deduction: 0,
+      external_deduction: 0,
+      manual_deduction: 0,
+      payment_method: 'cash',
+      sheet_snapshot: approvedSnapshotOf900,
+    },
+  }, {
+    advInstIds: {},
+    deductedInstIds: { 'emp-1': ['completed-advance-installment'] },
+  });
+
+  it('keeps a no-advance approved salary approved', () => {
+    expect(rows[0].status).toBe('approved');
+  });
+
+  it('keeps a salary unpaid even when an advance installment is already deducted', () => {
+    expect(rows[0].status).not.toBe('paid');
   });
 });
 

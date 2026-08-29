@@ -228,7 +228,7 @@ function PermissionTableDesktop({
                                   onCheckedChange={(checked) => onSetCell(entry.key, field, checked === true)}
                                   disabled={!canEdit}
                                   className="mx-auto"
-                                  aria-label={`${getPermissionPageLabel(entry, lang)} — ${t(field === 'can_view' ? 'view' : field === 'can_edit' ? 'edit' : field === 'can_delete' ? 'delete' : 'approve')}`}
+                                  aria-label={`${getPermissionPageLabel(entry, lang)} — ${t(field === 'can_view' ? 'view' : field === 'can_edit' ? 'edit' : field === 'can_delete' ? 'delete' : field === 'can_approve' ? 'approve' : 'pay')}`}
                                 />
                                 <OverrideBadge
                                   state={getCellOverrideState(role, Boolean(permission[field]), entry.key, field)}

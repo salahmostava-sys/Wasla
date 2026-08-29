@@ -32,6 +32,11 @@ export type Employee = {
   status: string;
   salary_type: string;
   base_salary: number;
+  qiwa_contract_value?: number | null;
+  qiwa_basic_salary?: number | null;
+  qiwa_housing_allowance?: number | null;
+  qiwa_transport_allowance?: number | null;
+  qiwa_other_cash_allowances?: number | null;
   nationality?: string | null;
   preferred_language?: string | null;
   commercial_record?: string | null;

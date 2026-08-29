@@ -7,6 +7,8 @@ export interface PagePermission {
   can_delete: boolean;
   /** Used only by financial workflows that require a separate approval step. */
   can_approve?: boolean;
+  /** Used only by salary settlement after approval. */
+  can_pay?: boolean;
 }
 
 export type PermissionMap = Record<string, PagePermission>;
@@ -15,7 +17,7 @@ export const permissionsService = {
   getUserPermissions: async (userId: string): Promise<PermissionMap> => {
     const { data, error } = await supabase
       .from('user_permissions')
-      .select('permission_key, can_view, can_edit, can_delete, can_approve')
+      .select('permission_key, can_view, can_edit, can_delete, can_approve, can_pay')
       .eq('user_id', userId);
 
     if (error) handleSupabaseError(error, 'permissionsService.getUserPermissions');
@@ -27,6 +29,7 @@ export const permissionsService = {
         can_edit: row.can_edit,
         can_delete: row.can_delete,
         can_approve: row.can_approve,
+        can_pay: row.can_pay,
       },
     ]));
   },

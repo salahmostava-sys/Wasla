@@ -44,6 +44,7 @@ describe('DEFAULT_PERMISSIONS role templates', () => {
       can_edit: true,
       can_delete: false,
       can_approve: true,
+      can_pay: true,
     });
     expect(DEFAULT_PERMISSIONS.operations.maintenance).toEqual({
       can_view: true,
@@ -100,6 +101,7 @@ describe('usePermissions', () => {
       can_edit: false,
       can_delete: false,
       can_approve: false,
+      can_pay: false,
     });
 
     resolvePermissions({
@@ -118,6 +120,7 @@ describe('usePermissions', () => {
       can_edit: false,
       can_delete: false,
       can_approve: false,
+      can_pay: false,
     });
   });
 
@@ -163,6 +166,7 @@ describe('usePermissions', () => {
       can_edit: false,
       can_delete: false,
       can_approve: false,
+      can_pay: false,
     });
   });
 });

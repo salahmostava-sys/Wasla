@@ -85,6 +85,7 @@ export const PERMISSION_COLUMNS: { field: PermissionField; labelKey: string }[] 
   { field: 'can_edit', labelKey: 'edit' },
   { field: 'can_delete', labelKey: 'delete' },
   { field: 'can_approve', labelKey: 'approve' },
+  { field: 'can_pay', labelKey: 'pay' },
 ];
 
 export type DbPermissionRow = {
@@ -93,6 +94,7 @@ export type DbPermissionRow = {
   can_edit: boolean;
   can_delete: boolean;
   can_approve: boolean;
+  can_pay: boolean;
 };
 
 export type PermissionOverrideState = 'inherited' | 'custom_allow' | 'custom_deny';
@@ -132,7 +134,7 @@ export const PERMISSION_GROUPS: { id: string; labelKey: string; keys: string[] }
 
 export function getRoleDefaultValue(role: AppRole, pageKey: string, field: PermissionField): boolean {
   const def = DEFAULT_PERMISSIONS[role]?.[pageKey]?.[field];
-  if (field === 'can_approve' && pageKey !== 'salaries') return false;
+  if ((field === 'can_approve' || field === 'can_pay') && pageKey !== 'salaries') return false;
   return Boolean(def);
 }
 
@@ -152,8 +154,8 @@ export function permissionRowDiffersFromRole(role: AppRole, row: DbPermissionRow
     if (!isPermissionFieldApplicable(row.permission_key, field)) continue;
     const roleVal = getRoleDefaultValue(role, row.permission_key, field);
     const rowVal =
-      field === 'can_approve'
-        ? row.permission_key === 'salaries' && row.can_approve
+      field === 'can_approve' || field === 'can_pay'
+        ? row.permission_key === 'salaries' && Boolean(row[field])
         : Boolean(row[field]);
     if (roleVal !== rowVal) return true;
   }
@@ -162,7 +164,7 @@ export function permissionRowDiffersFromRole(role: AppRole, row: DbPermissionRow
 
 export function computeCustomPermissionUserIds(
   users: UserRow[],
-  rows: { user_id: string; permission_key: string; can_view: boolean; can_edit: boolean; can_delete: boolean; can_approve: boolean }[],
+  rows: { user_id: string; permission_key: string; can_view: boolean; can_edit: boolean; can_delete: boolean; can_approve: boolean; can_pay: boolean }[],
 ): Set<string> {
   const roleByUser = new Map(users.map((u) => [u.id, u.role]));
   const custom = new Set<string>();
@@ -215,9 +217,9 @@ export function filterUserRows(
   });
 }
 
-/** Only the salaries page exposes an approval step; every other page hides the column. */
+/** Only the salaries page exposes approval and payment capability columns. */
 export function isPermissionFieldApplicable(pageKey: string, field: PermissionField): boolean {
-  return field !== 'can_approve' || pageKey === 'salaries';
+  return (field !== 'can_approve' && field !== 'can_pay') || pageKey === 'salaries';
 }
 
 export function getSearchClasses(isRTL: boolean) {
@@ -263,8 +265,8 @@ export function buildApplyDefaultsMessage(t: TFunction, user: UserRow | null): s
 /**
  * Merges saved permission rows onto the role's defaults, so a page the admin
  * never explicitly saved still renders with its role-appropriate checkboxes
- * instead of all-false. `can_approve` is forced off outside salaries even if a
- * stale row carries it, since the UI never exposes that column there.
+ * instead of all-false. Approval and payment are forced off outside salaries
+ * even if a stale row carries either field, since the UI never exposes them.
  */
 export function mergeMatrix(
   role: AppRole,
@@ -274,6 +276,7 @@ export function mergeMatrix(
     can_edit: boolean;
     can_delete: boolean;
     can_approve: boolean;
+    can_pay: boolean;
   }[]
 ): Record<string, PagePermission> {
   const defaults = DEFAULT_PERMISSIONS[role] || DEFAULT_PERMISSIONS.viewer;
@@ -286,6 +289,7 @@ export function mergeMatrix(
       can_edit: false,
       can_delete: false,
       can_approve: false,
+      can_pay: false,
     };
     out[key] = row
       ? {
@@ -293,8 +297,13 @@ export function mergeMatrix(
           can_edit: row.can_edit,
           can_delete: row.can_delete,
           can_approve: key === 'salaries' && row.can_approve,
+          can_pay: key === 'salaries' && row.can_pay,
         }
-      : { ...def, can_approve: key === 'salaries' && Boolean(def.can_approve) };
+      : {
+          ...def,
+          can_approve: key === 'salaries' && Boolean(def.can_approve),
+          can_pay: key === 'salaries' && Boolean(def.can_pay),
+        };
   }
   return out;
 }

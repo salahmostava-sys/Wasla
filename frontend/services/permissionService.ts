@@ -9,18 +9,19 @@ import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 import { mergeEffectivePermissions } from '@shared/lib/effectivePermissions';
 import { getDefaultPermissionUpserts, getPermissionUpserts } from '@shared/lib/permissionUpserts';
 
-export type PermissionAction = 'view' | 'edit' | 'delete' | 'approve';
+export type PermissionAction = 'view' | 'edit' | 'delete' | 'approve' | 'pay';
 
 const ACTION_FIELD: Record<PermissionAction, keyof PagePermission> = {
   view: 'can_view',
   edit: 'can_edit',
   delete: 'can_delete',
   approve: 'can_approve',
+  pay: 'can_pay',
 };
 
 /** Pure helper — use with a loaded permission map (e.g. from usePermissionMap). */
 export function can(map: PermissionMap, resource: string, action: PermissionAction): boolean {
-  if (action === 'approve' && resource !== 'salaries') return false;
+  if ((action === 'approve' || action === 'pay') && resource !== 'salaries') return false;
   const perms = map[resource];
   if (!perms) return false;
   return Boolean(perms[ACTION_FIELD[action]]);
@@ -35,10 +36,12 @@ export function getRoleDefaults(role: AppRole): Record<string, PagePermission> {
       can_edit: false,
       can_delete: false,
       can_approve: false,
+      can_pay: false,
     };
     out[key] = {
       ...def,
       can_approve: key === 'salaries' ? Boolean(def.can_approve) : false,
+      can_pay: key === 'salaries' ? Boolean(def.can_pay) : false,
     };
   }
   return out;

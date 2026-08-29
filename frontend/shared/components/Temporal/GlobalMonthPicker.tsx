@@ -40,10 +40,10 @@ const GlobalMonthPicker = () => {
     'h-10 w-10 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground lg:h-7 lg:w-7';
 
   return (
-    // `overflow-hidden` so a long localised month clips inside the pill rather
-    // than pushing the 320px header into a horizontal scroll.
+    // Let the visible localized label determine the pill width instead of a
+    // fixed minimum that leaves excess space around shorter month names.
     <div
-      className="inline-flex h-11 min-w-0 shrink items-center justify-between gap-1 overflow-hidden rounded-full border border-border/80 bg-card px-1 py-0.5 shadow-sm transition-all duration-150 hover:border-primary/40 sm:min-w-[13.5rem] lg:h-9"
+      className="inline-flex h-11 w-max max-w-48 flex-none items-center gap-1 overflow-hidden rounded-full border border-border/80 bg-card px-1 py-0.5 shadow-sm transition-all duration-150 hover:border-primary/40 lg:h-9"
       title={t('selectedMonthIs', { month: longLabel })}
     >
       {/*
@@ -63,7 +63,7 @@ const GlobalMonthPicker = () => {
         <PrevIcon size={15} aria-hidden />
       </Button>
 
-      <div className="relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 px-1 sm:px-2">
+      <div className="relative inline-flex flex-none items-center justify-center gap-1.5 px-1 sm:px-2">
         <Calendar size={14} className="hidden shrink-0 text-primary sm:block" aria-hidden />
         <span
           className="whitespace-nowrap text-xs font-bold text-foreground select-none tabular-nums"

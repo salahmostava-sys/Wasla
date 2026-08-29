@@ -182,9 +182,9 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
     },
   });
 
-  const SYNC_TABLES = useMemo(() => ['daily_orders'] as const, []);
+  const SYNC_TABLES = useMemo(() => ['daily_orders', 'attendance'] as const, []);
 
-  // ── Realtime: invalidate on daily_orders changes ─────────
+  // ── Realtime: invalidate on monthly order or attendance changes ─────────
   // Debounced 2s — avoids rapid re-fetches when multiple rows change at once
   useRealtimePostgresChanges(
     `salaries-orders-sync-${uid}-${selectedMonth}`,

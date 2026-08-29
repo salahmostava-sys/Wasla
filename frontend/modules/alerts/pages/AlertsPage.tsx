@@ -469,7 +469,7 @@ const Alerts = () => {
                 from={dueDateFrom}
                 to={dueDateTo}
                 onChange={({ from, to }) => { setDueDateFrom(from); setDueDateTo(to); }}
-                className="w-56"
+                className="w-56 [&>[role=button]]:bg-card"
               />
             </div>
             <FileActionsMenu
@@ -519,81 +519,82 @@ const Alerts = () => {
         hasActiveFilters={hasActiveFilters}
       />
 
-      <section className="bg-card border border-border/50 p-3 space-y-3 rounded-lg" aria-label={t('alertsFiltersLabel')}>
-        {/* أربعة أعمدة: البحث بعرض عمودين + ستة قوائم = ثمانية خلايا في صفّين مستويين. بسبعة أعمدة كان «السجل التجاري» يسقط وحيداً في سطر ثانٍ. */}
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          <div className="relative sm:col-span-2">
-            <Search size={16} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            <Input aria-label={t('alertsSearchLabel')} placeholder={t('alertsSearchPlaceholder')} className="ps-8 pe-3" value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
-          <Select value={typeFilter} onValueChange={(value) => { if (isAlertTypeFilter(value)) setTypeFilter(value); }}>
-            <SelectTrigger aria-label={t('alertTypeFilterLabel')}><SelectValue placeholder={t('alertTypeFilterLabel')} /></SelectTrigger>
-            <SelectContent>
-              {typeOptions.map((type) => <SelectItem key={type} value={type}>{getAlertTypeFilterLabel(type)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={severityFilter} onValueChange={(value) => { if (isAlertSeverityFilter(value)) setSeverityFilter(value); }}>
-            <SelectTrigger aria-label={t('alertSeverityFilterLabel')}><SelectValue placeholder={t('alertSeverityFilterLabel')} /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('alertSeverityFilterAll')}</SelectItem>
-              <SelectItem value="urgent">{t('alertSeverityUrgent')}</SelectItem>
-              <SelectItem value="warning">{t('alertSeverityWarning')}</SelectItem>
-              <SelectItem value="info">{t('alertSeverityInfo')}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={workflowFilter} onValueChange={(value) => { if (isAlertWorkflowFilter(value)) setWorkflowFilter(value); }}>
-            <SelectTrigger aria-label={t('alertWorkflowFilterLabel')}><SelectValue placeholder={t('alertWorkflowFilterLabel')} /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('alertWorkflowFilterAll')}</SelectItem>
-              <SelectItem value="open">{t('openStatus')}</SelectItem>
-              <SelectItem value="in_progress">{t('inProgressStatus')}</SelectItem>
-              <SelectItem value="snoozed">{t('alertWorkflowSnoozed')}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={attentionFilter} onValueChange={(value) => { if (isAlertAttentionFilter(value)) setAttentionFilter(value); }}>
-            <SelectTrigger aria-label={t('alertAttentionFilterLabel')}><SelectValue placeholder={t('alertAttentionFilterLabel')} /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('alertAttentionFilterAll')}</SelectItem>
-              <SelectItem value="overdue">{t('alertAttentionOverdue')}</SelectItem>
-              <SelectItem value="due_7_days">{t('alertAttentionDue7Days')}</SelectItem>
-              <SelectItem value="unassigned">{t('alertAttentionUnassigned')}</SelectItem>
-            </SelectContent>
-          </Select>
-          {commercialRecords.length > 0 && (
-            <Select value={crFilter} onValueChange={setCrFilter}>
-              <SelectTrigger aria-label={t('alertCommercialRecordLabel')}><SelectValue placeholder={t('alertCommercialRecordLabel')} /></SelectTrigger>
+      <section className="bg-card border border-border/50 p-3 rounded-lg" aria-label={t('alertsFiltersLabel')}>
+        <div className="flex flex-col gap-2">
+          <div className="grid w-full min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-7 xl:flex xl:flex-nowrap">
+            <div className="relative sm:col-span-2 xl:w-72 xl:min-w-0 xl:flex-none">
+              <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" />
+              <Input aria-label={t('alertsSearchLabel')} placeholder={t('alertsSearchPlaceholder')} className="ps-8 pe-3" inputClassName="text-start" value={search} onChange={e => setSearch(e.target.value)} />
+            </div>
+            <Select value={typeFilter} onValueChange={(value) => { if (isAlertTypeFilter(value)) setTypeFilter(value); }}>
+              <SelectTrigger aria-label={t('alertTypeFilterLabel')} className="xl:min-w-0 xl:flex-1"><SelectValue placeholder={t('alertTypeFilterLabel')} /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t('alertCommercialRecordAll')}</SelectItem>
-                {commercialRecords.map((record) => <SelectItem key={record} value={record}>{record}</SelectItem>)}
+                {typeOptions.map((type) => <SelectItem key={type} value={type}>{getAlertTypeFilterLabel(type)}</SelectItem>)}
               </SelectContent>
             </Select>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/40 pt-2">
-          <span className="text-xs font-medium text-foreground">
-            {t('alertsFilteredCount', {
-              shown: filtered.length.toLocaleString('en-US'),
-              total: activeAlertsCount.toLocaleString('en-US'),
-            })}
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {/* المؤجَّلات مخفية بحكم كونها مؤجَّلة — لكن الإخفاء يُعلن عن نفسه ويقدّم مدخلاً إليه. */}
-            {hiddenSnoozedCount > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-xs text-muted-foreground"
-                onClick={() => setWorkflowFilter('snoozed')}
-              >
-                <Clock size={14} /> {t('alertsHiddenSnoozed', { count: hiddenSnoozedCount.toLocaleString('en-US') })}
-              </Button>
+            <Select value={severityFilter} onValueChange={(value) => { if (isAlertSeverityFilter(value)) setSeverityFilter(value); }}>
+              <SelectTrigger aria-label={t('alertSeverityFilterLabel')} className="xl:min-w-0 xl:flex-1"><SelectValue placeholder={t('alertSeverityFilterLabel')} /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('alertSeverityFilterAll')}</SelectItem>
+                <SelectItem value="urgent">{t('alertSeverityUrgent')}</SelectItem>
+                <SelectItem value="warning">{t('alertSeverityWarning')}</SelectItem>
+                <SelectItem value="info">{t('alertSeverityInfo')}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={workflowFilter} onValueChange={(value) => { if (isAlertWorkflowFilter(value)) setWorkflowFilter(value); }}>
+              <SelectTrigger aria-label={t('alertWorkflowFilterLabel')} className="xl:min-w-0 xl:flex-1"><SelectValue placeholder={t('alertWorkflowFilterLabel')} /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('alertWorkflowFilterAll')}</SelectItem>
+                <SelectItem value="open">{t('openStatus')}</SelectItem>
+                <SelectItem value="in_progress">{t('inProgressStatus')}</SelectItem>
+                <SelectItem value="snoozed">{t('alertWorkflowSnoozed')}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={attentionFilter} onValueChange={(value) => { if (isAlertAttentionFilter(value)) setAttentionFilter(value); }}>
+              <SelectTrigger aria-label={t('alertAttentionFilterLabel')} className="xl:min-w-0 xl:flex-1"><SelectValue placeholder={t('alertAttentionFilterLabel')} /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('alertAttentionFilterAll')}</SelectItem>
+                <SelectItem value="overdue">{t('alertAttentionOverdue')}</SelectItem>
+                <SelectItem value="due_7_days">{t('alertAttentionDue7Days')}</SelectItem>
+                <SelectItem value="unassigned">{t('alertAttentionUnassigned')}</SelectItem>
+              </SelectContent>
+            </Select>
+            {commercialRecords.length > 0 && (
+              <Select value={crFilter} onValueChange={setCrFilter}>
+                <SelectTrigger aria-label={t('alertCommercialRecordLabel')} className="xl:min-w-0 xl:flex-1"><SelectValue placeholder={t('alertCommercialRecordLabel')} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('alertCommercialRecordAll')}</SelectItem>
+                  {commercialRecords.map((record) => <SelectItem key={record} value={record}>{record}</SelectItem>)}
+                </SelectContent>
+              </Select>
             )}
-            {hasActiveFilters && (
-              <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={resetFilters}>
-                <X size={14} /> {t('alertsClearFilters')}
-              </Button>
-            )}
+          </div>
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-1.5">
+            <span className="text-xs font-medium leading-none text-foreground">
+              {t('alertsFilteredCount', {
+                shown: filtered.length.toLocaleString('en-US'),
+                total: activeAlertsCount.toLocaleString('en-US'),
+              })}
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
+              {/* المؤجَّلات مخفية بحكم كونها مؤجَّلة — لكن الإخفاء يُعلن عن نفسه ويقدّم مدخلاً إليه. */}
+              {hiddenSnoozedCount > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"
+                  onClick={() => setWorkflowFilter('snoozed')}
+                >
+                  <Clock size={14} /> {t('alertsHiddenSnoozed', { count: hiddenSnoozedCount.toLocaleString('en-US') })}
+                </Button>
+              )}
+              {hasActiveFilters && (
+                <Button type="button" variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs" onClick={resetFilters}>
+                  <X size={14} /> {t('alertsClearFilters')}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </section>

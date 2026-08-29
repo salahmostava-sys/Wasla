@@ -18,9 +18,41 @@ const EXPORT_TABLE_ALLOWLIST = new Set([
   'attendance',
   'advances',
   'salary_records',
-  'trade_registers',
   'system_settings',
 ]);
+
+export interface TradeRegisterSettings {
+  id: string;
+  name: string | null;
+  name_en: string | null;
+  cr_number: string | null;
+  notes: string | null;
+  created_at: string;
+  mol_establishment_number: string | null;
+  address: string | null;
+  employer_iban: string | null;
+  employer_bank_code: string | null;
+  tax_number: string | null;
+}
+
+export interface TradeRegisterWps {
+  name: string | null;
+  mol_establishment_number: string | null;
+  employer_iban: string | null;
+  employer_bank_code: string | null;
+}
+
+const SAFE_TRADE_REGISTER_SELECT = [
+  'id',
+  'name',
+  'name_en',
+  'cr_number',
+  'notes',
+  'created_at',
+  'mol_establishment_number',
+  'address',
+  'tax_number',
+].join(', ');
 
 function getSafeAvatarPublicUrl(path: string, operation: string) {
   const safePath = sanitizeStoragePath(path);
@@ -212,10 +244,15 @@ export const settingsHubService = {
   },
   updatePassword: (password: string) => authService.updatePassword(password),
 
-  getTradeRegister: async () => {
-    const { data, error } = await supabase.from('trade_registers').select('*').order('created_at').limit(1).maybeSingle();
-    if (error) throw toServiceError(error, 'settingsHubService.getTradeRegister');
-    return data;
+  getTradeRegisterForSettings: async (): Promise<TradeRegisterSettings | null> => {
+    const { data, error } = await supabase.rpc('get_trade_register_for_settings' as never);
+    if (error) throw toServiceError(error, 'settingsHubService.getTradeRegisterForSettings');
+    return ((data as unknown as TradeRegisterSettings[] | null) ?? [])[0] ?? null;
+  },
+  getTradeRegisterForWps: async (): Promise<TradeRegisterWps | null> => {
+    const { data, error } = await supabase.rpc('get_trade_register_for_wps' as never);
+    if (error) throw toServiceError(error, 'settingsHubService.getTradeRegisterForWps');
+    return ((data as unknown as TradeRegisterWps[] | null) ?? [])[0] ?? null;
   },
   getCompanyBranding: async () => {
     const { data, error } = await supabase.rpc('get_company_branding' as never);
@@ -290,7 +327,11 @@ export const settingsHubService = {
     if (error) throw toServiceError(error, 'settingsHubService.updateTradeRegister');
   },
   createTradeRegister: async (payload: Record<string, unknown>) => {
-    const { data, error } = await supabase.from('trade_registers' as never).insert(payload as never).select().single();
+    const { data, error } = await supabase
+      .from('trade_registers' as never)
+      .insert(payload as never)
+      .select(SAFE_TRADE_REGISTER_SELECT)
+      .single();
     if (error) throw toServiceError(error, 'settingsHubService.createTradeRegister');
     return data;
   },

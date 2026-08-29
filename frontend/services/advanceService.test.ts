@@ -209,14 +209,6 @@ describe('advanceService', () => {
     });
   });
 
-  describe('markInstallmentsDeducted', () => {
-    it('marks installments deducted', async () => {
-      tableResults.advance_installments = { data: null, error: null };
-      await advanceService.markInstallmentsDeducted(['i1'], '2026-03-01T00:00:00Z');
-      expect(fromMock).toHaveBeenCalledWith('advance_installments');
-    });
-  });
-
   describe('getInstallmentsByIds', () => {
     it('returns installments by ids', async () => {
       tableResults.advance_installments = { data: [{ id: 'i1' }], error: null };
@@ -230,14 +222,6 @@ describe('advanceService', () => {
       tableResults.advance_installments = { data: [{ status: 'pending' }], error: null };
       const res = await advanceService.getAdvanceInstallmentStatuses('a1');
       expect(res).toEqual([{ status: 'pending' }]);
-    });
-  });
-
-  describe('markAdvanceCompleted', () => {
-    it('marks advance completed', async () => {
-      tableResults.advances = { data: null, error: null };
-      await advanceService.markAdvanceCompleted('a1');
-      expect(fromMock).toHaveBeenCalledWith('advances');
     });
   });
 

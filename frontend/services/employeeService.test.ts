@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 
-const { tableResults, rpcResults, fromMock, rpcMock, removeMock, uploadMock } = vi.hoisted(() => {
+const { tableResults, rpcResults, fromMock, rpcMock, removeMock, uploadMock, logErrorMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
   const rpcResultsLocal: Record<string, MockQueryResult> = {};
   return {
@@ -11,8 +11,13 @@ const { tableResults, rpcResults, fromMock, rpcMock, removeMock, uploadMock } = 
     rpcMock: vi.fn((fn: string) => Promise.resolve(rpcResultsLocal[fn] ?? { data: null, error: null })),
     removeMock: vi.fn().mockResolvedValue({ error: null }),
     uploadMock: vi.fn().mockResolvedValue({ data: { path: 'mock' }, error: null }),
+    logErrorMock: vi.fn(),
   };
 });
+
+vi.mock('@shared/lib/logger', () => ({
+  logError: logErrorMock,
+}));
 
 vi.mock('@services/supabase/client', () => ({
   supabase: {
@@ -163,6 +168,59 @@ describe('employeeService', () => {
     it('throws on database error', async () => {
       tableResults.employees = { data: null, error: new Error('update failed') };
       await expect(employeeService.updateEmployee('e1', { name: 'B' })).rejects.toThrow('update failed');
+    });
+  });
+
+  describe('updateInlineEmployeeField', () => {
+    it('updates an allowlisted lightweight field', async () => {
+      const updateMock = vi.fn();
+      const eqMock = vi.fn().mockResolvedValue({ data: null, error: null });
+      const builder = { update: updateMock, eq: eqMock };
+      updateMock.mockReturnValue(builder);
+      fromMock.mockImplementationOnce(() => builder as never);
+
+      await expect(employeeService.updateInlineEmployeeField('e1', {
+        field: 'name_en',
+        value: 'Ahmed Ali',
+      })).resolves.toBeUndefined();
+
+      expect(updateMock).toHaveBeenCalledWith({ name_en: 'Ahmed Ali' });
+      expect(eqMock).toHaveBeenCalledWith('id', 'e1');
+    });
+
+    it('preserves the city and cities payload for the allowlisted city editor', async () => {
+      const updateMock = vi.fn();
+      const eqMock = vi.fn().mockResolvedValue({ data: null, error: null });
+      const builder = { update: updateMock, eq: eqMock };
+      updateMock.mockReturnValue(builder);
+      fromMock.mockImplementationOnce(() => builder as never);
+
+      await employeeService.updateInlineEmployeeField('e1', {
+        field: 'city',
+        value: 'jeddah',
+        cities: ['jeddah', 'makkah'],
+      });
+
+      expect(updateMock).toHaveBeenCalledWith({ city: 'jeddah', cities: ['jeddah', 'makkah'] });
+    });
+
+    it('rejects a disallowed field before creating a Supabase update', async () => {
+      await expect(employeeService.updateInlineEmployeeField('e1', {
+        field: 'phone',
+        value: '0500000000',
+      } as never)).rejects.toThrow('phone');
+
+      expect(fromMock).not.toHaveBeenCalled();
+      expect(logErrorMock).toHaveBeenCalled();
+    });
+
+    it('does not swallow a malformed allowlisted city update', async () => {
+      await expect(employeeService.updateInlineEmployeeField('e1', {
+        field: 'city',
+        value: 'jeddah',
+      } as never)).rejects.toThrow('cities');
+
+      expect(fromMock).not.toHaveBeenCalled();
     });
   });
 

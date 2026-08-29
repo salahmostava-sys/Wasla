@@ -15,6 +15,7 @@ import { toast } from '@shared/components/ui/sonner';
 import { salaryDraftService } from '@services/salaryDraftService';
 import { buildSalaryDraftPatch } from '@modules/salaries/lib/salaryDomain';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
+import { runSerializedOperation } from '@shared/lib/serializedOperations';
 
 const DRAFT_DEBOUNCE_MS = 2_000;
 
@@ -45,6 +46,7 @@ export function useSalaryDraft({
 }: UseSalaryDraftParams): void {
   const skipNextDraftSaveRef = useRef(true);
   const lastDraftSignatureRef = useRef<string | null>(null);
+  const draftOperationKey = `salaryDraft:${userId ?? 'anonymous'}:${selectedMonth}`;
 
   // Reset draft tracking when selectedMonth or user changes so the first render
   // with new data doesn't trigger a premature server sync.
@@ -94,7 +96,10 @@ export function useSalaryDraft({
       lastDraftSignatureRef.current = serializedDraft;
       (async () => {
         try {
-          await salaryDraftService.syncDraftsForMonth(selectedMonth, draft);
+          await runSerializedOperation(
+            draftOperationKey,
+            () => salaryDraftService.syncDraftsForMonth(selectedMonth, draft),
+          );
         } catch (e) {
           logError('[SalaryDraft] Failed to clear server drafts after approve', e, { level: 'warn' });
           toast.error('فشل مسح المسودات من الخادم بعد الاعتماد');
@@ -107,7 +112,10 @@ export function useSalaryDraft({
     const timer = setTimeout(() => {
       (async () => {
         try {
-          await salaryDraftService.syncDraftsForMonth(selectedMonth, draft);
+          await runSerializedOperation(
+            draftOperationKey,
+            () => salaryDraftService.syncDraftsForMonth(selectedMonth, draft),
+          );
           lastDraftSignatureRef.current = serializedDraft;
         } catch (e) {
           logError('[SalaryDraft] Failed to auto-save drafts to server', e, { level: 'warn' });
@@ -117,5 +125,5 @@ export function useSalaryDraft({
     }, DRAFT_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [rows, loadingData, salariesDraftKey, selectedMonth, userId]);
+  }, [rows, loadingData, salariesDraftKey, selectedMonth, userId, draftOperationKey]);
 }

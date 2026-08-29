@@ -25,6 +25,11 @@ export interface EmployeeData {
   status: string;
   salary_type: string;
   base_salary: number;
+  qiwa_contract_value?: number | null;
+  qiwa_basic_salary?: number | null;
+  qiwa_housing_allowance?: number | null;
+  qiwa_transport_allowance?: number | null;
+  qiwa_other_cash_allowances?: number | null;
   preferred_language?: string | null;
   nationality?: string | null;
   telegram_chat_id?: number | string | null;

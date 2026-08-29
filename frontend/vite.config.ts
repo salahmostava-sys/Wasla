@@ -14,6 +14,27 @@ const isAnalyze = process.env.ANALYZE === 'true';
  * limit of 15 (the inline version with all branches reached 17).
  */
 function resolveVendorChunk(id: string): string | undefined {
+  // Vite's dynamic-import preloader is shared by every lazy route. If Rollup
+  // leaves it in the PDF vendor chunk, the browser preloads jsPDF on every
+  // initial visit just to access the helper. Keep the helper in a tiny runtime
+  // chunk so PDF rendering remains on-demand.
+  if (id.includes('vite/preload-helper')) return 'vendor-runtime';
+  // Keep the salary-slip application modules (template service, HTML/PDF
+  // builders) in their own chunk. Otherwise Rolldown folds this shared app code
+  // into the jspdf `vendor-pdf-runtime` chunk, and any eager importer of the
+  // template service (e.g. the shared employees chunk) then statically pulls the
+  // entire jsPDF runtime into the initial modulepreload graph. Isolating it here
+  // keeps jsPDF strictly on-demand without changing any behavior.
+  const normalizedId = id.replaceAll('\\', '/');
+  if (
+    normalizedId.includes('/services/salarySlipTemplateService')
+    || normalizedId.includes('/modules/salaries/lib/buildBatchSlipHTML')
+    || normalizedId.includes('/modules/salaries/lib/salaryMergedPdf')
+    || normalizedId.includes('/modules/salaries/lib/generateSalarySlipBlob')
+    || normalizedId.includes('/modules/salaries/lib/salarySlipActions')
+  ) {
+    return 'salary-slip';
+  }
   if (!id.includes('node_modules')) return undefined;
   if (id.includes('@sentry')) return 'vendor-monitoring';
   if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf-runtime';

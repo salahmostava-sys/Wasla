@@ -43,6 +43,25 @@ export const toComparableSortValue = (value: unknown): string | number => {
 
 export const shortEmployeeName = (name: string) => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length <= 2) return name;
-  return `${parts[0]} ${parts[1]}`;
+  return parts.slice(0, 3).join(' ');
+};
+
+const DELIVERY_RIDER_TITLES = new Set([
+  'مندوب التوصيل',
+  'مندوب توصيل',
+  'delivery rider',
+  'rider',
+]);
+
+const FIELD_SUPERVISOR_TITLES = new Set([
+  'مشرف ميدان',
+  'مشرف ميداني',
+  'field supervisor',
+]);
+
+export const getSalaryJobTitleDisplay = (jobTitle: string, isRTL: boolean): string => {
+  const normalizedTitle = jobTitle.trim().toLocaleLowerCase();
+  if (DELIVERY_RIDER_TITLES.has(normalizedTitle)) return isRTL ? 'مندوب' : 'Rider';
+  if (FIELD_SUPERVISOR_TITLES.has(normalizedTitle)) return isRTL ? 'مشرف' : 'Supervisor';
+  return jobTitle;
 };

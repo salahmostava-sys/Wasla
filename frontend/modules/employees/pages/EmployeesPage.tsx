@@ -9,7 +9,7 @@ import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
 import { usePermissions } from '@shared/hooks/usePermissions';
-import { usePagePresence } from '@shared/hooks/usePagePresence';
+import { usePagePresence, type PresenceUser } from '@shared/hooks/usePagePresence';
 import { PresenceAvatars } from '@shared/components/PresenceAvatars';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { TableToolbarSummary } from '@shared/components/table/TableToolbar';
@@ -50,6 +50,17 @@ type EmployeeView = 'table' | 'kpi';
 const InlineLoader = ({ minHeightClassName = 'min-h-[260px]' }: Readonly<{ minHeightClassName?: string }>) => (
   <Loading minHeightClassName={minHeightClassName} />
 );
+
+function renderPresenceActions(users: PresenceUser[], isAdmin: boolean, label: string) {
+  if (users.length === 0) return undefined;
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-[10px] text-muted-foreground">{label}</span>
+      <PresenceAvatars users={users} isAdmin={isAdmin} />
+    </div>
+  );
+}
 
 const Employees = () => {
   const { isRTL } = useLanguage();
@@ -251,30 +262,23 @@ const Employees = () => {
           breadcrumbs={[t('humanResources'), t('employees')]}
           breadcrumbLabel={t('employeesBreadcrumbLabel')}
           meta={(
-            <TableToolbarSummary className="sm:ms-0">
-              {t('resultsOfTotal', { filtered: filtered.length, total: data.length })}
-            </TableToolbarSummary>
-          )}
-          actions={(
-            <>
-              {presence.onlineUsers.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-muted-foreground">{t('connectedNow')}</span>
-                  <PresenceAvatars users={presence.onlineUsers} isAdmin={role === 'admin'} />
-                </div>
-              )}
-              <TabsList aria-label={t('employees')} className="w-full max-w-full sm:w-fit">
-                <TabsTrigger value="table" className="min-w-0 flex-1 gap-2 px-3 sm:flex-none">
+            <div className="flex max-w-full flex-wrap items-center gap-2">
+              <TableToolbarSummary className="sm:ms-0">
+                {t('resultsOfTotal', { filtered: filtered.length, total: data.length })}
+              </TableToolbarSummary>
+              <TabsList aria-label={t('employees')} className="w-fit max-w-full">
+                <TabsTrigger value="table" className="min-w-0 gap-2 px-3">
                   <Table2 size={15} aria-hidden />
                   {t('employeeTable')}
                 </TabsTrigger>
-                <TabsTrigger value="kpi" className="min-w-0 flex-1 gap-2 px-3 sm:flex-none">
+                <TabsTrigger value="kpi" className="min-w-0 gap-2 px-3">
                   <BarChart2 size={15} aria-hidden />
                   {t('performanceIndicators')}
                 </TabsTrigger>
               </TabsList>
-            </>
+            </div>
           )}
+          actions={renderPresenceActions(presence.onlineUsers, role === 'admin', t('connectedNow'))}
           className="mb-0 sm:items-center"
         />
 

@@ -215,11 +215,35 @@ describe('settingsHubService', () => {
     });
   });
 
-  describe('getTradeRegister', () => {
-    it('returns trade register', async () => {
-      tableMocks.trade_registers = { data: { id: 't1' }, error: null };
-      const res = await settingsHubService.getTradeRegister();
-      expect(res).toEqual({ id: 't1' });
+  describe('trade register access', () => {
+    it('reads the settings projection through the protected RPC', async () => {
+      const row = {
+        id: 't1',
+        name: 'Wasla',
+        employer_iban: 'SA0000000000000000000000',
+        employer_bank_code: '80',
+      };
+      rpcMock.mockResolvedValueOnce({ data: [row], error: null });
+
+      const result = await settingsHubService.getTradeRegisterForSettings();
+
+      expect(result).toEqual(row);
+      expect(rpcMock).toHaveBeenCalledWith('get_trade_register_for_settings');
+    });
+
+    it('reads only the WPS projection through the protected RPC', async () => {
+      const row = {
+        name: 'Wasla',
+        mol_establishment_number: '7000000000',
+        employer_iban: 'SA0000000000000000000000',
+        employer_bank_code: '80',
+      };
+      rpcMock.mockResolvedValueOnce({ data: [row], error: null });
+
+      const result = await settingsHubService.getTradeRegisterForWps();
+
+      expect(result).toEqual(row);
+      expect(rpcMock).toHaveBeenCalledWith('get_trade_register_for_wps');
     });
   });
 
@@ -387,6 +411,10 @@ describe('settingsHubService', () => {
 
     it('throws for disallowed tables', async () => {
       await expect(settingsHubService.exportTableRows('secrets_table')).rejects.toThrow('Table is not allowed for export');
+    });
+
+    it('does not expose trade registers through generic table exports', async () => {
+      await expect(settingsHubService.exportTableRows('trade_registers')).rejects.toThrow('Table is not allowed for export');
     });
   });
 });

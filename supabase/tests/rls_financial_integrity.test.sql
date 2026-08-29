@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(23);
+select plan(24);
 
 -- Create all fixtures as the database owner. The test user starts active but
 -- without page permissions, so each permission transition is explicit below.
@@ -33,6 +33,7 @@ insert into public.user_permissions (
 values
   ('10000000-0000-0000-0000-000000000001', 'orders', false, false, false),
   ('10000000-0000-0000-0000-000000000001', 'apps', false, false, false),
+  ('10000000-0000-0000-0000-000000000001', 'salary_schemes', false, false, false),
   ('10000000-0000-0000-0000-000000000001', 'salaries', false, false, false);
 
 insert into public.trade_registers (id, name)
@@ -41,10 +42,11 @@ values (
   'RLS test establishment'
 );
 
-insert into public.employees (id, name)
+insert into public.employees (id, name, base_salary)
 values (
   '30000000-0000-0000-0000-000000000001',
-  'RLS test employee'
+  'RLS test employee',
+  0
 );
 
 insert into public.apps (id, name, work_type)
@@ -243,8 +245,25 @@ select results_eq(
     set shift_rate = 110
     where id = '60000000-0000-0000-0000-000000000001'
     returning id$$,
+  $$select id from public.app_hybrid_rules where false$$,
+  'generic apps edit cannot alter a hybrid payroll rule'
+);
+
+reset role;
+update public.user_permissions
+set can_view = true,
+    can_edit = true
+where user_id = '10000000-0000-0000-0000-000000000001'
+  and permission_key = 'salary_schemes';
+set local role authenticated;
+
+select results_eq(
+  $$update public.app_hybrid_rules
+    set shift_rate = 110
+    where id = '60000000-0000-0000-0000-000000000001'
+    returning id$$,
   $$values ('60000000-0000-0000-0000-000000000001'::uuid)$$,
-  'apps edit allows hybrid-rule updates'
+  'salary-scheme edit explicitly authorizes hybrid payroll-rule updates'
 );
 
 reset role;
@@ -340,15 +359,19 @@ select throws_ok(
         jsonb_build_object(
           'employee_id', '30000000-0000-0000-0000-000000000001',
           'month_year', '2099-01',
-          'base_salary', 5000,
+          'base_salary', 100,
           'allowances', 0,
           'attendance_deduction', 0,
           'advance_deduction', 0,
           'external_deduction', 0,
           'manual_deduction', 0,
-          'net_salary', 5000,
+          'net_salary', 100,
           'payment_method', 'cash',
-          'sheet_snapshot', jsonb_build_object('net_salary', 5000),
+          'sheet_snapshot', jsonb_build_object(
+            'net_salary', 100,
+            'platformSalaries', jsonb_build_object('RLS test app', 100),
+            'engineBaseSalary', 0
+          ),
           'expected_version', 999
         )
       )
@@ -377,15 +400,19 @@ select lives_ok(
         jsonb_build_object(
           'employee_id', '30000000-0000-0000-0000-000000000001',
           'month_year', '2099-01',
-          'base_salary', 5000,
+          'base_salary', 110,
           'allowances', 0,
           'attendance_deduction', 0,
           'advance_deduction', 0,
           'external_deduction', 0,
           'manual_deduction', 0,
-          'net_salary', 5000,
+          'net_salary', 110,
           'payment_method', 'cash',
-          'sheet_snapshot', jsonb_build_object('net_salary', 5000),
+          'sheet_snapshot', jsonb_build_object(
+            'net_salary', 110,
+            'platformSalaries', jsonb_build_object('RLS test app', 110),
+            'engineBaseSalary', 0
+          ),
           'expected_version', (
             select version
             from public.salary_records

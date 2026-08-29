@@ -6,11 +6,14 @@ import type JSZip from 'jszip';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 
-// FIX P4: pre-warm the buildBatchSlipHTML module once at module load time.
-// Previously it was dynamic-imported inside the setTimeout on EVERY iteration,
-// which re-triggers the module resolution pipeline each time (even if cached).
-// A single top-level import lets the bundler tree-shake and the runtime cache it.
-const buildBatchSlipHTMLPromise = import('@modules/salaries/lib/buildBatchSlipHTML');
+let buildBatchSlipHTMLPromise: Promise<typeof import('@modules/salaries/lib/buildBatchSlipHTML')> | undefined;
+
+function loadBuildBatchSlipHTML() {
+  // Start the import only after the user begins a batch export. Reuse it for
+  // subsequent slips so the operation keeps the existing single-load behavior.
+  buildBatchSlipHTMLPromise ??= import('@modules/salaries/lib/buildBatchSlipHTML');
+  return buildBatchSlipHTMLPromise;
+}
 
 /**
  * Manages sequential batch PDF generation for salary slips.
@@ -78,7 +81,7 @@ export function useBatchPdfExport(params: {
 
       try {
         const row = batchQueue[batchIndex];
-        const { buildBatchSlipHTML } = await buildBatchSlipHTMLPromise;
+        const { buildBatchSlipHTML } = await loadBuildBatchSlipHTML();
         const monthLabel = months.find(m => m.v === selectedMonth)?.l || selectedMonth;
         const html = buildBatchSlipHTML(row, monthLabel, projectName, branding, template ?? undefined);
 

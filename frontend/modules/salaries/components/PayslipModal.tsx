@@ -9,7 +9,6 @@ import { months } from '@modules/salaries/lib/salaryMonths';
 import { buildSalarySlipHTML } from '@modules/salaries/lib/buildSalarySlipHTML';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import { buildSlipFieldsFromRow, buildSlipPlatformRows, buildSlipEmployeeInfo } from '@modules/salaries/lib/buildSalarySlipFields';
-import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 import { previewSlipInIframe, exportSlipPDF } from '@modules/salaries/lib/salarySlipActions';
 import { aiService, type SalaryAnalysisResponse } from '@services/aiService';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
@@ -17,6 +16,7 @@ import { toast } from '@shared/components/ui/sonner';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService';
 import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
+import { calculateCanonicalPayrollTotals } from '@modules/salaries/lib/salaryDomain';
 
 export type PayslipModalProps = Readonly<{
   row: SalaryRow;
@@ -25,6 +25,7 @@ export type PayslipModalProps = Readonly<{
   selectedMonth: string;
   companyName?: string;
   canApprove: boolean;
+  approvalPending?: boolean;
   canSendTelegram: boolean;
   telegramDeliveryStatus?: SalarySlipPayrollDeliveryStatus;
   onSendTelegram: () => void;
@@ -39,6 +40,7 @@ export function PayslipModal({
   selectedMonth,
   companyName,
   canApprove,
+  approvalPending = false,
   canSendTelegram,
   telegramDeliveryStatus,
   onSendTelegram,
@@ -57,27 +59,21 @@ export function PayslipModal({
 
   const monthLabel = months.find((m) => m.v === selectedMonth)?.l || selectedMonth;
 
-  // Build dynamic fields from row data
-  // FIX #4: use getDisplayedBaseSalary so admin employees with engineBaseSalary
-  // but no platform orders get the correct salary on the payslip.
+  // Build dynamic fields from the canonical row totals.
   const platforms = buildSlipPlatformRows(row);
-  const totalPlatformSalary = getDisplayedBaseSalary(row);
-  const totalEarnings = totalPlatformSalary + row.incentives + row.sickAllowance;
+  const payrollTotals = calculateCanonicalPayrollTotals(row);
+  const totalPlatformSalary = payrollTotals.grossSalary;
+  const totalAdditions = payrollTotals.totalAdditions;
+  const totalEarnings = totalPlatformSalary + totalAdditions;
   const totalOrders = platforms.reduce((s, p) => s + p.orders, 0);
-  const totalBonus = row.incentives + row.sickAllowance;
-  const allDeductions = [
-    row.advanceDeduction,
-    row.externalDeduction,
-    row.violations,
-    ...Object.values(row.customDeductions || {}),
-  ];
-  const totalDeductions = allDeductions.reduce((s, d) => s + d, 0);
-  const netSalary = totalEarnings - totalDeductions;
+  const totalBonus = totalAdditions;
+  const totalDeductions = payrollTotals.totalDeductions;
+  const netSalary = payrollTotals.netSalary;
   const remaining = netSalary - row.transfer;
 
   const computed = {
     totalPlatformSalary,
-    totalAdditions: row.incentives + row.sickAllowance,
+    totalAdditions,
     totalWithSalary: totalEarnings,
     totalDeductions,
     netSalary,
@@ -187,8 +183,8 @@ export function PayslipModal({
               </Button>
             )}
             {canApprove && (row.status === 'pending' || row.isDirty) && (
-              <Button variant="default" className="gap-2" onClick={onApprove}>
-                <CheckCircle size={14} /> {t.approve}
+              <Button variant="default" className="gap-2" onClick={onApprove} disabled={approvalPending}>
+                {approvalPending ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />} {t.approve}
               </Button>
             )}
             {canSendTelegram && (

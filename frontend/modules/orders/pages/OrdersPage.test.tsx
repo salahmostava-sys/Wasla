@@ -13,8 +13,16 @@ vi.mock('@shared/hooks/useUrlTab', () => ({ useUrlTab: useUrlTabMock }));
 vi.mock('@app/providers/LanguageContext', () => ({ useLanguage: () => ({ isRTL: false }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@shared/components/ResponsiveTabBar', () => ({
-  ResponsiveTabBar: ({ options }: { options: Array<{ value: string }> }) => (
-    <div>{options.map((option) => <span key={option.value}>{option.value}</span>)}</div>
+  ResponsiveTabBar: ({
+    options,
+    tabsListClassName,
+  }: {
+    options: Array<{ value: string }>;
+    tabsListClassName?: string;
+  }) => (
+    <div className={tabsListClassName} data-testid="orders-tab-strip">
+      {options.map((option) => <span key={option.value}>{option.value}</span>)}
+    </div>
   ),
 }));
 vi.mock('@shared/components/PageAccessState', () => ({
@@ -58,5 +66,23 @@ describe('OrdersPage wallet permission', () => {
 
     expect(screen.getByText('accessDeniedDefault')).toBeInTheDocument();
     expect(screen.queryByText('wallet-content')).not.toBeInTheDocument();
+  });
+
+  it('places the grid action area in the same responsive row as the daily-orders tabs', () => {
+    render(<OrdersPage />);
+
+    const tabStrip = screen.getByTestId('orders-tab-strip');
+    const gridActions = screen.getByRole('group', { name: 'ordersTopActionsLabel' });
+
+    expect(gridActions.parentElement).toBe(tabStrip.parentElement);
+  });
+
+  it('uses a white tab row without the long outlined tabs container', () => {
+    render(<OrdersPage />);
+
+    const tabStrip = screen.getByTestId('orders-tab-strip');
+
+    expect(tabStrip.parentElement).toHaveClass('bg-card');
+    expect(tabStrip).toHaveClass('border-0', 'bg-transparent', 'rounded-none', 'shadow-none');
   });
 });

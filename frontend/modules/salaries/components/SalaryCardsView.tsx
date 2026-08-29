@@ -9,20 +9,21 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import { getSalaryApprovalBlockReason } from '@modules/salaries/lib/salaryDomain';
 import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService';
 import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
+import type { SalaryRowOperation } from '../hooks/useSalaryPersistence';
 
 interface SalaryCardsViewProps {
   loadingData: boolean;
   filtered: SalaryRow[];
   computeRow: (r: SalaryRow) => { totalPlatformSalary: number; totalAdditions: number; totalWithSalary: number; totalDeductions: number; netSalary: number; remaining: number };
   approveRow: (id: string) => void;
-  approvingRowId: string | null;
+  pendingRowOperations: Readonly<Record<string, SalaryRowOperation>>;
+  approveAllPending: boolean;
   markAsPaid: (row: SalaryRow) => void;
-  markingPaid: string | null;
   setPayslipRow: React.Dispatch<React.SetStateAction<SalaryRow | null>>;
   telegramDeliveryStatusByEmployee: Record<string, SalarySlipPayrollDeliveryStatus>;
-  /** FIX #6: gate approve/pay actions behind permission */
-  canEdit: boolean;
+  /** Approval and payment have separate authoritative payroll capabilities. */
   canApprove: boolean;
+  canPay: boolean;
 }
 
 export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
@@ -31,13 +32,13 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
     filtered,
     computeRow,
     approveRow,
-    approvingRowId,
+    pendingRowOperations,
+    approveAllPending,
     markAsPaid,
-    markingPaid,
     setPayslipRow,
     telegramDeliveryStatusByEmployee,
-    canEdit,
     canApprove,
+    canPay,
   } = props;
 
   return (
@@ -64,6 +65,8 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
             const c = computeRow(r);
             const needsApproval = r.status === 'pending' || !!r.isDirty;
             const approvalBlockReason = getSalaryApprovalBlockReason(r);
+            const pendingOperation = pendingRowOperations[r.id];
+            const rowPending = pendingOperation !== undefined;
             return (
               <div key={r.id} className="bg-card border border-border/50 p-4 hover:shadow-card-hover transition-shadow flex flex-col gap-3 rounded-2xl">
                 <div className="flex items-center gap-3">
@@ -120,14 +123,14 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                 <div className="flex gap-2">
                   <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />
                   {needsApproval && canApprove && (
-                    <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-success border-success/30 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={approvingRowId === r.id || !!approvalBlockReason}>
-                      {approvingRowId === r.id ? '...' : <><CheckCircle size={11} /> اعتماد</>}
+                    <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-success border-success/30 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
+                      {pendingOperation === 'approving' ? '...' : <><CheckCircle size={11} /> اعتماد</>}
                     </Button>
                   )}
-                  {r.status === 'approved' && !r.isDirty && canEdit && (
+                  {r.status === 'approved' && !r.isDirty && canPay && (
                     <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-primary border-primary/30 hover:bg-primary/10"
-                      onClick={() => markAsPaid(r)} disabled={markingPaid === r.id || !!approvalBlockReason}>
-                      {markingPaid === r.id ? '...' : <><BadgeCheck size={11} aria-hidden /> تم الصرف</>}
+                      onClick={() => markAsPaid(r)} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
+                      {pendingOperation === 'paying' ? '...' : <><BadgeCheck size={11} aria-hidden /> تم الصرف</>}
                     </Button>
                   )}
                   <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1" onClick={() => setPayslipRow(r)}>

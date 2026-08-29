@@ -1,17 +1,22 @@
 import { useCallback, useMemo } from 'react';
 import type { SalaryRow, SortDir } from '@modules/salaries/types/salary.types';
-import { getTotalDeductions } from '@modules/salaries/lib/salaryDomain';
+import { calculateCanonicalPayrollTotals } from '@modules/salaries/lib/salaryDomain';
 import { toComparableSortValue } from '@modules/salaries/lib/salaryConstants';
-import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 
 export function computeSalaryRow(r: SalaryRow) {
-  const totalPlatformSalary = getDisplayedBaseSalary(r);
-  const totalAdditions = r.incentives + r.sickAllowance;
+  const totals = calculateCanonicalPayrollTotals(r);
+  const totalPlatformSalary = totals.grossSalary;
+  const totalAdditions = totals.totalAdditions;
   const totalWithSalary = totalPlatformSalary + totalAdditions;
-  const totalDeductions = getTotalDeductions(r);
-  const netSalary = totalWithSalary - totalDeductions;
-  const remaining = netSalary - r.transfer;
-  return { totalPlatformSalary, totalAdditions, totalWithSalary, totalDeductions, netSalary, remaining };
+  const remaining = totals.netSalary - r.transfer;
+  return {
+    totalPlatformSalary,
+    totalAdditions,
+    totalWithSalary,
+    totalDeductions: totals.totalDeductions,
+    netSalary: totals.netSalary,
+    remaining,
+  };
 }
 
 export function useSalaryFilteredRows(
@@ -77,7 +82,7 @@ export function useSalaryFilteredRows(
         default:
           if (platforms.includes(sortField)) return row.platformOrders[sortField] || 0;
           if (sortField.includes('___'))
-            return row.customDeductions[sortField] ?? 0;
+            return row.customAdditions?.[sortField] ?? row.customDeductions[sortField] ?? 0;
           // Fallback: check known numeric fields on SalaryRow
           if (sortField in row) {
             const val = (row as unknown as Record<string, unknown>)[sortField];

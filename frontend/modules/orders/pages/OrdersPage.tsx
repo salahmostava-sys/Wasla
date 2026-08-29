@@ -1,4 +1,4 @@
-import { Suspense, lazy, Component, type ErrorInfo, type ReactNode } from 'react';
+import { Suspense, lazy, Component, useState, type ErrorInfo, type ReactNode } from 'react';
 import { Package, AlertTriangle } from 'lucide-react';
 import { Tabs, TabsContent } from '@shared/components/ui/tabs';
 import { ResponsiveTabBar } from '@shared/components/ResponsiveTabBar';
@@ -89,6 +89,7 @@ const OrdersPage = () => {
   const { permissions, loading: permsLoading } = usePermissions('orders');
   const { permissions: walletPermissions, loading: walletPermsLoading } = usePermissions('wallet');
   const { tab, onTabChange } = useUrlTab(isOrderTab, 'grid');
+  const [gridActionsContainer, setGridActionsContainer] = useState<HTMLDivElement | null>(null);
 
   if (authLoading || permsLoading || walletPermsLoading) {
     return <PageLoadingState />;
@@ -113,24 +114,34 @@ const OrdersPage = () => {
         />
 
         <Tabs value={tab} onValueChange={onTabChange} dir={isRTL ? 'rtl' : 'ltr'} className="w-full">
-          <ResponsiveTabBar
-            value={tab}
-            onValueChange={onTabChange}
-            selectAriaLabel={t('ordersSection')}
-            tabsListClassName="p-0.5 h-9 items-stretch"
-            options={[
-              { value: 'grid', label: t('orders'), selectLabel: t('orders') },
-              { value: 'shifts', label: t('shifts'), selectLabel: t('shifts') },
-              { value: 'app-report', label: t('platformReport'), selectLabel: t('platformReport') },
-              { value: 'summary', label: t('monthSummary'), selectLabel: t('monthSummary') },
-              ...(walletPermissions.can_view
-                ? [{ value: 'wallet', label: t('walletAndCustody'), selectLabel: t('walletAndCustody') }]
-                : []),
-            ]}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-card">
+            <ResponsiveTabBar
+              value={tab}
+              onValueChange={onTabChange}
+              selectAriaLabel={t('ordersSection')}
+              tabsListClassName="h-9 items-stretch rounded-none border-0 bg-transparent p-0 shadow-none"
+              options={[
+                { value: 'grid', label: t('orders'), selectLabel: t('orders') },
+                { value: 'shifts', label: t('shifts'), selectLabel: t('shifts') },
+                { value: 'app-report', label: t('platformReport'), selectLabel: t('platformReport') },
+                { value: 'summary', label: t('monthSummary'), selectLabel: t('monthSummary') },
+                ...(walletPermissions.can_view
+                  ? [{ value: 'wallet', label: t('wallet'), selectLabel: t('wallet') }]
+                  : []),
+              ]}
+            />
+            {tab === 'grid' && (
+              <div
+                ref={setGridActionsContainer}
+                role="group"
+                aria-label={t('ordersTopActionsLabel')}
+                className="flex w-full min-w-0 items-center justify-end md:ms-auto md:w-auto"
+              />
+            )}
+          </div>
           <TabsContent value="grid" className="mt-2 outline-none">
             <Suspense fallback={<TabLoader />}>
-              <SpreadsheetGridTab />
+              <SpreadsheetGridTab actionsContainer={gridActionsContainer} />
             </Suspense>
           </TabsContent>
           <TabsContent value="shifts" className="mt-2 outline-none">

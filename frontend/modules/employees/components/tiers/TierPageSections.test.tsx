@@ -77,6 +77,29 @@ describe('tier page sections', () => {
     expect(screen.getByText('2 من 3 سجل')).toBeInTheDocument();
   });
 
+  it('keeps the search field compact and start-aligned on desktop', () => {
+    render(
+      <TierToolbar
+        search=""
+        onSearchChange={vi.fn()}
+        statusFilter="all"
+        onStatusFilterChange={vi.fn()}
+        loading={false}
+        hasActiveFilters={false}
+        onResetFilters={vi.fn()}
+        visibleCount={3}
+        totalCount={3}
+      />,
+    );
+
+    const toolbar = screen.getByRole('region', { name: 'أدوات جدول الاتصالات' });
+    const searchbox = screen.getByRole('searchbox', { name: 'البحث في الاتصالات' });
+    const searchContainer = Array.from(toolbar.children).find((child) => child.contains(searchbox));
+
+    expect(searchContainer?.className.split(' ')).toEqual(expect.arrayContaining(['sm:w-72', 'sm:flex-none']));
+    expect(searchbox.className.split(' ')).toEqual(expect.arrayContaining(['text-start']));
+  });
+
   it('groups Files next to Add SIM in the responsive page actions', () => {
     render(
       <TierPageHeader

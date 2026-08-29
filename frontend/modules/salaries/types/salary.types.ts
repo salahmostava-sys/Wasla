@@ -1,6 +1,7 @@
 import type { SlipLanguage } from '@shared/lib/salarySlipTranslations';
 import type { PricingRule } from '@services/salaryService';
 import type { WorkType } from '@shared/types/shifts';
+import type { SalaryPaymentEligibility } from '@modules/salaries/lib/salaryPaymentEligibility';
 
 export type SortDir = 'asc' | 'desc' | null;
 
@@ -25,6 +26,7 @@ export interface SalaryRow {
   bankAccount: string;
   hasIban: boolean;
   paymentMethod: 'bank' | 'cash';
+  paymentEligibility?: SalaryPaymentEligibility;
   registeredApps: string[];
   platformOrders: Record<string, number>;
   platformSalaries: Record<string, number>;
@@ -33,6 +35,8 @@ export interface SalaryRow {
   sickAllowance: number;
   violations: number;
   violationNotes?: string[];
+  /** Values of custom columns whose semantic type is an earning/addition. */
+  customAdditions?: Record<string, number>;
   customDeductions: Record<string, number>;
   transfer: number;
   advanceDeduction: number;
@@ -104,6 +108,7 @@ export type SalaryDraftPatch = Partial<Pick<
   | 'incentives'
   | 'sickAllowance'
   | 'violations'
+  | 'customAdditions'
   | 'customDeductions'
   | 'transfer'
   | 'advanceDeduction'
@@ -124,9 +129,11 @@ export type SalaryRowSnapshot = Pick<
   | 'incentives'
   | 'sickAllowance'
   | 'violations'
+  | 'customAdditions'
   | 'customDeductions'
   | 'transfer'
   | 'advanceDeduction'
+  | 'advanceInstallmentIds'
   | 'externalDeduction'
   | 'platformIncome'
   | 'engineBaseSalary'

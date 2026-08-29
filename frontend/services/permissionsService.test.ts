@@ -12,8 +12,8 @@ describe('permissionsService', () => {
   describe('getUserPermissions', () => {
     it('fetches and maps permission keys to PagePermission objects', async () => {
       const mockRows = [
-        { permission_key: 'orders', can_view: true, can_edit: true, can_delete: false, can_approve: false },
-        { permission_key: 'salaries', can_view: true, can_edit: true, can_delete: true, can_approve: true },
+        { permission_key: 'orders', can_view: true, can_edit: true, can_delete: false, can_approve: false, can_pay: false },
+        { permission_key: 'salaries', can_view: true, can_edit: true, can_delete: true, can_approve: true, can_pay: true },
       ];
 
       const mockEq = vi.fn().mockResolvedValue({ data: mockRows, error: null });
@@ -27,6 +27,7 @@ describe('permissionsService', () => {
         can_edit: true,
         can_delete: false,
         can_approve: false,
+        can_pay: false,
       });
 
       expect(map.salaries).toEqual({
@@ -34,6 +35,7 @@ describe('permissionsService', () => {
         can_edit: true,
         can_delete: true,
         can_approve: true,
+        can_pay: true,
       });
     });
   });

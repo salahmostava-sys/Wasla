@@ -38,6 +38,7 @@ export const ALL_COLUMNS = [
   { key: 'nationality',              label: 'الجنسية',                 labelKey: 'nationality',            sortable: true  },
   { key: 'platform_apps',            label: 'المنصة',                  labelKey: 'platform',               sortable: false },
   { key: 'commercial_record',        label: 'السجل التجاري',           labelKey: 'commercialRegistration', sortable: true  },
+  { key: 'qiwa_contract_value',      label: 'قيمة عقد قوى',            labelKey: 'qiwaContractValue',       sortable: true  },
   { key: 'sponsorship_status',       label: 'حالة الكفالة',            labelKey: 'sponsorshipStatus',      sortable: true  },
   { key: 'status',                   label: 'حالة الموظف',             labelKey: 'employeeStatus',         sortable: true  },
   { key: 'join_date',                label: 'تاريخ الانضمام',          labelKey: 'joinDate',               sortable: true  },

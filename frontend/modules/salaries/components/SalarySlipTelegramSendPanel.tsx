@@ -53,6 +53,10 @@ import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 import type { CompanyBranding } from '@shared/lib/documentBranding';
 import { cn } from '@shared/lib/utils';
+import {
+  runSalarySlipOperation,
+  salarySlipOperationKey,
+} from '@modules/salaries/lib/salarySlipOperationGuard';
 
 type RecipientMode = 'single' | 'selected' | 'all';
 type PrepareStatus = 'pending' | 'uploading' | 'uploaded' | 'failed';
@@ -480,32 +484,37 @@ export function SalarySlipTelegramSendPanel({
 
   async function runPrepareAndPreview() {
     if (!canPrepare) return;
-    resetOutcome();
-    setPreviewLoading(true);
-    try {
-      const finalPreview = await prepareAndPreview({
-        monthYear: selectedMonth,
-        scopeIds,
-        rows,
-        monthLabel,
-        projectName: projectName ?? '',
-        branding,
-        template,
-        setPreparing,
-        setPrepareStatus,
-        setStatus: setPrepareRowStatus,
-      });
-      setPreview(finalPreview);
-    } catch (err) {
-      toast({
-        title: t('salarySlipPreviewFailed'),
-        description: getErrorMessage(err),
-        variant: 'destructive',
-      });
-    } finally {
-      setPreviewLoading(false);
-      setPreparing(false);
-    }
+    await runSalarySlipOperation(
+      salarySlipOperationKey('prepare', selectedMonth, scopeIds),
+      async () => {
+        resetOutcome();
+        setPreviewLoading(true);
+        try {
+          const finalPreview = await prepareAndPreview({
+            monthYear: selectedMonth,
+            scopeIds,
+            rows,
+            monthLabel,
+            projectName: projectName ?? '',
+            branding,
+            template,
+            setPreparing,
+            setPrepareStatus,
+            setStatus: setPrepareRowStatus,
+          });
+          setPreview(finalPreview);
+        } catch (err) {
+          toast({
+            title: t('salarySlipPreviewFailed'),
+            description: getErrorMessage(err),
+            variant: 'destructive',
+          });
+        } finally {
+          setPreviewLoading(false);
+          setPreparing(false);
+        }
+      },
+    );
   }
 
   async function refreshPreviewAfterDelivery() {
@@ -523,53 +532,64 @@ export function SalarySlipTelegramSendPanel({
 
   async function handleSend() {
     if (!canEdit || !preview) return;
-    setSending(true);
-    try {
-      const result = await sendSalarySlipBatch({ monthYear: selectedMonth, employeeIds: scopeIds });
-      setSendResult(result);
-      onDeliveryChange?.();
-      toast({
-        title: t('salarySlipBatchSentTitle', { count: result.sent }),
-        description: describeBatchResult(result, t),
-        variant: result.failed ? 'destructive' : undefined,
-      });
-      await refreshPreviewAfterDelivery();
-    } catch (err) {
-      toast({
-        title: t('salarySlipBatchFailedTitle'),
-        description: getErrorMessage(err, t('salarySlipPermissionHint')),
-        variant: 'destructive',
-      });
-    } finally {
-      setSending(false);
-    }
+    await runSalarySlipOperation(
+      salarySlipOperationKey('send', selectedMonth, scopeIds),
+      async () => {
+        setSending(true);
+        try {
+          const result = await sendSalarySlipBatch({ monthYear: selectedMonth, employeeIds: scopeIds });
+          setSendResult(result);
+          onDeliveryChange?.();
+          toast({
+            title: t('salarySlipBatchSentTitle', { count: result.sent }),
+            description: describeBatchResult(result, t),
+            variant: result.failed ? 'destructive' : undefined,
+          });
+          await refreshPreviewAfterDelivery();
+        } catch (err) {
+          toast({
+            title: t('salarySlipBatchFailedTitle'),
+            description: getErrorMessage(err, t('salarySlipPermissionHint')),
+            variant: 'destructive',
+          });
+        } finally {
+          setSending(false);
+        }
+      },
+    );
   }
 
   async function handleResend() {
     if (!resendTarget || !canEdit) return;
-    setResending(true);
-    try {
-      const result = await resendSalarySlip({
-        monthYear: selectedMonth,
-        employeeId: resendTarget.employeeId,
-      });
-      toast({
-        title: t(result.sent > 0 ? 'salarySlipResendSucceeded' : 'salarySlipResendFailed'),
-        description: `${resendTarget.employeeName}: ${result.results[0] ? describeSendResultRow(result.results[0], t) : ''}`,
-        variant: result.sent > 0 ? undefined : 'destructive',
-      });
-      setResendTarget(null);
-      onDeliveryChange?.();
-      await refreshPreviewAfterDelivery();
-    } catch (err) {
-      toast({
-        title: t('salarySlipResendFailed'),
-        description: getErrorMessage(err),
-        variant: 'destructive',
-      });
-    } finally {
-      setResending(false);
-    }
+    const target = resendTarget;
+    await runSalarySlipOperation(
+      salarySlipOperationKey('resend', selectedMonth, [target.employeeId]),
+      async () => {
+        setResending(true);
+        try {
+          const result = await resendSalarySlip({
+            monthYear: selectedMonth,
+            employeeId: target.employeeId,
+          });
+          toast({
+            title: t(result.sent > 0 ? 'salarySlipResendSucceeded' : 'salarySlipResendFailed'),
+            description: `${target.employeeName}: ${result.results[0] ? describeSendResultRow(result.results[0], t) : ''}`,
+            variant: result.sent > 0 ? undefined : 'destructive',
+          });
+          setResendTarget(null);
+          onDeliveryChange?.();
+          await refreshPreviewAfterDelivery();
+        } catch (err) {
+          toast({
+            title: t('salarySlipResendFailed'),
+            description: getErrorMessage(err),
+            variant: 'destructive',
+          });
+        } finally {
+          setResending(false);
+        }
+      },
+    );
   }
 
   const busy = previewLoading || preparing || sending;

@@ -40,10 +40,12 @@ describe('EmployeeActionsBar', () => {
     expect(search).toBeVisible();
     expect(searchLayout).toHaveClass('w-full', 'sm:w-60', 'lg:w-72');
     expect(searchLayout?.parentElement).toHaveClass('lg:flex-nowrap');
-    expect(within(toolbar).getByRole('button', { name: 'File and data actions' })).toBeVisible();
+    const filesButton = within(toolbar).getByRole('button', { name: 'File and data actions' });
+    const detachedActions = filesButton.closest('.sm\\:ms-auto');
+    expect(filesButton).toBeVisible();
+    expect(detachedActions).toContainElement(within(toolbar).getByRole('button', { name: 'Add Employee' }));
     expect(within(toolbar).getByRole('button', { name: 'Columns' })).toBeVisible();
     expect(within(toolbar).getByRole('button', { name: 'Commercial Records' })).toBeVisible();
-    expect(within(toolbar).getByRole('button', { name: 'Add Employee' })).toBeVisible();
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 });

@@ -18,6 +18,28 @@ const nationalIdSchema = z
   .min(1, 'رقم الهوية مطلوب')
   .refine(isValidEmployeeNationalId, 'رقم هوية غير صحيح (10 أرقام)');
 
+const MAX_QIWA_CONTRACT_VALUE = 9_999_999_999.99;
+
+const optionalQiwaContractValue = z
+  .string()
+  .trim()
+  .optional()
+  .or(z.literal(''))
+  .refine(
+    (value) => value === undefined
+      || value === ''
+      || (/^\d+(?:\.\d{1,2})?$/.test(value)
+        && Number.isFinite(Number(value))
+        && Number(value) <= MAX_QIWA_CONTRACT_VALUE),
+    'قيمة عقد قوى يجب أن تكون رقماً غير سالب بمنزلتين عشريتين كحد أقصى',
+  );
+
+const optionalQiwaMoney = optionalQiwaContractValue;
+
+/** Parse a form money string to a number, or null when blank/undefined. */
+const parseQiwaMoney = (v: string | undefined): number | null =>
+  v === undefined || v === '' ? null : Number(v);
+
 export const employeeFormSchema = z
   .object({
     name: z.string().trim().min(2, 'الاسم مطلوب'),
@@ -28,6 +50,11 @@ export const employeeFormSchema = z
     national_id: nationalIdSchema,
     nationality: z.string().trim().optional().or(z.literal('')),
     commercial_record: z.string().trim().optional().or(z.literal('')),
+    qiwa_contract_value: optionalQiwaContractValue,
+    qiwa_basic_salary: optionalQiwaMoney,
+    qiwa_housing_allowance: optionalQiwaMoney,
+    qiwa_transport_allowance: optionalQiwaMoney,
+    qiwa_other_cash_allowances: optionalQiwaMoney,
     bank_account_number: z
       .string()
       .trim()
@@ -48,6 +75,26 @@ export const employeeFormSchema = z
     preferred_language: z.enum(['ar', 'en']).default('ar'),
     telegram_chat_id: z.string().trim().optional().or(z.literal('')),
     telegram_username: z.string().trim().optional().or(z.literal('')),
+  })
+  .superRefine((v, ctx) => {
+    // When all four Qiwa components are present, the stored contract total must
+    // agree with their sum (decimal-safe, 2dp). Do not export inconsistent data.
+    const basic = parseQiwaMoney(v.qiwa_basic_salary);
+    const housing = parseQiwaMoney(v.qiwa_housing_allowance);
+    const transport = parseQiwaMoney(v.qiwa_transport_allowance);
+    const other = parseQiwaMoney(v.qiwa_other_cash_allowances);
+    const total = parseQiwaMoney(v.qiwa_contract_value);
+    const allPresent = [basic, housing, transport, other].every((n) => n !== null);
+    if (!allPresent || total === null) return;
+    const sum = Math.round((basic! + housing! + transport! + other!) * 100) / 100;
+    const storedTotal = Math.round(total * 100) / 100;
+    if (Math.abs(sum - storedTotal) > 0.005) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['qiwa_contract_value'],
+        message: `إجمالي قيمة العقد في قوى (${storedTotal.toFixed(2)}) لا يساوي مجموع مكوّناته (${sum.toFixed(2)})`,
+      });
+    }
   });
 
 export type EmployeeFormValues = z.infer<typeof employeeFormSchema>;

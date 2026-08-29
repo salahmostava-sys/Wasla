@@ -48,7 +48,6 @@ export interface UseSalaryActionsParams {
   setSortDir: React.Dispatch<React.SetStateAction<SortDir>>;
   salaryActionLoading: boolean;
   setSalaryActionLoading: React.Dispatch<React.SetStateAction<boolean>>;
-  setMarkingPaid: React.Dispatch<React.SetStateAction<string | null>>;
   setBatchQueue: React.Dispatch<React.SetStateAction<SalaryRow[]>>;
   setBatchIndex: React.Dispatch<React.SetStateAction<number>>;
   setBatchZip: React.Dispatch<React.SetStateAction<JSZip | null>>;
@@ -159,7 +158,6 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
     payslipRow, setPayslipRow,
     sortField, setSortField, sortDir, setSortDir,
     salaryActionLoading, setSalaryActionLoading,
-    setMarkingPaid,
     setBatchQueue, setBatchIndex, setBatchZip, setBatchMonth,
     salaryToolbarImportRef,
     setEmployeeFieldSaving,
@@ -193,7 +191,7 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
     rows, setRows, filtered, selectedMonth,
     toast, uid, queryClient,
     payslipRow, setPayslipRow,
-    setMarkingPaid, setEmployeeFieldSaving,
+    setEmployeeFieldSaving,
   });
 
   // ── Local helpers (too small to warrant their own hook) ────────────────────
@@ -297,11 +295,11 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
     persistEmployeePaymentMethod: persistence.persistEmployeePaymentMethod,
     approveRow: persistence.approveRow,
     unapproveRow: persistence.unapproveRow,
-    approvingRowId: persistence.approvingRowId,
+    pendingRowOperations: persistence.pendingRowOperations,
+    approveAllPending: persistence.approveAllPending,
     markAsPaid: persistence.markAsPaid,
     approveAll: persistence.approveAll,
     computeServerSalaryForPayment: persistence.computeServerSalaryForPayment,
-    settleAdvanceInstallments: persistence.settleAdvanceInstallments,
     // IO
     exportExcel: io.exportExcel,
     downloadSalaryTemplate: io.downloadSalaryTemplate,

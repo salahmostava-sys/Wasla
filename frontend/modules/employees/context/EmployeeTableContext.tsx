@@ -1,5 +1,6 @@
 import React, { createContext, useContext, ReactNode } from 'react';
 import type { Employee, SortDir, ColumnDef } from '@modules/employees/types/employee.types';
+import type { InlineEmployeeFieldUpdate } from '@services/employeeService';
 
 export type EmployeeTableContextValue = {
   activeCols: ColumnDef[];
@@ -18,9 +19,7 @@ export type EmployeeTableContextValue = {
   totalPages: number;
   saveField: (
     id: string,
-    field: string,
-    value: string | null,
-    extraFields?: Record<string, unknown>,
+    update: InlineEmployeeFieldUpdate,
   ) => Promise<void>;
   setSelectedEmployee: React.Dispatch<React.SetStateAction<string | null>>;
   setEditEmployee: React.Dispatch<React.SetStateAction<Employee | null>>;

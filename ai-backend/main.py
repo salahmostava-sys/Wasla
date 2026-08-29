@@ -28,12 +28,15 @@ Security:
 """
 
 import hmac
+import logging
 import os
 import time
 import hashlib
 import threading
 
 from typing import Annotated
+
+_logger = logging.getLogger("wasla.ai_backend")
 
 from fastapi import FastAPI, Depends, Request, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -70,6 +73,24 @@ AI_ALLOW_INSECURE: bool = os.getenv("AI_ALLOW_INSECURE", "").strip().lower() in 
     "true",
     "yes",
 )
+
+# AI_ALLOW_INSECURE must never be active in a deployed/production environment.
+# Detect common production signals and refuse to boot rather than run open.
+_PRODUCTION_SIGNALS = (
+    bool(os.getenv("RENDER")),
+    bool(os.getenv("VERCEL")),
+    os.getenv("ENV", "").strip().lower() == "production",
+    os.getenv("ENVIRONMENT", "").strip().lower() == "production",
+    os.getenv("NODE_ENV", "").strip().lower() == "production",
+)
+if AI_ALLOW_INSECURE and any(_PRODUCTION_SIGNALS):
+    raise SystemExit(
+        "[security] FATAL: AI_ALLOW_INSECURE=true is set in what looks like a\n"
+        "production environment (RENDER/VERCEL/ENV=production detected).\n"
+        "This flag disables all endpoint authentication and is permitted for\n"
+        "LOCAL DEVELOPMENT ONLY. Remove AI_ALLOW_INSECURE and set\n"
+        "AI_INTERNAL_KEY instead (generate with: openssl rand -hex 32)."
+    )
 
 # Rate limiting: max N requests per IP per window (seconds)
 MAX_REQUESTS_PER_WINDOW: int = int(os.getenv("RATE_LIMIT_MAX", "60"))
@@ -175,8 +196,9 @@ def check_rate_limit(request: Request) -> None:
                     headers={"Retry-After": str(RATE_LIMIT_WINDOW_SECS)},
                 )
             return
-        except redis.RedisError:
-            pass # Fallback to in-memory on Redis error
+        except redis.RedisError as exc:
+            # Fallback to in-memory on Redis error - but never silently.
+            _logger.warning("Redis rate-limit backend failed (%s); falling back to in-memory store", exc)
 
     # In-memory fallback
     ip_key = hashlib.sha256(ip.encode()).hexdigest()[:16]
@@ -507,6 +529,11 @@ def api_best_employee(req: BestEmployeeRequest):
 @app.post("/detect-anomalies", response_model=AnomalyDetectionResponse, dependencies=[Depends(_security)])
 def api_detect_anomalies(req: AnomalyDetectionRequest):
     """Detect anomalies in salary, orders, and deductions."""
+    return detect_anomalies(req.model_dump())
+
+
+
+ orders, and deductions."""
     return detect_anomalies(req.model_dump())
 
 

@@ -26,7 +26,23 @@ type DbKey =
   | 'commercial_record'
   | 'salary_type'
   | 'status'
-  | 'base_salary';
+  | 'base_salary'
+  | 'qiwa_contract_value'
+  | 'qiwa_basic_salary'
+  | 'qiwa_housing_allowance'
+  | 'qiwa_transport_allowance'
+  | 'qiwa_other_cash_allowances';
+
+const QIWA_MONEY_KEYS = [
+  'qiwa_contract_value',
+  'qiwa_basic_salary',
+  'qiwa_housing_allowance',
+  'qiwa_transport_allowance',
+  'qiwa_other_cash_allowances',
+] as const;
+type QiwaMoneyKey = (typeof QIWA_MONEY_KEYS)[number];
+const isQiwaMoneyKey = (k: DbKey): k is QiwaMoneyKey =>
+  (QIWA_MONEY_KEYS as readonly string[]).includes(k);
 
 const HEADER_TO_DB: Record<string, DbKey> = Object.fromEntries(
   EMPLOYEE_IMPORT_COLUMNS.map((c) => [c.label, c.key])
@@ -92,6 +108,10 @@ function parseCellByDbKey(key: DbKey, raw: unknown): EmployeeArabicCell | undefi
   }
   const enumValue = parseEnumValue(key, raw);
   if (enumValue !== undefined) return enumValue;
+  if (isQiwaMoneyKey(key)) {
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= 0 ? value : strVal(raw);
+  }
   return strVal(raw);
 }
 
@@ -187,9 +207,50 @@ function extractCities(row: EmployeeArabicRow): string[] {
   return normalizeEmployeeCities([strVal(raw)]);
 }
 
+const QIWA_MONEY_LABEL: Record<QiwaMoneyKey, string> = {
+  qiwa_contract_value: 'قيمة عقد قوى',
+  qiwa_basic_salary: 'الأجر الأساسي في قوى',
+  qiwa_housing_allowance: 'بدل السكن في قوى',
+  qiwa_transport_allowance: 'بدل النقل في قوى',
+  qiwa_other_cash_allowances: 'البدلات النقدية الأخرى في قوى',
+};
+
+/** Parse & validate a Qiwa money cell. Returns undefined when blank (unknown). */
+function parseQiwaMoneyCell(key: QiwaMoneyKey, row: EmployeeArabicRow): number | undefined {
+  const raw = row[key];
+  if (raw === undefined || raw === null || raw === '') return undefined;
+
+  const value = Array.isArray(raw) ? Number.NaN : Number(raw);
+  const scaledValue = value * 100;
+  const hasAtMostTwoDecimalPlaces = Math.abs(scaledValue - Math.round(scaledValue))
+    <= Number.EPSILON * Math.max(1, Math.abs(scaledValue));
+  if (!Number.isFinite(value) || value < 0 || value > 9_999_999_999.99 || !hasAtMostTwoDecimalPlaces) {
+    throw new Error(`${QIWA_MONEY_LABEL[key]} يجب أن تكون رقماً غير سالب بمنزلتين عشريتين كحد أقصى`);
+  }
+  return value;
+}
+
+/** Contract-total vs component consistency (throws on mismatch when all present). */
+function assertQiwaConsistency(values: Partial<Record<QiwaMoneyKey, number>>): void {
+  const basic = values.qiwa_basic_salary;
+  const housing = values.qiwa_housing_allowance;
+  const transport = values.qiwa_transport_allowance;
+  const other = values.qiwa_other_cash_allowances;
+  const total = values.qiwa_contract_value;
+  const allPresent = [basic, housing, transport, other].every((n) => n !== undefined);
+  if (!allPresent || total === undefined) return;
+  const sum = Math.round((basic! + housing! + transport! + other!) * 100) / 100;
+  const storedTotal = Math.round(total * 100) / 100;
+  if (Math.abs(sum - storedTotal) > 0.005) {
+    throw new Error(
+      `إجمالي قيمة العقد في قوى (${storedTotal.toFixed(2)}) لا يساوي مجموع مكوّناته (${sum.toFixed(2)})`,
+    );
+  }
+}
+
 function buildPayload(row: EmployeeArabicRow): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  const keys: Array<Exclude<DbKey, 'cities' | 'base_salary'>> = [
+  const keys: Array<Exclude<DbKey, 'cities' | 'base_salary' | QiwaMoneyKey>> = [
     'name',
     'name_en',
     'national_id',
@@ -226,6 +287,16 @@ function buildPayload(row: EmployeeArabicRow): Record<string, unknown> {
 
   const baseSalary = Number(row.base_salary ?? 0);
   out.base_salary = Number.isFinite(baseSalary) ? baseSalary : 0;
+
+  const qiwaValues: Partial<Record<QiwaMoneyKey, number>> = {};
+  for (const key of QIWA_MONEY_KEYS) {
+    const parsed = parseQiwaMoneyCell(key, row);
+    if (parsed !== undefined) {
+      out[key] = parsed;
+      qiwaValues[key] = parsed;
+    }
+  }
+  assertQiwaConsistency(qiwaValues);
   if (!out.status) out.status = 'active';
   if (!out.sponsorship_status) out.sponsorship_status = 'not_sponsored';
   return out;

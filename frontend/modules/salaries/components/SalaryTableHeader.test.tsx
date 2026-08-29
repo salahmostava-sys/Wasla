@@ -10,7 +10,11 @@ describe('SalaryTableHeader', () => {
         <SalaryTableHeader
           platforms={['HungerStation']}
           platformColors={{ HungerStation: { header: '#fff', headerText: '#111' } }}
-          customColumns={[{ fullKey: 'custom:uniform', label: 'الزي' }]}
+          customColumns={[
+            { fullKey: 'custom:bonus', label: 'مكافأة', columnType: 'bonus' },
+            { fullKey: 'custom:uniform', label: 'الزي', columnType: 'deduction' },
+          ]}
+          additionColumnCount={4}
           deductionColumnCount={3}
           sortField={null}
           sortDir="asc"
@@ -29,5 +33,30 @@ describe('SalaryTableHeader', () => {
 
     expect(onSort).toHaveBeenNthCalledWith(2, 'HungerStation');
     expect(onSort).toHaveBeenNthCalledWith(3, 'custom:uniform');
+  });
+
+  it('applies semantic tones to fixed and dynamic payroll columns', () => {
+    render(
+      <table>
+        <SalaryTableHeader
+          platforms={[]}
+          platformColors={{}}
+          customColumns={[
+            { fullKey: 'custom:bonus', label: 'مكافأة', columnType: 'bonus' },
+            { fullKey: 'custom:uniform', label: 'الزي', columnType: 'deduction' },
+          ]}
+          additionColumnCount={4}
+          deductionColumnCount={4}
+          sortField={null}
+          sortDir={null}
+          onSort={vi.fn()}
+        />
+      </table>,
+    );
+
+    expect(screen.getByText('حوافز').closest('th')).toHaveClass('!bg-success/[0.10]');
+    expect(screen.getByText('مكافأة').closest('th')).toHaveClass('!bg-success/[0.10]');
+    expect(screen.getByText('سلف').closest('th')).toHaveClass('!bg-destructive/[0.10]');
+    expect(screen.getByText('الزي').closest('th')).toHaveClass('!bg-destructive/[0.10]');
   });
 });

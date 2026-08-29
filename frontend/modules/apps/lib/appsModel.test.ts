@@ -23,6 +23,16 @@ describe('appsModel', () => {
         { key: 'name', label: 'Name' },
       ]);
     });
+
+    it('preserves the payroll component type for future salary column classification', () => {
+      expect(normalizeCustomColumns([
+        { key: 'quality_bonus', label: 'Quality bonus', column_type: 'bonus' },
+        { key: 'uniform', label: 'Uniform', column_type: 'deduction' },
+      ])).toEqual([
+        { key: 'quality_bonus', label: 'Quality bonus', column_type: 'bonus' },
+        { key: 'uniform', label: 'Uniform', column_type: 'deduction' },
+      ]);
+    });
   });
 
   describe('toAppFormValues', () => {

@@ -129,4 +129,20 @@ describe('OrdersGridTable', () => {
     const totalHeader = screen.getByRole('columnheader', { name: 'المجموع' });
     expect(totalHeader.className).toContain('end-0');
   });
+
+  it('uses compact day columns so more of the month fits on screen', () => {
+    render(
+      <OrdersGridTable
+        {...baseProps}
+        loading={false}
+        filteredEmployees={[{ id: 'emp-1', name: 'Ahmed Ali' }]}
+      />
+    );
+
+    const table = screen.getByRole('table', { name: 'شبكة الطلبات اليومية' });
+    expect(table).toHaveStyle({ minWidth: '288px' });
+    expect(screen.getByRole('columnheader', { name: '1' })).toHaveStyle({ minWidth: '32px' });
+    const riderButton = screen.getByRole('button', { name: 'عرض منصات Ahmed Ali' });
+    expect(riderButton.className.split(' ')).toEqual(expect.arrayContaining(['h-9', 'min-h-9']));
+  });
 });

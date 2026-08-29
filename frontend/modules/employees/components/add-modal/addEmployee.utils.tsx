@@ -45,6 +45,21 @@ export const buildEmployeePayload = (v: EmployeeFormValues, editEmployee?: Emplo
   status: v.status,
   salary_type: editEmployee?.salary_type || 'orders',
   base_salary: editEmployee?.base_salary || 0,
+  qiwa_contract_value: v.qiwa_contract_value === undefined || v.qiwa_contract_value === ''
+    ? null
+    : Number(v.qiwa_contract_value),
+  qiwa_basic_salary: v.qiwa_basic_salary === undefined || v.qiwa_basic_salary === ''
+    ? null
+    : Number(v.qiwa_basic_salary),
+  qiwa_housing_allowance: v.qiwa_housing_allowance === undefined || v.qiwa_housing_allowance === ''
+    ? null
+    : Number(v.qiwa_housing_allowance),
+  qiwa_transport_allowance: v.qiwa_transport_allowance === undefined || v.qiwa_transport_allowance === ''
+    ? null
+    : Number(v.qiwa_transport_allowance),
+  qiwa_other_cash_allowances: v.qiwa_other_cash_allowances === undefined || v.qiwa_other_cash_allowances === ''
+    ? null
+    : Number(v.qiwa_other_cash_allowances),
   preferred_language: v.preferred_language,
   telegram_chat_id: v.telegram_chat_id ? Number(v.telegram_chat_id) : null,
   telegram_username: v.telegram_username || null,
@@ -167,6 +182,11 @@ export function buildEmployeeDefaultValues(editEmployee?: EmployeeData | null): 
     national_id: editEmployee?.national_id ?? '',
     nationality: editEmployee?.nationality ?? '',
     commercial_record: editEmployee?.commercial_record ?? '',
+    qiwa_contract_value: editEmployee?.qiwa_contract_value?.toString() ?? '',
+    qiwa_basic_salary: editEmployee?.qiwa_basic_salary?.toString() ?? '',
+    qiwa_housing_allowance: editEmployee?.qiwa_housing_allowance?.toString() ?? '',
+    qiwa_transport_allowance: editEmployee?.qiwa_transport_allowance?.toString() ?? '',
+    qiwa_other_cash_allowances: editEmployee?.qiwa_other_cash_allowances?.toString() ?? '',
     bank_account_number: editEmployee?.bank_account_number ?? '',
     cities: normalizeEmployeeCities(editEmployee?.cities ?? [], editEmployee?.city),
     join_date: editEmployee?.join_date ?? '',

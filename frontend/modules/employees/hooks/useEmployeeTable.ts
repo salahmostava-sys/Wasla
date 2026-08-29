@@ -2,11 +2,14 @@ import { formatStandardDateTime, todayISO } from '@shared/lib/formatters';
 
 import { useCallback, useRef, useEffect } from 'react';
 import { cycleSortState } from '@shared/lib/sortTableIndicators';
-import { employeeService, EMPLOYEE_DELETE_BLOCKED_MESSAGE } from '@services/employeeService';
+import {
+  employeeService,
+  EMPLOYEE_DELETE_BLOCKED_MESSAGE,
+  type InlineEmployeeFieldUpdate,
+} from '@services/employeeService';
 import { getErrorMessage } from '@services/serviceError';
 import { auditService } from '@services/auditService';
 import { EMPLOYEE_IMPORT_COLUMNS } from '@shared/constants/excelSchemas';
-import { EMPLOYEE_TEMPLATE_AR_HEADERS } from '@modules/employees/lib/employeeArabicTemplateImport';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
 import { cityLabel } from '@modules/employees/lib/employeeCity';
@@ -19,6 +22,7 @@ import {
 import { downloadAoaWorkbook, downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { useUndo } from '@shared/context/UndoContext';
 import { useTranslation } from 'react-i18next';
+import { runInFlightOperation } from '@shared/lib/inFlightOperations';
 
 const EMPLOYEE_EXPORT_LABEL_KEYS: Record<string, string> = {
   name: 'employeeName', name_en: 'nameEnglish', national_id: 'nationalId', phone: 'phone',
@@ -28,21 +32,40 @@ const EMPLOYEE_EXPORT_LABEL_KEYS: Record<string, string> = {
   license_expiry: 'licenseExpiry', license_status: 'licenseStatus',
   sponsorship_status: 'sponsorshipStatus', bank_account_number: 'bankAccount', iban: 'IBAN',
   commercial_record: 'commercialRegistration', salary_type: 'salaryType', status: 'employeeStatus',
+  qiwa_contract_value: 'qiwaContractValue',
+  qiwa_basic_salary: 'qiwaBasicSalary',
+  qiwa_housing_allowance: 'qiwaHousingAllowance',
+  qiwa_transport_allowance: 'qiwaTransportAllowance',
+  qiwa_other_cash_allowances: 'qiwaOtherCashAllowances',
 };
 
-// Reverts a single employee row to its previous field values (used by the undo stack).
-const buildRevertPatch = (
-  prev: Record<string, unknown>,
-  field: string,
-  prevValue: string | null,
-  extraFields?: Record<string, unknown>,
-): Record<string, unknown> => {
-  const revertPatch: Record<string, unknown> = { [field]: prevValue };
-  if (!extraFields) return revertPatch;
-  for (const key of Object.keys(extraFields)) {
-    revertPatch[key] = prev[key] ?? null;
+const inlineUpdatePatch = (update: InlineEmployeeFieldUpdate): Record<string, unknown> => {
+  if (update.field === 'city') {
+    return { city: update.value, cities: update.cities };
   }
-  return revertPatch;
+  return { [update.field]: update.value };
+};
+
+const normalizeInlineUpdate = (update: InlineEmployeeFieldUpdate): InlineEmployeeFieldUpdate => {
+  const normalizedValue = update.value === '' ? null : update.value;
+  if (update.field === 'city') {
+    return { field: update.field, value: normalizedValue, cities: update.cities };
+  }
+  return { field: update.field, value: normalizedValue };
+};
+
+const previousInlineUpdate = (
+  employee: Employee,
+  field: InlineEmployeeFieldUpdate['field'],
+): InlineEmployeeFieldUpdate => {
+  if (field === 'city') {
+    return {
+      field,
+      value: employee.city ?? null,
+      cities: employee.cities ?? null,
+    };
+  }
+  return { field, value: employee[field] ?? null };
 };
 
 export function useEmployeeActions(params: {
@@ -77,7 +100,7 @@ export function useEmployeeActions(params: {
 
   const { registerAction } = useUndo();
 
-  // Keep a stable ref to data so saveField doesn't need data as a dep
+  // Keep a stable ref to data so saveField doesn't need data as a dep.
   const dataRef = useRef(data);
   useEffect(() => { dataRef.current = data; }, [data]);
 
@@ -91,23 +114,23 @@ export function useEmployeeActions(params: {
     setData(d => d.map(e => (e.id === id ? { ...e, ...patch } : e)));
   }, [setData]);
 
-  const saveField = useCallback(async (id: string, field: string, value: string | null, extraFields?: Record<string, unknown>) => {
+  const saveField = useCallback(async (id: string, update: InlineEmployeeFieldUpdate) => {
     const prev = dataRef.current.find(e => e.id === id);
-    const prevValue = prev ? (prev as Record<string, unknown>)[field] as string | null : null;
-    const coerced = value === '' ? null : value;
-    const updatePatch = { [field]: coerced, ...(extraFields) };
+    const normalizedUpdate = normalizeInlineUpdate(update);
+    const updatePatch = inlineUpdatePatch(normalizedUpdate);
     applyPatch(id, updatePatch);
     try {
-      await employeeService.updateEmployee(id, updatePatch);
+      await employeeService.updateInlineEmployeeField(id, normalizedUpdate);
       // Register undo action after successful save
       if (prev) {
         const revertRow = async () => {
-          const revertPatch = buildRevertPatch(prev, field, prevValue, extraFields);
+          const revertUpdate = previousInlineUpdate(prev, normalizedUpdate.field);
+          const revertPatch = inlineUpdatePatch(revertUpdate);
           applyPatch(id, revertPatch);
-          await employeeService.updateEmployee(id, revertPatch);
+          await employeeService.updateInlineEmployeeField(id, revertUpdate);
         };
         registerAction({
-          description: t('employeeFieldUpdated', { name: prev.name, field }),
+          description: t('employeeFieldUpdated', { name: prev.name, field: normalizedUpdate.field }),
           undoCommand: revertRow,
         });
       }
@@ -122,42 +145,56 @@ export function useEmployeeActions(params: {
   const handleSaveStatusWithDate = async () => {
     if (!statusDateDialog) return;
     setStatusDateSaving(true);
-    const extraFields =
+    const updatePatch: Record<string, unknown> = {
+      sponsorship_status: statusDateDialog.newStatus,
+    };
+    if (
       statusDateDialog.newStatus === 'absconded' || statusDateDialog.newStatus === 'terminated'
-        ? { probation_end_date: statusDate }
-        : undefined;
-    await saveField(
-      statusDateDialog.emp.id,
-      'sponsorship_status',
-      statusDateDialog.newStatus,
-      extraFields,
-    );
-    toast({
-      title: t('statusUpdatedTo', { status: statusDateDialog.label }),
-      description: t('selectedDate', { date: statusDate }),
-    });
+    ) {
+      updatePatch.probation_end_date = statusDate;
+    }
+    const previousEmployee = dataRef.current.find((employee) => employee.id === statusDateDialog.emp.id);
+    applyPatch(statusDateDialog.emp.id, updatePatch);
+    try {
+      await employeeService.updateEmployee(statusDateDialog.emp.id, updatePatch);
+      toast({
+        title: t('statusUpdatedTo', { status: statusDateDialog.label }),
+        description: t('selectedDate', { date: statusDate }),
+      });
+    } catch (error: unknown) {
+      if (previousEmployee) applyPatch(statusDateDialog.emp.id, previousEmployee);
+      toast({
+        title: t('saveError'),
+        description: getErrorMessage(error, t('saveEditFailed')),
+        variant: 'destructive',
+      });
+    }
     setStatusDateSaving(false);
     setStatusDateDialog(null);
   };
 
   const handleDelete = useCallback(async () => {
     if (!deleteEmployee) return;
-    setDeleting(true);
-    try {
-      await employeeService.deleteById(deleteEmployee.id);
-      setData(d => d.filter(e => e.id !== deleteEmployee.id));
-      toast({ title: t('deleted'), description: deleteEmployee.name });
-    } catch (err: unknown) {
-      const message = getErrorMessage(err, t('employeeDeleteFailed'));
-      const blocked = message === EMPLOYEE_DELETE_BLOCKED_MESSAGE;
-      toast({
-        title: blocked ? t('deleteNotAllowed') : t('errorDeleting'),
-        description: message,
-        variant: 'destructive',
-      });
-    }
-    setDeleting(false);
-    setDeleteEmployee(null);
+    const target = deleteEmployee;
+    await runInFlightOperation(`deleteEmployee:${target.id}`, async () => {
+      setDeleting(true);
+      try {
+        await employeeService.deleteById(target.id);
+        setData(d => d.filter(e => e.id !== target.id));
+        toast({ title: t('deleted'), description: target.name });
+      } catch (err: unknown) {
+        const message = getErrorMessage(err, t('employeeDeleteFailed'));
+        const blocked = message === EMPLOYEE_DELETE_BLOCKED_MESSAGE;
+        toast({
+          title: blocked ? t('deleteNotAllowed') : t('errorDeleting'),
+          description: message,
+          variant: 'destructive',
+        });
+      } finally {
+        setDeleting(false);
+        setDeleteEmployee(null);
+      }
+    });
   }, [deleteEmployee, setData, setDeleteEmployee, setDeleting, toast, t]);
 
   const setColFilter = useCallback((key: string, value: string) => {
@@ -189,6 +226,11 @@ export function useEmployeeActions(params: {
     bank_account_number: employee.bank_account_number ?? '',
     iban: employee.iban ?? '',
     commercial_record: employee.commercial_record ?? '',
+    qiwa_basic_salary: employee.qiwa_basic_salary ?? '',
+    qiwa_housing_allowance: employee.qiwa_housing_allowance ?? '',
+    qiwa_transport_allowance: employee.qiwa_transport_allowance ?? '',
+    qiwa_other_cash_allowances: employee.qiwa_other_cash_allowances ?? '',
+    qiwa_contract_value: employee.qiwa_contract_value ?? '',
     salary_type: employee.salary_type || 'shift',
     status: employee.status || 'active',
   }));
@@ -217,6 +259,7 @@ export function useEmployeeActions(params: {
       residency_expiry: string | null;
       join_date: string | null;
       job_title: string | null;
+      qiwa_contract_value: number | null;
     }>;
     try {
       out = (await employeeService.exportEmployees({ filters: { branch, search, status } })) as typeof out;
@@ -238,6 +281,7 @@ export function useEmployeeActions(params: {
       [t('residencyExpiry')]: e.residency_expiry ?? '',
       [t('joinDate')]: e.join_date ?? '',
       [t('jobTitle')]: e.job_title ?? '',
+      [t('qiwaContractValue')]: e.qiwa_contract_value ?? '',
     }));
     await downloadJsonWorkbook(rows, { sheetName: 'Employees', fileName: `employees_fast_${todayISO()}.xlsx` });
 
@@ -253,7 +297,7 @@ export function useEmployeeActions(params: {
   const handleTemplate = async () => {
     const rows = buildEmployeeIoRows();
     const aoaRows = rows.map((row) => EMPLOYEE_IMPORT_COLUMNS.map((column) => row[column.key]));
-    await downloadAoaWorkbook([Array.from(EMPLOYEE_TEMPLATE_AR_HEADERS), ...aoaRows], { sheetName: t('template'), fileName: 'import_template.xlsx' });
+    await downloadAoaWorkbook([EMPLOYEE_IMPORT_COLUMNS.map((column) => column.label), ...aoaRows], { sheetName: t('template'), fileName: 'import_template.xlsx' });
   };
 
   const handlePrint = () => {

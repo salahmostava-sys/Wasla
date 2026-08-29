@@ -14,7 +14,9 @@ import { OrdersImportHistorySummary } from '@modules/orders/components/OrdersImp
 import { TelegramOrdersSendDialog } from '@modules/orders/components/TelegramOrdersSendDialog';
 import { previewRiderDailyBatch, sendRiderDailyBatch } from '@services/telegramService';
 
-export const SpreadsheetGridTab = React.memo(() => {
+export const SpreadsheetGridTab = React.memo(({
+  actionsContainer,
+}: Readonly<{ actionsContainer?: HTMLElement | null }>) => {
   const g = useSpreadsheetGrid();
   const { apps: appColorsList } = useAppColors();
   const { lang } = useLanguage();
@@ -51,6 +53,7 @@ export const SpreadsheetGridTab = React.memo(() => {
         lockingMonth={g.lockingMonth}
         isMonthLocked={g.isMonthLocked}
         onOpenTelegramSend={() => setShowTelegramSendDialog(true)}
+        actionsContainer={actionsContainer}
       />
 
       <OrdersSpreadsheetHint isMonthLocked={g.isMonthLocked} />

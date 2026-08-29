@@ -236,15 +236,24 @@ const attendanceService = {
     const from = `${year}-${month}-01`;
     const to = new Date(Number(year), Number(month), 0).toISOString().split('T')[0];
 
-    const { data, error } = await supabase
-      .from('attendance')
-      .select('employee_id, status')
-      .gte('date', from)
-      .lte('date', to)
-      .in('status', ['present', 'late']);
-
-    if (error) handleSupabaseError(error, 'attendanceService.getAttendanceByMonth');
-    return data ?? [];
+    try {
+      return await fetchAllPages<{
+        employee_id: string;
+        date: string;
+        status: string;
+      }>(async (offset, limit, order) => await supabase
+        .from('attendance')
+        .select('employee_id, date, status')
+        .gte('date', from)
+        .lte('date', to)
+        .in('status', ['present', 'late'])
+        .order(order.column, { ascending: order.ascending })
+        .range(offset, offset + limit - 1), {
+        order: { column: 'id', ascending: true },
+      });
+    } catch (error) {
+      handleSupabaseError(error, 'attendanceService.getAttendanceByMonth');
+    }
   },
 
   getAttendanceByEmployeeMonth: async (employeeId: string, monthYear: string) => {

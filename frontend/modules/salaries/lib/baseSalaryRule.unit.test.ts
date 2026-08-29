@@ -15,7 +15,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import { getDisplayedBaseSalary } from './salaryUtils';
-import { netSalaryFromSnapshot } from './salaryDomain';
+import {
+  buildSalaryApprovalRecord,
+  calculateCanonicalPayrollTotals,
+  netSalaryFromSnapshot,
+} from './salaryDomain';
 import { computeSalaryRow } from '@modules/salaries/hooks/useSalaryTable';
 import type {
   PlatformSalaryMetric,
@@ -222,5 +226,52 @@ describe('UNIT: netSalaryFromSnapshot', () => {
         incentives: 500,
       }),
     ).toBe(5000);
+  });
+});
+
+describe('UNIT: canonical payroll totals', () => {
+  it('uses the established zero floor consistently for table, approval, and snapshot values', () => {
+    const row = buildRow({
+      platformSalaries: { Keeta: 100 },
+      platformMetrics: { Keeta: metric({ ordersCount: 10, salary: 100 }) },
+      incentives: 50,
+      customAdditions: { 'Keeta___bonus': 25 },
+      advanceDeduction: 100,
+      externalDeduction: 50,
+      violations: 80,
+      customDeductions: { 'Keeta___penalty': 20 },
+    });
+    const totals = calculateCanonicalPayrollTotals(row);
+    const approval = buildSalaryApprovalRecord({
+      row,
+      monthYear: '2026-08',
+      expectedVersion: null,
+    });
+
+    expect(totals).toEqual({
+      grossSalary: 100,
+      totalAdditions: 75,
+      totalDeductions: 250,
+      netSalary: 0,
+    });
+    expect(computeSalaryRow(row).netSalary).toBe(0);
+    expect(approval.net_salary).toBe(0);
+    expect(netSalaryFromSnapshot(approval.sheet_snapshot as Partial<SalaryRowSnapshot>)).toBe(0);
+  });
+
+  it('includes dynamic additions and deductions without using presentation tone', () => {
+    const row = buildRow({
+      platformSalaries: { Keeta: 1000 },
+      platformMetrics: { Keeta: metric({ ordersCount: 10, salary: 1000 }) },
+      customAdditions: { 'Keeta___earning': 125 },
+      customDeductions: { 'Keeta___deduction': 75 },
+    });
+    const totals = calculateCanonicalPayrollTotals(row);
+    const approval = buildSalaryApprovalRecord({ row, monthYear: '2026-08', expectedVersion: null });
+
+    expect(totals.netSalary).toBe(1050);
+    expect(computeSalaryRow(row).netSalary).toBe(1050);
+    expect(approval.net_salary).toBe(1050);
+    expect(netSalaryFromSnapshot(approval.sheet_snapshot as Partial<SalaryRowSnapshot>)).toBe(1050);
   });
 });
