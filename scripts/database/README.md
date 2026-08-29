@@ -28,6 +28,8 @@ The gate:
 - Classifies SQL risk in pending migrations
 - Replays baseline `001–008` + post-cutoff forward migrations + pending migrations in an isolated local stack (`npm run db:baseline-reset` tooling)
 - Runs pgTAP / SQL tests and application regression tests when pending migrations exist
+- Approves only fingerprint-, project-, boundary-, target-migration-, and exact-batch-bound
+  pending conflicts declared in `pendingConflictAllowances`; every other conflict fails closed
 
 The baseline bootstrap treats SQL errors, incomplete TAP execution, and `not ok` assertions as
 failures. A partial pgTAP plan is never accepted as a successful replay.

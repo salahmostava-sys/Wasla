@@ -24,12 +24,180 @@ import {
 import { canonicalizeDriftDifference } from './drift-baseline.mjs';
 import { attributePendingDifferences } from './prepush-pending-attribution.mjs';
 import { scanSqlRisk } from './prepush-sql-risk.mjs';
-import { classifyAppliedStateDifferences, determinePrepushExitCode } from './prepush-gate.mjs';
+import {
+  classifyAppliedStateDifferences,
+  determinePrepushExitCode,
+} from './prepush-gate.mjs';
+import { classifyPendingConflictAllowances } from './pending-conflict-allowance.mjs';
 
 const ownership = buildOwnershipManifest({
   waslaOwnedSchemas: ['public', 'private', 'app_archive'],
   waslaOwnedPolicies: ['storage|objects|Wasla upload policy'],
   waslaOwnedTriggers: ['auth|users|on_auth_user_created'],
+});
+
+const PENDING_CONFLICT_TARGET = {
+  section: 'routines',
+  id: 'private|private.approve_salary_records(jsonb)',
+  kind: 'field',
+  field: 'routine_body',
+};
+const PENDING_BATCH = {
+  versions: ['20260828132424', '20260828213540', '20260828225307'],
+  digest: '7'.repeat(64),
+  files: [
+    {
+      version: '20260828132424',
+      filename: '20260828132424_p0_b6_salary_payment_integrity.sql',
+      contentDigest: 'a'.repeat(64),
+    },
+    {
+      version: '20260828213540',
+      filename: '20260828213540_p0_b7_employer_banking_access.sql',
+      contentDigest: 'b'.repeat(64),
+    },
+    {
+      version: '20260828225307',
+      filename: '20260828225307_p0_payroll_authority_permissions.sql',
+      contentDigest: 'c'.repeat(64),
+    },
+  ],
+};
+const PENDING_CONFLICT = {
+  ...PENDING_CONFLICT_TARGET,
+  local: 'future authoritative routine body',
+  remote: 'August production hotfix routine body',
+};
+const HISTORICAL_BOUNDARY = {
+  ...PENDING_CONFLICT_TARGET,
+  local: 'immutable boundary routine body',
+  remote: 'August production hotfix routine body',
+};
+const PENDING_CONFLICT_CANONICAL = canonicalizeDriftDifference(PENDING_CONFLICT);
+const HISTORICAL_BOUNDARY_CANONICAL = canonicalizeDriftDifference(HISTORICAL_BOUNDARY);
+
+function exactPendingConflictAllowance(overrides = {}) {
+  return {
+    classification: 'APPROVED_PENDING_MIGRATION_CONFLICT',
+    projectRef: 'plxpehtkabmfkdlgjyin',
+    immutableThrough: '20260821142623',
+    section: PENDING_CONFLICT_CANONICAL.section,
+    id: PENDING_CONFLICT_CANONICAL.id,
+    kind: PENDING_CONFLICT_CANONICAL.kind,
+    field: PENDING_CONFLICT_CANONICAL.field,
+    historicalBoundaryFingerprint: HISTORICAL_BOUNDARY_CANONICAL.local_fingerprint,
+    actualBeforeFingerprint: PENDING_CONFLICT_CANONICAL.remote_fingerprint,
+    futureAfterFingerprint: PENDING_CONFLICT_CANONICAL.local_fingerprint,
+    targetMigration: PENDING_BATCH.files.at(-1).filename,
+    targetMigrationContentDigest: PENDING_BATCH.files.at(-1).contentDigest,
+    batchFiles: PENDING_BATCH.files.map(({ version, filename, contentDigest }) => ({
+      version,
+      filename,
+      contentDigest,
+    })),
+    batchDigest: PENDING_BATCH.digest,
+    reason: 'Reviewed exact production hotfix to future payroll migration transition.',
+    ...overrides,
+  };
+}
+
+function classifyAllowance({
+  allowance = exactPendingConflictAllowance(),
+  conflict = PENDING_CONFLICT,
+  pendingBatch = PENDING_BATCH,
+  projectRef = 'plxpehtkabmfkdlgjyin',
+  immutableThrough = '20260821142623',
+  historicalDifferences = [HISTORICAL_BOUNDARY],
+} = {}) {
+  return classifyPendingConflictAllowances({
+    policy: { pendingConflictAllowances: [allowance] },
+    projectRef,
+    immutableThrough,
+    pendingBatch,
+    conflicts: [conflict],
+    historicalDifferences,
+  });
+}
+
+test('pending conflict allowance accepts only the exact reviewed transition', () => {
+  const classified = classifyAllowance();
+
+  assert.equal(classified.approved.length, 1);
+  assert.equal(classified.unapproved.length, 0);
+  assert.equal(classified.approved[0].classification, 'APPROVED_PENDING_MIGRATION_CONFLICT');
+  assert.equal(classified.approved[0].targetMigration, PENDING_BATCH.files.at(-1).filename);
+  assert.equal(classified.approved[0].batchDigest, PENDING_BATCH.digest);
+});
+
+test('pending conflict allowance fails closed for every changed release binding', () => {
+  const mutations = [
+    ['wrong project', { projectRef: 'different-project-ref' }],
+    ['wrong immutable boundary', { immutableThrough: '20260821142624' }],
+    ['wrong section', { section: 'tables' }],
+    ['wrong object', { id: 'private|different_function(jsonb)' }],
+    ['wrong property', { field: 'execute_acl' }],
+    ['wrong historical fingerprint', { historicalBoundaryFingerprint: 'd'.repeat(64) }],
+    ['wrong Production fingerprint', { actualBeforeFingerprint: 'e'.repeat(64) }],
+    ['wrong future fingerprint', { futureAfterFingerprint: 'f'.repeat(64) }],
+    ['wrong target migration', { targetMigration: '20260828233000_p0_qiwa_contract_value.sql' }],
+    ['wrong target migration body digest', { targetMigrationContentDigest: 'd'.repeat(64) }],
+    ['wrong batch digest', { batchDigest: 'e'.repeat(64) }],
+    ['wrong batch order', { batchFiles: [...exactPendingConflictAllowance().batchFiles].reverse() }],
+    ['extra migration', {
+      batchFiles: [
+        ...exactPendingConflictAllowance().batchFiles,
+        { version: '20260829151100', filename: '20260829151100_extra.sql', contentDigest: 'd'.repeat(64) },
+      ],
+    }],
+    ['missing target migration from current batch', {}, {
+      files: PENDING_BATCH.files.slice(0, -1),
+      versions: PENDING_BATCH.versions.slice(0, -1),
+    }],
+  ];
+
+  for (const [label, allowanceChanges, batchChanges] of mutations) {
+    const classified = classifyAllowance({
+      allowance: exactPendingConflictAllowance(allowanceChanges),
+      pendingBatch: { ...PENDING_BATCH, ...batchChanges },
+    });
+    assert.equal(classified.approved.length, 0, `${label} must not be approved`);
+    assert.equal(classified.unapproved.length, 1, `${label} must remain blocking`);
+  }
+});
+
+test('an exact allowance cannot hide a second or unrelated pending conflict', () => {
+  const unrelatedConflict = {
+    section: 'tables',
+    id: 'public|unrelated_table',
+    kind: 'remote-missing',
+    local: 'future table',
+    remote: null,
+  };
+  const classified = classifyPendingConflictAllowances({
+    policy: { pendingConflictAllowances: [exactPendingConflictAllowance()] },
+    projectRef: 'plxpehtkabmfkdlgjyin',
+    immutableThrough: '20260821142623',
+    pendingBatch: PENDING_BATCH,
+    conflicts: [PENDING_CONFLICT, unrelatedConflict],
+    historicalDifferences: [HISTORICAL_BOUNDARY],
+  });
+
+  assert.equal(classified.approved.length, 1);
+  assert.equal(classified.unapproved.length, 1);
+  assert.equal(classified.unapproved[0].id, unrelatedConflict.id);
+});
+
+test('the allowance is dormant once there is no pending conflict to approve', () => {
+  const classified = classifyPendingConflictAllowances({
+    policy: { pendingConflictAllowances: [exactPendingConflictAllowance()] },
+    projectRef: 'plxpehtkabmfkdlgjyin',
+    immutableThrough: '20260821142623',
+    pendingBatch: { versions: [], digest: '0'.repeat(64), files: [] },
+    conflicts: [],
+    historicalDifferences: [],
+  });
+
+  assert.deepEqual(classified, { approved: [], unapproved: [] });
 });
 
 test('applied-state exceptions accept only the exact reviewed T4 metadata fingerprint', () => {
