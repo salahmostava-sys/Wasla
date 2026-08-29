@@ -28,6 +28,17 @@ function difference(overrides = {}) {
   };
 }
 
+function historicApproveSalaryRecordsDifference() {
+  return {
+    section: 'routines',
+    id: 'private|private.approve_salary_records(jsonb)',
+    kind: 'field',
+    field: 'routine_body',
+    local: { catalog_fingerprint: '5bedc86592ef39d24fb69ba0c2dcb802edba1ea03a430b26b2c133a5094c2b61' },
+    remote: { catalog_fingerprint: '637c1f8aa0521cd8161da3320f9d8d9b24ba6f2495f5dae3c88d83af1ff55353' },
+  };
+}
+
 function approvedBaseline(differences = [difference()]) {
   return buildDriftBaseline({
     projectRef: PROJECT,
@@ -183,14 +194,35 @@ test('zero drift has a stable empty fingerprint', () => {
   assert.match(summary.hash, /^[0-9a-f]{64}$/u);
 });
 
+test('a pending migration conflict cannot be reintroduced into historical drift', () => {
+  const historicalDifferences = [difference()];
+  const result = verifyDriftBaseline({
+    baseline: approvedBaseline([...historicalDifferences, historicApproveSalaryRecordsDifference()]),
+    projectRef: PROJECT,
+    baselineThroughMigration: BOUNDARY,
+    differences: historicalDifferences,
+  });
+
+  assert.equal(result.ok, false);
+  assert.match(result.errors.join('\n'), /count|hash|entries/iu);
+});
+
 test('the approved baseline preserves pre-T4 historical drift identity', () => {
   const policy = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'));
   const baseline = JSON.parse(readFileSync(path.join(REPO_ROOT, policy.approvedHistoricalDriftBaseline), 'utf8'));
 
   assert.equal(policy.immutableThrough, '20260821142623');
   assert.equal(baseline.baseline_through_migration, policy.immutableThrough);
-  assert.equal(baseline.drift_count, 566);
-  assert.equal(baseline.canonical_drift_hash, 'd6022cdb15e4eb0efd928ba39a8dfd64fc6c4ea2b15101108ec9e7d943032b9e');
+  assert.equal(baseline.drift_count, 565);
+  assert.equal(baseline.canonical_drift_hash, 'c93be560f4a4c8b12a3b6ed900abc8a6f743f65de2e75f8a71b95901a6254e20');
+  assert.equal(
+    baseline.drift_entries.some((entry) => (
+      entry.id === 'private|private.approve_salary_records(jsonb)'
+      && entry.field === 'routine_body'
+    )),
+    false,
+    'pending migration conflicts must not be absorbed into historical drift',
+  );
   assert.equal(
     baseline.drift_entries.some((entry) => entry.id.includes('mirror_telegram_')),
     false,

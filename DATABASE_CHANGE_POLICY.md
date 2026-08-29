@@ -114,6 +114,12 @@ allow that reviewed state with `--allow-governance-changes` (the command still r
 working-tree path). The candidate remains metadata-only and is never auto-promoted by deployment.
 Historical drift cleanup remains a separate project; baseline approval never reconciles it.
 
+Historical drift baseline entries and pending-migration conflicts are mutually exclusive. When a
+pending migration touches an object for which Production does not hold the pre-migration value,
+the gate reports that difference as a pending-migration conflict rather than historical drift.
+Such a conflict must not be added to the historical baseline, remains deployment-blocking, and
+requires a separately reviewed resolution.
+
 ### Applied-state metadata exceptions
 
 The policy may contain exact, fingerprint-bound `appliedStateExceptions` for metadata
@@ -121,7 +127,7 @@ created by an applied migration whose Production ACL representation differs from
 disposable replay's owner-default representation. These entries are classified
 `EXPECTED_T4_APPLIED_STATE`, are bounded by `throughMigration`, and are matched on section,
 identifier, field, and both canonical local/remote fingerprints. They are not historical
-drift, do not change the approved 566-entry baseline, and any different or new metadata
+drift, do not change the approved 565-entry baseline, and any different or new metadata
 difference remains a blocking drift failure.
 
 ## Production deployment gate (the only path allowed to push)
