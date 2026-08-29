@@ -11,10 +11,26 @@
  * verify against your bank's/Mudad's own template before submitting. The file
  * keys on the numeric bank code, derived reliably from each IBAN.
  *
- * Housing allowance isn't tracked here, so it is emitted as 0 and all additions
- * go to "other allowances". Basic = base salary.
+ * OFFICIAL WPS/Mudad field mapping (MHRSD Wage Protection semantics):
+ *   BAS-MOL  <- qiwa_basic_salary            (contractual basic wage)
+ *   HALI-MOL <- qiwa_housing_allowance       (contractual housing allowance)
+ *   OEA-MOL  <- qiwa_transport_allowance + qiwa_other_cash_allowances
+ *               + current-period other entitlements (additions/incentives/bonuses,
+ *                 carried in `otherAllowances` from the payroll computation)
+ *   ALL-MOL  <- BAS-MOL + HALI-MOL + OEA-MOL  (derived, decimal-safe)
+ *   AMT-B32  <- actual amount paid/transferred (netSalary) — NEVER a Qiwa value.
+ *
+ * The Qiwa contractual components are the authoritative source for the registered
+ * contractual wage. They are NOT payroll values and do not alter payroll. Missing
+ * (NULL) contractual components FAIL export closed for the affected employee.
  */
 import { deriveSaudiBankCode, isValidSaudiIban, normalizeIban } from '@shared/lib/saudiBank';
+import {
+  hasAllQiwaComponents,
+  missingQiwaComponentKeys,
+  round2 as round2Decimal,
+  type QiwaComponents,
+} from '@modules/salaries/lib/qiwaContract';
 
 export interface WpsEmployeeInput {
   employeeId: string;
@@ -26,6 +42,8 @@ export interface WpsEmployeeInput {
   otherAllowances: number;
   deductions: number;
   netSalary: number;
+  /** Authoritative Qiwa contractual components (NULL = unknown → blocks export). */
+  qiwa: QiwaComponents;
 }
 
 export interface WpsEstablishment {
@@ -48,11 +66,22 @@ export interface WpsRow {
   otherAllowances: number;
   deductions: number;
   netSalary: number;
+  /** Official WPS record fields (derived from Qiwa contractual components). */
+  basMol: number;
+  haliMol: number;
+  oeaMol: number;
+  allMol: number;
+  amtB32: number;
 }
 
 export interface WpsNotice {
   name: string;
   reason: string;
+}
+
+export interface WpsBlockedNotice extends WpsNotice {
+  /** Which Qiwa contractual components are missing (unknown/NULL). */
+  missing: string[];
 }
 
 export interface WpsBuildResult {
@@ -64,16 +93,34 @@ export interface WpsBuildResult {
   warnings: WpsNotice[];
   /** Employees dropped entirely (no national id — can't be filed anywhere). */
   dropped: WpsNotice[];
+  /**
+   * Employees blocked from BOTH files: required Qiwa contractual components are
+   * missing (NULL/unknown). Export must fail closed while any of these remain.
+   */
+  blocked: WpsBlockedNotice[];
 }
+
+/** True when the build can safely produce a file (no employee blocked). */
+export const canExportWps = (result: WpsBuildResult): boolean => result.blocked.length === 0;
 
 /** Minimum net-to-gross ratio the labor system requires (Mudad rejects below this). */
 export const WPS_MIN_NET_RATIO = 0.5;
 
-const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+const round2 = round2Decimal;
 
 function toWpsRow(emp: WpsEmployeeInput): WpsRow {
   const iban = normalizeIban(emp.iban);
   const validIban = isValidSaudiIban(iban);
+
+  // Official WPS mapping — only reached once all Qiwa components are present.
+  const basMol = round2(emp.qiwa.basic ?? 0);
+  const haliMol = round2(emp.qiwa.housing ?? 0);
+  // OEA-MOL = contractual transport + other cash allowances + current-period
+  // other entitlements (additions/incentives/bonuses already in otherAllowances).
+  const oeaMol = round2((emp.qiwa.transport ?? 0) + (emp.qiwa.otherCash ?? 0) + (emp.otherAllowances || 0));
+  const allMol = round2(basMol + haliMol + oeaMol);
+  const amtB32 = round2(emp.netSalary); // actual amount paid/transferred — never a Qiwa value.
+
   return {
     name: emp.name,
     nationalId: emp.nationalId,
@@ -81,11 +128,18 @@ function toWpsRow(emp: WpsEmployeeInput): WpsRow {
     bankCode: validIban ? (deriveSaudiBankCode(iban) ?? '') : '',
     paymentMethod: emp.paymentMethod,
     bankEligible: emp.paymentMethod === 'bank' && validIban,
-    basicSalary: round2(emp.basicSalary),
-    housingAllowance: 0,
-    otherAllowances: round2(emp.otherAllowances),
+    // Legacy display columns (kept for backward compatibility of existing views/tests).
+    basicSalary: basMol,
+    housingAllowance: haliMol,
+    otherAllowances: oeaMol,
     deductions: round2(emp.deductions),
-    netSalary: round2(emp.netSalary),
+    netSalary: amtB32,
+    // Official WPS fields.
+    basMol,
+    haliMol,
+    oeaMol,
+    allMol,
+    amtB32,
   };
 }
 
@@ -94,10 +148,22 @@ export function buildWpsExport(inputs: WpsEmployeeInput[]): WpsBuildResult {
   const bankExcluded: WpsNotice[] = [];
   const warnings: WpsNotice[] = [];
   const dropped: WpsNotice[] = [];
+  const blocked: WpsBlockedNotice[] = [];
 
   for (const emp of inputs) {
     if (!emp.nationalId?.trim()) {
       dropped.push({ name: emp.name, reason: 'missing_national_id' });
+      continue;
+    }
+
+    // Fail closed: required Qiwa contractual components must be present (NULL is
+    // unknown, never substituted with base salary / internal allowances / zero).
+    if (!hasAllQiwaComponents(emp.qiwa)) {
+      blocked.push({
+        name: emp.name,
+        reason: 'qiwa_components_incomplete',
+        missing: missingQiwaComponentKeys(emp.qiwa),
+      });
       continue;
     }
 
@@ -111,13 +177,12 @@ export function buildWpsExport(inputs: WpsEmployeeInput[]): WpsBuildResult {
       });
     }
 
-    const gross = row.basicSalary + row.otherAllowances; // housing is 0
-    if (gross > 0 && row.netSalary < WPS_MIN_NET_RATIO * gross) {
+    if (row.allMol > 0 && row.netSalary < WPS_MIN_NET_RATIO * row.allMol) {
       warnings.push({ name: emp.name, reason: 'net_below_half_gross' });
     }
   }
 
-  return { rows, bankExcluded, warnings, dropped };
+  return { rows, bankExcluded, warnings, dropped, blocked };
 }
 
 /** The Mudad set: every identifiable employee (bank + cash). */
@@ -128,17 +193,18 @@ export const bankRows = (result: WpsBuildResult): WpsRow[] => result.rows.filter
 
 const PAYMENT_LABEL: Record<'bank' | 'cash', string> = { bank: 'بنك', cash: 'نقدي' };
 
-// Shared money/identity columns.
+// Shared money/identity columns, using the official WPS/Mudad field semantics.
 const BASE_COLUMNS: ReadonlyArray<{ key: keyof WpsRow; label: string }> = [
   { key: 'nationalId', label: 'رقم الهوية/الإقامة' },
   { key: 'name', label: 'اسم الموظف' },
   { key: 'iban', label: 'الآيبان' },
   { key: 'bankCode', label: 'كود البنك' },
-  { key: 'basicSalary', label: 'الراتب الأساسي' },
-  { key: 'housingAllowance', label: 'بدل السكن' },
-  { key: 'otherAllowances', label: 'بدلات أخرى' },
+  { key: 'basMol', label: 'الأجر الأساسي (BAS-MOL)' },
+  { key: 'haliMol', label: 'بدل السكن (HALI-MOL)' },
+  { key: 'oeaMol', label: 'بدلات أخرى (OEA-MOL)' },
+  { key: 'allMol', label: 'إجمالي المستحقات (ALL-MOL)' },
   { key: 'deductions', label: 'الاستقطاعات' },
-  { key: 'netSalary', label: 'صافي الراتب' },
+  { key: 'amtB32', label: 'المبلغ المحوّل فعلياً (AMT-B32)' },
 ];
 
 // Kept exported for tests/backward reference.

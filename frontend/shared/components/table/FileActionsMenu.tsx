@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useRef } from 'react';
 import { Loader2, FolderOpen, Download, FileSpreadsheet, Upload, Printer } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import {
   DropdownMenu,
@@ -39,13 +40,6 @@ export type FileActionsMenuProps = Readonly<{
   extraMenuItems?: React.ReactNode;
 }>;
 
-const DEFAULT_LABELS: FileActionLabels = {
-  export: 'تصدير Excel',
-  template: 'تحميل قالب الاستيراد',
-  import: 'استيراد Excel',
-  print: 'طباعة الجدول',
-};
-
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 
 export function FileActionsMenu({
@@ -59,19 +53,23 @@ export function FileActionsMenu({
   hideImport = false,
   className,
   labels: customLabels,
-  ariaLabel = 'إجراءات الملفات والبيانات',
+  ariaLabel,
   invalidSizeMessage,
-  invalidFormatMessage = 'صيغة الملف غير مدعومة — استخدم xlsx أو xls',
+  invalidFormatMessage,
   logPrefix = '[FileActionsMenu]',
-  triggerText = 'ملفات',
+  triggerText,
   extraMenuItems,
 }: FileActionsMenuProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const { t } = useTranslation();
   const busy = loading || disabled;
 
   const labels = {
-    ...DEFAULT_LABELS,
+    export: t('exportExcel'),
+    template: t('downloadTemplate'),
+    import: t('importExcel'),
+    print: t('printTable'),
     ...customLabels,
   };
 
@@ -92,15 +90,15 @@ export function FileActionsMenu({
     if (file.size > importMaxBytes) {
       const maxMb = Math.round(importMaxBytes / (1024 * 1024));
       toast({
-        title: 'حجم الملف كبير جداً',
-        description: invalidSizeMessage ?? `الحد الأقصى المسموح به هو ${maxMb} ميجابايت.`,
+        title: t('fileActionsTooLarge'),
+        description: invalidSizeMessage ?? t('fileActionsMaxSize', { size: maxMb }),
         variant: 'destructive',
       });
       return;
     }
 
     if (!/\.(xlsx|xls|csv)$/iu.test(file.name)) {
-      toast({ title: invalidFormatMessage, variant: 'destructive' });
+      toast({ title: invalidFormatMessage ?? t('fileActionsUnsupportedSpreadsheet'), variant: 'destructive' });
       return;
     }
 
@@ -111,8 +109,8 @@ export function FileActionsMenu({
     } catch (err) {
       logError(`${logPrefix} onImportFile failed`, err);
       toast({
-        title: 'خطأ في استيراد الملف',
-        description: 'حدث خطأ أثناء معالجة الملف، يرجى المحاولة مرة أخرى.',
+        title: t('fileActionsImportError'),
+        description: t('fileActionsImportErrorHint'),
         variant: 'destructive',
       });
     }
@@ -125,8 +123,8 @@ export function FileActionsMenu({
     } catch (err) {
       logError(`${logPrefix} action failed`, err);
       toast({
-        title: 'خطأ في تنفيذ الإجراء',
-        description: 'تعذر إكمال العملية، يرجى إعادة المحاولة.',
+        title: t('fileActionsExecutionError'),
+        description: t('fileActionsExecutionErrorHint'),
         variant: 'destructive',
       });
     }
@@ -149,7 +147,7 @@ export function FileActionsMenu({
       {loading && (
         <span className="flex items-center gap-2 text-sm text-primary font-medium px-1" aria-live="polite">
           <Loader2 className="animate-spin size-4 shrink-0" aria-hidden />
-          جارٍ المعالجة...
+          {t('fileActionsProcessing')}
         </span>
       )}
 
@@ -160,9 +158,9 @@ export function FileActionsMenu({
             size="sm"
             disabled={busy}
             className="gap-1.5 h-9"
-            aria-label={ariaLabel}
+            aria-label={ariaLabel ?? t('fileActionsLabel')}
           >
-            <FolderOpen size={14} /> {triggerText}
+            <FolderOpen size={14} /> {triggerText ?? t('files')}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

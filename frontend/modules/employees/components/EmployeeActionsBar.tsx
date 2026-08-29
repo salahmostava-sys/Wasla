@@ -9,8 +9,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuLabel,
 } from '@shared/components/ui/dropdown-menu';
 import { DataTableActions } from '@shared/components/table/DataTableActions';
-import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
-import { PageHeader } from '@shared/components/layout/PageScaffold';
+import { TableToolbar, TableToolbarGroup, TableToolbarPrimary } from '@shared/components/table/TableToolbar';
 import {
   ALL_COLUMNS,
   type ColKey, type UploadReport, type UploadLiveStats,
@@ -36,8 +35,6 @@ type EmployeeActionsBarProps = {
   colFilters: Record<string, string>;
   setColFilter: (key: string, value: string) => void;
   setColFilters: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  filteredCount: number;
-  totalCount: number;
 };
 
 export function EmployeeActionsBar({
@@ -49,7 +46,6 @@ export function EmployeeActionsBar({
   isUploading, uploadReport, setUploadReport,
   uploadProgress, uploadLiveStats,
   hasActiveFilters, colFilters, setColFilter, setColFilters,
-  filteredCount, totalCount,
 }: Readonly<EmployeeActionsBarProps>) {
   const { t } = useTranslation();
   let floatingUploadBody: React.ReactNode = null;
@@ -93,19 +89,9 @@ export function EmployeeActionsBar({
 
   return (
     <>
-      <PageHeader
-        title={t('employees')}
-        breadcrumbs={[t('humanResources'), t('employees')]}
-        breadcrumbLabel={t('employeesBreadcrumbLabel')}
-      />
-
-      <TableToolbar ariaLabel={t('employeesToolbarLabel')} className="flex flex-col gap-2.5 px-0 py-1.5 sm:flex-row sm:items-center sm:justify-between">
-        <TableToolbarSummary className="sm:ms-0">
-          {t('resultsOfTotal', { filtered: filteredCount, total: totalCount })}
-        </TableToolbarSummary>
-
-        <TableToolbarGroup className="ms-auto flex flex-wrap items-center gap-2">
-          <TableToolbarPrimary className="relative w-full sm:w-60">
+      <TableToolbar ariaLabel={t('employeesToolbarLabel')} className="gap-2 px-0 py-0">
+        <TableToolbarGroup className="w-full gap-2 lg:flex-nowrap">
+          <TableToolbarPrimary className="relative w-full sm:w-60 sm:min-w-56 sm:flex-none lg:w-72">
             <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
               type="search"
@@ -117,54 +103,56 @@ export function EmployeeActionsBar({
             />
           </TableToolbarPrimary>
 
-          <DataTableActions
-            loading={actionLoading}
-            onExport={onExport}
-            onDownloadTemplate={onDownloadTemplate}
-            onPrint={onPrint}
-            onImportFile={onImportFile}
-            hideImport={!permissions.can_edit}
-          />
+          <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+            <DataTableActions
+              loading={actionLoading}
+              onExport={onExport}
+              onDownloadTemplate={onDownloadTemplate}
+              onPrint={onPrint}
+              onImportFile={onImportFile}
+              hideImport={!permissions.can_edit}
+            />
 
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs font-semibold">
-                <Columns size={14} aria-hidden /> {t('columns')}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-h-80 w-52 overflow-y-auto">
-              <DropdownMenuLabel>{t('showHideColumns')}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {ALL_COLUMNS.map(col => (
-                <DropdownMenuCheckboxItem
-                  key={col.key}
-                  checked={visibleCols.has(col.key)}
-                  onCheckedChange={checked => {
-                    setVisibleCols(prev => {
-                      if (!checked && prev.size <= 1) return prev;
-                      const next = new Set(prev);
-                      if (checked) next.add(col.key); else next.delete(col.key);
-                      return next;
-                    });
-                  }}
-                >
-                  {t(col.labelKey)}
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs font-semibold">
+                  <Columns size={14} aria-hidden /> {t('columns')}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-80 w-52 overflow-y-auto">
+                <DropdownMenuLabel>{t('showHideColumns')}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {ALL_COLUMNS.map(col => (
+                  <DropdownMenuCheckboxItem
+                    key={col.key}
+                    checked={visibleCols.has(col.key)}
+                    onCheckedChange={checked => {
+                      setVisibleCols(prev => {
+                        if (!checked && prev.size <= 1) return prev;
+                        const next = new Set(prev);
+                        if (checked) next.add(col.key); else next.delete(col.key);
+                        return next;
+                      });
+                    }}
+                  >
+                    {t(col.labelKey)}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-          {permissions.can_edit && (
-            <>
-              <Button variant="outline" size="sm" onClick={onManageCommercialRecords} className="h-9 gap-1.5 text-xs font-semibold">
-                <Building2 size={14} aria-hidden /> {t('commercialRecords')}
-              </Button>
+            {permissions.can_edit && (
+              <>
+                <Button variant="outline" size="sm" onClick={onManageCommercialRecords} className="h-9 gap-1.5 text-xs font-semibold">
+                  <Building2 size={14} aria-hidden /> {t('commercialRecords')}
+                </Button>
 
-              <Button size="sm" onClick={onAddEmployee} className="h-9 gap-1.5 text-xs font-bold bg-primary text-primary-foreground shadow-sm hover:bg-primary/90">
-                <Plus size={14} aria-hidden /> {t('addEmployeeAction')}
-              </Button>
-            </>
-          )}
+                <Button size="sm" onClick={onAddEmployee} className="h-9 gap-1.5 text-xs font-bold bg-primary text-primary-foreground shadow-sm hover:bg-primary/90">
+                  <Plus size={14} aria-hidden /> {t('addEmployeeAction')}
+                </Button>
+              </>
+            )}
+          </div>
         </TableToolbarGroup>
       </TableToolbar>
 

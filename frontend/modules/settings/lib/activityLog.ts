@@ -57,7 +57,7 @@ export const tableLabels: Record<string, { ar: string; en: string }> = {
   // Core HR
   employees:              { ar: 'الموظفون', en: 'Employees' },
   employee_scheme:        { ar: 'سكيم الموظف', en: 'Employee Scheme' },
-  employee_tiers:         { ar: 'شرائح الموظفين', en: 'Employee Tiers' },
+  employee_tiers:         { ar: 'الاتصالات', en: 'Communications' },
   employee_roles:         { ar: 'أدوار الموظفين', en: 'Employee Roles' },
   employee_targets:       { ar: 'أهداف الموظفين', en: 'Employee Targets' },
   attendance:             { ar: 'الحضور', en: 'Attendance' },

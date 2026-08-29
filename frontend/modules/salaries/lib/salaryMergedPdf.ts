@@ -59,11 +59,19 @@ export function buildMergedAdditionsSectionHtml(row: SalaryRow, c: MergedPdfComp
   if (c.totalAdditions <= 0) return '';
   const incentivesRow = row.incentives > 0 ? `<tr><td class="label">الحوافز</td><td class="val-green">+ ${formatCurrency(row.incentives)}</td></tr>` : '';
   const sickAllowanceRow = row.sickAllowance > 0 ? `<tr><td class="label">بدل مرضي</td><td class="val-green">+ ${formatCurrency(row.sickAllowance)}</td></tr>` : '';
+  const customRows = Object.entries(row.customAdditions ?? {})
+    .filter(([, value]) => value > 0)
+    .map(([key, value]) => {
+      const label = key.split('___').slice(1).join('___') || key;
+      return `<tr><td class="label">${escapeHtml(label)}</td><td class="val-green">+ ${formatCurrency(value)}</td></tr>`;
+    })
+    .join('');
   return `
     <h3>الإضافات</h3>
     <table>
       ${incentivesRow}
       ${sickAllowanceRow}
+      ${customRows}
       <tr class="total-row"><td class="label">المجموع مع الراتب</td><td class="val-blue">${formatCurrency(c.totalWithSalary)}</td></tr>
     </table>
   `;

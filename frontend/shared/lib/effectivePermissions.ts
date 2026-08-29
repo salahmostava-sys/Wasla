@@ -14,6 +14,7 @@ const EMPTY: PagePermission = {
   can_edit: false,
   can_delete: false,
   can_approve: false,
+  can_pay: false,
 };
 
 const FULL: PagePermission = {
@@ -21,7 +22,19 @@ const FULL: PagePermission = {
   can_edit: true,
   can_delete: true,
   can_approve: true,
+  can_pay: true,
 };
+
+function normalizePagePermission(source: PagePermission, pageKey: string): PagePermission {
+  const isSalaryPage = pageKey === 'salaries';
+  return {
+    can_view: Boolean(source.can_view),
+    can_edit: Boolean(source.can_edit),
+    can_delete: Boolean(source.can_delete),
+    can_approve: isSalaryPage && Boolean(source.can_approve),
+    can_pay: isSalaryPage && Boolean(source.can_pay),
+  };
+}
 
 /** Merge DB rows onto role templates. Super Admin is unrestricted when flagged by backend. */
 export function mergeEffectivePermissions(
@@ -29,52 +42,23 @@ export function mergeEffectivePermissions(
   dbMap: PermissionMap,
   isSuperAdmin = false,
 ): PermissionMap {
-  if (isSuperAdmin) {
-    const out: PermissionMap = {};
-    for (const { key } of PERMISSION_PAGE_ENTRIES) {
-      out[key] = {
-        ...FULL,
-        can_approve: key === 'salaries',
-      };
-    }
-    return out;
-  }
-
   const roleDefaults = DEFAULT_PERMISSIONS[role] ?? DEFAULT_PERMISSIONS.viewer;
-  const out: PermissionMap = {};
-
-  for (const { key } of PERMISSION_PAGE_ENTRIES) {
-    const def = roleDefaults[key] ?? EMPTY;
-    const row = dbMap[key];
-
-    if (!row) {
-      out[key] = {
-        can_view: Boolean(def.can_view),
-        can_edit: Boolean(def.can_edit),
-        can_delete: Boolean(def.can_delete),
-        can_approve: key === 'salaries' ? Boolean(def.can_approve) : false,
-      };
-      continue;
-    }
-
-    out[key] = {
-      can_view: Boolean(row.can_view),
-      can_edit: Boolean(row.can_edit),
-      can_delete: Boolean(row.can_delete),
-      can_approve: key === 'salaries' ? Boolean(row.can_approve) : false,
-    };
-  }
-
-  return out;
+  return Object.fromEntries(PERMISSION_PAGE_ENTRIES.map(({ key }) => [
+    key,
+    normalizePagePermission(
+      isSuperAdmin ? FULL : dbMap[key] ?? roleDefaults[key] ?? EMPTY,
+      key,
+    ),
+  ]));
 }
 
 /** True when a stored row differs from the role template for any applicable field. */
 export function hasStoredOverride(role: AppRole, pageKey: string, row: PagePermission): boolean {
   const def = DEFAULT_PERMISSIONS[role]?.[pageKey] ?? EMPTY;
-  for (const field of ['can_view', 'can_edit', 'can_delete', 'can_approve'] as const) {
-    if (field === 'can_approve' && pageKey !== 'salaries') continue;
-    const dbVal = field === 'can_approve' ? Boolean(row.can_approve) : Boolean(row[field]);
-    const roleVal = field === 'can_approve' ? Boolean(def.can_approve) : Boolean(def[field]);
+  for (const field of ['can_view', 'can_edit', 'can_delete', 'can_approve', 'can_pay'] as const) {
+    if ((field === 'can_approve' || field === 'can_pay') && pageKey !== 'salaries') continue;
+    const dbVal = Boolean(row[field]);
+    const roleVal = Boolean(def[field]);
     if (dbVal !== roleVal) return true;
   }
   return false;

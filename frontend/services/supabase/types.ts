@@ -1101,6 +1101,11 @@ export type Database = {
           allowances: Json | null
           bank_account_number: string | null
           base_salary: number
+          qiwa_contract_value: number | null
+          qiwa_basic_salary: number | null
+          qiwa_housing_allowance: number | null
+          qiwa_transport_allowance: number | null
+          qiwa_other_cash_allowances: number | null
           birth_date: string | null
           cities: string[] | null
           city: string | null
@@ -1154,6 +1159,11 @@ export type Database = {
           allowances?: Json | null
           bank_account_number?: string | null
           base_salary?: number
+          qiwa_contract_value?: number | null
+          qiwa_basic_salary?: number | null
+          qiwa_housing_allowance?: number | null
+          qiwa_transport_allowance?: number | null
+          qiwa_other_cash_allowances?: number | null
           birth_date?: string | null
           cities?: string[] | null
           city?: string | null
@@ -1207,6 +1217,11 @@ export type Database = {
           allowances?: Json | null
           bank_account_number?: string | null
           base_salary?: number
+          qiwa_contract_value?: number | null
+          qiwa_basic_salary?: number | null
+          qiwa_housing_allowance?: number | null
+          qiwa_transport_allowance?: number | null
+          qiwa_other_cash_allowances?: number | null
           birth_date?: string | null
           cities?: string[] | null
           city?: string | null
@@ -2307,6 +2322,8 @@ export type Database = {
           month_year: string
           net_salary: number
           payment_method: string
+          paid_at: string | null
+          paid_by: string | null
           sheet_snapshot: Json | null
           updated_at: string
           updated_by: string | null
@@ -2332,6 +2349,8 @@ export type Database = {
           month_year: string
           net_salary?: number
           payment_method?: string
+          paid_at?: string | null
+          paid_by?: string | null
           sheet_snapshot?: Json | null
           updated_at?: string
           updated_by?: string | null
@@ -2357,6 +2376,8 @@ export type Database = {
           month_year?: string
           net_salary?: number
           payment_method?: string
+          paid_at?: string | null
+          paid_by?: string | null
           sheet_snapshot?: Json | null
           updated_at?: string
           updated_by?: string | null
@@ -3067,6 +3088,7 @@ export type Database = {
           can_approve: boolean
           can_delete: boolean
           can_edit: boolean
+          can_pay: boolean
           can_view: boolean
           id: string
           permission_key: string
@@ -3076,6 +3098,7 @@ export type Database = {
           can_approve?: boolean
           can_delete?: boolean
           can_edit?: boolean
+          can_pay?: boolean
           can_view?: boolean
           id?: string
           permission_key: string
@@ -3085,6 +3108,7 @@ export type Database = {
           can_approve?: boolean
           can_delete?: boolean
           can_edit?: boolean
+          can_pay?: boolean
           can_view?: boolean
           id?: string
           permission_key?: string
@@ -3711,6 +3735,32 @@ export type Database = {
           employee_id: string
           id: string
           version: number
+        }[]
+      }
+      mark_salary_paid: {
+        Args: { p_salary_id: string }
+        Returns: {
+          already_paid: boolean
+          employee_id: string
+          month_year: string
+          paid_at: string
+          paid_by: string
+          payment_state: string
+          salary_id: string
+          settled_installment_ids: string[]
+        }[]
+      }
+      pay_salary: {
+        Args: { p_salary_id: string }
+        Returns: {
+          already_paid: boolean
+          employee_id: string
+          month_year: string
+          paid_at: string
+          paid_by: string
+          payment_state: string
+          salary_id: string
+          settled_installment_ids: string[]
         }[]
       }
       assign_platform_account: {

@@ -1,7 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { EmployeeDocUploadState, EmployeeDocumentFiles } from './addEmployee.types';
-import { uploadNewEmployeeDocuments } from './addEmployee.utils';
+import type { EmployeeFormValues } from './addEmployee.schema';
+import { buildEmployeePayload, uploadNewEmployeeDocuments } from './addEmployee.utils';
 
 const employeeServiceMocks = vi.hoisted(() => ({
   uploadEmployeeDocument: vi.fn(),
@@ -13,6 +14,37 @@ vi.mock('@services/employeeService', () => ({
 }));
 
 describe('uploadNewEmployeeDocuments', () => {
+  it('preserves zero as a valid Qiwa contract value', () => {
+    const payload = buildEmployeePayload({
+      name: 'Zero Qiwa',
+      name_en: '',
+      job_title: '',
+      phone: '0500000000',
+      email: '',
+      national_id: '1012345678',
+      nationality: '',
+      commercial_record: '',
+      cities: [],
+      qiwa_contract_value: '0',
+      bank_account_number: '',
+      join_date: '',
+      birth_date: '',
+      residency_expiry: '2027-01-01',
+      health_insurance_expiry: '',
+      license_expiry: '',
+      probation_end_date: '',
+      probation_days: '',
+      license_status: 'no_license',
+      sponsorship_status: 'not_sponsored',
+      status: 'active',
+      preferred_language: 'ar',
+      telegram_chat_id: '',
+      telegram_username: '',
+    } satisfies EmployeeFormValues);
+
+    expect(payload.qiwa_contract_value).toBe(0);
+  });
+
   it('preserves the four document storage and database field mappings', async () => {
     employeeServiceMocks.uploadEmployeeDocument.mockImplementation(async (path: string) => ({ path }));
     employeeServiceMocks.updateEmployeeDocumentPaths.mockResolvedValue(undefined);

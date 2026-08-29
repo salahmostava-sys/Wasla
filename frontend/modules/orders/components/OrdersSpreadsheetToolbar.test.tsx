@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { OrdersSpreadsheetToolbar } from './OrdersSpreadsheetToolbar';
 
@@ -65,6 +65,23 @@ describe('OrdersSpreadsheetToolbar', () => {
     expect(screen.getByRole('button', { name: 'حفظ' })).toBeInTheDocument();
   });
 
+  it('renders file, send, and save actions in the supplied top-row container', () => {
+    const actionsContainer = document.createElement('div');
+    document.body.append(actionsContainer);
+
+    render(
+      <OrdersSpreadsheetToolbar
+        {...defaultProps}
+        actionsContainer={actionsContainer}
+        onOpenTelegramSend={vi.fn()}
+      />,
+    );
+
+    expect(within(actionsContainer).getByRole('button', { name: 'إجراءات الملفات والبيانات' })).toBeInTheDocument();
+    expect(within(actionsContainer).getByRole('button', { name: 'إرسال الطلبات' })).toBeInTheDocument();
+    expect(within(actionsContainer).getByRole('button', { name: 'حفظ' })).toBeInTheDocument();
+  });
+
   it('shows which month the grid is editing and lets it be changed', () => {
     const onPrevMonth = vi.fn();
     const onNextMonth = vi.fn();
@@ -105,5 +122,21 @@ describe('OrdersSpreadsheetToolbar', () => {
 
     expect(screen.getByRole('region', { name: 'أدوات جدول الطلبات' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'البحث عن مندوب بالاسم' })).toBeInTheDocument();
+  });
+
+  it('keeps the compact search and platform filters in one desktop row', () => {
+    render(<OrdersSpreadsheetToolbar {...defaultProps} />);
+
+    const toolbar = screen.getByRole('region', { name: 'أدوات جدول الطلبات' });
+    expect(toolbar.className.split(' ')).toEqual(expect.arrayContaining(['xl:flex-nowrap']));
+
+    const searchbox = screen.getByRole('searchbox', { name: 'البحث عن مندوب بالاسم' });
+    const searchContainer = Array.from(toolbar.children).find((child) => child.contains(searchbox));
+    expect(searchContainer?.className.split(' ')).toEqual(expect.arrayContaining(['sm:w-52', 'sm:flex-none']));
+
+    const platformFilters = screen.getByRole('button', { name: /جاهز/ }).parentElement;
+    expect(platformFilters?.className.split(' ')).toEqual(
+      expect.arrayContaining(['xl:flex-1', 'xl:flex-nowrap', 'xl:overflow-x-auto']),
+    );
   });
 });

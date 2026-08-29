@@ -207,6 +207,49 @@ describe('shouldIncludeEmployeeInSalaryMonth', () => {
 });
 
 describe('buildSalaryRows', () => {
+  it('uses attendance work days only and enforces residency eligibility at the payroll period end', () => {
+    const rows = buildSalaryRows({
+      employees: [{
+        id: 'emp-1',
+        name: 'Employee One',
+        iban: 'SA123456',
+        residency_expiry: '2026-05-01',
+      }],
+      selectedMonth: '2026-08',
+      platformNames: [],
+      appNameToId: {},
+      appWorkTypeMap: {},
+      rulesMap: {},
+      appSchemeMap: {},
+      ordMap: {},
+      attendanceDaysMap: { 'emp-1': 2 },
+      savedMap: {
+        'emp-1': {
+          is_approved: false,
+          net_salary: 0,
+          payment_method: 'bank',
+        },
+      },
+      previewMap: {
+        'emp-1': {
+          base_salary: 0,
+          advance_deduction: 0,
+          external_deduction: 0,
+          total_shift_days: 18,
+          platform_breakdown: {},
+        },
+      },
+      advInstIds: {},
+      deductedInstIds: {},
+      advRemainingMap: {},
+      fuelCostMap: {},
+    });
+
+    expect(rows[0].workDays).toBe(2);
+    expect(rows[0].paymentMethod).toBe('cash');
+    expect(rows[0].paymentEligibility).toMatchObject({ kind: 'cash_only', bankAllowed: false });
+  });
+
   it('keeps backend preview salaries as the single source of truth for order-based platforms', () => {
     const rows = buildSalaryRows({
       employees: [
@@ -457,6 +500,7 @@ describe('buildSalaryRows', () => {
             customDeductions: { 'manual___خصم يدوي': 25 },
             transfer: 500,
             advanceDeduction: 50,
+            advanceInstallmentIds: ['inst-1'],
             externalDeduction: 20,
             platformIncome: 7200,
             engineBaseSalary: 3100,
@@ -541,7 +585,7 @@ describe('buildSalaryRows', () => {
   // what it says; a deliberate mismatch is exercised in its own test below.
   const savedSnapshotWith = (
     platformOrders: Record<string, number>,
-    overrides: { net_salary?: number } = {},
+    overrides: { net_salary?: number; paid_at?: string | null; paid_by?: string | null } = {},
   ) => ({
     is_approved: true,
     net_salary: 3220,
@@ -552,6 +596,8 @@ describe('buildSalaryRows', () => {
     external_deduction: 20,
     manual_deduction: 0,
     payment_method: 'cash',
+    paid_at: null,
+    paid_by: null,
     sheet_snapshot: {
       bankAccount: '654321',
       hasIban: true,
@@ -574,6 +620,7 @@ describe('buildSalaryRows', () => {
       customDeductions: {},
       transfer: 500,
       advanceDeduction: 50,
+      advanceInstallmentIds: ['inst-1'],
       externalDeduction: 20,
       platformIncome: 7200,
       engineBaseSalary: 3100,
@@ -605,8 +652,7 @@ describe('buildSalaryRows', () => {
       ...staleSnapshotBaseParams,
       savedMap: { 'emp-1': savedSnapshotWith({ Keeta: 410 }) },
       previewMap: previewWithOrders(300),
-      // A non-empty pending installment keeps resolveRowStatus at 'approved'
-      // instead of 'paid' — see resolveRowStatus in salaryDomain.ts.
+      // A non-empty pending installment cannot imply payment.
       advInstIds: { 'emp-1': ['inst-1'] },
       deductedInstIds: {},
     });
@@ -631,9 +677,9 @@ describe('buildSalaryRows', () => {
   it('does not flag snapshotStale for a paid row even if fresh orders differ (closed historical record)', () => {
     const rows = buildSalaryRows({
       ...staleSnapshotBaseParams,
-      savedMap: { 'emp-1': savedSnapshotWith({ Keeta: 410 }) },
+      savedMap: { 'emp-1': savedSnapshotWith({ Keeta: 410, }, { paid_at: '2026-05-31T12:00:00.000Z', paid_by: 'user-1' }) },
       previewMap: previewWithOrders(300),
-      // No pending installments left → resolveRowStatus returns 'paid'.
+      // No pending installments do not imply payment; paid_at does.
       advInstIds: {},
       deductedInstIds: {},
     });
@@ -681,7 +727,7 @@ describe('buildSalaryRows', () => {
     const rows = buildSalaryRows({
       ...staleSnapshotBaseParams,
       savedMap: {
-        'emp-1': savedSnapshotWith({ Keeta: 300 }, { net_salary: 2700 }),
+        'emp-1': savedSnapshotWith({ Keeta: 300 }, { net_salary: 2700, paid_at: '2026-05-31T12:00:00.000Z', paid_by: 'user-1' }),
       },
       previewMap: previewWithOrders(300),
       advInstIds: {},
@@ -834,9 +880,11 @@ describe('salaryDomain mappings', () => {
 
   it('buildAttendanceDaysMap counts correctly', () => {
     const rows = [
-      { employee_id: 'emp-1' },
-      { employee_id: 'emp-1' },
-      { employee_id: 'emp-2' },
+      { employee_id: 'emp-1', date: '2026-08-01', status: 'present' },
+      { employee_id: 'emp-1', date: '2026-08-01', status: 'present' },
+      { employee_id: 'emp-1', date: '2026-08-02', status: 'late' },
+      { employee_id: 'emp-1', date: '2026-08-03', status: 'absent' },
+      { employee_id: 'emp-2', date: '2026-08-01', status: 'present' },
     ];
     const map = buildAttendanceDaysMap(rows);
     expect(map['emp-1']).toBe(2);

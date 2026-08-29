@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { SalaryActionsBar } from './SalaryActionsBar';
+import { buildSalaryTableColumns } from '../lib/salaryTableColumns';
 
 describe('SalaryActionsBar', () => {
   const defaultProps = {
@@ -15,6 +16,7 @@ describe('SalaryActionsBar', () => {
     canEdit: true,
     canApprove: true,
     approveAll: vi.fn(),
+    approveAllPending: false,
     salaryActionLoading: false,
     salaryToolbarImportRef: createRef<HTMLInputElement>(),
     onSalaryToolbarImportChange: vi.fn(),
@@ -28,14 +30,20 @@ describe('SalaryActionsBar', () => {
     batchIndex: 0,
     openWpsDialog: vi.fn(),
     loadXlsx: vi.fn(),
-    loadJsPdf: vi.fn(),
     onOpenTelegramSlipSend: vi.fn(),
+    columnDefinitions: buildSalaryTableColumns([], {}),
+    visibleColumnIds: new Set(buildSalaryTableColumns([], {}).map((column) => column.id)),
+    isRTL: true,
+    onColumnVisibilityChange: vi.fn(),
+    onShowAllColumns: vi.fn(),
+    onResetColumns: vi.fn(),
   };
 
   it('renders search input and view mode buttons', () => {
     render(<SalaryActionsBar {...defaultProps} />);
 
     expect(screen.getByPlaceholderText('بحث باسم المندوب أو الوظيفة...')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'الأعمدة' })).toBeVisible();
   });
 
   it('calls setSearch when typing in search input', () => {
@@ -54,5 +62,11 @@ describe('SalaryActionsBar', () => {
 
     const buttons = screen.getAllByRole('button');
     expect(buttons.length).toBeGreaterThan(0);
+  });
+
+  it('shows a real pending state while bulk approval is in flight', () => {
+    render(<SalaryActionsBar {...defaultProps} approveAllPending />);
+
+    expect(screen.getByRole('button', { name: 'جارٍ الاعتماد...' })).toBeDisabled();
   });
 });

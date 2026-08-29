@@ -1,4 +1,5 @@
 import type React from 'react';
+import { createPortal } from 'react-dom';
 import {
   Search,
   Save,
@@ -70,6 +71,7 @@ type Props = Readonly<{
   lockingMonth: boolean;
   isMonthLocked: boolean;
   onOpenTelegramSend?: () => void;
+  actionsContainer?: HTMLElement | null;
 }>;
 
 export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
@@ -102,6 +104,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
     lockingMonth,
     isMonthLocked,
     onOpenTelegramSend,
+    actionsContainer,
   } = props;
   const { t } = useTranslation();
 
@@ -114,11 +117,93 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
   // The month the grid is showing was passed in but never rendered, so the page
   // gave no on-screen answer to "which month am I editing?".
   const showMonthNavigator = Boolean(monthLabelText && onPrevMonth && onNextMonth);
+  const toolbarActions = (
+    <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5 ms-auto md:flex-nowrap">
+      <FileActionsMenu
+        onExport={onExport}
+        onDownloadTemplate={onTemplate}
+        onImportFile={onImportFile}
+        onPrint={onPrint}
+        hideImport={!canEdit || isMonthLocked}
+        extraMenuItems={
+          canEdit && !isMonthLocked ? (
+            <DropdownMenuItem onClick={onBulkDelete} className="flex flex-row items-center gap-2 text-start justify-start text-destructive focus:text-destructive cursor-pointer">
+              <Trash2 size={14} className="shrink-0" aria-hidden />
+              <span>{t('ordersBulkDelete')}</span>
+            </DropdownMenuItem>
+          ) : null
+        }
+      />
+
+      {onOpenTelegramSend && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onOpenTelegramSend}
+          className="gap-1.5 min-h-11 text-xs font-bold border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
+          title={t('ordersSendTitle')}
+        >
+          <Send size={13} aria-hidden />
+          <span>{t('ordersSendAction')}</span>
+        </Button>
+      )}
+      {canShowSave && (
+        <Button size="sm" className="gap-1 min-h-11 text-xs px-3" onClick={onSave} disabled={saving}>
+          {saving ? (
+            <>
+              <Loader2 size={13} className="animate-spin" aria-hidden /> {t('saving')}
+            </>
+          ) : (
+            <>
+              <Save size={13} aria-hidden /> {t('save')}
+            </>
+          )}
+        </Button>
+      )}
+      {isMonthLocked && canEdit && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="gap-1 min-h-11 text-xs px-3 text-success border-success/40 hover:bg-success/10"
+          onClick={onLockMonth}
+          disabled={lockingMonth}
+        >
+          {lockingMonth ? (
+            <>
+              <Loader2 size={13} className="animate-spin" aria-hidden /> {t('ordersUnlockingMonth')}
+            </>
+          ) : (
+            <><Unlock size={14} aria-hidden /> {t('ordersUnlockMonth')}</>
+          )}
+        </Button>
+      )}
+      {canShowLock && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="gap-1 min-h-11 text-xs px-3 text-warning border-warning/40 hover:bg-warning/10"
+          onClick={onLockMonth}
+          disabled={lockingMonth}
+        >
+          {lockingMonth ? (
+            <>
+              <Loader2 size={13} className="animate-spin" aria-hidden /> {t('ordersLockingMonth')}
+            </>
+          ) : (
+            <><LockKeyhole size={14} aria-hidden /> {t('ordersLockMonth')}</>
+          )}
+        </Button>
+      )}
+    </div>
+  );
+  const placedToolbarActions = actionsContainer === undefined
+    ? toolbarActions
+    : actionsContainer && createPortal(toolbarActions, actionsContainer);
 
   return (
     <TableToolbar
       ariaLabel={t('ordersToolbarLabel')}
-      className="flex flex-row flex-wrap items-center gap-x-2 gap-y-2 p-0 flex-shrink-0"
+      className="flex flex-row flex-wrap items-center gap-x-2 gap-y-2 p-0 flex-shrink-0 xl:flex-nowrap"
     >
       {showMonthNavigator && (
         <OrdersMonthNavigator
@@ -129,7 +214,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
         />
       )}
 
-      <div className="relative flex-1 min-w-[160px] max-w-md">
+      <div className="relative w-full min-w-[160px] sm:w-52 sm:flex-none">
         <Search
           size={14}
           className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
@@ -146,7 +231,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
         />
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] shrink-0">
         <span className="whitespace-nowrap">
           <span className="text-muted-foreground">{t('ordersTotalOrdersLabel')}</span>{' '}
           <span className="font-bold tabular-nums text-foreground">{monthGrandTotal.toLocaleString('en-US')}</span>
@@ -176,7 +261,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
       {apps.length > 0 && (
         <>
           <span className="hidden lg:inline text-border mx-0.5 select-none" aria-hidden>|</span>
-          <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full lg:max-w-[min(100%,42rem)]">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full lg:max-w-[min(100%,42rem)] xl:flex-1 xl:flex-nowrap xl:overflow-x-auto">
             <span className="text-[10px] text-muted-foreground shrink-0">{t('ordersPlatformsLabel')}</span>
             <span className="hidden xl:inline text-[10px] text-muted-foreground shrink-0">
               {t('ordersWorkTypeLegend')}
@@ -246,83 +331,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
         </>
       )}
 
-      <div className="flex items-center gap-1.5 ms-auto shrink-0">
-        <FileActionsMenu
-          onExport={onExport}
-          onDownloadTemplate={onTemplate}
-          onImportFile={onImportFile}
-          onPrint={onPrint}
-          hideImport={!canEdit || isMonthLocked}
-          extraMenuItems={
-            canEdit && !isMonthLocked ? (
-              <DropdownMenuItem onClick={onBulkDelete} className="flex flex-row items-center gap-2 text-start justify-start text-destructive focus:text-destructive cursor-pointer">
-                <Trash2 size={14} className="shrink-0" aria-hidden />
-                <span>{t('ordersBulkDelete')}</span>
-              </DropdownMenuItem>
-            ) : null
-          }
-        />
-
-        {onOpenTelegramSend && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onOpenTelegramSend}
-            className="gap-1.5 min-h-11 text-xs font-bold border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
-            title={t('ordersSendTitle')}
-          >
-            <Send size={13} aria-hidden />
-            <span>{t('ordersSendAction')}</span>
-          </Button>
-        )}
-        {canShowSave && (
-          <Button size="sm" className="gap-1 min-h-11 text-xs px-3" onClick={onSave} disabled={saving}>
-            {saving ? (
-              <>
-                <Loader2 size={13} className="animate-spin" aria-hidden /> {t('saving')}
-              </>
-            ) : (
-              <>
-                <Save size={13} aria-hidden /> {t('save')}
-              </>
-            )}
-          </Button>
-        )}
-        {isMonthLocked && canEdit && (
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-1 min-h-11 text-xs px-3 text-success border-success/40 hover:bg-success/10"
-            onClick={onLockMonth}
-            disabled={lockingMonth}
-          >
-            {lockingMonth ? (
-              <>
-                <Loader2 size={13} className="animate-spin" aria-hidden /> {t('ordersUnlockingMonth')}
-              </>
-            ) : (
-              <><Unlock size={14} aria-hidden /> {t('ordersUnlockMonth')}</>
-            )}
-          </Button>
-        )}
-        {canShowLock && (
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-1 min-h-11 text-xs px-3 text-warning border-warning/40 hover:bg-warning/10"
-            onClick={onLockMonth}
-            disabled={lockingMonth}
-          >
-            {lockingMonth ? (
-              <>
-                <Loader2 size={13} className="animate-spin" aria-hidden /> {t('ordersLockingMonth')}
-              </>
-            ) : (
-              <><LockKeyhole size={14} aria-hidden /> {t('ordersLockMonth')}</>
-            )}
-          </Button>
-        )}
-      </div>
+      {placedToolbarActions}
     </TableToolbar>
   );
 }

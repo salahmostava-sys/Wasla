@@ -22,6 +22,8 @@ const baseEmp = (over: Partial<WpsEmployeeInput> = {}): WpsEmployeeInput => ({
   otherAllowances: 500,
   deductions: 200,
   netSalary: 3300,
+  // Authoritative Qiwa contractual components (present → not blocked).
+  qiwa: { basic: 3000, housing: 0, transport: 0, otherCash: 0 },
   ...over,
 });
 

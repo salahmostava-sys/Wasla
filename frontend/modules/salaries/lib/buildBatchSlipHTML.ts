@@ -1,7 +1,7 @@
 import { getSlipTranslations } from '@shared/lib/salarySlipTranslations';
 import { buildSalarySlipHTML } from '@modules/salaries/lib/buildSalarySlipHTML';
 import { buildSlipFieldsFromRow, buildSlipEmployeeInfo } from '@modules/salaries/lib/buildSalarySlipFields';
-import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
+import { calculateCanonicalPayrollTotals } from '@modules/salaries/lib/salaryDomain';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { CompanyBranding } from '@shared/lib/documentBranding';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
@@ -23,23 +23,18 @@ export function buildBatchSlipHTML(
       salary: row.platformSalaries[app] || 0,
     }));
 
-  // FIX #5: use getDisplayedBaseSalary so admin employees with engineBaseSalary
-  // but no platform orders get the correct salary in batch PDF export.
-  const totalPlatformSalary = getDisplayedBaseSalary(row);
-  const totalEarnings = totalPlatformSalary + row.incentives + row.sickAllowance;
-  const allDeductionVals = [
-    row.advanceDeduction,
-    row.externalDeduction,
-    row.violations,
-    ...Object.values(row.customDeductions || {}),
-  ];
-  const totalDeductions = allDeductionVals.reduce((sum, deduction) => sum + deduction, 0);
-  const netSalary = totalEarnings - totalDeductions;
+  // Use the canonical totals so batch PDF/Telegram slips match the table.
+  const payrollTotals = calculateCanonicalPayrollTotals(row);
+  const totalPlatformSalary = payrollTotals.grossSalary;
+  const totalAdditions = payrollTotals.totalAdditions;
+  const totalEarnings = totalPlatformSalary + totalAdditions;
+  const totalDeductions = payrollTotals.totalDeductions;
+  const netSalary = payrollTotals.netSalary;
   const remaining = netSalary - row.transfer;
 
   const computed = {
     totalPlatformSalary,
-    totalAdditions: row.incentives + row.sickAllowance,
+    totalAdditions,
     totalWithSalary: totalEarnings,
     totalDeductions,
     netSalary,

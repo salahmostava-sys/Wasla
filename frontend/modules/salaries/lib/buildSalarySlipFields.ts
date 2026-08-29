@@ -54,6 +54,15 @@ export function buildSlipFieldsFromRow(
     { key: 'baseSalary', label: t.platformTotal, value: computed.totalPlatformSalary, type: 'earning', color: 'blue' },
     ...(row.incentives > 0 ? [{ key: 'incentives', label: t.incentives, value: row.incentives, type: 'earning' as const, color: 'green' as const }] : []),
     ...(row.sickAllowance > 0 ? [{ key: 'sickAllowance', label: t.sickAllowance, value: row.sickAllowance, type: 'earning' as const, color: 'green' as const }] : []),
+    ...Object.entries(row.customAdditions ?? {})
+      .filter(([, value]) => value > 0)
+      .map(([key, value]) => ({
+        key: `custom_${key}`,
+        label: key.split('___').slice(1).join('___') || key,
+        value,
+        type: 'earning' as const,
+        color: 'green' as const,
+      })),
     // ── Earning total ───────────────────────────────────────────────────────
     { key: 'totalEarnings', label: t.totalWithSalary, value: computed.totalWithSalary, type: 'total', color: 'blue' },
   );
@@ -83,10 +92,6 @@ export function buildSlipFieldsFromRow(
       }
     });
   }
-  // NOTE: customEarnings is not part of SalaryRow type yet.
-  // When this feature is implemented, add customEarnings to SalaryRow type
-  // and remove the unsafe cast. See ISSUE #12 in the salary audit report.
-
   if (row.advanceRemaining > 0) {
     fields.push({ key: 'advanceRemaining', label: t.advanceBalance, value: row.advanceRemaining, type: 'deduction', color: 'orange' });
   }

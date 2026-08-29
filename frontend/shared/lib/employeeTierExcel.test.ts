@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   EMPLOYEE_TIER_IO_COLUMNS,
   EMPLOYEE_TIER_TEMPLATE_HEADERS,
+  EMPLOYEE_TIER_TEMPLATE_HEADERS_EN,
   findEmployeeIdByName,
+  isTierDeliveryStatusSupported,
   isTierMatrixRowEmpty,
   mapPlatformNamesToIds,
   parseTierDeliveryStatus,
   parseTierRenewalDate,
+  resolveTierImportColumns,
   splitTierPlatformNames,
 } from './employeeTierExcel';
 
@@ -14,8 +17,56 @@ describe('employeeTierExcel utility', () => {
   it('exports headers matching column labels', () => {
     expect(EMPLOYEE_TIER_IO_COLUMNS).toBeDefined();
     expect(EMPLOYEE_TIER_TEMPLATE_HEADERS).toHaveLength(6);
-    expect(EMPLOYEE_TIER_TEMPLATE_HEADERS).toContain('رقم الشريحة');
-    expect(EMPLOYEE_TIER_TEMPLATE_HEADERS).toContain('اسم المندوب');
+    expect(EMPLOYEE_TIER_TEMPLATE_HEADERS).toEqual([
+      'رقم الشريحة',
+      'المندوب',
+      'نوع الباقة',
+      'الحالة',
+      'المنصات',
+      'الملاحظات',
+    ]);
+    expect(EMPLOYEE_TIER_TEMPLATE_HEADERS_EN).toEqual([
+      'SIM Number',
+      'Rider',
+      'Package Type',
+      'Status',
+      'Platforms',
+      'Notes',
+    ]);
+  });
+
+  it('accepts the new Arabic and English headers plus the legacy Arabic template', () => {
+    expect(resolveTierImportColumns(EMPLOYEE_TIER_TEMPLATE_HEADERS)).toMatchObject({
+      sim_number: 0,
+      employee_name: 1,
+      package_type: 2,
+      delivery_status: 3,
+      platforms: 4,
+      notes: 5,
+    });
+    expect(resolveTierImportColumns(EMPLOYEE_TIER_TEMPLATE_HEADERS_EN)).toMatchObject({
+      sim_number: 0,
+      employee_name: 1,
+      package_type: 2,
+      delivery_status: 3,
+      platforms: 4,
+      notes: 5,
+    });
+    expect(resolveTierImportColumns([
+      'رقم الشريحة',
+      'اسم المندوب',
+      'نوع الباقة',
+      'تاريخ التجديد',
+      'حالة التسليم',
+      'المنصات',
+    ])).toMatchObject({
+      sim_number: 0,
+      employee_name: 1,
+      package_type: 2,
+      renewal_date: 3,
+      delivery_status: 4,
+      platforms: 5,
+    });
   });
 
   describe('parseTierRenewalDate', () => {
@@ -49,6 +100,14 @@ describe('employeeTierExcel utility', () => {
       expect(parseTierDeliveryStatus('no')).toBe('not_delivered');
       expect(parseTierDeliveryStatus('لا')).toBe('not_delivered');
       expect(parseTierDeliveryStatus('غير مسلم')).toBe('not_delivered');
+      expect(parseTierDeliveryStatus('غير مسلّمة')).toBe('not_delivered');
+    });
+
+    it('distinguishes supported blank/default statuses from invalid values', () => {
+      expect(isTierDeliveryStatusSupported('')).toBe(true);
+      expect(isTierDeliveryStatusSupported('Not delivered')).toBe(true);
+      expect(isTierDeliveryStatusSupported('غير مسلّمة')).toBe(true);
+      expect(isTierDeliveryStatusSupported('maybe')).toBe(false);
     });
   });
 

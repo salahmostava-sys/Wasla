@@ -185,6 +185,71 @@ export function EmployeeBasicInfoStep() {
           )}
         </div>
       </F>
+      <F label={t('qiwaBasicSalary')} htmlFor="employee-qiwa-basic-salary" error={errors.qiwa_basic_salary?.message}>
+        <Input
+          id="employee-qiwa-basic-salary"
+          type="number"
+          min="0"
+          max="9999999999.99"
+          step="0.01"
+          inputMode="decimal"
+          value={form.qiwa_basic_salary ?? ''}
+          onChange={(event) => setField('qiwa_basic_salary', event.target.value)}
+          dir="ltr"
+        />
+      </F>
+      <F label={t('qiwaHousingAllowance')} htmlFor="employee-qiwa-housing" error={errors.qiwa_housing_allowance?.message}>
+        <Input
+          id="employee-qiwa-housing"
+          type="number"
+          min="0"
+          max="9999999999.99"
+          step="0.01"
+          inputMode="decimal"
+          value={form.qiwa_housing_allowance ?? ''}
+          onChange={(event) => setField('qiwa_housing_allowance', event.target.value)}
+          dir="ltr"
+        />
+      </F>
+      <F label={t('qiwaTransportAllowance')} htmlFor="employee-qiwa-transport" error={errors.qiwa_transport_allowance?.message}>
+        <Input
+          id="employee-qiwa-transport"
+          type="number"
+          min="0"
+          max="9999999999.99"
+          step="0.01"
+          inputMode="decimal"
+          value={form.qiwa_transport_allowance ?? ''}
+          onChange={(event) => setField('qiwa_transport_allowance', event.target.value)}
+          dir="ltr"
+        />
+      </F>
+      <F label={t('qiwaOtherCashAllowances')} htmlFor="employee-qiwa-other" error={errors.qiwa_other_cash_allowances?.message}>
+        <Input
+          id="employee-qiwa-other"
+          type="number"
+          min="0"
+          max="9999999999.99"
+          step="0.01"
+          inputMode="decimal"
+          value={form.qiwa_other_cash_allowances ?? ''}
+          onChange={(event) => setField('qiwa_other_cash_allowances', event.target.value)}
+          dir="ltr"
+        />
+      </F>
+      <F label={t('qiwaContractTotal')} htmlFor="employee-qiwa-contract-value" error={errors.qiwa_contract_value?.message}>
+        <Input
+          id="employee-qiwa-contract-value"
+          type="number"
+          min="0"
+          max="9999999999.99"
+          step="0.01"
+          inputMode="decimal"
+          value={form.qiwa_contract_value ?? ''}
+          onChange={(event) => setField('qiwa_contract_value', event.target.value)}
+          dir="ltr"
+        />
+      </F>
       <F label={t('bankAccountIban')} htmlFor="employee-iban" error={errors.bank_account_number?.message}>
         <div className="space-y-1.5">
           <div className="relative">

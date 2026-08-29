@@ -10,7 +10,7 @@ const tier: TierRow = {
   renewal_date: '2026-09-01',
   delivery_status: 'delivered',
   app_ids: ['app-2', 'app-1'],
-  notes: null,
+  notes: 'شريحة احتياطية',
   created_at: '2026-08-01T00:00:00Z',
 };
 
@@ -28,9 +28,9 @@ describe('buildTierSpreadsheetRows', () => {
       '0500000000',
       'أحمد علي',
       '20GB',
-      '2026-09-01',
       'مسلّمة',
       'مرسول، جاهز',
+      'شريحة احتياطية',
     ]]);
   });
 });

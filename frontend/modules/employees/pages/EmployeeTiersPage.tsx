@@ -46,9 +46,6 @@ const EmployeeTiers = () => {
   const {
     addingRow,
     setAddingRow,
-    selectedIds,
-    bulkDeleting,
-    bulkDelete,
   } = rowEditor;
 
   const {
@@ -84,6 +81,12 @@ const EmployeeTiers = () => {
         addingRow={addingRow}
         canEdit={perms.can_edit}
         onAdd={() => setAddingRow(true)}
+        fileActionsLoading={fileActionsLoading}
+        loading={loading}
+        onDownloadTemplate={downloadTierTemplate}
+        onImportFile={importTiersExcel}
+        onExport={exportTiersExcel}
+        onPrint={printTiersTable}
       />
       <TierStats tiers={tiers} />
       <TierToolbar
@@ -91,21 +94,11 @@ const EmployeeTiers = () => {
         onSearchChange={setSearch}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
-        selectedCount={selectedIds.size}
-        onBulkDelete={bulkDelete}
-        bulkDeleting={bulkDeleting}
-        canDelete={perms.can_delete}
-        canEdit={perms.can_edit}
-        fileActionsLoading={fileActionsLoading}
         loading={loading}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         visibleCount={filtered.length}
         totalCount={tiers.length}
-        onDownloadTemplate={downloadTierTemplate}
-        onImportFile={importTiersExcel}
-        onExport={exportTiersExcel}
-        onPrint={printTiersTable}
       />
 
       <TierEditableTable
@@ -119,6 +112,7 @@ const EmployeeTiers = () => {
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         canEdit={perms.can_edit}
+        canDelete={perms.can_delete}
         editor={rowEditor}
       />
 

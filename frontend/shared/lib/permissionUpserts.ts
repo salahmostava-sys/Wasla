@@ -21,6 +21,7 @@ export function getDefaultPermissionUpserts(userId: string, role: AppRole) {
         can_edit: false,
         can_delete: false,
         can_approve: false,
+        can_pay: false,
       },
     ),
   );

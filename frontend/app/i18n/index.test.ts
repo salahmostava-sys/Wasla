@@ -71,9 +71,28 @@ const EMPLOYEE_FORM_KEYS = [
   'residencyStatusExpired',
 ] as const;
 
+const COMMUNICATIONS_KEYS = [
+  'communications',
+  'communicationsTable',
+  'communicationsPageActions',
+  'communicationsSearchLabel',
+  'communicationsSearchPlaceholder',
+  'communicationsAddSim',
+  'communicationsEditTitle',
+  'communicationsDeleteTitle',
+  'communicationsDeleteDescription',
+  'communicationsNotes',
+  'communicationsPlatforms',
+  'communicationsPackageType',
+  'communicationsStatus',
+  'communicationsActions',
+  'communicationsFiles',
+] as const;
+
 describe.each([
   ['attendance', ATTENDANCE_KEYS],
   ['employee form', EMPLOYEE_FORM_KEYS],
+  ['communications', COMMUNICATIONS_KEYS],
 ])('i18n — %s keys', (_area, keys) => {
   it.each(keys)('resolves "%s" in both locales', (key) => {
     const ar = i18n.getFixedT('ar')(key);

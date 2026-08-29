@@ -111,3 +111,29 @@ describe('retryApprovalWithFreshRecords', () => {
     expect(retryApproval.mock.calls[0][0][0]).not.toHaveProperty('version');
   });
 });
+
+describe('approvalRecordFromSource', () => {
+  it('preserves exact installment identity from the fallback for partial snapshots', () => {
+    const source: SalaryApprovalSourceRecord = {
+      employee_id: 'emp-1',
+      month_year: '2026-03',
+      base_salary: 5300,
+      allowances: 250,
+      attendance_deduction: 100,
+      advance_deduction: 200,
+      external_deduction: 75,
+      manual_deduction: 25,
+      net_salary: 5150,
+      payment_method: 'bank',
+      sheet_snapshot: { netSalary: 5150 },
+      version: 8,
+    };
+    const fallbackSnapshot = {
+      netSalary: 5150,
+      advanceInstallmentIds: ['installment-1'],
+    };
+
+    expect(approvalRecordFromSource(source, fallbackSnapshot).sheet_snapshot)
+      .toEqual(fallbackSnapshot);
+  });
+});

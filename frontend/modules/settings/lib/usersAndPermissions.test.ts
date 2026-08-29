@@ -79,9 +79,11 @@ describe('countActiveSuperAdmins', () => {
 });
 
 describe('isPermissionFieldApplicable', () => {
-  it('hides can_approve on every page except salaries', () => {
+  it('hides approval and payment capability outside salaries', () => {
     expect(isPermissionFieldApplicable('orders', 'can_approve')).toBe(false);
     expect(isPermissionFieldApplicable('salaries', 'can_approve')).toBe(true);
+    expect(isPermissionFieldApplicable('orders', 'can_pay')).toBe(false);
+    expect(isPermissionFieldApplicable('salaries', 'can_pay')).toBe(true);
   });
 
   it('shows every other field on every page', () => {
@@ -205,6 +207,7 @@ describe('permissionRowDiffersFromRole', () => {
         can_edit: false,
         can_delete: false,
         can_approve: false,
+        can_pay: false,
       }),
     ).toBe(true);
   });
@@ -217,6 +220,7 @@ describe('permissionRowDiffersFromRole', () => {
         can_edit: true,
         can_delete: false,
         can_approve: false,
+        can_pay: false,
       }),
     ).toBe(false);
   });
@@ -236,6 +240,7 @@ describe('computeCustomPermissionUserIds', () => {
         can_edit: false,
         can_delete: false,
         can_approve: false,
+        can_pay: false,
       },
       {
         user_id: 'ops-1',
@@ -244,6 +249,7 @@ describe('computeCustomPermissionUserIds', () => {
         can_edit: true,
         can_delete: false,
         can_approve: false,
+        can_pay: false,
       },
     ]);
     expect(ids.has('hr-1')).toBe(true);
@@ -287,23 +293,25 @@ describe('mergeMatrix', () => {
 
   it('uses the saved row over the role default when one exists', () => {
     const matrix = mergeMatrix('viewer', [
-      { permission_key: 'orders', can_view: true, can_edit: true, can_delete: true, can_approve: false },
+      { permission_key: 'orders', can_view: true, can_edit: true, can_delete: true, can_approve: false, can_pay: false },
     ]);
-    expect(matrix.orders).toEqual({ can_view: true, can_edit: true, can_delete: true, can_approve: false });
+    expect(matrix.orders).toEqual({ can_view: true, can_edit: true, can_delete: true, can_approve: false, can_pay: false });
   });
 
   it('forces can_approve to false outside salaries even if a stale saved row carries it', () => {
     const matrix = mergeMatrix('admin', [
-      { permission_key: 'orders', can_view: true, can_edit: true, can_delete: true, can_approve: true },
+      { permission_key: 'orders', can_view: true, can_edit: true, can_delete: true, can_approve: true, can_pay: true },
     ]);
     expect(matrix.orders.can_approve).toBe(false);
+    expect(matrix.orders.can_pay).toBe(false);
   });
 
   it('keeps can_approve true on salaries when the saved row grants it', () => {
     const matrix = mergeMatrix('admin', [
-      { permission_key: 'salaries', can_view: true, can_edit: true, can_delete: true, can_approve: true },
+      { permission_key: 'salaries', can_view: true, can_edit: true, can_delete: true, can_approve: true, can_pay: true },
     ]);
     expect(matrix.salaries.can_approve).toBe(true);
+    expect(matrix.salaries.can_pay).toBe(true);
   });
 
   it('falls back to viewer defaults for an unrecognised role', () => {

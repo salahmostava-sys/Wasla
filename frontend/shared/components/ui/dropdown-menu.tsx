@@ -54,6 +54,8 @@ export interface DropdownMenuItemProps {
   /** Navigates client-side, replacing the previous `asChild` + router `<Link>`. */
   href?: string;
   children?: React.ReactNode;
+  /** Accessible label for items whose visual content is not plain text. */
+  textValue?: string;
 }
 
 /** Marker: `DropdownMenu` rebuilds these as HeroUI collection items. */
@@ -66,6 +68,8 @@ export interface DropdownMenuCheckboxItemProps {
   disabled?: boolean;
   className?: string;
   children?: React.ReactNode;
+  /** Accessible label for items whose visual content is not plain text. */
+  textValue?: string;
 }
 
 /** Marker: turns its menu into a multi-selection menu. */
@@ -92,6 +96,8 @@ DropdownMenuTrigger.displayName = "DropdownMenuTrigger";
 
 export interface DropdownMenuContentProps {
   className?: string;
+  /** Classes for HeroUI's internal menu container when items need their own scroll region. */
+  menuClassName?: string;
   align?: Align;
   sideOffset?: number;
   children?: React.ReactNode;
@@ -209,6 +215,7 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
         <HeroDropdownItem
           key={entry.key}
           isDisabled={entry.props.disabled}
+          textValue={entry.props.textValue}
           className={cn("flex flex-row items-center gap-2 text-right justify-start", entry.props.className)}
           classNames={{
             base: "flex flex-row items-center gap-2 text-right justify-start",
@@ -226,6 +233,7 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
           key={entry.key}
           href={entry.props.href}
           isDisabled={entry.props.disabled}
+          textValue={entry.props.textValue}
           className={cn("flex flex-row items-center gap-2 text-right justify-start", entry.props.className)}
           classNames={{
             base: "flex flex-row items-center gap-2 text-right justify-start",
@@ -252,6 +260,7 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
     >
       <HeroDropdownTrigger>{trigger}</HeroDropdownTrigger>
       <HeroDropdownMenu
+        classNames={{ base: content?.menuClassName }}
         selectionMode={hasCheckboxes ? "multiple" : "none"}
         selectedKeys={hasCheckboxes ? checkboxes.filter((entry) => entry.props.checked).map((entry) => entry.key) : undefined}
         // The columns menu is toggled several times in a row; closing on each pick would

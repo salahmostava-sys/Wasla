@@ -32,9 +32,10 @@ export interface AbscondedTierAlert {
 export const STATUS_DELIVERED = 'delivered';
 export const STATUS_NOT_DELIVERED = 'not_delivered';
 
-export const statusLabel = (s: string) => {
-  if (s === STATUS_DELIVERED) return 'مسلّمة';
-  return 'غير مسلم';
+export const statusLabel = (s: string, locale: string = 'ar') => {
+  const isArabic = locale.toLocaleLowerCase('en-US').startsWith('ar');
+  if (s === STATUS_DELIVERED) return isArabic ? 'مسلّمة' : 'Delivered';
+  return isArabic ? 'غير مسلّمة' : 'Not delivered';
 };
 
 const _statusCls = (s: string) =>

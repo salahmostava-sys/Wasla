@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { employeeTierService } from '@services/employeeTierService';
 import { useToast } from '@shared/hooks/use-toast';
 import { logError } from '@shared/lib/logger';
+import { useTranslation } from 'react-i18next';
 import {
   STATUS_DELIVERED,
   STATUS_NOT_DELIVERED,
@@ -55,6 +56,7 @@ export function useAbscondedTierMonitor({
   refetch,
 }: Readonly<UseAbscondedTierMonitorOptions>) {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const processedEmployeeIds = useRef(new Set<string>());
   const [alert, setAlert] = useState<AbscondedTierAlert | null>(null);
   const [updating, setUpdating] = useState(false);
@@ -66,7 +68,7 @@ export function useAbscondedTierMonitor({
     let active = true;
 
     const loadVehiclePlate = async () => {
-      let vehiclePlate = 'غير مسجلة';
+      let vehiclePlate = t('communicationsVehicleNotRecorded');
       try {
         const assignments = await employeeTierService.getActiveAssignmentWithVehicleByEmployee(candidate.employeeId);
         const firstAssignment = assignments?.[0] as { vehicles?: { plate_number?: string | null } } | undefined;
@@ -79,14 +81,14 @@ export function useAbscondedTierMonitor({
 
     void loadVehiclePlate();
     return () => { active = false; };
-  }, [employees, tiers]);
+  }, [employees, t, tiers]);
 
   const dismiss = () => setAlert(null);
 
   const confirm = async () => {
     if (!alert) return;
     if (!canEdit) {
-      toast({ title: 'صلاحية غير كافية', description: 'ليس لديك صلاحية التعديل', variant: 'destructive' });
+      toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoEditPermission'), variant: 'destructive' });
       dismiss();
       return;
     }
@@ -96,13 +98,13 @@ export function useAbscondedTierMonitor({
       for (const tierId of alert.tierIds) {
         await employeeTierService.updateTier(tierId, { delivery_status: STATUS_NOT_DELIVERED });
       }
-      toast({ title: 'تم التحديث', description: `تم تغيير حالة ${alert.tierIds.length} شريحة إلى "غير مسلّمة"` });
+      toast({ title: t('communicationsUpdated'), description: t('communicationsAbscondedUpdated', { count: alert.tierIds.length }) });
       void refetch().catch((error: unknown) => {
         logError('[EmployeeTiers] refresh after absconded update failed', error);
       });
     } catch (error: unknown) {
       logError('[EmployeeTiers] failed to update absconded tiers', error);
-      toast({ title: 'خطأ', description: 'فشل تحديث حالة الشرائح', variant: 'destructive' });
+      toast({ title: t('error'), description: t('communicationsAbscondedUpdateError'), variant: 'destructive' });
     } finally {
       setUpdating(false);
       dismiss();

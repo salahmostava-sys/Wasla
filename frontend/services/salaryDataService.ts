@@ -1,5 +1,5 @@
-// attendanceService removed — salaries depend on daily_shifts (orders page attendance tab) not attendance table
 import { employeeService } from '@services/employeeService';
+import attendanceService from '@services/attendanceService';
 import { orderService } from '@services/orderService';
 import { appService } from '@services/appService';
 import { fuelService } from '@services/fuelService';
@@ -11,15 +11,11 @@ import { monthStartEnd } from '@services/employeeActivityService';
 import { logError } from '@shared/lib/logger';
 import type { SalaryApprovalRecord } from '@services/salaryService';
 
-async function optionalSalaryContext<T>(
-  label: string,
-  task: Promise<T[]>,
-): Promise<T[]> {
+async function loadOptionalMileage(monthStart: string, monthEnd: string) {
   try {
-    return await task;
+    return await fuelService.getMonthlyDailyMileage(monthStart, monthEnd);
   } catch (error) {
-    // Optional adjustments must not block the base salary grid.
-    logError(`[salaryDataService.getMonthlyContext] optional source failed: ${label}`, error, {
+    logError('[salaryDataService.getMonthlyContext] optional source failed: vehicle_mileage_daily', error, {
       level: 'warn',
     });
     return [];
@@ -53,26 +49,18 @@ export const salaryDataService = {
 
   async getMonthlyContext(selectedMonth: string) {
     const { start: monthStart, end: monthEnd } = monthStartEnd(selectedMonth);
-    const [employees, orders, appsWithSchemeRes, savedRecords] =
+    const [employees, orders, appsWithSchemeRes, savedRecords, attendanceRows] =
       await Promise.all([
         employeeService.getActiveForSalaryContext(),
         orderService.getSalaryContextOrdersByMonth(selectedMonth),
         appService.getActiveWithSalarySchemes(),
         salaryService.getMonthRecordsForSalaryContext(selectedMonth),
+        attendanceService.getAttendanceByMonth(selectedMonth),
       ]);
     const [extRes, fuelRes, allAdvances] = await Promise.all([
-      optionalSalaryContext(
-        'external_deductions',
-        externalDeductionService.getApprovedByMonth(selectedMonth),
-      ),
-      optionalSalaryContext(
-        'vehicle_mileage_daily',
-        fuelService.getMonthlyDailyMileage(monthStart, monthEnd),
-      ),
-      optionalSalaryContext(
-        'advances',
-        advanceService.getActiveAndPausedForSalaryContext(),
-      ),
+      externalDeductionService.getApprovedByMonth(selectedMonth),
+      loadOptionalMileage(monthStart, monthEnd),
+      advanceService.getActiveAndPausedForSalaryContext(),
     ]);
 
     return {
@@ -80,7 +68,7 @@ export const salaryDataService = {
       extRes,
       orders,
       appsWithSchemeRes,
-      attendanceRows: [] as Array<{ employee_id: string }>, // attendance page is separate from salary
+      attendanceRows,
       fuelRes,
       savedRecords,
       allAdvances,
@@ -115,12 +103,12 @@ export const salaryDataService = {
     return salaryService.unapproveSalaryRecord(employeeId, monthYear, expectedVersion);
   },
 
-  captureMonthSnapshot(monthYear: string) {
-    return performanceService.captureSalaryMonthSnapshot(monthYear);
+  markSalaryPaid(salaryId: string) {
+    return salaryService.markSalaryPaid(salaryId);
   },
 
-  markInstallmentsDeducted(installmentIds: string[], deductedAtIso: string) {
-    return advanceService.markInstallmentsDeducted(installmentIds, deductedAtIso);
+  captureMonthSnapshot(monthYear: string) {
+    return performanceService.captureSalaryMonthSnapshot(monthYear);
   },
 
   getInstallmentsByIds(installmentIds: string[]) {
@@ -129,10 +117,6 @@ export const salaryDataService = {
 
   getAdvanceInstallmentStatuses(advanceId: string) {
     return advanceService.getAdvanceInstallmentStatuses(advanceId);
-  },
-
-  markAdvanceCompleted(advanceId: string) {
-    return advanceService.markAdvanceCompleted(advanceId);
   },
 
   getMonthInstallmentsForAdvances(selectedMonth: string, advanceIds: string[]) {

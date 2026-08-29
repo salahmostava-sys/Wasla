@@ -15,21 +15,6 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 import { useTranslation } from 'react-i18next';
 import { deriveSaudiBankCode, isValidSaudiIban, normalizeIban, saudiBankName } from '@shared/lib/saudiBank';
 
-// The generated Supabase types lag the WPS-fields migration; describe the extra
-// columns locally so reads stay typed until `npm run gen:types` is re-run.
-type TradeRegisterWps = {
-  id: string;
-  name: string | null;
-  name_en: string | null;
-  cr_number: string | null;
-  notes: string | null;
-  mol_establishment_number: string | null;
-  employer_iban: string | null;
-  employer_bank_code: string | null;
-  tax_number: string | null;
-  address: string | null;
-};
-
 const SectionHeader = ({ icon, title, subtitle }: { icon: React.ReactNode; title: string; subtitle?: string }) => (
   <div className="flex items-center gap-3 pb-4 mb-5" style={{ borderBottom: '1px solid var(--ds-surface-container)' }}>
     <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-primary/10 text-primary">
@@ -53,7 +38,7 @@ export default function CompanySettingsContent() {
 
   const { data: tradeRegister, isLoading: loading, error, refetch } = useQuery({
     queryKey: ['settings', 'trade-register'],
-    queryFn: () => settingsHubService.getTradeRegister(),
+    queryFn: () => settingsHubService.getTradeRegisterForSettings(),
     enabled,
     staleTime: 60_000,
   });
@@ -71,7 +56,7 @@ export default function CompanySettingsContent() {
   // Sync form state from query data
   useEffect(() => {
     if (!tradeRegister) return;
-    const tr = tradeRegister as unknown as TradeRegisterWps;
+    const tr = tradeRegister;
     setRecordId(tr.id);
     setNameAr(tr.name ?? '');
     setNameEn(tr.name_en ?? '');

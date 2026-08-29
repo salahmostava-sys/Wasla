@@ -22,6 +22,11 @@ export const EMPLOYEE_IMPORT_COLUMNS = [
   { key: 'iban', label: 'IBAN' },
   { key: 'email', label: 'البريد الإلكتروني' },
   { key: 'salary_type', label: 'نوع الراتب (orders/shift)' },
+  { key: 'qiwa_basic_salary', label: 'الأجر الأساسي في قوى' },
+  { key: 'qiwa_housing_allowance', label: 'بدل السكن في قوى' },
+  { key: 'qiwa_transport_allowance', label: 'بدل النقل في قوى' },
+  { key: 'qiwa_other_cash_allowances', label: 'البدلات النقدية الأخرى في قوى' },
+  { key: 'qiwa_contract_value', label: 'قيمة عقد قوى' },
 ] as const;
 
 /** ترتيب مطابق لجدول «بيانات الدبابات» (للتصدير/القالب/الاستيراد) — آخر عمود للقراءة فقط عند التصدير */

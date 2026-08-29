@@ -6,6 +6,7 @@ type PageHeaderProps = Readonly<{
   breadcrumbs?: ReactNode[];
   breadcrumbLabel?: string;
   description?: ReactNode;
+  meta?: ReactNode;
   actions?: ReactNode;
   className?: string;
 }>;
@@ -15,6 +16,7 @@ export function PageHeader({
   breadcrumbs = [],
   breadcrumbLabel = 'Breadcrumb',
   description,
+  meta,
   actions,
   className,
 }: PageHeaderProps) {
@@ -35,10 +37,13 @@ export function PageHeader({
             </ol>
           </nav>
         ) : null}
-        <h1 className="page-title flex items-center gap-2">{title}</h1>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="page-title flex items-center gap-2">{title}</h1>
+          {meta ? <div className="min-w-0">{meta}</div> : null}
+        </div>
         {description ? <p className="page-subtitle max-w-[70ch] text-pretty">{description}</p> : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex w-full max-w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">{actions}</div> : null}
     </header>
   );
 }

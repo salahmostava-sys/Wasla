@@ -415,6 +415,44 @@ describe('salaryService', () => {
       );
       expect(fromMock).not.toHaveBeenCalled();
     });
+
+    it('marks payment through the single atomic RPC and returns its authoritative state', async () => {
+      const payment = {
+        salary_id: 'salary-1',
+        employee_id: 'e1',
+        month_year: '2026-03',
+        payment_state: 'paid',
+        paid_at: '2026-03-31T12:00:00.000Z',
+        paid_by: 'user-1',
+        already_paid: false,
+        settled_installment_ids: ['installment-1'],
+      };
+      rpcMock.mockResolvedValue({ data: [payment], error: null });
+
+      await expect(salaryService.markSalaryPaid('salary-1')).resolves.toEqual(payment);
+      expect(rpcMock).toHaveBeenCalledWith('pay_salary', {
+        p_salary_id: 'salary-1',
+      });
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+
+    it('preserves an already-paid response for idempotent UI feedback', async () => {
+      const payment = {
+        salary_id: 'salary-1',
+        employee_id: 'e1',
+        month_year: '2026-03',
+        payment_state: 'paid',
+        paid_at: '2026-03-31T12:00:00.000Z',
+        paid_by: 'user-1',
+        already_paid: true,
+        settled_installment_ids: [],
+      };
+      rpcMock.mockResolvedValue({ data: [payment], error: null });
+
+      await expect(salaryService.markSalaryPaid('salary-1')).resolves.toMatchObject({
+        already_paid: true,
+      });
+    });
   });
 
   describe('getMonthTotal', () => {

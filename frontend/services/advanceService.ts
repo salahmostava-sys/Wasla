@@ -21,11 +21,6 @@ export interface InstallmentUpdate {
   notes?: string | null;
 }
 
-export interface MarkInstallmentDeductedPayload {
-  status: 'deducted';
-  deducted_at: string;
-}
-
 export const advanceService = {
   getAll: async () => {
     const { data, error } = await supabase
@@ -162,19 +157,8 @@ export const advanceService = {
     if (error) handleSupabaseError(error, 'advanceService.deletePendingInstallments');
   },
 
-  markInstallmentsDeducted: async (installmentIds: string[], deductedAtIso: string) => {
-    const payload: MarkInstallmentDeductedPayload = { status: 'deducted', deducted_at: deductedAtIso };
-    const { error } = await supabase
-      .from('advance_installments')
-      .update(payload)
-      .in('id', installmentIds);
-    if (error) handleSupabaseError(error, 'advanceService.markInstallmentsDeducted');
-  },
-
   getInstallmentsByIds: async (installmentIds: string[]) => {
-    // FIX: include `id` in select — the consumer (settleAdvanceInstallments) builds a
-    // Set of deducted ids via `inst.id`. Without it, inst.id was always undefined,
-    // causing the justDeductedIds check to silently fail and advances to complete prematurely.
+    // Include `id` so callers can correlate the returned installments reliably.
     const { data, error } = await supabase
       .from('advance_installments')
       .select('id, advance_id, status')
@@ -190,14 +174,6 @@ export const advanceService = {
       .eq('advance_id', advanceId);
     if (error) handleSupabaseError(error, 'advanceService.getAdvanceInstallmentStatuses');
     return data ?? [];
-  },
-
-  markAdvanceCompleted: async (advanceId: string) => {
-    const { error } = await supabase
-      .from('advances')
-      .update({ status: 'completed' })
-      .eq('id', advanceId);
-    if (error) handleSupabaseError(error, 'advanceService.markAdvanceCompleted');
   },
 
   getMonthInstallmentsForAdvances: async (selectedMonth: string, advanceIds: string[]) => {

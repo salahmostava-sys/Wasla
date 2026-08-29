@@ -53,6 +53,7 @@ describe('userPermissionService', () => {
           can_edit: false,
           can_delete: false,
           can_approve: false,
+          can_pay: false,
         },
         { onConflict: 'user_id,permission_key' }
       );

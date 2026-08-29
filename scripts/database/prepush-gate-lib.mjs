@@ -240,7 +240,11 @@ const SENSITIVE_DOMAIN_PATTERNS = [
   { pattern: /(profiles|permissions|roles|super_admin|rls|policy|policies)/iu, tests: REQUIRED_SQL_TESTS },
   {
     pattern: /(finance|salary|payroll|transaction|bonus|scheme)/iu,
-    tests: ['rls_financial_integrity.test.sql', 'target_bonus_once_per_month.test.sql'],
+    tests: [
+      'rls_financial_integrity.test.sql',
+      'salary_payment_integrity.test.sql',
+      'target_bonus_once_per_month.test.sql',
+    ],
   },
   { pattern: /(telegram|absconded)/iu, tests: ['absconded_telegram_status.test.sql'] },
   // Drift reconciliation touches policies, triggers and column defaults across

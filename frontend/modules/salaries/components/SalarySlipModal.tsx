@@ -1,5 +1,6 @@
 ﻿import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { formatCurrency } from '@shared/lib/formatters';
+import { isCustomColumnAddition, isCustomColumnDeduction } from '@shared/lib/customColumns';
 
 import { Button } from '@shared/components/ui/button';
 import { Printer, Landmark, Banknote, BadgeCheck, TrendingDown } from 'lucide-react';
@@ -8,6 +9,7 @@ import { statusLabels, statusStyles } from '@modules/salaries/lib/salaryConstant
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type React from 'react';
 import { getPlatformActivitySummary, hasPlatformActivity } from '@modules/salaries/lib/salaryUtils';
+import type { SalaryCustomColumn } from './salaryTableLayout';
 
 interface SalaryDetailDialogProps {
   detailRow: SalaryRow;
@@ -34,10 +36,10 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
   } = props;
 
   const c = computeRow(detailRow);
-  const allCustomCols: { appName: string; key: string; label: string; fullKey: string }[] = [];
+  const allCustomCols: SalaryCustomColumn[] = [];
   platforms.forEach(p => {
     (appCustomColumns[p] || []).forEach(col => {
-      allCustomCols.push({ appName: p, key: col.key, label: col.label, fullKey: `${p}___${col.key}` });
+      allCustomCols.push({ appName: p, key: col.key, label: col.label, fullKey: `${p}___${col.key}`, columnType: col.column_type ?? 'deduction' });
     });
   });
 
@@ -110,6 +112,18 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
                   <span className="text-xs font-semibold text-success">+{formatCurrency(detailRow.sickAllowance)}</span>
                 </div>
               )}
+              {allCustomCols
+                .filter((column) => isCustomColumnAddition(column.columnType))
+                .map((column) => {
+                  const value = detailRow.customAdditions?.[column.fullKey] || 0;
+                  if (value <= 0) return null;
+                  return (
+                    <div key={column.fullKey} className="flex justify-between items-center px-3 py-2.5">
+                      <span className="text-xs text-foreground">{column.label}</span>
+                      <span className="text-xs font-semibold text-success">+{formatCurrency(value)}</span>
+                    </div>
+                  );
+                })}
             </div>
             <div className="flex justify-between items-center px-3 py-2.5 bg-success/15 font-bold">
               <span className="text-xs text-success">إجمالي الاستحقاقات</span>
@@ -146,12 +160,12 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
                   {detailRow.violations > 0 ? `-${formatCurrency(detailRow.violations)}` : '—'}
                 </span>
               </div>
-              {allCustomCols.map(col => {
+              {allCustomCols.filter((column) => isCustomColumnDeduction(column.columnType)).map(col => {
                 const v = detailRow.customDeductions?.[col.fullKey] || 0;
                 return (
                   <div key={col.fullKey} className="flex justify-between items-center px-3 py-2.5">
                     <span className="text-xs text-foreground flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: platformColors[col.appName]?.header || 'hsl(var(--muted-foreground))' }} />
+                      <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: platformColors[col.appName ?? '']?.header || 'hsl(var(--muted-foreground))' }} />
                       {col.label}
                       <span className="text-[9px] text-muted-foreground">({col.appName})</span>
                     </span>

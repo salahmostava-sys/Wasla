@@ -16,6 +16,7 @@ const DENY_ALL: PagePermission = {
   can_edit: false,
   can_delete: false,
   can_approve: false,
+  can_pay: false,
 };
 
 /**
@@ -32,7 +33,7 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
     leaves: { can_view: true, can_edit: true, can_delete: true },
     orders: { can_view: true, can_edit: true, can_delete: true },
     ai_analytics: { can_view: true, can_edit: true, can_delete: true },
-    salaries: { can_view: true, can_edit: true, can_delete: true, can_approve: true },
+    salaries: { can_view: true, can_edit: true, can_delete: true, can_approve: true, can_pay: true },
     advances: { can_view: true, can_edit: true, can_delete: true },
     vehicles: { can_view: true, can_edit: true, can_delete: true },
     alerts: { can_view: true, can_edit: true, can_delete: true },
@@ -81,7 +82,7 @@ const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>> = {
     leaves: { can_view: true, can_edit: false, can_delete: false },
     orders: { can_view: true, can_edit: false, can_delete: false },
     ai_analytics: { can_view: true, can_edit: false, can_delete: false },
-    salaries: { can_view: true, can_edit: true, can_delete: false, can_approve: true },
+    salaries: { can_view: true, can_edit: true, can_delete: false, can_approve: true, can_pay: true },
     advances: { can_view: true, can_edit: true, can_delete: false },
     vehicles: { can_view: false, can_edit: false, can_delete: false },
     alerts: { can_view: true, can_edit: false, can_delete: false },

@@ -3,6 +3,7 @@ import { employeeTierService } from '@services/employeeTierService';
 import { getErrorMessage } from '@services/serviceError';
 import { logError } from '@shared/lib/logger';
 import { useToast } from '@shared/hooks/use-toast';
+import { useTranslation } from 'react-i18next';
 import { validateTierRow } from '@modules/employees/lib/tierRowValidation';
 import {
   STATUS_DELIVERED,
@@ -17,6 +18,7 @@ function emptyTierRow(): Partial<TierRow> {
     renewal_date: '',
     delivery_status: STATUS_DELIVERED,
     app_ids: [],
+    notes: '',
   };
 }
 
@@ -54,6 +56,7 @@ export function useTierRowEditor({
   confirmDelete = globalThis.confirm,
 }: UseTierRowEditorOptions) {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [editRows, setEditRows] = useState<Record<string, Partial<TierRow>>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [addingRow, setAddingRow] = useState(false);
@@ -63,6 +66,11 @@ export function useTierRowEditor({
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [newRowError, setNewRowError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const validationMessages = {
+    packageRequired: t('communicationsPackageRequired'),
+    invalidData: t('communicationsInvalidData'),
+  };
 
   const patchNewRow: typeof setNewRow = (update) => {
     setNewRow(update);
@@ -102,14 +110,14 @@ export function useTierRowEditor({
 
   const saveRow = async (tier: TierRow) => {
     if (!canEdit) {
-      toast({ title: 'صلاحية غير كافية', description: 'ليس لديك صلاحية التعديل', variant: 'destructive' });
-      return;
+      toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoEditPermission'), variant: 'destructive' });
+      return false;
     }
     const merged = getRow(tier);
-    const validationError = validateTierRow(merged);
+    const validationError = validateTierRow(merged, validationMessages);
     if (validationError) {
       setRowErrors((current) => ({ ...current, [tier.id]: validationError }));
-      return;
+      return false;
     }
     setSavingId(tier.id);
     try {
@@ -120,12 +128,15 @@ export function useTierRowEditor({
         renewal_date: merged.renewal_date,
         delivery_status: merged.delivery_status,
         app_ids: merged.app_ids,
+        notes: merged.notes?.trim() || null,
       });
-      toast({ title: 'تم الحفظ' });
+      toast({ title: t('communicationsSaved') });
       cancelRow(tier.id);
       refreshData();
+      return true;
     } catch (error: unknown) {
-      toast({ title: 'خطأ', description: getErrorMessage(error, 'تعذر حفظ التعديل'), variant: 'destructive' });
+      toast({ title: t('error'), description: getErrorMessage(error, t('communicationsSaveError')), variant: 'destructive' });
+      return false;
     } finally {
       setSavingId(null);
     }
@@ -133,13 +144,13 @@ export function useTierRowEditor({
 
   const saveNew = async () => {
     if (!canEdit) {
-      toast({ title: 'صلاحية غير كافية', description: 'ليس لديك صلاحية الإضافة', variant: 'destructive' });
-      return;
+      toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoAddPermission'), variant: 'destructive' });
+      return false;
     }
-    const validationError = validateTierRow(newRow);
+    const validationError = validateTierRow(newRow, validationMessages);
     if (validationError) {
       setNewRowError(validationError);
-      return;
+      return false;
     }
     setSavingNew(true);
     try {
@@ -151,17 +162,40 @@ export function useTierRowEditor({
         renewal_date: newRow.renewal_date || today,
         delivery_status: newRow.delivery_status || STATUS_DELIVERED,
         app_ids: newRow.app_ids || [],
+        notes: newRow.notes?.trim() || null,
         start_date: today,
       });
-      toast({ title: 'تمت الإضافة' });
+      toast({ title: t('communicationsAdded') });
       setAddingRow(false);
       setNewRow(emptyTierRow());
       setNewRowError(null);
       refreshData();
+      return true;
     } catch (error: unknown) {
-      toast({ title: 'خطأ', description: getErrorMessage(error, 'تعذر إنشاء السجل'), variant: 'destructive' });
+      toast({ title: t('error'), description: getErrorMessage(error, t('communicationsCreateError')), variant: 'destructive' });
+      return false;
     } finally {
       setSavingNew(false);
+    }
+  };
+
+  const deleteRow = async (tier: TierRow) => {
+    if (!canDelete) {
+      toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoDeletePermission'), variant: 'destructive' });
+      return false;
+    }
+    setDeletingId(tier.id);
+    try {
+      await employeeTierService.deleteTier(tier.id);
+      toast({ title: t('communicationsDeleted') });
+      refreshData();
+      return true;
+    } catch (error: unknown) {
+      logError('EmployeeTiers: Delete error', error);
+      toast({ title: t('error'), description: getErrorMessage(error, t('communicationsDeleteError')), variant: 'destructive' });
+      return false;
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -193,6 +227,7 @@ export function useTierRowEditor({
     setSelectedIds,
     bulkDeleting,
     savingId,
+    deletingId,
     getRow,
     isDirty,
     rowErrors,
@@ -200,6 +235,7 @@ export function useTierRowEditor({
     cancelRow,
     saveRow,
     saveNew,
+    deleteRow,
     bulkDelete,
   };
 }

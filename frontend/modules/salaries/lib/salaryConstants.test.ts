@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getOrdersCellBackground,
+  getSalaryJobTitleDisplay,
   getStatusStyleForPrint,
   shortEmployeeName,
   statusLabels,
@@ -54,9 +55,19 @@ describe('salaryConstants utility', () => {
   });
 
   describe('shortEmployeeName', () => {
-    it('truncates long employee names to first two words', () => {
-      expect(shortEmployeeName('أحمد محمد علي السلامي')).toBe('أحمد محمد');
+    it('shows the first three name parts and preserves shorter names', () => {
+      expect(shortEmployeeName('صلاح مصطفى عبدالفتاح البسطويسي المرسي')).toBe('صلاح مصطفى عبدالفتاح');
       expect(shortEmployeeName('خالد عمر')).toBe('خالد عمر');
+    });
+  });
+
+  describe('getSalaryJobTitleDisplay', () => {
+    it('compacts the delivery-rider title in Arabic and English without changing other titles', () => {
+      expect(getSalaryJobTitleDisplay('مندوب التوصيل', true)).toBe('مندوب');
+      expect(getSalaryJobTitleDisplay('Delivery Rider', false)).toBe('Rider');
+      expect(getSalaryJobTitleDisplay('مشرف ميدان', true)).toBe('مشرف');
+      expect(getSalaryJobTitleDisplay('Field Supervisor', false)).toBe('Supervisor');
+      expect(getSalaryJobTitleDisplay('مدير عمليات', true)).toBe('مدير عمليات');
     });
   });
 });

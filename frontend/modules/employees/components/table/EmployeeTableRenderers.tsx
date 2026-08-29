@@ -9,7 +9,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@shared/components/ui/dropdown-menu";
-import { todayISO } from "@shared/lib/formatters";
 import {
   CityBadges,
   LicenseBadge,
@@ -18,13 +17,12 @@ import {
   EmployeeAvatar,
 } from "@modules/employees/components/EmployeesViewParts";
 import { getEmployeeCities } from "@modules/employees/lib/employeeUtils";
-import { validateEmployeePhoneValue } from "@modules/employees/lib/employeeFieldValidation";
 import {
   InlineMultiSelectEditor,
   InlineSelectEditor,
 } from "@modules/employees/components/EmployeeInlineEditors";
-import { PlatformAppsEditor } from "@modules/employees/components/PlatformAppsEditor";
 import { getSaudiBankName, getSaudiBankColor } from "@shared/lib/banks";
+import { formatCurrency } from "@shared/lib/formatters";
 import {
   dayColorByThreshold,
   probationColor,
@@ -34,25 +32,7 @@ import {
 } from "@modules/employees/types/employee.types";
 import { getContrastTextColor } from "./EmployeeTableFilters";
 import type { TFunction } from "i18next";
-
-const SPONSORSHIP_OPTIONS = [
-  { value: "sponsored", labelKey: "sponsored" },
-  { value: "not_sponsored", labelKey: "notSponsored" },
-  { value: "absconded", labelKey: "absconded" },
-  { value: "terminated", labelKey: "terminated" },
-] as const;
-
-const LICENSE_OPTIONS = [
-  { value: "has_license", labelKey: "hasLicense" },
-  { value: "no_license", labelKey: "noLicense" },
-  { value: "applied", labelKey: "applied" },
-] as const;
-
-const STATUS_OPTIONS = [
-  { value: "active", labelKey: "active" },
-  { value: "inactive", labelKey: "inactive" },
-  { value: "ended", labelKey: "ended" },
-] as const;
+import type { InlineEmployeeFieldUpdate } from "@services/employeeService";
 
 export type CellContext = {
   col: ColumnDef;
@@ -63,22 +43,16 @@ export type CellContext = {
   res: { days: number | null };
   daysColor: string;
   permissions: { can_edit: boolean; can_delete: boolean };
-  availableApps: { id: string; name: string; brand_color?: string | null }[];
   cityOptions: { value: string; label: string }[];
-  commercialRecordNames: string[];
   uniqueVals: { job_title: string[]; nationality: string[]; sponsorship_status: string[]; license_status: string[]; status: string[]; city: string[] };
   emptyCell: React.ReactNode;
-  saveField: (id: string, field: string, value: string | null, extraFields?: Record<string, unknown>) => Promise<void>;
+  saveField: (id: string, update: InlineEmployeeFieldUpdate) => Promise<void>;
   setSelectedEmployee: React.Dispatch<React.SetStateAction<string | null>>;
   setEditEmployee: React.Dispatch<React.SetStateAction<Employee | null>>;
   setShowAddModal: React.Dispatch<React.SetStateAction<boolean>>;
   setDeleteEmployee: React.Dispatch<React.SetStateAction<Employee | null>>;
-  setStatusDateDialog: React.Dispatch<React.SetStateAction<{ emp: Employee; newStatus: string; label: string } | null>>;
-  setStatusDate: React.Dispatch<React.SetStateAction<string>>;
-  refetchEmployees: () => void;
   renderTextValue: (value?: string | null, options?: Readonly<{ dir?: "rtl" | "ltr" | "auto"; className?: string }>) => React.ReactNode;
-  renderEditableTextCell: (employeeId: string, field: string, value?: string | null, options?: Readonly<{ dir?: "rtl" | "ltr" | "auto"; className?: string; placeholder?: string; inputType?: "text" | "email"; validate?: (value: string) => string | null }>) => React.ReactNode;
-  renderEditableDate: (employeeId: string, field: string, value?: string | null, display?: React.ReactNode) => React.ReactNode;
+  renderEditableTextCell: (employeeId: string, field: "name_en", value?: string | null, options?: Readonly<{ dir?: "rtl" | "ltr" | "auto"; className?: string; placeholder?: string }>) => React.ReactNode;
   formatDateCell: (value?: string | null) => string;
   buildTextOptions: (values: string[], currentValue?: string | null) => { value: string; label: string }[];
   t: TFunction;
@@ -114,34 +88,30 @@ function renderNameCell(ctx: CellContext): React.ReactNode {
 }
 
 function renderPlatformAppsCell(ctx: CellContext): React.ReactNode {
-  const { emp, permissions, availableApps, refetchEmployees, emptyCell } = ctx;
+  const { emp, emptyCell } = ctx;
   return (
     <td key="platform_apps" className="ta-td !px-1">
-      {permissions.can_edit ? (
-        <PlatformAppsEditor employeeId={emp.id} employeeName={emp.name} currentApps={emp.platform_apps || []} availableApps={availableApps} onSuccess={refetchEmployees} />
-      ) : (
-        <div className="flex items-center justify-center gap-1 flex-wrap">
-          {emp.platform_apps?.length
-            ? emp.platform_apps.map((app) => (
-                <span key={app.id} className="inline-flex items-center px-1.5 py-[1px] rounded text-[9px] font-medium leading-tight"
-                  style={{ backgroundColor: app.brand_color || "#1f54ad", color: getContrastTextColor(app.brand_color || "#1f54ad") }}
-                >
-                  {app.name}
-                </span>
-              ))
-            : emptyCell}
-        </div>
-      )}
+      <div className="flex min-h-[22px] items-center justify-center gap-1 flex-wrap">
+        {emp.platform_apps?.length
+          ? emp.platform_apps.map((app) => (
+              <span key={app.id} className="inline-flex items-center px-1.5 py-[1px] rounded text-[9px] font-medium leading-tight"
+                style={{ backgroundColor: app.brand_color || "#1f54ad", color: getContrastTextColor(app.brand_color || "#1f54ad") }}
+              >
+                {app.name}
+              </span>
+            ))
+          : emptyCell}
+      </div>
     </td>
   );
 }
 
 function renderResidencyCell(ctx: CellContext): React.ReactNode {
-  const { emp, res, daysColor, renderEditableDate, formatDateCell, emptyCell, t } = ctx;
+  const { emp, res, daysColor, formatDateCell, emptyCell, t } = ctx;
   return (
     <td key="residency_combined" className="ta-td !px-1">
-      {renderEditableDate(emp.id, "residency_expiry", emp.residency_expiry,
-        emp.residency_expiry ? (
+      <div className="flex min-h-[22px] items-center justify-center">
+        {emp.residency_expiry ? (
           <div className="flex flex-col items-center gap-0.5">
             <span className="text-xs text-muted-foreground">{formatDateCell(emp.residency_expiry)}</span>
             {res.days !== null && (
@@ -152,44 +122,30 @@ function renderResidencyCell(ctx: CellContext): React.ReactNode {
               </span>
             )}
           </div>
-        ) : emptyCell,
-      )}
+        ) : emptyCell}
+      </div>
     </td>
   );
 }
 
 function renderSponsorshipCell(ctx: CellContext): React.ReactNode {
-  const { emp, permissions, saveField, setStatusDate, setStatusDateDialog, t } = ctx;
+  const { emp } = ctx;
   return (
     <td key="sponsorship_status" className="ta-td !px-1">
-      {permissions.can_edit ? (
-        <InlineSelectEditor
-          value={emp.sponsorship_status || "not_sponsored"}
-          options={SPONSORSHIP_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
-          onSave={(nextValue) => {
-            if (nextValue === "absconded" || nextValue === "terminated") {
-              setStatusDate(todayISO());
-              setStatusDateDialog({ emp, newStatus: nextValue, label: nextValue === "absconded" ? t('absconded') : t('terminated') });
-              return Promise.resolve();
-            }
-            return saveField(emp.id, "sponsorship_status", nextValue);
-          }}
-          renderDisplay={() => <SponsorBadge status={emp.sponsorship_status} />}
-        />
-      ) : (
+      <div className="flex min-h-[22px] items-center justify-center">
         <SponsorBadge status={emp.sponsorship_status} />
-      )}
+      </div>
     </td>
   );
 }
 
 function renderProbationCell(ctx: CellContext): React.ReactNode {
-  const { emp, renderEditableDate, formatDateCell, emptyCell, t } = ctx;
+  const { emp, formatDateCell, emptyCell, t } = ctx;
   const probDays = emp.probation_end_date ? differenceInDays(parseISO(emp.probation_end_date), new Date()) : null;
   return (
     <td key="probation_end_date" className="ta-td !px-1">
-      {renderEditableDate(emp.id, "probation_end_date", emp.probation_end_date,
-        emp.probation_end_date ? (
+      <div className="flex min-h-[22px] items-center justify-center">
+        {emp.probation_end_date ? (
           <div className="flex flex-col items-center gap-0.5">
             <span className="text-xs text-muted-foreground">{formatDateCell(emp.probation_end_date)}</span>
             {probDays !== null && (
@@ -198,21 +154,21 @@ function renderProbationCell(ctx: CellContext): React.ReactNode {
               </span>
             )}
           </div>
-        ) : emptyCell,
-      )}
+        ) : emptyCell}
+      </div>
     </td>
   );
 }
 
 function renderExpiryDateCell(key: string, field: string, ctx: CellContext): React.ReactNode {
-  const { emp, renderEditableDate, formatDateCell, emptyCell, t } = ctx;
+  const { emp, formatDateCell, emptyCell, t } = ctx;
   const expiry = emp[field as keyof Employee] as string | null;
   const days = expiry ? differenceInDays(parseISO(expiry), new Date()) : null;
   const color = dayColorByThreshold(days);
   return (
     <td key={key} className="ta-td !px-1">
-      {renderEditableDate(emp.id, field, expiry,
-        expiry ? (
+      <div className="flex min-h-[22px] items-center justify-center">
+        {expiry ? (
           <div className="flex flex-col items-center gap-0.5">
             <span className={`text-xs ${color}`}>{formatDateCell(expiry)}</span>
             {days !== null && (() => {
@@ -227,8 +183,8 @@ function renderExpiryDateCell(key: string, field: string, ctx: CellContext): Rea
                 );
               })()}
           </div>
-        ) : emptyCell,
-      )}
+        ) : emptyCell}
+      </div>
     </td>
   );
 }
@@ -265,13 +221,10 @@ function renderActionsCell(ctx: CellContext): React.ReactNode {
 }
 
 function renderJobTitleCell(ctx: CellContext): React.ReactNode {
-  const { emp, permissions, uniqueVals, buildTextOptions, renderTextValue, saveField, t } = ctx;
-  const options = [{ value: "", label: t('unspecified') }, ...buildTextOptions(uniqueVals.job_title, emp.job_title)];
+  const { emp, renderTextValue } = ctx;
   return (
     <td key="job_title" className="ta-td !px-1">
-      {permissions.can_edit ? (
-        <InlineSelectEditor value={emp.job_title || ""} options={options} onSave={(nextValue) => saveField(emp.id, "job_title", nextValue)} renderDisplay={() => renderTextValue(emp.job_title)} />
-      ) : renderTextValue(emp.job_title)}
+      <div className="flex min-h-[22px] items-center justify-center">{renderTextValue(emp.job_title)}</div>
     </td>
   );
 }
@@ -280,7 +233,7 @@ function renderCityCell(ctx: CellContext): React.ReactNode {
   const { emp, permissions, cityOptions, saveField } = ctx;
   const onSaveCities = (nextValues: string[]) => {
     const ordered = cityOptions.map((o) => o.value).filter((v) => nextValues.includes(v));
-    return saveField(emp.id, "city", ordered[0] ?? "", { cities: ordered });
+    return saveField(emp.id, { field: "city", value: ordered[0] ?? null, cities: ordered });
   };
   return (
     <td key="city" className="ta-td !px-1">
@@ -297,20 +250,17 @@ function renderNationalityCell(ctx: CellContext): React.ReactNode {
   return (
     <td key="nationality" className="ta-td !px-1">
       {permissions.can_edit ? (
-        <InlineSelectEditor value={emp.nationality || ""} options={options} onSave={(nextValue) => saveField(emp.id, "nationality", nextValue)} renderDisplay={() => renderTextValue(emp.nationality)} />
+        <InlineSelectEditor value={emp.nationality || ""} options={options} onSave={(nextValue) => saveField(emp.id, { field: "nationality", value: nextValue })} renderDisplay={() => renderTextValue(emp.nationality)} />
       ) : renderTextValue(emp.nationality)}
     </td>
   );
 }
 
 function renderCommercialRecordCell(ctx: CellContext): React.ReactNode {
-  const { emp, permissions, commercialRecordNames, buildTextOptions, renderTextValue, saveField, t } = ctx;
-  const options = [{ value: "", label: t('unspecified') }, ...buildTextOptions(commercialRecordNames, emp.commercial_record)];
+  const { emp, renderTextValue } = ctx;
   return (
     <td key="commercial_record" className="ta-td !px-1">
-      {permissions.can_edit ? (
-        <InlineSelectEditor value={emp.commercial_record || ""} options={options} onSave={(nextValue) => saveField(emp.id, "commercial_record", nextValue)} renderDisplay={() => renderTextValue(emp.commercial_record)} />
-      ) : renderTextValue(emp.commercial_record)}
+      <div className="flex min-h-[22px] items-center justify-center">{renderTextValue(emp.commercial_record)}</div>
     </td>
   );
 }
@@ -327,22 +277,18 @@ function renderEmployeeProfessionalCell(ctx: CellContext): React.ReactNode {
 }
 
 function renderEmployeeStatusCell(ctx: CellContext): React.ReactNode {
-  const { col, emp, permissions, saveField, t } = ctx;
+  const { col, emp } = ctx;
   switch (col.key) {
     case "residency_combined": return renderResidencyCell(ctx);
     case "sponsorship_status": return renderSponsorshipCell(ctx);
     case "status": return (
       <td key="status" className="ta-td !px-1">
-        {permissions.can_edit ? (
-          <InlineSelectEditor value={emp.status || "active"} options={STATUS_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))} onSave={(nextValue) => saveField(emp.id, "status", nextValue)} renderDisplay={() => <StatusBadge status={emp.status} />} />
-        ) : <StatusBadge status={emp.status} />}
+        <div className="flex min-h-[22px] items-center justify-center"><StatusBadge status={emp.status} /></div>
       </td>
     );
     case "license_status": return (
       <td key="license_status" className="ta-td !px-1">
-        {permissions.can_edit ? (
-          <InlineSelectEditor value={emp.license_status || "no_license"} options={LICENSE_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))} onSave={(nextValue) => saveField(emp.id, "license_status", nextValue)} renderDisplay={() => <LicenseBadge status={emp.license_status} />} />
-        ) : <LicenseBadge status={emp.license_status} />}
+        <div className="flex min-h-[22px] items-center justify-center"><LicenseBadge status={emp.license_status} /></div>
       </td>
     );
     default: return null;
@@ -350,10 +296,10 @@ function renderEmployeeStatusCell(ctx: CellContext): React.ReactNode {
 }
 
 function renderEmployeeDatesCell(ctx: CellContext): React.ReactNode {
-  const { col, emp, renderEditableDate, formatDateCell, emptyCell, renderTextValue } = ctx;
+  const { col, emp, formatDateCell, emptyCell, renderTextValue } = ctx;
   switch (col.key) {
-    case "join_date": return <td key="join_date" className="ta-td !px-1">{renderEditableDate(emp.id, "join_date", emp.join_date, emp.join_date ? renderTextValue(formatDateCell(emp.join_date), { dir: "ltr" }) : emptyCell)}</td>;
-    case "birth_date": return <td key="birth_date" className="ta-td !px-1">{renderEditableDate(emp.id, "birth_date", emp.birth_date, emp.birth_date ? renderTextValue(formatDateCell(emp.birth_date), { dir: "ltr" }) : emptyCell)}</td>;
+    case "join_date": return <td key="join_date" className="ta-td !px-1"><div className="flex min-h-[22px] items-center justify-center">{emp.join_date ? renderTextValue(formatDateCell(emp.join_date), { dir: "ltr" }) : emptyCell}</div></td>;
+    case "birth_date": return <td key="birth_date" className="ta-td !px-1"><div className="flex min-h-[22px] items-center justify-center">{emp.birth_date ? renderTextValue(formatDateCell(emp.birth_date), { dir: "ltr" }) : emptyCell}</div></td>;
     case "probation_end_date": return renderProbationCell(ctx);
     case "health_insurance_expiry": return renderExpiryDateCell("health_insurance_expiry", "health_insurance_expiry", ctx);
     case "license_expiry": return renderExpiryDateCell("license_expiry", "license_expiry", ctx);
@@ -368,7 +314,7 @@ export function renderEmployeeCell(ctx: CellContext): React.ReactNode {
     case "name": return renderNameCell(ctx);
     case "name_en": return <td key="name_en" className="ta-td employee-ltr-cell !px-1 !text-left" dir="ltr">{renderEditableTextCell(emp.id, "name_en", emp.name_en, { dir: "ltr", className: "employee-ltr-value !text-left", placeholder: t('englishNamePlaceholder') })}</td>;
     case "national_id": return <td key="national_id" className="ta-td employee-ltr-cell !px-1" dir="ltr">{renderTextValue(emp.national_id, { dir: "ltr", className: "employee-ltr-value tabular-nums" })}</td>;
-    case "phone": return <td key="phone" className="ta-td employee-ltr-cell !px-1" dir="ltr">{renderEditableTextCell(emp.id, "phone", emp.phone, { dir: "ltr", className: "employee-ltr-value", placeholder: t('phonePlaceholder'), validate: validateEmployeePhoneValue })}</td>;
+    case "phone": return <td key="phone" className="ta-td employee-ltr-cell !px-1" dir="ltr"><div className="flex min-h-[22px] items-center justify-center">{renderTextValue(emp.phone, { dir: "ltr", className: "employee-ltr-value" })}</div></td>;
     case "email": return (
       <td key="email" className="ta-td employee-ltr-cell !px-1" dir="ltr">
         {emp.email ? <a href={`mailto:${emp.email}`} className="employee-ltr-value text-primary hover:underline text-sm">{emp.email}</a> : emptyCell}
@@ -403,6 +349,21 @@ export function renderEmployeeCell(ctx: CellContext): React.ReactNode {
                 {bankName}
               </span>
             )}
+          </div>
+        </td>
+      );
+    }
+    case "qiwa_contract_value": {
+      const value = emp.qiwa_contract_value;
+      return (
+        <td key="qiwa_contract_value" className="ta-td employee-ltr-cell !px-1" dir="ltr">
+          <div className="flex min-h-[22px] items-center justify-center">
+            {value === null || value === undefined
+              ? emptyCell
+              : renderTextValue(formatCurrency(value), {
+                  dir: 'ltr',
+                  className: 'employee-ltr-value tabular-nums',
+                })}
           </div>
         </td>
       );

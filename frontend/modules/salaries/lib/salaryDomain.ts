@@ -1,6 +1,7 @@
 import {
   salaryService,
   type PricingRule,
+  type SalaryApprovalRecord,
   type SalaryPreviewPlatformBreakdown,
 } from '@services/salaryService';
 import { salaryDataService } from '@services/salaryDataService';
@@ -31,6 +32,10 @@ import type {
   SchemeData,
 } from '@modules/salaries/types/salary.types';
 import type { WorkType } from '@shared/types/shifts';
+import {
+  getSalaryPaymentEligibility,
+  resolveSalaryPaymentMethod,
+} from '@modules/salaries/lib/salaryPaymentEligibility';
 
 // NOTE: calculatePlatformSalary and wasFixedSchemeAlreadyCalculated were removed.
 // All salary calculation now lives exclusively in the Supabase RPC (preview_salary_for_month).
@@ -48,19 +53,13 @@ type SavedSalaryRecord = {
   external_deduction?: number | null;
   manual_deduction?: number | null;
   payment_method?: string | null;
+  paid_at?: string | null;
+  paid_by?: string | null;
   sheet_snapshot?: SalaryRowSnapshot | null;
 };
 
 const isRecordObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
-
-const normalizePaymentMethod = (
-  value: unknown,
-  fallback: SalaryRow['paymentMethod'],
-): SalaryRow['paymentMethod'] => {
-  if (value === 'bank' || value === 'cash') return value;
-  return fallback;
-};
 
 const readSavedSnapshot = (value: unknown): Partial<SalaryRowSnapshot> | null =>
   isRecordObject(value) ? (value) : null;
@@ -94,6 +93,7 @@ export const buildSalaryDraftPatch = (row: SalaryRow): SalaryDraftPatch => ({
   incentives: row.incentives,
   sickAllowance: row.sickAllowance,
   violations: row.violations,
+  customAdditions: row.customAdditions ?? {},
   customDeductions: row.customDeductions,
   transfer: row.transfer,
   advanceDeduction: row.advanceDeduction,
@@ -116,9 +116,11 @@ export const buildSalaryRowSnapshot = (row: SalaryRow): SalaryRowSnapshot => ({
   incentives: row.incentives,
   sickAllowance: row.sickAllowance,
   violations: row.violations,
+  customAdditions: row.customAdditions ?? {},
   customDeductions: row.customDeductions,
   transfer: row.transfer,
   advanceDeduction: row.advanceDeduction,
+  advanceInstallmentIds: [...row.advanceInstallmentIds],
   externalDeduction: row.externalDeduction,
   platformIncome: row.platformIncome,
   engineBaseSalary: row.engineBaseSalary,
@@ -191,6 +193,8 @@ export const buildSavedMap = (savedRecords: Array<{ employee_id: string } & Save
       external_deduction: Number(r.external_deduction ?? 0),
       manual_deduction: Number(r.manual_deduction ?? 0),
       payment_method: r.payment_method ?? null,
+      paid_at: r.paid_at ?? null,
+      paid_by: r.paid_by ?? null,
       sheet_snapshot: r.sheet_snapshot ?? null,
     };
   });
@@ -297,11 +301,18 @@ export const buildPreviewMap = (previewData: Array<Record<string, unknown>> | nu
   return previewMap;
 };
 
-export const buildAttendanceDaysMap = (rows: Array<{ employee_id: string }> | null | undefined) => {
+export const buildAttendanceDaysMap = (
+  rows: Array<{ employee_id: string; date?: string; status?: string }> | null | undefined,
+) => {
   const attendanceDaysMap: Record<string, number> = {};
+  const countedEmployeeDates = new Set<string>();
   rows?.forEach((r) => {
     const employeeId = r.employee_id ? String(r.employee_id) : '';
     if (!employeeId) return;
+    if (r.status && r.status !== 'present' && r.status !== 'late') return;
+    const employeeDateKey = r.date ? `${employeeId}:${r.date}` : null;
+    if (employeeDateKey && countedEmployeeDates.has(employeeDateKey)) return;
+    if (employeeDateKey) countedEmployeeDates.add(employeeDateKey);
     attendanceDaysMap[employeeId] = (attendanceDaysMap[employeeId] || 0) + 1;
   });
   return attendanceDaysMap;
@@ -393,15 +404,10 @@ const filterSalaryMonthEmployees = <T extends SalaryMonthVisibilityEmployee>(
   );
 
 const resolveRowStatus = (
-  saved: { is_approved: boolean; net_salary: number } | undefined,
-  pendingInstallmentsCount: number,
-  deductedInstallmentsCount: number
+  saved: { is_approved: boolean; net_salary: number; paid_at?: string | null } | undefined,
 ): SalaryRow['status'] => {
   if (!saved?.is_approved) return 'pending';
-  if (deductedInstallmentsCount > 0 || pendingInstallmentsCount === 0) {
-    return pendingInstallmentsCount === 0 ? 'paid' : 'approved';
-  }
-  return 'approved';
+  return saved.paid_at ? 'paid' : 'approved';
 };
 
 const buildEmpPlatformSchemeMap = (
@@ -482,7 +488,6 @@ function buildEmployeeSalaryRow(params: {
   saved: SavedSalaryRecord | undefined;
   preview: PreviewMapEntry;
   pendingInstallmentIds: string[];
-  deductedInstallmentIds: string[];
   advRemaining: number;
   fuelCost: number;
   kilometers: number;
@@ -491,7 +496,7 @@ function buildEmployeeSalaryRow(params: {
   const {
     emp, selectedMonth, platformNames, appWorkTypeMap, empOrders,
     attendanceDays, saved, preview, pendingInstallmentIds,
-    deductedInstallmentIds, advRemaining, fuelCost, kilometers
+    advRemaining, fuelCost, kilometers
   } = params;
   const employeeId = String(emp.id);
   const missingCalculationPlatforms: string[] = [];
@@ -533,7 +538,7 @@ function buildEmployeeSalaryRow(params: {
   }
 
   const savedSnapshot = readSavedSnapshot(saved?.sheet_snapshot);
-  const status = resolveRowStatus(saved, pendingInstallmentIds.length, deductedInstallmentIds.length);
+  const status = resolveRowStatus(saved);
   // Once a salary is approved, its sheet_snapshot is shown instead of the fresh
   // preview (see mergedRow below) so manual edits survive reloads. If new orders
   // land afterward, the approved sheet would otherwise look "correct" forever.
@@ -563,8 +568,16 @@ function buildEmployeeSalaryRow(params: {
   const cityKey: 'makkah' | 'jeddah' | null = rawCity === 'makkah' || rawCity === 'jeddah' ? rawCity : null;
   const preferredLanguage = (emp.preferred_language as SlipLanguage | null | undefined) ?? 'ar';
   const phone = (emp.phone as string | null | undefined) ?? null;
-  const workDays = Math.max(attendanceDays, preview.total_shift_days || 0);
-  const fallbackPaymentMethod = hasIban ? 'bank' : 'cash';
+  const workDays = attendanceDays;
+  const paymentEligibility = getSalaryPaymentEligibility(
+    safeStr(emp.residency_expiry) || null,
+    selectedMonth,
+  );
+  const paymentMethod = resolveSalaryPaymentMethod({
+    eligibility: paymentEligibility,
+    selectedMethod: saved?.payment_method,
+    hasIban,
+  });
 
   const baseRow: SalaryRow = {
     id: `${employeeId}-${selectedMonth}`,
@@ -584,14 +597,19 @@ function buildEmployeeSalaryRow(params: {
     cityKey,
     bankAccount: rawIban ? rawIban.slice(-6) : '',
     hasIban,
-    paymentMethod: normalizePaymentMethod(saved?.payment_method, fallbackPaymentMethod),
+    paymentMethod,
+    paymentEligibility,
     registeredApps: platformNames.filter((platformName) => hasPlatformActivity(platformMetrics[platformName])),
     platformOrders,
     platformSalaries,
     platformMetrics,
     incentives: Number(saved?.allowances || 0),
     sickAllowance: 0,
+    // Preserve legacy approved records that used this field for an auditable
+    // fine total. New approvals always write zero and move fine totals into the
+    // external-deduction component instead.
     violations: Number(saved?.attendance_deduction || 0),
+    customAdditions: {},
     customDeductions: getFallbackSavedCustomDeductions(Number(saved?.manual_deduction || 0)),
     transfer: 0,
     advanceDeduction: Number(saved?.advance_deduction ?? preview.advance_deduction ?? 0),
@@ -608,20 +626,24 @@ function buildEmployeeSalaryRow(params: {
     // Kept only as the manual base salary for employees with no platform
     // activity (administrative staff). It is NEVER preferred over the scheme
     // engine's platform breakdown — see getDisplayedBaseSalary().
-    engineBaseSalary: Number(saved?.base_salary ?? preview.base_salary ?? 0),
+    engineBaseSalary: Number(emp.base_salary ?? saved?.base_salary ?? preview.base_salary ?? 0),
   };
 
   const mergedRow = savedSnapshot
     ? {
         ...baseRow,
         ...savedSnapshot,
-        paymentMethod: normalizePaymentMethod(savedSnapshot.paymentMethod, baseRow.paymentMethod),
+        paymentMethod: resolveSalaryPaymentMethod({
+          eligibility: paymentEligibility,
+          selectedMethod: savedSnapshot.paymentMethod,
+          hasIban,
+        }),
+        paymentEligibility,
         status,
         preferredLanguage,
         phone,
         city: toCityArabicLabel(rawCity),
         cityKey,
-        advanceInstallmentIds: pendingInstallmentIds,
         advanceRemaining: advRemaining,
         workDays,
         fuelCost,
@@ -649,7 +671,7 @@ export const buildSalaryRows = ({
   savedMap,
   previewMap,
   advInstIds,
-  deductedInstIds,
+  deductedInstIds: _deductedInstIds,
   advRemainingMap,
   fuelCostMap,
   kilometersMap = {},
@@ -697,7 +719,6 @@ export const buildSalaryRows = ({
         saved: savedMap[employeeId],
         preview,
         pendingInstallmentIds: advInstIds[employeeId] || [],
-        deductedInstallmentIds: deductedInstIds[employeeId] || [],
         advRemaining: advRemainingMap[employeeId] || 0,
         fuelCost: fuelCostMap[employeeId] || 0,
         kilometers: kilometersMap[employeeId] || 0,
@@ -780,11 +801,100 @@ export const fetchPricingRulesMap = async (appNameToId: Record<string, string>) 
   return await salaryService.getPricingRulesForApps(appIds);
 };
 
-export const getManualDeductionTotal = (row: SalaryRow) =>
+export const getManualDeductionTotal = (row: Pick<SalaryRow, 'customDeductions'>) =>
   Object.values(row.customDeductions || {}).reduce((sum, value) => sum + value, 0);
 
-export const getTotalDeductions = (row: SalaryRow) =>
+export const getCustomAdditionTotal = (row: Pick<SalaryRow, 'customAdditions'>) =>
+  Object.values(row.customAdditions || {}).reduce((sum, value) => sum + value, 0);
+
+export const getTotalAdditions = (
+  row: Pick<SalaryRow, 'incentives' | 'sickAllowance' | 'customAdditions'>,
+) => row.incentives + row.sickAllowance + getCustomAdditionTotal(row);
+
+export const getTotalDeductions = (
+  row: Pick<SalaryRow, 'advanceDeduction' | 'externalDeduction' | 'violations' | 'customDeductions'>,
+) =>
   row.advanceDeduction + row.externalDeduction + row.violations + getManualDeductionTotal(row);
+
+export type CanonicalPayrollInput = Pick<SalaryRow, 'platformSalaries'>
+  & Partial<Pick<SalaryRow,
+  'platformMetrics' | 'customDeductions'
+  | 'engineBaseSalary'
+  | 'incentives'
+  | 'sickAllowance'
+  | 'customAdditions'
+  | 'advanceDeduction'
+  | 'externalDeduction'
+  | 'violations'
+>>;
+
+export type CanonicalPayrollTotals = {
+  grossSalary: number;
+  totalAdditions: number;
+  totalDeductions: number;
+  netSalary: number;
+};
+
+/**
+ * The one frontend payroll arithmetic boundary shared by the table, approval,
+ * snapshots, and salary-slip consumers. The zero floor is established by the
+ * approval validator and effective salary RPCs in the database baseline.
+ */
+export const calculateCanonicalPayrollTotals = (
+  input: CanonicalPayrollInput,
+): CanonicalPayrollTotals => {
+  const grossSalary = getDisplayedBaseSalary(input);
+  const totalAdditions = getTotalAdditions({
+    incentives: input.incentives ?? 0,
+    sickAllowance: input.sickAllowance ?? 0,
+    customAdditions: input.customAdditions ?? {},
+  });
+  const totalDeductions = getTotalDeductions({
+    advanceDeduction: input.advanceDeduction ?? 0,
+    externalDeduction: input.externalDeduction ?? 0,
+    violations: input.violations ?? 0,
+    customDeductions: input.customDeductions ?? {},
+  });
+
+  return {
+    grossSalary,
+    totalAdditions,
+    totalDeductions,
+    netSalary: Math.max(grossSalary + totalAdditions - totalDeductions, 0),
+  };
+};
+
+export const buildSalaryApprovalRecord = ({
+  row,
+  monthYear,
+  expectedVersion,
+  advanceDeduction = row.advanceDeduction,
+  externalDeduction = row.externalDeduction,
+}: {
+  row: SalaryRow;
+  monthYear: string;
+  expectedVersion: number | null;
+  advanceDeduction?: number;
+  externalDeduction?: number;
+}): SalaryApprovalRecord => {
+  const approvalRow = { ...row, advanceDeduction, externalDeduction };
+  const totals = calculateCanonicalPayrollTotals(approvalRow);
+
+  return {
+    employee_id: row.employeeId,
+    month_year: monthYear,
+    base_salary: totals.grossSalary,
+    allowances: totals.totalAdditions,
+    attendance_deduction: 0,
+    advance_deduction: advanceDeduction,
+    external_deduction: externalDeduction + row.violations,
+    manual_deduction: getManualDeductionTotal(row),
+    net_salary: totals.netSalary,
+    payment_method: row.paymentMethod,
+    sheet_snapshot: buildSalaryRowSnapshot(approvalRow),
+    expected_version: expectedVersion,
+  };
+};
 
 /**
  * Net salary implied by an approved sheet snapshot.
@@ -800,21 +910,18 @@ export const netSalaryFromSnapshot = (
   const platformSalaries = snapshot.platformSalaries;
   if (!platformSalaries) return null;
 
-  const base = getDisplayedBaseSalary({
+  return calculateCanonicalPayrollTotals({
     platformSalaries,
     platformMetrics: snapshot.platformMetrics,
     engineBaseSalary: snapshot.engineBaseSalary,
-  });
-
-  const additions = (snapshot.incentives ?? 0) + (snapshot.sickAllowance ?? 0);
-  const manual = Object.values(snapshot.customDeductions ?? {})
-    .reduce((sum, value) => sum + (Number(value) || 0), 0);
-  const deductions = (snapshot.advanceDeduction ?? 0)
-    + (snapshot.externalDeduction ?? 0)
-    + (snapshot.violations ?? 0)
-    + manual;
-
-  return base + additions - deductions;
+    incentives: snapshot.incentives,
+    sickAllowance: snapshot.sickAllowance,
+    customAdditions: snapshot.customAdditions,
+    advanceDeduction: snapshot.advanceDeduction,
+    externalDeduction: snapshot.externalDeduction,
+    violations: snapshot.violations,
+    customDeductions: snapshot.customDeductions ?? {},
+  }).netSalary;
 };
 
 export const buildPlatformSetupWarnings = ({
@@ -894,7 +1001,11 @@ export async function prepareSalaryState({
   }
 
   const monthStartIso = `${selectedMonth}-01`;
-  const attendanceDaysMap = buildAttendanceDaysMap(attendanceRows as Array<{ employee_id: string }> | null | undefined);
+  const attendanceDaysMap = buildAttendanceDaysMap(attendanceRows as Array<{
+    employee_id: string;
+    date?: string;
+    status?: string;
+  }> | null | undefined);
   const consumptionRows = fuelRes as Array<{
     employee_id: string;
     fuel_cost: number | string;

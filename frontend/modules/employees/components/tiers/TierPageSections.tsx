@@ -9,9 +9,9 @@ import {
   Loader2,
   Plus,
   Search,
-  Trash2,
   X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
@@ -44,13 +44,14 @@ export function TierEmptyState({
   hasActiveFilters,
   onResetFilters,
 }: Readonly<{ hasActiveFilters: boolean; onResetFilters: () => void }>) {
+  const { t } = useTranslation();
   if (hasActiveFilters) {
     return (
       <TableStatusPanel
         status="empty"
-        title="لا توجد نتائج مطابقة"
-        description="غيّر كلمات البحث أو امسح الفلاتر لعرض كل الشرائح."
-        actionLabel="مسح الفلاتر"
+        title={t('communicationsNoMatches')}
+        description={t('communicationsNoMatchesHint')}
+        actionLabel={t('communicationsClearFilters')}
         onAction={onResetFilters}
         className="min-h-[min(48vh,26rem)]"
       />
@@ -60,47 +61,81 @@ export function TierEmptyState({
   return (
     <TableStatusPanel
       status="empty"
-      title="لا توجد شرائح مسجلة"
-      description="أضف شريحة جديدة لبدء إدارة التوزيع والمنصات."
+      title={t('communicationsEmpty')}
+      description={t('communicationsEmptyHint')}
       className="min-h-[min(48vh,26rem)]"
     />
   );
 }
 
 export function TierLoadingState() {
-  return <TableStatusPanel status="loading" title="جارٍ تحميل بيانات الشرائح" className="flex-1" />;
+  const { t } = useTranslation();
+  return <TableStatusPanel status="loading" title={t('communicationsLoading')} className="flex-1" />;
 }
 
 export function TierPageHeader({
   addingRow,
   canEdit,
   onAdd,
-}: Readonly<{ addingRow: boolean; canEdit: boolean; onAdd: () => void }>) {
+  fileActionsLoading,
+  loading,
+  onDownloadTemplate,
+  onImportFile,
+  onExport,
+  onPrint,
+}: Readonly<{
+  addingRow: boolean;
+  canEdit: boolean;
+  onAdd: () => void;
+  fileActionsLoading: boolean;
+  loading: boolean;
+} & Pick<TableActionsProps, 'onDownloadTemplate' | 'onImportFile' | 'onExport' | 'onPrint'>>) {
+  const { t } = useTranslation();
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <nav className="page-breadcrumb" aria-label="مسار الصفحة">
-          <span>العمليات</span>
+        <nav className="page-breadcrumb" aria-label={t('communicationsBreadcrumbLabel')}>
+          <span>{t('operations')}</span>
           <span className="page-breadcrumb-sep" aria-hidden>/</span>
-          <span>شرائح الشركة</span>
+          <span>{t('communications')}</span>
         </nav>
-        <h1 className="page-title flex items-center gap-2"><Layers size={20} aria-hidden /> شرائح الشركة</h1>
+        <h1 className="page-title flex items-center gap-2"><Layers size={20} aria-hidden /> {t('communications')}</h1>
       </div>
-      <Button className="gap-2" onClick={onAdd} disabled={addingRow || !canEdit}>
-        <Plus size={15} aria-hidden /> إضافة شريحة
-      </Button>
+      <div role="group" aria-label={t('communicationsPageActions')} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <TableActions
+          onDownloadTemplate={onDownloadTemplate}
+          onImportFile={onImportFile}
+          onExport={onExport}
+          onPrint={onPrint}
+          loading={fileActionsLoading}
+          disabled={loading}
+          hideImport={!canEdit}
+          triggerText={t('communicationsFiles')}
+          ariaLabel={t('communicationsFileActions')}
+          labels={{
+            template: t('downloadTemplate'),
+            import: t('importExcel'),
+            export: t('exportExcel'),
+            print: t('print'),
+          }}
+        />
+        <Button className="gap-2" onClick={onAdd} disabled={addingRow || !canEdit}>
+          <Plus size={15} aria-hidden /> {t('communicationsAddSim')}
+        </Button>
+      </div>
     </header>
   );
 }
 
 export function TierStats({ tiers, referenceDate = new Date() }: Readonly<{ tiers: TierRow[]; referenceDate?: Date }>) {
+  const { t } = useTranslation();
   const stats = [
-    { label: 'إجمالي الشرائح', value: tiers.length, icon: Layers, iconClass: 'text-primary', surface: 'bg-primary/10', valueClass: 'text-foreground' },
-    { label: 'مسلّمة', value: tiers.filter((tier) => tier.delivery_status === STATUS_DELIVERED).length, icon: CheckCircle2, iconClass: 'text-success', surface: 'bg-success/10', valueClass: 'text-success' },
-    { label: 'غير مسلّمة', value: tiers.filter((tier) => tier.delivery_status === STATUS_NOT_DELIVERED).length, icon: AlertTriangle, iconClass: 'text-muted-foreground', surface: 'bg-muted', valueClass: 'text-muted-foreground' },
-    { label: 'بدون مندوب أو غير مستخدمة', value: countUnassignedOrUnusedTierNumbers(tiers), icon: AlertTriangle, iconClass: 'text-warning', surface: 'bg-warning/10', valueClass: 'text-warning' },
+    { label: t('communicationsTotal'), value: tiers.length, icon: Layers, iconClass: 'text-primary', surface: 'bg-primary/10', valueClass: 'text-foreground' },
+    { label: t('communicationsDelivered'), value: tiers.filter((tier) => tier.delivery_status === STATUS_DELIVERED).length, icon: CheckCircle2, iconClass: 'text-success', surface: 'bg-success/10', valueClass: 'text-success' },
+    { label: t('communicationsNotDelivered'), value: tiers.filter((tier) => tier.delivery_status === STATUS_NOT_DELIVERED).length, icon: AlertTriangle, iconClass: 'text-muted-foreground', surface: 'bg-muted', valueClass: 'text-muted-foreground' },
+    { label: t('communicationsUnassigned'), value: countUnassignedOrUnusedTierNumbers(tiers), icon: AlertTriangle, iconClass: 'text-warning', surface: 'bg-warning/10', valueClass: 'text-warning' },
     {
-      label: 'تجديد قريب (≤30 يوم)',
+      label: t('communicationsRenewalSoon'),
       value: tiers.filter((tier) => {
         const days = differenceInDays(parseISO(tier.renewal_date), referenceDate);
         return days >= 0 && days <= 30;
@@ -113,7 +148,7 @@ export function TierStats({ tiers, referenceDate = new Date() }: Readonly<{ tier
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="ملخص شرائح الشركة">
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label={t('communicationsStatsLabel')}>
       {stats.map(({ label, value, icon: Icon, iconClass, surface, valueClass }) => (
         <div key={label} className="flex items-center justify-between rounded-2xl border border-border/50 bg-card p-4">
           <div>
@@ -129,20 +164,11 @@ export function TierStats({ tiers, referenceDate = new Date() }: Readonly<{ tier
   );
 }
 
-interface TierToolbarProps extends Pick<
-  TableActionsProps,
-  'onDownloadTemplate' | 'onImportFile' | 'onExport' | 'onPrint'
-> {
+interface TierToolbarProps {
   search: string;
   onSearchChange: (value: string) => void;
   statusFilter: string;
   onStatusFilterChange: (value: string) => void;
-  selectedCount: number;
-  onBulkDelete: () => void;
-  bulkDeleting: boolean;
-  canDelete: boolean;
-  canEdit: boolean;
-  fileActionsLoading: boolean;
   loading: boolean;
   hasActiveFilters: boolean;
   onResetFilters: () => void;
@@ -151,40 +177,28 @@ interface TierToolbarProps extends Pick<
 }
 
 export function TierToolbar(props: Readonly<TierToolbarProps>) {
+  const { t } = useTranslation();
   const statusOptions = [
-    { value: 'all', label: 'الكل' },
-    { value: STATUS_DELIVERED, label: 'مسلّمة' },
-    { value: STATUS_NOT_DELIVERED, label: 'غير مسلّمة' },
+    { value: 'all', label: t('all') },
+    { value: STATUS_DELIVERED, label: t('communicationsDelivered') },
+    { value: STATUS_NOT_DELIVERED, label: t('communicationsNotDelivered') },
   ];
 
   return (
-    <TableToolbar ariaLabel="أدوات جدول شرائح الموظفين">
-      <TableToolbarPrimary className="relative sm:max-w-md">
-        <Search size={14} className="pointer-events-none absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+    <TableToolbar ariaLabel={t('communicationsToolbar')}>
+      <TableToolbarPrimary className="relative isolate w-full sm:w-72 sm:flex-none">
+        <Search size={14} className="pointer-events-none absolute inset-inline-start-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input
           type="search"
-          aria-label="البحث في شرائح الموظفين"
-          placeholder="بحث بالاسم أو رقم الشريحة..."
-          className="h-9 w-full ps-8 pe-3"
+          aria-label={t('communicationsSearchLabel')}
+          placeholder={t('communicationsSearchPlaceholder')}
+          className="h-[38px] w-full ps-9 pe-3"
+          inputClassName="text-start"
           value={props.search}
           onChange={(event) => props.onSearchChange(event.target.value)}
         />
       </TableToolbarPrimary>
       <TableToolbarGroup className="gap-1">
-        {props.selectedCount > 0 && (
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={props.onBulkDelete}
-            disabled={props.bulkDeleting || !props.canDelete}
-            className="h-9 gap-1 px-3"
-          >
-            {props.bulkDeleting
-              ? <Loader2 size={14} className="animate-spin" aria-hidden />
-              : <Trash2 size={14} aria-hidden />}
-            مسح ({props.selectedCount})
-          </Button>
-        )}
         {statusOptions.map((status) => (
           <Button
             variant="ghost"
@@ -202,23 +216,16 @@ export function TierToolbar(props: Readonly<TierToolbarProps>) {
           </Button>
         ))}
       </TableToolbarGroup>
-      <TableActions
-        onDownloadTemplate={props.onDownloadTemplate}
-        onImportFile={props.onImportFile}
-        onExport={props.onExport}
-        onPrint={props.onPrint}
-        loading={props.fileActionsLoading}
-        disabled={props.loading}
-        hideImport={!props.canEdit}
-        className="shrink-0"
-      />
       {props.hasActiveFilters && (
         <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={props.onResetFilters}>
-          <X size={14} aria-hidden /> مسح الفلاتر
+          <X size={14} aria-hidden /> {t('communicationsClearFilters')}
         </Button>
       )}
       <TableToolbarSummary>
-        {props.visibleCount.toLocaleString('en-US')} من {props.totalCount.toLocaleString('en-US')} سجل
+        {t('communicationsVisibleCount', {
+          visible: props.visibleCount.toLocaleString('en-US'),
+          total: props.totalCount.toLocaleString('en-US'),
+        })}
       </TableToolbarSummary>
     </TableToolbar>
   );
@@ -237,31 +244,32 @@ export function AbscondedTierAlertDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }>) {
+  const { t } = useTranslation();
   return (
     <AlertDialog open={Boolean(alert)} onOpenChange={(open) => !open && onCancel()}>
-      <AlertDialogContent dir="rtl">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2 text-destructive">
-            <AlertTriangle size={18} aria-hidden /> تنبيه — مندوب هروب
+            <AlertTriangle size={18} aria-hidden /> {t('communicationsAbscondedTitle')}
           </AlertDialogTitle>
           <AlertDialogDescription className="space-y-1.5 text-sm leading-relaxed">
-            <p>المندوب <strong>{alert?.name}</strong> تم تسجيله كـ <strong>هروب</strong>.</p>
+            <p>{t('communicationsAbscondedDescription', { name: alert?.name })}</p>
             <div className="mt-2 space-y-1 rounded-lg bg-muted p-3 text-foreground">
-              <p className="flex items-center gap-1.5"><Hash size={13} aria-hidden /> رقم الشريحة: <span className="font-mono font-semibold">{alert?.simNumber}</span></p>
-              <p className="flex items-center gap-1.5"><Car size={13} aria-hidden /> رقم المركبة الأخيرة: <span className="font-semibold">{alert?.vehiclePlate}</span></p>
+              <p className="flex items-center gap-1.5"><Hash size={13} aria-hidden /> {t('communicationsSimNumber')}: <span className="font-mono font-semibold">{alert?.simNumber}</span></p>
+              <p className="flex items-center gap-1.5"><Car size={13} aria-hidden /> {t('communicationsLastVehicle')}: <span className="font-semibold">{alert?.vehiclePlate}</span></p>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">هل تريد تغيير حالة الشرائح المرتبطة إلى <strong>غير مسلّمة</strong>؟</p>
+            <p className="mt-2 text-xs text-muted-foreground">{t('communicationsAbscondedQuestion')}</p>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onCancel}>لاحقاً</AlertDialogCancel>
+          <AlertDialogCancel onClick={onCancel}>{t('communicationsLater')}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             disabled={!canEdit || updating}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
           >
-            {updating && <Loader2 size={14} className="ml-1 animate-spin" aria-hidden />}
-            تأكيد التغيير
+            {updating && <Loader2 size={14} className="me-1 animate-spin" aria-hidden />}
+            {t('communicationsConfirmChange')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

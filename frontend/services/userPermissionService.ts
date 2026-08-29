@@ -8,6 +8,7 @@ export type PagePermissionRow = {
   can_edit: boolean;
   can_delete: boolean;
   can_approve: boolean;
+  can_pay: boolean;
 };
 
 export const userPermissionService = {
@@ -29,7 +30,7 @@ export const userPermissionService = {
   getUserPermissions: async (userId: string) => {
     const { data, error } = await supabase
       .from('user_permissions')
-      .select('permission_key, can_view, can_edit, can_delete, can_approve')
+      .select('permission_key, can_view, can_edit, can_delete, can_approve, can_pay')
       .eq('user_id', userId);
     if (error) throw toServiceError(error, 'userPermissionService.getUserPermissions');
     return data ?? [];
@@ -38,7 +39,7 @@ export const userPermissionService = {
   getAllUserPermissions: async () => {
     const { data, error } = await supabase
       .from('user_permissions')
-      .select('user_id, permission_key, can_view, can_edit, can_delete, can_approve');
+      .select('user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay');
     if (error) throw toServiceError(error, 'userPermissionService.getAllUserPermissions');
     return data ?? [];
   },
@@ -47,7 +48,7 @@ export const userPermissionService = {
   upsertPermission: async (
     userId: string,
     permissionKey: string,
-    perms: { can_view: boolean; can_edit: boolean; can_delete: boolean; can_approve?: boolean }
+    perms: { can_view: boolean; can_edit: boolean; can_delete: boolean; can_approve?: boolean; can_pay?: boolean }
   ) => {
     const { error } = await supabase.from('user_permissions').upsert(
       {
@@ -57,6 +58,7 @@ export const userPermissionService = {
         can_edit: perms.can_edit,
         can_delete: perms.can_delete,
         can_approve: perms.can_approve ?? false,
+        can_pay: perms.can_pay ?? false,
       },
       { onConflict: 'user_id,permission_key' }
     );

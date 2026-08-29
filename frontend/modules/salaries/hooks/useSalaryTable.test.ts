@@ -23,6 +23,7 @@ const buildRow = (overrides: Partial<SalaryRow> = {}): SalaryRow => ({
   sickAllowance: 40,
   violations: 30,
   customDeductions: { manual: 10 },
+  customAdditions: {},
   transfer: 500,
   advanceDeduction: 100,
   advanceInstallmentIds: [],
@@ -59,6 +60,14 @@ describe('computeSalaryRow', () => {
     );
 
     expect(result.totalPlatformSalary).toBe(1800);
+  });
+
+  it('adds typed custom earnings without treating them as deductions', () => {
+    const result = computeSalaryRow(buildRow({ customAdditions: { bonus: 125 } }));
+
+    expect(result.totalAdditions).toBe(215);
+    expect(result.totalDeductions).toBe(160);
+    expect(result.netSalary).toBe(2965);
   });
 
   it('falls back to engineBaseSalary when platform salary entries are present but all zero', () => {

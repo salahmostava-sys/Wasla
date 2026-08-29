@@ -53,4 +53,15 @@ describe('routesManifest', () => {
     expect(wallet?.path).toBe('/orders?tab=wallet');
     expect(wallet?.permission).toBe(routePermission('wallet'));
   });
+
+  it('labels the employee tiers route as Communications without changing its path or permission', () => {
+    const communications = routesManifest.find((route) => route.id === 'employee_tiers');
+
+    expect(communications).toMatchObject({
+      titleAr: 'الاتصالات',
+      titleEn: 'Communications',
+      path: '/employee-tiers',
+      permission: routePermission('employee_tiers'),
+    });
+  });
 });

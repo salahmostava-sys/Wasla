@@ -1,26 +1,33 @@
-import { Check, Loader2, X } from 'lucide-react';
+import { useState } from 'react';
+import { MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
-import { Checkbox } from '@shared/components/ui/checkbox';
 import { Input } from '@shared/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@shared/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@shared/components/ui/alert-dialog';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
-import {
-  AppMultiSelect,
-  EmployeeSelect,
-  ThSort,
-} from '@modules/employees/components/tiers/TierComponents';
-import {
-  TierEmptyState,
-  TierLoadingState,
-} from '@modules/employees/components/tiers/TierPageSections';
-import {
-  areAllVisibleTiersSelected,
-  toggleVisibleTierSelection,
-  type TierRowEditor,
-} from '@modules/employees/hooks/useTierRowEditor';
+import { ThSort } from '@modules/employees/components/tiers/TierComponents';
+import { TierFormDialog } from '@modules/employees/components/tiers/TierFormDialog';
+import { TierEmptyState, TierLoadingState } from '@modules/employees/components/tiers/TierPageSections';
+import type { TierRowEditor } from '@modules/employees/hooks/useTierRowEditor';
 import {
   STATUS_DELIVERED,
-  STATUS_NOT_DELIVERED,
   type AppRow,
   type Employee,
   type SortDir,
@@ -38,241 +45,226 @@ interface TierEditableTableProps {
   hasActiveFilters: boolean;
   onResetFilters: () => void;
   canEdit: boolean;
+  canDelete: boolean;
   editor: TierRowEditor;
+}
+
+function PlatformList({ tier, apps }: Readonly<{ tier: TierRow; apps: AppRow[] }>) {
+  const selected = apps.filter((app) => tier.app_ids.includes(app.id));
+  if (selected.length === 0) return <span className="text-muted-foreground">—</span>;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {selected.map((app) => (
+        <Badge
+          key={app.id}
+          variant="outline"
+          className="border-transparent"
+          style={{ backgroundColor: app.brand_color, color: app.text_color }}
+        >
+          {app.name}
+        </Badge>
+      ))}
+    </div>
+  );
 }
 
 export function TierEditableTable({
   loading,
-  rows: filtered,
+  rows,
   employees,
   apps,
   sortField,
   sortDir,
-  onSort: handleSort,
+  onSort,
   hasActiveFilters,
-  onResetFilters: resetFilters,
+  onResetFilters,
   canEdit,
+  canDelete,
   editor,
 }: Readonly<TierEditableTableProps>) {
-  const {
-    addingRow,
-    setAddingRow,
-    newRow,
-    setNewRow,
-    newRowError,
-    savingNew,
-    selectedIds,
-    setSelectedIds,
-    savingId,
-    getRow,
-    isDirty,
-    rowErrors,
-    patchRow,
-    cancelRow,
-    saveRow,
-    saveNew,
-  } = editor;
+  const { t } = useTranslation();
+  const [editingTier, setEditingTier] = useState<TierRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TierRow | null>(null);
+
+  const closeEdit = () => {
+    if (editingTier) editor.cancelRow(editingTier.id);
+    setEditingTier(null);
+  };
+
+  const submitEdit = async () => {
+    if (!editingTier) return;
+    const saved = await editor.saveRow(editingTier);
+    if (saved) setEditingTier(null);
+  };
+
+  const submitNew = async () => {
+    await editor.saveNew();
+  };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 w-full bg-card border border-border/50 shadow-sm rounded-2xl">
-        {loading ? (
-          <TierLoadingState />
-        ) : (
-          <TableScrollRegion ariaLabel="جدول شرائح الموظفين" className="flex-1 min-h-0 w-full">
-            <table className="data-table w-full min-w-[980px] table-fixed text-sm">
-              <colgroup>
-                <col className="w-[5%]" />
-                <col className="w-[16%]" />
-                <col className="w-[28%]" />
-                <col className="w-[11%]" />
-                <col className="w-[13%]" />
-                <col className="w-[19%]" />
-                <col className="w-[8%]" />
-              </colgroup>
-              <thead className="bg-muted/50">
+    <div className="flex min-h-0 w-full flex-1 flex-col rounded-2xl border border-border/50 bg-card shadow-sm">
+      {loading ? (
+        <TierLoadingState />
+      ) : (
+        <TableScrollRegion ariaLabel={t('communicationsTable')} className="min-h-0 w-full flex-1">
+          <table className="data-table w-full min-w-[1040px] table-fixed text-sm">
+            <colgroup>
+              <col className="w-[5%]" />
+              <col className="w-[15%]" />
+              <col className="w-[20%]" />
+              <col className="w-[12%]" />
+              <col className="w-[11%]" />
+              <col className="w-[16%]" />
+              <col className="w-[16%]" />
+              <col className="w-[5%]" />
+            </colgroup>
+            <thead className="bg-muted/50">
+              <tr>
+                <th scope="col" className="ta-th border-b border-border/50">{t('sequence')}</th>
+                <ThSort field="sim_number" label={t('communicationsSimNumber')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+                <ThSort field="employee_name" label={t('communicationsRider')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+                <ThSort field="package_type" label={t('communicationsPackageType')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+                <ThSort field="delivery_status" label={t('communicationsStatus')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+                <th scope="col" className="ta-th border-b border-border/50">{t('communicationsPlatforms')}</th>
+                <th scope="col" className="ta-th border-b border-border/50">{t('communicationsNotes')}</th>
+                <th scope="col" className="ta-th border-b border-border/50">{t('communicationsActions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
                 <tr>
-                  <th scope="col" className="ta-th border-b border-border/50">التسلسل</th>
-                  <ThSort field="sim_number" label="رقم الشريحة" sortField={sortField} sortDir={sortDir} onSort={handleSort} />
-                  <ThSort field="employee_name" label="المندوب" sortField={sortField} sortDir={sortDir} onSort={handleSort} />
-                  <ThSort field="package_type" label="نوع الباقة" sortField={sortField} sortDir={sortDir} onSort={handleSort} />
-                  <ThSort field="delivery_status" label="الحالة" sortField={sortField} sortDir={sortDir} onSort={handleSort} />
-                  <th scope="col" className="ta-th border-b border-border/50 min-w-0">المنصات</th>
-                  <th scope="col" className="ta-th border-b border-border/50">
-                    <div className="flex items-center justify-center gap-2">
-                      <Checkbox
-                        aria-label="تحديد كل الصفوف"
-                        checked={areAllVisibleTiersSelected(filtered.map(tier => tier.id), selectedIds)}
-                        onCheckedChange={checked => setSelectedIds(toggleVisibleTierSelection(
-                          selectedIds,
-                          filtered.map(tier => tier.id),
-                          checked === true,
-                        ))}
-                      />
-                      <span>إجراءات</span>
-                    </div>
-                  </th>
+                  <td colSpan={8} className="p-0 align-middle">
+                    <TierEmptyState hasActiveFilters={hasActiveFilters} onResetFilters={onResetFilters} />
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {addingRow && (
-                  <tr className="border-b border-border/30 bg-primary/5">
-                    <td className="ta-td text-center font-semibold text-muted-foreground">جديد</td>
-                    <td className="ta-td min-w-0 align-top">
-                      <Input
-                        value={newRow.sim_number ?? ''}
-                        onChange={e => setNewRow(p => ({ ...p, sim_number: e.target.value }))}
-                        placeholder="رقم الشريحة"
-                        className="h-8 text-xs w-full min-w-0"
-                        dir="ltr"
-                      />
-                    </td>
-                    <td className="ta-td min-w-0 align-top">
-                      <div className="w-full min-w-0">
-                        <EmployeeSelect employees={employees} value={newRow.employee_id ?? ''} onChange={id => setNewRow(p => ({ ...p, employee_id: id }))} />
-                      </div>
-                    </td>
-                    <td className="ta-td min-w-0 align-top">
-                      <Input
-                        value={newRow.package_type ?? ''}
-                        onChange={e => setNewRow(p => ({ ...p, package_type: e.target.value }))}
-                        placeholder="نوع الباقة"
-                        className="h-8 text-xs w-full min-w-0"
-                      />
-                      {newRowError && <p className="mt-1 text-[11px] text-destructive">{newRowError}</p>}
-                    </td>
-                    <td className="ta-td min-w-0 align-top">
-                      <Select
-                        value={newRow.delivery_status || STATUS_DELIVERED}
-                        onValueChange={value => setNewRow(current => ({ ...current, delivery_status: value }))}
+              ) : rows.map((tier, index) => {
+                const simNumber = tier.sim_number || '—';
+                const employeeName = employees.find((employee) => employee.id === tier.employee_id)?.name || '—';
+                const draftTier = editor.getRow(tier);
+                const delivered = tier.delivery_status === STATUS_DELIVERED;
+                return (
+                  <tr key={tier.id} className="border-b border-border/30 transition-colors hover:bg-muted/10">
+                    <td className="ta-td text-center font-semibold text-muted-foreground">{index + 1}</td>
+                    <td className="ta-td font-mono" dir="ltr">{simNumber}</td>
+                    <td className="ta-td">{employeeName}</td>
+                    <td className="ta-td">{tier.package_type}</td>
+                    <td className="ta-td">
+                      <Badge
+                        variant="outline"
+                        className={delivered
+                          ? 'border-success/30 bg-success/10 text-success'
+                          : 'border-warning/30 bg-warning/10 text-warning'}
                       >
-                        <SelectTrigger className="h-8 w-full min-w-0 max-w-full text-xs">
-                          <SelectValue placeholder="حالة التسليم" />
-                        </SelectTrigger>
-                        <SelectContent dir="rtl">
-                          <SelectItem value={STATUS_DELIVERED}>مسلّمة</SelectItem>
-                          <SelectItem value={STATUS_NOT_DELIVERED}>غير مسلم</SelectItem>
-                        </SelectContent>
-                      </Select>
+                        {t(delivered ? 'communicationsDelivered' : 'communicationsNotDelivered')}
+                      </Badge>
                     </td>
-                    <td className="ta-td min-w-0 align-top">
-                      <AppMultiSelect apps={apps} selected={newRow.app_ids || []} onChange={ids => setNewRow(p => ({ ...p, app_ids: ids }))} />
+                    <td className="ta-td"><PlatformList tier={tier} apps={apps} /></td>
+                    <td className="ta-td !px-1.5">
+                      <Input
+                        type="text"
+                        aria-label={t('communicationsNotesForSim', { sim: simNumber })}
+                        className="h-8 w-full min-w-0 px-2 text-xs"
+                        inputClassName="text-start"
+                        value={draftTier.notes ?? ''}
+                        disabled={!canEdit || editor.savingId === tier.id}
+                        onChange={(event) => editor.patchRow(tier.id, { notes: event.target.value })}
+                        onBlur={() => {
+                          if (canEdit && editor.isDirty(tier)) void editor.saveRow(tier);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') event.currentTarget.blur();
+                        }}
+                      />
                     </td>
-                    <td className="ta-td align-top">
-                      <div className="flex items-center justify-center gap-1">
-                        <Button size="sm" onClick={saveNew} disabled={savingNew || !canEdit} className="h-7 px-2 text-xs gap-1">
-                          {savingNew ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
-                          حفظ
-                        </Button>
-                        <Button variant="ghost" type="button" aria-label="إلغاء الإضافة" onClick={() => setAddingRow(false)} className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors">
-                          <X size={13} />
-                        </Button>
-                      </div>
+                    <td className="ta-td !px-1 text-center" aria-label={t('communicationsRowActions', { sim: simNumber })}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-muted-foreground"
+                            aria-label={t('communicationsRowActions', { sim: simNumber })}
+                          >
+                            <MoreVertical size={17} aria-hidden />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-28 min-w-28">
+                          <DropdownMenuItem
+                            className="whitespace-nowrap"
+                            disabled={!canEdit}
+                            onClick={() => setEditingTier(tier)}
+                          >
+                            <Pencil size={14} aria-hidden />
+                            {t('communicationsEditAction')}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="whitespace-nowrap text-destructive focus:text-destructive"
+                            disabled={!canDelete || editor.deletingId === tier.id}
+                            onClick={() => setDeleteTarget(tier)}
+                          >
+                            <Trash2 size={14} aria-hidden />
+                            {t('communicationsDeleteAction')}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </td>
                   </tr>
-                )}
+                );
+              })}
+            </tbody>
+          </table>
+        </TableScrollRegion>
+      )}
 
-                {filtered.length === 0 && !addingRow ? (
-                  <tr>
-                    <td colSpan={7} className="p-0 align-middle">
-                      <TierEmptyState hasActiveFilters={hasActiveFilters} onResetFilters={resetFilters} />
-                    </td>
-                  </tr>
-                ) : (
-                  filtered.map((tier, index) => {
-                    const row   = getRow(tier);
-                    const dirty = isDirty(tier);
+      <TierFormDialog
+        mode="add"
+        open={editor.addingRow}
+        value={editor.newRow}
+        employees={employees}
+        apps={apps}
+        saving={editor.savingNew}
+        error={editor.newRowError}
+        onOpenChange={editor.setAddingRow}
+        onChange={(patch) => editor.setNewRow((current) => ({ ...current, ...patch }))}
+        onSubmit={submitNew}
+      />
 
-                    return (
-                      <tr key={tier.id} className={`border-b border-border/30 hover:bg-muted/10 transition-colors ${dirty ? 'bg-primary/5' : ''}`}>
-                        <td className="ta-td text-center font-semibold text-muted-foreground">{index + 1}</td>
-                        <td className="ta-td min-w-0 align-top">
-                          <Input
-                            value={row.sim_number ?? ''}
-                            onChange={e => patchRow(tier.id, { sim_number: e.target.value })}
-                            className="h-8 text-xs w-full min-w-0 font-mono"
-                            dir="ltr"
-                            placeholder="—"
-                          />
-                        </td>
+      {editingTier && (
+        <TierFormDialog
+          mode="edit"
+          open
+          value={editor.getRow(editingTier)}
+          employees={employees}
+          apps={apps}
+          saving={editor.savingId === editingTier.id}
+          error={editor.rowErrors[editingTier.id] ?? null}
+          onOpenChange={(open) => { if (!open) closeEdit(); }}
+          onChange={(patch) => editor.patchRow(editingTier.id, patch)}
+          onSubmit={submitEdit}
+        />
+      )}
 
-                        <td className="ta-td min-w-0 align-top">
-                          <div className="w-full min-w-0">
-                            <EmployeeSelect
-                              employees={employees}
-                              value={row.employee_id}
-                              onChange={id => {
-                                const e = employees.find(x => x.id === id);
-                                const newStatus = e?.sponsorship_status === 'absconded' ? STATUS_NOT_DELIVERED : row.delivery_status;
-                                patchRow(tier.id, { employee_id: id, delivery_status: newStatus });
-                              }}
-                            />
-                          </div>
-                        </td>
-
-                        <td className="ta-td min-w-0 align-top">
-                          <Input
-                            value={row.package_type ?? ''}
-                            onChange={e => patchRow(tier.id, { package_type: e.target.value })}
-                            className="h-8 text-xs w-full min-w-0"
-                            placeholder="نوع الباقة"
-                          />
-                          {rowErrors[tier.id] && <p className="mt-1 text-[11px] text-destructive">{rowErrors[tier.id]}</p>}
-                        </td>
-
-
-                        <td className="ta-td min-w-0 align-top">
-                          <Select value={row.delivery_status} onValueChange={value => patchRow(tier.id, { delivery_status: value })}>
-                            <SelectTrigger className={`h-8 w-full min-w-0 max-w-full text-xs font-medium ${row.delivery_status === STATUS_DELIVERED ? 'border-success/30 bg-success/5 text-success' : 'border-destructive/30 bg-destructive/10 text-destructive'}`}>
-                              <SelectValue placeholder="حالة التسليم" />
-                            </SelectTrigger>
-                            <SelectContent dir="rtl">
-                              <SelectItem value={STATUS_DELIVERED}>مسلّمة</SelectItem>
-                              <SelectItem value={STATUS_NOT_DELIVERED}>غير مسلم</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </td>
-
-                        <td className="ta-td min-w-0 align-top">
-                          <AppMultiSelect
-                            apps={apps}
-                            selected={row.app_ids || []}
-                            onChange={ids => patchRow(tier.id, { app_ids: ids })}
-                          />
-                        </td>
-
-                        <td className="ta-td align-top">
-                          <div className="flex items-center justify-center gap-1">
-                            {dirty ? (
-                              <>
-                                <Button size="sm" onClick={() => saveRow(tier)} disabled={savingId === tier.id || !canEdit} className="h-7 px-2 text-xs gap-1">
-                                  {savingId === tier.id ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
-                                  حفظ
-                                </Button>
-                                <Button variant="ghost" type="button" aria-label="إلغاء التعديل" onClick={() => cancelRow(tier.id)} className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors">
-                                  <X size={13} />
-                                </Button>
-                              </>
-                            ) : (
-                               <Checkbox
-                                      aria-label={`تحديد الشريحة ${tier.sim_number}`}
-                                      className="h-4 w-4 cursor-pointer"
-                                      checked={selectedIds.has(tier.id)}
-                                      onCheckedChange={checked => {
-                                        const next = new Set(selectedIds);
-                                        if (checked) next.add(tier.id); else next.delete(tier.id);
-                                        setSelectedIds(next);
-                                      }} />
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </TableScrollRegion>
-        )}
+      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('communicationsDeleteTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('communicationsDeleteDescription', { sim: deleteTarget?.sim_number || '—' })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (deleteTarget) void editor.deleteRow(deleteTarget); }}
+            >
+              {t('confirmDelete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

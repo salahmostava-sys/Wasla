@@ -1,4 +1,5 @@
 import { formatCurrency } from '@shared/lib/formatters';
+import { isCustomColumnAddition } from '@shared/lib/customColumns';
 
 import { useState, useRef, useEffect, type KeyboardEvent, type ReactNode } from 'react';
 import { getOrdersCellBackground } from '@modules/salaries/lib/salaryConstants';
@@ -6,6 +7,7 @@ import { getPlatformActivitySummary, getPrimaryPlatformActivityCount } from '@mo
 import type { PlatformSalaryMetric, SalaryRow, SchemeData } from '@modules/salaries/types/salary.types';
 import { getTierSalaryExplanationLines } from '@services/salaryService';
 import { Input } from '@shared/components/ui/input';
+import { getPayrollColumnTone, type PayrollColumnType } from './salaryTableLayout';
 
 export const EditableCell = ({
   value, onChange, className = '', min = 0, accentColor,
@@ -37,7 +39,7 @@ export const EditableCell = ({
           else if (e.key === 'Escape') setEditing(false);
         }}
         style={{ borderColor: accentColor }}
-        className={`w-16 text-center border rounded px-1 py-0.5 text-[13px] font-medium bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
+        className={`h-7 w-16 box-border text-center border rounded px-1 py-0.5 text-[13px] font-medium bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
       />
     );
   }
@@ -54,7 +56,7 @@ export const EditableCell = ({
         }
       }}
       style={accentColor && value > 0 ? { color: accentColor } : undefined}
-      className={`cursor-pointer hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1 py-0.5 text-[13px] font-medium min-w-[40px] inline-block text-center ${className}`}
+      className={`inline-flex h-7 w-16 box-border items-center justify-center cursor-pointer hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1 py-0.5 text-[13px] font-medium text-center ${className}`}
       title="نقر مزدوج للتعديل"
     >
       {value === 0 ? <span className="text-muted-foreground/40">0</span> : value.toLocaleString('en-US')}
@@ -227,7 +229,7 @@ export const PlatformOrderCell = ({
           autoFocus
           type="number"
           defaultValue={ordersForScheme}
-          className="w-16 text-center border rounded px-1 py-0.5 text-[13px] font-medium bg-background"
+          className="h-8 w-20 box-border text-center border rounded px-1 py-0.5 text-[13px] font-medium bg-transparent"
           style={{ borderColor: pc?.focusBorder }}
           onChange={e => { inputValueRef.current = Number(e.target.value); }}
           onBlur={handleBlur}
@@ -235,7 +237,7 @@ export const PlatformOrderCell = ({
         />
       ) : (
         <SalaryBreakdown orders={ordersForScheme} scheme={scheme || null} salary={salary}>
-          <div className="flex flex-col items-center leading-tight">
+          <div className="flex h-8 w-20 box-border flex-col items-center justify-center leading-tight">
             <span
               className={`font-semibold text-[13px] ${
                 primaryCount === 0 && salary === 0 ? 'text-muted-foreground/30' : 'text-foreground'
@@ -252,24 +254,32 @@ export const PlatformOrderCell = ({
   );
 };
 
-export const CustomDeductionCell = ({
+export const CustomPayrollCell = ({
   row,
   fullKey,
+  columnType,
   tdClass,
   updateRow,
 }: {
   row: SalaryRow;
   fullKey: string;
+  columnType: PayrollColumnType;
   tdClass: string;
   updateRow: (id: string, patch: Partial<SalaryRow>) => void;
 }) => {
+  const tone = getPayrollColumnTone(columnType);
+  const isAddition = isCustomColumnAddition(columnType);
+  const values = isAddition ? row.customAdditions : row.customDeductions;
   return (
-    <td className={tdClass}>
+    <td className={`${tdClass} ${tone.cellClass}`}>
       <EditableCell
-        value={row.customDeductions?.[fullKey] || 0}
-        onChange={(value) =>
-          updateRow(row.id, { customDeductions: { ...row.customDeductions, [fullKey]: value } })
-        }
+        value={values?.[fullKey] || 0}
+        onChange={(value) => updateRow(
+          row.id,
+          isAddition
+            ? { customAdditions: { ...row.customAdditions, [fullKey]: value } }
+            : { customDeductions: { ...row.customDeductions, [fullKey]: value } },
+        )}
         className="text-foreground"
       />
     </td>

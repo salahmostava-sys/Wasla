@@ -1,13 +1,9 @@
 import { useMemo } from 'react';
 import { appService } from '@services/appService';
 import { useAuthedQuery } from '@shared/hooks/useAuthedQuery';
+import { normalizeCustomColumns, type CustomColumn } from '@shared/lib/customColumns';
 
-export interface CustomColumn {
-  key: string;
-  label: string;
-  /** 'deduction' (default) or 'earning' — determines where it appears in salary slip */
-  column_type?: 'deduction' | 'earning';
-}
+export type { CustomColumn } from '@shared/lib/customColumns';
 
 export interface AppColorData {
   id: string;
@@ -21,9 +17,6 @@ export interface AppColorData {
 const FALLBACK_COLORS = ['#1f54ad', '#16805d', '#d98b00', '#1f6fd1', '#163b7a', '#ba1a1a'];
 
 const appColorsQueryKey = (userId: string) => ['apps', userId, 'colors'] as const;
-
-// Canonical parser lives in shared/ so this hook stays independent of the apps module.
-import { normalizeCustomColumns } from '@shared/lib/customColumns';
 
 /** Auto-detect readable text color (black or white) based on background brightness */
 export function getContrastText(hexColor: string): string {

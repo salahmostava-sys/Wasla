@@ -13,7 +13,9 @@ type Props = {
 export const OrdersMonthNavigator = ({ label, onPrev, onNext, compact = false }: Readonly<Props>) => {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
-  const buttonPadding = 'min-h-11 min-w-11 p-2';
+  const buttonPadding = compact
+    ? 'min-h-11 min-w-11 p-2 sm:h-8 sm:w-8 sm:min-h-8 sm:min-w-8 sm:p-1.5'
+    : 'min-h-11 min-w-11 p-2';
 
   // The chevrons follow the reading direction so that "previous" always points
   // backwards along the timeline — right in RTL, left in LTR.
@@ -21,7 +23,7 @@ export const OrdersMonthNavigator = ({ label, onPrev, onNext, compact = false }:
   const NextIcon = isRTL ? ChevronLeft : ChevronRight;
 
   return (
-    <div className={`flex items-center gap-0.5 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-lg ${compact ? 'p-0.5' : 'p-1'}`}>
+    <div className={`flex w-max max-w-full flex-none items-center gap-0.5 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-lg ${compact ? 'p-0.5' : 'p-1'}`}>
       <Button variant="ghost"
         type="button"
         onClick={onPrev}
@@ -30,7 +32,7 @@ export const OrdersMonthNavigator = ({ label, onPrev, onNext, compact = false }:
       >
         <PrevIcon size={compact ? 15 : 16} aria-hidden />
       </Button>
-      <span className={`${compact ? 'px-2 text-xs font-semibold min-w-[7.5rem]' : 'px-3 text-sm font-medium min-w-28'} text-center tabular-nums`}>
+      <span className={`${compact ? 'px-2 text-xs font-semibold' : 'px-3 text-sm font-medium min-w-28'} whitespace-nowrap text-center tabular-nums`}>
         {label}
       </span>
       <Button variant="ghost"

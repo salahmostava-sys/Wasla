@@ -7,7 +7,7 @@ import { ColorDot } from '@shared/components/ui/ColorDot';
 import { Button } from '@shared/components/ui/button';
 
 function getDayHeaderClass(isToday: boolean, isWeekend: boolean, isThursday: boolean): string {
-  const base = 'text-sm font-bold text-foreground';
+  const base = 'text-xs font-bold text-foreground';
   if (isToday) return `${base} bg-primary/20 !text-primary`;
   if (isWeekend) return `${base} bg-muted/40 shadow-[inset_0_0_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_0_8px_rgba(0,0,0,0.2)]`;
   if (isThursday) return `${base} bg-muted/20 shadow-[inset_0_0_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_0_8px_rgba(0,0,0,0.2)]`;
@@ -31,6 +31,9 @@ function getExpandedDayCellBg(isToday: boolean, isWeekend: boolean, isThursday: 
 type Employee = { id: string; name: string };
 type App = { id: string; name: string };
 type PopoverState = { empId: string; day: number; x: number; y: number };
+
+const DAY_COLUMN_MIN_WIDTH = 32;
+const TOTAL_COLUMN_MIN_WIDTH = 56;
 
 type Props = {
   loading: boolean;
@@ -95,7 +98,7 @@ export const OrdersGridTable = React.memo(({
           <Loader2 size={20} className="animate-spin" aria-hidden /> {t('loading')}
         </div>
       ) : (
-        <table ref={tableRef} aria-label={t('ordersGridLabel')} className="dense-grid-table leading-tight" style={{ minWidth: `${seqColMin + repColMin + days * 36 + 64}px`, width: '100%' }}>
+        <table ref={tableRef} aria-label={t('ordersGridLabel')} className="dense-grid-table leading-tight" style={{ minWidth: `${seqColMin + repColMin + days * DAY_COLUMN_MIN_WIDTH + TOTAL_COLUMN_MIN_WIDTH}px`, width: '100%' }}>
           <thead className="sticky top-0 z-20">
             <tr className="bg-muted border-b-2 border-border">
               <th
@@ -121,7 +124,7 @@ export const OrdersGridTable = React.memo(({
                     aria-current={isToday ? 'date' : undefined}
                     className={`text-center px-0.5 py-1.5 font-medium border-e border-border/50
                       ${getDayHeaderClass(isToday, isWeekend, isThursday)}`}
-                    style={{ minWidth: 36 }}>
+                    style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}>
                     {d}
                   </th>
                 );
@@ -129,7 +132,7 @@ export const OrdersGridTable = React.memo(({
               <th
                 scope="col"
                 className="ta-th sticky end-0 z-30 font-bold text-primary bg-muted border-s-2 border-border"
-                style={{ minWidth: 64 }}>
+                style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}>
                 {t('ordersColumnTotal')}
               </th>
             </tr>
@@ -178,7 +181,7 @@ export const OrdersGridTable = React.memo(({
                       <Button
                         variant="ghost"
                         type="button"
-                        className="flex min-h-11 w-full flex-col justify-center overflow-hidden rounded-none px-1.5 text-start transition-[filter] enabled:cursor-pointer enabled:hover:brightness-[0.98] focus-visible:ring-inset dark:enabled:hover:brightness-110 disabled:cursor-default disabled:opacity-100"
+                        className="flex h-9 min-h-9 w-full flex-col justify-center overflow-hidden rounded-none px-1.5 text-start text-xs transition-[filter] enabled:cursor-pointer enabled:hover:brightness-[0.98] focus-visible:ring-inset dark:enabled:hover:brightness-110 disabled:cursor-default disabled:opacity-100"
                         onClick={() => toggleExpand(emp.id)}
                         disabled={activeApps.length === 0}
                         aria-expanded={activeApps.length > 0 ? isExpanded : undefined}
@@ -220,12 +223,12 @@ export const OrdersGridTable = React.memo(({
                           className={`text-center p-0 border-e border-border/30 transition-colors
                             ${getDayCellBg(isToday, isWeekend, isThursday)}
                             ${isOpen ? 'ring-2 ring-inset ring-primary' : ''}`}
-                          style={{ minWidth: 36 }}
+                          style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}
                         >
                           <Button
                             variant="ghost"
                             type="button"
-                            className="flex h-9 min-h-9 w-full min-w-9 flex-col items-center justify-center gap-0 rounded-none p-0 focus-visible:ring-inset enabled:cursor-pointer enabled:hover:bg-primary/5 disabled:cursor-default disabled:opacity-100"
+                            className="flex h-8 min-h-8 w-full min-w-8 flex-col items-center justify-center gap-0 rounded-none p-0 text-xs focus-visible:ring-inset enabled:cursor-pointer enabled:hover:bg-primary/5 disabled:cursor-default disabled:opacity-100"
                             disabled={!canEditMonth}
                             onClick={e => handleCellClick(e, emp.id, d)}
                             aria-label={t('ordersCellLabel', { name: emp.name, day: d, value: val })}
@@ -252,7 +255,7 @@ export const OrdersGridTable = React.memo(({
 
                     <td
                       className="ta-td sticky end-0 z-10 font-bold text-primary border-s-2 border-border bg-muted"
-                      style={{ minWidth: 64 }}
+                      style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}
                     >
                       {total > 0 ? total : <span className="text-muted-foreground/30">0</span>}
                     </td>
@@ -281,14 +284,14 @@ export const OrdersGridTable = React.memo(({
                           const isThursday = dow === 4;
                           const isToday = d === today;
                           return (
-                            <td key={d} className={`text-center p-0 border-e border-border/20 ${getExpandedDayCellBg(isToday, isWeekend, isThursday)}`} style={{ minWidth: 36 }}>
+                            <td key={d} className={`text-center p-0 border-e border-border/20 ${getExpandedDayCellBg(isToday, isWeekend, isThursday)}`} style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}>
                               <div className={`h-6 flex items-center justify-center font-medium text-[10px] ${val > 0 ? 'text-foreground' : ''}`}>
                                 {val > 0 ? val : <span className="text-muted-foreground/20">·</span>}
                               </div>
                             </td>
                           );
                         })}
-                        <td className="ta-td sticky end-0 z-10 font-bold border-s-2 border-border text-[10px] bg-muted text-foreground" style={{ minWidth: 64 }}>
+                        <td className="ta-td sticky end-0 z-10 font-bold border-s-2 border-border text-[10px] bg-muted text-foreground" style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}>
                           {appTotal > 0 ? appTotal : '—'}
                         </td>
                       </tr>
@@ -317,13 +320,13 @@ export const OrdersGridTable = React.memo(({
                 const hasShadow = isWeekend || isThursday;
                 return (
                   <td key={d} className={`text-center px-0.5 py-1.5 font-bold border-e border-border/40 ${isToday ? 'bg-primary/10 text-primary' : 'text-foreground'} ${hasShadow ? 'shadow-[inset_0_0_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_0_8px_rgba(0,0,0,0.2)]' : ''}`}
-                    style={{ minWidth: 36, backgroundColor: isToday ? undefined : 'hsl(var(--muted) / 0.4)' }}>
+                    style={{ minWidth: DAY_COLUMN_MIN_WIDTH, backgroundColor: isToday ? undefined : 'hsl(var(--muted) / 0.4)' }}>
                     {dayTotal > 0 ? dayTotal : <span className="text-muted-foreground/30">—</span>}
                   </td>
                 );
               })}
               <td className="ta-td sticky end-0 z-10 px-1.5 font-bold text-primary border-s-2 border-border bg-muted"
-                style={{ minWidth: 64 }}>
+                style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}>
                 {filteredEmployees.reduce((s, e) => s + empMonthTotal(e.id), 0)}
               </td>
             </tr>

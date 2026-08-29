@@ -4,9 +4,11 @@ import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
-import { Search, LayoutGrid, Table2, FileText, Archive, CheckCircle, Building2, Send } from 'lucide-react';
+import { Search, LayoutGrid, Table2, FileText, Archive, CheckCircle, Building2, Send, Loader2 } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
+import { SalaryColumnVisibilityMenu } from './SalaryColumnVisibilityMenu';
+import type { SalaryTableColumnDefinition } from '../lib/salaryTableColumns';
 
 interface SalaryActionsBarProps {
   search: string;
@@ -20,6 +22,7 @@ interface SalaryActionsBarProps {
   canEdit: boolean;
   canApprove: boolean;
   approveAll: () => void;
+  approveAllPending: boolean;
   salaryActionLoading: boolean;
   salaryToolbarImportRef: React.RefObject<HTMLInputElement>;
   onSalaryToolbarImportChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -33,9 +36,14 @@ interface SalaryActionsBarProps {
   batchIndex: number;
   openWpsDialog: () => void;
   loadXlsx: () => void;
-  loadJsPdf: () => void;
   onOpenTelegramSlipSend: () => void;
   telegramSlipSendDisabled?: boolean;
+  columnDefinitions: SalaryTableColumnDefinition[];
+  visibleColumnIds: ReadonlySet<string>;
+  isRTL: boolean;
+  onColumnVisibilityChange: (columnId: string, visible: boolean) => void;
+  onShowAllColumns: () => void;
+  onResetColumns: () => void;
 }
 
 export function SalaryActionsBar({
@@ -49,6 +57,7 @@ export function SalaryActionsBar({
   canEdit,
   canApprove,
   approveAll,
+  approveAllPending,
   salaryActionLoading,
   salaryToolbarImportRef,
   onSalaryToolbarImportChange,
@@ -62,6 +71,12 @@ export function SalaryActionsBar({
   openWpsDialog,
   onOpenTelegramSlipSend,
   telegramSlipSendDisabled = false,
+  columnDefinitions,
+  visibleColumnIds,
+  isRTL,
+  onColumnVisibilityChange,
+  onShowAllColumns,
+  onResetColumns,
 }: Readonly<SalaryActionsBarProps>) {
   const { t } = useTranslation();
   return (
@@ -98,15 +113,24 @@ export function SalaryActionsBar({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+        <SalaryColumnVisibilityMenu
+          columns={columnDefinitions}
+          visibleColumnIds={visibleColumnIds}
+          isRTL={isRTL}
+          onVisibilityChange={onColumnVisibilityChange}
+          onShowAll={onShowAllColumns}
+          onReset={onResetColumns}
+        />
         {pendingCount > 0 && canApprove && (
           <Button
             size="sm"
             variant="outline"
             onClick={approveAll}
-            disabled={salaryActionLoading}
+            disabled={salaryActionLoading || approveAllPending}
             className="gap-1.5 h-9 text-xs border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
           >
-            <CheckCircle size={14} /> اعتماد الكل ({pendingCount})
+            {approveAllPending ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
+            {approveAllPending ? 'جارٍ الاعتماد...' : `اعتماد الكل (${pendingCount})`}
           </Button>
         )}
         <FileActionsMenu

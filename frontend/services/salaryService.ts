@@ -18,6 +18,8 @@ import { logError } from '@shared/lib/logger';
 import type { WorkType } from '@shared/types/shifts';
 import type { Json } from '@services/supabase/types';
 
+export { MAX_SALARY_APPROVAL_BATCH_SIZE } from './salaryApprovalContract';
+
 export interface SalaryRecordPayload {
   employee_id: string;
   month_year: string;
@@ -31,6 +33,18 @@ export interface SalaryRecordPayload {
   net_salary?: number;
   is_approved?: boolean;
   notes?: string;
+}
+
+/** Authoritative result returned by the single atomic payment command. */
+export interface SalaryPaymentResult {
+  salary_id: string;
+  employee_id: string;
+  month_year: string;
+  payment_state: 'paid';
+  paid_at: string;
+  paid_by: string;
+  already_paid: boolean;
+  settled_installment_ids: string[];
 }
 
 export interface SalaryRpcParams {
@@ -515,11 +529,13 @@ export const salaryService = {
       attendance_deduction: number | null;
       external_deduction: number | null;
       payment_method: string | null;
+      paid_at: string | null;
+      paid_by: string | null;
       sheet_snapshot: unknown;
     };
 
-    const primarySelect = 'id, version, employee_id, is_approved, base_salary, allowances, advance_deduction, net_salary, manual_deduction, attendance_deduction, external_deduction, payment_method, sheet_snapshot';
-    const fallbackSelect = 'id, version, employee_id, is_approved, base_salary, allowances, advance_deduction, net_salary, manual_deduction, attendance_deduction, external_deduction, payment_method';
+    const primarySelect = 'id, version, employee_id, is_approved, base_salary, allowances, advance_deduction, net_salary, manual_deduction, attendance_deduction, external_deduction, payment_method, paid_at, paid_by, sheet_snapshot';
+    const fallbackSelect = 'id, version, employee_id, is_approved, base_salary, allowances, advance_deduction, net_salary, manual_deduction, attendance_deduction, external_deduction, payment_method, paid_at, paid_by';
 
     let useFallback = false;
 
@@ -675,6 +691,16 @@ export const salaryService = {
     if (error) handleSupabaseError(error, 'salaryService.unapproveSalaryRecord');
     const result = data?.[0];
     if (!result) throw new Error('Unapproval succeeded without returning the salary record');
+    return result;
+  },
+
+  markSalaryPaid: async (salaryId: string): Promise<SalaryPaymentResult> => {
+    const { data, error } = await supabase.rpc('pay_salary', {
+      p_salary_id: salaryId,
+    });
+    if (error) handleSupabaseError(error, 'salaryService.markSalaryPaid');
+    const result = data?.[0] as SalaryPaymentResult | undefined;
+    if (!result) throw new Error('Payment succeeded without returning the salary state');
     return result;
   },
 

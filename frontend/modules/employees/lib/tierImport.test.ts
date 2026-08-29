@@ -8,7 +8,7 @@ import {
 } from './tierImport';
 import type { AppRow, Employee, TierRow } from '@modules/employees/types/tier.types';
 
-const HEADER_ROW = ['رقم الشريحة', 'اسم المندوب', 'نوع الباقة', 'تاريخ التجديد', 'حالة التسليم', 'المنصات'];
+const HEADER_ROW = ['رقم الشريحة', 'المندوب', 'نوع الباقة', 'الحالة', 'المنصات', 'الملاحظات'];
 
 const employees: Employee[] = [
   { id: 'e1', name: 'Ahmed Ali', sponsorship_status: null },
@@ -43,7 +43,7 @@ describe('getTierFieldValue', () => {
 
 describe('collectTierImportValidatedRows', () => {
   it('maps a valid row to a create payload with the matched employee id', () => {
-    const matrix = [HEADER_ROW, ['0501111111', 'Ahmed Ali', 'باقة أساسية', '2026-04-01', 'نعم', 'Jahez, HungerStation']];
+    const matrix = [HEADER_ROW, ['0501111111', 'Ahmed Ali', 'باقة أساسية', 'نعم', 'Jahez, HungerStation', 'شريحة احتياطية']];
 
     const { validatedRows, rowErrors } = collectTierImportValidatedRows(matrix, apps, employees);
 
@@ -53,9 +53,9 @@ describe('collectTierImportValidatedRows', () => {
       sim_number: '0501111111',
       employee_id: 'e1',
       package_type: 'باقة أساسية',
-      renewal_date: '2026-04-01',
       delivery_status: 'delivered',
       app_ids: ['a1', 'a2'],
+      notes: 'شريحة احتياطية',
     });
   });
 
@@ -94,12 +94,22 @@ describe('collectTierImportValidatedRows', () => {
     expect(validatedRows[0].payload.sim_number).toBeNull();
   });
 
-  it('drops a platform name that matches no known app instead of throwing', () => {
-    const matrix = [HEADER_ROW, ['', 'Ahmed Ali', 'باقة أساسية', '', '', 'Jahez, NotARealApp']];
+  it('rejects a row with an unknown platform instead of silently dropping its relation', () => {
+    const matrix = [HEADER_ROW, ['', 'Ahmed Ali', 'باقة أساسية', '', 'Jahez, NotARealApp', '']];
 
-    const { validatedRows } = collectTierImportValidatedRows(matrix, apps, employees);
+    const { validatedRows, rowErrors } = collectTierImportValidatedRows(matrix, apps, employees);
 
-    expect(validatedRows[0].payload.app_ids).toEqual(['a1']);
+    expect(validatedRows).toEqual([]);
+    expect(rowErrors).toEqual(['سطر 2: منصات غير معروفة: NotARealApp']);
+  });
+
+  it('rejects an unknown delivery status instead of silently marking the SIM delivered', () => {
+    const matrix = [HEADER_ROW, ['', 'Ahmed Ali', 'باقة أساسية', 'maybe', 'Jahez', '']];
+
+    const { validatedRows, rowErrors } = collectTierImportValidatedRows(matrix, apps, employees);
+
+    expect(validatedRows).toEqual([]);
+    expect(rowErrors).toEqual(['سطر 2: حالة غير معروفة: maybe']);
   });
 
   it('processes every data row and preserves the original row index for each', () => {

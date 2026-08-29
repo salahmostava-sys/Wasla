@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   updateTier: vi.fn(),
   createTier: vi.fn(),
   deleteTiers: vi.fn(),
+  deleteTier: vi.fn(),
   toast: vi.fn(),
 }));
 
@@ -19,6 +20,7 @@ vi.mock('@services/employeeTierService', () => ({
     updateTier: mocks.updateTier,
     createTier: mocks.createTier,
     deleteTiers: mocks.deleteTiers,
+    deleteTier: mocks.deleteTier,
   },
 }));
 
@@ -63,12 +65,27 @@ describe('useTierRowEditor', () => {
       refetch,
     }));
 
-    act(() => result.current.patchRow(tier.id, { package_type: '20GB' }));
+    act(() => result.current.patchRow(tier.id, { package_type: '20GB', notes: 'محدثة' }));
     expect(result.current.isDirty(tier)).toBe(true);
     await act(async () => result.current.saveRow(tier));
 
-    expect(mocks.updateTier).toHaveBeenCalledWith(tier.id, expect.objectContaining({ package_type: '20GB' }));
+    expect(mocks.updateTier).toHaveBeenCalledWith(tier.id, expect.objectContaining({ package_type: '20GB', notes: 'محدثة' }));
     expect(result.current.isDirty(tier)).toBe(false);
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it('deletes one row only after the confirmation dialog calls deleteRow', async () => {
+    const refetch = vi.fn().mockResolvedValue(undefined);
+    mocks.deleteTier.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useTierRowEditor({
+      canEdit: true,
+      canDelete: true,
+      refetch,
+    }));
+
+    await act(async () => result.current.deleteRow(tier));
+
+    expect(mocks.deleteTier).toHaveBeenCalledWith(tier.id);
     expect(refetch).toHaveBeenCalledOnce();
   });
 
