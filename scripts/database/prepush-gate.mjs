@@ -35,6 +35,8 @@ import {
   MISSING_BASELINE_FAILURE,
   verifyDriftBaseline,
 } from './drift-baseline.mjs';
+import { calculateMigrationBatch } from './deploy-guard.mjs';
+import { classifyPendingConflictAllowances } from './pending-conflict-allowance.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CATALOG_SNAPSHOT_PATH = path.join(REPO_ROOT, 'scripts', 'baseline', 'catalog-snapshot.sql');
@@ -401,10 +403,25 @@ function verifyDrift(policy, ownership, report) {
       policy,
       differences: attribution.unexplained,
     });
+    const pendingBatch = calculateMigrationBatch({
+      repoRoot: REPO_ROOT,
+      pendingFilePaths: report.pending.files,
+    });
+    const pendingConflictAllowances = classifyPendingConflictAllowances({
+      policy,
+      projectRef: report.linked.ref,
+      immutableThrough: policy.immutableThrough,
+      pendingBatch,
+      conflicts: attribution.conflicts,
+      historicalDifferences: preStateDrift ?? [],
+    });
     const unexplained = [...appliedState.unexplained, ...attribution.conflicts];
 
     report.drift.expectedPending = attribution.expected;
     report.drift.pendingConflicts = attribution.conflicts;
+    report.drift.approvedPendingConflicts = pendingConflictAllowances.approved;
+    report.drift.unapprovedPendingConflicts = pendingConflictAllowances.unapproved;
+    report.drift.pendingBatch = pendingBatch;
     report.drift.appliedState = appliedState.accepted;
     report.drift.expectedPendingSummary = summarizeCatalogDifferences(attribution.expected);
     report.drift.differences = unexplained;
@@ -424,8 +441,11 @@ function verifyDrift(policy, ownership, report) {
           ? 'FOUND'
           : 'NONE';
     if (comparison.unknown.length > 0) report.failures.push(`Catalog contains ${comparison.unknown.length} object(s) with unknown ownership`);
-    if (attribution.conflicts.length > 0) {
-      report.failures.push(`T4 migration conflicts detected (${attribution.conflicts.length}); historical drift baselines cannot authorize conflicts.`);
+    if (pendingConflictAllowances.unapproved.length > 0) {
+      report.failures.push(
+        `T4 migration conflicts detected (${pendingConflictAllowances.unapproved.length} unapproved); ` +
+        'historical drift baselines cannot authorize conflicts.',
+      );
     }
     verifyHistoricalDriftBaseline(policy, report, appliedState.unexplained);
   } catch (error) {
@@ -532,6 +552,8 @@ function buildRecommendation(report) {
 }
 
 function printReport(report) {
+  const approvedConflictCount = (report.drift.approvedPendingConflicts ?? []).length;
+  const unapprovedConflictCount = (report.drift.unapprovedPendingConflicts ?? []).length;
   const lines = [
     '',
     '=== SUPABASE PRE-PUSH GATE REPORT ===',
@@ -553,6 +575,12 @@ function printReport(report) {
     ...(report.pending.filenames.length > 0
       ? report.pending.filenames.map((item) => `  - ${item}`)
       : ['  (none)']),
+    ...(report.drift.pendingBatch?.digest
+      ? [
+          `PENDING MIGRATION BATCH DIGEST: ${report.drift.pendingBatch.digest}`,
+          `PENDING MIGRATION VERSIONS: ${report.drift.pendingBatch.versions.join(',') || 'none'}`,
+        ]
+      : []),
     '',
     `MIGRATION IMMUTABILITY: ${report.migrationImmutability.pass ? 'PASS' : 'FAIL'}`,
     `MIGRATION HISTORY: ${report.migrationHistory.pass ? 'PASS' : report.migrationHistory.status ?? 'FAIL'}`,
@@ -578,6 +606,8 @@ function printReport(report) {
     `NORMALIZED NON-SEMANTIC: ${report.drift.normalized.length}`,
     `EXPECTED PENDING MIGRATION DIFF: ${(report.drift.expectedPending ?? []).length}`,
     `PENDING MIGRATION CONFLICTS: ${(report.drift.pendingConflicts ?? []).length}`,
+    `APPROVED PENDING MIGRATION CONFLICTS: ${(report.drift.approvedPendingConflicts ?? []).length}`,
+    `UNAPPROVED PENDING MIGRATION CONFLICTS: ${(report.drift.unapprovedPendingConflicts ?? []).length}`,
     `EXPECTED APPLIED MIGRATION STATE: ${(report.drift.appliedState ?? []).length}`,
     ...(report.drift.preExistingCount != null
       ? [`PRE-EXISTING PRODUCTION DRIFT (without pending migrations): ${report.drift.preExistingCount}`]
@@ -608,10 +638,23 @@ function printReport(report) {
       : []),
     ...((report.drift.pendingConflicts ?? []).length > 0
       ? [
+          `KNOWN PENDING CONFLICT: ${approvedConflictCount === 1 && unapprovedConflictCount === 0 ? 'APPROVED FOR EXACT RELEASE' : 'REQUIRES REVIEW'}`,
           'PENDING MIGRATION CONFLICTS (Production drifted on an object the migration touches):',
           ...report.drift.pendingConflicts.map(
             (item) => `  - ${item.section}:${item.id}${item.field ? `.${item.field}` : ''} — ${item.evidence}`,
           ),
+          ...(report.drift.approvedPendingConflicts ?? []).length > 0
+            ? [
+                'APPROVED CONFLICT RELEASE BINDINGS:',
+                ...report.drift.approvedPendingConflicts.map(
+                  (item) => [
+                    `  - ${item.section}:${item.id}.${item.field} -> ${item.targetMigration} (batch ${item.batchDigest})`,
+                    `    historical=${item.historicalBoundaryFingerprint} ` +
+                    `actual=${item.actualBeforeFingerprint} future=${item.futureAfterFingerprint}`,
+                  ].join('\n'),
+                ),
+              ]
+            : [],
         ]
       : []),
     ...(Object.keys(report.drift.materialSummary?.bySection ?? {}).length > 0
@@ -678,6 +721,9 @@ function createReport() {
       unknown: [],
       expectedPending: [],
       pendingConflicts: [],
+      approvedPendingConflicts: [],
+      unapprovedPendingConflicts: [],
+      pendingBatch: { versions: [], digest: null, files: [] },
       appliedState: [],
       baselineDifferences: [],
       newMaterialCount: 0,

@@ -84,8 +84,8 @@ applying anything to Production.
 - [ ] If using `high_risk_schema_only`, confirm explicit eligibility: HIGH schema/security risk,
       zero affected relations, no mutation/data loss/destructive ALTER, exact project/batch/
       migration/baseline hashes, application-owned restore PASS, only allowlisted managed gaps,
-      isolated pgTAP replay PASS, zero conflicts, and recorded operator approval. A `PENDING`
-      candidate is not deployable.
+      isolated pgTAP replay PASS, zero unapproved conflicts, and recorded operator approval for
+      any exact pending-conflict allowance. A `PENDING` candidate is not deployable.
 - [ ] **`npm run db:prepush` passes**, or reports only a reviewed HIGH classification that will
       be handled by the wrapper's acknowledgement/backup flow
 - [ ] Exactly one pending migration (or approved batch) identified

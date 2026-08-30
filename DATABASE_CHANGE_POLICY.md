@@ -75,8 +75,9 @@ This executes `scripts/database/prepush-gate.mjs`, which performs read-only link
 migration immutability enforcement, SQL risk classification, isolated baseline replay with
 pending migrations, and targeted SQL/app tests. Wasla ownership is derived from the validated
 baseline registries. Known platform/extension findings are reported separately; unknown
-ownership, remote unavailability, unknown drift, conflicts, or any new Wasla-owned semantic
-drift fails closed. An approved historical drift baseline is the only reviewed exception.
+ownership, remote unavailability, unknown drift, unapproved conflicts, or any new Wasla-owned
+semantic drift fails closed. An approved historical drift baseline and an exact pending-conflict
+allowance are the only reviewed exceptions, each for its own narrowly bounded purpose.
 
 **The gate never applies a Production push; its only `db push` invocation is `--dry-run`.**
 It fails closed on uncertainty.
@@ -117,8 +118,14 @@ Historical drift cleanup remains a separate project; baseline approval never rec
 Historical drift baseline entries and pending-migration conflicts are mutually exclusive. When a
 pending migration touches an object for which Production does not hold the pre-migration value,
 the gate reports that difference as a pending-migration conflict rather than historical drift.
-Such a conflict must not be added to the historical baseline, remains deployment-blocking, and
-requires a separately reviewed resolution.
+Such a conflict must not be added to the historical baseline. It remains blocking unless one
+exact `pendingConflictAllowances` entry matches all of the following: the linked Production
+project ref, the immutable boundary, the section/object/property identity, the historical-boundary
+fingerprint, the observed Production fingerprint, the future target fingerprint, the named target
+migration and its content digest, and the complete ordered migration batch with every filename,
+content digest, and batch digest. No wildcard, pattern, object-wide, function-wide, or permanent
+allowance is supported. The entry is dormant after the conflict disappears and cannot authorize a
+different batch or a second conflict; all other conflicts remain deployment-blocking.
 
 ### Applied-state metadata exceptions
 
