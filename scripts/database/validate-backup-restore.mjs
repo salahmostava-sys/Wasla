@@ -31,6 +31,7 @@ const DOCKER_BIN = process.platform === 'win32'
   : '/usr/bin/docker';
 const RELATION = /^[A-Za-z_][A-Za-z0-9_$]*\.[A-Za-z_][A-Za-z0-9_$]*$/u;
 const SHA256 = /^[0-9a-f]{64}$/iu;
+const FINAL_STARTUP_LOG = /PostgreSQL init process complete|database system is ready to accept connections[\s\S]*database system is ready to accept connections/iu;
 const sha256 = (content) => createHash('sha256').update(content).digest('hex');
 
 function fail(message) {
@@ -90,15 +91,31 @@ function docker(args, options = {}) {
   return Buffer.isBuffer(execution.stdout) ? execution.stdout.toString('utf8') : execution.stdout;
 }
 
-function waitForPostgres(containerName) {
+function sleep(delayMs) {
   const delay = new Int32Array(new SharedArrayBuffer(4));
-  for (let attempt = 0; attempt < 120; attempt += 1) {
-    const readiness = spawnSync(DOCKER_BIN, ['exec', containerName, 'pg_isready', '-U', 'postgres', '-d', 'postgres'], {
+  Atomics.wait(delay, 0, 0, delayMs);
+}
+
+export function waitForPostgres(containerName, {
+  runCommand = spawnSync,
+  sleepFn = sleep,
+  dockerBin = DOCKER_BIN,
+  maxAttempts = 120,
+  retryDelayMs = 250,
+} = {}) {
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const readiness = runCommand(dockerBin, ['exec', containerName, 'pg_isready', '-U', 'postgres', '-d', 'postgres'], {
       encoding: 'utf8',
       stdio: 'pipe',
     });
-    if (readiness.status === 0) return;
-    Atomics.wait(delay, 0, 0, 250);
+    const logs = runCommand(dockerBin, ['logs', containerName], {
+      encoding: 'utf8',
+      stdio: 'pipe',
+    });
+    const logText = `${logs?.stdout ?? ''}\n${logs?.stderr ?? ''}`;
+    const finalStartup = FINAL_STARTUP_LOG.test(logText);
+    if (readiness.status === 0 && finalStartup) return;
+    sleepFn(retryDelayMs);
   }
   fail('Disposable Postgres did not become ready within 30 seconds.');
 }
@@ -107,8 +124,8 @@ function quotedRelation(relation) {
   return relation.split('.').map((identifier) => `"${identifier.replaceAll('"', '""')}"`).join('.');
 }
 
-function restoredRowCount(containerName, relation) {
-  const output = docker([
+function restoredRowCount(containerName, relation, runDocker = docker) {
+  const output = runDocker([
     'exec',
     containerName,
     'psql',
@@ -127,32 +144,34 @@ function restoredRowCount(containerName, relation) {
   return Number(output.trim());
 }
 
-function restoreBackupArtifacts({ artifactFiles, affectedRelations }) {
+export function restoreBackupArtifacts({ artifactFiles, affectedRelations, dependencies = {} }) {
+  const runDocker = dependencies.docker ?? docker;
+  const wait = dependencies.waitForPostgres ?? ((containerName) => waitForPostgres(containerName));
   const runId = randomUUID();
   const containerName = `wasla-restore-${runId}`;
   const password = randomBytes(24).toString('hex');
   let started = false;
   try {
-    docker([
+    runDocker([
       'run', '--rm', '--detach', '--network', 'none', '--name', containerName,
       '--env', `POSTGRES_PASSWORD=${password}`,
       POSTGRES_IMAGE,
     ]);
     started = true;
-    waitForPostgres(containerName);
+    wait(containerName);
     for (const artifactFile of artifactFiles) {
-      docker([
+      runDocker([
         'exec', '-i', containerName, 'psql', '-U', 'postgres', '-d', 'postgres',
         '-X', '-q', '-v', 'ON_ERROR_STOP=1',
       ], { input: artifactFile.content });
     }
     const restoredRelations = affectedRelations.map((relation) => ({
       relation,
-      rowCount: restoredRowCount(containerName, relation),
+      rowCount: restoredRowCount(containerName, relation, runDocker),
     }));
     return { runId, restoredRelations };
   } finally {
-    if (started) docker(['rm', '-f', containerName]);
+    if (started) runDocker(['rm', '-f', containerName]);
   }
 }
 
