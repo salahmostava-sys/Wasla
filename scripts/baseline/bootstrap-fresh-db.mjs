@@ -367,9 +367,9 @@ export function runPgTapTests(containerId, testsDir = TESTS_DIR, filter = null) 
 
 export function pgTapOutputFailed(output) {
   return (
-    /(^|\n)not ok /u.test(output) ||
+    /(^|\n)\s*not ok /u.test(output) ||
     /# Looks like you failed/u.test(output) ||
-    /(^|\n)ERROR:/u.test(output)
+    /(^|\n)\s*ERROR:/u.test(output)
   );
 }
 

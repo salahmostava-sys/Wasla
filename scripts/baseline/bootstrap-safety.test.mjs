@@ -72,6 +72,10 @@ test('pgTAP output fails closed on SQL errors even without a not-ok assertion', 
   assert.equal(pgTapOutputFailed('1..1\nok 1 - valid assertion'), false);
 });
 
+test('pgTAP output fails closed on psql-aligned not-ok assertions', () => {
+  assert.equal(pgTapOutputFailed(' ok 8 - prior assertion\n not ok 9 - denied'), true);
+});
+
 test('baseline index reconstruction only selects definitions for indexable final relations', () => {
   const registry = {
     employees_email_idx: {
