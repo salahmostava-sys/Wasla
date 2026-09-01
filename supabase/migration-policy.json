@@ -90,8 +90,8 @@
       "classification": "APPROVED_EXACT_SECURITY_REMEDIATION",
       "projectRef": "plxpehtkabmfkdlgjyin",
       "immutableThrough": "20260829151100",
-      "currentDriftCount": 1278,
-      "currentDriftHash": "0ce8561ba4f08865c2358d570bcfd8c013ae2d6c66090098effc8fe0cad0f1c6",
+      "currentDriftCount": 565,
+      "currentDriftHash": "ec44b501d9373bd7e1941e5bba5a7c280c67eb51ec1036fef1083676d99940cd",
       "batchFiles": [
         {
           "version": "20260831055516",
