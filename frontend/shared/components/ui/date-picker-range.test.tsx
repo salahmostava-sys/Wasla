@@ -49,13 +49,21 @@ describe('Date Picker Range Audit & Debugging Tests', () => {
   });
 
   it('two clicks select start and end dates', () => {
+    // The empty picker intentionally opens on today. Freeze the clock so this
+    // interaction test remains deterministic as the calendar advances.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 7, 1, 12));
     const handleChange = vi.fn();
-    render(<DayPickerRange value={{ start: '', end: '' }} onChange={handleChange} />);
+    try {
+      render(<DayPickerRange value={{ start: '', end: '' }} onChange={handleChange} />);
 
-    const day10 = screen.getByText('10');
-    fireEvent.click(day10);
+      const day10 = screen.getByText('10');
+      fireEvent.click(day10);
 
-    expect(handleChange).toHaveBeenCalledWith({ start: '2026-08-10', end: '' });
+      expect(handleChange).toHaveBeenCalledWith({ start: '2026-08-10', end: '' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('popover trigger displays formatted range and toggle dropdown', () => {
