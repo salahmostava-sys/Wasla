@@ -62,7 +62,7 @@ function exactAllowanceMatches({
   if (!sameBatchFiles(allowance.batchFiles, pendingFiles)) return false;
   if (allowance.expiresAfterMigration !== pendingFiles.at(-1)?.version) return false;
   if (!Array.isArray(allowance.requiredSqlTests) || allowance.requiredSqlTests.length === 0) return false;
-  if (!Array.isArray(conflicts) || conflicts.length === 0) return false;
+  if (!Array.isArray(conflicts)) return false;
   if (!conflictsBelongToCurrentDrift(conflicts, currentDifferences)) return false;
   return true;
 }

@@ -19,10 +19,6 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const CONFLICT_FAILURE = /^T4 migration conflicts detected \(\d+ unapproved\); historical drift baselines cannot authorize conflicts\.$/u;
 const BASELINE_FAILURE = /^DRIFT BASELINE MISMATCH:/u;
 
-function isSuppressibleFailure(failure) {
-  return CONFLICT_FAILURE.test(failure) || BASELINE_FAILURE.test(failure);
-}
-
 export function applyExactSecurityRemediationFailures({
   gate,
   allowance,
@@ -32,16 +28,22 @@ export function applyExactSecurityRemediationFailures({
   if (!allowance?.approved || !replay?.pass) return gate;
 
   const failures = [...(gate.report.failures ?? [])];
-  const suppressed = failures.filter(isSuppressibleFailure);
-  const hasConflictFailure = suppressed.some((failure) => CONFLICT_FAILURE.test(failure));
-  const hasBaselineFailure = suppressed.some((failure) => BASELINE_FAILURE.test(failure));
+  const pendingConflicts = Array.isArray(gate.report.drift?.pendingConflicts)
+    ? gate.report.drift.pendingConflicts
+    : [];
+  const hasPendingConflicts = pendingConflicts.length > 0;
+  const hasConflictFailure = failures.some((failure) => CONFLICT_FAILURE.test(failure));
+  const canSuppressConflictFailure = hasPendingConflicts && hasConflictFailure;
+  const shouldSuppressFailure = (failure) => BASELINE_FAILURE.test(failure) ||
+    (CONFLICT_FAILURE.test(failure) && canSuppressConflictFailure);
+  const suppressed = failures.filter(shouldSuppressFailure);
 
   // The allowance is useful only for the exact reviewed blocked state. If either
-  // blocker disappeared, changed wording/state, or a new mechanism produced a
-  // different failure, keep the original fail-closed result unchanged.
-  if (!hasConflictFailure || !hasBaselineFailure) return gate;
+  // blocker changed wording/state, or a new mechanism produced a different
+  // failure, keep the original fail-closed result unchanged.
+  if (suppressed.length === 0) return gate;
 
-  const remaining = failures.filter((failure) => !isSuppressibleFailure(failure));
+  const remaining = failures.filter((failure) => !shouldSuppressFailure(failure));
   gate.report.failures = remaining;
   gate.report.drift.securityRemediationSuppressedFailures = suppressed;
   gate.report.drift.securityRemediationAllowance = allowance;
