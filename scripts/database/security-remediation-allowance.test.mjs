@@ -253,3 +253,26 @@ test('failure allowance preserves an uncovered conflict blocker when no conflict
   ]);
   assert.equal(result.exitCode, 1);
 });
+
+test('failure allowance remains fail-closed when pending conflict evidence is absent', () => {
+  const gate = {
+    exitCode: 1,
+    report: {
+      linked: { verified: true },
+      pending: { filenames: ['one.sql', 'two.sql'] },
+      reviewRequired: true,
+      failures: ['DRIFT BASELINE MISMATCH: exact reviewed state.'],
+      drift: {},
+      recommendation: 'DO NOT PUSH',
+    },
+  };
+
+  const before = structuredClone(gate);
+  const result = applyExactSecurityRemediationFailures({
+    gate,
+    allowance: { approved: true },
+    replay: { pass: true },
+    allowHighRisk: true,
+  });
+  assert.deepEqual(result, before);
+});

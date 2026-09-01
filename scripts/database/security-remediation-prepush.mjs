@@ -28,9 +28,8 @@ export function applyExactSecurityRemediationFailures({
   if (!allowance?.approved || !replay?.pass) return gate;
 
   const failures = [...(gate.report.failures ?? [])];
-  const pendingConflicts = Array.isArray(gate.report.drift?.pendingConflicts)
-    ? gate.report.drift.pendingConflicts
-    : [];
+  const pendingConflicts = gate.report.drift?.pendingConflicts;
+  if (!Array.isArray(pendingConflicts)) return gate;
   const hasPendingConflicts = pendingConflicts.length > 0;
   const hasConflictFailure = failures.some((failure) => CONFLICT_FAILURE.test(failure));
   const canSuppressConflictFailure = hasPendingConflicts && hasConflictFailure;
