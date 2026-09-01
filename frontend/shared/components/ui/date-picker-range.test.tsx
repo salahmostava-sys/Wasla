@@ -50,12 +50,19 @@ describe('Date Picker Range Audit & Debugging Tests', () => {
 
   it('two clicks select start and end dates', () => {
     const handleChange = vi.fn();
-    render(<DayPickerRange value={{ start: '', end: '' }} onChange={handleChange} />);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 7, 15, 12, 0, 0));
 
-    const day10 = screen.getByText('10');
-    fireEvent.click(day10);
+    try {
+      render(<DayPickerRange value={{ start: '', end: '' }} onChange={handleChange} />);
 
-    expect(handleChange).toHaveBeenCalledWith({ start: '2026-08-10', end: '' });
+      const day10 = screen.getByText('10');
+      fireEvent.click(day10);
+
+      expect(handleChange).toHaveBeenCalledWith({ start: '2026-08-10', end: '' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('popover trigger displays formatted range and toggle dropdown', () => {
