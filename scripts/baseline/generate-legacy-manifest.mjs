@@ -14,7 +14,11 @@ const MANIFEST_MD = path.join(REPO_ROOT, 'supabase', 'baseline', 'LEGACY_MIGRATI
 const MIGRATION_NAME = /^(\d{14})_/u;
 
 function sha256(filePath) {
-  return createHash('sha256').update(readFileSync(filePath)).digest('hex');
+  // Git stores migration SQL with LF, while Windows checkouts may expose CRLF.
+  // Hash the canonical SQL bytes so the audit manifest is identical on every
+  // platform and agrees with the deployment batch digest.
+  const canonicalSql = readFileSync(filePath, 'utf8').replace(/\r\n?/gu, '\n');
+  return createHash('sha256').update(canonicalSql, 'utf8').digest('hex');
 }
 
 function loadPolicy() {
