@@ -38,9 +38,8 @@ export function applyExactSecurityRemediationFailures({
     (CONFLICT_FAILURE.test(failure) && canSuppressConflictFailure);
   const suppressed = failures.filter(shouldSuppressFailure);
 
-  // The allowance is useful only for the exact reviewed blocked state. If either
-  // blocker changed wording/state, or a new mechanism produced a different
-  // failure, keep the original fail-closed result unchanged.
+  // Suppress only failures covered by the exact evidence; all other failures
+  // remain visible so unrelated gate mechanisms stay fail-closed.
   if (suppressed.length === 0) return gate;
 
   const remaining = failures.filter((failure) => !shouldSuppressFailure(failure));
