@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-08-24T12:23:05.827Z",
+  "generatedAt": "2026-08-30T21:15:19.341Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20260821142623",
+  "immutableThrough": "20260829151100",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 13,
-  "totalMigrationCount": 297,
+  "forwardAfterCutoffCount": 18,
+  "totalMigrationCount": 302,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20260821142623",
+  "latestVersion": "20260829151100",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1802,6 +1802,36 @@
       "filename": "20260821142623_telegram_t4_control_center.sql",
       "relativePath": "supabase/migrations/20260821142623_telegram_t4_control_center.sql",
       "sha256": "03e3f3c8f5cd818c97416cc8fb713227a10a47d83110a0ac1facfa2172e729f6"
+    },
+    {
+      "version": "20260828132424",
+      "filename": "20260828132424_p0_b6_salary_payment_integrity.sql",
+      "relativePath": "supabase/migrations/20260828132424_p0_b6_salary_payment_integrity.sql",
+      "sha256": "c30e91bcfdf64c3496ccbf72569252392b423f5b02d92147b5742be828719313"
+    },
+    {
+      "version": "20260828213540",
+      "filename": "20260828213540_p0_b7_employer_banking_access.sql",
+      "relativePath": "supabase/migrations/20260828213540_p0_b7_employer_banking_access.sql",
+      "sha256": "2d73763f4de9a5c0708d04363ff3957665fc3f38da7ab6f6498fd1ce1074c012"
+    },
+    {
+      "version": "20260828225307",
+      "filename": "20260828225307_p0_payroll_authority_permissions.sql",
+      "relativePath": "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql",
+      "sha256": "38420c3bb1704a80b5b2c9c465ccdec4b159dd36c33ea930ed54ce57866a04f7"
+    },
+    {
+      "version": "20260828233000",
+      "filename": "20260828233000_p0_qiwa_contract_value.sql",
+      "relativePath": "supabase/migrations/20260828233000_p0_qiwa_contract_value.sql",
+      "sha256": "485056096a5f87d343c0f7dfcb96b9ae2d7aedb170b5c62ebe67b6d8cb4453f4"
+    },
+    {
+      "version": "20260829151100",
+      "filename": "20260829151100_p0_qiwa_wage_components.sql",
+      "relativePath": "supabase/migrations/20260829151100_p0_qiwa_wage_components.sql",
+      "sha256": "1c6adffc6382c9282d086df2533db63d601b3eecba2abd4e6113b6a76468c16f"
     }
   ]
 }

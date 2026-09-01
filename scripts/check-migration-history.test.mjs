@@ -220,20 +220,56 @@ test('applied-migration immutability is unconditional, regardless of maintenance
   ]);
 });
 
-test('the applied T4 migration is now immutable in the real policy', () => {
+test('the five applied P0 migrations are registered in order and immutable in the real policy', () => {
   const policy = JSON.parse(
     readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'),
   );
-  const t4 = 'supabase/migrations/20260821142623_telegram_t4_control_center.sql';
-  assert.equal(policy.immutableThrough, '20260821142623');
-  assert.ok(policy.forwardMigrationsAfterCutoff.includes(path.basename(t4)));
+  const appliedP0Migrations = [
+    '20260828132424_p0_b6_salary_payment_integrity.sql',
+    '20260828213540_p0_b7_employer_banking_access.sql',
+    '20260828225307_p0_payroll_authority_permissions.sql',
+    '20260828233000_p0_qiwa_contract_value.sql',
+    '20260829151100_p0_qiwa_wage_components.sql',
+  ];
+  assert.equal(policy.immutableThrough, '20260829151100');
+  assert.deepEqual(policy.forwardMigrationsAfterCutoff.slice(-5), appliedP0Migrations);
+  assert.deepEqual(policy.pendingConflictAllowances, []);
 
   const errors = evaluateChanges({
     immutableThrough: policy.immutableThrough,
-    changes: [{ status: 'M', path: t4 }],
+    changes: appliedP0Migrations.map((filename) => ({
+      status: 'M',
+      path: `supabase/migrations/${filename}`,
+    })),
     newFiles: [],
   });
-  assert.deepEqual(errors, [`Applied migration is immutable (M): ${t4}`]);
+  assert.deepEqual(
+    errors,
+    appliedP0Migrations.map(
+      (filename) => `Applied migration is immutable (M): supabase/migrations/${filename}`,
+    ),
+  );
+});
+
+test('the real policy requires every new migration to be newer than the Production boundary', () => {
+  const policy = JSON.parse(
+    readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'),
+  );
+  const boundaryCandidate = `supabase/migrations/${policy.immutableThrough}_backdated.sql`;
+  const nextCandidate = 'supabase/migrations/20260829151101_forward_only.sql';
+  const errors = evaluateChanges({
+    immutableThrough: policy.immutableThrough,
+    changes: [
+      { status: 'A', path: boundaryCandidate },
+      { status: 'A', path: nextCandidate },
+    ],
+    newFiles: [
+      { name: boundaryCandidate, sql: 'CREATE TABLE public.backdated_guard(id bigint);' },
+      { name: nextCandidate, sql: 'CREATE TABLE public.forward_guard(id bigint);' },
+    ],
+  });
+
+  assert.deepEqual(errors, [`New migration must be newer than ${policy.immutableThrough}: ${boundaryCandidate}`]);
 });
 
 // ─── forwardMigrationsAfterCutoff / pending-extra separation ──────────────────
