@@ -81,6 +81,7 @@ const Sheet = ({ children, hideCloseButton, ...rootProps }: SheetProps) => (
         onOpenChange={setOpen}
         placement={readSide(children)}
         size="md"
+        disableAnimation={import.meta.env.MODE === "test"}
         hideCloseButton={hideCloseButton}
         classNames={{ backdrop: BACKDROP_CLASS }}
       >

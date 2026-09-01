@@ -61,6 +61,10 @@ export const splitTrigger = (
 /** The exact overlay the app used, in place of HeroUI's heavier `bg-overlay/30 backdrop-blur-md`. */
 export const BACKDROP_CLASS = "bg-black/40 backdrop-blur-sm";
 
+// HeroUI's motion loader schedules a state update after unmount under jsdom. Keep
+// production transitions intact while making test teardown deterministic.
+const disableAnimationInTests = import.meta.env.MODE === "test";
+
 export interface OverlayShellProps extends ModalRootProps {
   /** The marker component whose child becomes the trigger. */
   triggerType: React.ElementType;
@@ -143,6 +147,7 @@ export const ModalShell = ({ triggerType, isDismissable, hideCloseButton, ...roo
         size="lg"
         radius="md"
         backdrop="blur"
+        disableAnimation={disableAnimationInTests}
         isDismissable={isDismissable}
         hideCloseButton={hideCloseButton}
         classNames={{ backdrop: BACKDROP_CLASS }}

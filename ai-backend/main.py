@@ -533,8 +533,3 @@ def api_detect_anomalies(req: AnomalyDetectionRequest):
 
 
 
- orders, and deductions."""
-    return detect_anomalies(req.model_dump())
-
-
-
