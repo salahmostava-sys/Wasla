@@ -227,7 +227,8 @@ export function calculateMigrationBatch({ repoRoot, pendingFilePaths, readFile =
     const filename = path.basename(filePath);
     const version = filename.match(/^(\d{14})_/u)?.[1];
     if (!version) throw new Error(`Pending migration filename has no 14-digit version: ${filename}`);
-    const contentDigest = createHash('sha256').update(readFile(filePath)).digest('hex');
+    const sql = String(readFile(filePath, 'utf8')).replace(/\r\n?/gu, '\n');
+    const contentDigest = createHash('sha256').update(sql, 'utf8').digest('hex');
     return { version, filename, path: path.relative(repoRoot, filePath).replaceAll('\\', '/'), contentDigest };
   }).sort((left, right) => left.version.localeCompare(right.version) || left.filename.localeCompare(right.filename));
   const digest = createHash('sha256')
