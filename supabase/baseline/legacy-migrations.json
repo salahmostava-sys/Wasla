@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-08-30T21:15:19.341Z",
+  "generatedAt": "2026-09-01T11:28:13.927Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20260829151100",
+  "immutableThrough": "20260831235117",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 18,
-  "totalMigrationCount": 302,
+  "forwardAfterCutoffCount": 20,
+  "totalMigrationCount": 304,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20260829151100",
+  "latestVersion": "20260831235117",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1289,7 +1289,7 @@
       "version": "20260710185025",
       "filename": "20260710185025_fix_linter_security_definer_warnings.sql",
       "relativePath": "supabase/migrations/20260710185025_fix_linter_security_definer_warnings.sql",
-      "sha256": "b39354e28f19cc65ad156a2e761482085668955e5675e3cfe908fda318d2c813"
+      "sha256": "2225eccf67b3bd4c877dbfdf6b4562edf3890775bf780012ce4362ce9b979ea1"
     },
     {
       "version": "20260710195129",
@@ -1331,7 +1331,7 @@
       "version": "20260712034500",
       "filename": "20260712034500_enforce_single_user_role.sql",
       "relativePath": "supabase/migrations/20260712034500_enforce_single_user_role.sql",
-      "sha256": "74a5fb5bb67c25042fe4c4397f4be64cd7e5e52aeeaf8056b55e25f3ab84a6de"
+      "sha256": "9994c96bc703cf3aa5bfe48919515abaeacac56c20fcaf7eb1cabb7326149b8a"
     },
     {
       "version": "20260712043000",
@@ -1523,7 +1523,7 @@
       "version": "20260726011000",
       "filename": "20260726011000_telegram_daily_send_idempotency.sql",
       "relativePath": "supabase/migrations/20260726011000_telegram_daily_send_idempotency.sql",
-      "sha256": "dddf9120a4e7dac798a9c5e18561db3365f2a551e4d254c40c66db2ffc7b12e0"
+      "sha256": "7895ea1d89b1a17735830164a229edc7415b6a8252921f53e6bf352ecc4c4c20"
     },
     {
       "version": "20260727000000",
@@ -1625,19 +1625,19 @@
       "version": "20260811074623",
       "filename": "20260811074623_violation_review_queue.sql",
       "relativePath": "supabase/migrations/20260811074623_violation_review_queue.sql",
-      "sha256": "7a9102a74dad511ad5c728a36fb6a5cc0156b011ce4d0d98bbf1889d9f3ad9b1"
+      "sha256": "df43631b53ccd21d9477a12450f37da6a73c41437da4c5d8126c05c6c2f1812c"
     },
     {
       "version": "20260811082213",
       "filename": "20260811082213_require_violation_review_number.sql",
       "relativePath": "supabase/migrations/20260811082213_require_violation_review_number.sql",
-      "sha256": "7922193fa924bd995d5f9e2e3c28f290e39ef690a31aabe9876395263c2ed6a6"
+      "sha256": "7cd72de96cb19974365fcbf7e8263e6afb65d84ffbb12be6a23cc5ff445e8178"
     },
     {
       "version": "20260811085930",
       "filename": "20260811085930_add_rental_lessor_to_vehicles.sql",
       "relativePath": "supabase/migrations/20260811085930_add_rental_lessor_to_vehicles.sql",
-      "sha256": "6c5aa1676e4acab98c5810b7139f96f893ec74f717aed96bb6d4d1833445a9a4"
+      "sha256": "ccf832be8829f8bcd7c54b1ba53f11c2b1b239d5579b0a77ee0abb0288b31b1a"
     },
     {
       "version": "20260811093647",
@@ -1655,73 +1655,73 @@
       "version": "20260811133000",
       "filename": "20260811133000_apply_violation_payroll_fields.sql",
       "relativePath": "supabase/migrations/20260811133000_apply_violation_payroll_fields.sql",
-      "sha256": "7511a9303e309a21cb902a6d6f1262d3576e443ff964c7d46c4a4c52d386e303"
+      "sha256": "825a75558b2f4282695f516b9e4bc4e06d10fa2e71763e7f6f534354a7ebb7cb"
     },
     {
       "version": "20260811143000",
       "filename": "20260811143000_rental_violation_charges.sql",
       "relativePath": "supabase/migrations/20260811143000_rental_violation_charges.sql",
-      "sha256": "efef78b4ce945368b93c36fdac16b51e8256d84172dc49fed52d63ea75089052"
+      "sha256": "99399f97cadf74065a38395cb9afda0dab77ed10dd11ba8925e0e6c37d14aa62"
     },
     {
       "version": "20260811162311",
       "filename": "20260811162311_remove_whatsapp_notification_channel.sql",
       "relativePath": "supabase/migrations/20260811162311_remove_whatsapp_notification_channel.sql",
-      "sha256": "0c3d12c0a2e3e47a26c8186a015b3357d693e54d73d2e1ca2c567824a7537dd4"
+      "sha256": "21e05bf975c069f4d507a61988641a2570ffad768a65d57dbcd04a7c40945bed"
     },
     {
       "version": "20260811172451",
       "filename": "20260811172451_add_vehicle_rental_assignments.sql",
       "relativePath": "supabase/migrations/20260811172451_add_vehicle_rental_assignments.sql",
-      "sha256": "c900a5b04293ead14bf55a50f3275a92f75c9497ff4d3b032ad3a502d435fd63"
+      "sha256": "3afbbe3fa91e18e7e038adcaefa9bdf8561888f8a1a67182e1905ed905a293b9"
     },
     {
       "version": "20260811180756",
       "filename": "20260811180756_add_violation_payment_date.sql",
       "relativePath": "supabase/migrations/20260811180756_add_violation_payment_date.sql",
-      "sha256": "ca18be26a2d8b7a2ab4fe382a5429fba10fd44349905d31a86dd2324517e1e5f"
+      "sha256": "266f7d17e8062c8b9d97fec2adba5c3f1be4ec53df3973313d378931a8d9ce35"
     },
     {
       "version": "20260811181231",
       "filename": "20260811181231_retain_activity_logs_two_months.sql",
       "relativePath": "supabase/migrations/20260811181231_retain_activity_logs_two_months.sql",
-      "sha256": "4b5fcdd079da9fd569e8d4ce14d37cc7fa949cd2d2b7e69fbe1a46d74366204b"
+      "sha256": "2d8c5f7678fc3a53f2da40ab1d8b940865a22a766d36423cced07de69b3a1f7b"
     },
     {
       "version": "20260811182404",
       "filename": "20260811182404_fix_monthly_app_activation_state.sql",
       "relativePath": "supabase/migrations/20260811182404_fix_monthly_app_activation_state.sql",
-      "sha256": "cb83ecd23b6605a748440e10c24a472a752c5921ae401f35adeb80c6305da575"
+      "sha256": "cbe715606f89daa717bbc7193f6d53c61c5b086a78182aec6d69203a94026dde"
     },
     {
       "version": "20260811210259",
       "filename": "20260811210259_sync_absconded_telegram_status.sql",
       "relativePath": "supabase/migrations/20260811210259_sync_absconded_telegram_status.sql",
-      "sha256": "524f00bdbf38f7f79664f461fc82e536f4e6c84606859283052e923e7982c8f9"
+      "sha256": "231ebb928b315a5dada5be94715e8ece44289203e9c98f92b7d8da4158a3362a"
     },
     {
       "version": "20260811232500",
       "filename": "20260811232500_add_page_specific_permissions.sql",
       "relativePath": "supabase/migrations/20260811232500_add_page_specific_permissions.sql",
-      "sha256": "53410aa60d6b03b5fb4b3e056e06e6062f13854f097242a1f3e74ff02b977e4f"
+      "sha256": "2b265105932a35d1ad561fbc98d78c14c7e9dd2cd858f7ffa68b4f442eec953c"
     },
     {
       "version": "20260812001000",
       "filename": "20260812001000_maintenance_invoices_required.sql",
       "relativePath": "supabase/migrations/20260812001000_maintenance_invoices_required.sql",
-      "sha256": "7b157662c55f363ceb168d3802ed022b21eb7bcb47879617223401d031653657"
+      "sha256": "e6e1227e01873fd318db2fe92079edf9f06efe8badedaa9a672a67bef576c755"
     },
     {
       "version": "20260812002000",
       "filename": "20260812002000_allow_legacy_spare_parts_without_invoice.sql",
       "relativePath": "supabase/migrations/20260812002000_allow_legacy_spare_parts_without_invoice.sql",
-      "sha256": "95ea68b6749907d0ca9516421d0768afe7ea085d273536e875c8d288010e036e"
+      "sha256": "1855647784092e2182667081e5f067df8cc5adf56ee44052b7bcac28bf3e96a6"
     },
     {
       "version": "20260812003000",
       "filename": "20260812003000_maintenance_invoice_item_history.sql",
       "relativePath": "supabase/migrations/20260812003000_maintenance_invoice_item_history.sql",
-      "sha256": "f340d4b614bd22c84b4f209edaeb081ec5b5f59f4455bc0fb8dc30cbb7611190"
+      "sha256": "b046104838b90c6978b42dca60207f9859109c82a399dc5825fcf7687c752eef"
     }
   ],
   "forwardMigrationsAfterCutoff": [
@@ -1801,7 +1801,7 @@
       "version": "20260821142623",
       "filename": "20260821142623_telegram_t4_control_center.sql",
       "relativePath": "supabase/migrations/20260821142623_telegram_t4_control_center.sql",
-      "sha256": "03e3f3c8f5cd818c97416cc8fb713227a10a47d83110a0ac1facfa2172e729f6"
+      "sha256": "1d5c384c0b68ea293b2e4dffe0ed8fa73da5665671181697657b2b47731cb4c9"
     },
     {
       "version": "20260828132424",
@@ -1832,6 +1832,18 @@
       "filename": "20260829151100_p0_qiwa_wage_components.sql",
       "relativePath": "supabase/migrations/20260829151100_p0_qiwa_wage_components.sql",
       "sha256": "1c6adffc6382c9282d086df2533db63d601b3eecba2abd4e6113b6a76468c16f"
+    },
+    {
+      "version": "20260831055516",
+      "filename": "20260831055516_harden_production_table_privileges.sql",
+      "relativePath": "supabase/migrations/20260831055516_harden_production_table_privileges.sql",
+      "sha256": "792eba7d1367b3514be7666414eaa8086eb74e5d0cf9ebff098e6e4b95cea9c9"
+    },
+    {
+      "version": "20260831235117",
+      "filename": "20260831235117_remove_obsolete_user_telegram_integrations.sql",
+      "relativePath": "supabase/migrations/20260831235117_remove_obsolete_user_telegram_integrations.sql",
+      "sha256": "7bae5b81ead792f4d78fcf967f3896abeb348b486037191c51d8bfb762a00a97"
     }
   ]
 }

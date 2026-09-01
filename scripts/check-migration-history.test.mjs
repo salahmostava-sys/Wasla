@@ -231,8 +231,12 @@ test('the five applied P0 migrations are registered in order and immutable in th
     '20260828233000_p0_qiwa_contract_value.sql',
     '20260829151100_p0_qiwa_wage_components.sql',
   ];
-  assert.equal(policy.immutableThrough, '20260829151100');
-  assert.deepEqual(policy.forwardMigrationsAfterCutoff.slice(-5), appliedP0Migrations);
+  assert.equal(policy.immutableThrough, '20260831235117');
+  assert.deepEqual(policy.forwardMigrationsAfterCutoff.slice(-7, -2), appliedP0Migrations);
+  assert.deepEqual(policy.forwardMigrationsAfterCutoff.slice(-2), [
+    '20260831055516_harden_production_table_privileges.sql',
+    '20260831235117_remove_obsolete_user_telegram_integrations.sql',
+  ]);
   assert.deepEqual(policy.pendingConflictAllowances, []);
 
   const errors = evaluateChanges({
@@ -256,7 +260,7 @@ test('the real policy requires every new migration to be newer than the Producti
     readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'),
   );
   const boundaryCandidate = `supabase/migrations/${policy.immutableThrough}_backdated.sql`;
-  const nextCandidate = 'supabase/migrations/20260829151101_forward_only.sql';
+  const nextCandidate = 'supabase/migrations/20260831235118_forward_only.sql';
   const errors = evaluateChanges({
     immutableThrough: policy.immutableThrough,
     changes: [

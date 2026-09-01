@@ -11,14 +11,14 @@ metadata for audit and baseline bootstrap seeding only.
 
 | Field | Value |
 |-------|-------|
-| **Total migrations** | 302 |
+| **Total migrations** | 304 |
 | **BASELINE HISTORY COVERAGE CUTOFF** | `20260812003000` |
 | **Cutoff file** | `20260812003000_maintenance_invoice_item_history.sql` |
 | **Covered historical count** | 284 |
-| **Forward after cutoff** | 18 |
+| **Forward after cutoff** | 20 |
 | **Earliest version** | `20260106000000` |
-| **Immutable through (Production)** | `20260829151100` |
-| **Generated** | 2026-08-30T21:15:19.341Z |
+| **Immutable through (Production)** | `20260831235117` |
+| **Generated** | 2026-09-01T11:28:13.927Z |
 
 ---
 
@@ -52,6 +52,8 @@ security repairs. It is **not** a literal byte-for-byte Production snapshot at t
 - `20260828225307` — `20260828225307_p0_payroll_authority_permissions.sql`
 - `20260828233000` — `20260828233000_p0_qiwa_contract_value.sql`
 - `20260829151100` — `20260829151100_p0_qiwa_wage_components.sql`
+- `20260831055516` — `20260831055516_harden_production_table_privileges.sql`
+- `20260831235117` — `20260831235117_remove_obsolete_user_telegram_integrations.sql`
 
 ---
 
@@ -81,6 +83,6 @@ See `legacy-migrations.json` for the full list with SHA-256 hashes.
 | `20260308084923` | `20260308084923_1221af4a-eb12-4835-96fb-9562bcc2249c.sql` | `e7615b25f929a0a9…` |
 | `20260308111611` | `20260308111611_3a71d7dd-4a79-494c-aa33-73b5f4dbd9fd.sql` | `eab7b04193b21e37…` |
 | … | … | … |
-| `20260812003000` | `20260812003000_maintenance_invoice_item_history.sql` | `f340d4b614bd22c8…` |
+| `20260812003000` | `20260812003000_maintenance_invoice_item_history.sql` | `b046104838b90c69…` |
 
 *Full manifest: `legacy-migrations.json`*

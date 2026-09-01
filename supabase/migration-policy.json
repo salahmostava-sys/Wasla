@@ -1,5 +1,5 @@
 {
-  "immutableThrough": "20260829151100",
+  "immutableThrough": "20260831235117",
   "baselineHistoryCoverageCutoff": "20260812003000",
   "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline.json",
   "migrationsDirectory": "supabase/migrations",
@@ -47,7 +47,9 @@
     "20260828213540_p0_b7_employer_banking_access.sql",
     "20260828225307_p0_payroll_authority_permissions.sql",
     "20260828233000_p0_qiwa_contract_value.sql",
-    "20260829151100_p0_qiwa_wage_components.sql"
+    "20260829151100_p0_qiwa_wage_components.sql",
+    "20260831055516_harden_production_table_privileges.sql",
+    "20260831235117_remove_obsolete_user_telegram_integrations.sql"
   ],
   "appliedStateExceptions": [
     {
@@ -85,34 +87,6 @@
     }
   ],
   "pendingConflictAllowances": [],
-  "securityRemediationAllowances": [
-    {
-      "classification": "APPROVED_EXACT_SECURITY_REMEDIATION",
-      "projectRef": "plxpehtkabmfkdlgjyin",
-      "immutableThrough": "20260829151100",
-      "currentDriftCount": 565,
-      "currentDriftHash": "ec44b501d9373bd7e1941e5bba5a7c280c67eb51ec1036fef1083676d99940cd",
-      "batchFiles": [
-        {
-          "version": "20260831055516",
-          "filename": "20260831055516_harden_production_table_privileges.sql",
-          "contentDigest": "3c0da049b099a079f2dc864af566bd3baf848e7aedd88148613c4a54e53fee2d"
-        },
-        {
-          "version": "20260831235117",
-          "filename": "20260831235117_remove_obsolete_user_telegram_integrations.sql",
-          "contentDigest": "3ac4fb85367f665f542e4dd8c13e2c35e20baa86814e4eefe9b6ed8d363a6811"
-        }
-      ],
-      "batchDigest": "c254a0ac3184e1fd9add67991c2bd1b626807153afdf6a58bbcac7b15f2bef84",
-      "expiresAfterMigration": "20260831235117",
-      "requiredSqlTests": [
-        "production_table_acl_hardening.test.sql",
-        "user_telegram_integrations_absent.test.sql"
-      ],
-      "reason": "Temporary fail-closed allowance for the independently reviewed Production ACL broadening remediation and obsolete Telegram integration table removal. It is not a historical drift baseline and becomes unusable if project, boundary, observed drift fingerprint, migration body, batch order, batch digest, or pending set changes."
-    }
-  ],
   "approvedSqlPaths": [
     "supabase/migrations",
     "supabase/baseline",
