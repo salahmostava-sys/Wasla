@@ -134,6 +134,21 @@ test('governance: migration batch digest changes with content and binds exact ve
   assert.notEqual(first.digest, second.digest);
 });
 
+test('governance: migration content and batch digests are stable across LF and CRLF', (t) => {
+  const relativePath = 'supabase/migrations/20260820010000_orders.sql';
+  const sql = ['-- line-ending regression', 'SELECT 1;', ''].join('\n');
+  const lfRoot = tempRepo(t);
+  const crlfRoot = tempRepo(t);
+  const lfMigration = write(lfRoot, relativePath, sql);
+  const crlfMigration = write(crlfRoot, relativePath, sql.replaceAll('\n', '\r\n'));
+
+  const lfBatch = calculateMigrationBatch({ repoRoot: lfRoot, pendingFilePaths: [lfMigration] });
+  const crlfBatch = calculateMigrationBatch({ repoRoot: crlfRoot, pendingFilePaths: [crlfMigration] });
+
+  assert.equal(lfBatch.files[0].contentDigest, crlfBatch.files[0].contentDigest);
+  assert.equal(lfBatch.digest, crlfBatch.digest);
+});
+
 test('governance: confirmation binds project, HEAD, versions, and digest', () => {
   const base = {
     projectRef: 'prod',

@@ -89,6 +89,12 @@ test('exact security remediation allowance accepts only the pinned state and bat
   assert.deepEqual(result.requiredSqlTests, exactAllowance().requiredSqlTests);
 });
 
+test('exact security remediation allowance accepts the reviewed state with zero pending conflicts', () => {
+  const result = classify({ conflicts: [] });
+  assert.equal(result.approved, true);
+  assert.equal(result.conflictsCovered, true);
+});
+
 test('security remediation allowance fails closed when any release binding changes', () => {
   const cases = [
     ['project', {}, { projectRef: 'other-project' }],
@@ -97,6 +103,18 @@ test('security remediation allowance fails closed when any release binding chang
     ['drift hash', { currentDriftHash: 'd'.repeat(64) }, {}],
     ['batch digest', { batchDigest: 'e'.repeat(64) }, {}],
     ['batch order', { batchFiles: [...batch.files].reverse() }, {}],
+    ['migration digest', {
+      batchFiles: batch.files.map((file, index) => index === 1
+        ? { ...file, contentDigest: 'f'.repeat(64) }
+        : file),
+    }, {}],
+    ['extra migration', {
+      batchFiles: [...batch.files, {
+        version: '20260831240000',
+        filename: '20260831240000_extra.sql',
+        contentDigest: 'f'.repeat(64),
+      }],
+    }, {}],
     ['expiry', { expiresAfterMigration: '20260831055516' }, {}],
     ['empty required tests', { requiredSqlTests: [] }, {}],
   ];
@@ -140,7 +158,7 @@ test('failure allowance removes only exact remediation blockers and preserves un
         'DRIFT BASELINE MISMATCH: exact reviewed vulnerable state.',
         'Application regression check: frontend tests failed',
       ],
-      drift: {},
+      drift: { pendingConflicts: [differences[0]] },
       recommendation: 'DO NOT PUSH',
     },
   };
@@ -168,7 +186,7 @@ test('failure allowance can pass only when exact blockers are the sole failures 
         'T4 migration conflicts detected (7 unapproved); historical drift baselines cannot authorize conflicts.',
         'DRIFT BASELINE MISMATCH: exact reviewed vulnerable state.',
       ],
-      drift: {},
+      drift: { pendingConflicts: [differences[0]] },
       recommendation: 'DO NOT PUSH',
     },
   };
@@ -185,14 +203,65 @@ test('failure allowance can pass only when exact blockers are the sole failures 
   assert.equal(result.report.recommendation, 'HUMAN REVIEW REQUIRED');
 });
 
-test('failure allowance does nothing when reviewed blockers are not both present', () => {
+test('failure allowance suppresses baseline mismatch without requiring a conflict blocker', () => {
   const gate = {
     exitCode: 1,
     report: {
       linked: { verified: true },
       pending: { filenames: ['one.sql', 'two.sql'] },
       reviewRequired: true,
-      failures: ['DRIFT BASELINE MISMATCH: state changed.'],
+      failures: ['DRIFT BASELINE MISMATCH: exact reviewed state.'],
+      drift: { pendingConflicts: [] },
+      recommendation: 'DO NOT PUSH',
+    },
+  };
+
+  const result = applyExactSecurityRemediationFailures({
+    gate,
+    allowance: { approved: true },
+    replay: { pass: true },
+    allowHighRisk: true,
+  });
+  assert.deepEqual(result.report.failures, []);
+  assert.equal(result.exitCode, 0);
+});
+
+test('failure allowance preserves an uncovered conflict blocker when no conflicts are reported', () => {
+  const gate = {
+    exitCode: 1,
+    report: {
+      linked: { verified: true },
+      pending: { filenames: ['one.sql', 'two.sql'] },
+      reviewRequired: true,
+      failures: [
+        'T4 migration conflicts detected (1 unapproved); historical drift baselines cannot authorize conflicts.',
+        'DRIFT BASELINE MISMATCH: exact reviewed state.',
+      ],
+      drift: { pendingConflicts: [] },
+      recommendation: 'DO NOT PUSH',
+    },
+  };
+
+  const result = applyExactSecurityRemediationFailures({
+    gate,
+    allowance: { approved: true },
+    replay: { pass: true },
+    allowHighRisk: true,
+  });
+  assert.deepEqual(result.report.failures, [
+    'T4 migration conflicts detected (1 unapproved); historical drift baselines cannot authorize conflicts.',
+  ]);
+  assert.equal(result.exitCode, 1);
+});
+
+test('failure allowance remains fail-closed when pending conflict evidence is absent', () => {
+  const gate = {
+    exitCode: 1,
+    report: {
+      linked: { verified: true },
+      pending: { filenames: ['one.sql', 'two.sql'] },
+      reviewRequired: true,
+      failures: ['DRIFT BASELINE MISMATCH: exact reviewed state.'],
       drift: {},
       recommendation: 'DO NOT PUSH',
     },

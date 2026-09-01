@@ -207,12 +207,12 @@ test('a pending migration conflict cannot be reintroduced into historical drift'
   assert.match(result.errors.join('\n'), /count|hash|entries/iu);
 });
 
-test('the approved baseline preserves pre-T4 historical drift identity', () => {
+test('the approved baseline preserves pre-T4 historical drift identity while policy boundary advances', () => {
   const policy = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'));
   const baseline = JSON.parse(readFileSync(path.join(REPO_ROOT, policy.approvedHistoricalDriftBaseline), 'utf8'));
 
-  assert.equal(policy.immutableThrough, '20260821142623');
-  assert.equal(baseline.baseline_through_migration, policy.immutableThrough);
+  assert.equal(policy.immutableThrough, '20260829151100');
+  assert.equal(baseline.baseline_through_migration, '20260821142623');
   assert.equal(baseline.drift_count, 565);
   assert.equal(baseline.canonical_drift_hash, 'c93be560f4a4c8b12a3b6ed900abc8a6f743f65de2e75f8a71b95901a6254e20');
   assert.equal(
