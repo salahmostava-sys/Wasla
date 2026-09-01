@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -73,6 +73,24 @@ export function buildManifest({ migrations, policy }) {
   };
 }
 
+function readExistingManifest() {
+  return existsSync(MANIFEST_JSON) ? JSON.parse(readFileSync(MANIFEST_JSON, 'utf8')) : null;
+}
+
+export function resolveGeneratedAt(candidate, existing = readExistingManifest()) {
+  if (!existing) return candidate.generatedAt;
+
+  if (typeof existing.generatedAt !== 'string' || Number.isNaN(Date.parse(existing.generatedAt))) {
+    return candidate.generatedAt;
+  }
+
+  const { generatedAt: _candidateGeneratedAt, ...candidateMetadata } = candidate;
+  const { generatedAt: _existingGeneratedAt, ...existingMetadata } = existing;
+  return JSON.stringify(candidateMetadata) === JSON.stringify(existingMetadata)
+    ? existing.generatedAt
+    : candidate.generatedAt;
+}
+
 export function renderManifestMarkdown(manifest) {
   return `# Legacy Migration Manifest
 
@@ -140,7 +158,8 @@ ${manifest.coveredHistoricalMigrations
 async function main() {
   const policy = loadPolicy();
   const migrations = listMigrationFiles();
-  const manifest = buildManifest({ migrations, policy });
+  const candidate = buildManifest({ migrations, policy });
+  const manifest = { ...candidate, generatedAt: resolveGeneratedAt(candidate) };
   writeFileSync(MANIFEST_JSON, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   writeFileSync(MANIFEST_MD, renderManifestMarkdown(manifest), 'utf8');
   process.stdout.write(
