@@ -1,11 +1,16 @@
-import { useQuery, type QueryKey, type UseQueryResult } from '@tanstack/react-query';
+import {
+  useQuery,
+  type QueryFunctionContext,
+  type QueryKey,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { useAuth } from '@app/providers/AuthContext';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useQueryErrorToast } from '@shared/hooks/useQueryErrorToast';
 
 type UseAuthedQueryParams<TData, TQueryKey extends QueryKey> = {
   buildQueryKey: (uid: string) => TQueryKey;
-  queryFn: () => Promise<TData>;
+  queryFn: (context: QueryFunctionContext<TQueryKey>) => Promise<TData>;
   errorTitle?: string;
   notifyOnError?: boolean;
   staleTime?: number;

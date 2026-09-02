@@ -14,15 +14,13 @@ describe('query utility', () => {
       expect(defaultQueryRetry(0, null)).toBe(false);
     });
 
-    it('returns false for auth errors (401, 403)', () => {
-      expect(defaultQueryRetry(0, { status: 401 })).toBe(false);
-      expect(defaultQueryRetry(0, { status: 403 })).toBe(false);
+    it.each([400, 401, 403, 404, 409, 422, 429])('does not retry HTTP %s responses', (status) => {
+      expect(defaultQueryRetry(0, { status })).toBe(false);
     });
 
-    it('allows retries up to 2 times for non-auth errors', () => {
+    it('allows one retry for a transient server error', () => {
       expect(defaultQueryRetry(0, { status: 500 })).toBe(true);
-      expect(defaultQueryRetry(1, { status: 500 })).toBe(true);
-      expect(defaultQueryRetry(2, { status: 500 })).toBe(false);
+      expect(defaultQueryRetry(1, { status: 500 })).toBe(false);
     });
   });
 

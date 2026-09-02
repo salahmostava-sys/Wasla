@@ -10,10 +10,10 @@ export { getErrorMessage } from '@services/serviceError';
  */
 export function defaultQueryRetry(failureCount: number, error: unknown): boolean {
   if (!error) return false;
-  if (typeof error !== 'object') return failureCount < 2;
+  if (typeof error !== 'object') return failureCount < 1;
   const status = (error as { status?: number }).status;
-  if (status === 401 || status === 403) return false;
-  return failureCount < 2;
+  if (typeof status === 'number' && status >= 400 && status < 500) return false;
+  return failureCount < 1;
 }
 
 export type ToastQueryErrorOptions = {

@@ -39,7 +39,11 @@ export function useRealtimePostgresChanges(
   shouldHandleRef.current = options.shouldHandle;
 
   useEffect(() => {
-    if (tables.length === 0) return;
+    if (!tablesKey) return;
+
+    // Reconstruct the list from its stable value key so a parent rerender that
+    // creates an equivalent array does not tear down and recreate the channel.
+    const subscribedTables = tablesKey.split('\0');
 
     const debouncedEvent = (change: RealtimeTableChange) => {
       if (shouldHandleRef.current && !shouldHandleRef.current(change)) return;
@@ -52,7 +56,7 @@ export function useRealtimePostgresChanges(
       }, debounceMs);
     };
 
-    const unsubscribe = realtimeService.subscribeToTables(channelName, tables, debouncedEvent);
+    const unsubscribe = realtimeService.subscribeToTables(channelName, subscribedTables, debouncedEvent);
 
     return () => {
       if (timeoutRef.current) {
@@ -60,5 +64,5 @@ export function useRealtimePostgresChanges(
       }
       unsubscribe();
     };
-  }, [channelName, tables, tablesKey, debounceMs]);
+  }, [channelName, tablesKey, debounceMs]);
 }

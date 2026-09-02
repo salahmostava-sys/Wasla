@@ -2,8 +2,8 @@ type ErrorLike = { status?: number } | null | undefined;
 
 export const safeRetry = (failureCount: number, error: Error & ErrorLike): boolean => {
   if (!error) return false;
-  if (error.status === 401 || error.status === 403) return false;
-  return failureCount < 2;
+  if (typeof error.status === 'number' && error.status >= 400 && error.status < 500) return false;
+  return failureCount < 1;
 };
 
 export async function withQueryTimeout<T>(promise: Promise<T>, timeoutMs = 10_000): Promise<T> {

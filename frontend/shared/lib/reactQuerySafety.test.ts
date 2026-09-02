@@ -7,20 +7,16 @@ describe('reactQuerySafety utility', () => {
       expect(safeRetry(0, null as unknown as Error)).toBe(false);
     });
 
-    it('returns false for auth errors (401, 403)', () => {
-      const err401 = Object.assign(new Error('Unauthorized'), { status: 401 });
-      const err403 = Object.assign(new Error('Forbidden'), { status: 403 });
-
-      expect(safeRetry(0, err401)).toBe(false);
-      expect(safeRetry(0, err403)).toBe(false);
+    it.each([400, 401, 403, 404, 409, 422, 429])('does not retry HTTP %s responses', (status) => {
+      const error = Object.assign(new Error('Client response'), { status });
+      expect(safeRetry(0, error)).toBe(false);
     });
 
-    it('allows retry up to 2 times for non-auth errors', () => {
+    it('allows one retry for a transient server error', () => {
       const err500 = Object.assign(new Error('Server error'), { status: 500 });
 
       expect(safeRetry(0, err500)).toBe(true);
-      expect(safeRetry(1, err500)).toBe(true);
-      expect(safeRetry(2, err500)).toBe(false);
+      expect(safeRetry(1, err500)).toBe(false);
     });
   });
 

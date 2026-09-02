@@ -163,7 +163,7 @@ export const employeeService = {
     });
   },
 
-  async getAll() {
+  async getAll(signal?: AbortSignal) {
     const PAGE_SIZE = 1000;
     type EmployeeRow = Record<string, unknown> & {
       employee_apps?: Array<{
@@ -176,7 +176,7 @@ export const employeeService = {
     let hasMore = true;
 
     while (hasMore) {
-      const { data, error } = await supabase
+      let query = supabase
         .from('employees')
         .select('*, employee_apps(app_id, apps(id, name, brand_color))')
         .order('name', { ascending: true })
@@ -185,6 +185,9 @@ export const employeeService = {
         // employee row across the page boundary.
         .order('id', { ascending: true })
         .range(offset, offset + PAGE_SIZE - 1);
+      if (signal) query = query.abortSignal(signal);
+
+      const { data, error } = await query;
       if (error) throw toServiceError(error, 'employeeService.getAll');
 
       const pageRows = (data ?? []) as EmployeeRow[];

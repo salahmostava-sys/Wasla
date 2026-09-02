@@ -77,4 +77,23 @@ describe('useEmployees', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(employeeService.getAll).toHaveBeenCalledTimes(1);
   });
+
+  it('passes React Query cancellation to the Supabase request', async () => {
+    let requestSignal: AbortSignal | undefined;
+    vi.mocked(employeeService.getAll).mockImplementation((signal?: AbortSignal) => {
+      requestSignal = signal;
+      return new Promise(() => {});
+    });
+
+    const { unmount } = renderHook(() => useEmployees(), {
+      wrapper: createQueryClientWrapper({ queries: { retry: false } }),
+    });
+
+    await waitFor(() => expect(employeeService.getAll).toHaveBeenCalledTimes(1));
+    expect(requestSignal).toBeInstanceOf(AbortSignal);
+    expect(requestSignal?.aborted).toBe(false);
+
+    unmount();
+    expect(requestSignal?.aborted).toBe(true);
+  });
 });
