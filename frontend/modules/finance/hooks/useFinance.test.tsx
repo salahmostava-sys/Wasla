@@ -2,7 +2,6 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFinance } from './useFinance';
-import useFinanceSource from './useFinance.ts?raw';
 
 const financeServiceMock = vi.hoisted(() => ({
   getMonthlySummary: vi.fn(),
@@ -14,6 +13,12 @@ const financeServiceMock = vi.hoisted(() => ({
 }));
 
 vi.mock('@services/financeService', () => ({ financeService: financeServiceMock }));
+vi.mock('@services/supabase/client', () => {
+  throw new Error('useFinance must not import Supabase directly');
+});
+vi.mock('@services/salaryService', () => {
+  throw new Error('useFinance must not import salaryService directly');
+});
 vi.mock('@app/providers/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'user-a' }, session: { access_token: 'test-token' }, authLoading: false }),
 }));
@@ -50,9 +55,14 @@ describe('useFinance', () => {
     financeServiceMock.syncSalariesAsExpenses.mockResolvedValue(undefined);
   });
 
-  it('keeps Supabase and salary persistence out of the hook boundary', () => {
-    expect(useFinanceSource).not.toContain('@services/supabase/client');
-    expect(useFinanceSource).not.toContain('@services/salaryService');
+  it('keeps reads behind the finance service boundary', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderHook(() => useFinance(), { wrapper: createWrapper(queryClient) });
+
+    await waitFor(() => {
+      expect(financeServiceMock.getMonthlySummary).toHaveBeenCalledWith('2026-04');
+      expect(financeServiceMock.getPlatformStats).toHaveBeenCalledWith('2026-04');
+    });
   });
 
   it('invalidates only the authenticated month after finance mutations', async () => {
