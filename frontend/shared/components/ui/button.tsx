@@ -102,6 +102,11 @@ const HERO_SIZE: Record<AppSize, { size: "sm" | "md" | "lg"; isIconOnly: boolean
   icon: { size: "md", isIconOnly: true },
 };
 
+// HeroUI's ripple uses a lazy motion update that can outlive jsdom's window during
+// test teardown. Keep production press feedback intact while making test cleanup
+// deterministic.
+const disableAnimationInTests = import.meta.env.MODE === "test";
+
 /** What this adapter owns, as opposed to what it forwards to HeroUI. */
 type ButtonOwnProps = VariantProps<typeof buttonOverrides> & { disabled?: boolean };
 
@@ -147,6 +152,7 @@ const ButtonBase = React.forwardRef<HTMLButtonElement, ButtonProps>(
         // middle step, which the bridge already defines as `var(--radius)`.
         radius="md"
         isIconOnly={dimensions.isIconOnly}
+        disableAnimation={disableAnimationInTests}
         isDisabled={disabled}
         className={cn(buttonOverrides({ variant, size }), className)}
         {...props}

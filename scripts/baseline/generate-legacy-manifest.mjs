@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,11 @@ const MANIFEST_MD = path.join(REPO_ROOT, 'supabase', 'baseline', 'LEGACY_MIGRATI
 const MIGRATION_NAME = /^(\d{14})_/u;
 
 function sha256(filePath) {
-  return createHash('sha256').update(readFileSync(filePath)).digest('hex');
+  // Git stores migration SQL with LF, while Windows checkouts may expose CRLF.
+  // Hash the canonical SQL bytes so the audit manifest is identical on every
+  // platform and agrees with the deployment batch digest.
+  const canonicalSql = readFileSync(filePath, 'utf8').replace(/\r\n?/gu, '\n');
+  return createHash('sha256').update(canonicalSql, 'utf8').digest('hex');
 }
 
 function loadPolicy() {
@@ -67,6 +71,24 @@ export function buildManifest({ migrations, policy }) {
     coveredHistoricalMigrations: covered,
     forwardMigrationsAfterCutoff: forward,
   };
+}
+
+function readExistingManifest() {
+  return existsSync(MANIFEST_JSON) ? JSON.parse(readFileSync(MANIFEST_JSON, 'utf8')) : null;
+}
+
+export function resolveGeneratedAt(candidate, existing = readExistingManifest()) {
+  if (!existing) return candidate.generatedAt;
+
+  if (typeof existing.generatedAt !== 'string' || Number.isNaN(Date.parse(existing.generatedAt))) {
+    return candidate.generatedAt;
+  }
+
+  const { generatedAt: _candidateGeneratedAt, ...candidateMetadata } = candidate;
+  const { generatedAt: _existingGeneratedAt, ...existingMetadata } = existing;
+  return JSON.stringify(candidateMetadata) === JSON.stringify(existingMetadata)
+    ? existing.generatedAt
+    : candidate.generatedAt;
 }
 
 export function renderManifestMarkdown(manifest) {
@@ -136,7 +158,8 @@ ${manifest.coveredHistoricalMigrations
 async function main() {
   const policy = loadPolicy();
   const migrations = listMigrationFiles();
-  const manifest = buildManifest({ migrations, policy });
+  const candidate = buildManifest({ migrations, policy });
+  const manifest = { ...candidate, generatedAt: resolveGeneratedAt(candidate) };
   writeFileSync(MANIFEST_JSON, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   writeFileSync(MANIFEST_MD, renderManifestMarkdown(manifest), 'utf8');
   process.stdout.write(
