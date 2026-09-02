@@ -19,6 +19,10 @@
 import { createRequire } from 'node:module';
 import { telegramT } from '../telegram/core/i18n.js';
 import { resolveTelegramLocale } from '../telegram/core/locale.js';
+import {
+  fetchTelegram,
+  TELEGRAM_DOCUMENT_TIMEOUT_MS,
+} from '../telegram/core/client.js';
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
 import {
   BATCH_SEND_CONCURRENCY,
@@ -299,13 +303,12 @@ async function sendTelegramDocument(botToken, chatId, buffer, filename, caption)
   formData.append('caption', caption);
   formData.append('document', new Blob([buffer], { type: 'application/pdf' }), filename);
 
-  let response;
-  try {
-    response = await fetch(`https://api.telegram.org/bot${botToken}/sendDocument`, { method: 'POST', body: formData });
-  } catch (error) {
-    if (error instanceof TypeError) throw new TelegramRequestError('Telegram service is unavailable', 502);
-    throw error;
-  }
+  const response = await fetchTelegram(
+    `https://api.telegram.org/bot${botToken}/sendDocument`,
+    { method: 'POST', body: formData },
+    fetch,
+    TELEGRAM_DOCUMENT_TIMEOUT_MS,
+  );
   const payload = await response.json();
   return { ok: response.ok && payload.ok === true, description: payload.description, messageId: payload.result?.message_id };
 }

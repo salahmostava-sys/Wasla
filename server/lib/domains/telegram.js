@@ -15,6 +15,7 @@ import {
   TelegramWebhookError,
 } from '../telegramWebhook.js';
 import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
+import { fetchTelegram } from '../telegram/core/client.js';
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
 import { buildTelegramBotRegistry, resolveTelegramBotToken } from '../telegram/core/botRegistry.js';
 import {
@@ -309,25 +310,17 @@ async function buildTelegramDelivery(adminClient, settings, request) {
 }
 
 async function callSendMessage(botToken, delivery, parseMode) {
-  let response;
-  try {
-    response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: delivery.chatId,
-        text: delivery.text,
-        ...(parseMode ? { parse_mode: parseMode } : {}),
-        // Only the violations notice sets this, to attach its "تم الاطلاع" buttons.
-        ...(delivery.replyMarkup ? { reply_markup: delivery.replyMarkup } : {}),
-      }),
-    });
-  } catch (error) {
-    if (error instanceof TypeError) {
-      throw new TelegramRequestError('Telegram service is unavailable', 502);
-    }
-    throw error;
-  }
+  const response = await fetchTelegram(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: delivery.chatId,
+      text: delivery.text,
+      ...(parseMode ? { parse_mode: parseMode } : {}),
+      // Only the violations notice sets this, to attach its "تم الاطلاع" buttons.
+      ...(delivery.replyMarkup ? { reply_markup: delivery.replyMarkup } : {}),
+    }),
+  });
 
   const payload = await response.json();
   return {
@@ -1286,7 +1279,7 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
   }
 
   const downloadUrl = `https://api.telegram.org/file/bot${settings.bot_token}/${fileResponse.result.file_path}`;
-  const imageResponse = await fetch(downloadUrl);
+  const imageResponse = await fetchTelegram(downloadUrl);
   if (!imageResponse.ok) {
     throw new TelegramRequestError('Telegram photo could not be downloaded', 502);
   }
