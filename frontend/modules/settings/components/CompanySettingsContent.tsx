@@ -14,6 +14,7 @@ import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { useTranslation } from 'react-i18next';
 import { deriveSaudiBankCode, isValidSaudiIban, normalizeIban, saudiBankName } from '@shared/lib/saudiBank';
+import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 
 const SectionHeader = ({ icon, title, subtitle }: { icon: React.ReactNode; title: string; subtitle?: string }) => (
   <div className="flex items-center gap-3 pb-4 mb-5" style={{ borderBottom: '1px solid var(--ds-surface-container)' }}>
@@ -37,7 +38,7 @@ export default function CompanySettingsContent() {
   const canEdit = permissions.can_edit;
 
   const { data: tradeRegister, isLoading: loading, error, refetch } = useQuery({
-    queryKey: ['settings', 'trade-register'],
+    queryKey: settingsQueryKeys.tradeRegister,
     queryFn: () => settingsHubService.getTradeRegisterForSettings(),
     enabled,
     staleTime: 60_000,
@@ -99,8 +100,8 @@ export default function CompanySettingsContent() {
         if (data) setRecordId((data as { id: string }).id);
       }
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['settings', 'trade-register'] }),
-        queryClient.invalidateQueries({ queryKey: ['settings', 'company-branding'] }),
+        queryClient.invalidateQueries({ queryKey: settingsQueryKeys.tradeRegister }),
+        queryClient.invalidateQueries({ queryKey: settingsQueryKeys.companyBranding }),
       ]);
       toast({ title: t('organizationSaved'), description: t('organizationUpdated') });
     } catch (err: unknown) {

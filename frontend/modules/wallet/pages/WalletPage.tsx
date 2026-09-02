@@ -6,8 +6,9 @@ import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
-import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import walletService from '@services/walletService';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { walletQueryKeys } from '@shared/lib/queryKeys/wallet';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { BaseTable, type TableColumn } from '@shared/components/ui/base-table';
 import WalletTransactionModal from '../components/WalletTransactionModal';
@@ -23,7 +24,8 @@ type EmployeeWalletBalance = {
 const WalletPage = () => {
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
-  const { enabled } = useAuthQueryGate();
+  const { enabled, userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
   const [transactionModalOpen, setTransactionModalOpen] = useState(false);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string } | null>(null);
@@ -31,7 +33,7 @@ const WalletPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const { data: balances = [], isLoading, error: walletError, refetch } = useQuery({
-    queryKey: ['wallet-balances'],
+    queryKey: walletQueryKeys.balances(uid),
     enabled,
     queryFn: () => walletService.getWalletBalances(),
   });

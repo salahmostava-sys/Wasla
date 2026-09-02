@@ -8,7 +8,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from '@shared/components/ui/button';
 import { useToast } from '@shared/hooks/use-toast';
 import walletService from '@services/walletService';
-import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { walletQueryKeys } from '@shared/lib/queryKeys/wallet';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
@@ -93,12 +94,13 @@ function renderHistoryContent(
 const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
   const { t } = useTranslation();
   const { lang, isRTL } = useLanguage();
-  const { enabled } = useAuthQueryGate();
+  const { enabled, userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const { data: history = [], isLoading } = useQuery({
-    queryKey: ['wallet-history', employee.id],
+    queryKey: walletQueryKeys.history(uid, employee.id),
     enabled: enabled && open,
     queryFn: () => walletService.getEmployeeHistory(employee.id),
   });
@@ -106,8 +108,8 @@ const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
   const deleteTx = useMutation({
     mutationFn: (id: string) => walletService.deleteTransaction(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['wallet-history', employee.id] });
-      queryClient.invalidateQueries({ queryKey: ['wallet-balances'] });
+      queryClient.invalidateQueries({ queryKey: walletQueryKeys.history(uid, employee.id) });
+      queryClient.invalidateQueries({ queryKey: walletQueryKeys.balances(uid) });
       toast({ title: t('walletTransactionDeleted') });
     },
     onError: (err) => {
@@ -118,8 +120,8 @@ const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
   const clearWallet = useMutation({
     mutationFn: () => walletService.clearWallet(employee.id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['wallet-history', employee.id] });
-      queryClient.invalidateQueries({ queryKey: ['wallet-balances'] });
+      queryClient.invalidateQueries({ queryKey: walletQueryKeys.history(uid, employee.id) });
+      queryClient.invalidateQueries({ queryKey: walletQueryKeys.balances(uid) });
       toast({ title: t('walletCleared') });
     },
     onError: (err) => {

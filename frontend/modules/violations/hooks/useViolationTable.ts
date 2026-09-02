@@ -7,6 +7,7 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 import { violationService } from '@services/violationService';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { defaultQueryRetry } from '@shared/lib/query';
+import { violationQueryKeys } from '@shared/lib/queryKeys/violations';
 import type {
   VehicleSuggestion,
   DeductionRow,
@@ -64,7 +65,7 @@ export function useViolationTable() {
     error: violationsError,
     refetch: refetchViolations,
   } = useQuery({
-    queryKey: ['violation-resolver', uid, 'violations'],
+    queryKey: violationQueryKeys.table(uid),
     enabled,
     queryFn: async () => {
       const [rows, rentalVehicles]: [ViolationDataRow[], RentalVehiclePlate[]] = await Promise.all([
@@ -625,6 +626,7 @@ export function useViolationTable() {
   const dateDisplay = formatViolationFormDateDisplay(form);
 
   return {
+    uid,
     perms,
     form,
     setForm,

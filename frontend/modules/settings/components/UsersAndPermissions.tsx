@@ -44,6 +44,7 @@ import {
   type UserRow,
 } from '@modules/settings/lib/usersAndPermissions';
 import { permissionService } from '@services/permissionService';
+import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 import { CreateUserDialog } from '@modules/settings/components/CreateUserDialog';
 import { UsersManagementTab } from '@modules/settings/components/UsersManagementTab';
 import { PermissionsMatrixTab } from '@modules/settings/components/PermissionsMatrixTab';
@@ -79,7 +80,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
     error: usersError,
     refetch: refetchUsersData,
   } = useQuery({
-    queryKey: ['users-and-permissions', uid, 'rows'],
+    queryKey: settingsQueryKeys.users(uid),
     enabled,
     queryFn: fetchUserRows,
     retry: defaultQueryRetry,
@@ -116,7 +117,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
     data: allPermissionRows = [],
     refetch: refetchAllPermissions,
   } = useQuery({
-    queryKey: ['users-and-permissions', uid, 'all-permission-rows'],
+    queryKey: settingsQueryKeys.allPermissionRows(uid),
     enabled: enabled && canView,
     queryFn: () => permissionService.getAllUserPermissionRows(),
     retry: defaultQueryRetry,

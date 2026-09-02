@@ -28,6 +28,7 @@ import { formatStandardDateTime } from '@shared/lib/formatters';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
+import { violationQueryKeys } from '@shared/lib/queryKeys/violations';
 
 const ViolationResolverPage = () => {
   const { t } = useTranslation();
@@ -181,7 +182,7 @@ const ViolationResolverPage = () => {
               v.fetchViolations();
               // A transfer can create lessor charges as well as payroll deductions,
               // so both destinations are refreshed rather than only the staged table.
-              queryClient.invalidateQueries({ queryKey: ['rental-violation-charges'] }).catch(() => {});
+              queryClient.invalidateQueries({ queryKey: violationQueryKeys.rentalCharges(v.uid) }).catch(() => {});
             }}
           />
         )}
@@ -289,7 +290,7 @@ const ViolationResolverPage = () => {
           onOpenChange={setImportOpen}
           onImported={() => {
             v.refetchViolations().catch(() => {});
-            queryClient.invalidateQueries({ queryKey: ['violation-review-queue'] }).catch(() => {});
+            queryClient.invalidateQueries({ queryKey: violationQueryKeys.reviewQueue(v.uid) }).catch(() => {});
             v.setActiveTab('review');
           }}
         />

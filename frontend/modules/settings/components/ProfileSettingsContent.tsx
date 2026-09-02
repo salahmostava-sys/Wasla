@@ -14,6 +14,8 @@ import { validateUploadFile } from '@shared/lib/validation';
 import { useQuery } from '@tanstack/react-query';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { useTranslation } from 'react-i18next';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 
 const getStrength = (pw: string) => {
   if (!pw) return 0;
@@ -73,13 +75,15 @@ interface ProfileSettingsContentProps {
 
 export default function ProfileSettingsContent({ omitPageHeading = false }: Readonly<ProfileSettingsContentProps>) { // NOSONAR: settings page combines profile and password flows
   const { user } = useAuth();
+  const { userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
   const { toast } = useToast();
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const { data: profileData, isLoading: profileLoading, error: profileError, refetch: refetchProfile } = useQuery({
-    queryKey: ['settings', 'profile', user?.id],
+    queryKey: settingsQueryKeys.profile(uid),
     queryFn: () => {
       if (!user?.id) throw new Error('User is not authenticated');
       return settingsHubService.getProfileByUserId(user.id);

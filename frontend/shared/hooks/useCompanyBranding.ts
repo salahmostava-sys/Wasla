@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { settingsHubService } from '@services/settingsHubService';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { tradeRegisterToBranding, type CompanyBranding } from '@shared/lib/documentBranding';
+import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 
 /**
  * Loads the client company's branding (name, unified/700 number, CR, VAT,
@@ -12,13 +13,13 @@ import { tradeRegisterToBranding, type CompanyBranding } from '@shared/lib/docum
 export function useCompanyBranding(): { branding: CompanyBranding; loading: boolean } {
   const { enabled } = useAuthQueryGate();
   const { data: brandingData, isLoading: isBrandingLoading } = useQuery({
-    queryKey: ['settings', 'company-branding'],
+    queryKey: settingsQueryKeys.companyBranding,
     queryFn: () => settingsHubService.getCompanyBranding(),
     enabled,
     staleTime: 60_000,
   });
   const { data: systemSettings, isLoading: isSettingsLoading } = useQuery({
-    queryKey: ['settings', 'system-settings'],
+    queryKey: settingsQueryKeys.systemSettings,
     queryFn: () => settingsHubService.getSystemSettings(),
     enabled,
     staleTime: 60_000,
