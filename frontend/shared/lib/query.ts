@@ -1,6 +1,7 @@
 import { toast } from '@shared/components/ui/sonner';
 import { TOAST_ERROR_GENERIC } from '@shared/lib/toastMessages';
 import { getErrorMessage } from '@services/serviceError';
+import { safeRetry } from '@shared/lib/reactQuerySafety';
 // Re-export so existing consumers don't break
 export { getErrorMessage } from '@services/serviceError';
 
@@ -9,11 +10,7 @@ export { getErrorMessage } from '@services/serviceError';
  * Use in `QueryClient` `defaultOptions.queries.retry`.
  */
 export function defaultQueryRetry(failureCount: number, error: unknown): boolean {
-  if (!error) return false;
-  if (typeof error !== 'object') return failureCount < 1;
-  const status = (error as { status?: number }).status;
-  if (typeof status === 'number' && status >= 400 && status < 500) return false;
-  return failureCount < 1;
+  return safeRetry(failureCount, error);
 }
 
 export type ToastQueryErrorOptions = {

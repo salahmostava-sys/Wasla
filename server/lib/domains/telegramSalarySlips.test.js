@@ -291,6 +291,12 @@ test('salary_slip_send_batch sends only to private rider chats, resolving chat i
 
   const fetchCalls = [];
   const originalFetch = global.fetch;
+  const originalSetTimeout = global.setTimeout;
+  let documentDeadline;
+  global.setTimeout = (callback, timeout, ...args) => {
+    if (timeout === 30_000) documentDeadline = timeout;
+    return originalSetTimeout(callback, timeout, ...args);
+  };
   global.fetch = async (url, opts) => {
     fetchCalls.push({ url, opts });
     return { ok: true, json: async () => ({ ok: true, result: { message_id: 42 } }) };
@@ -306,6 +312,7 @@ test('salary_slip_send_batch sends only to private rider chats, resolving chat i
     assert.equal(result.results.find((row) => row.employee_id === 'e2').reason, 'not_linked');
     assert.equal(fetchCalls.length, 1);
     assert.match(fetchCalls[0].url, /sendDocument$/u);
+    assert.equal(documentDeadline, 30_000, 'salary document uploads use the longer Telegram deadline');
     // The FormData carries chat_id resolved from the employee row — the request
     // never named a chat id at all, so there is nothing for a caller to forge.
     assert.equal(fetchCalls[0].opts.body.get('chat_id'), '111');
@@ -313,6 +320,7 @@ test('salary_slip_send_batch sends only to private rider chats, resolving chat i
     assert.equal(deliveries.state.rows[0].sent_by, 'admin-1');
   } finally {
     global.fetch = originalFetch;
+    global.setTimeout = originalSetTimeout;
   }
 });
 
@@ -478,6 +486,48 @@ test('a failed-send settlement error is reported as an unknown delivery state in
     assert.equal(result.failed, 1);
     assert.equal(result.results[0].error_code, 'delivery_state_unknown');
     assert.equal(deliveries.state.rows[0].status, 'pending');
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('an ambiguous salary-document transport failure preserves the claim and blocks every automatic resend', async () => {
+  const deliveries = makeTable([]);
+  const client = createAdminClient({
+    employees: [{ id: 'e1', name: 'Rider', telegram_chat_id: '111', status: 'active', sponsorship_status: 'not_sponsored', telegram_notifications_enabled: true }],
+    salaryRecords: [{ employee_id: 'e1', month_year: '2026-07' }],
+    deliveries,
+    storageFiles: { 'payroll-slips/e1/2026-07.pdf': VALID_PDF },
+  });
+  const originalFetch = global.fetch;
+  let telegramCalls = 0;
+  global.fetch = async () => {
+    telegramCalls += 1;
+    throw new TypeError('connection lost after dispatch');
+  };
+  try {
+    const first = await executeTelegramSalarySlipAction(
+      client, { bot_token: 'T', enabled: true },
+      { action: 'salary_slip_send_batch', month_year: '2026-07', employee_ids: ['e1'] }, {},
+    );
+    assert.equal(first.results[0].error_code, 'delivery_state_unknown');
+    assert.equal(deliveries.state.rows[0].status, 'pending');
+    assert.equal(deliveries.state.rows[0].error_code, 'delivery_state_unknown');
+
+    const second = await executeTelegramSalarySlipAction(
+      client, { bot_token: 'T', enabled: true },
+      { action: 'salary_slip_send_batch', month_year: '2026-07', employee_ids: ['e1'] }, {},
+    );
+    assert.equal(second.already_sent, 1);
+    assert.equal(telegramCalls, 1, 'the unique pending claim must prevent a duplicate document upload');
+
+    await assert.rejects(
+      () => executeTelegramSalarySlipAction(
+        client, { bot_token: 'T', enabled: true },
+        { action: 'salary_slip_resend', month_year: '2026-07', employee_id: 'e1' }, {},
+      ),
+      (error) => error.status === 409,
+    );
   } finally {
     global.fetch = originalFetch;
   }

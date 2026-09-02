@@ -477,3 +477,42 @@ test('campaign_send: a failed send settles to failed, not stuck claimed', async 
     global.fetch = originalFetch;
   }
 });
+
+test('campaign_send: ambiguous transport loss remains claimed and cannot be sent automatically again', async () => {
+  const campaigns = mutatingTable([{ id: 'camp-ambiguous', status: 'draft', requested_fields: ['name'], requested_documents: [], started_at: null }]);
+  const recipients = mutatingTable([{ id: 'r1', employee_id: 'e1', campaign_id: 'camp-ambiguous', delivery_status: 'pending' }]);
+  const employees = mutatingTable([{
+    id: 'e1', name: 'Rider One', telegram_chat_id: '111', status: 'active',
+    sponsorship_status: 'not_sponsored', telegram_notifications_enabled: true, preferred_language: 'ar',
+  }]);
+  const client = createAdminClient({
+    telegram_data_campaigns: campaigns,
+    telegram_campaign_recipients: recipients,
+    employees,
+  });
+
+  const originalFetch = global.fetch;
+  let telegramCalls = 0;
+  global.fetch = async () => {
+    telegramCalls += 1;
+    throw new TypeError('connection lost after dispatch');
+  };
+  try {
+    const first = await executeTelegramCampaignAction(
+      client, { bot_token: 'T', enabled: true }, { action: 'campaign_send', campaign_id: 'camp-ambiguous' }, {},
+    );
+    assert.equal(first.failed, 1);
+    assert.equal(recipients.state.rows[0].delivery_status, 'sending');
+    assert.equal(recipients.state.rows[0].error_message, 'delivery_state_unknown');
+
+    await assert.rejects(
+      () => executeTelegramCampaignAction(
+        client, { bot_token: 'T', enabled: true }, { action: 'campaign_send', campaign_id: 'camp-ambiguous' }, {},
+      ),
+      (error) => error.status === 409,
+    );
+    assert.equal(telegramCalls, 1);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

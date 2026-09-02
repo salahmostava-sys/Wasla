@@ -21,6 +21,8 @@ import { telegramT } from '../telegram/core/i18n.js';
 import { resolveTelegramLocale } from '../telegram/core/locale.js';
 import {
   fetchTelegram,
+  isAmbiguousTelegramError,
+  readTelegramResponse,
   TELEGRAM_DOCUMENT_TIMEOUT_MS,
 } from '../telegram/core/client.js';
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
@@ -309,7 +311,7 @@ async function sendTelegramDocument(botToken, chatId, buffer, filename, caption)
     fetch,
     TELEGRAM_DOCUMENT_TIMEOUT_MS,
   );
-  const payload = await response.json();
+  const payload = await readTelegramResponse(response);
   return { ok: response.ok && payload.ok === true, description: payload.description, messageId: payload.result?.message_id };
 }
 
@@ -378,6 +380,25 @@ async function sendSlipToEmployee(adminClient, settings, employee, monthYear, { 
     await settleSlipSend(adminClient, claimId, 'sent', { telegramMessageId: result.messageId });
     return { outcome: 'sent', employee_id: employee.id };
   } catch (error) {
+    if (isAmbiguousTelegramError(error)) {
+      // A lost response cannot prove Telegram rejected the upload. Keeping this
+      // claim pending preserves the unique duplicate barrier until an operator
+      // reviews the delivery; the explicit resend action also refuses pending.
+      try {
+        await settleSlipSend(adminClient, claimId, 'pending', { errorCode: 'delivery_state_unknown' });
+      } catch (settlementError) {
+        logError('Salary slip ambiguous-state settlement error', {
+          employee_id: employee.id,
+          month_year: monthYear,
+          error: getErrorMessage(settlementError),
+        });
+      }
+      logError('Salary slip delivery outcome is ambiguous', {
+        employee_id: employee.id,
+        month_year: monthYear,
+      });
+      return { outcome: 'failed', employee_id: employee.id, error_code: 'delivery_state_unknown' };
+    }
     let deliveryStateUnknown = telegramAccepted;
     if (!telegramAccepted) {
       try {
