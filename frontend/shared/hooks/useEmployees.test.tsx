@@ -1,5 +1,5 @@
-import { renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEmployees } from './useEmployees';
 import { employeeService } from '@services/employeeService';
 import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
@@ -26,6 +26,10 @@ vi.mock('@services/employeeService', () => ({
 describe('useEmployees', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('returns employees when service succeeds', async () => {
@@ -77,4 +81,44 @@ describe('useEmployees', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(employeeService.getAll).toHaveBeenCalledTimes(1);
   });
+
+  it('passes React Query cancellation to the Supabase request', async () => {
+    let requestSignal: AbortSignal | undefined;
+    vi.mocked(employeeService.getAll).mockImplementation((signal?: AbortSignal) => {
+      requestSignal = signal;
+      return new Promise(() => {});
+    });
+
+    const { unmount } = renderHook(() => useEmployees(), {
+      wrapper: createQueryClientWrapper({ queries: { retry: false } }),
+    });
+
+    await waitFor(() => expect(employeeService.getAll).toHaveBeenCalledTimes(1));
+    expect(requestSignal).toBeInstanceOf(AbortSignal);
+    expect(requestSignal?.aborted).toBe(false);
+
+    unmount();
+    expect(requestSignal?.aborted).toBe(true);
+  });
+
+  it('aborts the Supabase request when the 12-second employee deadline expires', async () => {
+    vi.useFakeTimers();
+    let requestSignal: AbortSignal | undefined;
+    vi.mocked(employeeService.getAll).mockImplementation((signal?: AbortSignal) => {
+      requestSignal = signal;
+      return new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
+      });
+    });
+
+    renderHook(() => useEmployees(), {
+      wrapper: createQueryClientWrapper({ queries: { retry: false } }),
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+
+    expect(requestSignal?.aborted).toBe(true);
+  });
+
 });

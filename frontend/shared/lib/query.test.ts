@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { toast } from '@shared/components/ui/sonner';
 import { defaultQueryRetry, toastMutationError, toastQueryError } from './query';
+import { ServiceError } from '@services/serviceError';
 
 vi.mock('@shared/components/ui/sonner', () => ({
   toast: {
@@ -14,15 +15,24 @@ describe('query utility', () => {
       expect(defaultQueryRetry(0, null)).toBe(false);
     });
 
-    it('returns false for auth errors (401, 403)', () => {
-      expect(defaultQueryRetry(0, { status: 401 })).toBe(false);
-      expect(defaultQueryRetry(0, { status: 403 })).toBe(false);
+    it.each([400, 401, 403, 404, 409, 422, 429])('does not retry HTTP %s responses', (status) => {
+      expect(defaultQueryRetry(0, { status })).toBe(false);
     });
 
-    it('allows retries up to 2 times for non-auth errors', () => {
-      expect(defaultQueryRetry(0, { status: 500 })).toBe(true);
-      expect(defaultQueryRetry(1, { status: 500 })).toBe(true);
-      expect(defaultQueryRetry(2, { status: 500 })).toBe(false);
+    it.each([500, 502, 503, 504])('allows at most one retry for transient HTTP %s', (status) => {
+      expect(defaultQueryRetry(0, { status })).toBe(true);
+      expect(defaultQueryRetry(1, { status })).toBe(false);
+    });
+
+    it('does not retry nested client responses or bounded ServiceError causes', () => {
+      expect(defaultQueryRetry(0, { response: { status: 429 } })).toBe(false);
+      expect(defaultQueryRetry(0, new ServiceError('wrapped', { status: 403 }))).toBe(false);
+    });
+
+    it('does not retry AbortError and caps network failures at one retry', () => {
+      expect(defaultQueryRetry(0, Object.assign(new Error('cancelled'), { name: 'AbortError' }))).toBe(false);
+      expect(defaultQueryRetry(0, new TypeError('network unavailable'))).toBe(true);
+      expect(defaultQueryRetry(1, new TypeError('network unavailable'))).toBe(false);
     });
   });
 

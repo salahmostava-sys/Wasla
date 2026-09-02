@@ -6,28 +6,36 @@ const EMPLOYEES_FETCH_TIMEOUT_MS = 12_000;
 
 /**
  * Fetches all employees with their platform app assignments.
- * Data is cached for 60 seconds. Includes a 12-second timeout guard via Promise.race.
- *
- * Note: Supabase JS client does not accept an AbortSignal directly, so we use
- * Promise.race with a timeout promise instead of AbortController (which had no effect before).
+ * Data is cached for 60 seconds. In-flight requests are cancelled when the
+ * query becomes stale or unmounts, and are aborted after 12 seconds.
  */
 export const useEmployees = () => {
   return useAuthedQuery({
     buildQueryKey: employeeQueryKeys.list,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
+      const requestController = new AbortController();
+      const cancelRequest = () => requestController.abort();
+      if (signal.aborted) cancelRequest();
+      else signal.addEventListener('abort', cancelRequest, { once: true });
+
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
       const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(
-          () => reject(new Error('انتهت مهلة تحميل البيانات. حاول مرة أخرى.')),
-          EMPLOYEES_FETCH_TIMEOUT_MS
-        );
+        timeoutId = setTimeout(() => {
+          reject(new Error('انتهت مهلة تحميل البيانات. حاول مرة أخرى.'));
+          requestController.abort();
+        }, EMPLOYEES_FETCH_TIMEOUT_MS);
       });
 
-      const rows = await Promise.race([
-        employeeService.getAll(),
-        timeoutPromise,
-      ]);
-
-      return rows || [];
+      try {
+        const rows = await Promise.race([
+          employeeService.getAll(requestController.signal),
+          timeoutPromise,
+        ]);
+        return rows || [];
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+        signal.removeEventListener('abort', cancelRequest);
+      }
     },
     staleTime: 60_000,
   });

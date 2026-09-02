@@ -15,6 +15,11 @@ import {
   TelegramWebhookError,
 } from '../telegramWebhook.js';
 import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
+import {
+  fetchTelegram,
+  isAmbiguousTelegramError,
+  readTelegramResponse,
+} from '../telegram/core/client.js';
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
 import { buildTelegramBotRegistry, resolveTelegramBotToken } from '../telegram/core/botRegistry.js';
 import {
@@ -29,6 +34,7 @@ import { beginRequest } from './shared.js';
 import { callerHasPayrollRole } from './payrollRole.js';
 
 const require = createRequire(import.meta.url);
+const AMBIGUOUS_DELIVERY_ERROR = 'delivery_state_unknown';
 
 const {
   requireAuth, getAdminClient, getErrorMessage, logError, SUPABASE_SERVICE_ROLE_KEY,
@@ -309,27 +315,19 @@ async function buildTelegramDelivery(adminClient, settings, request) {
 }
 
 async function callSendMessage(botToken, delivery, parseMode) {
-  let response;
-  try {
-    response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: delivery.chatId,
-        text: delivery.text,
-        ...(parseMode ? { parse_mode: parseMode } : {}),
-        // Only the violations notice sets this, to attach its "تم الاطلاع" buttons.
-        ...(delivery.replyMarkup ? { reply_markup: delivery.replyMarkup } : {}),
-      }),
-    });
-  } catch (error) {
-    if (error instanceof TypeError) {
-      throw new TelegramRequestError('Telegram service is unavailable', 502);
-    }
-    throw error;
-  }
+  const response = await fetchTelegram(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: delivery.chatId,
+      text: delivery.text,
+      ...(parseMode ? { parse_mode: parseMode } : {}),
+      // Only the violations notice sets this, to attach its "تم الاطلاع" buttons.
+      ...(delivery.replyMarkup ? { reply_markup: delivery.replyMarkup } : {}),
+    }),
+  });
 
-  const payload = await response.json();
+  const payload = await readTelegramResponse(response);
   return {
     ok: response.ok && payload.ok === true,
     description: payload.description,
@@ -429,44 +427,16 @@ async function claimDailySend(adminClient, delivery) {
     .select('id')
     .single();
   if (error) {
-    if (error.code === UNIQUE_VIOLATION) return reclaimStaleDailySend(adminClient, delivery);
+    if (error.code === UNIQUE_VIOLATION) return null;
     throw new Error(error.message);
   }
   return data.id;
 }
 
-// A run killed mid-flight (serverless timeout, crash) leaves its claim 'pending'.
-// 'pending' sits inside the unique index, so without this the rider would be
-// blocked for the rest of the day and never receive the message at all.
-const STALE_CLAIM_MS = 10 * 60 * 1000;
-
-async function reclaimStaleDailySend(adminClient, delivery) {
-  const { data: existing, error } = await adminClient
-    .from('telegram_notification_logs')
-    .select('id, status, created_at')
-    .eq('employee_id', delivery.employeeId)
-    .eq('notification_date', delivery.notificationDate)
-    .eq('message_type', delivery.messageType)
-    .in('status', ['pending', 'sent'])
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!existing || existing.status !== 'pending') return null;
-
-  const age = Date.now() - new Date(existing.created_at).getTime();
-  if (age < STALE_CLAIM_MS) return null;
-
-  // Re-stamp so two recovering runs cannot both consider it stale.
-  const { data: retaken, error: retakeError } = await adminClient
-    .from('telegram_notification_logs')
-    .update({ created_at: new Date().toISOString() })
-    .eq('id', existing.id)
-    .eq('status', 'pending')
-    .lt('created_at', new Date(Date.now() - STALE_CLAIM_MS).toISOString())
-    .select('id')
-    .maybeSingle();
-  if (retakeError) throw new Error(retakeError.message);
-  return retaken?.id ?? null;
-}
+// A pending send may have reached Telegram before the worker crashed or lost
+// its response. Time cannot distinguish that from a pre-dispatch crash, so no
+// pending claim is automatically reclaimed. An explicit admin force-send is
+// the existing reviewed recovery path and preserves the audit history.
 
 async function settleDailySend(adminClient, claimId, status, errorMessage = null) {
   const { error } = await adminClient
@@ -482,6 +452,12 @@ async function sendClaimedDelivery(adminClient, botToken, delivery, claimId) {
     await settleDailySend(adminClient, claimId, 'sent');
     return { success: true, messageId, unformatted };
   } catch (error) {
+    if (isAmbiguousTelegramError(error)) {
+      // The request may have reached Telegram. Keep `pending` inside the unique
+      // index and tag it for operator review; stale recovery must never resend it.
+      await settleDailySend(adminClient, claimId, 'pending', AMBIGUOUS_DELIVERY_ERROR);
+      throw error;
+    }
     if (!(error instanceof TelegramRequestError)) throw error;
     // 'failed' drops the row out of the unique index, so a retry can claim again.
     await settleDailySend(adminClient, claimId, 'failed', error.message);
@@ -489,7 +465,7 @@ async function sendClaimedDelivery(adminClient, botToken, delivery, claimId) {
   }
 }
 
-async function sendTelegramDelivery(adminClient, settings, request) {
+export async function sendTelegramDelivery(adminClient, settings, request) {
   if (!settings?.bot_token) {
     throw new TelegramRequestError('Telegram bot token is not configured', 503);
   }
@@ -1286,7 +1262,7 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
   }
 
   const downloadUrl = `https://api.telegram.org/file/bot${settings.bot_token}/${fileResponse.result.file_path}`;
-  const imageResponse = await fetch(downloadUrl);
+  const imageResponse = await fetchTelegram(downloadUrl);
   if (!imageResponse.ok) {
     throw new TelegramRequestError('Telegram photo could not be downloaded', 502);
   }

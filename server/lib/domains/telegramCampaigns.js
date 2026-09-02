@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { telegramT } from '../telegram/core/i18n.js';
 import { resolveTelegramLocale } from '../telegram/core/locale.js';
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
+import { isAmbiguousTelegramError } from '../telegram/core/client.js';
 import {
   BATCH_SEND_CONCURRENCY,
   TelegramRequestError,
@@ -190,6 +191,18 @@ async function sendCampaignToRecipient(adminClient, settings, campaign, recipien
     });
     return { outcome: 'sent', unformatted: result.unformatted === true };
   } catch (error) {
+    if (isAmbiguousTelegramError(error)) {
+      // Keep `sending`: campaign_send only claims `pending`, so neither a later
+      // batch invocation nor a concurrent worker can duplicate this send.
+      await updateCampaignRecipientRow(adminClient, recipient.id, {
+        error_message: 'delivery_state_unknown',
+      });
+      logError('Campaign delivery outcome is ambiguous', {
+        campaign_id: campaign.id,
+        employee_id: employee.id,
+      });
+      return { outcome: 'failed' };
+    }
     const message = error?.message ?? String(error);
     // 'failed' drops the recipient out of 'sending', so it never gets stuck
     // claimed-forever over an ordinary send failure. A future campaign_send

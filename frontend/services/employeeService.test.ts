@@ -69,6 +69,22 @@ describe('employeeService', () => {
 
       expect(orderCalls).toEqual([['name', { ascending: true }], ['id', { ascending: true }]]);
     });
+
+    it('forwards cancellation to the Supabase query', async () => {
+      const controller = new AbortController();
+      const abortSignalMock = vi.fn(() => Promise.resolve({ data: [], error: null }));
+      const builder: Record<string, ReturnType<typeof vi.fn>> = {
+        select: vi.fn(() => builder),
+        order: vi.fn(() => builder),
+        range: vi.fn(() => builder),
+        abortSignal: abortSignalMock,
+      };
+      fromMock.mockImplementationOnce(() => builder as never);
+
+      await employeeService.getAll(controller.signal);
+
+      expect(abortSignalMock).toHaveBeenCalledWith(controller.signal);
+    });
   });
 
   describe('getPaged', () => {
