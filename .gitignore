@@ -52,6 +52,7 @@ artifacts/
 # AI tool metadata / prompts
 .lovable
 .claude
+.kilo/worktrees/
 .cursor
 .ai
 prompt.md
