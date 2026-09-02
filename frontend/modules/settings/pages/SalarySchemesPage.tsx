@@ -11,6 +11,7 @@ import { format } from 'date-fns';
 import { appService } from '@services/appService';
 import { salarySchemeService } from '@services/salarySchemeService';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { getErrorMessage } from '@services/serviceError';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
@@ -59,7 +60,7 @@ const SalarySchemes = () => {
     error: schemeDataError,
     refetch: refetchSchemeData,
   } = useQuery({
-    queryKey: ['salary-schemes', uid, 'page-data'],
+    queryKey: settingsQueryKeys.salarySchemes(uid),
     enabled,
     queryFn: async () => {
       const [sData, tData, snData, aData] = await Promise.all([
@@ -135,7 +136,7 @@ const SalarySchemes = () => {
 
   const invalidateRelatedQueries = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['salary-schemes', uid] }),
+      queryClient.invalidateQueries({ queryKey: settingsQueryKeys.salarySchemes(uid) }),
       queryClient.invalidateQueries({ queryKey: salaryQueryKeys.all(uid) }),
       queryClient.invalidateQueries({ queryKey: ['apps'] }),
     ]);

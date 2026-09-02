@@ -21,6 +21,8 @@ import {
   reviewLessorText,
 } from '@modules/violations/lib/violationReviewFilters';
 import { buildRentalPlateLookup, matchRentalPlate } from '@modules/violations/lib/rentalPlates';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { violationQueryKeys } from '@shared/lib/queryKeys/violations';
 
 const LESSOR_OPTION_VALUE = '__lessor__';
 
@@ -43,22 +45,24 @@ type Props = Readonly<{
  */
 export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferred }: Props) {
   const queryClient = useQueryClient();
+  const { userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [columnFilters, setColumnFilters] = useState(EMPTY_REVIEW_FILTERS);
   const reviewsQuery = useQuery({
-    queryKey: ['violation-review-queue'],
+    queryKey: violationQueryKeys.reviewQueue(uid),
     queryFn: () => violationService.getViolationReviews() as unknown as Promise<ViolationReviewRow[]>,
   });
   const employeesQuery = useQuery({
-    queryKey: ['violation-review-employees'],
+    queryKey: violationQueryKeys.reviewEmployees(uid),
     queryFn: () => advanceService.getEmployeesForViolationImport(),
   });
   // The report identifies the vehicle, and a rented one is billed to its lessor
   // rather than deducted from a rider — so the queue has to say which plates those
   // are before anyone picks a culprit.
   const rentalPlatesQuery = useQuery({
-    queryKey: ['violation-review-rental-plates'],
+    queryKey: violationQueryKeys.reviewRentalPlates(uid),
     queryFn: () => violationService.getRentalVehiclePlates(),
     staleTime: 60_000,
   });
@@ -86,7 +90,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
   const hasActiveFilters = Object.values(columnFilters).some((term) => term.trim());
 
   const refresh = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['violation-review-queue'] });
+    await queryClient.invalidateQueries({ queryKey: violationQueryKeys.reviewQueue(uid) });
   };
 
   const toggleAll = (checked: boolean) => {

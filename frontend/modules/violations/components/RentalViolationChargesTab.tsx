@@ -9,6 +9,8 @@ import { violationService } from '@services/violationService';
 import { downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { getErrorMessage } from '@services/serviceError';
 import { logError } from '@shared/lib/logger';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { violationQueryKeys } from '@shared/lib/queryKeys/violations';
 import {
   buildRentalChargeExportRows,
   groupChargesByLessor,
@@ -58,12 +60,14 @@ function TotalsBar({ charges }: Readonly<{ charges: RentalViolationCharge[] }>) 
 
 export function RentalViolationChargesTab({ canEdit, canDelete }: Props) {
   const queryClient = useQueryClient();
+  const { userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
   const chargesQuery = useQuery({
-    queryKey: ['rental-violation-charges'],
+    queryKey: violationQueryKeys.rentalCharges(uid),
     queryFn: () => violationService.getRentalViolationCharges() as unknown as Promise<RentalViolationCharge[]>,
   });
 
@@ -81,7 +85,7 @@ export function RentalViolationChargesTab({ canEdit, canDelete }: Props) {
   const groups = useMemo(() => groupChargesByLessor(visibleCharges), [visibleCharges]);
 
   const refresh = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['rental-violation-charges'] });
+    await queryClient.invalidateQueries({ queryKey: violationQueryKeys.rentalCharges(uid) });
   };
 
   const toggleCharge = (chargeId: string, checked: boolean) => {

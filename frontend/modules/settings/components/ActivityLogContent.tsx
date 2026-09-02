@@ -17,6 +17,7 @@ import { settingsHubService } from '@services/settingsHubService';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { logError } from '@shared/lib/logger';
+import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 import {
@@ -81,7 +82,7 @@ export default function ActivityLogContent() {
 
   // Fetch distinct users who appear in audit logs (for the user filter dropdown)
   const { data: auditUsers = [], isSuccess: auditUsersLoaded } = useQuery<UserProfile[]>({
-    queryKey: ['audit-log-users', uid],
+    queryKey: settingsQueryKeys.auditUsers(uid),
     enabled,
     queryFn: async () => {
       const profiles = await settingsHubService.getAuditUsers();
@@ -101,7 +102,15 @@ export default function ActivityLogContent() {
     isLoading: loading,
     refetch: refetchLogs,
   } = useQuery({
-    queryKey: ['activity-log', uid, page, pageSize, filterAction, filterTable, filterUserId, debouncedSearch],
+    queryKey: settingsQueryKeys.activityLog(
+      uid,
+      page,
+      pageSize,
+      filterAction,
+      filterTable,
+      filterUserId,
+      debouncedSearch,
+    ),
     enabled,
     queryFn: async () => {
       const { rows: data, total: count } = await settingsHubService.getAuditLogs(
