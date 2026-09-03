@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-01T11:54:24.662Z",
+  "generatedAt": "2026-09-03T11:52:13.362Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20260831235117",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 20,
-  "totalMigrationCount": 304,
+  "forwardAfterCutoffCount": 21,
+  "totalMigrationCount": 305,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20260831235117",
+  "latestVersion": "20260903113612",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1844,6 +1844,12 @@
       "filename": "20260831235117_remove_obsolete_user_telegram_integrations.sql",
       "relativePath": "supabase/migrations/20260831235117_remove_obsolete_user_telegram_integrations.sql",
       "sha256": "3ac4fb85367f665f542e4dd8c13e2c35e20baa86814e4eefe9b6ed8d363a6811"
+    },
+    {
+      "version": "20260903113612",
+      "filename": "20260903113612_fix_service_role_app_targets_acl.sql",
+      "relativePath": "supabase/migrations/20260903113612_fix_service_role_app_targets_acl.sql",
+      "sha256": "9647080c1e3f3cbeb219eb273015a5eef1bb8382e49647619877df16de521d9f"
     }
   ]
 }
