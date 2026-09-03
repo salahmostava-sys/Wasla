@@ -2,9 +2,9 @@ import type React from 'react';
 import { useEffect, useState, forwardRef } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
-import { Checkbox } from '@shared/components/ui/checkbox';
 import { Input } from '@shared/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/components/ui/popover';
+import { cn } from '@shared/lib/utils';
 import { normalizeArabicDigits } from '@shared/lib/formatters';
 import { useTranslation } from 'react-i18next';
 
@@ -74,7 +74,7 @@ function InlineEditorPopover({
         <InlineEditTrigger saving={saving}>{renderDisplay()}</InlineEditTrigger>
       </PopoverTrigger>
       <PopoverContent
-        className={`${widthClass} p-3`}
+        className={cn("w-64 p-3", widthClass)}
         align="center"
         onClick={(event) => event.stopPropagation()}
       >
@@ -287,26 +287,63 @@ export function InlineMultiSelectEditor({
   };
 
   return (
-    <InlineEditorPopover open={open} setOpen={setOpen} saving={saving} renderDisplay={renderDisplay}>
-      <div className="space-y-3">
-        <div className="max-h-64 space-y-2 overflow-y-auto">
-          {options.map((option) => (
-            <Checkbox
-              key={option.value}
-              className="flex w-full max-w-none cursor-pointer items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50"
-              checked={selectedValues.has(option.value)}
-              onCheckedChange={() => handleToggle(option.value)}
+    <InlineEditorPopover open={open} setOpen={setOpen} saving={saving} renderDisplay={renderDisplay} widthClass="w-52 p-2">
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between px-1 pb-1 border-b border-border/40 text-[11px] font-medium text-muted-foreground">
+          <span>{t('cities')} ({selectedValues.size})</span>
+          {selectedValues.size > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              onClick={() => setSelectedValues(new Set())}
+              className="h-5 px-1 text-[11px] text-muted-foreground hover:text-destructive hover:bg-transparent"
             >
-              <span className="text-sm">{option.label}</span>
-            </Checkbox>
-          ))}
+              {t('clear')}
+            </Button>
+          )}
         </div>
-        <div className="flex items-center justify-between gap-2">
+
+        <div className="max-h-52 overflow-y-auto overflow-x-hidden space-y-0.5 pe-0.5 [scrollbar-width:thin]">
+          {options.map((option) => {
+            const isSelected = selectedValues.has(option.value);
+            return (
+              <Button
+                variant="ghost"
+                key={option.value}
+                type="button"
+                disabled={saving}
+                onClick={() => handleToggle(option.value)}
+                className={cn(
+                  "flex h-auto w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs font-normal transition-colors text-start group",
+                  isSelected
+                    ? "bg-primary/10 text-primary font-semibold hover:bg-primary/15"
+                    : "text-foreground hover:bg-muted/70",
+                  "disabled:cursor-not-allowed disabled:opacity-50"
+                )}
+              >
+                <span className="truncate">{option.label}</span>
+                <div
+                  className={cn(
+                    "flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors",
+                    isSelected
+                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                      : "border-muted-foreground/30 bg-background group-hover:border-muted-foreground/50"
+                  )}
+                >
+                  {isSelected && <Check size={11} strokeWidth={3} />}
+                </div>
+              </Button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-end gap-1.5 pt-1.5 border-t border-border/40">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="sm"
-            className="h-8 px-3"
+            className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground"
             onClick={() => {
               setSelectedValues(new Set(values));
               setOpen(false);
@@ -318,11 +355,11 @@ export function InlineMultiSelectEditor({
           <Button
             type="button"
             size="sm"
-            className="h-8 px-3"
+            className="h-7 px-3 text-xs gap-1"
             onClick={() => { handleSave(); }}
             disabled={saving}
           >
-            {saving ? <Loader2 size={13} className="animate-spin" /> : t('save')}
+            {saving ? <Loader2 size={12} className="animate-spin" /> : t('save')}
           </Button>
         </div>
       </div>

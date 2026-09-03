@@ -17,8 +17,8 @@ describe('useEmployeeDocumentUploads', () => {
     const { result } = renderHook(() => useEmployeeDocumentUploads(employee));
 
     expect(result.current.uploadedFilesCount).toBe(1);
-    expect(result.current.uploadProgressPercentage).toBe(25);
-    expect(result.current.totalUploadSlots).toBe(4);
+    expect(result.current.uploadProgressPercentage).toBe(33);
+    expect(result.current.totalUploadSlots).toBe(3);
 
     const replacement = new File(['photo'], 'replacement.jpg', { type: 'image/jpeg' });
     act(() => result.current.selectFile('personal', replacement));
@@ -41,35 +41,34 @@ describe('useEmployeeDocumentUploads', () => {
     ]);
   });
 
-  it('keeps identity and residency document state independent', () => {
-    const employeeWithIdentity: EmployeeData = {
+  it('recognizes either id_photo_url or iqama_photo_url as uploaded for id slot', () => {
+    const employeeWithIqama: EmployeeData = {
       ...employee,
       personal_photo_url: null,
-      id_photo_url: 'employee-1/id-photo.jpg',
-      iqama_photo_url: null,
+      id_photo_url: null,
+      iqama_photo_url: 'employee-1/iqama-photo.jpg',
     };
 
-    const { result } = renderHook(() => useEmployeeDocumentUploads(employeeWithIdentity));
+    const { result } = renderHook(() => useEmployeeDocumentUploads(employeeWithIqama));
 
     expect(result.current.uploadState.id.status).toBe('uploaded');
-    expect(result.current.uploadState.iqama.status).toBe('idle');
     expect(result.current.uploadedFilesCount).toBe(1);
-    expect(result.current.totalUploadSlots).toBe(4);
+    expect(result.current.totalUploadSlots).toBe(3);
 
     act(() => {
       result.current.selectFile(
-        'iqama',
-        new File(['residency'], 'residency.jpg', { type: 'image/jpeg' }),
+        'id',
+        new File(['id'], 'id.jpg', { type: 'image/jpeg' }),
       );
     });
 
+    expect(result.current.uploadState.id.status).toBe('selected');
     expect(result.current.removedDocuments).toEqual([]);
   });
 
   it.each([
     ['personal', 'employee-1/personal.jpg', 'personal_photo_url'],
     ['id', 'employee-1/id.jpg', 'id_photo_url'],
-    ['iqama', 'employee-1/iqama.jpg', 'iqama_photo_url'],
     ['license', 'employee-1/license.jpg', 'license_photo_url'],
   ] as const)('keeps the %s removal mapping unchanged', (key, storagePath, field) => {
     const { result } = renderHook(() => useEmployeeDocumentUploads(employee));

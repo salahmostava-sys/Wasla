@@ -553,9 +553,9 @@ export function ShiftsTab({
                                   }
                                 }}
                               >
-                                <SelectTrigger className="h-7 w-full p-1 text-xs">
-                                  <SelectValue>{display ? display.label : '—'}</SelectValue>
-                                </SelectTrigger>
+                                  <SelectTrigger className="h-7 w-full p-1 text-xs">
+                                    <SelectValue placeholder={display ? display.label : '—'} />
+                                  </SelectTrigger>
                                 <SelectContent dir="rtl">
                                   <SelectItem value="1">حاضر (1)</SelectItem>
                                   <SelectItem value="0">غائب (0)</SelectItem>

@@ -71,4 +71,5 @@ describe('uploadNewEmployeeDocuments', () => {
       license_photo_url: 'employee-1/license_photo.webp',
     });
   });
+
 });

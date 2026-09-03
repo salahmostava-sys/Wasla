@@ -8,25 +8,37 @@ import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { isImageDocument, STEPS, UploadStatus } from './addEmployee.types';
 
 export const SectionTitle = ({ title }: { title: string }) => (
-  <div className="flex items-center gap-3 mb-5">
-    <span className="text-sm font-bold text-foreground">{title}</span>
-    <div className="flex-1 h-px bg-border" />
+  <div className="flex items-center gap-3 mb-4">
+    <span className="text-sm font-bold text-foreground tracking-wide">{title}</span>
+    <div className="flex-1 h-px bg-border/80" />
   </div>
 );
 
-export const F = ({ label, htmlFor, required, error, children }: { label: string; htmlFor?: string; required?: boolean; error?: string; children: React.ReactNode }) => (
-  <div>
-    <Label htmlFor={htmlFor} className="text-sm mb-1.5 block text-foreground/80">
-      {label} {required && <span className="text-destructive">*</span>}
+export const F = ({
+  label,
+  htmlFor,
+  required,
+  error,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  required?: boolean;
+  error?: string;
+  children: React.ReactNode;
+}) => (
+  <div className="space-y-1.5">
+    <Label htmlFor={htmlFor} className="text-xs font-semibold block text-foreground/85">
+      {label} {required && <span className="text-destructive font-bold">*</span>}
     </Label>
     {children}
-    {error && <p className="text-xs text-destructive mt-1">{error}</p>}
+    {error && <p className="text-xs text-destructive font-medium mt-1">{error}</p>}
   </div>
 );
 
 export function StepIndicator({ step }: Readonly<{ step: number }>) {
   return (
-    <div className="px-6 pt-4 pb-2 shrink-0">
+    <div className="px-6 pt-4 pb-2 shrink-0 border-b border-border/50 bg-muted/10">
       <Steps activeStep={step}>
         {STEPS.map((s, i) => (
           <React.Fragment key={s}>
@@ -43,8 +55,22 @@ export function StepIndicator({ step }: Readonly<{ step: number }>) {
 }
 
 // ─── Secure Upload Area — uses signed URLs for existing private docs ──────────
-export const UploadArea = ({ inputId, label, icon, file, existingStoragePath, onFile, onRemove, status, errorText }: {
-  inputId: string; label: string; icon: React.ReactNode; file: File | null; existingStoragePath?: string | null;
+export const UploadArea = ({
+  inputId,
+  label,
+  icon,
+  file,
+  existingStoragePath,
+  onFile,
+  onRemove,
+  status,
+  errorText,
+}: {
+  inputId: string;
+  label: string;
+  icon: React.ReactNode;
+  file: File | null;
+  existingStoragePath?: string | null;
   onFile: (file: File) => void;
   onRemove: () => void;
   status?: UploadStatus;
@@ -59,7 +85,8 @@ export const UploadArea = ({ inputId, label, icon, file, existingStoragePath, on
   const signedUrl = useSignedUrl('employee-documents', storagePath);
 
   const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault(); setDrag(false);
+    e.preventDefault();
+    setDrag(false);
     const f = e.dataTransfer.files[0];
     if (f) onFile(f);
   };
@@ -68,28 +95,78 @@ export const UploadArea = ({ inputId, label, icon, file, existingStoragePath, on
   let previewNode: React.ReactNode = null;
   if (file) {
     const isImageFile = isImageDocument(file.name, file.type);
-    previewNode = isImageFile
-      ? <img src={URL.createObjectURL(file)} className="w-16 h-16 object-cover rounded-lg mx-auto" alt="" width={64} height={64} />
-      : <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto"><FileText size={24} aria-hidden /></div>;
+    previewNode = isImageFile ? (
+      <img
+        src={URL.createObjectURL(file)}
+        className="w-16 h-16 object-cover rounded-xl mx-auto shadow-xs"
+        alt=""
+        width={64}
+        height={64}
+      />
+    ) : (
+      <div className="w-16 h-16 bg-muted/80 rounded-xl flex items-center justify-center mx-auto border border-border/60">
+        <FileText size={24} className="text-muted-foreground" aria-hidden />
+      </div>
+    );
   } else if (signedUrl) {
-    previewNode = isImageDocument(existingStoragePath)
-      ? <img src={signedUrl} className="w-16 h-16 object-cover rounded-lg mx-auto" alt="" width={64} height={64} />
-      : <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto"><FileText size={24} aria-hidden /></div>;
+    previewNode = isImageDocument(existingStoragePath) ? (
+      <img
+        src={signedUrl}
+        className="w-16 h-16 object-cover rounded-xl mx-auto shadow-xs"
+        alt=""
+        width={64}
+        height={64}
+      />
+    ) : (
+      <div className="w-16 h-16 bg-muted/80 rounded-xl flex items-center justify-center mx-auto border border-border/60">
+        <FileText size={24} className="text-muted-foreground" aria-hidden />
+      </div>
+    );
   } else if (existingStoragePath) {
-    previewNode = <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto"><FileText size={24} aria-hidden /></div>;
+    previewNode = (
+      <div className="w-16 h-16 bg-muted/80 rounded-xl flex items-center justify-center mx-auto border border-border/60">
+        <FileText size={24} className="text-muted-foreground" aria-hidden />
+      </div>
+    );
   }
 
   const statusBadge = (() => {
-    if (status === 'uploading') return <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary">{t('employeeDocumentUploading')}</span>;
-    if (status === 'uploaded') return <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success">{t('employeeDocumentUploaded')}</span>;
-    if (status === 'selected') return <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning/10 text-warning">{t('employeeDocumentReady')}</span>;
-    if (status === 'error') return <span className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">{t('employeeDocumentUploadFailed')}</span>;
+    if (status === 'uploading') {
+      return (
+        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+          {t('employeeDocumentUploading')}
+        </span>
+      );
+    }
+    if (status === 'uploaded') {
+      return (
+        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/20">
+          {t('employeeDocumentUploaded')}
+        </span>
+      );
+    }
+    if (status === 'selected') {
+      return (
+        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-warning/10 text-warning border border-warning/20">
+          {t('employeeDocumentReady')}
+        </span>
+      );
+    }
+    if (status === 'error') {
+      return (
+        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive border border-destructive/20">
+          {t('employeeDocumentUploadFailed')}
+        </span>
+      );
+    }
     return null;
   })();
 
   return (
     <div className="min-w-[130px] flex-1 space-y-2">
-      <Label htmlFor={inputId} className="block text-sm font-semibold text-foreground">{label}</Label>
+      <Label htmlFor={inputId} className="block text-xs font-semibold text-foreground">
+        {label}
+      </Label>
       <input
         ref={ref}
         id={inputId}
@@ -97,13 +174,18 @@ export const UploadArea = ({ inputId, label, icon, file, existingStoragePath, on
         accept=".jpg,.jpeg,.png,.webp,.pdf"
         className="hidden"
         aria-describedby={errorText ? `${inputId}-error` : undefined}
-        onChange={e => e.target.files?.[0] && onFile(e.target.files[0])}
+        onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
       />
-      <Button variant="ghost"
+      <Button
+        variant="ghost"
         type="button"
         aria-label={t('employeeDocumentUploadAction', { label })}
         aria-describedby={errorText ? `${inputId}-error` : undefined}
-        className={`min-h-36 h-auto w-full whitespace-normal border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${drag ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+        className={`min-h-36 h-auto w-full whitespace-normal border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition-all duration-200 ${
+          drag
+            ? 'border-primary bg-primary/5 scale-[0.99]'
+            : 'border-border/80 bg-background/50 hover:border-primary/50 hover:bg-muted/20'
+        }`}
         onClick={() => ref.current?.click()}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -111,32 +193,53 @@ export const UploadArea = ({ inputId, label, icon, file, existingStoragePath, on
             ref.current?.click();
           }
         }}
-        onDragOver={e => { e.preventDefault(); setDrag(true); }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDrag(true);
+        }}
         onDragLeave={() => setDrag(false)}
         onDrop={handleDrop}
       >
         {hasContent ? (
-          <div className="space-y-1">
+          <div className="space-y-1.5 w-full">
             {previewNode}
-            <p className="flex items-center justify-center gap-1 text-xs text-foreground truncate max-w-[120px] mx-auto">
-              {file ? file.name : <><span>{t('employeeDocumentPreviouslyUploaded')}</span><LockKeyhole size={12} aria-hidden /></>}
+            <p className="flex items-center justify-center gap-1 text-xs font-medium text-foreground truncate max-w-[150px] mx-auto">
+              {file ? (
+                file.name
+              ) : (
+                <>
+                  <span>{t('employeeDocumentPreviouslyUploaded')}</span>
+                  <LockKeyhole size={12} className="shrink-0 text-muted-foreground" aria-hidden />
+                </>
+              )}
             </p>
             {statusBadge}
           </div>
         ) : (
           <div className="min-w-0">
-            <div className="mb-2 flex justify-center text-muted-foreground">{icon}</div>
-            <p className="text-[10px] text-muted-foreground mt-1">{t('employeeDocumentDropHint')}</p>
-            <p className="text-[10px] text-muted-foreground">{t('employeeDocumentFileFormats')}</p>
+            <div className="mb-2 flex justify-center text-muted-foreground/80">{icon}</div>
+            <p className="text-xs font-medium text-foreground/80 mt-1">{t('employeeDocumentDropHint')}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{t('employeeDocumentFileFormats')}</p>
           </div>
         )}
       </Button>
       {hasContent && (
-        <Button variant="ghost" type="button" onClick={onRemove} aria-label={t('employeeDocumentRemoveAction', { label })} className="mt-1 min-h-11 w-full gap-1 text-xs text-destructive hover:text-destructive">
-          <Trash2 size={14} aria-hidden /> {t('employeeDocumentRemoveAction', { label })}
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={onRemove}
+          aria-label={t('employeeDocumentRemoveAction', { label })}
+          className="mt-1 h-8 w-full gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl"
+        >
+          <Trash2 size={14} aria-hidden />
+          <span>{t('employeeDocumentRemoveAction', { label })}</span>
         </Button>
       )}
-      {errorText && <p id={`${inputId}-error`} role="alert" className="text-[11px] text-destructive mt-1">{errorText}</p>}
+      {errorText && (
+        <p id={`${inputId}-error`} role="alert" className="text-xs text-destructive mt-1 font-medium">
+          {errorText}
+        </p>
+      )}
     </div>
   );
-}
+};

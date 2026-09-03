@@ -1,6 +1,6 @@
 import React from "react";
 import { differenceInDays, parseISO } from "date-fns";
-import { Eye, Edit, Trash2 } from "lucide-react";
+import { Eye, Edit, Trash2, MoreVertical } from "lucide-react";
 import { Button } from "@shared/components/ui/button";
 import {
   DropdownMenu,
@@ -61,10 +61,10 @@ export type CellContext = {
 function renderSeqCell(ctx: CellContext): React.ReactNode {
   const { colIdx, globalIdx, presenceUser } = ctx;
   return (
-    <td key="seq" className="ta-td !px-1 relative font-semibold text-muted-foreground tabular-nums">
+    <td key="seq" className="ta-td !px-1 text-center font-semibold text-muted-foreground tabular-nums sticky start-0 z-20 bg-card group-hover:bg-muted/40 transition-colors">
       {globalIdx}
       {colIdx === 0 && presenceUser && (
-        <span className="absolute -top-2.5 start-1 z-10 rounded px-1.5 py-0 text-[8px] font-medium text-white whitespace-nowrap shadow-sm" style={{ backgroundColor: presenceUser.color }}>
+        <span className="absolute -top-2.5 start-1 z-30 rounded px-1.5 py-0 text-[8px] font-medium text-white whitespace-nowrap shadow-sm" style={{ backgroundColor: presenceUser.color }}>
           {presenceUser.name}
         </span>
       )}
@@ -75,13 +75,13 @@ function renderSeqCell(ctx: CellContext): React.ReactNode {
 function renderNameCell(ctx: CellContext): React.ReactNode {
   const { emp, setSelectedEmployee } = ctx;
   return (
-    <td key="name" className="ta-td !px-1 align-middle">
+    <td key="name" className="ta-td !px-1 align-middle sticky start-[44px] z-20 bg-card group-hover:bg-muted/40 transition-colors border-e border-border/60 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]">
       <Button variant="ghost" type="button"
         onClick={() => setSelectedEmployee(emp.id)}
-        className="flex items-center justify-center gap-2.5 text-sm font-semibold text-foreground transition-colors hover:text-primary text-center"
+        className="flex items-center justify-start gap-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:text-primary text-start px-2 w-full"
       >
         <EmployeeAvatar path={emp.personal_photo_url} name={emp.name} />
-        <span className="whitespace-nowrap">{emp.name}</span>
+        <span className="whitespace-nowrap truncate max-w-[135px]">{emp.name}</span>
       </Button>
     </td>
   );
@@ -192,10 +192,17 @@ function renderExpiryDateCell(key: string, field: string, ctx: CellContext): Rea
 function renderActionsCell(ctx: CellContext): React.ReactNode {
   const { emp, permissions, setSelectedEmployee, setEditEmployee, setShowAddModal, setDeleteEmployee, t } = ctx;
   return (
-    <td key="actions" className="ta-td !px-1">
+    <td key="actions" className="ta-td !px-1 text-center sticky end-0 z-20 bg-card group-hover:bg-muted/40 transition-colors border-s border-border/60 shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-7 px-2 text-muted-foreground">⋮</Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="⋮"
+            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted/80 rounded-lg inline-flex items-center justify-center"
+          >
+            <MoreVertical size={15} aria-hidden />
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => setSelectedEmployee(emp.id)}>
@@ -238,7 +245,16 @@ function renderCityCell(ctx: CellContext): React.ReactNode {
   return (
     <td key="city" className="ta-td !px-1">
       {permissions.can_edit ? (
-        <InlineMultiSelectEditor values={getEmployeeCities(emp)} options={cityOptions} onSave={onSaveCities} renderDisplay={() => <CityBadges cities={emp.cities} city={emp.city} />} />
+        <InlineMultiSelectEditor
+          values={getEmployeeCities(emp)}
+          options={cityOptions}
+          onSave={onSaveCities}
+          renderDisplay={() => (
+            <div className="group/editable flex items-center justify-center gap-1 cursor-pointer rounded-md px-1 py-0.5 hover:bg-muted/70 transition-colors">
+              <CityBadges cities={emp.cities} city={emp.city} />
+            </div>
+          )}
+        />
       ) : <CityBadges cities={emp.cities} city={emp.city} />}
     </td>
   );
@@ -250,7 +266,16 @@ function renderNationalityCell(ctx: CellContext): React.ReactNode {
   return (
     <td key="nationality" className="ta-td !px-1">
       {permissions.can_edit ? (
-        <InlineSelectEditor value={emp.nationality || ""} options={options} onSave={(nextValue) => saveField(emp.id, { field: "nationality", value: nextValue })} renderDisplay={() => renderTextValue(emp.nationality)} />
+        <InlineSelectEditor
+          value={emp.nationality || ""}
+          options={options}
+          onSave={(nextValue) => saveField(emp.id, { field: "nationality", value: nextValue })}
+          renderDisplay={() => (
+            <div className="group/editable flex items-center justify-center cursor-pointer rounded-md px-1.5 py-0.5 hover:bg-muted/70 transition-colors">
+              {renderTextValue(emp.nationality)}
+            </div>
+          )}
+        />
       ) : renderTextValue(emp.nationality)}
     </td>
   );

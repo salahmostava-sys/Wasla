@@ -1,4 +1,6 @@
 import React from "react";
+import { Check } from "lucide-react";
+import { Button } from "@shared/components/ui/button";
 import { Checkbox } from "@shared/components/ui/checkbox";
 import { Input } from "@shared/components/ui/input";
 import {
@@ -11,6 +13,7 @@ import {
 import { normalizeArabicDigits } from "@shared/lib/formatters";
 import { ColumnTextFilter } from "@shared/components/table/ColumnFilterPopover";
 import { type ColumnDef } from "@modules/employees/types/employee.types";
+import { cn } from "@shared/lib/utils";
 import type { TFunction } from "i18next";
 
 export const DATE_FILTER_KEYS = new Set([
@@ -69,17 +72,36 @@ export function buildCityFilter(ctx: FilterContext): React.ReactNode {
     setColFilter("city", next.length ? [...next].sort((a, b) => a.localeCompare(b)).join(",") : "");
   };
   return (
-    <div className="space-y-2">
-      {cityOptions.map(({ value, label }) => (
-        <Checkbox
-          key={value}
-          className="flex items-center gap-2 cursor-pointer"
-          checked={selected.includes(value)}
-          onCheckedChange={() => toggleCity(value)}
-        >
-          <span className="text-xs">{label}</span>
-        </Checkbox>
-      ))}
+    <div className="space-y-0.5 max-h-56 overflow-y-auto overflow-x-hidden pe-0.5 [scrollbar-width:thin]">
+      {cityOptions.map(({ value, label }) => {
+        const isSelected = selected.includes(value);
+        return (
+          <Button
+            variant="ghost"
+            key={value}
+            type="button"
+            onClick={() => toggleCity(value)}
+            className={cn(
+              "flex h-auto w-full items-center justify-between rounded-md px-2 py-1.5 text-xs font-normal transition-colors text-start group",
+              isSelected
+                ? "bg-primary/10 text-primary font-semibold hover:bg-primary/15"
+                : "text-foreground hover:bg-muted/70"
+            )}
+          >
+            <span className="truncate">{label}</span>
+            <div
+              className={cn(
+                "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border transition-colors",
+                isSelected
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-muted-foreground/30 bg-background group-hover:border-muted-foreground/50"
+              )}
+            >
+              {isSelected && <Check size={10} strokeWidth={3} />}
+            </div>
+          </Button>
+        );
+      })}
     </div>
   );
 }

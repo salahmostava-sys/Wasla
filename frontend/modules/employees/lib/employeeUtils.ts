@@ -139,7 +139,11 @@ function matchesPlatformApps(employee: Employee, filterValue: string): boolean {
 function matchesColumnFilter(employee: Employee, key: string, filterValue: string): boolean {
   if (!filterValue) return true;
   const predicates: Record<string, () => boolean> = {
-    name: () => matchesText(employee.name, filterValue),
+    name: () =>
+      matchesText(employee.name, filterValue) ||
+      matchesText(employee.name_en, filterValue) ||
+      (employee.national_id ?? '').includes(filterValue) ||
+      (employee.phone ?? '').includes(filterValue),
     name_en: () => matchesText(employee.name_en, filterValue),
     national_id: () => (employee.national_id ?? '').includes(filterValue),
     phone: () => (employee.phone ?? '').includes(filterValue),
