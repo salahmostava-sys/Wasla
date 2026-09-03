@@ -235,3 +235,26 @@ test('ci:local runs exactly the gates build.yml runs', async () => {
     `  ci:local: ${JSON.stringify(localGates, null, 2)}\n` +
     'Update scripts/ci-local.mjs so a local pass means the same thing as a CI pass.');
 });
+
+// ─── workflow path-gate safety ───────────────────────────────────────────────
+
+test('workflow path gates do not skip relevant frontend, AI, or Supabase changes', () => {
+  const buildWorkflow = readFileSync(
+    path.join(REPO_ROOT, '.github/workflows/build.yml'), 'utf8',
+  );
+  const auditWorkflow = readFileSync(
+    path.join(REPO_ROOT, '.github/workflows/system-audit.yml'), 'utf8',
+  );
+
+  // A broad frontend selector covers new source, test, and tool/config paths.
+  assert.match(buildWorkflow, /case "\$file" in\n\s+frontend\/\*\)/,
+    'E2E classification must cover every frontend path, including e2e and config files');
+
+  // AI handlers are deployed from all three application entrypoint trees.
+  assert.match(auditWorkflow, /ai-backend\/\*\|server\/\*\|api\/\*/,
+    'AI smoke classification must cover ai-backend, server, and api changes');
+
+  // Database governance helpers may live below scripts/database or scripts/baseline.
+  assert.match(auditWorkflow, /scripts\/database\/\*\|scripts\/baseline\/\*/,
+    'Supabase classification must cover database and baseline tooling changes');
+});

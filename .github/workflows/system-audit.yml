@@ -58,14 +58,16 @@ jobs:
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
 
+            # AI handlers are deployed from both the dedicated backend and the
+            # server/api entrypoints. Run the smoke gate for either tree.
             case "$file" in
-              ai-backend/*|scripts/system-audit.mjs|.github/workflows/system-audit.yml)
+              ai-backend/*|server/*|api/*|scripts/system-audit.mjs|.github/workflows/system-audit.yml)
                 run_ai=true
                 ;;
             esac
 
             case "$file" in
-              supabase/*|scripts/system-audit.mjs|scripts/validate-supabase-assets.mjs|scripts/*migration*|scripts/*baseline*|package.json|package-lock.json|.github/workflows/system-audit.yml|.github/workflows/supabase-*.yml)
+              supabase/*|scripts/database/*|scripts/baseline/*|scripts/system-audit.mjs|scripts/validate-supabase-assets.mjs|scripts/*migration*|scripts/*baseline*|package.json|package-lock.json|.github/workflows/system-audit.yml|.github/workflows/supabase-*.yml)
                 run_supabase=true
                 ;;
             esac

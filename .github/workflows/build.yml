@@ -70,8 +70,13 @@ jobs:
                 ;;
             esac
 
+            # Any frontend change can affect the browser bundle or E2E runtime,
+            # including tests and top-level tool/config files (e.g. vitest,
+            # Playwright, Tailwind, and ESLint configuration). Keep this broad
+            # to avoid silently skipping browser coverage for a new frontend
+            # path.
             case "$file" in
-              frontend/app/*|frontend/modules/*|frontend/shared/*|frontend/services/*|frontend/public/*|frontend/index.html|frontend/vite.config.*|frontend/playwright.config.*)
+              frontend/*)
                 run_e2e=true
                 ;;
             esac
