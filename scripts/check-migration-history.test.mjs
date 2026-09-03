@@ -362,16 +362,24 @@ test('D. the real policy registers exactly the applied-after-baseline window', (
   assert.deepEqual(errors, []);
 });
 
-test('D. the manifest agrees with the policy on how many forward migrations there are', () => {
-  // A second, independently generated source of truth. Editing one without the
-  // other is how the count parity check silently drifts.
+test('D. the manifest agrees with applied history and tracks pending migrations separately', () => {
+  // The manifest indexes every migration after the baseline cutoff, including
+  // authored files that are still pending deployment. The policy only records
+  // the applied portion of that window, so compare both sets explicitly rather
+  // than treating pending files as applied history.
   const policy = JSON.parse(
     readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'),
   );
   const manifest = JSON.parse(
     readFileSync(path.join(REPO_ROOT, 'supabase', 'baseline', 'legacy-migrations.json'), 'utf8'),
   );
-  assert.equal(policy.forwardMigrationsAfterCutoff.length, manifest.forwardAfterCutoffCount);
+  const migrationsDirectory = path.join(REPO_ROOT, policy.migrationsDirectory);
+  const pending = listPendingLocalMigrations(migrationsDirectory, policy.immutableThrough);
+  const expectedForward = [...policy.forwardMigrationsAfterCutoff, ...pending].sort();
+  const manifestForward = manifest.forwardMigrationsAfterCutoff.map((item) => item.filename);
+
+  assert.equal(manifest.forwardAfterCutoffCount, expectedForward.length);
+  assert.deepEqual(manifestForward, expectedForward);
   assert.equal(policy.immutableThrough, manifest.immutableThrough);
   assert.equal(policy.baselineHistoryCoverageCutoff, manifest.baselineHistoryCoverageCutoff);
 });

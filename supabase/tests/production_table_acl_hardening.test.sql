@@ -1,5 +1,7 @@
 -- Exact ACL regression for the 20260829151100 canonical Wasla catalog.
--- Run after the test-only compromised-state fixture and the corrective migration.
+-- The baseline replay runs this before any pending migration; when the
+-- app_targets corrective migration is present, the same assertions additionally
+-- require its service-role read grant.
 \connect postgres postgres
 drop table if exists public.acl_postgres_default_probe;
 create table public.acl_postgres_default_probe (id bigint);
@@ -482,6 +484,19 @@ insert into expected_table_acl values
   ('public', 'violation_review_queue', 'service_role', 'SELECT'),
   ('public', 'violation_review_queue', 'service_role', 'UPDATE');
 
+insert into expected_table_acl (
+  schema_name,
+  relation_name,
+  role_name,
+  privilege_type
+)
+select 'public', 'app_targets', 'service_role', 'SELECT'
+where exists (
+  select 1
+  from supabase_migrations.schema_migrations
+  where version = '20260903113612'
+);
+
 create temporary table expected_column_acl (
   schema_name text not null,
   relation_name text not null,
@@ -676,8 +691,12 @@ select ok(
 
 select is(
   (select count(*)::integer from expected_table_acl where role_name = 'service_role'),
-  92,
-  'service_role retains exactly the 92 reviewed CRUD grants'
+  case when exists (
+    select 1
+    from supabase_migrations.schema_migrations
+    where version = '20260903113612'
+  ) then 93 else 92 end,
+  'service_role retains reviewed grants and the corrective app-target read when present'
 );
 
 select is(

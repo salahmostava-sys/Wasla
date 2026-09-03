@@ -346,6 +346,11 @@ test('selectSqlTestsForPending matches domain keywords inside snake_case filenam
   const drift = selectSqlTestsForPending(['20260816120000_reconcile_production_drift_batch_a.sql']);
   assert.ok(drift.includes('target_bonus_once_per_month.test.sql'));
 
+  const appTargets = selectSqlTestsForPending([
+    '20260903113612_fix_service_role_app_targets_acl.sql',
+  ]);
+  assert.ok(appTargets.includes('production_table_acl_hardening.test.sql'));
+
   // The always-on core suites are still present for an unrelated migration.
   for (const required of REQUIRED_SQL_TESTS) {
     assert.ok(selectSqlTestsForPending(['20260101000000_add_widget.sql']).includes(required));
