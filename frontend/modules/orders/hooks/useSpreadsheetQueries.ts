@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { orderService } from '@services/orderService';
+import { ordersSpreadsheetService } from '@services/ordersSpreadsheetService';
 import { filterEmployeesForOrdersMonth } from '@shared/lib/employeeVisibility';
 import { isOrderCapableApp } from '@shared/lib/workType';
 import { defaultQueryRetry } from '@shared/lib/query';
@@ -25,18 +26,7 @@ export function useSpreadsheetQueries(
   } = useQuery({
     queryKey: qk.spreadsheetBase,
     enabled,
-    queryFn: async () => {
-      const [employees, apps, employeeApps] = await Promise.all([
-        orderService.getBaseEmployees(),
-        orderService.getActiveApps(),
-        orderService.getEmployeeAppAssignments(),
-      ]);
-      return {
-        employees: (employees || []),
-        apps: (apps || []),
-        employeeApps: (employeeApps || []),
-      };
-    },
+    queryFn: () => ordersSpreadsheetService.getBase(),
     select: (base) => {
       const apps = base.apps.filter(isOrderCapableApp);
       const appIds = new Set(apps.map((app) => app.id));
