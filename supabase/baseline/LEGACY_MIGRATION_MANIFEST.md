@@ -11,14 +11,14 @@ metadata for audit and baseline bootstrap seeding only.
 
 | Field | Value |
 |-------|-------|
-| **Total migrations** | 304 |
+| **Total migrations** | 305 |
 | **BASELINE HISTORY COVERAGE CUTOFF** | `20260812003000` |
 | **Cutoff file** | `20260812003000_maintenance_invoice_item_history.sql` |
 | **Covered historical count** | 284 |
-| **Forward after cutoff** | 20 |
+| **Forward after cutoff** | 21 |
 | **Earliest version** | `20260106000000` |
 | **Immutable through (Production)** | `20260831235117` |
-| **Generated** | 2026-09-01T11:54:24.662Z |
+| **Generated** | 2026-09-03T11:52:13.362Z |
 
 ---
 
@@ -54,6 +54,7 @@ security repairs. It is **not** a literal byte-for-byte Production snapshot at t
 - `20260829151100` — `20260829151100_p0_qiwa_wage_components.sql`
 - `20260831055516` — `20260831055516_harden_production_table_privileges.sql`
 - `20260831235117` — `20260831235117_remove_obsolete_user_telegram_integrations.sql`
+- `20260903113612` — `20260903113612_fix_service_role_app_targets_acl.sql`
 
 ---
 
