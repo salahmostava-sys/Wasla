@@ -2,9 +2,12 @@ set -e
 
 # Heavy gate — ~4 minutes, run once before code leaves the machine.
 #
-# This repo has no CI workflows, so nothing downstream re-runs these. That is
-# why the full suite lives here rather than being trusted to a reviewer: push is
-# genuinely the last checkpoint.
+# CI (.github/workflows/build.yml) re-runs typecheck/lint/tests on push to
+# main and on PRs, but only supabase-baseline-adoption.yml re-runs the
+# migration guard, and only when a PR touches baseline/migration paths — a
+# push to any other branch, or a push that doesn't open a PR, is never
+# re-checked. This hook is what makes the migration-history guard and
+# deployment-governance tests unconditional on every push, not path-gated.
 #
 # Ordered cheapest-first so a failure reports as early as possible.
 #
@@ -14,6 +17,9 @@ npm run typecheck -w frontend
 
 echo "→ migration history"
 npm run audit:migrations
+
+echo "→ deployment governance"
+npm run test:deploy-guard
 
 echo "→ server tests"
 npm run test:server
