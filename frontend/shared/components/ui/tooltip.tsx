@@ -24,6 +24,10 @@ type Side = "top" | "right" | "bottom" | "left";
 /** Radix's defaults, and so this adapter's. */
 const DEFAULT_SIDE: Side = "top";
 const DEFAULT_DELAY_MS = 700;
+// HeroUI's animated tooltip can schedule a LazyMotion state update after jsdom
+// tears down a test environment. Keep production motion intact while making
+// test cleanup deterministic, matching the Button adapter's test guard.
+const disableAnimationInTests = import.meta.env.MODE === "test";
 
 const placementFor = (side: Side, align: Align) => (align === "center" ? side : (`${side}-${align}` as const));
 
@@ -95,6 +99,7 @@ const Tooltip = ({ open, defaultOpen, onOpenChange, delayDuration, children }: T
       delay={delayDuration ?? providerDelay ?? DEFAULT_DELAY_MS}
       placement={placementFor(side ?? DEFAULT_SIDE, align ?? "center")}
       offset={sideOffset}
+      disableAnimation={disableAnimationInTests}
       classNames={{
         content: cn("rounded-md border bg-popover px-3 py-1.5 text-sm text-popover-foreground shadow-card", className),
       }}

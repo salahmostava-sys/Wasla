@@ -1,18 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 
-const { tableResults, fromMock } = vi.hoisted(() => {
+const { tableResults, fromMock, salaryPreviewMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
   return {
     tableResults: tableResultsLocal,
     fromMock: vi.fn((table: string) =>
       createQueryBuilder(tableResultsLocal[table] ?? { data: null, error: null }),
     ),
+    salaryPreviewMock: vi.fn(),
   };
 });
 
 vi.mock('@services/supabase/client', () => ({
   supabase: { from: fromMock },
+}));
+
+vi.mock('@services/salaryService', () => ({
+  salaryService: { getSalaryPreviewForMonth: salaryPreviewMock },
 }));
 
 
@@ -29,6 +34,10 @@ describe('financeService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearTableResults();
+    fromMock.mockImplementation((table: string) =>
+      createQueryBuilder(tableResults[table] ?? { data: null, error: null }),
+    );
+    salaryPreviewMock.mockResolvedValue([]);
   });
 
   // ── getByMonth ────────────────────────────────────────────────────────────
@@ -165,6 +174,75 @@ describe('financeService', () => {
     it('throws on error', async () => {
       tableResults.finance_transactions = { data: null, error: new Error('access denied') };
       await expect(financeService.delete('tx-1')).rejects.toThrow('access denied');
+    });
+  });
+
+  describe('getPlatformStats', () => {
+    it('preserves platform orders, salaries, total salaries, and revenue matching', async () => {
+      tableResults.daily_orders = {
+        data: [
+          { app_id: 'app-a', orders_count: 4, apps: { name: 'Fast App' } },
+          { app_id: 'app-a', orders_count: 2, apps: { name: 'Fast App' } },
+          { app_id: 'app-b', orders_count: 3, apps: { name: 'Slow App' } },
+        ],
+        error: null,
+      };
+      tableResults.finance_transactions = {
+        data: [
+          { description: 'Fast App revenue', amount: 100 },
+          { description: 'slow app revenue', amount: 60 },
+        ],
+        error: null,
+      };
+      salaryPreviewMock.mockResolvedValue([
+        { net_salary: 70, platform_breakdown: [{ app_name: 'Fast App', earnings: 40 }] },
+        { net_salary: 30, platform_breakdown: [{ app_name: 'Slow App', earnings: 20 }] },
+      ]);
+
+      await expect(financeService.getPlatformStats('2026-04')).resolves.toEqual({
+        platforms: [
+          { appId: 'app-a', name: 'Fast App', orders: 6, salary: 40, revenue: 100 },
+          { appId: 'app-b', name: 'Slow App', orders: 3, salary: 20, revenue: 60 },
+        ],
+        totalSalaries: 100,
+      });
+      expect(salaryPreviewMock).toHaveBeenCalledWith('2026-04');
+    });
+
+    it('processes every daily_orders page beyond the Supabase row limit', async () => {
+      const firstPage = Array.from({ length: 1000 }, () => ({
+        app_id: 'app-a', orders_count: 1, apps: { name: 'Fast App' },
+      }));
+      const secondPage = [{ app_id: 'app-a', orders_count: 2, apps: { name: 'Fast App' } }];
+      let page = 0;
+      fromMock.mockImplementation((table: string) => {
+        if (table === 'daily_orders') {
+          return createQueryBuilder({ data: page++ === 0 ? firstPage : secondPage, error: null });
+        }
+        return createQueryBuilder(tableResults[table] ?? { data: [], error: null });
+      });
+      tableResults.finance_transactions = { data: [], error: null };
+
+      const stats = await financeService.getPlatformStats('2026-04');
+
+      expect(stats.platforms[0]).toMatchObject({ appId: 'app-a', orders: 1002 });
+      expect(page).toBe(2);
+    });
+
+    it('propagates daily order failures through the service error convention', async () => {
+      tableResults.daily_orders = { data: null, error: new Error('daily orders unavailable') };
+
+      await expect(financeService.getPlatformStats('2026-04')).rejects.toThrow('daily orders unavailable');
+    });
+
+    it('propagates finance revenue failures through the service error convention', async () => {
+      tableResults.daily_orders = {
+        data: [{ app_id: 'app-a', orders_count: 1, apps: { name: 'Fast App' } }],
+        error: null,
+      };
+      tableResults.finance_transactions = { data: null, error: new Error('revenue unavailable') };
+
+      await expect(financeService.getPlatformStats('2026-04')).rejects.toThrow('revenue unavailable');
     });
   });
 });

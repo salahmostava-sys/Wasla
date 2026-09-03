@@ -1,6 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
-import { salaryService } from '@services/salaryService';
+import { salaryService, type SalaryPreviewRow } from '@services/salaryService';
 
 export type TransactionType = 'revenue' | 'expense';
 
@@ -27,6 +27,132 @@ export interface CreateTransactionInput {
   month_year: string;
   date: string;
   notes?: string;
+}
+
+export interface FinancePlatformStat {
+  appId: string;
+  name: string;
+  orders: number;
+  salary: number;
+  revenue: number;
+}
+
+export interface FinancePlatformStats {
+  platforms: FinancePlatformStat[];
+  totalSalaries: number;
+}
+
+type DailyOrderPlatformRow = {
+  app_id: string;
+  orders_count: number;
+  apps: { name: string } | null;
+};
+
+const DAILY_ORDERS_PAGE_SIZE = 1000;
+
+function getMonthBounds(monthYear: string): { from: string; to: string } {
+  const [year, month] = monthYear.split('-');
+  const from = `${year}-${month}-01`;
+  const lastDay = new Date(Number(year), Number(month), 0).getDate();
+  const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+  return { from, to };
+}
+
+async function getDailyOrders(from: string, to: string): Promise<DailyOrderPlatformRow[]> {
+  const allOrders: DailyOrderPlatformRow[] = [];
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from('daily_orders')
+      .select('app_id, orders_count, apps(name)')
+      .gte('date', from)
+      .lte('date', to)
+      .range(offset, offset + DAILY_ORDERS_PAGE_SIZE - 1);
+    if (error) handleSupabaseError(error, 'financeService.getPlatformStats.dailyOrders');
+
+    const page = (data ?? []) as DailyOrderPlatformRow[];
+    allOrders.push(...page);
+    if (page.length < DAILY_ORDERS_PAGE_SIZE) break;
+    offset += DAILY_ORDERS_PAGE_SIZE;
+  }
+
+  return allOrders;
+}
+
+function aggregatePlatformOrders(
+  orders: DailyOrderPlatformRow[],
+): Map<string, { name: string; orders: number; appId: string }> {
+  const platformMap = new Map<string, { name: string; orders: number; appId: string }>();
+  for (const row of orders) {
+    const name = row.apps?.name ?? row.app_id;
+    const existing = platformMap.get(name) ?? { name, orders: 0, appId: row.app_id };
+    existing.orders += row.orders_count ?? 0;
+    platformMap.set(name, existing);
+  }
+  return platformMap;
+}
+
+function aggregateSalaryPreview(preview: SalaryPreviewRow[]): {
+  platformSalaryMap: Map<string, number>;
+  totalSalaries: number;
+} {
+  const platformSalaryMap = new Map<string, number>();
+  let totalSalaries = 0;
+
+  for (const row of preview) {
+    totalSalaries += Number(row.net_salary ?? 0);
+    for (const platform of row.platform_breakdown ?? []) {
+      platformSalaryMap.set(
+        platform.app_name,
+        (platformSalaryMap.get(platform.app_name) ?? 0) + (platform.earnings ?? 0),
+      );
+    }
+  }
+
+  return { platformSalaryMap, totalSalaries };
+}
+
+async function getRevenueRows(monthYear: string): Promise<Array<{ description: string | null; amount: number }>> {
+  const { data, error } = await supabase
+    .from('finance_transactions')
+    .select('description, amount')
+    .eq('month_year', monthYear)
+    .eq('type', 'revenue');
+  if (error) handleSupabaseError(error, 'financeService.getPlatformStats.revenue');
+  return data ?? [];
+}
+
+function matchPlatformRevenue(
+  platformMap: Map<string, { name: string; orders: number; appId: string }>,
+  revenueRows: Array<{ description: string | null; amount: number }>,
+): Map<string, number> {
+  const platformRevenueMap = new Map<string, number>();
+  for (const row of revenueRows) {
+    const description = (row.description ?? '').toLowerCase();
+    for (const [name] of platformMap) {
+      if (description.includes(name.toLowerCase())) {
+        platformRevenueMap.set(name, (platformRevenueMap.get(name) ?? 0) + (row.amount ?? 0));
+      }
+    }
+  }
+  return platformRevenueMap;
+}
+
+function buildPlatformStats(
+  platformMap: Map<string, { name: string; orders: number; appId: string }>,
+  platformSalaryMap: Map<string, number>,
+  platformRevenueMap: Map<string, number>,
+  totalSalaries: number,
+): FinancePlatformStats {
+  const platforms = [...platformMap.values()]
+    .map((platform) => ({
+      ...platform,
+      salary: platformSalaryMap.get(platform.name) ?? 0,
+      revenue: platformRevenueMap.get(platform.name) ?? 0,
+    }))
+    .sort((a, b) => b.orders - a.orders);
+  return { platforms, totalSalaries };
 }
 
 export const financeService = {
@@ -73,6 +199,18 @@ export const financeService = {
       .delete()
       .eq('id', id);
     if (error) handleSupabaseError(error, 'financeService.delete');
+  },
+
+  /** Combines platform orders, authoritative salary preview, and finance revenue. */
+  getPlatformStats: async (monthYear: string): Promise<FinancePlatformStats> => {
+    const { from, to } = getMonthBounds(monthYear);
+    const orders = await getDailyOrders(from, to);
+    const platformMap = aggregatePlatformOrders(orders);
+    const preview = await salaryService.getSalaryPreviewForMonth(monthYear);
+    const { platformSalaryMap, totalSalaries } = aggregateSalaryPreview(preview);
+    const revenueRows = await getRevenueRows(monthYear);
+    const platformRevenueMap = matchPlatformRevenue(platformMap, revenueRows);
+    return buildPlatformStats(platformMap, platformSalaryMap, platformRevenueMap, totalSalaries);
   },
 
   /** Sync salaries as auto-expenses for a month based on actual engine preview */
