@@ -157,6 +157,7 @@ insert into expected_table_acl values
   ('public', 'app_targets', 'authenticated', 'INSERT'),
   ('public', 'app_targets', 'authenticated', 'SELECT'),
   ('public', 'app_targets', 'authenticated', 'UPDATE'),
+  ('public', 'app_targets', 'service_role', 'SELECT'),
   ('public', 'apps', 'authenticated', 'DELETE'),
   ('public', 'apps', 'authenticated', 'INSERT'),
   ('public', 'apps', 'authenticated', 'SELECT'),
@@ -676,8 +677,8 @@ select ok(
 
 select is(
   (select count(*)::integer from expected_table_acl where role_name = 'service_role'),
-  92,
-  'service_role retains exactly the 92 reviewed CRUD grants'
+  93,
+  'service_role retains exactly the 93 reviewed grants, including app target reads'
 );
 
 select is(
