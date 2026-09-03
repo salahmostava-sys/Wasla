@@ -86,6 +86,24 @@ Workflow: `db:prepush` PASS → human approval → `npm run db:deploy:production
 
 Tests: `npm run test:deploy-guard` and `npm run test:deploy-production`
 
+## Current schema-only evidence candidate
+
+For a high-risk migration that contains only schema/security operations, a fresh backup
+manifest can be converted into a current evidence candidate with:
+
+```bash
+node scripts/database/create-schema-only-evidence.mjs \
+  .backups/<run>/manifest.json \
+  .backups/<run>/schema-only-evidence.json
+```
+
+The manifest must identify the linked project (`sourceProjectRef`), capture time
+(`capturedAt`), capture provenance (`sourceVerification`), and artifact paths under
+`.backups/`, including `schema.sql` and `data.sql`. The tool derives the pending batch,
+hashes every artifact, verifies the current baseline and linked project, runs the
+repository restore validation in an isolated container, and writes `operatorApproval` as
+`PENDING`. It never approves evidence or executes a Production migration.
+
 ---
 
 ## Historical one-off scripts
