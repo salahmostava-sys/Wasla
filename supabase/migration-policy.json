@@ -1,7 +1,7 @@
 {
-  "immutableThrough": "20260821142623",
+  "immutableThrough": "20260829151100",
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline.json",
+  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20260829151100.json",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
   "baselineSqlFiles": [
@@ -42,7 +42,12 @@
     "20260819010000_telegram_data_campaigns.sql",
     "20260819020000_telegram_rider_requests_t3_types.sql",
     "20260819030000_payroll_slips_storage.sql",
-    "20260821142623_telegram_t4_control_center.sql"
+    "20260821142623_telegram_t4_control_center.sql",
+    "20260828132424_p0_b6_salary_payment_integrity.sql",
+    "20260828213540_p0_b7_employer_banking_access.sql",
+    "20260828225307_p0_payroll_authority_permissions.sql",
+    "20260828233000_p0_qiwa_contract_value.sql",
+    "20260829151100_p0_qiwa_wage_components.sql"
   ],
   "appliedStateExceptions": [
     {

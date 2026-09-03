@@ -11,14 +11,14 @@ metadata for audit and baseline bootstrap seeding only.
 
 | Field | Value |
 |-------|-------|
-| **Total migrations** | 297 |
+| **Total migrations** | 302 |
 | **BASELINE HISTORY COVERAGE CUTOFF** | `20260812003000` |
 | **Cutoff file** | `20260812003000_maintenance_invoice_item_history.sql` |
 | **Covered historical count** | 284 |
-| **Forward after cutoff** | 13 |
+| **Forward after cutoff** | 18 |
 | **Earliest version** | `20260106000000` |
-| **Immutable through (Production)** | `20260821142623` |
-| **Generated** | 2026-08-24T12:23:05.827Z |
+| **Immutable through (Production)** | `20260829151100` |
+| **Generated** | 2026-08-30T21:15:19.341Z |
 
 ---
 
@@ -47,6 +47,11 @@ security repairs. It is **not** a literal byte-for-byte Production snapshot at t
 - `20260819020000` — `20260819020000_telegram_rider_requests_t3_types.sql`
 - `20260819030000` — `20260819030000_payroll_slips_storage.sql`
 - `20260821142623` — `20260821142623_telegram_t4_control_center.sql`
+- `20260828132424` — `20260828132424_p0_b6_salary_payment_integrity.sql`
+- `20260828213540` — `20260828213540_p0_b7_employer_banking_access.sql`
+- `20260828225307` — `20260828225307_p0_payroll_authority_permissions.sql`
+- `20260828233000` — `20260828233000_p0_qiwa_contract_value.sql`
+- `20260829151100` — `20260829151100_p0_qiwa_wage_components.sql`
 
 ---
 
