@@ -59,8 +59,8 @@ import { SalaryPaymentMethodCell } from './SalaryPaymentMethodCell';
 import type { SalaryRowOperation } from '../hooks/useSalaryPersistence';
 
 // ── Style constants ───────────────────────────────────────────────────────────
-/** Height of each row in pixels — must be fixed for virtual list to work correctly */
-const ROW_HEIGHT = 47;
+/** Compact height of each row in pixels (40px) allowing 20-30 rows visible at once */
+const ROW_HEIGHT = 40;
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 interface SalaryTableProps {
@@ -95,6 +95,8 @@ interface SalaryTableProps {
   canApprove: boolean;
   canPay: boolean;
   isRTL: boolean;
+  zoomLevel?: number;
+  onZoomChange?: (zoom: number) => void;
 }
 
 // ── Row renderer — memoized to prevent re-renders on scroll ──────────────────
@@ -164,10 +166,12 @@ const SalaryRowCells = memo(function SalaryRowCells({
   const rowPending = pendingOperation !== undefined;
   const isVisible = (columnId: string) => visibleColumnIds.has(columnId);
 
+  let cIdx = 0;
+
   return (
     <>
-      {isVisible(SALARY_COLUMN_IDS.index) && <td className={`${tdClass} sticky text-center text-foreground font-mono`} style={{ ...fixedWidth(FROZEN_WIDTH.index), insetInlineStart: stickyOffsets.index, zIndex: 10, background: 'hsl(var(--card))' }}>{rowIdx + 1}</td>}
-      {isVisible(SALARY_COLUMN_IDS.employeeName) && <td className={`${tdClass} sticky font-semibold`} style={{ ...fixedWidth(FROZEN_WIDTH.name), insetInlineStart: stickyOffsets.employeeName, zIndex: 10, background: 'hsl(var(--card))' }}>
+      {isVisible(SALARY_COLUMN_IDS.index) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} sticky text-center text-foreground font-mono`} style={{ ...fixedWidth(FROZEN_WIDTH.index), insetInlineStart: stickyOffsets.index, zIndex: 10, background: 'hsl(var(--card))' }}>{rowIdx + 1}</td>}
+      {isVisible(SALARY_COLUMN_IDS.employeeName) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} sticky font-semibold`} style={{ ...fixedWidth(FROZEN_WIDTH.name), insetInlineStart: stickyOffsets.employeeName, zIndex: 10, background: 'hsl(var(--card))' }}>
         <div className="flex min-w-0 items-center gap-1.5">
           <Button variant="ghost" type="button" className="block min-w-0 flex-1 whitespace-nowrap text-primary hover:underline font-semibold text-start" title={r.employeeName} onClick={() => openEmployeeDetail(r)}>
             {shortEmployeeName(r.employeeName)}
@@ -210,18 +214,18 @@ const SalaryRowCells = memo(function SalaryRowCells({
           )}
         </div>
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.jobTitle) && <td className={`${tdClass} truncate`} title={r.jobTitle} style={{ ...fixedWidth(FROZEN_WIDTH.jobTitle), position: 'sticky', insetInlineStart: stickyOffsets.jobTitle, zIndex: 10, background: 'hsl(var(--card))' }}>{getSalaryJobTitleDisplay(r.jobTitle, isRTL)}</td>}
-      {isVisible(SALARY_COLUMN_IDS.nationalId) && <td className={`${tdClass} border-l border-border/40 font-mono`} style={{ ...fixedWidth(FROZEN_WIDTH.nationalId), position: 'sticky', insetInlineStart: stickyOffsets.nationalId, zIndex: 10, background: 'hsl(var(--card))' }}>{r.nationalId}</td>}
-      {isVisible(SALARY_COLUMN_IDS.platformIncome) && <td className="ta-td border border-border/40 bg-info/5" title={isRTL ? 'محسوبة من سجلات الحضور والانصراف لهذا الشهر' : 'Calculated from this month attendance records'}>
+      {isVisible(SALARY_COLUMN_IDS.jobTitle) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} truncate`} title={r.jobTitle} style={{ ...fixedWidth(FROZEN_WIDTH.jobTitle), position: 'sticky', insetInlineStart: stickyOffsets.jobTitle, zIndex: 10, background: 'hsl(var(--card))' }}>{getSalaryJobTitleDisplay(r.jobTitle, isRTL)}</td>}
+      {isVisible(SALARY_COLUMN_IDS.nationalId) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-l border-border/40 font-mono`} style={{ ...fixedWidth(FROZEN_WIDTH.nationalId), position: 'sticky', insetInlineStart: stickyOffsets.nationalId, zIndex: 10, background: 'hsl(var(--card))' }}>{r.nationalId}</td>}
+      {isVisible(SALARY_COLUMN_IDS.platformIncome) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset" title={isRTL ? 'محسوبة من سجلات الحضور والانصراف لهذا الشهر' : 'Calculated from this month attendance records'}>
         <EditableCell value={r.platformIncome} onChange={v => updateRow(r.id, { platformIncome: v })} className="text-foreground" />
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.workDays) && <td className="ta-td border border-border/40 bg-info/5">
+      {isVisible(SALARY_COLUMN_IDS.workDays) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset">
         {r.workDays > 0 ? <span className="font-semibold text-foreground">{r.workDays}</span> : <span className="text-muted-foreground/30">—</span>}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.fuelCost) && <td className="ta-td border border-border/40 bg-info/5">
+      {isVisible(SALARY_COLUMN_IDS.fuelCost) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset">
         {r.fuelCost > 0 ? <span className="font-semibold text-foreground">{r.fuelCost.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/30">—</span>}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.kilometers) && <td className="ta-td border border-border/40 bg-info/5">
+      {isVisible(SALARY_COLUMN_IDS.kilometers) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset">
         {r.kilometers > 0 ? <span className="font-semibold text-foreground">{r.kilometers.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/30">—</span>}
       </td>}
       {platforms.map(p => {
@@ -241,10 +245,12 @@ const SalaryRowCells = memo(function SalaryRowCells({
             editingCell={editingCell}
             setEditingCell={setEditingCell}
             updatePlatformOrders={updatePlatformOrders}
+            rowIdx={rowIdx}
+            colIdx={cIdx++}
           />
         );
       })}
-      {isVisible(SALARY_COLUMN_IDS.totalPlatformOrders) && <td className={`${tdClass} text-center font-bold text-foreground border-l border-border/20 bg-primary/[0.04]`}>
+      {isVisible(SALARY_COLUMN_IDS.totalPlatformOrders) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} text-center font-bold text-foreground border-l border-border/20 bg-primary/[0.04]`}>
         {(() => {
           const totalOrders = Object.values(r.platformOrders).reduce((s, v) => s + v, 0);
           const totalSalary = Object.values(r.platformSalaries).reduce((s, v) => s + v, 0);
@@ -253,33 +259,33 @@ const SalaryRowCells = memo(function SalaryRowCells({
             : <span className="text-muted-foreground/30">—</span>;
         })()}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.platformSalaries) && <td className={`${tdClass} font-bold text-foreground border-l border-border/20 bg-primary/[0.06]`}>
+      {isVisible(SALARY_COLUMN_IDS.platformSalaries) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} font-bold text-foreground border-l border-border/20 bg-primary/[0.06]`}>
         {canEditManualBaseSalary
           ? <EditableCell value={Number(r.engineBaseSalary || 0)} onChange={(value) => updateRow(r.id, { engineBaseSalary: value })} className="text-foreground" />
           : c.totalPlatformSalary.toLocaleString('en-US')}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.incentives) && <td className={`${tdClass} ${getPayrollColumnTone('addition').cellClass} border-l border-border/40`}><EditableCell value={r.incentives} onChange={v => updateRow(r.id, { incentives: v })} className="text-foreground" /></td>}
-      {isVisible(SALARY_COLUMN_IDS.sickAllowance) && <td className={`${tdClass} ${getPayrollColumnTone('allowance').cellClass}`}><EditableCell value={r.sickAllowance} onChange={v => updateRow(r.id, { sickAllowance: v })} className="text-foreground" /></td>}
+      {isVisible(SALARY_COLUMN_IDS.incentives) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('addition').cellClass} border-l border-border/40`}><EditableCell value={r.incentives} onChange={v => updateRow(r.id, { incentives: v })} className="text-foreground" /></td>}
+      {isVisible(SALARY_COLUMN_IDS.sickAllowance) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('allowance').cellClass}`}><EditableCell value={r.sickAllowance} onChange={v => updateRow(r.id, { sickAllowance: v })} className="text-foreground" /></td>}
       {allCustomCols.filter(col => isCustomColumnAddition(col.columnType)).map(col => (
-        <CustomPayrollCell key={col.fullKey} row={r} fullKey={col.fullKey} columnType={col.columnType} tdClass={tdClass} updateRow={updateRow} />
+        <CustomPayrollCell key={col.fullKey} row={r} fullKey={col.fullKey} columnType={col.columnType} tdClass={tdClass} updateRow={updateRow} rowIdx={rowIdx} colIdx={cIdx++} />
       ))}
-      {isVisible(SALARY_COLUMN_IDS.totalWithSalary) && <td className={`${tdClass} ${getPayrollColumnTone('addition').cellClass} font-bold text-foreground border-l border-border/40`}>{c.totalWithSalary.toLocaleString('en-US')}</td>}
-      {isVisible(SALARY_COLUMN_IDS.advanceDeduction) && <td className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass} border-l border-border/40`}>
+      {isVisible(SALARY_COLUMN_IDS.totalWithSalary) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('addition').cellClass} font-bold text-foreground border-l border-border/40`}>{c.totalWithSalary.toLocaleString('en-US')}</td>}
+      {isVisible(SALARY_COLUMN_IDS.advanceDeduction) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass} border-l border-border/40`}>
         <EditableCell value={r.advanceDeduction} onChange={v => updateRow(r.id, { advanceDeduction: v })} className="text-foreground" />
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.violationDeduction) && <td className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass}`}>{r.violations > 0 ? r.violations.toLocaleString('en-US') : <span className="text-muted-foreground/30">—</span>}</td>}
+      {isVisible(SALARY_COLUMN_IDS.violationDeduction) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass}`}>{r.violations > 0 ? r.violations.toLocaleString('en-US') : <span className="text-muted-foreground/30">—</span>}</td>}
       {allCustomCols.filter(col => isCustomColumnDeduction(col.columnType)).map(col => (
-        <CustomPayrollCell key={col.fullKey} row={r} fullKey={col.fullKey} columnType={col.columnType} tdClass={tdClass} updateRow={updateRow} />
+        <CustomPayrollCell key={col.fullKey} row={r} fullKey={col.fullKey} columnType={col.columnType} tdClass={tdClass} updateRow={updateRow} rowIdx={rowIdx} colIdx={cIdx++} />
       ))}
-      {isVisible(SALARY_COLUMN_IDS.totalDeductions) && <td className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass} font-bold text-foreground border-l border-border/20`}>
+      {isVisible(SALARY_COLUMN_IDS.totalDeductions) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass} font-bold text-foreground border-l border-border/20`}>
         {c.totalDeductions > 0 ? c.totalDeductions.toLocaleString('en-US') : <span className="text-muted-foreground/30">—</span>}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.netSalary) && <td className={`${tdClass} font-black text-foreground text-base ${c.netSalary < 0 ? 'text-destructive' : ''}`}>{c.netSalary.toLocaleString('en-US')}</td>}
-      {isVisible(SALARY_COLUMN_IDS.transfer) && <td className={tdClass}>
+      {isVisible(SALARY_COLUMN_IDS.netSalary) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} font-black text-foreground text-base ${c.netSalary < 0 ? 'text-destructive' : ''}`}>{c.netSalary.toLocaleString('en-US')}</td>}
+      {isVisible(SALARY_COLUMN_IDS.transfer) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={tdClass}>
         <EditableCell value={r.transfer} onChange={v => updateRow(r.id, { transfer: Math.max(0, Math.min(v, Math.max(0, c.netSalary))) })} />
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.remaining) && <td className={`${tdClass} border-l border-border/20`}>{c.remaining.toLocaleString('en-US')}</td>}
-      {isVisible(SALARY_COLUMN_IDS.paymentMethod) && <td className={`${tdClass} border-l border-border/40 text-center align-middle`}>
+      {isVisible(SALARY_COLUMN_IDS.remaining) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-l border-border/20`}>{c.remaining.toLocaleString('en-US')}</td>}
+      {isVisible(SALARY_COLUMN_IDS.paymentMethod) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-l border-border/40 text-center align-middle`}>
         <SalaryPaymentMethodCell
           method={r.paymentMethod}
           eligibility={r.paymentEligibility}
@@ -288,7 +294,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
           onChange={(method) => persistEmployeePaymentMethod(r, method)}
         />
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.actions) && <td className={`${tdClass} border-l border-border`}>
+      {isVisible(SALARY_COLUMN_IDS.actions) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-l border-border`}>
         <div className="flex items-center justify-center gap-1.5">
           <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />
           {needsApproval && canApprove && (
@@ -315,6 +321,60 @@ const SalaryRowCells = memo(function SalaryRowCells({
   );
 });
 
+function handleZoomShortcut(
+  e: React.KeyboardEvent<HTMLTableElement>,
+  zoomLevel: number | undefined,
+  onZoomChange?: (zoom: number) => void
+): boolean {
+  if (!e.ctrlKey && !e.metaKey) return false;
+  if (e.key === '-' || e.key === '_') {
+    e.preventDefault();
+    onZoomChange?.(Math.max(65, (zoomLevel ?? 80) - 5));
+    return true;
+  }
+  if (e.key === '+' || e.key === '=') {
+    e.preventDefault();
+    onZoomChange?.(Math.min(125, (zoomLevel ?? 80) + 5));
+    return true;
+  }
+  if (e.key === '0') {
+    e.preventDefault();
+    onZoomChange?.(80);
+    return true;
+  }
+  return false;
+}
+
+function computeSalaryNavTarget({
+  key,
+  isInput,
+  isRTL,
+  currentRow,
+  currentCol,
+  totalRows,
+}: {
+  key: string;
+  isInput: boolean;
+  isRTL: boolean;
+  currentRow: number;
+  currentCol: number;
+  totalRows: number;
+}): { targetRow: number; targetCol: number } {
+  if (key === 'ArrowUp') {
+    return { targetRow: Math.max(0, currentRow - 1), targetCol: currentCol };
+  }
+  if (key === 'ArrowDown' || (isInput && key === 'Enter')) {
+    return { targetRow: Math.min(totalRows - 1, currentRow + 1), targetCol: currentCol };
+  }
+  if (key === 'ArrowLeft') {
+    return { targetRow: currentRow, targetCol: isRTL ? currentCol + 1 : currentCol - 1 };
+  }
+  if (key === 'ArrowRight') {
+    return { targetRow: currentRow, targetCol: isRTL ? currentCol - 1 : currentCol + 1 };
+  }
+  return { targetRow: currentRow, targetCol: currentCol };
+}
+
 // ── Main component ────────────────────────────────────────────────────────────
 export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTableProps>) {
   const {
@@ -328,6 +388,8 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
     isRTL,
     columnDefinitions,
     visibleColumnIds: providedVisibleColumnIds,
+    zoomLevel = 80,
+    onZoomChange,
   } = props;
 
   // ── Scroll container ref — required by useVirtualizer ─────────────────────
@@ -466,6 +528,77 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalVirtualHeight = rowVirtualizer.getTotalSize();
 
+  // ── Arrow key navigation & Zoom shortcuts ────────────────────────────────
+  const handleTableKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTableElement>) => {
+      if (handleZoomShortcut(e, zoomLevel, onZoomChange)) return;
+
+      const key = e.key;
+      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(key)) return;
+
+      const activeEl = document.activeElement;
+      const currentTd = activeEl?.closest('td[data-row]');
+      if (!currentTd) return;
+
+      const rowStr = currentTd.getAttribute('data-row');
+      const colStr = currentTd.getAttribute('data-col');
+      if (rowStr === null || colStr === null) return;
+
+      const currentRow = parseInt(rowStr, 10);
+      const currentCol = parseInt(colStr, 10);
+      const isInput = activeEl instanceof HTMLInputElement;
+
+      // In input, allow left/right arrows for normal text cursor navigation
+      if (isInput && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+        return;
+      }
+
+      if (key === 'Enter' && !isInput) {
+        const editTrigger =
+          currentTd.querySelector<HTMLElement>('[role="button"]') ||
+          currentTd.querySelector<HTMLElement>('input') ||
+          currentTd.querySelector<HTMLElement>('button');
+        if (editTrigger) {
+          editTrigger.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+          editTrigger.focus();
+        }
+        return;
+      }
+
+      const { targetRow, targetCol } = computeSalaryNavTarget({
+        key,
+        isInput,
+        isRTL,
+        currentRow,
+        currentCol,
+        totalRows: filtered.length,
+      });
+
+      if (targetRow === currentRow && targetCol === currentCol) return;
+
+      e.preventDefault();
+
+      if (isInput) {
+        activeEl.blur();
+      }
+
+      // If vertical navigation moves outside current viewport, scroll virtualizer
+      if (targetRow !== currentRow) {
+        rowVirtualizer.scrollToIndex(targetRow, { align: 'auto' });
+      }
+
+      requestAnimationFrame(() => {
+        const targetTd = scrollContainerRef.current?.querySelector<HTMLElement>(
+          `td[data-row="${targetRow}"][data-col="${targetCol}"]`
+        );
+        if (targetTd) {
+          targetTd.focus();
+        }
+      });
+    },
+    [filtered.length, isRTL, onZoomChange, rowVirtualizer, zoomLevel]
+  );
+
   // ── Empty / loading states ────────────────────────────────────────────────
   if (loadingData) {
     // Skeleton — shows column structure while loading so the page doesn't feel empty
@@ -508,12 +641,31 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
     );
   }
 
+  const effectiveZoom = (zoomLevel ?? 80) / 100;
+
   return (
-    <div className="salary-table-surface overflow-hidden border border-border bg-card shadow-card">
+    <div
+      className="salary-table-surface overflow-hidden border border-border bg-card shadow-card transition-all duration-150"
+      style={{
+        zoom: effectiveZoom,
+      }}
+    >
       {/* Scroll container — useVirtualizer reads its scrollTop */}
       {/* contain:layout paint — isolates repaints without breaking sticky positioning */}
-      <div ref={scrollContainerRef} className="overflow-auto custom-scrollbar" style={{ maxHeight: '75vh', contain: 'layout paint' }}>
-        <table className="salary-table border-collapse w-max min-w-max">
+      <div
+        ref={scrollContainerRef}
+        className="overflow-auto custom-scrollbar"
+        style={{
+          maxHeight: `calc((100vh - 130px) / ${effectiveZoom})`,
+          minHeight: '520px',
+          contain: 'layout paint',
+        }}
+      >
+        <table
+          className="salary-table border-collapse w-max min-w-max"
+          data-custom-keyboard-nav="true"
+          onKeyDown={handleTableKeyDown}
+        >
           <SalaryTableHeader
             platforms={platforms}
             platformColors={platformColors}

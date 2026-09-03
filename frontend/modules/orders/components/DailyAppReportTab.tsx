@@ -1,7 +1,6 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, FileSpreadsheet, FileText, Check } from 'lucide-react';
-import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
-import { monthLabel } from '@modules/orders/lib/dateMonth';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Label } from '@shared/components/ui/label';
@@ -9,11 +8,10 @@ import { useDailyAppReportTab } from '@modules/orders/hooks/useDailyAppReportTab
 import { cn } from '@shared/lib/utils';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { ALL_APPS_REPORT_ID } from '@modules/orders/lib/dailyAppReportModel';
-import { useLanguage } from '@app/providers/LanguageContext';
 
-export const DailyAppReportTab = React.memo(() => {
+export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?: HTMLElement | null }>) => {
+  const { actionsContainer } = props;
   const r = useDailyAppReportTab();
-  const { lang } = useLanguage();
 
   if (r.loading) {
     return (
@@ -25,29 +23,43 @@ export const DailyAppReportTab = React.memo(() => {
 
   const dayArr = Array.from({ length: r.endDay - r.startDay + 1 }, (_, i) => r.startDay + i);
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 border border-border bg-card px-3 py-1.5 rounded-2xl shadow-sm">
-          <FileText size={14} className="text-primary" />
-          <span className="text-sm font-semibold text-foreground">تقرير منصة مخصص</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <OrdersMonthNavigator label={monthLabel(r.year, r.month, lang)} onPrev={r.prevMonth} onNext={r.nextMonth} />
-        </div>
-      </div>
+  const reportActions = (
+    <div className="flex items-center gap-2">
+      <Button
+        onClick={r.printPdf}
+        variant="outline"
+        className="gap-1.5 h-9 text-xs rounded-lg shadow-2xs"
+        disabled={!r.selectedApp}
+      >
+        <Printer size={14} /> طباعة / PDF
+      </Button>
+      <Button
+        onClick={r.exportExcel}
+        className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white h-9 text-xs rounded-lg shadow-2xs"
+        disabled={!r.selectedApp}
+      >
+        <FileSpreadsheet size={14} /> تنزيل Excel
+      </Button>
+    </div>
+  );
 
-      <div className="bg-card shadow-card border border-border/50 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-6">
+  const placedReportActions = actionsContainer ? createPortal(reportActions, actionsContainer) : null;
+
+  return (
+    <div className="space-y-3">
+      {placedReportActions}
+
+      <div className="bg-card shadow-card border border-border/80 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           {/* Apps Selection */}
           <div className="flex items-center gap-3">
-            <Label className="text-sm font-semibold text-muted-foreground whitespace-nowrap">اختر المنصة / التطبيق:</Label>
-            <div className="flex flex-wrap gap-2">
+            <Label className="text-xs font-semibold text-muted-foreground whitespace-nowrap">اختر المنصة / التطبيق:</Label>
+            <div className="flex flex-wrap gap-1.5">
               <Button variant="ghost"
                 type="button"
                 onClick={() => r.setSelectedApp(ALL_APPS_REPORT_ID)}
                 className={cn(
-                  'rounded-lg border border-transparent px-4 py-2 text-sm font-medium shadow-sm transition-colors',
+                  'h-8 rounded-lg border border-transparent px-3 text-xs font-medium shadow-2xs transition-colors',
                   r.selectedApp === ALL_APPS_REPORT_ID
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -63,10 +75,10 @@ export const DailyAppReportTab = React.memo(() => {
                     key={app.id}
                     onClick={() => r.setSelectedApp(app.id)}
                     className={cn(
-                      'px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 border border-transparent shadow-sm',
+                      'h-8 px-3 rounded-lg text-xs font-medium transition-all duration-200 border border-transparent shadow-2xs',
                       isSelected ? 'text-white' : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
                     )}
-                    style={isSelected ? { backgroundColor: color, boxShadow: `0 4px 12px -4px ${color}` } : undefined}
+                    style={isSelected ? { backgroundColor: color, boxShadow: `0 3px 8px -2px ${color}` } : undefined}
                   >
                     {app.name}
                   </Button>
@@ -76,11 +88,11 @@ export const DailyAppReportTab = React.memo(() => {
           </div>
 
           {/* Date Filters */}
-          <div className="flex items-center gap-4 border-r border-border/50 pr-6">
+          <div className="flex items-center gap-4 border-e border-border/60 pe-6">
             <div className="flex items-center gap-2">
-              <Label className="text-sm text-muted-foreground whitespace-nowrap">من يوم:</Label>
+              <Label className="text-xs text-muted-foreground whitespace-nowrap">من يوم:</Label>
               <Select value={String(r.startDay)} onValueChange={(v) => r.setStartDay(Number(v))}>
-                <SelectTrigger className="w-[80px] h-9">
+                <SelectTrigger className="w-[74px] h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent dir="rtl" className="max-h-48">
@@ -93,9 +105,9 @@ export const DailyAppReportTab = React.memo(() => {
               </Select>
             </div>
             <div className="flex items-center gap-2">
-              <Label className="text-sm text-muted-foreground whitespace-nowrap">إلى يوم:</Label>
+              <Label className="text-xs text-muted-foreground whitespace-nowrap">إلى يوم:</Label>
               <Select value={String(r.endDay)} onValueChange={(v) => r.setEndDay(Number(v))}>
-                <SelectTrigger className="w-[80px] h-9">
+                <SelectTrigger className="w-[74px] h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent dir="rtl" className="max-h-48">
@@ -109,36 +121,18 @@ export const DailyAppReportTab = React.memo(() => {
             </div>
           </div>
         </div>
-
-        {/* Actions */}
-        <div className="flex gap-2">
-          <Button
-            onClick={r.printPdf}
-            variant="outline"
-            className="gap-2 h-10"
-            disabled={!r.selectedApp}
-          >
-            <Printer size={16} /> طباعة / PDF
-          </Button>
-          <Button
-            onClick={r.exportExcel}
-            className="gap-2 bg-green-600 hover:bg-green-700 text-white h-10"
-            disabled={!r.selectedApp}
-          >
-            <FileSpreadsheet size={16} /> تنزيل Excel
-          </Button>
-        </div>
+        {!actionsContainer && reportActions}
       </div>
 
       {/* Preview Table */}
       {r.selectedApp ? (
-        <div className="bg-card shadow-card border border-border/50 rounded-2xl overflow-hidden">
+        <div className="bg-card shadow-card border border-border/80 rounded-xl overflow-hidden">
           <ScrollArea orientation="horizontal" className="w-full">
             <div className="min-w-max p-1">
               <table className="data-table w-full text-sm">
                 <thead>
                   <tr className="border-b border-border/60 bg-muted/30">
-                    <th className="p-3 font-semibold text-muted-foreground sticky right-0 bg-muted/95 z-10 w-48 shadow-[1px_0_0_0_hsl(var(--border))]">
+                    <th className="p-3 font-semibold text-muted-foreground sticky start-0 bg-muted/95 z-10 w-48 shadow-[1px_0_0_0_hsl(var(--border))]">
                       اسم المندوب
                     </th>
                     {dayArr.map((d) => (

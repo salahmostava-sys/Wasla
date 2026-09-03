@@ -6,8 +6,8 @@ import { buildSalaryTableColumns, customSalaryColumnId } from '../lib/salaryTabl
 
 vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: () => ({
-    getVirtualItems: () => [{ index: 0, start: 0, end: 47 }],
-    getTotalSize: () => 47,
+    getVirtualItems: () => [{ index: 0, start: 0, end: 40 }],
+    getTotalSize: () => 40,
   }),
 }));
 
@@ -90,7 +90,7 @@ describe('SalaryTable virtualization contract', () => {
       />,
     );
 
-    expect(screen.getByRole('row', { name: /Employee One/ })).toHaveStyle({ height: '47px' });
+    expect(screen.getByRole('row', { name: /Employee One/ })).toHaveStyle({ height: '40px' });
   });
 
   it('hides an addition and deduction cell without changing computed salary totals', () => {

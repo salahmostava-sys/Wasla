@@ -118,7 +118,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
   // gave no on-screen answer to "which month am I editing?".
   const showMonthNavigator = Boolean(monthLabelText && onPrevMonth && onNextMonth);
   const toolbarActions = (
-    <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5 ms-auto md:flex-nowrap">
+    <div className="flex max-w-full flex-wrap items-center justify-end gap-2 ms-auto md:flex-nowrap">
       <FileActionsMenu
         onExport={onExport}
         onDownloadTemplate={onTemplate}
@@ -140,7 +140,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
           size="sm"
           variant="outline"
           onClick={onOpenTelegramSend}
-          className="gap-1.5 min-h-11 text-xs font-bold border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
+          className="h-9 gap-1.5 px-3 text-xs font-medium rounded-lg border border-sky-500/30 text-sky-600 dark:text-sky-400 bg-sky-50/50 dark:bg-sky-950/20 hover:bg-sky-100/60 dark:hover:bg-sky-900/40 shadow-2xs transition-colors"
           title={t('ordersSendTitle')}
         >
           <Send size={13} aria-hidden />
@@ -148,7 +148,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
         </Button>
       )}
       {canShowSave && (
-        <Button size="sm" className="gap-1 min-h-11 text-xs px-3" onClick={onSave} disabled={saving}>
+        <Button size="sm" className="h-9 gap-1.5 px-3.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs transition-colors" onClick={onSave} disabled={saving}>
           {saving ? (
             <>
               <Loader2 size={13} className="animate-spin" aria-hidden /> {t('saving')}
@@ -164,7 +164,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
         <Button
           size="sm"
           variant="outline"
-          className="gap-1 min-h-11 text-xs px-3 text-success border-success/40 hover:bg-success/10"
+          className="h-9 gap-1.5 px-3 text-xs font-medium rounded-lg text-success border border-success/40 bg-success/5 hover:bg-success/10 shadow-2xs transition-colors"
           onClick={onLockMonth}
           disabled={lockingMonth}
         >
@@ -181,7 +181,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
         <Button
           size="sm"
           variant="outline"
-          className="gap-1 min-h-11 text-xs px-3 text-warning border-warning/40 hover:bg-warning/10"
+          className="h-9 gap-1.5 px-3 text-xs font-medium rounded-lg text-warning border border-warning/40 bg-warning/5 hover:bg-warning/10 shadow-2xs transition-colors"
           onClick={onLockMonth}
           disabled={lockingMonth}
         >
@@ -225,32 +225,32 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
           type="search"
           aria-label={t('ordersSearchRiderLabel')}
           placeholder={t('ordersSearchRiderPlaceholder')}
-          className="ps-8 pe-3 h-11 text-xs"
+          className="h-9 ps-8 pe-3 text-xs rounded-lg border-border/80 bg-card shadow-2xs"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
         />
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] shrink-0">
+      <div className="h-9 inline-flex items-center gap-2.5 sm:gap-3 rounded-lg border border-border/80 bg-card px-3 text-xs shadow-2xs shrink-0">
         <span className="whitespace-nowrap">
           <span className="text-muted-foreground">{t('ordersTotalOrdersLabel')}</span>{' '}
           <span className="font-bold tabular-nums text-foreground">{monthGrandTotal.toLocaleString('en-US')}</span>
-          <span className="text-muted-foreground ms-0.5"> {t('ordersUnitShort')}</span>
+          <span className="text-muted-foreground ms-0.5 text-[11px]"> {t('ordersUnitShort')}</span>
         </span>
-        <span className="hidden sm:inline h-3 w-px bg-border" aria-hidden />
+        <span className="hidden sm:inline h-3.5 w-px bg-border/80" aria-hidden />
         <span className="whitespace-nowrap">
           <span className="text-muted-foreground">{t('ordersMonthlyAvgLabel')}</span>{' '}
           <span className="font-semibold tabular-nums text-foreground">{monthDailyAvg.toLocaleString('en-US')}</span>
-          <span className="text-muted-foreground ms-0.5"> {t('ordersPerDayShort')}</span>
+          <span className="text-muted-foreground ms-0.5 text-[11px]"> {t('ordersPerDayShort')}</span>
         </span>
-        <span className="h-3 w-px bg-border" aria-hidden />
+        <span className="h-3.5 w-px bg-border/80" aria-hidden />
         <span className="whitespace-nowrap">
           <span className="text-muted-foreground">{t('ordersRidersLabel')}</span>{' '}
           <span className="font-semibold tabular-nums text-foreground">{filteredEmployeesCount}</span>
         </span>
         {activePlatform && (
           <>
-            <span className="h-3 w-px bg-border" aria-hidden />
+            <span className="h-3.5 w-px bg-border/80" aria-hidden />
             <span className="text-primary font-medium truncate max-w-[7rem]">
               {activePlatform.name}
             </span>
@@ -260,10 +260,10 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
 
       {apps.length > 0 && (
         <>
-          <span className="hidden lg:inline text-border mx-0.5 select-none" aria-hidden>|</span>
-          <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full lg:max-w-[min(100%,42rem)] xl:flex-1 xl:flex-nowrap xl:overflow-x-auto">
-            <span className="text-[10px] text-muted-foreground shrink-0">{t('ordersPlatformsLabel')}</span>
-            <span className="hidden xl:inline text-[10px] text-muted-foreground shrink-0">
+          <span className="hidden lg:inline text-border/80 mx-0.5 select-none" aria-hidden>|</span>
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full lg:max-w-[min(100%,42rem)] xl:flex-1 xl:flex-nowrap xl:overflow-x-auto py-0.5">
+            <span className="text-xs font-medium text-muted-foreground shrink-0">{t('ordersPlatformsLabel')}</span>
+            <span className="hidden xl:inline text-[11px] text-muted-foreground/80 shrink-0">
               {t('ordersWorkTypeLegend')}
             </span>
             <Button variant="ghost"
@@ -271,10 +271,10 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
               onClick={() => onPlatformFilter('all')}
               aria-pressed={platformFilter === 'all'}
               className={cn(
-                'min-h-11 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors leading-tight shrink-0',
+                'h-8 px-2.5 rounded-full text-xs font-medium border transition-colors leading-normal shrink-0 shadow-2xs',
                 platformFilter === 'all'
                   ? 'bg-primary text-primary-foreground border-primary'
-                  : 'bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground',
+                  : 'bg-card text-muted-foreground border-border/80 hover:border-primary/50 hover:text-foreground hover:bg-muted/50',
               )}
             >
               {t('all')} ({allPlatformsGrandTotal.toLocaleString('en-US')})
@@ -292,10 +292,10 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
                   onClick={() => onPlatformFilter(active ? 'all' : app.id)}
                   aria-pressed={active}
                   className={cn(
-                    'flex min-h-11 items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors max-w-[150px] leading-tight',
+                    'flex h-8 items-center gap-1.5 px-2.5 rounded-full text-xs font-medium border transition-colors max-w-[160px] leading-normal shadow-2xs',
                     active
                       ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground',
+                      : 'bg-card text-muted-foreground border-border/80 hover:border-primary/50 hover:text-foreground hover:bg-muted/50',
                   )}
                   style={active ? { backgroundColor: c.solid, color: c.solidText, borderColor: c.solid } : undefined}
                   title={`${app.name} — ${t(meta.titleKey)}`}
@@ -305,14 +305,14 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
                     <img src={app.logo_url} className="w-3.5 h-3.5 rounded-full object-cover shrink-0" alt="" width={14} height={14} />
                   )}
                   <span className="truncate">{app.name}</span>
-                  <span className="shrink-0">({count.toLocaleString('en-US')})</span>
+                  <span className="shrink-0 tabular-nums">({count.toLocaleString('en-US')})</span>
                 </Button>
               );
             })}
             {overflowPlatformApps.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="min-h-11 gap-1 rounded-full px-3 text-[11px]">
+                  <Button variant="outline" className="h-8 gap-1 rounded-full px-2.5 text-xs border-border/80 shadow-2xs">
                     <MoreHorizontal size={14} aria-hidden /> {t('ordersMoreWithCount', { count: overflowPlatformApps.length })}
                   </Button>
                 </DropdownMenuTrigger>
@@ -340,9 +340,13 @@ export function OrdersSpreadsheetHint(props: Readonly<{ isMonthLocked: boolean }
   const { isMonthLocked } = props;
   const { t } = useTranslation();
   return (
-    <p className="flex flex-shrink-0 items-center gap-1.5 text-[11px] leading-snug text-muted-foreground">
-      {isMonthLocked ? <LockKeyhole size={13} aria-hidden /> : <Lightbulb size={13} aria-hidden />}
-      {isMonthLocked ? t('ordersMonthLockedHint') : t('ordersGridHint')}
+    <p className="flex flex-shrink-0 items-center gap-1.5 text-xs leading-normal text-muted-foreground px-1 py-0.5">
+      {isMonthLocked ? (
+        <LockKeyhole size={13} className="text-amber-500 shrink-0" aria-hidden />
+      ) : (
+        <Lightbulb size={13} className="text-amber-500 shrink-0" aria-hidden />
+      )}
+      <span>{isMonthLocked ? t('ordersMonthLockedHint') : t('ordersGridHint')}</span>
     </p>
   );
 }

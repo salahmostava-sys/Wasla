@@ -25,6 +25,7 @@ import { Navigate, RouterProvider, createBrowserRouter, Outlet, useLocation } fr
 import { emitAuthFailure, isStrictUnauthenticatedError } from "@shared/lib/auth/authFailureBus";
 import { UndoProvider } from "@shared/context/UndoContext";
 import { GlobalDataTableSorting } from "@shared/components/table/GlobalDataTableSorting";
+import { GlobalTableKeyboardNavigation } from "@shared/components/table/GlobalTableKeyboardNavigation";
 
 const Login = lazy(() => import("@modules/auth/pages/LoginPage"));
 
@@ -191,6 +192,7 @@ const App = () => {
       <TooltipProvider>
         <Toaster />
         <GlobalDataTableSorting />
+        <GlobalTableKeyboardNavigation />
         <ErrorBoundary>
           <RouterProvider router={router} />
         </ErrorBoundary>

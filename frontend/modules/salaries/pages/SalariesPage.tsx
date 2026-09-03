@@ -38,6 +38,7 @@ import type { SalaryRow, SchemeData, SortDir } from '@modules/salaries/types/sal
 import type JSZip from 'jszip';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
+import { usePersistentState } from '@shared/hooks/usePersistentState';
 import { salarySlipTemplateService } from '@services/salarySlipTemplateService';
 import {
   getSalarySlipPayrollStatus,
@@ -112,6 +113,11 @@ const Salaries = () => {
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>(null);
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [tableZoom, setTableZoom] = usePersistentState<number>(
+    'salary-table-zoom-level',
+    80,
+    (v): v is number => typeof v === 'number' && v >= 50 && v <= 150
+  );
   const [editingCell, setEditingCell] = useState<{ rowId: string; platform: string } | null>(null);
   const [employeeFieldSaving, setEmployeeFieldSaving] = useState<string | null>(null);
   const [detailRow, setDetailRow] = useState<SalaryRow | null>(null);
@@ -439,6 +445,8 @@ const Salaries = () => {
         onColumnVisibilityChange={columnVisibility.setColumnVisible}
         onShowAllColumns={columnVisibility.showAll}
         onResetColumns={columnVisibility.reset}
+        zoomLevel={tableZoom}
+        onZoomChange={setTableZoom}
       />
 
       <BatchProgressBar
@@ -506,6 +514,8 @@ const Salaries = () => {
           canApprove={permissions.can_approve === true}
           canPay={permissions.can_pay === true}
           isRTL={isRTL}
+          zoomLevel={tableZoom}
+          onZoomChange={setTableZoom}
         />
       )}
 

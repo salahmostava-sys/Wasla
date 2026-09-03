@@ -1306,3 +1306,14 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Universal Table Arrow Navigation Focus Ring */
+table td:focus,
+table td:focus-visible,
+table th:focus-visible {
+  outline: 2px solid hsl(var(--primary) / 0.85) !important;
+  outline-offset: -2px !important;
+  position: relative;
+  z-index: 2;
+}
+

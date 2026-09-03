@@ -1,16 +1,15 @@
 import type React from 'react';
+import { createPortal } from 'react-dom';
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { Loader2, Save, Clock, Download, Upload, Printer, X } from 'lucide-react';
+import { Loader2, Save, Clock, X } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { printInIframe } from '@shared/lib/printing';
-import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { isShiftCapableApp } from '@shared/lib/workType';
-import { monthLabel } from '@modules/orders/lib/dateMonth';
-import { useLanguage } from '@app/providers/LanguageContext';
 import type { App, Employee } from '@modules/orders/types';
 import { getErrorMessage } from '@services/serviceError';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
@@ -63,6 +62,7 @@ type Props = {
   onNextMonth: () => void;
   onSave: (shifts: ShiftRow[]) => Promise<void>;
   canEdit: boolean;
+  actionsContainer?: HTMLElement | null;
 };
 
 function getDaysInMonth(year: number, month: number) {
@@ -214,12 +214,12 @@ export function ShiftsTab({
   allEmployees,
   apps,
   loading,
-  onPrevMonth,
-  onNextMonth,
+  onPrevMonth: _onPrevMonth,
+  onNextMonth: _onNextMonth,
   onSave,
   canEdit,
+  actionsContainer,
 }: Readonly<Props>) {
-  const { lang } = useLanguage();
   const shiftApps = useMemo(() => apps.filter(isShiftCapableApp), [apps]);
   const shiftAppId = shiftApps[0]?.id ?? '';
 
@@ -329,12 +329,7 @@ export function ShiftsTab({
     await downloadAoaWorkbook([headers, ...rows], { sheetName: 'الدوام', fileName: `دوام_${month}_${year}.xlsx` });
   };
 
-  const importRef = useRef<HTMLInputElement>(null);
-
-  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
+  const handleImportFile = async (file: File) => {
     try {
       const matrix = await readExcelMatrix(await file.arrayBuffer());
 
@@ -409,59 +404,51 @@ export function ShiftsTab({
     );
   }
 
+  const shiftActions = (
+    <div className="flex items-center gap-2">
+      <FileActionsMenu
+        onExport={exportExcel}
+        onDownloadTemplate={downloadTemplate}
+        onImportFile={handleImportFile}
+        onPrint={handlePrint}
+        hideImport={!canEdit}
+      />
+      {canEdit && (
+        <Button size="sm" onClick={handleSave} disabled={saving} className="h-9 gap-1.5 px-3.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs transition-colors">
+          {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+          حفظ
+        </Button>
+      )}
+    </div>
+  );
+
+  const placedShiftActions = actionsContainer ? createPortal(shiftActions, actionsContainer) : null;
+
   return (
     <div className="space-y-3">
+      {placedShiftActions}
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 justify-between">
-        <OrdersMonthNavigator
-          compact
-          label={monthLabel(year, month, lang)}
-          onPrev={onPrevMonth}
-          onNext={onNextMonth}
-        />
-
-        <div className="flex items-center gap-2">
-          <Input
-            placeholder="بحث عن موظف..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-8 w-48 text-xs"
-          />
-          <span className="text-xs text-muted-foreground">
-            {filteredEmployees.length.toLocaleString('en-US')} من {allShiftEmployees.length.toLocaleString('en-US')} موظف
-          </span>
-          {search && (
-            <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setSearch('')} aria-label="مسح البحث">
-              <X size={14} />
-            </Button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <Button size="sm" variant="outline" onClick={() => { exportExcel(); }} className="gap-1.5 h-8 text-xs">
-            <Download size={13} /> تصدير
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => { downloadTemplate(); }} className="gap-1.5 h-8 text-xs">
-            <Download size={13} /> قالب
-          </Button>
-          {canEdit && (
-            <>
-              <input ref={importRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleImport} />
-              <Button size="sm" variant="outline" onClick={() => importRef.current?.click()} className="gap-1.5 h-8 text-xs">
-                <Upload size={13} /> استيراد
+      <div className="flex flex-wrap items-center gap-2.5 justify-between">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <Input
+              placeholder="بحث عن موظف..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-9 w-48 sm:w-56 text-xs rounded-lg border-border/80 bg-card shadow-2xs"
+            />
+            <span className="h-9 inline-flex items-center px-2.5 rounded-lg border border-border/80 bg-card text-xs text-muted-foreground shadow-2xs shrink-0 tabular-nums">
+              {filteredEmployees.length.toLocaleString('en-US')} من {allShiftEmployees.length.toLocaleString('en-US')} موظف
+            </span>
+            {search && (
+              <Button type="button" variant="ghost" size="sm" className="h-9 w-9 p-0" onClick={() => setSearch('')} aria-label="مسح البحث">
+                <X size={14} />
               </Button>
-            </>
-          )}
-          <Button size="sm" variant="outline" onClick={handlePrint} className="gap-1.5 h-8 text-xs">
-            <Printer size={13} /> طباعة
-          </Button>
-          {canEdit && (
-            <Button size="sm" onClick={handleSave} disabled={saving} className="gap-1.5">
-              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-              حفظ
-            </Button>
-          )}
+            )}
+          </div>
         </div>
+
+        {!actionsContainer && shiftActions}
       </div>
 
       {/* Grid */}
@@ -474,10 +461,10 @@ export function ShiftsTab({
           <table ref={tableRef} className="dense-grid-table w-full leading-tight" style={{ minWidth: `${36 + 132 + days * 44 + 80}px` }}>
             <thead className="sticky top-0 z-20">
               <tr className="bg-muted border-b-2 border-border">
-                <th className="ta-th sticky right-0 z-40 bg-muted px-0.5 border-l border-border" style={{ minWidth: 36, width: 36 }}>
+                <th className="ta-th sticky start-0 z-40 bg-muted px-0.5 border-e border-border" style={{ minWidth: 36, width: 36 }}>
                   #
                 </th>
-                <th className="ta-th sticky z-30 bg-muted text-start px-1.5 text-foreground border-l-2 border-border" style={{ right: 36, minWidth: 132 }}>
+                <th className="ta-th sticky z-30 bg-muted text-start px-1.5 text-foreground border-e-2 border-border shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]" style={{ insetInlineStart: 36, minWidth: 132 }}>
                   الموظف
                 </th>
                 {dayArr.map((d) => {
@@ -487,7 +474,7 @@ export function ShiftsTab({
                   return (
                     <th
                       key={d}
-                      className={`text-center px-0.5 py-1.5 font-medium border-l border-border/50
+                      className={`text-center px-0.5 py-1.5 font-medium border-e border-border/50
                         ${getShiftDayHeaderClass(isToday, isWeekend)}`}
                       style={{ minWidth: 44 }}
                     >
@@ -495,7 +482,7 @@ export function ShiftsTab({
                     </th>
                   );
                 })}
-                <th className="ta-th sticky left-0 z-30 font-bold text-primary bg-muted border-r-2 border-border" style={{ minWidth: 80 }}>
+                <th className="ta-th sticky end-0 z-30 font-bold text-primary bg-muted border-s-2 border-border" style={{ minWidth: 80 }}>
                   الملخص
                 </th>
               </tr>
@@ -524,14 +511,14 @@ export function ShiftsTab({
                   return (
                     <tr key={emp.id} className="border-b border-border/40">
                       <td
-                        className="ta-td sticky right-0 z-20 px-0.5 border-l border-border tabular-nums text-muted-foreground font-medium"
+                        className="ta-td sticky start-0 z-20 px-0.5 border-e border-border tabular-nums text-muted-foreground font-medium"
                         style={{ backgroundColor: rowBg, minWidth: 36, width: 36 }}
                       >
                         {idx + 1}
                       </td>
                       <td
-                        className="ta-td sticky z-10 px-1.5 border-l-2 border-border"
-                        style={{ backgroundColor: rowBg, right: 36, minWidth: 132 }}
+                        className="ta-td sticky z-10 px-1.5 border-e-2 border-border shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]"
+                        style={{ backgroundColor: rowBg, insetInlineStart: 36, minWidth: 132 }}
                       >
                         <span className="font-medium text-foreground truncate max-w-[7.5rem] block" title={emp.name}>
                           {emp.name}
@@ -558,23 +545,23 @@ export function ShiftsTab({
                               <Select
                                 open
                                 value={getSelectValue(val, isAbsent) || '__empty_shift__'}
-                                onValueChange={(value) => {
-                                  if (value === '__empty_shift__') {
+                                onValueChange={(v) => {
+                                  if (v === '__empty_shift__') {
                                     commitAttendance(cellKey, null);
                                   } else {
-                                    commitAttendance(cellKey, Number.parseInt(value, 10));
+                                    commitAttendance(cellKey, Number(v));
                                   }
                                 }}
                               >
-                                <SelectTrigger className="h-7 w-full cursor-pointer border-0 bg-transparent text-center text-[10px] font-bold">
-                                  <SelectValue placeholder="— فاضي —" />
+                                <SelectTrigger className="h-7 w-full p-1 text-xs">
+                                  <SelectValue>{display ? display.label : '—'}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent dir="rtl">
-                                  <SelectItem value="__empty_shift__">— فاضي —</SelectItem>
-                                  <SelectItem value="1">حاضر</SelectItem>
-                                  <SelectItem value="0">غائب</SelectItem>
+                                  <SelectItem value="1">حاضر (1)</SelectItem>
+                                  <SelectItem value="0">غائب (0)</SelectItem>
                                   <SelectItem value="-1">إجازة براتب</SelectItem>
                                   <SelectItem value="-2">إجازة مرضى</SelectItem>
+                                  <SelectItem value="__empty_shift__">فاضي (مسح)</SelectItem>
                                 </SelectContent>
                               </Select>
                             ) : (
@@ -582,10 +569,10 @@ export function ShiftsTab({
                                 type="button"
                                 disabled={!canEdit}
                                 onClick={() => handleCellClick(emp.id, d)}
-                                className="h-7 w-full flex items-center justify-center bg-transparent"
+                                className="w-full h-7 text-xs p-0 text-center font-semibold rounded hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                               >
                                 {display ? (
-                                  <span className={`font-bold text-[10px] leading-none ${display.colorClass}`}>{display.label}</span>
+                                  <span className={display.colorClass}>{display.label}</span>
                                 ) : (
                                   <span className="text-muted-foreground/20">·</span>
                                 )}
@@ -597,7 +584,7 @@ export function ShiftsTab({
 
                       {/* Summary column */}
                       <td
-                        className="ta-td sticky left-0 z-10 border-r-2 border-border bg-muted"
+                        className="ta-td sticky end-0 z-10 border-s-2 border-border bg-muted"
                         style={{ minWidth: 80 }}
                       >
                         <div className="flex flex-col items-center leading-tight">
@@ -621,10 +608,10 @@ export function ShiftsTab({
               {/* Totals row */}
               {filteredEmployees.length > 0 && (
                 <tr className="border-t-2 border-border font-semibold">
-                  <td className="ta-td sticky right-0 z-20 px-0.5 border-l border-border text-muted-foreground bg-muted" style={{ minWidth: 36, width: 36 }}>
+                  <td className="ta-td sticky start-0 z-20 px-0.5 border-e border-border text-muted-foreground bg-muted" style={{ minWidth: 36, width: 36 }}>
                     —
                   </td>
-                  <td className="ta-td sticky z-10 px-1.5 font-bold border-l-2 border-border text-foreground bg-muted" style={{ right: 36, minWidth: 132 }}>
+                  <td className="ta-td sticky z-10 px-1.5 font-bold border-e-2 border-border text-foreground bg-muted shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]" style={{ insetInlineStart: 36, minWidth: 132 }}>
                     الإجمالي
                   </td>
                   {dayArr.map((d) => {
@@ -634,7 +621,7 @@ export function ShiftsTab({
                     return (
                       <td
                         key={d}
-                        className={`text-center px-0.5 py-1.5 border-l border-border/40 ${isToday ? 'bg-primary/10' : ''}`}
+                        className={`text-center px-0.5 py-1.5 border-e border-border/40 ${isToday ? 'bg-primary/10' : ''}`}
                         style={{ minWidth: 44, backgroundColor: isToday ? undefined : 'hsl(var(--muted) / 0.4)' }}
                       >
                         <div className="flex flex-col items-center leading-tight">
@@ -650,7 +637,7 @@ export function ShiftsTab({
                       </td>
                     );
                   })}
-                  <td className="ta-td sticky left-0 z-10 px-1.5 font-bold text-primary border-r-2 border-border bg-muted" style={{ minWidth: 80 }}>
+                  <td className="ta-td sticky end-0 z-10 px-1.5 font-bold text-primary border-s-2 border-border bg-muted" style={{ minWidth: 80 }}>
                     {grandTotal}
                   </td>
                 </tr>
