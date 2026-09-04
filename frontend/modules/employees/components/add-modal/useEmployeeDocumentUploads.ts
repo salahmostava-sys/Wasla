@@ -7,13 +7,13 @@ import type {
   RemovedEmployeeDocument,
 } from './addEmployee.types';
 
-const DOCUMENT_KEYS: EmployeeDocumentKey[] = ['personal', 'id', 'iqama', 'license'];
+const DOCUMENT_KEYS: EmployeeDocumentKey[] = ['personal', 'id', 'license'];
 
 function initialUploadState(employee?: EmployeeData | null): EmployeeDocUploadState {
+  const hasIdOrIqama = Boolean(employee?.id_photo_url || employee?.iqama_photo_url);
   return {
     personal: { status: employee?.personal_photo_url ? 'uploaded' : 'idle', error: null },
-    id: { status: employee?.id_photo_url ? 'uploaded' : 'idle', error: null },
-    iqama: { status: employee?.iqama_photo_url ? 'uploaded' : 'idle', error: null },
+    id: { status: hasIdOrIqama ? 'uploaded' : 'idle', error: null },
     license: { status: employee?.license_photo_url ? 'uploaded' : 'idle', error: null },
   };
 }
@@ -21,7 +21,6 @@ function initialUploadState(employee?: EmployeeData | null): EmployeeDocUploadSt
 const EMPTY_FILES: EmployeeDocumentFiles = {
   personal: null,
   id: null,
-  iqama: null,
   license: null,
 };
 
@@ -53,10 +52,23 @@ export function useEmployeeDocumentUploads(employee?: EmployeeData | null) {
   ) => {
     setFiles((current) => ({ ...current, [key]: null }));
     setUploadState((current) => ({ ...current, [key]: { status: 'idle', error: null } }));
-    if (!existingStoragePath || !field) return;
+    if (!existingStoragePath && !field) return;
+
     setRemovedDocuments((current) => {
-      if (current.some((document) => document.field === field)) return current;
-      return [...current, { storagePath: existingStoragePath, field }];
+      const next = [...current];
+      if (key === 'id') {
+        if (employee?.id_photo_url && !next.some((doc) => doc.field === 'id_photo_url')) {
+          next.push({ storagePath: employee.id_photo_url, field: 'id_photo_url' });
+        }
+        if (employee?.iqama_photo_url && !next.some((doc) => doc.field === 'iqama_photo_url')) {
+          next.push({ storagePath: employee.iqama_photo_url, field: 'iqama_photo_url' });
+        }
+        if (next.length > current.length) return next;
+      }
+      if (field && existingStoragePath && !next.some((doc) => doc.field === field)) {
+        next.push({ storagePath: existingStoragePath, field });
+      }
+      return next;
     });
   };
 

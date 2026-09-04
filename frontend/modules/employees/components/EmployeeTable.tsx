@@ -32,7 +32,6 @@ import { EmployeeTableProvider, useEmployeeTable, type EmployeeTableContextValue
 
 
 
-import { DoubleScrollbar } from "@shared/components/ui/DoubleScrollbar";
 import { useTranslation } from "react-i18next";
 
 type EmployeeDetailedTableProps = EmployeeTableContextValue;
@@ -150,84 +149,92 @@ function EmployeeDetailedTableInner() {
   };
 
   return (
-    <div className="ta-table-wrap employees-table-wrap">
-      <DoubleScrollbar>
-        <table className="employees-table text-start align-middle whitespace-nowrap" ref={tableRef}>
-          <colgroup>
-            {activeCols.map((col) => (
-              <col key={col.key} style={{ width: EMPLOYEE_COLUMN_WIDTHS[col.key] ?? "120px" }} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr className="ta-thead">
-              {activeCols.map((col) => {
-                const isFilterable = !["seq", "actions"].includes(col.key);
-                const isActive = !!colFilters[col.key];
-                const columnLabel = t(col.labelKey);
+    <div className="ta-table-wrap employees-table-wrap overflow-x-auto w-full [scrollbar-width:thin] border border-border/70 rounded-xl bg-card shadow-2xs">
+      <table className="employees-table w-full text-start align-middle whitespace-nowrap border-collapse" ref={tableRef}>
+        <colgroup>
+          {activeCols.map((col) => (
+            <col key={col.key} style={{ width: EMPLOYEE_COLUMN_WIDTHS[col.key] ?? "120px" }} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr className="ta-thead">
+            {activeCols.map((col) => {
+              const isFilterable = !["seq", "actions"].includes(col.key);
+              const isActive = !!colFilters[col.key];
+              const columnLabel = t(col.labelKey);
 
-                const filterContent = isFilterable
-                  ? buildColumnFilter({
-                      col,
-                      colFilters,
-                      cityOptions,
-                      availableApps,
-                      commercialRecordNames,
-                      uniqueVals,
-                      setColFilter,
-                      t,
-                    })
-                  : null;
+              const filterContent = isFilterable
+                ? buildColumnFilter({
+                    col,
+                    colFilters,
+                    cityOptions,
+                    availableApps,
+                    commercialRecordNames,
+                    uniqueVals,
+                    setColFilter,
+                    t,
+                  })
+                : null;
 
-                let ariaSort: 'ascending' | 'descending' | 'none' = 'none';
-                if (sortField === col.key) {
-                  ariaSort = sortDir === 'asc' ? 'ascending' : 'descending';
-                }
+              let ariaSort: 'ascending' | 'descending' | 'none' = 'none';
+              if (sortField === col.key) {
+                ariaSort = sortDir === 'asc' ? 'ascending' : 'descending';
+              }
 
-                return (
-                  <th
-                    key={col.key}
-                    aria-sort={ariaSort}
-                    className={`ta-th !px-1 select-none whitespace-nowrap text-center ${col.key === "seq" ? "w-10 !px-1 text-center" : ""}`}
-                  >
-                    <div className="relative flex min-w-0 items-center justify-center">
-                      {col.sortable ? (
-                        <Button variant="ghost"
-                          type="button"
-                          className="flex w-full min-w-0 items-center justify-center gap-1.5 bg-transparent px-2 text-current cursor-pointer hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded"
-                          onClick={() => handleSort(col.key)}
-                          title={t('sortBy', { label: columnLabel })}
-                        >
-                          <span className="truncate">{columnLabel}</span>
-                          <span className="flex-shrink-0 flex items-center justify-center">
-                            {sortField === col.key && (
-                              <SortIcon
-                                field={col.key}
-                                sortField={sortField}
-                                sortDir={sortDir}
-                              />
-                            )}
-                          </span>
-                        </Button>
-                      ) : (
-                        <span className="px-2">{columnLabel}</span>
-                      )}
-                      {isFilterable && filterContent && (
-                        <span className="absolute end-0 flex items-center justify-center">
-                          <ColumnFilterPopover
-                            label={columnLabel}
-                            active={isActive}
-                            onClear={() => setColFilter(col.key, "")}
-                          >
-                            {filterContent}
-                          </ColumnFilterPopover>
+              let stickyThClass = "";
+              if (col.key === "seq") {
+                stickyThClass = "sticky start-0 z-30 bg-muted";
+              } else if (col.key === "name") {
+                stickyThClass = "sticky start-[44px] z-30 bg-muted border-e border-border/60 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]";
+              } else if (col.key === "actions") {
+                stickyThClass = "sticky end-0 z-30 bg-muted border-s border-border/60 shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]";
+              }
+
+              return (
+                <th
+                  key={col.key}
+                  aria-sort={ariaSort}
+                  className={`ta-th !px-1 select-none whitespace-nowrap text-center ${stickyThClass} ${col.key === "seq" ? "w-10 !px-1 text-center" : ""} ${col.key === "name" ? "!px-2 text-start" : ""}`}
+                >
+                  <div className={`relative flex min-w-0 items-center ${col.key === "name" ? "justify-start" : "justify-center"}`}>
+                    {col.sortable ? (
+                      <Button variant="ghost"
+                        type="button"
+                        className={`flex w-full min-w-0 items-center gap-1.5 bg-transparent px-2 text-current cursor-pointer hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded ${col.key === "name" ? "justify-start" : "justify-center"}`}
+                        onClick={() => handleSort(col.key)}
+                        title={t('sortBy', { label: columnLabel })}
+                      >
+                        <span className="truncate">{columnLabel}</span>
+                        <span className="flex-shrink-0 flex items-center justify-center">
+                          {sortField === col.key && (
+                            <SortIcon
+                              field={col.key}
+                              sortField={sortField}
+                              sortDir={sortDir}
+                            />
+                          )}
                         </span>
-                      )}
-                    </div>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
+                      </Button>
+                    ) : (
+                      <span className="px-2">{columnLabel}</span>
+                    )}
+                    {isFilterable && filterContent && (
+                      <span className="absolute end-0 flex items-center justify-center">
+                        <ColumnFilterPopover
+                          label={columnLabel}
+                          active={isActive}
+                          onClear={() => setColFilter(col.key, "")}
+                        >
+                          {filterContent}
+                        </ColumnFilterPopover>
+                      </span>
+                    )}
+                  </div>
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
 
           <tbody>
             {loading &&
@@ -260,7 +267,7 @@ function EmployeeDetailedTableInner() {
                 return (
                   <tr
                     key={employee.id}
-                    className={`border-b border-border/30 hover:bg-muted/20 transition-colors relative ${presenceUser ? 'ring-1 ring-inset' : ''}`}
+                    className={`group border-b border-border/30 hover:bg-muted/20 transition-colors relative ${presenceUser ? 'ring-1 ring-inset' : ''}`}
                     style={presenceUser ? { '--ring-color': presenceUser.color, ringColor: presenceUser.color } as React.CSSProperties : undefined}
                     onFocusCapture={() => onRowEditStart?.(employee.id)}
                     onBlurCapture={(e) => {
@@ -297,7 +304,6 @@ function EmployeeDetailedTableInner() {
               })}
           </tbody>
         </table>
-      </DoubleScrollbar>
 
       {!loading && (
         <EmployeeTablePagination

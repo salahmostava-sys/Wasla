@@ -132,6 +132,7 @@ export function useEmployeeActions(params: {
         registerAction({
           description: t('employeeFieldUpdated', { name: prev.name, field: normalizedUpdate.field }),
           undoCommand: revertRow,
+          showToast: false,
         });
       }
     } catch (err: unknown) {

@@ -39,7 +39,7 @@ export const EditableCell = ({
           else if (e.key === 'Escape') setEditing(false);
         }}
         style={{ borderColor: accentColor }}
-        className={`h-7 w-16 box-border text-center border rounded px-1 py-0.5 text-[13px] font-medium bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
+        className={`h-7 w-16 box-border text-center border rounded px-1 text-xs font-medium bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
       />
     );
   }
@@ -56,7 +56,7 @@ export const EditableCell = ({
         }
       }}
       style={accentColor && value > 0 ? { color: accentColor } : undefined}
-      className={`inline-flex h-7 w-16 box-border items-center justify-center cursor-pointer hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1 py-0.5 text-[13px] font-medium text-center ${className}`}
+      className={`inline-flex h-7 w-16 box-border items-center justify-center cursor-pointer hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1 text-xs font-medium text-center ${className}`}
       title="نقر مزدوج للتعديل"
     >
       {value === 0 ? <span className="text-muted-foreground/40">0</span> : value.toLocaleString('en-US')}
@@ -143,6 +143,8 @@ export type PlatformOrderCellProps = {
   editingCell: { rowId: string; platform: string } | null;
   setEditingCell: (value: { rowId: string; platform: string } | null) => void;
   updatePlatformOrders: (id: string, platform: string, value: number) => void;
+  rowIdx?: number;
+  colIdx?: number;
 };
 
 function platformOrdersSalaryMeta(
@@ -179,6 +181,8 @@ export const PlatformOrderCell = ({
   editingCell,
   setEditingCell,
   updatePlatformOrders,
+  rowIdx,
+  colIdx,
 }: Readonly<PlatformOrderCellProps>) => {
   const primaryCount = getPrimaryPlatformActivityCount(metric);
   const ordersForScheme = metric?.ordersCount || 0;
@@ -217,6 +221,9 @@ export const PlatformOrderCell = ({
   // not inside the component itself. The caller (SalaryRowCells) sets the key.
   return (
     <td
+      data-row={rowIdx}
+      data-col={colIdx}
+      tabIndex={0}
       className={`${tdClass} text-center border-l border-border/20`}
       style={{ background: noScheme ? 'rgba(234,179,8,0.1)' : rowBg }}
       title={activitySummary === '—' ? undefined : activitySummary}
@@ -229,7 +236,7 @@ export const PlatformOrderCell = ({
           autoFocus
           type="number"
           defaultValue={ordersForScheme}
-          className="h-8 w-20 box-border text-center border rounded px-1 py-0.5 text-[13px] font-medium bg-transparent"
+          className="h-7 w-20 box-border text-center border rounded px-1 text-xs font-medium bg-transparent"
           style={{ borderColor: pc?.focusBorder }}
           onChange={e => { inputValueRef.current = Number(e.target.value); }}
           onBlur={handleBlur}
@@ -237,9 +244,9 @@ export const PlatformOrderCell = ({
         />
       ) : (
         <SalaryBreakdown orders={ordersForScheme} scheme={scheme || null} salary={salary}>
-          <div className="flex h-8 w-20 box-border flex-col items-center justify-center leading-tight">
+          <div className="flex h-7 w-20 box-border flex-col items-center justify-center leading-none">
             <span
-              className={`font-semibold text-[13px] ${
+              className={`font-semibold text-xs ${
                 primaryCount === 0 && salary === 0 ? 'text-muted-foreground/30' : 'text-foreground'
               }`}
               title={isEditable ? 'نقر مزدوج للتعديل' : undefined}
@@ -260,18 +267,27 @@ export const CustomPayrollCell = ({
   columnType,
   tdClass,
   updateRow,
+  rowIdx,
+  colIdx,
 }: {
   row: SalaryRow;
   fullKey: string;
   columnType: PayrollColumnType;
   tdClass: string;
   updateRow: (id: string, patch: Partial<SalaryRow>) => void;
+  rowIdx?: number;
+  colIdx?: number;
 }) => {
   const tone = getPayrollColumnTone(columnType);
   const isAddition = isCustomColumnAddition(columnType);
   const values = isAddition ? row.customAdditions : row.customDeductions;
   return (
-    <td className={`${tdClass} ${tone.cellClass}`}>
+    <td
+      data-row={rowIdx}
+      data-col={colIdx}
+      tabIndex={0}
+      className={`${tdClass} ${tone.cellClass}`}
+    >
       <EditableCell
         value={values?.[fullKey] || 0}
         onChange={(value) => updateRow(

@@ -4,7 +4,7 @@ import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
-import { Search, LayoutGrid, Table2, FileText, Archive, CheckCircle, Building2, Send, Loader2 } from 'lucide-react';
+import { Search, LayoutGrid, Table2, FileText, Archive, CheckCircle, Building2, Send, Loader2, ZoomIn, ZoomOut } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { SalaryColumnVisibilityMenu } from './SalaryColumnVisibilityMenu';
@@ -44,6 +44,8 @@ interface SalaryActionsBarProps {
   onColumnVisibilityChange: (columnId: string, visible: boolean) => void;
   onShowAllColumns: () => void;
   onResetColumns: () => void;
+  zoomLevel?: number;
+  onZoomChange?: (zoom: number) => void;
 }
 
 export function SalaryActionsBar({
@@ -77,6 +79,8 @@ export function SalaryActionsBar({
   onColumnVisibilityChange,
   onShowAllColumns,
   onResetColumns,
+  zoomLevel = 80,
+  onZoomChange,
 }: Readonly<SalaryActionsBarProps>) {
   const { t } = useTranslation();
   return (
@@ -168,6 +172,45 @@ export function SalaryActionsBar({
             </>
           }
         />
+
+        {viewMode === 'table' && onZoomChange && (
+          <div className="flex items-center bg-[var(--ds-field-bg)] p-0.5 rounded-xl border border-[var(--ds-field-border)]">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-8 w-8 p-0 rounded-lg text-xs"
+              onClick={() => onZoomChange(Math.max(65, (zoomLevel ?? 80) - 5))}
+              disabled={(zoomLevel ?? 80) <= 65}
+              title="تصغير العرض لعرض أعمدة أكثر (Zoom Out)"
+              aria-label="تصغير العرض"
+            >
+              <ZoomOut size={13} />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onZoomChange((zoomLevel ?? 80) === 80 ? 100 : 80)}
+              className="h-8 px-2 text-xs font-mono font-bold text-foreground hover:bg-muted/60 rounded-lg transition-colors"
+              title="انقر للتبديل بين 80% و 100%"
+            >
+              {zoomLevel ?? 80}%
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-8 w-8 p-0 rounded-lg text-xs"
+              onClick={() => onZoomChange(Math.min(125, (zoomLevel ?? 80) + 5))}
+              disabled={(zoomLevel ?? 80) >= 125}
+              title="تكبير العرض (Zoom In)"
+              aria-label="تكبير العرض"
+            >
+              <ZoomIn size={13} />
+            </Button>
+          </div>
+        )}
 
         <div className="flex items-center bg-[var(--ds-field-bg)] p-0.5 rounded-xl border border-[var(--ds-field-border)]">
           <Button

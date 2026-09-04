@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Info } from 'lucide-react';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import { ColorBadge } from '@shared/components/ui/ColorBadge';
@@ -6,16 +6,119 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { Button } from '@shared/components/ui/button';
 
-/** Performance level based on daily average orders. */
-type PerfLevel = { label: string; color: string; bg: string };
+/** Performance / Target Ability level */
+type TargetAbility = {
+  label: string;
+  color: string;
+  bg: string;
+  borderColor: string;
+  tooltip: string;
+};
 
-function getPerformanceLevel(dailyAvg: number): PerfLevel {
-  if (dailyAvg >= 35) return { label: 'ممتاز', color: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/50' };
-  if (dailyAvg >= 25) return { label: 'جيد جداً', color: 'text-brand-700 dark:text-brand-400', bg: 'bg-brand-50 dark:bg-brand-900/30' };
-  if (dailyAvg >= 18) return { label: 'جيد', color: 'text-sky-700 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-950/50' };
-  if (dailyAvg >= 10) return { label: 'متوسط', color: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/50' };
-  if (dailyAvg >= 1) return { label: 'ضعيف', color: 'text-rose-700 dark:text-rose-400', bg: 'bg-rose-50 dark:bg-rose-950/50' };
-  return { label: '—', color: 'text-muted-foreground', bg: 'bg-muted/30' };
+function getRiderTargetAbility({
+  total,
+  dailyAverage,
+  target,
+  elapsedDays,
+  totalDays,
+}: {
+  total: number;
+  dailyAverage: number;
+  target: number;
+  elapsedDays: number;
+  totalDays: number;
+}): TargetAbility {
+  if (total === 0) {
+    return {
+      label: '—',
+      color: 'text-muted-foreground',
+      bg: 'bg-muted/30',
+      borderColor: 'border-transparent',
+      tooltip: 'لا توجد طلبات مسجلة لهذا المندوب في هذا الشهر',
+    };
+  }
+
+  // Fallback when no target is configured for the platform/rider
+  if (target <= 0) {
+    if (dailyAverage >= 20) {
+      return {
+        label: 'ممتاز',
+        color: 'text-emerald-700 dark:text-emerald-400',
+        bg: 'bg-emerald-50 dark:bg-emerald-950/50',
+        borderColor: 'border-emerald-200 dark:border-emerald-900',
+        tooltip: `معدل يومي: ${Math.round(dailyAverage * 10) / 10} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)`,
+      };
+    }
+    if (dailyAverage >= 10) {
+      return {
+        label: 'جيد',
+        color: 'text-sky-700 dark:text-sky-400',
+        bg: 'bg-sky-50 dark:bg-sky-950/50',
+        borderColor: 'border-sky-200 dark:border-sky-900',
+        tooltip: `معدل يومي: ${Math.round(dailyAverage * 10) / 10} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)`,
+      };
+    }
+    return {
+      label: 'ضعيف',
+      color: 'text-rose-700 dark:text-rose-400',
+      bg: 'bg-rose-50 dark:bg-rose-950/50',
+      borderColor: 'border-rose-200 dark:border-rose-900',
+      tooltip: `معدل يومي: ${Math.round(dailyAverage * 10) / 10} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)`,
+    };
+  }
+
+  // 1. Target already achieved or exceeded
+  if (total >= target) {
+    const achievePct = Math.round((total / target) * 100);
+    return {
+      label: 'ممتاز',
+      color: 'text-emerald-700 dark:text-emerald-400',
+      bg: 'bg-emerald-50 dark:bg-emerald-950/50',
+      borderColor: 'border-emerald-200 dark:border-emerald-800',
+      tooltip: `🎯 التارجت: ${target} طلب | الإنجاز الحالي: ${total} طلب (${achievePct}%) — تم تحقيق التارجت بالكامل!`,
+    };
+  }
+
+  // 2. Statistical projection based on current pace and elapsed days
+  const effectiveElapsed = Math.max(1, elapsedDays);
+  const remainingDays = Math.max(0, totalDays - effectiveElapsed);
+  const remainingOrders = Math.max(0, target - total);
+
+  // Projected total if rider continues at current daily pace
+  const projectedTotal = Math.round((total / effectiveElapsed) * totalDays);
+  const projectedPct = Math.round((projectedTotal / target) * 100);
+  const requiredDailyPace = remainingDays > 0 ? (remainingOrders / remainingDays).toFixed(1) : String(remainingOrders);
+
+  // ممتاز: If rider's trajectory will reach or exceed the target (100%+)
+  if (projectedTotal >= target) {
+    return {
+      label: 'ممتاز',
+      color: 'text-emerald-700 dark:text-emerald-400',
+      bg: 'bg-emerald-50 dark:bg-emerald-950/50',
+      borderColor: 'border-emerald-200 dark:border-emerald-800',
+      tooltip: `🎯 التارجت: ${target} طلب | 📈 التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء ممتاز يسير نحو تحقيق التارجت`,
+    };
+  }
+
+  // جيد: If rider's trajectory is close to target (75% to 99%)
+  if (projectedTotal >= Math.round(target * 0.75)) {
+    return {
+      label: 'جيد',
+      color: 'text-sky-700 dark:text-sky-400',
+      bg: 'bg-sky-50 dark:bg-sky-950/50',
+      borderColor: 'border-sky-200 dark:border-sky-800',
+      tooltip: `🎯 التارجت: ${target} طلب | 📊 التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء جيد (المتبقي: ${remainingOrders} | المطلوب: ${requiredDailyPace} طلب/يوم)`,
+    };
+  }
+
+  // ضعيف: If rider's trajectory is far from target (< 75%)
+  return {
+    label: 'ضعيف',
+    color: 'text-rose-700 dark:text-rose-400',
+    bg: 'bg-rose-50 dark:bg-rose-950/50',
+    borderColor: 'border-rose-200 dark:border-rose-800',
+    tooltip: `🎯 التارجت: ${target} طلب | 📉 التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء ضعيف بعيد عن التارجت (المطلوب للوصول: ${requiredDailyPace} طلب/يوم)`,
+  };
 }
 
 type Employee = { id: string; name: string };
@@ -39,12 +142,49 @@ type Props = {
   sortField: SortField;
   sortDir: SortDir;
   onSort: (field: SortField) => void;
+  employeeTargets?: Record<string, string>;
+  daysInMonth?: number;
+  year?: number;
+  month?: number;
 };
 
 const SortIcon = ({ active, dir }: { active: boolean; dir: SortDir }) => {
   if (!active) return <span className="inline-block w-2.5 me-0.5" aria-hidden />;
   return <span className="text-[10px] me-0.5">{dir === 'asc' ? '↑' : '↓'}</span>;
 };
+
+function resolveEmployeeTarget(
+  empId: string,
+  apps: App[],
+  dayArr: number[],
+  data: DailyData,
+  employeeTargets?: Record<string, string>
+): number {
+  if (!employeeTargets) return 0;
+
+  let maxOrders = -1;
+  let primaryAppId: string | null = null;
+
+  for (const app of apps) {
+    const appOrders = dayArr.reduce((s, d) => s + (data[`${empId}::${app.id}::${d}`] ?? 0), 0);
+    if (appOrders > maxOrders) {
+      maxOrders = appOrders;
+      primaryAppId = app.id;
+    }
+  }
+
+  if (primaryAppId && employeeTargets[primaryAppId]) {
+    const val = Number.parseInt(employeeTargets[primaryAppId], 10) || 0;
+    if (val > 0) return val;
+  }
+
+  for (const app of apps) {
+    const val = Number.parseInt(employeeTargets[app.id] || '0', 10);
+    if (val > 0) return val;
+  }
+
+  return 0;
+}
 
 export const OrdersSummaryTable = ({
   loading,
@@ -61,7 +201,39 @@ export const OrdersSummaryTable = ({
   sortField,
   sortDir,
   onSort,
+  employeeTargets,
+  daysInMonth,
+  year,
+  month,
 }: Readonly<Props>) => {
+  const totalDays = daysInMonth || (dayArr.length > 0 ? dayArr[dayArr.length - 1] : 30);
+
+  // Find the highest day number in the dataset that actually has orders recorded:
+  const maxRecordedDay = useMemo(() => {
+    let max = 1;
+    for (const day of dayArr) {
+      const hasAny = apps.some((app) =>
+        sortedEmployees.some((e) => (data[`${e.id}::${app.id}::${day}`] ?? 0) > 0)
+      );
+      if (hasAny) max = day;
+    }
+    return max;
+  }, [apps, data, dayArr, sortedEmployees]);
+
+  const elapsedDays = useMemo(() => {
+    const now = new Date();
+    const isCurrent =
+      year !== undefined &&
+      month !== undefined &&
+      now.getFullYear() === year &&
+      now.getMonth() + 1 === month;
+
+    if (isCurrent) {
+      return Math.min(totalDays, Math.max(now.getDate(), maxRecordedDay));
+    }
+    return maxRecordedDay;
+  }, [maxRecordedDay, month, totalDays, year]);
+
   return (
     <table className="dense-grid-table w-full">
       <thead>
@@ -90,18 +262,23 @@ export const OrdersSummaryTable = ({
             الإجمالي <SortIcon active={sortField === 'total'} dir={sortDir} />
           </th>
           <th className="ta-th p-3 min-w-[90px] text-start align-middle">متوسط يومي</th>
-          <th className="ta-th p-3 min-w-[90px] text-start align-middle">
+          <th className="ta-th p-3 min-w-[115px] text-start align-middle">
             <span className="inline-flex items-center justify-center gap-1">
               المستوى
               <TooltipProvider delayDuration={150}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="ghost" type="button" className="inline-flex text-muted-foreground hover:text-foreground" aria-label="أساس تصنيف المستوى">
+                    <Button variant="ghost" type="button" className="inline-flex text-muted-foreground hover:text-foreground p-0 h-4 w-4" aria-label="أساس تصنيف المستوى">
                       <Info size={13} />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent className="max-w-[290px] text-center leading-5" dir="rtl">
-                    التصنيف حسب متوسط الطلبات في أيام النشاط: ممتاز 35 فأكثر، جيد جداً 25–34.9، جيد 18–24.9، متوسط 10–17.9، وضعيف 1–9.9.
+                  <TooltipContent className="max-w-[320px] text-start leading-5 p-3" dir="rtl">
+                    <p className="font-bold mb-1.5 text-foreground">التصنيف التنبؤي لقدرة المندوب على تحقيق التارجت:</p>
+                    <ul className="text-xs space-y-1.5 text-muted-foreground">
+                      <li>🟢 <strong className="text-foreground">ممتاز:</strong> مساره الحالي يحقق 100% أو أكثر من التارجت بنهاية الشهر.</li>
+                      <li>🔵 <strong className="text-foreground">جيد:</strong> مساره الحالي يقترب من التارجت (بين 75% إلى 99%).</li>
+                      <li>🔴 <strong className="text-foreground">ضعيف:</strong> مساره الحالي بعيد عن التارجت (أقل من 75%).</li>
+                    </ul>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -130,6 +307,17 @@ export const OrdersSummaryTable = ({
           }, 0);
           const dailyAverage = total > 0 && activeDays > 0 ? total / activeDays : 0;
           const displayedAverage = Math.round(dailyAverage * 10) / 10;
+
+          const empTarget = resolveEmployeeTarget(emp.id, apps, dayArr, data, employeeTargets);
+
+          const ability = getRiderTargetAbility({
+            total,
+            dailyAverage,
+            target: empTarget,
+            elapsedDays,
+            totalDays,
+          });
+
           return (
             <tr key={emp.id} className={`border-b border-border/30 hover:bg-muted/20 ${idx % 2 === 1 ? 'bg-muted/5' : ''}`}>
               <td className="ta-td p-3 text-muted-foreground text-start align-middle font-medium">{idx + 1}</td>
@@ -151,16 +339,24 @@ export const OrdersSummaryTable = ({
               <td className="ta-td p-3 font-bold text-start align-middle text-foreground border-e border-border">{Math.max(total, 0)}</td>
               <td className="ta-td p-3 text-start align-middle text-foreground">{displayedAverage}</td>
               <td className="ta-td p-3 text-start align-middle">
-                {(() => {
-                  const level = getPerformanceLevel(dailyAverage);
-                  return level.bg ? (
-                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${level.color} ${level.bg}`}>
-                      {level.label}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  );
-                })()}
+                {ability.bg ? (
+                  <TooltipProvider delayDuration={150}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span
+                          className={`inline-flex items-center text-[10px] font-bold px-2.5 py-0.5 rounded-full border cursor-help shadow-2xs ${ability.color} ${ability.bg} ${ability.borderColor}`}
+                        >
+                          {ability.label}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-[340px] text-center font-sans text-xs leading-5 p-2.5" dir="rtl">
+                        {ability.tooltip}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
               </td>
             </tr>
           );

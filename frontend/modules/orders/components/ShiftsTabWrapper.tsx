@@ -16,7 +16,8 @@ function toShiftDate(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-export function ShiftsTabWrapper() {
+export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLElement | null }>) {
+  const { actionsContainer } = props ?? {};
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { permissions } = usePermissions('orders');
@@ -142,6 +143,7 @@ export function ShiftsTabWrapper() {
       onNextMonth={handleNextMonth}
       onSave={handleSave}
       canEdit={permissions.can_edit}
+      actionsContainer={actionsContainer}
     />
   );
 }

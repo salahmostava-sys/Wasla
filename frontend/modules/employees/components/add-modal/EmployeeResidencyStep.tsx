@@ -38,18 +38,21 @@ export function EmployeeResidencyStep() {
               normalizeArabicDigits(event.target.value),
               { shouldDirty: true },
             )}
+            className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
           />
         </F>
         {residencyStatus && (
           <div
-            className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-              residencyStatus.valid ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'
+            className={`mt-2.5 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold border ${
+              residencyStatus.valid
+                ? 'bg-success/10 text-success border-success/20'
+                : 'bg-destructive/10 text-destructive border-destructive/20'
             }`}
             role="status"
           >
             {residencyStatus.valid
-              ? <CircleCheck size={15} className="text-success" aria-hidden />
-              : <Circle size={15} className="fill-destructive text-destructive" aria-hidden />}
+              ? <CircleCheck size={16} className="text-success shrink-0" aria-hidden />
+              : <Circle size={16} className="fill-destructive text-destructive shrink-0" aria-hidden />}
             <span>
               {residencyStatus.valid
                 ? t('residencyStatusValid', { days: residencyStatus.days })
@@ -68,12 +71,9 @@ export function EmployeeResidencyStep() {
             normalizeArabicDigits(event.target.value),
             { shouldDirty: true },
           )}
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
         />
       </F>
-      {/*
-        Only the option *labels* are translated — the `value` of every option stays the
-        stored code (`has_license`, `sponsored`, …), so the submitted payload is unchanged.
-      */}
       <F label={t('licenseStatusField')}>
         <Select
           value={form.license_status}
@@ -83,7 +83,9 @@ export function EmployeeResidencyStep() {
             { shouldDirty: true },
           )}
         >
-          <SelectTrigger aria-label={t('licenseStatusField')}><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 rounded-xl border-border/80" aria-label={t('licenseStatusField')}>
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="has_license">{t('hasLicense')}</SelectItem>
             <SelectItem value="no_license">{t('noLicense')}</SelectItem>
@@ -100,7 +102,9 @@ export function EmployeeResidencyStep() {
             { shouldDirty: true },
           )}
         >
-          <SelectTrigger aria-label={t('sponsorshipStatusField')}><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 rounded-xl border-border/80" aria-label={t('sponsorshipStatusField')}>
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="sponsored">{t('sponsored')}</SelectItem>
             <SelectItem value="not_sponsored">{t('notSponsored')}</SelectItem>

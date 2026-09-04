@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { useLanguage } from '@app/providers/LanguageContext';
 import { OrdersGridTable } from '@modules/orders/components/OrdersGridTable';
 import { OrdersCellPopover } from '@modules/orders/components/OrdersCellPopover';
 import { useAppColors } from '@shared/hooks/useAppColors';
 import { useSpreadsheetGrid } from '@modules/orders/hooks/useSpreadsheetGrid';
-import { monthLabel, isPastMonth } from '@modules/orders/lib/dateMonth';
+import { isPastMonth } from '@modules/orders/lib/dateMonth';
 import { shortName } from '@modules/orders/lib/text';
 import { OrdersSpreadsheetHint, OrdersSpreadsheetToolbar } from '@modules/orders/components/OrdersSpreadsheetToolbar';
 import { ImportPlatformDialog } from '@modules/orders/components/ImportPlatformDialog';
@@ -19,7 +18,6 @@ export const SpreadsheetGridTab = React.memo(({
 }: Readonly<{ actionsContainer?: HTMLElement | null }>) => {
   const g = useSpreadsheetGrid();
   const { apps: appColorsList } = useAppColors();
-  const { lang } = useLanguage();
   const [showTelegramSendDialog, setShowTelegramSendDialog] = useState(false);
 
   return (
@@ -27,7 +25,6 @@ export const SpreadsheetGridTab = React.memo(({
       <OrdersSpreadsheetToolbar
         appColorsList={appColorsList}
         apps={g.apps}
-        monthLabelText={monthLabel(g.year, g.month, lang)}
         search={g.search}
         onSearchChange={g.setSearch}
         monthGrandTotal={g.monthGrandTotal}
@@ -37,8 +34,6 @@ export const SpreadsheetGridTab = React.memo(({
         platformFilter={g.platformFilter}
         onPlatformFilter={g.setPlatformFilter}
         platformOrderTotals={g.platformOrderTotals}
-        onPrevMonth={g.prevMonth}
-        onNextMonth={g.nextMonth}
         onExport={g.exportExcel}
         onTemplate={g.handleTemplate}
         onImportFile={g.handleImportFile}

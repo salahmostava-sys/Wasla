@@ -70,22 +70,40 @@ export function EmployeeBasicInfoStep() {
     : null;
 
   return (
-    <section className="grid grid-cols-1 gap-5 sm:grid-cols-2" aria-labelledby="employee-basic-step-heading">
+    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-labelledby="employee-basic-step-heading">
       <div id="employee-basic-step-heading" className="sm:col-span-2">
         <SectionTitle title={`── ${t('basicData')} ──`} />
       </div>
+
+      {/* 1. الاسم الكامل */}
       <F label={t('fullName')} htmlFor="employee-name" required error={errors.name?.message}>
-        <Input id="employee-name" value={form.name ?? ''} onChange={(event) => setField('name', event.target.value)} />
+        <Input
+          id="employee-name"
+          value={form.name ?? ''}
+          onChange={(event) => setField('name', event.target.value)}
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
+        />
       </F>
+
+      {/* 2. الاسم بالإنجليزية */}
       <F label={t('nameEnglish')} htmlFor="employee-name-en">
-        <Input id="employee-name-en" value={form.name_en ?? ''} onChange={(event) => setField('name_en', event.target.value)} dir="ltr" />
+        <Input
+          id="employee-name-en"
+          value={form.name_en ?? ''}
+          onChange={(event) => setField('name_en', event.target.value)}
+          dir="ltr"
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
+        />
       </F>
+
+      {/* 3. المسمى الوظيفي */}
       <F label={t('jobTitle')} htmlFor="employee-job-title">
         <Input
           id="employee-job-title"
           value={form.job_title ?? ''}
           onChange={(event) => setField('job_title', event.target.value)}
           placeholder={t('jobTitlePlaceholder')}
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
         />
         <div className="mt-2 flex flex-wrap gap-1.5">
           {JOB_TITLES.map((jobTitle) => (
@@ -94,10 +112,10 @@ export function EmployeeBasicInfoStep() {
               key={jobTitle}
               type="button"
               onClick={() => setField('job_title', jobTitle)}
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+              className={`h-7 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
                 form.job_title === jobTitle
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border bg-muted/40 text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                  ? 'border-primary bg-primary/10 text-primary font-semibold shadow-2xs'
+                  : 'border-border/70 bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-foreground'
               }`}
             >
               {jobTitle}
@@ -105,6 +123,8 @@ export function EmployeeBasicInfoStep() {
           ))}
         </div>
       </F>
+
+      {/* 4. رقم الجوال */}
       <F label={t('phone')} htmlFor="employee-phone" required error={errors.phone?.message}>
         <Input
           id="employee-phone"
@@ -113,11 +133,23 @@ export function EmployeeBasicInfoStep() {
           dir="ltr"
           inputMode="numeric"
           maxLength={EMPLOYEE_INTL_PHONE_DIGITS}
+          className="h-10 rounded-xl border-border/80 font-mono focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
         />
       </F>
+
+      {/* 5. البريد الإلكتروني */}
       <F label={t('email')} htmlFor="employee-email">
-        <Input id="employee-email" type="email" value={form.email ?? ''} onChange={(event) => setField('email', event.target.value)} dir="ltr" />
+        <Input
+          id="employee-email"
+          type="email"
+          value={form.email ?? ''}
+          onChange={(event) => setField('email', event.target.value)}
+          dir="ltr"
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
+        />
       </F>
+
+      {/* 6. رقم الهوية / الإقامة */}
       <F label={t('nationalId')} htmlFor="employee-national-id" required error={errors.national_id?.message}>
         <Input
           id="employee-national-id"
@@ -126,8 +158,11 @@ export function EmployeeBasicInfoStep() {
           dir="ltr"
           inputMode="numeric"
           maxLength={EMPLOYEE_NATIONAL_ID_DIGITS}
+          className="h-10 rounded-xl border-border/80 font-mono focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
         />
       </F>
+
+      {/* 7. معرف تيليجرام */}
       <F label={t('telegramChatId')} htmlFor="employee-telegram-id">
         <Input
           id="employee-telegram-id"
@@ -136,15 +171,20 @@ export function EmployeeBasicInfoStep() {
           dir="ltr"
           inputMode="numeric"
           placeholder={t('telegramChatIdPlaceholder')}
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
         />
         <span className="mt-1 flex items-start gap-1 text-[11px] text-muted-foreground">
           <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
           <span>{t('telegramChatIdHint')}</span>
         </span>
       </F>
+
+      {/* 8. الجنسية */}
       <F label={t('nationality')}>
         <Select value={form.nationality ?? ''} onValueChange={(value) => setField('nationality', value)}>
-          <SelectTrigger aria-label={t('nationality')}><SelectValue placeholder={t('selectNationality')} /></SelectTrigger>
+          <SelectTrigger aria-label={t('nationality')} className="h-10 rounded-xl border-border/80">
+            <SelectValue placeholder={t('selectNationality')} />
+          </SelectTrigger>
           <SelectContent>
             {NATIONALITIES.map((nationality) => (
               <SelectItem key={nationality} value={nationality}>{nationality}</SelectItem>
@@ -152,6 +192,8 @@ export function EmployeeBasicInfoStep() {
           </SelectContent>
         </Select>
       </F>
+
+      {/* 9. السجل التجاري */}
       <F label={t('commercialRegistration')} htmlFor="employee-commercial-record">
         <div className="space-y-2">
           <Input
@@ -160,22 +202,23 @@ export function EmployeeBasicInfoStep() {
             value={form.commercial_record ?? ''}
             onChange={(event) => setField('commercial_record', event.target.value)}
             placeholder={t('commercialRecordPlaceholder')}
+            className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
           />
           <datalist id="employee-commercial-records">
             {commercialRecordNames.map((name) => <option key={name} value={name} />)}
           </datalist>
           {commercialRecordNames.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {commercialRecordNames.slice(0, 8).map((name) => (
                 <Button
                   variant="ghost"
                   key={name}
                   type="button"
                   onClick={() => setField('commercial_record', name)}
-                  className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+                  className={`h-7 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
                     form.commercial_record === name
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border bg-muted/40 text-muted-foreground hover:border-primary/40'
+                      ? 'border-primary bg-primary/10 text-primary font-semibold shadow-2xs'
+                      : 'border-border/70 bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-foreground'
                   }`}
                 >
                   {name}
@@ -185,6 +228,8 @@ export function EmployeeBasicInfoStep() {
           )}
         </div>
       </F>
+
+      {/* 10. الراتب الأساسي في قوى */}
       <F label={t('qiwaBasicSalary')} htmlFor="employee-qiwa-basic-salary" error={errors.qiwa_basic_salary?.message}>
         <Input
           id="employee-qiwa-basic-salary"
@@ -196,8 +241,11 @@ export function EmployeeBasicInfoStep() {
           value={form.qiwa_basic_salary ?? ''}
           onChange={(event) => setField('qiwa_basic_salary', event.target.value)}
           dir="ltr"
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary font-mono"
         />
       </F>
+
+      {/* 11. بدل السكن في قوى */}
       <F label={t('qiwaHousingAllowance')} htmlFor="employee-qiwa-housing" error={errors.qiwa_housing_allowance?.message}>
         <Input
           id="employee-qiwa-housing"
@@ -209,8 +257,11 @@ export function EmployeeBasicInfoStep() {
           value={form.qiwa_housing_allowance ?? ''}
           onChange={(event) => setField('qiwa_housing_allowance', event.target.value)}
           dir="ltr"
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary font-mono"
         />
       </F>
+
+      {/* 12. بدل النقل في قوى */}
       <F label={t('qiwaTransportAllowance')} htmlFor="employee-qiwa-transport" error={errors.qiwa_transport_allowance?.message}>
         <Input
           id="employee-qiwa-transport"
@@ -222,8 +273,11 @@ export function EmployeeBasicInfoStep() {
           value={form.qiwa_transport_allowance ?? ''}
           onChange={(event) => setField('qiwa_transport_allowance', event.target.value)}
           dir="ltr"
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary font-mono"
         />
       </F>
+
+      {/* 13. بدلات نقدية أخرى */}
       <F label={t('qiwaOtherCashAllowances')} htmlFor="employee-qiwa-other" error={errors.qiwa_other_cash_allowances?.message}>
         <Input
           id="employee-qiwa-other"
@@ -235,8 +289,11 @@ export function EmployeeBasicInfoStep() {
           value={form.qiwa_other_cash_allowances ?? ''}
           onChange={(event) => setField('qiwa_other_cash_allowances', event.target.value)}
           dir="ltr"
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary font-mono"
         />
       </F>
+
+      {/* 14. إجمالي العقد في قوى */}
       <F label={t('qiwaContractTotal')} htmlFor="employee-qiwa-contract-value" error={errors.qiwa_contract_value?.message}>
         <Input
           id="employee-qiwa-contract-value"
@@ -248,8 +305,11 @@ export function EmployeeBasicInfoStep() {
           value={form.qiwa_contract_value ?? ''}
           onChange={(event) => setField('qiwa_contract_value', event.target.value)}
           dir="ltr"
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary font-mono"
         />
       </F>
+
+      {/* 15. الحساب البنكي (IBAN) */}
       <F label={t('bankAccountIban')} htmlFor="employee-iban" error={errors.bank_account_number?.message}>
         <div className="space-y-1.5">
           <div className="relative">
@@ -264,30 +324,38 @@ export function EmployeeBasicInfoStep() {
               onChange={(event) => setField('bank_account_number', event.target.value.replace(/\s+/g, '').toUpperCase())}
               dir="ltr"
               placeholder="SA0000000000000000000000"
-              className="pe-8"
+              className="pe-8 font-mono text-sm tracking-wider h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
             />
             {bankAccountNumber && (
-              <div className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2" dir="ltr">
+              <div className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2" dir="ltr">
                 {isValidIBAN(bankAccountNumber)
                   ? <CircleCheck className="text-success" size={16} role="img" aria-label={t('ibanValid')} />
                   : <CircleX className="text-destructive" size={16} role="img" aria-label={t('ibanInvalid')} />}
               </div>
             )}
           </div>
-          {bankName && <div className={`mt-1 text-[12px] font-medium ${getSaudiBankColor(bankAccountNumber)}`}>{bankName}</div>}
+          {bankName && (
+            <div className={`mt-1 text-xs font-semibold px-2 py-0.5 rounded-md inline-block bg-muted/50 ${getSaudiBankColor(bankAccountNumber)}`}>
+              {bankName}
+            </div>
+          )}
         </div>
       </F>
+
+      {/* 16. المدن */}
       <F label={t('cities')}>
-        <div className="space-y-3">
+        <div className="space-y-2">
           <Select value={citySelectValue || undefined} onValueChange={upsertCity}>
-            <SelectTrigger className="w-full" aria-label={t('addCity')}><SelectValue placeholder={t('selectCity')} /></SelectTrigger>
+            <SelectTrigger className="w-full h-10 rounded-xl border-border/80" aria-label={t('addCity')}>
+              <SelectValue placeholder={t('selectCity')} />
+            </SelectTrigger>
             <SelectContent>
               {availableCityOptions.length > 0
                 ? availableCityOptions.map((city) => <SelectItem key={city} value={city}>{cityLabel(city)}</SelectItem>)
                 : <div className="px-2 py-1.5 text-sm text-muted-foreground">{t('allBaseCitiesAdded')}</div>}
             </SelectContent>
           </Select>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5 min-h-[28px] items-center">
             {selectedCities.length === 0 && <span className="text-xs text-muted-foreground">{t('noCitiesAdded')}</span>}
             {selectedCities.map((city) => (
               <Button
@@ -296,20 +364,39 @@ export function EmployeeBasicInfoStep() {
                 type="button"
                 onClick={() => removeCity(city)}
                 aria-label={t('removeCityNamed', { city: cityLabel(city, city) })}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-foreground"
+                className="inline-flex h-7 items-center gap-1 rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground hover:bg-destructive/10 hover:border-destructive/30 hover:text-destructive transition-colors"
               >
-                {cityLabel(city, city)} <X size={12} aria-hidden />
+                <span>{cityLabel(city, city)}</span>
+                <X size={12} aria-hidden />
               </Button>
             ))}
           </div>
         </div>
       </F>
+
+      {/* 17. تاريخ الالتحاق */}
       <F label={t('joinDate')} htmlFor="employee-join-date">
-        <Input id="employee-join-date" type="date" value={form.join_date ?? ''} onChange={(event) => setField('join_date', normalizeArabicDigits(event.target.value))} />
+        <Input
+          id="employee-join-date"
+          type="date"
+          value={form.join_date ?? ''}
+          onChange={(event) => setField('join_date', normalizeArabicDigits(event.target.value))}
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
+        />
       </F>
+
+      {/* 18. تاريخ الميلاد */}
       <F label={t('birthDate')} htmlFor="employee-birth-date">
-        <Input id="employee-birth-date" type="date" value={form.birth_date ?? ''} onChange={(event) => setField('birth_date', normalizeArabicDigits(event.target.value))} />
+        <Input
+          id="employee-birth-date"
+          type="date"
+          value={form.birth_date ?? ''}
+          onChange={(event) => setField('birth_date', normalizeArabicDigits(event.target.value))}
+          className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
+        />
       </F>
+
+      {/* 19. لغة مسير الرواتب */}
       <F label={t('payslipLanguage')}>
         <div className="mt-1 flex gap-2">
           {([
@@ -322,13 +409,16 @@ export function EmployeeBasicInfoStep() {
               type="button"
               onClick={() => setField('preferred_language', language.value)}
               aria-pressed={form.preferred_language === language.value}
-              className={`flex flex-1 items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
+              className={`flex flex-1 h-10 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-all ${
                 form.preferred_language === language.value
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border text-muted-foreground hover:border-primary/50'
+                  ? 'border-primary bg-primary text-primary-foreground shadow-xs font-semibold'
+                  : 'border-border/80 bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground'
               }`}
             >
-              <Languages size={14} aria-hidden /> <span className="font-mono text-[10px]">{language.code}</span> {language.label}
+              <Languages size={15} aria-hidden />
+              <span className="font-mono text-[11px] font-bold opacity-80">{language.code}</span>
+              {' '}
+              <span>{language.label}</span>
             </Button>
           ))}
         </div>

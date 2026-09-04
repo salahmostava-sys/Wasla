@@ -93,6 +93,14 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
     reset(defaultValues as unknown as FormValues);
   }, [defaultValues, reset]);
 
+  useEffect(() => {
+    if (canEdit && popRef.current) {
+      const firstInput = popRef.current.querySelector<HTMLInputElement>('input:not([disabled])');
+      firstInput?.focus();
+      firstInput?.select();
+    }
+  }, [canEdit, state.empId, state.day]);
+
   const handleApply = () => {
     const raw = getValues();
     const parsed = schema.safeParse(raw);

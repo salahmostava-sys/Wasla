@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Trash2, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import type { OrderImportBatch } from '@services/performanceService';
@@ -33,6 +33,7 @@ interface OrdersImportHistorySummaryProps {
 
 export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySummaryProps>) {
   const { batches, onDelete, canDelete = true } = props;
+  const [isSectionOpen, setIsSectionOpen] = useState(false);
   const [expandedBatch, setExpandedBatch] = useState<string | null>(null);
 
   if (batches.length === 0) {
@@ -44,16 +45,36 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
   };
 
   return (
-    <div className="bg-card border border-border/50 p-3 shadow-sm rounded-2xl">
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <div>
-          <h3 className="text-sm font-bold text-foreground">آخر عمليات الاستيراد</h3>
-          <p className="text-[11px] text-muted-foreground mt-1">Batch tracking وملخص سريع لآخر المحاولات</p>
+    <div className="bg-card border border-border/80 p-2.5 shadow-2xs rounded-xl">
+      <div
+        className="flex items-center justify-between gap-3 cursor-pointer select-none"
+        onClick={() => setIsSectionOpen((prev) => !prev)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setIsSectionOpen((prev) => !prev);
+          }
+        }}
+        aria-expanded={isSectionOpen}
+      >
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-muted-foreground shrink-0" tabIndex={-1} aria-hidden>
+            {isSectionOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </Button>
+          <span className="text-xs font-bold text-foreground">سجل عمليات الاستيراد الأخيرة</span>
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold tabular-nums">
+            {batches.length} {batches.length === 1 ? 'دفعة' : 'دفعات'}
+          </span>
         </div>
-        <span className="text-xs font-semibold text-muted-foreground">{batches.length} سجل</span>
+        <span className="text-xs text-primary font-medium hover:underline">
+          {isSectionOpen ? 'طي السجل' : 'عرض السجل'}
+        </span>
       </div>
 
-      <div className="space-y-2">
+      {isSectionOpen && (
+        <div className="space-y-2 mt-2.5 pt-2.5 border-t border-border/60">
         {batches.map((batch) => {
           const isExpanded = expandedBatch === batch.id;
           const hasErrors = batch.error_count > 0 || (batch.error_summary && batch.error_summary.length > 0);
@@ -133,10 +154,11 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
                   </ul>
                 </div>
               )}
-            </div>
-          );
-        })}
-      </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

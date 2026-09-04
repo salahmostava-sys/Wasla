@@ -14,14 +14,12 @@ vi.mock('@shared/hooks/useSignedUrl', () => ({
 const uploadState: EmployeeDocUploadState = {
   personal: { status: 'idle', error: null },
   id: { status: 'idle', error: null },
-  iqama: { status: 'idle', error: null },
   license: { status: 'idle', error: null },
 };
 
 const files: EmployeeDocumentFiles = {
   personal: null,
   id: null,
-  iqama: null,
   license: null,
 };
 
@@ -36,7 +34,7 @@ const renderDocumentsStep = () => render(
       uploadState={uploadState}
       files={files}
       uploadedFilesCount={0}
-      totalUploadSlots={4}
+      totalUploadSlots={3}
       uploadProgressPercentage={0}
       onSelectFile={vi.fn()}
       onRemoveFile={vi.fn()}
@@ -53,17 +51,17 @@ describe('EmployeeDocumentsStep', () => {
     await setLanguage('ar');
   });
 
-  it('preserves separate identity and residency upload slots', () => {
+  it('renders 3 document upload slots in a single row with unified identity and residency', () => {
     renderDocumentsStep();
 
-    expect(screen.getByText('صورة الهوية')).toBeInTheDocument();
-    expect(screen.getByText('صورة الإقامة')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^رفع/ })).toHaveLength(4);
+    expect(screen.getByText('صورة الهوية / الإقامة')).toBeInTheDocument();
+    expect(screen.queryByText('صورة الإقامة')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^رفع/ })).toHaveLength(3);
   });
 
   it.each([
-    ['ar', 'rtl', ['الصورة الشخصية', 'صورة الهوية', 'صورة الإقامة', 'صورة الرخصة']],
-    ['en', 'ltr', ['Personal photo', 'Identity document', 'Residency document', 'Driver license']],
+    ['ar', 'rtl', ['الصورة الشخصية', 'صورة الهوية / الإقامة', 'صورة الرخصة']],
+    ['en', 'ltr', ['Personal photo', 'Identity / Residency document', 'Driver license']],
   ] as const)('renders %s labels with %s direction', async (language, direction, labels) => {
     await setLanguage(language);
     renderDocumentsStep();
@@ -76,7 +74,7 @@ describe('EmployeeDocumentsStep', () => {
   it('associates every visible document label with its hidden file input', () => {
     renderDocumentsStep();
 
-    const labels = ['الصورة الشخصية', 'صورة الهوية', 'صورة الإقامة', 'صورة الرخصة'];
+    const labels = ['الصورة الشخصية', 'صورة الهوية / الإقامة', 'صورة الرخصة'];
     labels.forEach((labelText) => {
       const label = screen.getByText(labelText);
       const inputId = label.getAttribute('for');
@@ -86,7 +84,7 @@ describe('EmployeeDocumentsStep', () => {
     });
   });
 
-  it('removes the residency document without targeting the identity document', () => {
+  it('removes the unified identity/residency document', () => {
     const onRemoveFile = vi.fn();
 
     render(
@@ -96,7 +94,7 @@ describe('EmployeeDocumentsStep', () => {
             id: 'employee-1',
             name: 'أحمد محمد',
             id_photo_url: 'employee-1/id.jpg',
-            iqama_photo_url: 'employee-1/iqama.jpg',
+            iqama_photo_url: 'employee-1/id.jpg',
             status: 'active',
             salary_type: 'shift',
             base_salary: 3000,
@@ -104,25 +102,24 @@ describe('EmployeeDocumentsStep', () => {
           uploadState={{
             ...uploadState,
             id: { status: 'uploaded', error: null },
-            iqama: { status: 'uploaded', error: null },
           }}
           files={files}
-          uploadedFilesCount={2}
-          totalUploadSlots={4}
-          uploadProgressPercentage={50}
+          uploadedFilesCount={1}
+          totalUploadSlots={3}
+          uploadProgressPercentage={33}
           onSelectFile={vi.fn()}
           onRemoveFile={onRemoveFile}
         />
       </LanguageProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'حذف صورة الإقامة' }));
+    fireEvent.click(screen.getByRole('button', { name: 'حذف صورة الهوية / الإقامة' }));
 
     expect(onRemoveFile).toHaveBeenCalledTimes(1);
     expect(onRemoveFile).toHaveBeenCalledWith(
-      'iqama',
-      'employee-1/iqama.jpg',
-      'iqama_photo_url',
+      'id',
+      'employee-1/id.jpg',
+      'id_photo_url',
     );
   });
 });

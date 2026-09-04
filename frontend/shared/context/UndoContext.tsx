@@ -5,6 +5,7 @@ export type UndoAction = {
   id: string;
   description: string;
   undoCommand: () => Promise<void>;
+  showToast?: boolean;
 };
 
 interface UndoContextType {
@@ -25,19 +26,19 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
     const newAction: UndoAction = { ...action, id: crypto.randomUUID() };
     setActionStack(prev => [...prev, newAction].slice(-20)); // Keep last 20 actions
     
-    // The offer to undo. This used to be hand-rolled JSX passed to the toast library
-    // directly; the shared toast already renders an action button in the app's own
-    // styling, and it dismisses itself when pressed, so the markup is gone.
-    toast.message(action.description, {
-      duration: 6000,
-      position: 'bottom-left',
-      action: {
-        label: 'تراجع (Ctrl+Z)',
-        onClick: () => {
-          void handleUndoRef.current?.(newAction.id);
+    // Only display toast notification if explicitly requested
+    if (action.showToast) {
+      toast.message(action.description, {
+        duration: 6000,
+        position: 'bottom-left',
+        action: {
+          label: 'تراجع (Ctrl+Z)',
+          onClick: () => {
+            void handleUndoRef.current?.(newAction.id);
+          },
         },
-      },
-    });
+      });
+    }
   }, []);
 
   const handleUndo = useCallback(async (actionId?: string) => {

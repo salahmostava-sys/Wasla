@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
@@ -91,6 +91,36 @@ export const OrdersGridTable = React.memo(({
 }: Readonly<Props>) => {
   const { t } = useTranslation();
 
+  const handleCellKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLButtonElement>, empIdx: number, day: number) => {
+      let nextEmpIdx = empIdx;
+      let nextDay = day;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        nextEmpIdx = Math.min(empIdx + 1, filteredEmployees.length - 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        nextEmpIdx = Math.max(empIdx - 1, 0);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextDay = Math.max(day - 1, 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        nextDay = Math.min(day + 1, days);
+      } else {
+        return;
+      }
+
+      if (nextEmpIdx !== empIdx || nextDay !== day) {
+        const targetSelector = `button[data-emp-idx="${nextEmpIdx}"][data-day="${nextDay}"]`;
+        const nextButton = tableRef.current?.querySelector<HTMLButtonElement>(targetSelector);
+        nextButton?.focus();
+      }
+    },
+    [days, filteredEmployees.length, tableRef]
+  );
+
   return (
     <div className="bg-card shadow-card overflow-x-auto w-full rounded-2xl">
       {loading ? (
@@ -109,7 +139,7 @@ export const OrdersGridTable = React.memo(({
               </th>
               <th
                 scope="col"
-                className="ta-th sticky z-30 bg-muted text-start px-1.5 text-foreground border-e-2 border-border"
+                className="ta-th sticky z-30 bg-muted text-start px-1.5 text-foreground border-e-2 border-border shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]"
                 style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
                 {t('ordersRiderPlatformColumn')}
               </th>
@@ -171,7 +201,7 @@ export const OrdersGridTable = React.memo(({
                     </td>
                     <th
                       scope="row"
-                      className="ta-td sticky z-10 p-0 border-e-2 border-border font-normal"
+                      className="ta-td sticky z-10 p-0 border-e-2 border-border font-normal shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]"
                       style={{
                         backgroundColor: isExpanded ? 'hsl(var(--muted))' : rowBg,
                         insetInlineStart: seqColMin,
@@ -228,7 +258,10 @@ export const OrdersGridTable = React.memo(({
                           <Button
                             variant="ghost"
                             type="button"
-                            className="flex h-8 min-h-8 w-full min-w-8 flex-col items-center justify-center gap-0 rounded-none p-0 text-xs focus-visible:ring-inset enabled:cursor-pointer enabled:hover:bg-primary/5 disabled:cursor-default disabled:opacity-100"
+                            data-emp-idx={idx}
+                            data-day={d}
+                            onKeyDown={e => handleCellKeyDown(e, idx, d)}
+                            className="flex h-8 min-h-8 w-full min-w-8 flex-col items-center justify-center gap-0 rounded-none p-0 text-xs focus-visible:ring-inset enabled:cursor-pointer enabled:hover:bg-primary/10 transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:z-10 disabled:cursor-default disabled:opacity-100"
                             disabled={!canEditMonth}
                             onClick={e => handleCellClick(e, emp.id, d)}
                             aria-label={t('ordersCellLabel', { name: emp.name, day: d, value: val })}
@@ -272,8 +305,9 @@ export const OrdersGridTable = React.memo(({
                         style={rowStyle}
                       >
                         <td className="sticky start-0 z-20 border-e border-border bg-[var(--rowbg)]" style={{ minWidth: seqColMin, width: seqColMin }} aria-hidden tabIndex={-1} />
-                        <td className="ta-td sticky z-10 px-1.5 border-e-2 border-border bg-[var(--rowbg)]" style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
-                          <div className="flex items-center gap-2 pe-8">
+                        <td className="ta-td sticky z-10 px-1.5 border-e-2 border-border bg-[var(--rowbg)] shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]" style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
+                          <div className="flex items-center gap-1.5 ps-5 pe-2">
+                            <span className="text-muted-foreground/40 font-mono text-xs select-none" aria-hidden>↳</span>
                             <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} className="text-[10px]" />
                           </div>
                         </td>
@@ -307,7 +341,7 @@ export const OrdersGridTable = React.memo(({
                 aria-hidden>
                 —
               </td>
-              <th scope="row" className="ta-td sticky z-10 px-1.5 font-bold border-e-2 border-border text-foreground bg-muted"
+              <th scope="row" className="ta-td sticky z-10 px-1.5 font-bold border-e-2 border-border text-foreground bg-muted shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]"
                 style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
                 {t('total')}
               </th>

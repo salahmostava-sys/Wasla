@@ -9,7 +9,7 @@ import { normalizeEmployeeCities } from '@modules/employees/lib/employeeCity';
 import { EmployeeData, ResidencyStatus, STEPS, EMPLOYEE_DOCUMENT_ALLOWED_TYPES, EmployeeDocUploadState } from './addEmployee.types';
 import { EmployeeFormValues } from './addEmployee.schema';
 import React, { Dispatch, SetStateAction } from 'react';
-import { Check, ChevronRight } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 export function getResidencyStatus(expiry: string, onParseError: (error: unknown) => void): ResidencyStatus | null {
   if (!expiry) return null;
@@ -87,43 +87,71 @@ export const upsertEmployeeAndAudit = async (payload: ReturnType<typeof buildEmp
   return emp.id;
 };
 
+type EmployeeDocumentUpload = {
+  key: keyof EmployeeDocUploadState;
+  file: File | null;
+  path: string;
+  field: string;
+};
+
+type DocumentValidation =
+  | { extension: string; error?: never }
+  | { extension?: never; error: string };
+
+function validateEmployeeDocument(file: File): DocumentValidation {
+  const validation = validateUploadFile(file, {
+    allowedTypes: EMPLOYEE_DOCUMENT_ALLOWED_TYPES,
+  });
+  if (!validation.valid) {
+    return { error: 'error' in validation ? validation.error : 'ملف غير صالح' };
+  }
+
+  const extension = (file.name.split('.').pop() || '').toLowerCase();
+  return extension
+    ? { extension }
+    : { error: 'امتداد الملف غير واضح، الرجاء اختيار ملف بصيغة JPG/PNG/PDF' };
+}
+
+async function uploadEmployeeDocumentFile(
+  upload: EmployeeDocumentUpload,
+  setUploadState: Dispatch<SetStateAction<EmployeeDocUploadState>>,
+): Promise<string | null> {
+  if (!upload.file) return null;
+  setUploadState((current) => ({ ...current, [upload.key]: { status: 'uploading', error: null } }));
+
+  const validation = validateEmployeeDocument(upload.file);
+  if (validation.error) {
+    setUploadState((current) => ({ ...current, [upload.key]: { status: 'error', error: validation.error } }));
+    throw new Error(validation.error);
+  }
+
+  const uploaded = await employeeService.uploadEmployeeDocument(`${upload.path}.${validation.extension}`, upload.file);
+  if (!uploaded) return null;
+  setUploadState((current) => ({ ...current, [upload.key]: { status: 'uploaded', error: null } }));
+  return uploaded.path;
+}
+
 export async function uploadNewEmployeeDocuments(
   empId: string,
-  files: { personal: File | null; id: File | null; iqama: File | null; license: File | null },
+  files: { personal: File | null; id: File | null; license: File | null; iqama?: File | null },
   setUploadState: Dispatch<SetStateAction<EmployeeDocUploadState>>,
 ): Promise<string[]> {
-  const uploads = [
+  const uploads: EmployeeDocumentUpload[] = [
     { key: 'personal' as const, file: files.personal, path: `${empId}/personal_photo`, field: 'personal_photo_url' },
     { key: 'id' as const, file: files.id, path: `${empId}/id_photo`, field: 'id_photo_url' },
-    { key: 'iqama' as const, file: files.iqama, path: `${empId}/iqama_photo`, field: 'iqama_photo_url' },
+    ...(files.iqama ? [{ key: 'iqama' as const, file: files.iqama, path: `${empId}/iqama_photo`, field: 'iqama_photo_url' }] : []),
     { key: 'license' as const, file: files.license, path: `${empId}/license_photo`, field: 'license_photo_url' },
   ];
   const updates: Record<string, string> = {};
   const uploadedPaths: string[] = [];
-  for (const u of uploads) {
-    if (!u.file) continue;
-    setUploadState((prev) => ({ ...prev, [u.key]: { status: 'uploading', error: null } }));
-    const validation = validateUploadFile(u.file, {
-      allowedTypes: EMPLOYEE_DOCUMENT_ALLOWED_TYPES,
-    });
-    if (!validation.valid) {
-      const msg = 'error' in validation ? validation.error : 'ملف غير صالح';
-      setUploadState((prev) => ({ ...prev, [u.key]: { status: 'error', error: msg } }));
-      throw new Error(msg);
+  for (const upload of uploads) {
+    const uploadedPath = await uploadEmployeeDocumentFile(upload, setUploadState);
+    if (!uploadedPath) continue;
+    updates[upload.field] = uploadedPath;
+    if (upload.key === 'id' && !files.iqama) {
+      updates['iqama_photo_url'] = uploadedPath;
     }
-    const ext = (u.file.name.split('.').pop() || '').toLowerCase();
-    if (!ext) {
-      const msg = 'امتداد الملف غير واضح، الرجاء اختيار ملف بصيغة JPG/PNG/PDF';
-      setUploadState((prev) => ({ ...prev, [u.key]: { status: 'error', error: msg } }));
-      throw new Error(msg);
-    }
-    const storagePath = `${u.path}.${ext}`;
-    const upData = await employeeService.uploadEmployeeDocument(storagePath, u.file);
-    if (upData) {
-      updates[u.field] = upData.path;
-      uploadedPaths.push(upData.path);
-      setUploadState((prev) => ({ ...prev, [u.key]: { status: 'uploaded', error: null } }));
-    }
+    uploadedPaths.push(uploadedPath);
   }
   if (Object.keys(updates).length > 0) {
     await employeeService.updateEmployeeDocumentPaths(empId, updates);
@@ -220,5 +248,5 @@ export function getFooterActionContent(step: number, saving: boolean, isEdit: bo
     const submitLabel = isEdit ? 'حفظ التعديلات' : 'حفظ المندوب';
     return <><Check size={15} /> {submitLabel}</>;
   }
-  return <>التالي <ChevronRight size={15} /></>;
+  return 'التالي';
 }

@@ -60,13 +60,15 @@ export function isImageDocument(nameOrPath?: string | null, mimeType?: string | 
 export type EmployeeDocUploadState = {
   personal: { status: UploadStatus; error: string | null };
   id: { status: UploadStatus; error: string | null };
-  iqama: { status: UploadStatus; error: string | null };
   license: { status: UploadStatus; error: string | null };
+  iqama?: { status: UploadStatus; error: string | null };
 };
 
-export type EmployeeDocumentKey = keyof EmployeeDocUploadState;
+export type EmployeeDocumentKey = 'personal' | 'id' | 'license';
 
-export type EmployeeDocumentFiles = Record<EmployeeDocumentKey, File | null>;
+export type EmployeeDocumentFiles = Record<EmployeeDocumentKey, File | null> & {
+  iqama?: File | null;
+};
 
 export interface RemovedEmployeeDocument {
   storagePath: string;

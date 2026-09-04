@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import {
   Dialog,
@@ -63,8 +63,6 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   };
   const back = () => setStep(s => Math.max(s - 1, 0));
 
-  // Extracted to module level
-
   const save = async () => {
     const ok = await validateStep(step);
     if (!ok) return;
@@ -101,13 +99,14 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
     }
   };
   const footerActionContent = getFooterActionContent(step, saving, isEdit);
+  const showNextStepIcon = !saving && step !== STEPS.length - 1;
 
   return (
     <FormProvider {...formApi}>
       <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[92vh] overflow-hidden p-0 flex flex-col border-border rounded-xl" dir={isRTL ? 'rtl' : 'ltr'}>
+      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[92vh] overflow-hidden p-0 flex flex-col border border-border/80 rounded-2xl shadow-2xl bg-card" dir={isRTL ? 'rtl' : 'ltr'}>
         {/* Header */}
-        <div className="px-6 py-4 pe-14 border-b border-border shrink-0">
+        <div className="px-6 py-4 pe-14 border-b border-border/70 shrink-0 bg-muted/15">
           <DialogTitle className="text-lg font-bold text-foreground">
             {isEdit ? 'تعديل بيانات المندوب' : 'إضافة مندوب جديد'}
           </DialogTitle>
@@ -120,7 +119,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
         <StepIndicator step={step} />
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="flex-1 overflow-y-auto px-6 py-5">
           {/* Step 0 */}
           {step === 0 && <EmployeeBasicInfoStep />}
 
@@ -143,12 +142,29 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-border shrink-0">
-          <Button variant="outline" onClick={step === 0 ? onClose : back} disabled={saving}>
-            {step === 0 ? 'إلغاء' : <><ChevronLeft size={15} /> السابق</>}
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-border/70 shrink-0 bg-muted/15">
+          <Button
+            variant="outline"
+            onClick={step === 0 ? onClose : back}
+            disabled={saving}
+            className="gap-1.5 h-9 px-4 rounded-xl text-xs font-medium border-border/80"
+          >
+            {step === 0 ? (
+              'إلغاء'
+            ) : (
+              <>
+                {isRTL ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+                <span>السابق</span>
+              </>
+            )}
           </Button>
-          <Button onClick={step === STEPS.length - 1 ? save : next} disabled={saving} className="gap-2">
+          <Button
+            onClick={step === STEPS.length - 1 ? save : next}
+            disabled={saving}
+            className="gap-2 h-9 px-5 rounded-xl text-xs font-semibold shadow-xs"
+          >
             {footerActionContent}
+            {showNextStepIcon && (isRTL ? <ChevronLeft size={15} /> : <ChevronRight size={15} />)}
           </Button>
         </div>
       </DialogContent>

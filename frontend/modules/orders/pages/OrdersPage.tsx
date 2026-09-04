@@ -114,7 +114,7 @@ const OrdersPage = () => {
         />
 
         <Tabs value={tab} onValueChange={onTabChange} dir={isRTL ? 'rtl' : 'ltr'} className="w-full">
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border/80 bg-card px-3 py-1.5 shadow-2xs">
             <ResponsiveTabBar
               value={tab}
               onValueChange={onTabChange}
@@ -130,14 +130,12 @@ const OrdersPage = () => {
                   : []),
               ]}
             />
-            {tab === 'grid' && (
-              <div
-                ref={setGridActionsContainer}
-                role="group"
-                aria-label={t('ordersTopActionsLabel')}
-                className="flex w-full min-w-0 items-center justify-end md:ms-auto md:w-auto"
-              />
-            )}
+            <div
+              ref={setGridActionsContainer}
+              role="group"
+              aria-label={t('ordersTopActionsLabel')}
+              className="flex w-full min-w-0 items-center justify-end md:ms-auto md:w-auto"
+            />
           </div>
           <TabsContent value="grid" className="mt-2 outline-none">
             <Suspense fallback={<TabLoader />}>
@@ -146,17 +144,17 @@ const OrdersPage = () => {
           </TabsContent>
           <TabsContent value="shifts" className="mt-2 outline-none">
             <Suspense fallback={<TabLoader />}>
-              <ShiftsTabWrapper />
+              <ShiftsTabWrapper actionsContainer={gridActionsContainer} />
             </Suspense>
           </TabsContent>
           <TabsContent value="app-report" className="mt-2 outline-none">
             <Suspense fallback={<TabLoader />}>
-              <DailyAppReportTab />
+              <DailyAppReportTab actionsContainer={gridActionsContainer} />
             </Suspense>
           </TabsContent>
           <TabsContent value="summary" className="mt-2 overflow-x-auto outline-none">
             <Suspense fallback={<TabLoader />}>
-              <MonthSummaryTab />
+              <MonthSummaryTab actionsContainer={gridActionsContainer} />
             </Suspense>
           </TabsContent>
           {walletPermissions.can_view && (

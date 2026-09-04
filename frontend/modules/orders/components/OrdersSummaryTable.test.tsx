@@ -100,6 +100,54 @@ describe('OrdersSummaryTable', () => {
     const averageColumnIndex = (averageHeader.closest('th')?.cellIndex ?? 1) + 1;
     const employeeRow = screen.getByText('Ahmed Ali').closest('tr');
     expect(employeeRow?.querySelector(`td:nth-child(${averageColumnIndex})`)).toHaveTextContent('15');
-    expect(employeeRow).toHaveTextContent('متوسط');
+    expect(employeeRow).toHaveTextContent('جيد');
+  });
+
+  it('evaluates performance level based on ability to reach target (ممتاز, جيد, ضعيف)', () => {
+    render(
+      <OrdersSummaryTable
+        loading={false}
+        apps={[{ id: 'app-1', name: 'HungerStation' }]}
+        appColorsList={[]}
+        sortedEmployees={[
+          { id: 'emp-top', name: 'Top Performer' },
+          { id: 'emp-achieved', name: 'Achieved Rider' },
+          { id: 'emp-good', name: 'Good Performer' },
+          { id: 'emp-low', name: 'Low Performer' },
+        ]}
+        employeesCount={4}
+        data={{
+          'emp-top::app-1::1': 25,
+          'emp-achieved::app-1::1': 500,
+          'emp-good::app-1::1': 14,
+          'emp-low::app-1::1': 5,
+        }}
+        dayArr={[1]}
+        empTotal={(id) => {
+          if (id === 'emp-top') return 25;
+          if (id === 'emp-achieved') return 500;
+          if (id === 'emp-good') return 14;
+          return 5;
+        }}
+        appGrandTotal={() => 544}
+        grandTotal={544}
+        shortName={(v) => v}
+        sortField="name"
+        sortDir="asc"
+        onSort={vi.fn()}
+        employeeTargets={{ 'app-1': '480' }}
+        daysInMonth={30}
+      />
+    );
+
+    const topRow = screen.getByText('Top Performer').closest('tr');
+    const achievedRow = screen.getByText('Achieved Rider').closest('tr');
+    const goodRow = screen.getByText('Good Performer').closest('tr');
+    const lowRow = screen.getByText('Low Performer').closest('tr');
+
+    expect(topRow).toHaveTextContent('ممتاز');
+    expect(achievedRow).toHaveTextContent('ممتاز');
+    expect(goodRow).toHaveTextContent('جيد');
+    expect(lowRow).toHaveTextContent('ضعيف');
   });
 });

@@ -96,7 +96,7 @@ export function EmployeeActionsBar({
             <Input
               type="search"
               aria-label={t('searchEmployee')}
-              placeholder={t('searchEmployee')}
+              placeholder={t('searchEmployeePlaceholder', 'البحث بالاسم، الهوية، أو الجوال...')}
               value={colFilters.name ?? ''}
               onChange={e => setColFilter('name', e.target.value)}
               className="h-9 w-full ps-9 pe-3 text-xs shadow-xs"
@@ -198,9 +198,9 @@ export function EmployeeActionsBar({
               displayVal = val;
             }
             return (
-              <span key={key} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
-                {colLabel}: {displayVal}
-                <Button variant="ghost" type="button" aria-label={`${t('removeFilter')}: ${colLabel}`} onClick={() => setColFilter(key, '')} className="hover:bg-destructive/10 hover:text-destructive inline-flex h-11 w-11 items-center justify-center rounded-md sm:h-8 sm:w-8 transition-colors"><X size={12} /></Button>
+              <span key={key} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full border border-primary/20">
+                <span>{colLabel}: {displayVal}</span>
+                <Button variant="ghost" type="button" aria-label={`${t('removeFilter')}: ${colLabel}`} onClick={() => setColFilter(key, '')} className="hover:bg-destructive/20 hover:text-destructive inline-flex h-4 w-4 p-0 items-center justify-center rounded-full transition-colors ms-0.5 text-primary hover:text-destructive"><X size={10} /></Button>
               </span>
             );
           })}
