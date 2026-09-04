@@ -34,8 +34,8 @@ export const GATES = [
     command: 'npm ci --dry-run',
     workflowCommand: 'npm ci',
   },
-  { name: 'Verify quality gates are wired up', command: 'node --test scripts/gates.test.mjs' },
-  { name: 'Dependency audit (production)', command: 'npm audit --omit=dev --audit-level=critical' },
+  { name: 'Verify quality gates are wired up', command: 'node --test scripts/gates.test.mjs scripts/npm-audit-retry.test.mjs' },
+  { name: 'Dependency audit (production)', command: 'node scripts/npm-audit-retry.mjs' },
   { name: 'TypeScript check', command: 'npm run typecheck -w frontend' },
   { name: 'Lint (strict – zero warnings)', command: 'npm run lint:strict -w frontend' },
   { name: 'Tests', command: 'npm run test:coverage -w frontend' },
@@ -45,10 +45,10 @@ export const GATES = [
   { name: 'Check frontend bundle budget', command: 'npm run audit:bundle' },
 ];
 
-const GREEN = '[32m';
-const RED = '[31m';
-const DIM = '[2m';
-const RESET = '[0m';
+const GREEN = '\u001b[32m';
+const RED = '\u001b[31m';
+const DIM = '\u001b[2m';
+const RESET = '\u001b[0m';
 
 function runGate(gate) {
   const started = Date.now();
