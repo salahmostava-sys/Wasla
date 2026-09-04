@@ -1,5 +1,5 @@
 {
-  "immutableThrough": "20260831235117",
+  "immutableThrough": "20260903113612",
   "baselineHistoryCoverageCutoff": "20260812003000",
   "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline.json",
   "migrationsDirectory": "supabase/migrations",
@@ -49,7 +49,8 @@
     "20260828233000_p0_qiwa_contract_value.sql",
     "20260829151100_p0_qiwa_wage_components.sql",
     "20260831055516_harden_production_table_privileges.sql",
-    "20260831235117_remove_obsolete_user_telegram_integrations.sql"
+    "20260831235117_remove_obsolete_user_telegram_integrations.sql",
+    "20260903113612_fix_service_role_app_targets_acl.sql"
   ],
   "appliedStateExceptions": [
     {
