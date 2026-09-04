@@ -1,8 +1,17 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { afterAll, beforeEach, describe, it, expect } from 'vitest';
 import { CheckoutSteps } from './steps';
+import i18n from '@app/i18n';
 
 describe('Steps / Stepper Audit & Debugging Tests', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  afterAll(async () => {
+    await i18n.changeLanguage('ar');
+  });
+
   it('rule 1: guarantees exactly ONE stage carries aria-current="step"', () => {
     render(<CheckoutSteps activeStep={2} />);
     const currentSteps = screen.getAllByRole('listitem').filter(
@@ -63,8 +72,8 @@ describe('Steps / Stepper Audit & Debugging Tests', () => {
 
     const items = screen.getAllByRole('listitem');
     expect(items[2]).toHaveAttribute('aria-label', expect.stringContaining('Payment'));
-    expect(items[2]).toHaveAttribute('aria-label', expect.stringContaining('step 3 of 4'));
-    expect(items[2]).toHaveAttribute('aria-label', expect.stringContaining('Current step'));
+    expect(items[2]).toHaveAttribute('aria-label', expect.stringContaining(i18n.t('stepOf', { step: 3, total: 4 })));
+    expect(items[2]).toHaveAttribute('aria-label', expect.stringContaining(i18n.t('currentStep')));
   });
 
   it('rule 6: validation-gating prevents jumping ahead to unreached upcoming steps when allowJumpAhead=false', () => {

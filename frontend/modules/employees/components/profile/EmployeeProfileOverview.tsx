@@ -1,4 +1,6 @@
 import { differenceInDays, parseISO } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '@app/providers/LanguageContext';
 import {
   AlertCircle,
   AlertTriangle,
@@ -52,10 +54,10 @@ function activeAdvanceRemaining(advances: Advance[]): number {
     }, 0);
 }
 
-function expiryStatus(date: string | null | undefined): ExpiryStatusInfo {
+function expiryStatus(date: string | null | undefined, t: (key: string, options?: Record<string, unknown>) => string): ExpiryStatusInfo {
   if (!date) {
     return {
-      label: 'غير مسجل',
+      label: t('unspecified'),
       badgeClass: 'bg-muted/80 text-muted-foreground border-border/80 font-semibold',
       icon: null,
     };
@@ -63,20 +65,20 @@ function expiryStatus(date: string | null | undefined): ExpiryStatusInfo {
   const days = differenceInDays(parseISO(date), new Date());
   if (days < 0) {
     return {
-      label: `منتهي منذ ${Math.abs(days)} يوم`,
+      label: t('expiredDaysAgoMasculine', { count: Math.abs(days) }),
       badgeClass: 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30 font-bold',
       icon: AlertCircle,
     };
   }
   if (days <= 60) {
     return {
-      label: `متبقي ${days} يوم`,
+      label: t('remainingDays', { count: days }),
       badgeClass: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30 font-bold',
       icon: AlertTriangle,
     };
   }
   return {
-    label: 'ساري',
+      label: t('valid'),
     badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30 font-bold',
     icon: CheckCircle2,
   };
@@ -115,13 +117,16 @@ export function EmployeeProfileOverview({
   dailyOrders,
   loading,
 }: EmployeeProfileOverviewProps) {
+  const { t } = useTranslation();
+  const { lang } = useLanguage();
+  const formatCount = (value: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-SA' : 'en-US').format(value);
   const latestOrdersMonth = groupOrdersByMonth(dailyOrders)[0];
   const latestSalary = salaries[0];
   const outstandingAdvances = activeAdvanceRemaining(advances);
   const expiryItems: ExpiryItem[] = [
-    { label: 'الإقامة', date: employee.residency_expiry },
-    { label: 'التأمين الصحي', date: employee.health_insurance_expiry },
-    { label: 'رخصة القيادة', date: employee.license_expiry },
+    { label: t('residency'), date: employee.residency_expiry },
+    { label: t('healthInsurance'), date: employee.health_insurance_expiry },
+    { label: t('driverLicense'), date: employee.license_expiry },
   ];
 
   return (
@@ -129,42 +134,42 @@ export function EmployeeProfileOverview({
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <SummaryMetric
           icon={AppWindow}
-          label="التطبيقات النشطة"
-          value={loading ? '...' : String(employeeApps.filter((app) => app.status === 'active').length)}
-          detail={`${employeeApps.length} تطبيق مرتبط`}
+          label={t('activeApps')}
+          value={loading ? '…' : String(employeeApps.filter((app) => app.status === 'active').length)}
+          detail={t('linkedAppsCount', { count: employeeApps.length })}
         />
         <SummaryMetric
           icon={ShoppingBag}
-          label="أحدث شهر للطلبات"
-          value={loading ? '...' : (latestOrdersMonth?.total.toLocaleString('en-US') ?? '0')}
-          detail={latestOrdersMonth?.label ?? 'لا توجد طلبات مسجلة'}
+          label={t('latestOrdersMonth')}
+          value={loading ? '…' : (latestOrdersMonth ? formatCount(latestOrdersMonth.total) : '0')}
+          detail={latestOrdersMonth?.label ?? t('noOrdersRecorded')}
         />
         <SummaryMetric
           icon={HandCoins}
-          label="السلف المتبقية"
-          value={loading ? '...' : formatCurrency(outstandingAdvances)}
-          detail={`${advances.filter((advance) => advance.status === 'active').length} سلفة نشطة`}
+          label={t('outstandingAdvances')}
+          value={loading ? '…' : formatCurrency(outstandingAdvances)}
+          detail={t('activeAdvancesCount', { count: advances.filter((advance) => advance.status === 'active').length })}
         />
         <SummaryMetric
           icon={Banknote}
           label="آخر راتب صافي"
           value={(() => {
-            if (loading) return '...';
+            if (loading) return '…';
             if (latestSalary) return formatCurrency(latestSalary.net_salary);
-            return 'غير مسجل';
+            return t('unspecified');
           })()}
-          detail={latestSalary ? monthLabel(latestSalary.month_year) : 'لا توجد رواتب معتمدة'}
+          detail={latestSalary ? monthLabel(latestSalary.month_year) : t('noApprovedSalaries')}
         />
       </div>
 
       <section className="rounded-xl border border-border/80 bg-card shadow-2xs overflow-hidden" aria-labelledby="employee-expiry-heading">
         <div className="flex items-center gap-2.5 border-b border-border/70 bg-muted/30 px-4 py-3.5">
           <FileClock size={19} className="text-primary" aria-hidden />
-          <h3 id="employee-expiry-heading" className="font-bold text-base text-foreground">حالة الوثائق</h3>
+          <h3 id="employee-expiry-heading" className="font-bold text-base text-foreground">{t('documentStatus')}</h3>
         </div>
         <div className="divide-y divide-border/60">
           {expiryItems.map((item) => {
-            const status = expiryStatus(item.date);
+            const status = expiryStatus(item.date, t);
             const StatusIcon = status.icon;
             return (
               <div key={item.label} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 hover:bg-muted/30 transition-colors">

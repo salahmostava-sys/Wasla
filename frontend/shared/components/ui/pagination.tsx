@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { cn } from "@shared/lib/utils";
+import { useTranslation } from "react-i18next";
 
 // ─── Custom Hook: usePagination ───────────────────────────────────────────────
 
@@ -100,17 +101,18 @@ export interface PaginationProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
-  ({ className, children, ...props }, ref) => (
-    <nav
+  ({ className, children, "aria-label": ariaLabel, ...props }, ref) => {
+    const { t } = useTranslation();
+    return <nav
       ref={ref}
       role="navigation"
-      aria-label="pagination"
+      aria-label={ariaLabel ?? t('pagination')}
       className={cn("mx-auto flex w-full justify-center font-sans text-sm", className)}
       {...props}
     >
       {children}
-    </nav>
-  )
+    </nav>;
+  }
 );
 Pagination.displayName = "Pagination";
 
@@ -148,9 +150,9 @@ export const PaginationLink = React.forwardRef<HTMLButtonElement, PaginationLink
         isActive
           ? "bg-primary text-primary-foreground font-bold shadow-sm"
           : "hover:bg-accent hover:text-accent-foreground text-foreground border border-input bg-background",
-        size === "icon" && "h-8 w-8 min-w-[2rem]",
-        size === "sm" && "h-8 px-2.5",
-        size === "default" && "h-9 px-3.5",
+        size === "icon" && "h-11 w-11 min-w-[2.75rem] sm:h-8 sm:w-8 sm:min-w-[2rem]",
+        size === "sm" && "h-11 px-2.5 sm:h-8",
+        size === "default" && "h-11 px-3.5 sm:h-9",
         className
       )}
       {...props}
@@ -168,36 +170,38 @@ export interface PaginationButtonProps extends React.ButtonHTMLAttributes<HTMLBu
 }
 
 export const PaginationPrevious = React.forwardRef<HTMLButtonElement, PaginationButtonProps>(
-  ({ className, disabled, children, ...props }, ref) => (
-    <PaginationLink
+  ({ className, disabled, children, ...props }, ref) => {
+    const { t } = useTranslation();
+    return <PaginationLink
       ref={ref}
-      aria-label="Go to previous page"
+      aria-label={t('previousPage')}
       disabled={disabled}
       size="sm"
       className={cn("gap-1 pl-2.5", className)}
       {...props}
     >
-      <ChevronLeft className="h-4 w-4" />
-      <span>{children || "Previous"}</span>
-    </PaginationLink>
-  )
+      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+      <span>{children || t('previousPage')}</span>
+    </PaginationLink>;
+  }
 );
 PaginationPrevious.displayName = "PaginationPrevious";
 
 export const PaginationNext = React.forwardRef<HTMLButtonElement, PaginationButtonProps>(
-  ({ className, disabled, children, ...props }, ref) => (
-    <PaginationLink
+  ({ className, disabled, children, ...props }, ref) => {
+    const { t } = useTranslation();
+    return <PaginationLink
       ref={ref}
-      aria-label="Go to next page"
+      aria-label={t('nextPageLabel')}
       disabled={disabled}
       size="sm"
       className={cn("gap-1 pr-2.5", className)}
       {...props}
     >
-      <span>{children || "Next"}</span>
-      <ChevronRight className="h-4 w-4" />
-    </PaginationLink>
-  )
+      <span>{children || t('nextPageLabel')}</span>
+      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+    </PaginationLink>;
+  }
 );
 PaginationNext.displayName = "PaginationNext";
 

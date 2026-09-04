@@ -1,4 +1,5 @@
 import type { EmployeeApp } from './employeeProfile.types';
+import { useTranslation } from 'react-i18next';
 
 interface EmployeeAppsSectionProps {
   employeeApps: EmployeeApp[];
@@ -6,17 +7,18 @@ interface EmployeeAppsSectionProps {
 }
 
 export function EmployeeAppsSection({ employeeApps, loading }: Readonly<EmployeeAppsSectionProps>) {
+  const { t } = useTranslation();
   return (
     <section
       className="rounded-2xl border border-border/50 bg-card p-4 shadow-sm sm:p-6"
       aria-labelledby="employee-apps-heading"
     >
       <h3 id="employee-apps-heading" className="mb-5 font-semibold text-foreground">
-        التطبيقات المرتبطة
+        {t('linkedApplications')}
       </h3>
-      {loading && <p className="text-sm text-muted-foreground" role="status">جارٍ التحميل...</p>}
+      {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
       {!loading && employeeApps.length === 0 && (
-        <p className="text-sm text-muted-foreground">لا توجد تطبيقات مرتبطة</p>
+        <p className="text-sm text-muted-foreground">{t('noLinkedApplications')}</p>
       )}
       {!loading && employeeApps.length > 0 && (
         <ul className="space-y-2">
@@ -44,7 +46,7 @@ export function EmployeeAppsSection({ employeeApps, loading }: Readonly<Employee
                 </div>
               </div>
               <span className={employeeApp.status === 'active' ? 'badge-success' : 'badge-warning'}>
-                {employeeApp.status === 'active' ? 'نشط' : 'موقوف'}
+                {employeeApp.status === 'active' ? t('active') : t('suspended')}
               </span>
             </li>
           ))}

@@ -158,7 +158,7 @@ describe('Employee table inline editing allowlist', () => {
     const setShowAddModal = vi.fn();
     const cell = renderColumn('actions', true, { setEditEmployee, setShowAddModal });
 
-    press(cell.getByRole('button', { name: '⋮' }));
+    press(cell.getByRole('button', { name: 'Actions for أحمد علي' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: i18n.t('editData') }));
 
     await waitFor(() => {
@@ -170,7 +170,7 @@ describe('Employee table inline editing allowlist', () => {
   it('does not expose Actions → Edit without edit permission', async () => {
     const cell = renderColumn('actions', false);
 
-    press(cell.getByRole('button', { name: '⋮' }));
+    press(cell.getByRole('button', { name: 'Actions for أحمد علي' }));
 
     expect(await screen.findByRole('menu')).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: i18n.t('editData') })).not.toBeInTheDocument();

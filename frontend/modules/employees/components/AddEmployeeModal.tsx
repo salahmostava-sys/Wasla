@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import {
@@ -7,8 +7,19 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@shared/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@shared/components/ui/alert-dialog';
 import { useToast } from '@shared/hooks/use-toast';
 import { FormProvider, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getErrorMessage } from '@shared/lib/query';
 import { logError } from '@shared/lib/logger';
@@ -42,6 +53,8 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   const [step, setStep] = useState(0);
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
+  const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
+  const { t } = useTranslation();
   const { isRTL } = useLanguage();
 
   const formApi = useForm<EmployeeFormValues>({
@@ -53,6 +66,28 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   const { trigger, getValues } = formApi;
 
   const documentUploads = useEmployeeDocumentUploads(editEmployee);
+  const hasDocumentChanges = Object.values(documentUploads.files).some(Boolean)
+    || documentUploads.removedDocuments.length > 0;
+  const hasUnsavedChanges = formApi.formState.isDirty || hasDocumentChanges;
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+
+  const requestClose = () => {
+    if (saving) return;
+    if (formApi.formState.isDirty || hasDocumentChanges) {
+      setDiscardDialogOpen(true);
+      return;
+    }
+    onClose();
+  };
 
   const validateStep = useCallback((s: number) => validateEmployeeStep(s, trigger), [trigger]);
 
@@ -103,15 +138,15 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
 
   return (
     <FormProvider {...formApi}>
-      <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <Dialog open onOpenChange={(isOpen) => !isOpen && requestClose()}>
       <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[92vh] overflow-hidden p-0 flex flex-col border border-border/80 rounded-2xl shadow-2xl bg-card" dir={isRTL ? 'rtl' : 'ltr'}>
         {/* Header */}
         <div className="px-6 py-4 pe-14 border-b border-border/70 shrink-0 bg-muted/15">
           <DialogTitle className="text-lg font-bold text-foreground">
-            {isEdit ? 'تعديل بيانات المندوب' : 'إضافة مندوب جديد'}
+            {isEdit ? t('editEmployee') : t('addEmployee')}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {isEdit ? 'تحديث بيانات المندوب عبر خطوات النموذج' : 'إضافة مندوب جديد عبر خطوات النموذج'}
+            {isEdit ? t('editEmployeeFormDescription') : t('addEmployeeFormDescription')}
           </DialogDescription>
         </div>
 
@@ -145,23 +180,23 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
         <div className="flex items-center justify-between px-6 py-3.5 border-t border-border/70 shrink-0 bg-muted/15">
           <Button
             variant="outline"
-            onClick={step === 0 ? onClose : back}
+            onClick={step === 0 ? requestClose : back}
             disabled={saving}
-            className="gap-1.5 h-9 px-4 rounded-xl text-xs font-medium border-border/80"
+            className="min-h-11 gap-1.5 px-4 rounded-xl text-xs font-medium border-border/80 sm:min-h-9"
           >
             {step === 0 ? (
-              'إلغاء'
+              t('cancel')
             ) : (
               <>
                 {isRTL ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
-                <span>السابق</span>
+                <span>{t('previous')}</span>
               </>
             )}
           </Button>
           <Button
             onClick={step === STEPS.length - 1 ? save : next}
             disabled={saving}
-            className="gap-2 h-9 px-5 rounded-xl text-xs font-semibold shadow-xs"
+            className="min-h-11 gap-2 px-5 rounded-xl text-xs font-semibold shadow-xs sm:min-h-9"
           >
             {footerActionContent}
             {showNextStepIcon && (isRTL ? <ChevronLeft size={15} /> : <ChevronRight size={15} />)}
@@ -169,6 +204,23 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
         </div>
       </DialogContent>
       </Dialog>
+      <AlertDialog open={discardDialogOpen} onOpenChange={setDiscardDialogOpen}>
+        <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('discardEmployeeChangesTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('discardEmployeeChangesDescription')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>{t('continueEditing')}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={onClose}
+            >
+              {t('discardChanges')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </FormProvider>
   );
 };

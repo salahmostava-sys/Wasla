@@ -45,7 +45,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
   if (allEmployees.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-muted-foreground gap-3">
-        <Users size={40} className="opacity-30" />
+        <Users size={40} className="opacity-30" aria-hidden="true" />
         <p className="text-sm">{t('noEmployeeData')}</p>
       </div>
     );
@@ -374,18 +374,18 @@ function SponsorshipBar({ sponsored, notSponsored, absconded, terminated, total 
   const pctOf = (n: number) => `${((n / total) * 100).toFixed(1)}%`;
   const widthOf = (n: number) => `${(n / total) * 100}%`;
   return (
-    <div className="space-y-1">
-      <div className="h-4 rounded-full overflow-hidden flex gap-0.5">
+    <div className="space-y-1" role="img" aria-label={t('sponsorshipDistribution')}>
+      <div className="h-4 rounded-full overflow-hidden flex gap-0.5" aria-hidden="true">
         {sponsored > 0 && <div className="bg-green-500 h-full" style={{ width: widthOf(sponsored) }} title={`${t('sponsored')}: ${sponsored}`} />}
         {notSponsored > 0 && <div className="bg-slate-400 h-full" style={{ width: widthOf(notSponsored) }} title={`${t('notSponsored')}: ${notSponsored}`} />}
         {absconded > 0 && <div className="bg-red-500 h-full" style={{ width: widthOf(absconded) }} title={`${t('absconded')}: ${absconded}`} />}
         {terminated > 0 && <div className="bg-orange-400 h-full" style={{ width: widthOf(terminated) }} title={`${t('terminated')}: ${terminated}`} />}
       </div>
       <div className="flex gap-4 text-[10px] text-muted-foreground flex-wrap">
-        {sponsored > 0 && <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-full bg-green-500" />{t('sponsored')} {pctOf(sponsored)}</span>}
-        {notSponsored > 0 && <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-full bg-slate-400" />{t('notSponsored')} {pctOf(notSponsored)}</span>}
-        {absconded > 0 && <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-full bg-red-500" />{t('absconded')} {pctOf(absconded)}</span>}
-        {terminated > 0 && <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-full bg-orange-400" />{t('terminated')} {pctOf(terminated)}</span>}
+        {sponsored > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-green-500" />{t('sponsored')} {pctOf(sponsored)}</span>}
+        {notSponsored > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-slate-400" />{t('notSponsored')} {pctOf(notSponsored)}</span>}
+        {absconded > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-red-500" />{t('absconded')} {pctOf(absconded)}</span>}
+        {terminated > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-orange-400" />{t('terminated')} {pctOf(terminated)}</span>}
       </div>
     </div>
   );

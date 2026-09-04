@@ -1,4 +1,5 @@
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
+import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@shared/lib/formatters';
 import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/types/employee.types';
 import type { Employee, SalaryRecord } from './employeeProfile.types';
@@ -23,6 +24,7 @@ export function EmployeeSalaryHistorySection({
   salaries,
   loading,
 }: Readonly<EmployeeSalaryHistorySectionProps>) {
+  const { t } = useTranslation();
   const totalNet = salaries.reduce((sum, salary) => sum + salary.net_salary, 0);
   const totalBase = salaries.reduce((sum, salary) => sum + salary.base_salary, 0);
   const totalAllowances = salaries.reduce((sum, salary) => sum + salary.allowances, 0);
@@ -53,7 +55,7 @@ export function EmployeeSalaryHistorySection({
       <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-2xs sm:p-6">
         <h3 className="mb-1 text-lg font-bold text-foreground">سجل الرواتب الشهرية</h3>
         <p className="mb-5 text-xs text-muted-foreground">تفصيل كشوفات الرواتب المدفوعة والمعتمدة لكل شهر</p>
-        {loading && <p className="text-sm text-muted-foreground" role="status">جارٍ التحميل...</p>}
+        {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
         {!loading && salaries.length === 0 && <p className="text-sm text-muted-foreground">لا يوجد سجل رواتب</p>}
         {!loading && salaries.length > 0 && (
           <div className="space-y-5">

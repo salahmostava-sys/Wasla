@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Check } from "lucide-react";
 import { cn } from "@shared/lib/utils";
+import { useTranslation } from "react-i18next";
 
 // ─── Types & Interfaces ──────────────────────────────────────────────────────
 
@@ -103,6 +104,7 @@ export interface StepsItemProps extends React.LiHTMLAttributes<HTMLLIElement> {
 export const StepsItem = React.forwardRef<HTMLLIElement, StepsItemProps>(
   ({ stepIndex, title, className, children, onClick, ...props }, ref) => {
     const { activeStep, totalSteps, onStepClick, allowJumpAhead } = useStepsContext();
+    const { t } = useTranslation();
 
     // Single source of truth derived strictly from current activeStep
     const isCompleted = stepIndex < activeStep;
@@ -133,13 +135,13 @@ export const StepsItem = React.forwardRef<HTMLLIElement, StepsItemProps>(
     };
 
     const statusText = isCompleted
-      ? "Completed"
+      ? t('completed')
       : isCurrent
-      ? "Current step"
-      : "Upcoming";
+      ? t('currentStep')
+      : t('upcoming');
 
     const titlePrefix = title ? `${title}, ` : "";
-    const accessibleLabel = `${titlePrefix}step ${displayStepNumber} of ${totalSteps} (${statusText})`;
+    const accessibleLabel = `${titlePrefix}${t('stepOf', { step: displayStepNumber, total: totalSteps })} (${statusText})`;
 
     return (
       <li

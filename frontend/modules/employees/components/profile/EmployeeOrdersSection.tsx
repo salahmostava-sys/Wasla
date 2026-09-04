@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, TrendingUp } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 import type { DailyOrder } from './employeeProfile.types';
@@ -11,6 +13,9 @@ interface EmployeeOrdersSectionProps {
 }
 
 export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<EmployeeOrdersSectionProps>) {
+  const { t } = useTranslation();
+  const { lang } = useLanguage();
+  const formatCount = (value: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-SA' : 'en-US').format(value);
   const [expandedMonth, setExpandedMonth] = useState<string | null>(null);
   const monthlyOrders = groupOrdersByMonth(dailyOrders);
   const grandTotal = dailyOrders.reduce((sum, order) => sum + order.orders_count, 0);
@@ -25,29 +30,29 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
       className="rounded-2xl border border-border/50 bg-card p-4 shadow-sm sm:p-6"
       aria-labelledby="employee-orders-heading"
     >
-      <h3 id="employee-orders-heading" className="mb-1 font-semibold text-foreground">الطلبات الشهرية</h3>
-      <p className="mb-5 text-xs text-muted-foreground">إجمالي الطلبات المنجزة لكل شهر مع التفصيل</p>
-      {loading && <p className="text-sm text-muted-foreground" role="status">جارٍ التحميل...</p>}
+      <h3 id="employee-orders-heading" className="mb-1 font-semibold text-foreground">{t('monthlyOrders')}</h3>
+      <p className="mb-5 text-xs text-muted-foreground">{t('monthlyOrdersDescription')}</p>
+      {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
       {!loading && dailyOrders.length === 0 && (
         <div className="py-12 text-center">
           <TrendingUp size={36} className="mx-auto mb-3 text-muted-foreground/30" aria-hidden />
-          <p className="text-sm text-muted-foreground">لا توجد طلبات مسجلة لهذا المندوب</p>
+          <p className="text-sm text-muted-foreground">{t('noOrdersForEmployee')}</p>
         </div>
       )}
       {!loading && dailyOrders.length > 0 && bestMonth && (
         <div className="space-y-5">
           <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <div className="rounded-xl bg-primary/10 p-3 text-center">
-              <dt className="mb-1 text-xs text-muted-foreground">إجمالي الطلبات</dt>
-              <dd className="font-mono text-2xl font-bold text-primary">{grandTotal.toLocaleString('en-US')}</dd>
+              <dt className="mb-1 text-xs text-muted-foreground">{t('totalOrders')}</dt>
+              <dd className="font-mono text-2xl font-bold text-primary">{formatCount(grandTotal)}</dd>
             </div>
             <div className="rounded-xl bg-muted/60 p-3 text-center">
-              <dt className="mb-1 text-xs text-muted-foreground">متوسط شهري</dt>
-              <dd className="font-mono text-2xl font-bold text-foreground">{averagePerMonth.toLocaleString('en-US')}</dd>
+              <dt className="mb-1 text-xs text-muted-foreground">{t('monthlyAverage')}</dt>
+              <dd className="font-mono text-2xl font-bold text-foreground">{formatCount(averagePerMonth)}</dd>
             </div>
             <div className="rounded-xl bg-success/10 p-3 text-center">
-              <dt className="mb-1 text-xs text-muted-foreground">أفضل شهر</dt>
-              <dd className="font-mono text-lg font-bold text-success">{bestMonth.total.toLocaleString('en-US')}</dd>
+              <dt className="mb-1 text-xs text-muted-foreground">{t('bestMonth')}</dt>
+              <dd className="font-mono text-lg font-bold text-success">{formatCount(bestMonth.total)}</dd>
               <p className="text-[11px] text-muted-foreground">{bestMonth.label}</p>
             </div>
           </dl>
@@ -63,7 +68,7 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
                   <Button
                     variant="ghost"
                     type="button"
-                    className="h-auto w-full justify-between gap-3 rounded-none p-4 hover:bg-muted/30"
+                    className="min-h-11 h-auto w-full justify-between gap-3 rounded-none p-4 hover:bg-muted/30"
                     onClick={() => setExpandedMonth(isOpen ? null : month.month)}
                     aria-expanded={isOpen}
                     aria-controls={detailId}
@@ -94,8 +99,8 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
                         </div>
                         <span className="font-mono text-xs text-muted-foreground">{percentage}%</span>
                       </div>
-                      <span className="font-mono text-lg font-bold text-primary">{month.total.toLocaleString('en-US')}</span>
-                      <span className="text-xs text-muted-foreground">طلب</span>
+                      <span className="font-mono text-lg font-bold text-primary">{formatCount(month.total)}</span>
+                      <span className="text-xs text-muted-foreground">{t('ordersCountLabel')}</span>
                     </div>
                   </Button>
 
@@ -108,9 +113,9 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
                       <table className="data-table data-table-compact w-full text-xs">
                         <thead>
                           <tr>
-                            <th scope="col">التاريخ</th>
-                            <th scope="col">التطبيق</th>
-                            <th scope="col">الطلبات</th>
+                            <th scope="col">{t('date')}</th>
+                            <th scope="col">{t('application')}</th>
+                            <th scope="col">{t('orders')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -124,7 +129,7 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
                         </tbody>
                         <tfoot>
                           <tr className="border-t-2 border-border/40 bg-muted/20 font-semibold">
-                            <td colSpan={2}>إجمالي {month.label}</td>
+                            <td colSpan={2}>{t('monthTotal', { month: month.label })}</td>
                             <td className="data-table-numeric text-primary">{month.total}</td>
                           </tr>
                         </tfoot>

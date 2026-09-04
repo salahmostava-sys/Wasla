@@ -82,7 +82,9 @@ const Employees = () => {
     error: employeesError,
     refetch: refetchEmployees,
   } = useEmployeesData();
-  const [activeView, setActiveView] = useState<EmployeeView>('table');
+  const [activeView, setActiveView] = useState<EmployeeView>(() => (
+    searchParams.get('view') === 'kpi' ? 'kpi' : 'table'
+  ));
   const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showCommercialRecordsManager, setShowCommercialRecordsManager] = useState(false);
@@ -187,6 +189,14 @@ const Employees = () => {
 
   const requestedEmployeeId = searchParams.get('employee');
 
+  const handleViewChange = useCallback((view: string) => {
+    const nextView: EmployeeView = view === 'kpi' ? 'kpi' : 'table';
+    setActiveView(nextView);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('view', nextView);
+    setSearchParams(nextParams, { replace: true });
+  }, [searchParams, setSearchParams]);
+
   useEffect(() => {
     if (!requestedEmployeeId || selectedEmployee === requestedEmployeeId) return;
     if (data.some((employee) => employee.id === requestedEmployeeId)) {
@@ -254,7 +264,7 @@ const Employees = () => {
       {/* ── Tab switcher ── */}
       <Tabs
         value={activeView}
-        onValueChange={(view) => setActiveView(view as EmployeeView)}
+        onValueChange={handleViewChange}
         className="space-y-2"
       >
         <PageHeader
@@ -267,11 +277,11 @@ const Employees = () => {
                 {t('resultsOfTotal', { filtered: filtered.length, total: data.length })}
               </TableToolbarSummary>
               <TabsList aria-label={t('employees')} className="w-fit max-w-full">
-                <TabsTrigger value="table" className="min-w-0 gap-2 px-3">
+                <TabsTrigger value="table" className="min-h-11 min-w-0 gap-2 px-3 md:min-h-8">
                   <Table2 size={15} aria-hidden />
                   {t('employeeTable')}
                 </TabsTrigger>
-                <TabsTrigger value="kpi" className="min-w-0 gap-2 px-3">
+                <TabsTrigger value="kpi" className="min-h-11 min-w-0 gap-2 px-3 md:min-h-8">
                   <BarChart2 size={15} aria-hidden />
                   {t('performanceIndicators')}
                 </TabsTrigger>

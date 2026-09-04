@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StickyNote } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
@@ -24,6 +25,7 @@ function paidAdvanceAmount(advance: Advance) {
 }
 
 export function EmployeeAdvancesSection({ advances, loading }: Readonly<EmployeeAdvancesSectionProps>) {
+  const { t } = useTranslation();
   const [expandedAdvanceId, setExpandedAdvanceId] = useState<string | null>(null);
 
   return (
@@ -31,8 +33,8 @@ export function EmployeeAdvancesSection({ advances, loading }: Readonly<Employee
       className="rounded-2xl border border-border/50 bg-card p-4 shadow-sm sm:p-6"
       aria-labelledby="employee-advances-heading"
     >
-      <h3 id="employee-advances-heading" className="mb-5 font-semibold text-foreground">السلف</h3>
-      {loading && <p className="text-sm text-muted-foreground" role="status">جارٍ التحميل...</p>}
+      <h3 id="employee-advances-heading" className="mb-5 font-semibold text-foreground">{t('advances')}</h3>
+      {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
       {!loading && advances.length === 0 && <p className="text-sm text-muted-foreground">لا توجد سلف مسجلة</p>}
       {!loading && advances.length > 0 && (
         <div className="space-y-3">

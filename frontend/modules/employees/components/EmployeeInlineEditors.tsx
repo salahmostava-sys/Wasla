@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect, useState, forwardRef } from 'react';
+import { useEffect, useState, useId, forwardRef } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -22,7 +22,7 @@ const InlineEditTrigger = forwardRef<HTMLButtonElement, Readonly<{
       ref={ref}
       type="button"
       title={title}
-      className="group relative flex h-full w-full min-h-[22px] items-center justify-center rounded-sm px-1 py-0 transition-colors hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-text"
+      className="group relative flex h-full w-full min-h-11 items-center justify-center rounded-sm px-1 py-0 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-text sm:min-h-[22px]"
       onClick={(event) => {
         event.stopPropagation();
         onClick?.(event as React.MouseEvent<HTMLButtonElement>);
@@ -114,7 +114,8 @@ export function InlineSelectEditor({
               type="button"
               disabled={saving}
               onClick={() => { handleSelect(option.value); }}
-              className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+              aria-pressed={isSelected}
+              className="flex min-h-11 w-full items-center justify-between rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
             >
               <span>{option.label}</span>
               {isSelected && <Check size={14} className="text-primary" />}
@@ -152,6 +153,7 @@ export function InlineInputEditor({
   const [draft, setDraft] = useState(value);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
 
   useEffect(() => {
     if (!open) {
@@ -183,6 +185,8 @@ export function InlineInputEditor({
           <Input
             type={inputType}
             aria-label={ariaLabel}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? errorId : undefined}
             value={draft}
             dir={dir}
             placeholder={placeholder}
@@ -198,14 +202,14 @@ export function InlineInputEditor({
             }}
             autoFocus
           />
-          {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+          {error && <p id={errorId} role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
         </div>
         <div className="flex items-center justify-between gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 px-3"
+            className="h-11 px-3 sm:h-8"
             onClick={() => {
               setDraft(value);
               setOpen(false);
@@ -220,7 +224,7 @@ export function InlineInputEditor({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-8 px-3 text-destructive hover:text-destructive"
+                className="h-11 px-3 text-destructive hover:text-destructive sm:h-8"
                 onClick={() => setDraft('')}
                 disabled={saving}
               >
@@ -230,7 +234,7 @@ export function InlineInputEditor({
             <Button
               type="button"
               size="sm"
-              className="h-8 px-3"
+              className="h-11 px-3 sm:h-8"
               onClick={() => { handleSave(); }}
               disabled={saving}
             >
@@ -297,7 +301,7 @@ export function InlineMultiSelectEditor({
               size="sm"
               type="button"
               onClick={() => setSelectedValues(new Set())}
-              className="h-5 px-1 text-[11px] text-muted-foreground hover:text-destructive hover:bg-transparent"
+              className="h-11 px-2 text-[11px] text-muted-foreground hover:text-destructive hover:bg-transparent sm:h-5"
             >
               {t('clear')}
             </Button>
@@ -312,10 +316,11 @@ export function InlineMultiSelectEditor({
                 variant="ghost"
                 key={option.value}
                 type="button"
+                aria-pressed={isSelected}
                 disabled={saving}
                 onClick={() => handleToggle(option.value)}
                 className={cn(
-                  "flex h-auto w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs font-normal transition-colors text-start group",
+                  "flex min-h-11 h-auto w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs font-normal transition-colors text-start group sm:min-h-0",
                   isSelected
                     ? "bg-primary/10 text-primary font-semibold hover:bg-primary/15"
                     : "text-foreground hover:bg-muted/70",
@@ -343,7 +348,7 @@ export function InlineMultiSelectEditor({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+            className="h-11 px-2.5 text-xs text-muted-foreground hover:text-foreground sm:h-7"
             onClick={() => {
               setSelectedValues(new Set(values));
               setOpen(false);
@@ -355,7 +360,7 @@ export function InlineMultiSelectEditor({
           <Button
             type="button"
             size="sm"
-            className="h-7 px-3 text-xs gap-1"
+            className="h-11 px-3 text-xs gap-1 sm:h-7"
             onClick={() => { handleSave(); }}
             disabled={saving}
           >

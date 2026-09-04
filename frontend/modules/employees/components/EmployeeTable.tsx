@@ -149,8 +149,20 @@ function EmployeeDetailedTableInner() {
   };
 
   return (
-    <div className="ta-table-wrap employees-table-wrap overflow-x-auto w-full [scrollbar-width:thin] border border-border/70 rounded-xl bg-card shadow-2xs">
+    <>
+      <p className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground md:hidden">
+        <span aria-hidden="true">↔</span>
+        {t('employeeTableScrollHint')}
+      </p>
+      <div
+        className="ta-table-wrap employees-table-wrap w-full overflow-x-auto rounded-xl border border-border/70 bg-card shadow-2xs [scrollbar-width:thin]"
+        role="region"
+        aria-label={t('employeeTable')}
+        aria-busy={loading}
+        tabIndex={0}
+      >
       <table className="employees-table w-full text-start align-middle whitespace-nowrap border-collapse" ref={tableRef}>
+        <caption className="sr-only">{t('employeeTable')}</caption>
         <colgroup>
           {activeCols.map((col) => (
             <col key={col.key} style={{ width: EMPLOYEE_COLUMN_WIDTHS[col.key] ?? "120px" }} />
@@ -193,6 +205,7 @@ function EmployeeDetailedTableInner() {
               return (
                 <th
                   key={col.key}
+                  scope="col"
                   aria-sort={ariaSort}
                   className={`ta-th !px-1 select-none whitespace-nowrap text-center ${stickyThClass} ${col.key === "seq" ? "w-10 !px-1 text-center" : ""} ${col.key === "name" ? "!px-2 text-start" : ""}`}
                 >
@@ -315,7 +328,8 @@ function EmployeeDetailedTableInner() {
           filteredCount={filteredCount}
         />
       )}
-    </div>
+      </div>
+    </>
   );
 }
 

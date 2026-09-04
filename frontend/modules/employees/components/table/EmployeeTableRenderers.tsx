@@ -198,8 +198,8 @@ function renderActionsCell(ctx: CellContext): React.ReactNode {
           <Button
             variant="ghost"
             size="sm"
-            aria-label="⋮"
-            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted/80 rounded-lg inline-flex items-center justify-center"
+            aria-label={t('employeeRowActions', { name: emp.name })}
+            className="h-11 w-11 p-0 text-muted-foreground hover:text-foreground hover:bg-muted/80 rounded-lg inline-flex items-center justify-center sm:h-7 sm:w-7"
           >
             <MoreVertical size={15} aria-hidden />
           </Button>

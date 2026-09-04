@@ -69,13 +69,14 @@ export const StatusBadge = ({ status }: { status?: string | null }) => {
 export const EmployeeAvatar = ({ path, name }: { path?: string | null; name: string }) => {
   const storagePath = extractStoragePath(path);
   const signedUrl = useSignedUrl('employee-documents', storagePath);
-  if (!path) return null;
+  const fallback = (
+    <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0 text-xs font-semibold text-muted-foreground select-none" aria-hidden="true">
+      {getInitials(name)}
+    </div>
+  );
+  if (!path) return fallback;
   if (!signedUrl) {
-    return (
-      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0 text-xs font-semibold text-muted-foreground select-none">
-        {getInitials(name)}
-      </div>
-    );
+    return fallback;
   }
   return (
     <img

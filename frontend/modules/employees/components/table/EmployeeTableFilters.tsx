@@ -80,9 +80,10 @@ export function buildCityFilter(ctx: FilterContext): React.ReactNode {
             variant="ghost"
             key={value}
             type="button"
+            aria-pressed={isSelected}
             onClick={() => toggleCity(value)}
             className={cn(
-              "flex h-auto w-full items-center justify-between rounded-md px-2 py-1.5 text-xs font-normal transition-colors text-start group",
+              "flex min-h-11 h-auto w-full items-center justify-between rounded-md px-2 py-1.5 text-xs font-normal transition-colors text-start group sm:min-h-0",
               isSelected
                 ? "bg-primary/10 text-primary font-semibold hover:bg-primary/15"
                 : "text-foreground hover:bg-muted/70"
@@ -193,11 +194,11 @@ export function buildDateRangeFilter(ctx: FilterContext): React.ReactNode {
     <fieldset className="space-y-1.5" aria-label={t('dateRange')}>
       <div className="flex items-center gap-1">
         <span className="text-[10px] text-muted-foreground w-6">{t('from')}</span>
-        <Input type="date" className="h-7 text-xs px-1.5 flex-1" value={rangeFrom} onChange={(event) => updateRange(normalizeArabicDigits(event.target.value), rangeTo)} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} />
+        <Input aria-label={`${t('from')} ${t(col.labelKey)}`} type="date" className="h-11 text-xs px-1.5 flex-1 sm:h-7" value={rangeFrom} onChange={(event) => updateRange(normalizeArabicDigits(event.target.value), rangeTo)} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} />
       </div>
       <div className="flex items-center gap-1">
         <span className="text-[10px] text-muted-foreground w-6">{t('to')}</span>
-        <Input type="date" className="h-7 text-xs px-1.5 flex-1" value={rangeTo} onChange={(event) => updateRange(rangeFrom, normalizeArabicDigits(event.target.value))} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} />
+        <Input aria-label={`${t('to')} ${t(col.labelKey)}`} type="date" className="h-11 text-xs px-1.5 flex-1 sm:h-7" value={rangeTo} onChange={(event) => updateRange(rangeFrom, normalizeArabicDigits(event.target.value))} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} />
       </div>
     </fieldset>
   );
@@ -207,7 +208,7 @@ export function buildSelectFilter(filterKey: string, label: string, options: { v
   const { colFilters, setColFilter } = ctx;
   return (
     <Select value={colFilters[filterKey] || "all"} onValueChange={(v) => setColFilter(filterKey, v)}>
-      <SelectTrigger className="h-7 text-xs w-full"><SelectValue placeholder={label} /></SelectTrigger>
+      <SelectTrigger aria-label={label} className="h-11 text-xs w-full sm:h-7"><SelectValue placeholder={label} /></SelectTrigger>
       <SelectContent>
         <SelectItem value="all">{label}</SelectItem>
         {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}

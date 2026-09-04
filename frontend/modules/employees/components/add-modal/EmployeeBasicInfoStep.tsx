@@ -72,7 +72,7 @@ export function EmployeeBasicInfoStep() {
   return (
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-labelledby="employee-basic-step-heading">
       <div id="employee-basic-step-heading" className="sm:col-span-2">
-        <SectionTitle title={`── ${t('basicData')} ──`} />
+        <SectionTitle id="employee-basic-step-heading" title={`── ${t('basicData')} ──`} />
       </div>
 
       {/* 1. الاسم الكامل */}
@@ -112,7 +112,7 @@ export function EmployeeBasicInfoStep() {
               key={jobTitle}
               type="button"
               onClick={() => setField('job_title', jobTitle)}
-              className={`h-7 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
+              className={`min-h-11 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all sm:min-h-7 ${
                 form.job_title === jobTitle
                   ? 'border-primary bg-primary/10 text-primary font-semibold shadow-2xs'
                   : 'border-border/70 bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-foreground'
@@ -128,6 +128,8 @@ export function EmployeeBasicInfoStep() {
       <F label={t('phone')} htmlFor="employee-phone" required error={errors.phone?.message}>
         <Input
           id="employee-phone"
+          type="tel"
+          autoComplete="tel"
           value={form.phone ?? ''}
           onChange={(event) => setField('phone', clampEmployeePhoneInput(event.target.value))}
           dir="ltr"
@@ -142,6 +144,8 @@ export function EmployeeBasicInfoStep() {
         <Input
           id="employee-email"
           type="email"
+          autoComplete="email"
+          spellCheck="false"
           value={form.email ?? ''}
           onChange={(event) => setField('email', event.target.value)}
           dir="ltr"
@@ -215,7 +219,7 @@ export function EmployeeBasicInfoStep() {
                   key={name}
                   type="button"
                   onClick={() => setField('commercial_record', name)}
-                  className={`h-7 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
+                    className={`min-h-11 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all sm:min-h-7 ${
                     form.commercial_record === name
                       ? 'border-primary bg-primary/10 text-primary font-semibold shadow-2xs'
                       : 'border-border/70 bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-foreground'
@@ -364,7 +368,7 @@ export function EmployeeBasicInfoStep() {
                 type="button"
                 onClick={() => removeCity(city)}
                 aria-label={t('removeCityNamed', { city: cityLabel(city, city) })}
-                className="inline-flex h-7 items-center gap-1 rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground hover:bg-destructive/10 hover:border-destructive/30 hover:text-destructive transition-colors"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground hover:bg-destructive/10 hover:border-destructive/30 hover:text-destructive transition-colors sm:min-h-7"
               >
                 <span>{cityLabel(city, city)}</span>
                 <X size={12} aria-hidden />

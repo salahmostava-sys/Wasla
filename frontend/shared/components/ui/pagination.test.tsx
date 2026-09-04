@@ -1,12 +1,17 @@
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect } from 'vitest';
 import { SimplePagination, usePagination } from './pagination';
 import { renderHook, act } from '@testing-library/react';
+import i18n from '@app/i18n';
 
 describe('Pagination Audit & Debugging Tests', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('ar');
+  });
+
   it('renders a <nav aria-label="pagination"> landmark containing page links', () => {
     render(<SimplePagination totalItems={100} pageSize={10} currentPage={1} onPageChange={() => {}} />);
-    const nav = screen.getByRole('navigation', { name: 'pagination' });
+    const nav = screen.getByRole('navigation', { name: i18n.t('pagination') });
     expect(nav).toBeInTheDocument();
   });
 
@@ -24,8 +29,8 @@ describe('Pagination Audit & Debugging Tests', () => {
       <SimplePagination totalItems={30} pageSize={10} currentPage={1} onPageChange={() => {}} />
     );
 
-    const prevBtn = screen.getByRole('button', { name: 'Go to previous page' });
-    const nextBtn = screen.getByRole('button', { name: 'Go to next page' });
+    const prevBtn = screen.getByRole('button', { name: i18n.t('previousPage') });
+    const nextBtn = screen.getByRole('button', { name: i18n.t('nextPageLabel') });
 
     expect(prevBtn).toBeDisabled();
     expect(nextBtn).not.toBeDisabled();

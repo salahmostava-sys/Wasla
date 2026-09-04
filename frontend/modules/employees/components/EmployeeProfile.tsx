@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, User, FileText, CreditCard, Clock, Package, DollarSign, Loader2, TrendingUp, Send, Phone, IdCard } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { differenceInDays, parseISO } from 'date-fns';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
@@ -37,6 +39,7 @@ import { EmployeeSalaryHistorySection } from './profile/EmployeeSalaryHistorySec
 import { EmployeeOrdersSection } from './profile/EmployeeOrdersSection';
 
 const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
+  const { t } = useTranslation();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { toast } = useToast();
@@ -82,14 +85,25 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
   const employeeApps: EmployeeApp[] = relatedDataQuery.data?.employeeApps ?? [];
   const dailyOrders: DailyOrder[] = relatedDataQuery.data?.dailyOrders ?? [];
   const loading = relatedDataQuery.isLoading;
+  const profileTabs = [
+    { value: 'overview', label: t('employeeProfileOverviewTab'), Icon: TrendingUp },
+    { value: 'basic', label: t('employeeProfileBasicTab'), Icon: User },
+    { value: 'docs', label: t('employeeProfileDocumentsTab'), Icon: FileText },
+    { value: 'apps', label: t('employeeProfileAppsTab'), Icon: Package },
+    { value: 'advances', label: t('employeeProfileAdvancesTab'), Icon: CreditCard },
+    { value: 'attendance', label: t('employeeProfileAttendanceTab'), Icon: Clock },
+    { value: 'salaries', label: t('employeeProfileSalariesTab'), Icon: DollarSign },
+    { value: 'orders', label: t('employeeProfileOrdersTab'), Icon: TrendingUp },
+    { value: 'performance', label: t('employeeProfilePerformanceTab'), Icon: TrendingUp },
+  ] as const;
 
   return (
     <div className="space-y-5">
       {/* Back Button & Edit Button */}
-      <div className="flex items-center justify-between gap-4">
-        <Button variant="ghost" onClick={onBack} className="gap-2 text-muted-foreground">
-          <ArrowRight size={16} />
-          العودة للقائمة
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button variant="ghost" onClick={onBack} className="min-h-11 gap-2 text-muted-foreground sm:min-h-9">
+          <ArrowRight size={16} aria-hidden="true" />
+          {t('backToEmployees')}
         </Button>
         <div className="flex items-center gap-2">
           {employee.telegram_chat_id && (
@@ -98,26 +112,26 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
               size="sm"
               onClick={handleTestTelegram}
               disabled={testingTelegram}
-              className="gap-2 border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30"
-              title="إرسال إشعار تجريبي عبر التليجرام"
+              className="min-h-11 gap-2 border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/30 sm:min-h-9"
+              title={t('testTelegramNotification')}
             >
               {testingTelegram ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-              <span>اختبار التليجرام</span>
+              <span>{t('testTelegram')}</span>
             </Button>
           )}
           {onEdit && (
-            <Button variant="outline" onClick={() => onEdit(employee)} className="gap-2">
+            <Button variant="outline" onClick={() => onEdit(employee)} className="min-h-11 gap-2 sm:min-h-9">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
               </svg>
-              تعديل البيانات
+              {t('editData')}
             </Button>
           )}
         </div>
       </div>
 
       {/* Profile Card */}
-      <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
+      <div className="bg-card border border-border/50 shadow-sm p-4 rounded-2xl sm:p-6">
         <div className="flex items-start gap-5 flex-wrap">
           <div className="w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0">
             {personalPhotoSigned && (
@@ -136,7 +150,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
-              <h2 className="text-xl font-bold text-foreground">{employee.name}</h2>
+              <h2 className="max-w-full break-words text-xl font-bold text-foreground">{employee.name}</h2>
               <span className={statusStyles[employee.status] || 'badge-info'}>{statusLabels[employee.status] || employee.status}</span>
               <span className={salaryTypeBadgeClass(employee.salary_type)}>
                 {salaryTypeLabel(employee.salary_type)}
@@ -159,7 +173,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
                   title="انقر لربط معرّف التليجرام"
                 >
                   <Send size={11} className="shrink-0 opacity-60" />
-                  <span>ربط التليجرام</span>
+                  <span>{t('linkTelegram')}</span>
                 </Button>
               )}
             </div>
@@ -185,16 +199,22 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/50 p-1">
-          <TabsList className="h-auto flex-wrap gap-1 bg-transparent p-0">
-            <TabsTrigger value="overview" className="gap-1.5"><TrendingUp size={14} /> نظرة عامة</TabsTrigger>
-            <TabsTrigger value="basic" className="gap-1.5"><User size={14} /> البيانات الأساسية</TabsTrigger>
-            <TabsTrigger value="docs" className="gap-1.5"><FileText size={14} /> الوثائق والتواريخ</TabsTrigger>
-            <TabsTrigger value="apps" className="gap-1.5"><Package size={14} /> التطبيقات</TabsTrigger>
-            <TabsTrigger value="advances" className="gap-1.5"><CreditCard size={14} /> السلف</TabsTrigger>
-            <TabsTrigger value="attendance" className="gap-1.5"><Clock size={14} /> الحضور</TabsTrigger>
-            <TabsTrigger value="salaries" className="gap-1.5"><DollarSign size={14} /> الرواتب الشهرية</TabsTrigger>
-            <TabsTrigger value="orders" className="gap-1.5"><TrendingUp size={14} /> الطلبات الشهرية</TabsTrigger>
-            <TabsTrigger value="performance" className="gap-1.5"><TrendingUp size={14} /> الأداء</TabsTrigger>
+          <div className="w-full md:hidden">
+            <Select value={activeTab} onValueChange={setActiveTab}>
+              <SelectTrigger aria-label={t('employeeProfileSections')} className="h-11 w-full bg-background">
+                <SelectValue placeholder={t('employeeProfileSections')} />
+              </SelectTrigger>
+              <SelectContent>
+                {profileTabs.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <TabsList className="hidden h-auto flex-wrap gap-1 bg-transparent p-0 md:flex">
+            {profileTabs.map(({ value, label, Icon }) => (
+              <TabsTrigger key={value} value={value} className="min-h-11 gap-1.5 md:min-h-8">
+                <Icon size={14} aria-hidden="true" /> {label}
+              </TabsTrigger>
+            ))}
           </TabsList>
           <EmployeeOperationsNav employeeName={employee.name} activeTab={activeTab} />
         </div>
@@ -229,8 +249,8 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
         {/* Tab: Attendance */}
         <TabsContent value="attendance">
           <div className="bg-card border border-border/50 shadow-sm p-6 rounded-2xl">
-            <h3 className="font-semibold text-foreground mb-5">سجل الحضور</h3>
-            <p className="text-muted-foreground text-sm">يمكن مراجعة سجل الحضور من صفحة الحضور والانصراف</p>
+            <h3 className="font-semibold text-foreground mb-5">{t('attendanceRecord')}</h3>
+            <p className="text-muted-foreground text-sm">{t('attendancePageHint')}</p>
           </div>
         </TabsContent>
 

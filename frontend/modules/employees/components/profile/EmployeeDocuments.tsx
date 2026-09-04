@@ -1,6 +1,19 @@
 import { Lock } from 'lucide-react';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { differenceInDays, parseISO } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '@app/providers/LanguageContext';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@shared/components/ui/alert-dialog';
+import { Button } from '@shared/components/ui/button';
 import { useToast } from '@shared/hooks/use-toast';
 import { employeeService } from '@services/employeeService';
 import { getErrorMessage } from '@services/serviceError';
@@ -16,6 +29,40 @@ const licenseStatusLabels: Record<string, string> = {
   no_license: 'ليس لديه رخصة',
   applied: 'تم التقديم',
 };
+
+type DocumentDeleteDialogProps = Readonly<{
+  deletingField: EmployeeDocumentField | null;
+  deleting: boolean;
+  isRTL: boolean;
+  onClose: () => void;
+  onDelete: (field: EmployeeDocumentField) => Promise<void>;
+}>;
+
+function DocumentDeleteDialog({ deletingField, deleting, isRTL, onClose, onDelete }: DocumentDeleteDialogProps) {
+  const { t } = useTranslation();
+
+  return (
+    <AlertDialog open={Boolean(deletingField)} onOpenChange={(open) => { if (!open && !deleting) onClose(); }}>
+      <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-w-sm" role="alertdialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('deleteDocumentTitle')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('deleteDocumentDescription')}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2">
+          <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
+          <Button
+            type="button"
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            disabled={deleting}
+            onClick={() => { if (deletingField) void onDelete(deletingField); }}
+          >
+            {deleting ? t('deleting') : t('deleteDocument')}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 function ExpiryDateField({ label, date }: Readonly<{ label: string; date: string | null | undefined }>) {
   if (!date) return null;
@@ -38,18 +85,25 @@ function ExpiryDateField({ label, date }: Readonly<{ label: string; date: string
 }
 
 export function EmployeeDocuments({ employee }: Readonly<{ employee: Employee }>) {
+  const { t } = useTranslation();
+  const { isRTL } = useLanguage();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [deletingField, setDeletingField] = useState<EmployeeDocumentField | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const deleteDocument = async (field: EmployeeDocumentField) => {
-    if (!confirm('هل أنت متأكد من رغبتك في حذف هذا المستند نهائياً؟')) return;
+    setDeleting(true);
     try {
       await employeeService.deleteEmployeeDocument(employee.id, field);
       await queryClient.invalidateQueries({ queryKey: employeeQueryKeys.root });
-      toast({ title: 'تم', description: 'تم حذف المستند بنجاح' });
+      toast({ title: t('completed'), description: t('employeeDocumentDeleted') });
     } catch (error) {
       logError('Failed to delete employee document', error);
-      toast({ title: 'خطأ', description: getErrorMessage(error), variant: 'destructive' });
+      toast({ title: t('error'), description: getErrorMessage(error), variant: 'destructive' });
+    } finally {
+      setDeleting(false);
+      setDeletingField(null);
     }
   };
 
@@ -67,14 +121,21 @@ export function EmployeeDocuments({ employee }: Readonly<{ employee: Employee }>
         <ExpiryDateField label="انتهاء رخصة القيادة" date={employee.license_expiry} />
       </div>
       <div className="mt-5 flex flex-wrap gap-4">
-        <SecureDocThumb storagePath={employee.personal_photo_url} label="الصورة الشخصية" onDelete={employee.personal_photo_url ? () => { void deleteDocument('personal_photo_url'); } : undefined} />
-        <SecureDocThumb storagePath={employee.id_photo_url} label="صورة الهوية" onDelete={employee.id_photo_url ? () => { void deleteDocument('id_photo_url'); } : undefined} />
-        <SecureDocThumb storagePath={employee.iqama_photo_url} label="صورة الإقامة" onDelete={employee.iqama_photo_url ? () => { void deleteDocument('iqama_photo_url'); } : undefined} />
-        <SecureDocThumb storagePath={employee.license_photo_url} label="صورة الرخصة" onDelete={employee.license_photo_url ? () => { void deleteDocument('license_photo_url'); } : undefined} />
+        <SecureDocThumb storagePath={employee.personal_photo_url} label={t('employeeDocumentPersonalPhoto')} onDelete={employee.personal_photo_url ? () => setDeletingField('personal_photo_url') : undefined} />
+        <SecureDocThumb storagePath={employee.id_photo_url} label={t('employeeDocumentIdentity')} onDelete={employee.id_photo_url ? () => setDeletingField('id_photo_url') : undefined} />
+        <SecureDocThumb storagePath={employee.iqama_photo_url} label={t('employeeDocumentResidency')} onDelete={employee.iqama_photo_url ? () => setDeletingField('iqama_photo_url') : undefined} />
+        <SecureDocThumb storagePath={employee.license_photo_url} label={t('employeeDocumentLicense')} onDelete={employee.license_photo_url ? () => setDeletingField('license_photo_url') : undefined} />
       </div>
       <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
         <Lock size={12} aria-hidden /> الوثائق محمية بروابط مؤقتة (5 دقائق)
       </p>
+      <DocumentDeleteDialog
+        deletingField={deletingField}
+        deleting={deleting}
+        isRTL={isRTL}
+        onClose={() => setDeletingField(null)}
+        onDelete={deleteDocument}
+      />
     </section>
   );
 }

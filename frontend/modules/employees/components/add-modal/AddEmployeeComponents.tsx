@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2, FileText, LockKeyhole } from 'lucide-react';
 import { Label } from '@shared/components/ui/label';
@@ -7,9 +7,9 @@ import { Steps, StepsItem, StepsIndicator, StepsContent, StepsSeparator } from '
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { isImageDocument, STEPS, UploadStatus } from './addEmployee.types';
 
-export const SectionTitle = ({ title }: { title: string }) => (
+export const SectionTitle = ({ title, id }: { title: string; id?: string }) => (
   <div className="flex items-center gap-3 mb-4">
-    <span className="text-sm font-bold text-foreground tracking-wide">{title}</span>
+    <h2 id={id} className="text-sm font-bold text-foreground tracking-wide">{title}</h2>
     <div className="flex-1 h-px bg-border/80" />
   </div>
 );
@@ -37,14 +37,16 @@ export const F = ({
 );
 
 export function StepIndicator({ step }: Readonly<{ step: number }>) {
+  const { t } = useTranslation();
+  const stepLabels = [t('basicData'), t('residencyAndDocuments'), t('employeeDocumentsUploadTitle')];
   return (
     <div className="px-6 pt-4 pb-2 shrink-0 border-b border-border/50 bg-muted/10">
       <Steps activeStep={step}>
         {STEPS.map((s, i) => (
           <React.Fragment key={s}>
-            <StepsItem stepIndex={i} title={s}>
+            <StepsItem stepIndex={i} title={stepLabels[i]}>
               <StepsIndicator stepIndex={i} />
-              <StepsContent title={s} stepIndex={i} />
+              <StepsContent title={stepLabels[i]} stepIndex={i} />
             </StepsItem>
             {i < STEPS.length - 1 && <StepsSeparator stepIndex={i} />}
           </React.Fragment>
@@ -79,10 +81,21 @@ export const UploadArea = ({
   const { t } = useTranslation();
   const ref = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   // Generate a signed URL for existing document (private bucket)
   const storagePath = extractStoragePath(existingStoragePath);
   const signedUrl = useSignedUrl('employee-documents', storagePath);
+
+  useEffect(() => {
+    if (!file || !isImageDocument(file.name, file.type)) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -97,7 +110,7 @@ export const UploadArea = ({
     const isImageFile = isImageDocument(file.name, file.type);
     previewNode = isImageFile ? (
       <img
-        src={URL.createObjectURL(file)}
+        src={previewUrl ?? undefined}
         className="w-16 h-16 object-cover rounded-xl mx-auto shadow-xs"
         alt=""
         width={64}
@@ -229,7 +242,7 @@ export const UploadArea = ({
           type="button"
           onClick={onRemove}
           aria-label={t('employeeDocumentRemoveAction', { label })}
-          className="mt-1 h-8 w-full gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl"
+          className="mt-1 min-h-11 w-full gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl sm:min-h-8"
         >
           <Trash2 size={14} aria-hidden />
           <span>{t('employeeDocumentRemoveAction', { label })}</span>

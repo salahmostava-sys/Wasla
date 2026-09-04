@@ -60,7 +60,14 @@ export function EmployeeActionsBar({
             {t('processingNow')} <span className="text-foreground font-medium">{uploadLiveStats.currentName}</span>
           </div>
         )}
-        <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+        <div
+          className="h-2 w-full rounded-full bg-muted overflow-hidden"
+          role="progressbar"
+          aria-label={t('employeeDocumentsProgress')}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={uploadProgress}
+        >
           <div className="h-full rounded-full bg-primary transition-all duration-200" style={{ width: `${uploadProgress}%` }} />
         </div>
         <div className="text-xs font-semibold text-foreground text-end">{uploadProgress}%</div>
@@ -96,10 +103,10 @@ export function EmployeeActionsBar({
             <Input
               type="search"
               aria-label={t('searchEmployee')}
-              placeholder={t('searchEmployeePlaceholder', 'البحث بالاسم، الهوية، أو الجوال...')}
+              placeholder={t('searchEmployeePlaceholder')}
               value={colFilters.name ?? ''}
               onChange={e => setColFilter('name', e.target.value)}
-              className="h-9 w-full ps-9 pe-3 text-xs shadow-xs"
+              className="h-11 w-full ps-9 pe-3 text-xs shadow-xs sm:h-9"
             />
           </TableToolbarPrimary>
 
@@ -115,7 +122,7 @@ export function EmployeeActionsBar({
 
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs font-semibold">
+                <Button variant="outline" size="sm" className="h-11 gap-1.5 text-xs font-semibold sm:h-9">
                   <Columns size={14} aria-hidden /> {t('columns')}
                 </Button>
               </DropdownMenuTrigger>
@@ -143,11 +150,11 @@ export function EmployeeActionsBar({
 
             {permissions.can_edit && (
               <>
-                <Button variant="outline" size="sm" onClick={onManageCommercialRecords} className="h-9 gap-1.5 text-xs font-semibold">
+                <Button variant="outline" size="sm" onClick={onManageCommercialRecords} className="h-11 gap-1.5 text-xs font-semibold sm:h-9">
                   <Building2 size={14} aria-hidden /> {t('commercialRecords')}
                 </Button>
 
-                <Button size="sm" onClick={onAddEmployee} className="h-9 gap-1.5 text-xs font-bold bg-primary text-primary-foreground shadow-sm hover:bg-primary/90">
+                <Button size="sm" onClick={onAddEmployee} className="h-11 gap-1.5 text-xs font-bold bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 sm:h-9">
                   <Plus size={14} aria-hidden /> {t('addEmployeeAction')}
                 </Button>
               </>
@@ -157,7 +164,7 @@ export function EmployeeActionsBar({
       </TableToolbar>
 
       {(isUploading || uploadReport) && (
-        <div className="fixed bottom-4 start-4 z-50 w-[min(92vw,420px)] border border-border/70 bg-card shadow-2xl p-3 space-y-2 rounded-2xl">
+        <div className="fixed bottom-4 start-4 z-50 w-[min(92vw,420px)] border border-border/70 bg-card shadow-2xl p-3 space-y-2 rounded-2xl" role="status" aria-live="polite">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-foreground">{t('templateUploadStatus')}</p>
             {uploadReport && (
@@ -179,7 +186,7 @@ export function EmployeeActionsBar({
       {/* Active filters summary */}
       {hasActiveFilters && (
         <div className="flex flex-wrap gap-1.5 items-center">
-          <span className="text-xs text-muted-foreground flex items-center gap-1"><Filter size={12} /> {t('activeFilters')}</span>
+          <span className="text-xs text-muted-foreground flex items-center gap-1"><Filter size={12} aria-hidden="true" /> {t('activeFilters')}</span>
           {Object.entries(colFilters).map(([key, val]) => {
             const column = ALL_COLUMNS.find(c => c.key === key);
             const colLabel = column ? t(column.labelKey) : key;
