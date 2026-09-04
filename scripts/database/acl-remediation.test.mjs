@@ -28,6 +28,18 @@ function remediationMigration() {
   };
 }
 
+function appsAclMigration() {
+  const filenames = readdirSync(MIGRATIONS_DIR)
+    .filter((filename) => /^\d{14}_fix_service_role_apps_acl\.sql$/u.test(filename));
+  assert.equal(filenames.length, 1, 'exactly one apps ACL migration is required');
+  const filename = filenames[0];
+  assert.ok(filename.slice(0, 14) > '20260903113612', 'apps ACL migration must be after Production');
+  return {
+    filename,
+    sql: readFileSync(path.join(MIGRATIONS_DIR, filename), 'utf8'),
+  };
+}
+
 function matrix() {
   return JSON.parse(readFileSync(MATRIX_PATH, 'utf8'));
 }
@@ -145,4 +157,19 @@ test('migration changes only table/default ACLs and contains no privilege wideni
       assert.doesNotMatch(statement, new RegExp(`\\b${unsafe}\\b`, 'iu'));
     }
   }
+});
+
+// Production ACL gap after 20260903113612: the rider notification read path
+// still needs service_role SELECT on public.apps.
+test('apps ACL migration grants only the missing service-role read permission', () => {
+  const { sql } = appsAclMigration();
+  const grantStatements = (sql.match(/^\s*GRANT\b[\s\S]*?;/gmiu) ?? [])
+    .map((statement) => statement.replace(/--[^\n]*/gu, ' ').replace(/\s+/gu, ' ').trim());
+
+  assert.match(sql, /^\s*BEGIN;\s*$/mu);
+  assert.match(sql, /COMMIT;\s*$/u);
+  assert.deepEqual(grantStatements, ['GRANT SELECT ON TABLE public.apps TO service_role;']);
+  assert.doesNotMatch(sql, /\bREVOKE\b/iu);
+  assert.doesNotMatch(sql, /\b(?:CREATE|ALTER|DROP)\s+(?:FUNCTION|POLICY|TABLE)\b/iu);
+  assert.doesNotMatch(sql, /\b(?:INSERT|UPDATE|DELETE|TRUNCATE|REFERENCES|TRIGGER|MAINTAIN)\b/iu);
 });

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-04T15:27:32.008Z",
+  "generatedAt": "2026-09-04T16:36:25.702Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20260903113612",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 21,
-  "totalMigrationCount": 305,
+  "forwardAfterCutoffCount": 22,
+  "totalMigrationCount": 306,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20260903113612",
+  "latestVersion": "20260904162907",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1850,6 +1850,12 @@
       "filename": "20260903113612_fix_service_role_app_targets_acl.sql",
       "relativePath": "supabase/migrations/20260903113612_fix_service_role_app_targets_acl.sql",
       "sha256": "9647080c1e3f3cbeb219eb273015a5eef1bb8382e49647619877df16de521d9f"
+    },
+    {
+      "version": "20260904162907",
+      "filename": "20260904162907_fix_service_role_apps_acl.sql",
+      "relativePath": "supabase/migrations/20260904162907_fix_service_role_apps_acl.sql",
+      "sha256": "7f94aa147ce608871b857ef1c21e48adc57bf195d0f907062d992564cf47cb4d"
     }
   ]
 }

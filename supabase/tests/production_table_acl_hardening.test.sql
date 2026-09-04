@@ -1,7 +1,7 @@
 -- Exact ACL regression for the 20260829151100 canonical Wasla catalog.
 -- The baseline replay runs this before any pending migration; when the
--- app_targets corrective migration is present, the same assertions additionally
--- require its service-role read grant.
+-- The app_targets and apps corrective migrations are present, the same
+-- assertions additionally require their service-role read grants.
 \connect postgres postgres
 drop table if exists public.acl_postgres_default_probe;
 create table public.acl_postgres_default_probe (id bigint);
@@ -16,7 +16,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(30);
+select plan(41);
 
 create temporary table expected_relation (
   schema_name text not null,
@@ -497,6 +497,19 @@ where exists (
   where version = '20260903113612'
 );
 
+insert into expected_table_acl (
+  schema_name,
+  relation_name,
+  role_name,
+  privilege_type
+)
+select 'public', 'apps', 'service_role', 'SELECT'
+where exists (
+  select 1
+  from supabase_migrations.schema_migrations
+  where version = '20260904162907'
+);
+
 create temporary table expected_column_acl (
   schema_name text not null,
   relation_name text not null,
@@ -691,12 +704,79 @@ select ok(
 
 select is(
   (select count(*)::integer from expected_table_acl where role_name = 'service_role'),
-  case when exists (
+  92
+    + case when exists (
+        select 1
+        from supabase_migrations.schema_migrations
+        where version = '20260903113612'
+      ) then 1 else 0 end
+    + case when exists (
+        select 1
+        from supabase_migrations.schema_migrations
+        where version = '20260904162907'
+      ) then 1 else 0 end,
+  'service_role retains reviewed grants and corrective rider-read grants when present'
+);
+
+select ok(
+  has_table_privilege('service_role', 'public.apps', 'SELECT') = exists (
     select 1
     from supabase_migrations.schema_migrations
-    where version = '20260903113612'
-  ) then 93 else 92 end,
-  'service_role retains reviewed grants and the corrective app-target read when present'
+    where version = '20260904162907'
+  ),
+  'service_role SELECT on public.apps follows the apps ACL migration state'
+);
+select ok(not has_table_privilege('service_role', 'public.apps', 'INSERT'), 'service_role cannot insert into public.apps');
+select ok(not has_table_privilege('service_role', 'public.apps', 'UPDATE'), 'service_role cannot update public.apps');
+select ok(not has_table_privilege('service_role', 'public.apps', 'DELETE'), 'service_role cannot delete from public.apps');
+select ok(not has_table_privilege('service_role', 'public.apps', 'TRUNCATE'), 'service_role cannot truncate public.apps');
+select ok(not has_table_privilege('service_role', 'public.apps', 'REFERENCES'), 'service_role cannot reference public.apps');
+select ok(not has_table_privilege('service_role', 'public.apps', 'TRIGGER'), 'service_role cannot create triggers on public.apps');
+
+select ok(
+  has_table_privilege('service_role', 'public.app_targets', 'SELECT')
+    and has_table_privilege('service_role', 'public.apps', 'SELECT') = exists (
+      select 1
+      from supabase_migrations.schema_migrations
+      where version = '20260904162907'
+    )
+    and has_table_privilege('service_role', 'public.daily_orders', 'SELECT')
+    and has_table_privilege('service_role', 'public.employee_apps', 'SELECT')
+    and has_table_privilege('service_role', 'public.employees', 'SELECT'),
+  'rider_daily_notification_rows has the complete service-role read dependency contract'
+);
+
+select ok(
+  not exists (
+    select 1
+    from pg_class as relation
+    join pg_namespace as namespace on namespace.oid = relation.relnamespace
+    cross join lateral aclexplode(relation.relacl) as acl
+    where namespace.nspname = 'public'
+      and relation.relname = 'apps'
+      and acl.grantee = 0
+  )
+    and not exists (
+      select 1
+      from pg_class as relation
+      join pg_namespace as namespace on namespace.oid = relation.relnamespace
+      cross join lateral aclexplode(relation.relacl) as acl
+      where namespace.nspname = 'public'
+        and relation.relname = 'apps'
+        and acl.grantee = 'anon'::regrole
+    ),
+  'public.apps receives no direct PUBLIC or anon grant'
+);
+
+select ok(
+  not (select prosecdef from pg_proc where oid = 'public.rider_daily_notification_rows(text,date,uuid[])'::regprocedure),
+  'rider_daily_notification_rows remains SECURITY INVOKER'
+);
+select ok(
+  has_function_privilege('service_role', 'public.rider_daily_notification_rows(text,date,uuid[])', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.rider_daily_notification_rows(text,date,uuid[])', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.rider_daily_notification_rows(text,date,uuid[])', 'EXECUTE'),
+  'rider_daily_notification_rows EXECUTE remains limited to service_role'
 );
 
 select is(
