@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@shared/components/ui/collapsible';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { useMobileSidebar } from '@app/providers/MobileSidebarContext';
@@ -70,34 +71,17 @@ function mergeNewGroupsSectionDefaults(
   return changed ? next : prev;
 }
 
-function ensureSectionOpenForActiveRoute(
+export function ensureSectionOpenForActiveRoute(
   prev: Record<string, boolean>,
   navGroups: readonly NavGroupForSections[],
   isActive: (path: string) => boolean,
 ): Record<string, boolean> {
-  const next = { ...prev };
-  let changed = false;
-  let activeGroupKey: string | null = null;
+  const activeGroup = navGroups.find((group) => group.items.some((item) => isActive(item.path)));
+  if (!activeGroup || prev[activeGroup.key] === true) return prev;
 
-  // Find which group contains the active route
-  navGroups.forEach((g) => {
-    const hasActive = g.items.some((i) => isActive(i.path));
-    if (hasActive) {
-      activeGroupKey = g.key;
-    }
-  });
-
-  // Open the active group and close others
-  navGroups.forEach((g) => {
-    const shouldBeOpen = g.key === activeGroupKey;
-    if (next[g.key] !== shouldBeOpen) {
-      next[g.key] = shouldBeOpen;
-      changed = true;
-    }
-  });
-
-  if (changed) persistSectionOpenState(next);
-  return changed ? next : prev;
+  const next = { ...prev, [activeGroup.key]: true };
+  persistSectionOpenState(next);
+  return next;
 }
 import { usePermissionMap } from '@shared/hooks/usePermissions';
 
@@ -145,6 +129,7 @@ const SidebarNavLink = memo(function SidebarNavLink({
   isRTL,
   active,
   nested = false,
+  groupLabel,
   onNavigate,
 }: Readonly<{
   item: SidebarNavItemData;
@@ -152,13 +137,13 @@ const SidebarNavLink = memo(function SidebarNavLink({
   isRTL: boolean;
   active: boolean;
   nested?: boolean;
+  groupLabel?: string;
   onNavigate: () => void;
 }>) {
   const Icon = item.icon;
-  return (
+  const navLink = (
     <Link
       to={item.path}
-      title={collapsed ? item.label : undefined}
       className={cn(
         'relative flex h-11 items-center gap-2.5 px-3 rounded-lg text-sm font-medium motion-safe:transition-[background-color,color] motion-safe:duration-200 motion-safe:ease-out overflow-hidden',
         collapsed && 'justify-center px-0',
@@ -185,6 +170,17 @@ const SidebarNavLink = memo(function SidebarNavLink({
       {!collapsed && <span className="min-w-0 truncate">{item.label}</span>}
     </Link>
   );
+
+  if (!collapsed) return navLink;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{navLink}</TooltipTrigger>
+      <TooltipContent side={isRTL ? 'left' : 'right'} sideOffset={10} dir={isRTL ? 'rtl' : 'ltr'}>
+        {groupLabel ? `${groupLabel} — ${item.label}` : item.label}
+      </TooltipContent>
+    </Tooltip>
+  );
 });
 
 const AppSidebar = () => {
@@ -195,6 +191,8 @@ const AppSidebar = () => {
   const { projectName, projectSubtitle, settings } = useSystemSettings();
   const { isOpen, close } = useMobileSidebar();
   const collapsed = useSidebarCollapsed();
+  // The compact preference is desktop-only; an open mobile drawer must stay usable.
+  const sidebarCollapsed = collapsed && !isOpen;
 
   const toggleCollapse = () => {
     setSidebarCollapsedPreference(!collapsed);
@@ -288,7 +286,7 @@ const AppSidebar = () => {
       {/* Backdrop — mobile only */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/45 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/45 z-50 lg:hidden"
           onClick={close}
           aria-hidden="true"
         />
@@ -296,9 +294,9 @@ const AppSidebar = () => {
 
       <aside
         className={cn(
-          'fixed top-0 h-screen flex flex-col z-50',
+          'fixed top-0 h-dvh flex flex-col z-[60]',
           'transition-[transform,width] duration-300 ease-in-out',
-          collapsed ? 'w-[64px]' : 'w-[260px]',
+          sidebarCollapsed ? 'w-[min(86vw,320px)] lg:w-[64px]' : 'w-[min(86vw,320px)] lg:w-[260px]',
           mobileTranslateClass,
           isRTL ? 'right-0' : 'left-0',
           'lg:translate-x-0',
@@ -314,11 +312,11 @@ const AppSidebar = () => {
         {/* ── Logo / Brand ───────────────────────────────────── */}
         <div className={cn(
           'h-[62px] flex items-center justify-between flex-shrink-0',
-          collapsed ? 'px-3 justify-center' : 'px-5',
+          sidebarCollapsed ? 'px-3 justify-center' : 'px-5',
         )}>
-          <Link to="/" className="flex items-center gap-3 min-w-0">
+          <Link to="/" onClick={close} className="flex items-center gap-3 min-w-0">
             <SidebarLogo logoSrc={brandLogoSrc(settings?.logo_url, settings?.updated_at)} />
-            {!collapsed && (
+            {!sidebarCollapsed && (
               <div className="min-w-0">
                 <span
                   className="text-sm font-bold leading-tight block truncate text-sidebar-foreground"
@@ -333,7 +331,7 @@ const AppSidebar = () => {
           </Link>
 
           {/* Mobile close */}
-          {!collapsed && (
+          {!sidebarCollapsed && (
             <Button type="button" variant="ghost" size="icon"
               onClick={close}
               aria-label={t('close')}
@@ -347,20 +345,21 @@ const AppSidebar = () => {
         {/* ── Nav ──────────────────────────────────────────── */}
         <nav 
           dir={isRTL ? 'rtl' : 'ltr'}
-          className={cn('flex-1 overflow-y-auto py-2.5 space-y-0.5 custom-sidebar-scroll', collapsed ? 'px-2' : 'px-3')}
+          className={cn('flex-1 overflow-y-auto overscroll-contain py-2.5 space-y-0.5 custom-sidebar-scroll', sidebarCollapsed ? 'px-2' : 'px-3')}
         >
 
           {navGroups.map((group, groupIdx) => {
-            if (collapsed) {
+            if (sidebarCollapsed) {
               return (
-                <div key={group.key} className={cn('space-y-0.5', groupIdx > 0 && 'mt-2')}>
+                <div key={group.key} className={cn('space-y-0.5', groupIdx > 0 && 'mt-3 border-t border-sidebar-border/60 pt-2')}>
                   {group.items.map((item) => (
                     <SidebarNavLink
                       key={item.path}
                       item={item}
-                      collapsed={collapsed}
+                      collapsed={sidebarCollapsed}
                       isRTL={isRTL}
                       active={isActive(item.path)}
+                      groupLabel={group.sectionLabel}
                       onNavigate={close}
                     />
                   ))}
@@ -378,9 +377,10 @@ const AppSidebar = () => {
                   <SidebarNavLink
                     key={group.items[0].path}
                     item={group.items[0]}
-                    collapsed={collapsed}
+                    collapsed={sidebarCollapsed}
                     isRTL={isRTL}
                     active={isActive(group.items[0].path)}
+                    groupLabel={group.sectionLabel}
                     onNavigate={close}
                   />
                 </div>
@@ -437,10 +437,11 @@ const AppSidebar = () => {
                       <SidebarNavLink
                         key={item.path}
                         item={item}
-                        collapsed={collapsed}
+                        collapsed={sidebarCollapsed}
                         isRTL={isRTL}
                         active={isActive(item.path)}
                         nested
+                        groupLabel={group.sectionLabel}
                         onNavigate={close}
                       />
                     ))}
@@ -458,8 +459,8 @@ const AppSidebar = () => {
         >
           <Button type="button" variant="ghost" size="icon"
             onClick={toggleCollapse}
-            title={collapsed ? t('expandSidebar') : t('collapseSidebar')}
-            aria-label={collapsed ? t('expandSidebar') : t('collapseSidebar')}
+            title={sidebarCollapsed ? t('expandSidebar') : t('collapseSidebar')}
+            aria-label={sidebarCollapsed ? t('expandSidebar') : t('collapseSidebar')}
             className="w-11 h-11 rounded-lg flex items-center justify-center transition-colors text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <CollapseChevronIcon size={16} />

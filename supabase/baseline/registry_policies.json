@@ -950,5 +950,33 @@
     "command": "UPDATE",
     "roles": "public",
     "created_in": "20260703000002_fix_wallet_rls.sql"
+  },
+  "\"unified_delete_policy\"@storage.objects": {
+    "name": "unified_delete_policy",
+    "table": "storage.objects",
+    "command": "DELETE",
+    "roles": "public",
+    "created_in": "20260606000007_unified_rls_policies.sql"
+  },
+  "\"unified_insert_policy\"@storage.objects": {
+    "name": "unified_insert_policy",
+    "table": "storage.objects",
+    "command": "INSERT",
+    "roles": "public",
+    "created_in": "20260606000007_unified_rls_policies.sql"
+  },
+  "\"unified_select_policy\"@storage.objects": {
+    "name": "unified_select_policy",
+    "table": "storage.objects",
+    "command": "SELECT",
+    "roles": "public",
+    "created_in": "20260606000007_unified_rls_policies.sql"
+  },
+  "\"unified_update_policy\"@storage.objects": {
+    "name": "unified_update_policy",
+    "table": "storage.objects",
+    "command": "UPDATE",
+    "roles": "public",
+    "created_in": "20260606000007_unified_rls_policies.sql"
   }
 }

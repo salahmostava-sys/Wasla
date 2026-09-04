@@ -251,8 +251,6 @@ function parseNameStatus(output) {
   });
 }
 
-const BASELINE_SQL = /^00[1-8]_[a-z0-9_]+\.sql$/iu;
-
 function changedPaths(base, globPath) {
   if (isValidGitRef(base)) {
     return parseNameStatus(git(['diff', '--name-status', `${base}...HEAD`, '--', globPath]));
@@ -265,15 +263,47 @@ function changedPaths(base, globPath) {
   return [...tracked, ...additions];
 }
 
-function evaluateBaselineChanges(changes, { allowBaselineMaintenance }) {
-  if (allowBaselineMaintenance) return [];
-  const errors = [];
+export function evaluateBaselineChanges(
+  changes,
+  {
+    maintenanceRequested = false,
+    branch = '',
+    baselineDirectory = 'supabase/baseline',
+    baselineSqlFiles = [],
+    maintenancePolicy = {},
+  } = {},
+) {
+  const normalizedDirectory = baselineDirectory.replaceAll('\\', '/').replace(/\/$/u, '');
+  const protectedChanges = [];
   for (const change of changes) {
     for (const candidate of [change.oldPath, change.path].filter(Boolean)) {
-      if (!candidate.startsWith('supabase/baseline/')) continue;
-      const basename = path.basename(candidate);
-      if (!BASELINE_SQL.test(basename)) continue;
-      errors.push(`Baseline SQL is protected (${change.status}): ${candidate}`);
+      const normalizedPath = candidate.replaceAll('\\', '/');
+      if (!normalizedPath.startsWith(`${normalizedDirectory}/`)) continue;
+      if (!normalizedPath.toLowerCase().endsWith('.sql')) continue;
+      protectedChanges.push({ ...change, path: normalizedPath });
+    }
+  }
+
+  if (protectedChanges.length === 0) return [];
+  const errors = [];
+  if (!maintenanceRequested) {
+    for (const change of protectedChanges) {
+      errors.push(`Baseline SQL is protected (${change.status}): ${change.path}`);
+    }
+    return errors;
+  }
+
+  const approvedBranches = maintenancePolicy.approvedBranches ?? [];
+  if (!approvedBranches.includes(branch)) {
+    return [`Baseline maintenance is not approved on branch ${branch || '<detached>'}`];
+  }
+
+  const allowedPaths = new Set(
+    baselineSqlFiles.map((filename) => `${normalizedDirectory}/${filename}`),
+  );
+  for (const change of protectedChanges) {
+    if (!allowedPaths.has(change.path)) {
+      errors.push(`Baseline maintenance may edit only listed canonical files: ${change.path}`);
     }
   }
   return errors;
@@ -365,7 +395,13 @@ function main() {
   const migrationChanges = changedMigrations(base);
   const baselineChanges = changedPaths(base, 'supabase/baseline');
   const supabaseSqlChanges = changedPaths(base, 'supabase');
-  const allowBaselineMaintenance = process.env.BASELINE_MAINTENANCE === '1';
+  const maintenancePolicy = policy.baselineMaintenance ?? {};
+  const approvalEnvironmentVariable =
+    maintenancePolicy.approvalEnvironmentVariable ?? 'BASELINE_MAINTENANCE';
+  const approvalValue = maintenancePolicy.approvalValue ?? '1';
+  const maintenanceRequested =
+    process.env[approvalEnvironmentVariable] === approvalValue;
+  const branch = process.env.GITHUB_HEAD_REF || git(['branch', '--show-current']);
   const addedPaths = [
     ...new Set(migrationChanges.filter((item) => item.status === 'A').map((item) => item.path)),
   ];
@@ -382,7 +418,13 @@ function main() {
       immutableThrough: policy.immutableThrough,
       newFiles,
     }),
-    ...evaluateBaselineChanges(baselineChanges, { allowBaselineMaintenance }),
+    ...evaluateBaselineChanges(baselineChanges, {
+      maintenanceRequested,
+      branch,
+      baselineDirectory: policy.baselineDirectory,
+      baselineSqlFiles: policy.baselineSqlFiles,
+      maintenancePolicy,
+    }),
     ...evaluateSupabasePathChanges(supabaseSqlChanges, policy.approvedSqlPaths ?? []),
     ...evaluateOneoffSafety(supabaseSqlChanges),
   ];

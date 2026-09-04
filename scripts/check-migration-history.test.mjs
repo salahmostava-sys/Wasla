@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  evaluateBaselineChanges,
   evaluateChanges,
   extractDefinedObjects,
   findDuplicateDefinitions,
@@ -73,4 +74,68 @@ test('allows one forward-only migration for one object', () => {
   });
 
   assert.deepEqual(errors, []);
+});
+
+test('blocks canonical baseline edits outside an approved maintenance workflow', () => {
+  const errors = evaluateBaselineChanges(
+    [{ status: 'M', path: 'supabase/baseline/003_operations.sql' }],
+    {
+      maintenanceRequested: false,
+      branch: 'chore/supabase-prepush-gate',
+      baselineDirectory: 'supabase/baseline',
+      baselineSqlFiles: ['003_operations.sql'],
+      maintenancePolicy: { approvedBranches: ['chore/supabase-prepush-gate'] },
+    },
+  );
+
+  assert.deepEqual(errors, [
+    'Baseline SQL is protected (M): supabase/baseline/003_operations.sql',
+  ]);
+});
+
+test('allows listed baseline files only on the explicitly approved maintenance branch', () => {
+  const errors = evaluateBaselineChanges(
+    [{ status: 'M', path: 'supabase/baseline/003_operations.sql' }],
+    {
+      maintenanceRequested: true,
+      branch: 'chore/supabase-prepush-gate',
+      baselineDirectory: 'supabase/baseline',
+      baselineSqlFiles: ['003_operations.sql'],
+      maintenancePolicy: { approvedBranches: ['chore/supabase-prepush-gate'] },
+    },
+  );
+
+  assert.deepEqual(errors, []);
+});
+
+test('rejects baseline maintenance on an unapproved branch', () => {
+  const errors = evaluateBaselineChanges(
+    [{ status: 'M', path: 'supabase/baseline/003_operations.sql' }],
+    {
+      maintenanceRequested: true,
+      branch: 'main',
+      baselineDirectory: 'supabase/baseline',
+      baselineSqlFiles: ['003_operations.sql'],
+      maintenancePolicy: { approvedBranches: ['chore/supabase-prepush-gate'] },
+    },
+  );
+
+  assert.deepEqual(errors, ['Baseline maintenance is not approved on branch main']);
+});
+
+test('rejects unlisted baseline SQL even during approved maintenance', () => {
+  const errors = evaluateBaselineChanges(
+    [{ status: 'A', path: 'supabase/baseline/009_unreviewed.sql' }],
+    {
+      maintenanceRequested: true,
+      branch: 'chore/supabase-prepush-gate',
+      baselineDirectory: 'supabase/baseline',
+      baselineSqlFiles: ['003_operations.sql'],
+      maintenancePolicy: { approvedBranches: ['chore/supabase-prepush-gate'] },
+    },
+  );
+
+  assert.deepEqual(errors, [
+    'Baseline maintenance may edit only listed canonical files: supabase/baseline/009_unreviewed.sql',
+  ]);
 });

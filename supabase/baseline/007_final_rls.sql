@@ -3,6 +3,12 @@
 -- Row Level Security policies from migration source of truth
 -- ==================================================
 
+-- Source: 20260718000000_harden_exposed_security_definer_rpcs.sql.
+-- Private helpers are the authoritative policy dependencies. Keeping private
+-- first makes the unqualified expressions extracted from the unified-policy
+-- migration resolve to the same function identities as the validated target.
+SET search_path = private, public, auth, extensions, pg_catalog;
+
 -- Enable RLS on all tables
 ALTER TABLE public.account_assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_action_log ENABLE ROW LEVEL SECURITY;
@@ -1416,26 +1422,29 @@ CREATE POLICY "unified_update_policy" ON public."vehicle_assignments" FOR UPDATE
   USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) )
   WITH CHECK ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
 
+-- Source: 20260716000000_harden_active_users_and_file_access.sql followed by
+-- 20260718000000_harden_exposed_security_definer_rpcs.sql, which moves the
+-- policy-bound helper OID into private.
 CREATE POLICY "Authenticated users can delete vehicle documents"
   ON public.vehicle_documents FOR DELETE
   TO authenticated
-  USING (public.has_permission('vehicles', 'delete'));
+  USING (private.has_permission('vehicles', 'delete'));
 
 CREATE POLICY "Authenticated users can insert vehicle documents"
   ON public.vehicle_documents FOR INSERT
   TO authenticated
-  WITH CHECK (public.has_permission('vehicles', 'write'));
+  WITH CHECK (private.has_permission('vehicles', 'write'));
 
 CREATE POLICY "Authenticated users can update vehicle documents"
   ON public.vehicle_documents FOR UPDATE
   TO authenticated
-  USING (public.has_permission('vehicles', 'write'))
-  WITH CHECK (public.has_permission('vehicles', 'write'));
+  USING (private.has_permission('vehicles', 'write'))
+  WITH CHECK (private.has_permission('vehicles', 'write'));
 
 CREATE POLICY "Authenticated users can view vehicle documents"
   ON public.vehicle_documents FOR SELECT
   TO authenticated
-  USING (public.has_permission('vehicles', 'view'));
+  USING (private.has_permission('vehicles', 'view'));
 
 CREATE POLICY "unified_delete_policy" ON public."vehicle_mileage" FOR DELETE
   USING ( (is_active_user(auth.uid()) AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'operations'::app_role))) );
@@ -1514,3 +1523,5 @@ CREATE POLICY violation_review_queue_update ON public.violation_review_queue
   FOR UPDATE TO authenticated
   USING (public.is_internal_user() AND public.has_permission('violation_resolver', 'write'))
   WITH CHECK (public.is_internal_user() AND public.has_permission('violation_resolver', 'write'));
+
+RESET search_path;
