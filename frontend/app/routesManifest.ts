@@ -42,7 +42,7 @@ export const routesManifest: AppRouteManifestItem[] = [
   { id: 'apps_settings', titleAr: 'إعدادات المنصات', titleEn: 'Platform Settings', group: 'hr', path: '/apps/settings', permission: routePermission('apps'), sidebar: false },
 
   { id: 'orders', titleAr: 'الطلبات', titleEn: 'Orders', group: 'operations', path: '/orders', permission: routePermission('orders'), sidebar: true },
-  { id: 'wallet', titleAr: 'المحفظة والعهد', titleEn: 'Wallet and Custody', group: 'operations', path: '/orders?tab=wallet', permission: routePermission('wallet'), sidebar: true },
+  { id: 'wallet', titleAr: 'المحفظة والعهد', titleEn: 'Wallet and Custody', group: 'operations', path: '/orders?tab=wallet', permission: routePermission('wallet'), sidebar: false },
   { id: 'fuel', titleAr: 'استهلاك المناديب', titleEn: 'Rider Consumption', group: 'operations', path: '/fuel', permission: routePermission('fuel'), sidebar: true },
   { id: 'violation_resolver', titleAr: 'تسوية المخالفات', titleEn: 'Violation Settlement', group: 'operations', path: '/violation-resolver', permission: routePermission('violation_resolver'), sidebar: true },
   { id: 'employee_tiers', titleAr: 'شرائح الشركة', titleEn: 'Company SIM Cards', group: 'operations', path: '/employee-tiers', permission: routePermission('employee_tiers'), sidebar: true },

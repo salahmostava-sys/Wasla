@@ -23,7 +23,6 @@ import {
   DropdownMenuTrigger,
 } from '@shared/components/ui/dropdown-menu';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
-import { OrdersMonthNavigator } from '@modules/orders/components/OrdersMonthNavigator';
 import { cn } from '@shared/lib/utils';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import type { App } from '@modules/orders/types';
@@ -54,7 +53,7 @@ const getWorkTypeMeta = (workType?: WorkType | null) => {
 type Props = Readonly<{
   appColorsList: AppColorData[];
   apps: App[];
-  monthLabelText: string;
+  monthLabelText?: string;
   search: string;
   onSearchChange: (v: string) => void;
   monthGrandTotal: number;
@@ -64,8 +63,8 @@ type Props = Readonly<{
   platformFilter: string;
   onPlatformFilter: (id: string) => void;
   platformOrderTotals: Record<string, number>;
-  onPrevMonth: () => void;
-  onNextMonth: () => void;
+  onPrevMonth?: () => void;
+  onNextMonth?: () => void;
   onExport: () => void;
   onTemplate: () => void;
   onImportFile: (file: File) => void;
@@ -86,7 +85,6 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
   const {
     appColorsList,
     apps,
-    monthLabelText,
     search,
     onSearchChange,
     monthGrandTotal,
@@ -96,8 +94,6 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
     platformFilter,
     onPlatformFilter,
     platformOrderTotals,
-    onPrevMonth,
-    onNextMonth,
     onExport,
     onTemplate,
     onImportFile,
@@ -122,8 +118,6 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
 
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-2 flex-shrink-0">
-      <OrdersMonthNavigator compact label={monthLabelText} onPrev={onPrevMonth} onNext={onNextMonth} />
-
       <div className="relative flex-1 min-w-[160px] max-w-md">
         <Search
           size={14}
