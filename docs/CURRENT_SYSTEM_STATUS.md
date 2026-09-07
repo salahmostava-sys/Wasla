@@ -1,42 +1,62 @@
 # Current System Status
 
-Living summary of the **Wasla** production system as of 2026-08-20. For historical audits and deployment snapshots, see `docs/archive/`.
+Living summary of the **Wasla** production system as of 2026-09-07.
 
 ## Product
 
-**Wasla** — delivery-company operations (employees, orders, payroll, vehicles, attendance, alerts) with an integrated Telegram bot platform (rider self-service, operations/executive bot foundations).
+**Wasla** manages delivery-company employees, daily orders, payroll, vehicles, attendance,
+finance, alerts, and the integrated Telegram bot platform.
 
 ## Production
 
 | Item | Status |
 |------|--------|
 | Application | Deployed |
-| Database latest migration | `20260821142623` |
-| Repository migrations | Current cutoff is defined in `supabase/migration-policy.json`; the count is derived by audit tooling |
+| Supabase project | `plxpehtkabmfkdlgjyin` (`ACTIVE_HEALTHY`) |
+| Database latest migration | `20260904162907_fix_service_role_apps_acl` |
+| Repository migration count | 306 |
+| Production migration count | 306 |
+| Pending repository migrations | 0 |
 | Baseline history coverage cutoff | `20260812003000` |
 | Fresh database strategy | Validated baseline `001–008` + forward migrations |
-| Production deployment path | `npm run db:deploy:production` (single supported command; see `DATABASE_CHANGE_POLICY.md`) |
+| Production deployment path | `npm run db:deploy:production` |
 
-See `DATABASE_CHANGE_POLICY.md`, `MIGRATION_CHECKLIST.md`, and `docs/SUPABASE_MIGRATION_WORKFLOW.md` for database change rules.
+The migration boundary and approved forward list are authoritative in
+`supabase/migration-policy.json`. Database migrations and baseline governance files are not
+cleanup candidates.
+
+## Backend deployment model
+
+The current application runtime uses:
+
+- Supabase Auth, PostgREST, PostgreSQL RPCs, Storage, and RLS.
+- Vercel Serverless entry points in `api/*.js`.
+- Shared Node handlers in `server/lib/handlers.js`.
+- Express in `server/index.js` for local development.
+- FastAPI in `ai-backend/` for the optional analytics service.
+
+The repository intentionally contains no `supabase/functions/` directory, and current
+application code does not use `supabase.functions.invoke()`. The linked Supabase project still
+contains four legacy active Edge Functions (`salary-engine`, `admin-update-user`, `ai-chat`,
+and `groq-chat`). They require a separate dependency and traffic audit before any Production
+removal; repository cleanup does not modify them.
 
 ## Telegram bot platform
 
-T1 (multi-bot foundation), T2 (management UI + rider experience), and T3 (rider profile/document
-requests, data-update campaigns, private salary-slip delivery) are complete and deployed to
-Production. T4 has not started. See `docs/TELEGRAM_PLATFORM.md` for the current architecture.
+T1 through T4 are implemented and deployed. T4 provides the Telegram Control Center, delivery
+history/attempt lifecycle, actor mappings, operations alerts, and executive access controls.
+See `docs/TELEGRAM_PLATFORM.md` for the current architecture.
 
 ## Permissions
 
-Per-user effective permissions are **deployed** in Production.
+Per-user effective permissions and Super Admin are deployed.
 
-**Authorization precedence** (effective permission evaluation):
+Authorization precedence:
 
 1. Inactive user → **DENY**
 2. Super Admin (`profiles.is_super_admin`) → **ALLOW**
 3. Explicit per-user row in `user_permissions` → **ALLOW** or **DENY**
 4. No row → role-template fallback
-
-Super Admin is implemented and Production-validated.
 
 ## Current documentation index
 
@@ -52,9 +72,5 @@ Super Admin is implemented and Production-validated.
 | Legacy migration manifest | [supabase/baseline/LEGACY_MIGRATION_MANIFEST.md](../supabase/baseline/LEGACY_MIGRATION_MANIFEST.md) |
 | Telegram platform architecture | [docs/TELEGRAM_PLATFORM.md](./TELEGRAM_PLATFORM.md) |
 
-## Historical material (not current status)
-
-- System audit (2026-07-25): `docs/archive/system-audit/2026-07-25/`
-- Permission deployment snapshots (2026-08-13): `docs/archive/permissions/2026-08-13/`
-- Supabase planning docs (archived): `docs/archive/supabase/`
-- Baseline audit snapshots (archived): `supabase/baseline/archive/`
+Historical repository reports removed by cleanup remain recoverable from Git history.
+Governed baseline evidence remains under `supabase/baseline/`.

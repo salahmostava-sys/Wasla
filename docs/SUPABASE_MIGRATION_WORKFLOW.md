@@ -12,7 +12,7 @@ Policy: `DATABASE_CHANGE_POLICY.md` · Checklist: `MIGRATION_CHECKLIST.md` · Co
    another correction file.
 3. If it is already applied, create one forward-only migration containing the complete
    change for that object. Timestamp must be **greater than** `immutableThrough` in
-   `supabase/migration-policy.json` (currently `20260821142623`).
+   `supabase/migration-policy.json` (currently `20260904162907`).
 4. Keep all definitions of the same function, view, trigger, policy, or index in one new
    migration for the current pull request.
 5. Run:
@@ -45,7 +45,7 @@ object definitions across newly added migration files, and unapproved SQL path c
 ### Approved baseline reconciliation
 
 The canonical baseline is maintainable; applied migrations are not. By default,
-`npm run audit:migrations` rejects edits to `supabase/baseline/001â€“008`. During an explicitly
+`npm run audit:migrations` rejects edits to `supabase/baseline/001–008`. During an explicitly
 approved reconciliation, set `BASELINE_MAINTENANCE=1` and run the same audit. The request is
 accepted only on a branch listed in `baselineMaintenance.approvedBranches`, and only for files
 listed in `baselineSqlFiles`. Applied migration edits remain fatal in this mode.
@@ -111,6 +111,5 @@ default fresh-database path.
 
 ## References
 
-- [docs/archive/supabase/SUPABASE_MIGRATION_BASELINE_ASSESSMENT.md](./archive/supabase/SUPABASE_MIGRATION_BASELINE_ASSESSMENT.md) — prior squash assessment (superseded by validated 001–008 baseline)
 - `supabase/baseline/LOCAL_RUNTIME_VALIDATION.md` — baseline replay evidence
 - `supabase/baseline/BEHAVIORAL_VALIDATION.md` — behavioral harness results

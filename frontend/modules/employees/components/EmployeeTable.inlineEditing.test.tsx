@@ -13,10 +13,6 @@ vi.mock('@shared/hooks/useCommercialRecords', () => ({
   useCommercialRecords: () => ({ recordNames: ['CR-1'] }),
 }));
 
-vi.mock('@shared/components/ui/DoubleScrollbar', () => ({
-  DoubleScrollbar: ({ children }: Readonly<{ children: React.ReactNode }>) => <>{children}</>,
-}));
-
 const employee: Employee = {
   id: 'employee-1',
   name: 'أحمد علي',
