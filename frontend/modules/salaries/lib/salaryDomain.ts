@@ -7,6 +7,7 @@ import {
 import { salaryDataService } from '@services/salaryDataService';
 import { salaryDraftService } from '@services/salaryDraftService';
 import {
+  filterRetainedEmployeesForSalaryMonth,
   isExcludedSponsorshipStatus,
 } from '@shared/lib/employeeVisibility';
 import {
@@ -385,7 +386,7 @@ export const shouldIncludeEmployeeInSalaryMonth = (
   return isAdministrativeJobTitle(employee.job_title ?? null);
 };
 
-const _filterSalaryMonthEmployees = <T extends SalaryMonthVisibilityEmployee>(
+const filterSalaryMonthEmployees = <T extends SalaryMonthVisibilityEmployee>(
   employees: readonly T[],
   ordMap: Record<string, Record<string, number>>,
   attendanceDaysMap: Record<string, number>,
@@ -966,7 +967,7 @@ export const buildPlatformSetupWarnings = ({
 export async function prepareSalaryState({
   salaryBaseContext,
   selectedMonth,
-  activeEmployeeIdsInMonth: _activeEmployeeIdsInMonth,
+  activeEmployeeIdsInMonth,
   salariesDraftKey: _salariesDraftKey,
 }: {
   salaryBaseContext: SalaryBaseContextData;
@@ -999,7 +1000,7 @@ export async function prepareSalaryState({
     logError('[Salaries] Failed to load advance installments — salary approval is blocked', e);
   }
 
-  const _monthStartIso = `${selectedMonth}-01`;
+  const monthStartIso = `${selectedMonth}-01`;
   const attendanceDaysMap = buildAttendanceDaysMap(attendanceRows as Array<{
     employee_id: string;
     date?: string;
@@ -1013,25 +1014,25 @@ export async function prepareSalaryState({
   const fuelCostMap = buildFuelCostMap(consumptionRows);
   const kilometersMap = buildKilometersMap(consumptionRows);
   const ordMap = buildOrdersMap(orders as OrderWithAppRow[] | null);
-  const _savedEmployeeIds = new Set(Object.keys(savedMap));
-  // Include all registered employees and riders in the salary month so the full roster is visible
-  const employees = (empRows || []) as Array<{
-    id: string;
-    name: string;
-    job_title?: string | null;
-    national_id?: string | null;
-    salary_type?: string | null;
-    base_salary?: number | null;
-    iban?: string | null;
-    bank_account_number?: string | null;
-    residency_expiry?: string | null;
-    city?: string | null;
-    preferred_language?: string | null;
-    phone?: string | null;
-    sponsorship_status?: string | null;
-    probation_end_date?: string | null;
-    status?: string | null;
-  }>;
+  const savedEmployeeIds = new Set(Object.keys(savedMap));
+  const visibleEmployees = filterRetainedEmployeesForSalaryMonth(
+    (empRows || []) as {
+      id: string;
+      status?: string | null;
+      job_title?: string | null;
+      sponsorship_status?: string | null;
+      probation_end_date?: string | null;
+    }[],
+    monthStartIso,
+    activeEmployeeIdsInMonth,
+  );
+  const employees = filterSalaryMonthEmployees(
+    visibleEmployees,
+    ordMap,
+    attendanceDaysMap,
+    previewMap,
+    savedEmployeeIds,
+  );
   const appsFromApi = (appsWithSchemeRes as AppWithSchemeRow[] | null) || [];
   const { appSchemeMap, appNameToId, appWorkTypeMap } = buildAppMaps(appsFromApi);
   const platformNames = appsFromApi.map((a) => a.name);

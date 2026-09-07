@@ -978,6 +978,45 @@ describe('salaryDomain prepareSalaryState', () => {
     expect(state.appsWithoutScheme).toEqual([]);
   });
 
+  it('regression: excludes absconded and terminated employees without activity from prepared salary rows', async () => {
+    vi.mocked(salaryService.getPricingRulesForApps).mockResolvedValue({});
+
+    const state = await prepareSalaryState({
+      salaryBaseContext: {
+        monthlyContext: {
+          employees: [
+            {
+              id: 'absconded-employee',
+              name: 'Absconded Employee',
+              status: 'active',
+              job_title: 'مندوب توصيل',
+              sponsorship_status: 'absconded',
+            },
+            {
+              id: 'terminated-employee',
+              name: 'Terminated Employee',
+              status: 'active',
+              job_title: 'مندوب توصيل',
+              sponsorship_status: 'terminated',
+            },
+          ],
+          extRes: [],
+          orders: [],
+          appsWithSchemeRes: [],
+          attendanceRows: [],
+          fuelRes: [],
+          savedRecords: [],
+          allAdvances: [],
+        },
+        previewData: [],
+      },
+      selectedMonth: '2026-03',
+      activeEmployeeIdsInMonth: new Set(),
+    });
+
+    expect(state.hydratedRows).toEqual([]);
+  });
+
   it('blocks every salary row when advance data is only partially available', async () => {
     vi.mocked(salaryService.getPricingRulesForApps).mockResolvedValue({});
     vi.mocked(salaryDataService.getMonthInstallmentsForAdvances)
