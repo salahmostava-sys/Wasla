@@ -510,6 +510,19 @@ where exists (
   where version = '20260904162907'
 );
 
+insert into expected_table_acl (
+  schema_name,
+  relation_name,
+  role_name,
+  privilege_type
+)
+select 'public', 'leave_balances', 'authenticated', 'SELECT'
+where exists (
+  select 1
+  from supabase_migrations.schema_migrations
+  where version = '20260907095515'
+);
+
 create temporary table expected_column_acl (
   schema_name text not null,
   relation_name text not null,
