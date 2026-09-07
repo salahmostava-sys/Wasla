@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-07T10:04:01.968Z",
+  "generatedAt": "2026-09-07T10:04:58.239Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
