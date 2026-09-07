@@ -114,10 +114,10 @@ jobs:
 
       # Runs before every other gate: verifies the gates themselves still gate.
       - name: Verify quality gates are wired up
-        run: node --test scripts/gates.test.mjs
+        run: node --test scripts/gates.test.mjs scripts/npm-audit-retry.test.mjs
 
       - name: Dependency audit (production dependencies)
-        run: npm audit --omit=dev --audit-level=critical
+        run: node scripts/npm-audit-retry.mjs
 
       - name: TypeScript check
         run: npm run typecheck -w frontend
