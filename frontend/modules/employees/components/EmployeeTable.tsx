@@ -154,14 +154,15 @@ function EmployeeDetailedTableInner() {
         <span aria-hidden="true">↔</span>
         {t('employeeTableScrollHint')}
       </p>
-      <div
-        className="ta-table-wrap employees-table-wrap w-full overflow-x-auto rounded-xl border border-border/70 bg-card shadow-2xs [scrollbar-width:thin]"
-        role="region"
-        aria-label={t('employeeTable')}
-        aria-busy={loading}
-        tabIndex={0}
-      >
-      <table className="employees-table w-full text-start align-middle whitespace-nowrap border-collapse" ref={tableRef}>
+      <div className="ta-table-wrap employees-table-wrap w-full rounded-xl border border-border/70 bg-card shadow-2xs">
+        <div
+          className="employees-table-scroll w-full overflow-x-auto [scrollbar-width:thin]"
+          role="region"
+          aria-label={t('employeeTable')}
+          aria-busy={loading}
+          tabIndex={0}
+        >
+          <table className="employees-table text-start align-middle whitespace-nowrap" ref={tableRef}>
         <caption className="sr-only">{t('employeeTable')}</caption>
         <colgroup>
           {activeCols.map((col) => (
@@ -193,21 +194,12 @@ function EmployeeDetailedTableInner() {
                 ariaSort = sortDir === 'asc' ? 'ascending' : 'descending';
               }
 
-              let stickyThClass = "";
-              if (col.key === "seq") {
-                stickyThClass = "sticky start-0 z-30 bg-muted";
-              } else if (col.key === "name") {
-                stickyThClass = "sticky start-[44px] z-30 bg-muted border-e border-border/60 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]";
-              } else if (col.key === "actions") {
-                stickyThClass = "sticky end-0 z-30 bg-muted border-s border-border/60 shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]";
-              }
-
               return (
                 <th
                   key={col.key}
                   scope="col"
                   aria-sort={ariaSort}
-                  className={`ta-th !px-1 select-none whitespace-nowrap text-center ${stickyThClass} ${col.key === "seq" ? "w-10 !px-1 text-center" : ""} ${col.key === "name" ? "!px-2 text-start" : ""}`}
+                  className={`ta-th !px-1 select-none whitespace-nowrap text-center ${col.key === "name" ? "!px-2 text-start" : ""}`}
                 >
                   <div className={`relative flex min-w-0 items-center ${col.key === "name" ? "justify-start" : "justify-center"}`}>
                     {col.sortable ? (
@@ -280,7 +272,7 @@ function EmployeeDetailedTableInner() {
                 return (
                   <tr
                     key={employee.id}
-                    className={`group border-b border-border/30 hover:bg-muted/20 transition-colors relative ${presenceUser ? 'ring-1 ring-inset' : ''}`}
+                    className={`group border-b border-border/30 hover:bg-muted/20 transition-colors ${presenceUser ? 'ring-1 ring-inset' : ''}`}
                     style={presenceUser ? { '--ring-color': presenceUser.color, ringColor: presenceUser.color } as React.CSSProperties : undefined}
                     onFocusCapture={() => onRowEditStart?.(employee.id)}
                     onBlurCapture={(e) => {
@@ -316,18 +308,19 @@ function EmployeeDetailedTableInner() {
                 );
               })}
           </tbody>
-        </table>
+          </table>
+        </div>
 
-      {!loading && (
-        <EmployeeTablePagination
-          page={page}
-          setPage={setPage}
-          pageSize={pageSize}
-          setPageSize={setPageSize}
-          totalPages={totalPages}
-          filteredCount={filteredCount}
-        />
-      )}
+        {!loading && (
+          <EmployeeTablePagination
+            page={page}
+            setPage={setPage}
+            pageSize={pageSize}
+            setPageSize={setPageSize}
+            totalPages={totalPages}
+            filteredCount={filteredCount}
+          />
+        )}
       </div>
     </>
   );

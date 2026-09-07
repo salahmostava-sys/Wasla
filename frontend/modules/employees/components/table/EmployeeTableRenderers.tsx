@@ -61,7 +61,7 @@ export type CellContext = {
 function renderSeqCell(ctx: CellContext): React.ReactNode {
   const { colIdx, globalIdx, presenceUser } = ctx;
   return (
-    <td key="seq" className="ta-td !px-1 text-center font-semibold text-muted-foreground tabular-nums sticky start-0 z-20 bg-card group-hover:bg-muted/40 transition-colors">
+    <td key="seq" className={`ta-td !px-1 text-center font-semibold text-muted-foreground tabular-nums ${presenceUser ? "relative" : ""}`}>
       {globalIdx}
       {colIdx === 0 && presenceUser && (
         <span className="absolute -top-2.5 start-1 z-30 rounded px-1.5 py-0 text-[8px] font-medium text-white whitespace-nowrap shadow-sm" style={{ backgroundColor: presenceUser.color }}>
@@ -75,7 +75,7 @@ function renderSeqCell(ctx: CellContext): React.ReactNode {
 function renderNameCell(ctx: CellContext): React.ReactNode {
   const { emp, setSelectedEmployee } = ctx;
   return (
-    <td key="name" className="ta-td !px-1 align-middle sticky start-[44px] z-20 bg-card group-hover:bg-muted/40 transition-colors border-e border-border/60 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]">
+    <td key="name" className="ta-td !px-1 align-middle">
       <Button variant="ghost" type="button"
         onClick={() => setSelectedEmployee(emp.id)}
         className="flex items-center justify-start gap-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:text-primary text-start px-2 w-full"
@@ -192,7 +192,7 @@ function renderExpiryDateCell(key: string, field: string, ctx: CellContext): Rea
 function renderActionsCell(ctx: CellContext): React.ReactNode {
   const { emp, permissions, setSelectedEmployee, setEditEmployee, setShowAddModal, setDeleteEmployee, t } = ctx;
   return (
-    <td key="actions" className="ta-td !px-1 text-center sticky end-0 z-20 bg-card group-hover:bg-muted/40 transition-colors border-s border-border/60 shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]">
+    <td key="actions" className="ta-td !px-1 text-center">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

@@ -656,16 +656,21 @@
     border-radius: var(--radius-lg);
   }
 
+  .app-content-shell .employees-table-wrap .employees-table,
+  .app-content-shell .employees-table-wrap table.employees-table,
   .employees-table {
     width: max-content;
-    min-width: max-content;
+    min-width: 100%;
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
   }
 
-  .app-content-shell .employees-table-wrap .overflow-x-auto > .employees-table {
-    width: max-content;
+  .employees-table-scroll {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-gutter: auto !important;
+    -webkit-overflow-scrolling: touch;
   }
 
   .employees-table .ta-th {
@@ -684,7 +689,8 @@
 
   .employees-table tbody tr {
     border-bottom: 1px solid var(--ds-surface-container);
-    transition: background 140ms ease, box-shadow 140ms ease;
+    transition: background-color 100ms ease;
+    transform: none !important;
   }
 
   .employees-table tbody tr:last-child {
@@ -692,9 +698,8 @@
   }
 
   .employees-table tbody tr:hover {
-    position: relative;
     background: var(--ds-hover-surface);
-    box-shadow: inset 0 0 0 9999px rgba(31, 84, 173, 0.035), var(--shadow-row);
+    box-shadow: none !important;
   }
 
   .employees-table .ta-td > * {
