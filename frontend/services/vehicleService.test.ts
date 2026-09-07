@@ -15,9 +15,13 @@ vi.mock('@services/supabase/client', () => ({
 }));
 
 
-vi.mock('@shared/lib/employeeVisibility', () => ({
-  filterOperationallyVisibleEmployees: filterEmpsMock,
-}));
+vi.mock('@shared/lib/employeeVisibility', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@shared/lib/employeeVisibility')>();
+  return {
+    ...actual,
+    filterOperationallyVisibleEmployees: filterEmpsMock,
+  };
+});
 
 import { vehicleService, type VehiclePayload } from './vehicleService';
 
