@@ -262,7 +262,7 @@ test('processTelegramUpdate handles admin command /pending in admin group', asyn
   };
 
   const adminClient = {
-    from(table) {
+    from() {
       return {
         select() { return this; },
         eq() { return this; },
@@ -316,9 +316,9 @@ test('processTelegramUpdate handles admin command /stats in admin group', async 
   };
 
   const adminClient = {
-    from(table) {
+    from() {
       return {
-        select(cols, opts) {
+        select() {
           return {
             eq() {
               return Promise.resolve({ count: 42, error: null });
