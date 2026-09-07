@@ -560,6 +560,10 @@ const TELEGRAM_AUDIENCE_SELECT = [
   'telegram_last_action',
 ].join(', ');
 
+export function uniqueEmployeeIds(employeeIds) {
+  return [...new Set(employeeIds)];
+}
+
 export async function readTelegramAudienceRows(adminClient, employeeIds) {
   const requestedIds = employeeIds ? uniqueEmployeeIds(employeeIds) : null;
   const chunks = requestedIds ? chunkEmployeeIds(requestedIds) : [null];
@@ -1002,8 +1006,6 @@ function countByReason(rows) {
   }
   return counts;
 }
-
-export const uniqueEmployeeIds = (employeeIds) => [...new Set(employeeIds)];
 
 /**
  * Reads the exact server-side figures that a batch send would use, without
