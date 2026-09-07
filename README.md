@@ -86,7 +86,6 @@ Wasla/                             ← npm workspaces (frontend + server)
 │   │   ├── design-system/     ← رموز التصميم
 │   │   └── types/             ← Types مشتركة
 │   ├── e2e/                   ← اختبارات Playwright
-│   └── docs/                  ← توثيق خاص بالواجهة
 │
 ├── server/                    ← Express API server (Node.js · port 3001)
 │   ├── index.js               ← نقطة الدخول — CORS، routes، Groq proxy
@@ -117,18 +116,17 @@ Wasla/                             ← npm workspaces (frontend + server)
 
 **التوثيق الحالي:** [docs/CURRENT_SYSTEM_STATUS.md](docs/CURRENT_SYSTEM_STATUS.md) · [docs/PERMISSIONS.md](docs/PERMISSIONS.md) · [DATABASE_CHANGE_POLICY.md](DATABASE_CHANGE_POLICY.md) · [MIGRATION_CHECKLIST.md](MIGRATION_CHECKLIST.md) · [docs/SUPABASE_MIGRATION_WORKFLOW.md](docs/SUPABASE_MIGRATION_WORKFLOW.md)
 
-**تدقيق تاريخي (ليس حالة النظام الحالية):** [docs/archive/system-audit/2026-07-25/](docs/archive/system-audit/2026-07-25/)
 
 **اتفاقيات التسمية:**
 - صفحات الـ router تنتهي بـ `Page.tsx` (مثل `MotorcyclesPage.tsx`) وتعيش في `modules/<feature>/pages/`
 - الاستيراد دائمًا عبر الـ aliases: `@app/*` · `@modules/*` · `@shared/*` · `@services/*` — لا مسارات نسبية عابرة للمجلدات
 - `shared/` محايد تجاه الميزات؛ أي مكوّن يخصّ ميزة واحدة مكانه داخل موديولها
 
-> **ملاحظة:** لا توجد Supabase Edge Functions في هذا المشروع. المنطق الخلفي كله في `server/lib/handlers.js`، ويُشغَّل في بيئتين:
+> **ملاحظة:** لا يتتبع المستودع Supabase Edge Functions ولا يعتمد عليها مسار التطبيق الحالي. المنطق الخلفي كله في `server/lib/handlers.js`، ويُشغَّل في بيئتين:
 > - **محليًا:** `server/index.js` (Express · port 3001) — يضيف helmet وexpress-rate-limit وCORS
 > - **الإنتاج:** `api/*.js` (Vercel Serverless) — أغلفة رقيقة تستورد نفس ملف المنطق
 >
-> للتأكد في أي وقت: `node scripts/validate-supabase-assets.mjs` يطبع عدد الـ Edge Functions الفعلي.
+> للتأكد في أي وقت: `node scripts/validate-supabase-assets.mjs` يتحقق أن عدد ملفات Edge Functions داخل المستودع يساوي صفرًا. توجد أربع وظائف قديمة نشطة في مشروع Supabase المرتبط؛ لا تُحذف من Production قبل تدقيق اعتماد مستقل.
 
 ---
 
@@ -276,5 +274,5 @@ npm run db:deploy:production
 1. **نظام الصلاحيات:** per-user effective permissions منشورة — راجع [docs/PERMISSIONS.md](docs/PERMISSIONS.md)
 2. **الشهر المحدد**: يُدار مركزياً عبر `TemporalContext` — كل الصفحات تتزامن
 3. **Employee visibility**: موظفين الهروب/إنهاء الخدمة يُخفون تلقائياً — المنطق في `shared/lib/employeeVisibility.ts`
-4. **Salary engine**: حساب الرواتب يمر عبر `POST /api/salary-engine` (منطقه في `server/lib/handlers.js`) → PostgreSQL RPC. لا توجد Edge Functions — راجع الملاحظة أعلاه.
+4. **Salary engine**: حساب الرواتب يمر عبر `POST /api/salary-engine` (منطقه في `server/lib/handlers.js`) → PostgreSQL RPC، ولا يعتمد على Edge Functions — راجع الملاحظة أعلاه.
 5. **الـ imports**: استيراد Excel يدعم مطابقة ذكية للأسماء العربية

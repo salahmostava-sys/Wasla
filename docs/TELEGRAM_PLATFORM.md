@@ -1,7 +1,7 @@
 # Telegram Platform
 
-Current architecture of Wasla's Telegram integration. Describes what is implemented and live
-today; historical phase plans and deployment reports live in `docs/archive/`.
+Current architecture of Wasla's Telegram integration. It describes what is implemented and live
+today; superseded phase plans and deployment reports remain recoverable from Git history.
 
 ## Bot identities
 
