@@ -38,7 +38,7 @@ import { routeTelegramUpdate, updateChatId, updateSender } from './telegram/rout
 import { handleOperationsUpdate } from './telegram/operations.js';
 import { handleExecutiveUpdate } from './telegram/executive.js';
 import { sendOperationsAlerts } from './telegram/alerts.js';
-import { callTelegramBot, callTelegramBotEnvelope, TelegramWebhookError } from './telegram/core/client.js';
+import { callTelegramBot, TelegramWebhookError } from './telegram/core/client.js';
 export { callTelegramBot, callTelegramBotEnvelope, TelegramWebhookError } from './telegram/core/client.js';
 
 const require = createRequire(import.meta.url);
