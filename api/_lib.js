@@ -154,6 +154,8 @@ function getRequestOrigin(req) {
   return toOrigin(req.headers?.host, normalizedProtocol);
 }
 
+const logError = (msg, meta = {}) => console.error(JSON.stringify({ level: 'error', message: msg, ...meta, ts: new Date().toISOString() }));
+
 function setCors(req, res) {
   const rawOrigin = req.headers?.origin;
   const origin = toOrigin(rawOrigin);
@@ -209,7 +211,6 @@ function getErrorMessage(err) {
 const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 const isValidMonth = (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
 const VALID_ROLES = new Set(['admin', 'hr', 'finance', 'operations', 'viewer']);
-const logError = (msg, meta = {}) => console.error(JSON.stringify({ level: 'error', message: msg, ...meta, ts: new Date().toISOString() }));
 const logInfo = (msg, meta = {}) => console.log(JSON.stringify({ level: 'info', message: msg, ...meta, ts: new Date().toISOString() }));
 
 module.exports = {
