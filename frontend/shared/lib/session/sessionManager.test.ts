@@ -194,4 +194,16 @@ describe('SessionManager', () => {
 
     manager.destroy();
   });
+
+  it('uses default 15 minutes inactivity timeout when not provided', () => {
+    const manager = new SessionManager({
+      onWarning,
+      onTimeout,
+    });
+
+    manager.start();
+    expect(manager.remainingMs).toBe(15 * 60 * 1000);
+
+    manager.destroy();
+  });
 });
