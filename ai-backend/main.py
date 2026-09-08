@@ -149,7 +149,8 @@ def _get_client_ip(request: Request) -> str:
 
 def _cleanup_rate_store(now: float) -> None:
     """Drop expired buckets so the in-memory rate-limit store does not grow forever."""
-    global _last_rate_cleanup
+    # The timestamp is intentionally shared by every request handled by this worker.
+    global _last_rate_cleanup  # skipcq: PYL-W0603
 
     if now - _last_rate_cleanup < RATE_LIMIT_CLEANUP_EVERY_SECS:
         return
