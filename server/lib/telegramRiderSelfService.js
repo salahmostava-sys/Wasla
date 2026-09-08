@@ -47,7 +47,7 @@ export const riderSelfServiceCommands = (locale) => riderCommands(locale);
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const SAUDI_IBAN_PATTERN = /^SA\d{22}$/u;
 const PHONE_PATTERN = /^\+?[0-9]{7,15}$/u;
-const CONTROL_CHAR_PATTERN = /[\x00-\x1F\x7F]/u;
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001F\u007F]/u;
 const MAX_DOCUMENT_FILE_SIZE = 8 * 1024 * 1024;
 const ALLOWED_DOCUMENT_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 
