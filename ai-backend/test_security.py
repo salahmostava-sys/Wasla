@@ -101,28 +101,30 @@ class StartupGuardTests(unittest.TestCase):
         _reload_main({"AI_ALLOW_INSECURE": "true"})
 
 
+# These tests intentionally exercise the private parser at its trust boundary.
 class ClientIpTests(unittest.TestCase):
     def test_forwarded_header_is_ignored_from_an_untrusted_peer(self):
         request = _FakeRequest("203.0.113.9", {"X-Forwarded-For": "1.2.3.4"})
         with mock.patch.object(main, "_TRUSTED_PROXIES", set()):
-            self.assertEqual(main._get_client_ip(request), "203.0.113.9")
+            self.assertEqual(main._get_client_ip(request), "203.0.113.9")  # skipcq: PYL-W0212
 
     def test_leftmost_forwarded_entry_is_used_from_a_trusted_peer(self):
         # Each proxy appends on the right, so the originating client is parts[0].
         request = _FakeRequest("10.0.0.1", {"X-Forwarded-For": "1.2.3.4, 10.0.0.2"})
         with mock.patch.object(main, "_TRUSTED_PROXIES", {"10.0.0.1"}):
-            self.assertEqual(main._get_client_ip(request), "1.2.3.4")
+            self.assertEqual(main._get_client_ip(request), "1.2.3.4")  # skipcq: PYL-W0212
 
     def test_peer_is_used_when_no_forwarded_header_is_present(self):
         request = _FakeRequest("10.0.0.1")
         with mock.patch.object(main, "_TRUSTED_PROXIES", {"10.0.0.1"}):
-            self.assertEqual(main._get_client_ip(request), "10.0.0.1")
+            self.assertEqual(main._get_client_ip(request), "10.0.0.1")  # skipcq: PYL-W0212
 
 
+# The in-memory limiter state is reset directly to keep test cases isolated.
 class RateLimitTests(unittest.TestCase):
     def setUp(self):
-        main._rate_store.clear()
-        main._last_rate_cleanup = 0.0
+        main._rate_store.clear()  # skipcq: PYL-W0212
+        main._last_rate_cleanup = 0.0  # skipcq: PYL-W0212
 
     def test_requests_within_the_limit_are_allowed(self):
         request = _FakeRequest("10.0.0.7")
