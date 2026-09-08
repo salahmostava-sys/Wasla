@@ -178,7 +178,7 @@ test('processTelegramUpdate handles admin group callback query req:approve:', as
 
   const rpcCalls = [];
   const adminClient = {
-    from(table) {
+    from() {
       return {
         select() { return this; },
         eq() { return this; },

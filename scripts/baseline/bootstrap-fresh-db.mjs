@@ -14,7 +14,6 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const POLICY_PATH = path.join(REPO_ROOT, 'supabase', 'migration-policy.json');
 const BASELINE_DIR = path.join(REPO_ROOT, 'supabase', 'baseline');
 const TESTS_DIR = path.join(REPO_ROOT, 'supabase', 'tests');
 const MANIFEST_PATH = path.join(BASELINE_DIR, 'legacy-migrations.json');

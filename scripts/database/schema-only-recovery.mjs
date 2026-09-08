@@ -121,7 +121,7 @@ function verifyBackupHashes({ backup, readArtifact, errors }) {
     try {
       const actual = readArtifact(artifact.path);
       if (actual !== text(artifact.sha256).toLowerCase()) errors.push(`backup artifact hash mismatch: ${artifact.path}`);
-    } catch (error) {
+    } catch {
       errors.push(`backup artifact cannot be verified: ${artifact.path}`);
     }
   }
