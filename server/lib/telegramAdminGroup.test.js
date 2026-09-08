@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  getOperationsDailyStats,
-  getPendingRequestsSummary,
-  getRidersStatusOverview,
-  resolveRiderRequest,
-} from './telegramRiderSelfService.js';
+import { resolveRiderRequest } from './telegramRiderSelfService.js';
 import { processTelegramUpdate } from './telegramWebhook.js';
 
 /**

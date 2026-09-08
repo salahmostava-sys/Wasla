@@ -2,18 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getRiderRequests } from './telegram.js';
 
-function resultBuilder(result) {
-  const builder = {
-    select: () => builder,
-    eq: () => builder,
-    in: () => builder,
-    order: () => builder,
-    limit: async () => result,
-    then: (resolve) => resolve(result),
-  };
-  return builder;
-}
-
 const ATTENDANCE_TYPES = ['check_in', 'check_out', 'attendance_correction'];
 const ALL_TYPES = [...ATTENDANCE_TYPES, 'vehicle_fault', 'iban_update'];
 
