@@ -33,7 +33,7 @@ test('qualifies every ambiguous salary function comment with its five-argument s
 test('skips the unusable session-local constants block during historical replay', () => {
   const repair = REPLAY_REPAIRS[7];
   const repaired = applyReplayRepair(repair.before, repair);
-  assert.match(repaired, /DO \$\$ BEGIN\n  RETURN;/u);
+  assert.match(repaired, /DO \$\$ BEGIN\n {2}RETURN;/u);
 });
 
 test('defers is_admin_or_hr permissions until its historical creation', () => {

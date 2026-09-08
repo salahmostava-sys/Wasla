@@ -31,7 +31,7 @@ function extractObjectNames(typesSource, sectionName, nextSectionName) {
   }
 
   const section = typesSource.slice(start + startMarker.length, end);
-  return [...section.matchAll(/^      (\w+): \{/gm)].map((match) => match[1]);
+  return [...section.matchAll(/^ {6}(\w+): \{/gm)].map((match) => match[1]);
 }
 
 async function collectFiles(directory, predicate) {
