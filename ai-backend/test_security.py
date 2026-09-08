@@ -65,7 +65,8 @@ class InternalKeyAuthTests(unittest.TestCase):
                 main.verify_internal_key("wrong")
             self.assertEqual(ctx.exception.status_code, 403)
 
-    def test_correct_key_is_accepted(self):
+    @staticmethod
+    def test_correct_key_is_accepted():
         with mock.patch.object(main, "AI_INTERNAL_KEY", "s3cret"):
             main.verify_internal_key("s3cret")
 
@@ -126,7 +127,8 @@ class RateLimitTests(unittest.TestCase):
         main._rate_store.clear()  # skipcq: PYL-W0212
         main._last_rate_cleanup = 0.0  # skipcq: PYL-W0212
 
-    def test_requests_within_the_limit_are_allowed(self):
+    @staticmethod
+    def test_requests_within_the_limit_are_allowed():
         request = _FakeRequest("10.0.0.7")
         with mock.patch.object(main, "rate_store", None), \
                 mock.patch.object(main, "MAX_REQUESTS_PER_WINDOW", 3):
@@ -144,14 +146,16 @@ class RateLimitTests(unittest.TestCase):
             self.assertEqual(ctx.exception.status_code, 429)
             self.assertIn("Retry-After", ctx.exception.headers)
 
-    def test_separate_ips_have_separate_budgets(self):
+    @staticmethod
+    def test_separate_ips_have_separate_budgets():
         with mock.patch.object(main, "rate_store", None), \
                 mock.patch.object(main, "MAX_REQUESTS_PER_WINDOW", 1):
             main.check_rate_limit(_FakeRequest("10.0.0.9"))
             # A different IP must not inherit the first one's exhausted budget.
             main.check_rate_limit(_FakeRequest("10.0.0.10"))
 
-    def test_expired_buckets_are_pruned(self):
+    @staticmethod
+    def test_expired_buckets_are_pruned():
         request = _FakeRequest("10.0.0.11")
         with mock.patch.object(main, "rate_store", None), \
                 mock.patch.object(main, "MAX_REQUESTS_PER_WINDOW", 1), \
