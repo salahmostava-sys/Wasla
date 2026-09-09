@@ -1,5 +1,4 @@
 import { logError } from '@shared/lib/logger';
-import * as Sentry from '@sentry/react';
 
 export class ServiceError extends Error {
   readonly cause?: unknown;
@@ -60,8 +59,7 @@ function resolveEdgeFunctionMessage(rawMessage: string, errorObj: object): strin
 export function toServiceError(error: unknown, context?: string): ServiceError {
   if (error instanceof ServiceError) return error;
   if (error) {
-    logError('[serviceError] toServiceError', error);
-    Sentry.captureException(error, { extra: { context } });
+    logError('[serviceError] toServiceError', error, { meta: { context } });
   }
   let message: string;
   const raw =

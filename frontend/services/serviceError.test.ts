@@ -1,15 +1,17 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { ServiceError, toServiceError, throwIfError, getErrorMessage } from '@services/serviceError';
 
-vi.mock('@shared/lib/logger', () => ({
-  logError: vi.fn(),
-}));
-
-vi.mock('@sentry/react', () => ({
+const sentryMocks = vi.hoisted(() => ({
   captureException: vi.fn(),
 }));
 
+vi.mock('@sentry/react', () => sentryMocks);
+
 describe('serviceError', () => {
+  beforeEach(() => {
+    sentryMocks.captureException.mockClear();
+  });
+
   describe('ServiceError', () => {
     it('should create error with message', () => {
       const error = new ServiceError('Test error');
@@ -37,6 +39,22 @@ describe('serviceError', () => {
       expect(result).toBeInstanceOf(ServiceError);
       expect(result.message).toBe('Original error');
       expect(result.cause).toBe(original);
+    });
+
+    it('reports each service failure to Sentry once', () => {
+      // Regression: duplicate reporting contributed to Sentry 429 responses on 2026-09-10.
+      const original = new Error('Production failure');
+      toServiceError(original, 'leaveService.getBalances');
+
+      expect(sentryMocks.captureException).toHaveBeenCalledTimes(1);
+      expect(sentryMocks.captureException).toHaveBeenCalledWith(
+        original,
+        expect.objectContaining({
+          extra: expect.objectContaining({
+            meta: { context: 'leaveService.getBalances' },
+          }),
+        }),
+      );
     });
 
     it('should extract message from objects', () => {
