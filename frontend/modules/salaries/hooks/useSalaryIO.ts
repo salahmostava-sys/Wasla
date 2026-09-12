@@ -4,16 +4,16 @@ import { toast as sonnerToast } from '@shared/components/ui/sonner';
 import { TABLE_ACTIONS_IMPORT_MAX_BYTES } from '@shared/components/table/TableActions';
 import {
   SALARY_IMPORT_TEMPLATE_HEADERS,
-  SALARY_IO_COLUMNS,
-  type SalaryIoRecord,
   parseSalaryImportWorkbook,
 } from '@modules/salaries/lib/salaryExcelImport';
+import { exportSalaryTableToExcel } from '@modules/salaries/lib/salaryExcelExport';
 import { auditService } from '@services/auditService';
 import { salaryDataService } from '@services/salaryDataService';
-import { getManualDeductionTotal } from '@modules/salaries/lib/salaryDomain';
 import { downloadAoaWorkbook } from '@shared/lib/xlsx';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { computeSalaryRow } from '@modules/salaries/hooks/useSalaryTable';
+import type { SalaryTableColumnDefinition } from '@modules/salaries/lib/salaryTableColumns';
+import type { CustomColumn } from '@shared/lib/customColumns';
 import { runSafe } from '@shared/lib/logger';
 import { useSafeAction } from '@shared/hooks/useSafeAction';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
@@ -30,30 +30,11 @@ export interface UseSalaryIOParams {
   salaryToolbarImportRef: React.RefObject<HTMLInputElement>;
   salaryActionLoading: boolean;
   setSalaryActionLoading: React.Dispatch<React.SetStateAction<boolean>>;
-}
-
-function buildSalaryIoRecords(
-  rows: SalaryRow[],
-  computeRow: (row: SalaryRow) => ReturnType<typeof computeSalaryRow>,
-  selectedMonth: string,
-): SalaryIoRecord[] {
-  return rows.map((row) => {
-    const computed = computeRow(row);
-    return {
-      employee_name: row.employeeName || '',
-      national_id: row.nationalId || '',
-      employee_id: row.employeeId,
-      month_year: selectedMonth,
-      base_salary: Number(computed.totalPlatformSalary || 0),
-      allowances: Number(computed.totalAdditions || 0),
-      attendance_deduction: 0,
-      advance_deduction: Number(row.advanceDeduction || 0),
-      external_deduction: Number(row.externalDeduction || 0) + Number(row.violations || 0),
-      manual_deduction: Number(getManualDeductionTotal(row) || 0),
-      net_salary: Number(computed.netSalary || 0),
-      is_approved: row.status === 'approved' || row.status === 'paid',
-    };
-  });
+  platforms?: string[];
+  appCustomColumns?: Record<string, CustomColumn[]>;
+  columnDefinitions?: SalaryTableColumnDefinition[];
+  visibleColumnIds?: ReadonlySet<string>;
+  projectName?: string;
 }
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
@@ -69,6 +50,11 @@ export function useSalaryIO(params: UseSalaryIOParams) {
     salaryToolbarImportRef,
     salaryActionLoading,
     setSalaryActionLoading,
+    platforms = [],
+    appCustomColumns,
+    columnDefinitions,
+    visibleColumnIds,
+    projectName,
   } = params;
 
   const { run } = useSafeAction({ toast, errorTitle: 'فشل الاستيراد' });
@@ -76,14 +62,32 @@ export function useSalaryIO(params: UseSalaryIOParams) {
   // ── Export Excel ──────────────────────────────────────────────────────────
 
   const exportExcel = useCallback(async () => {
-    const records = buildSalaryIoRecords(filtered, computeRow, selectedMonth);
-
-    const headerRow = SALARY_IO_COLUMNS.map((column) => column.label);
-    const dataRows = records.map((record) => SALARY_IO_COLUMNS.map((column) => record[column.key]));
-    const [year, month] = selectedMonth.split('-');
-    await downloadAoaWorkbook([headerRow, ...dataRows], { sheetName: 'الرواتب', fileName: `رواتب_${month}_${year}.xlsx` });
-    toast.success('📊 تم التصدير بنجاح');
-  }, [filtered, computeRow, selectedMonth, toast]);
+    if (filtered.length === 0) {
+      toast.error('لا توجد بيانات للتصدير');
+      return;
+    }
+    await exportSalaryTableToExcel({
+      rows: filtered,
+      computeRow,
+      selectedMonth,
+      platforms,
+      appCustomColumns,
+      columnDefinitions,
+      visibleColumnIds,
+      projectName,
+    });
+    toast.success('📊 تم تصدير جدول الرواتب بنجاح');
+  }, [
+    filtered,
+    computeRow,
+    selectedMonth,
+    platforms,
+    appCustomColumns,
+    columnDefinitions,
+    visibleColumnIds,
+    projectName,
+    toast,
+  ]);
 
   // ── Download template ─────────────────────────────────────────────────────
   // Headers only — a blank scaffold to fill in and re-import, not a data export.

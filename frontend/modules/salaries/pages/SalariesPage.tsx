@@ -283,6 +283,9 @@ const Salaries = () => {
     appIdByName, pricingRulesByAppId: salaryMeta.pricingRulesByAppId, empPlatformScheme,
     setDetailRow,
     salarySlipTemplate,
+    columnDefinitions,
+    visibleColumnIds: columnVisibility.visibleColumnIds,
+    appCustomColumns,
   });
 
   const wps = useWpsExport({

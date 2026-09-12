@@ -25,6 +25,8 @@ import { useSalaryPersistence } from '@modules/salaries/hooks/useSalaryPersisten
 import { allocateSalaryByPlatformOrders } from '@modules/salaries/lib/salaryDomain';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
+import type { SalaryTableColumnDefinition } from '@modules/salaries/lib/salaryTableColumns';
+import type { CustomColumn } from '@shared/lib/customColumns';
 
 // ─── Params (kept identical to the original for backward-compat) ─────────────
 
@@ -60,6 +62,9 @@ export interface UseSalaryActionsParams {
   empPlatformScheme: Record<string, Record<string, SchemeData | null>>;
   setDetailRow: React.Dispatch<React.SetStateAction<SalaryRow | null>>;
   salarySlipTemplate: SalarySlipTemplate | null;
+  columnDefinitions?: SalaryTableColumnDefinition[];
+  visibleColumnIds?: ReadonlySet<string>;
+  appCustomColumns?: Record<string, CustomColumn[]>;
 }
 
 type TieredScheme = SchemeData & {
@@ -163,6 +168,9 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
     setEmployeeFieldSaving,
     appIdByName, pricingRulesByAppId, empPlatformScheme,
     setDetailRow,
+    columnDefinitions,
+    visibleColumnIds,
+    appCustomColumns,
   } = params;
 
   // FIX #3: keep refs to pricing data so updatePlatformOrders always reads fresh values.
@@ -177,6 +185,7 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
     filtered, computeRow, selectedMonth, toast,
     uid, queryClient,
     salaryToolbarImportRef, salaryActionLoading, setSalaryActionLoading,
+    platforms, appCustomColumns, columnDefinitions, visibleColumnIds, projectName,
   });
 
   const print = useSalaryPrint({
