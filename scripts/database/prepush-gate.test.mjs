@@ -244,6 +244,21 @@ test('parseMigrationListOutput reads local and remote columns', () => {
   ]);
 });
 
+test('parseMigrationListOutput reads the current Linux CLI table format', () => {
+  // Production regression 2026-09-12: agent-formatted CLI output uses ASCII
+  // separators and wraps migration versions in Markdown backticks.
+  const rows = parseMigrationListOutput(`
+   Local            | Remote           | Time (UTC)
+  ------------------|------------------|-----------------------
+   \`20260907095515\` | \`20260907095515\` | \`2026-09-07 09:55:15\`
+   \`20260912090000\` | \` \`              | \`2026-09-12 09:00:00\`
+  `);
+  assert.deepEqual(rows, [
+    { local: '20260907095515', remote: '20260907095515' },
+    { local: '20260912090000', remote: null },
+  ]);
+});
+
 test('parseMigrationListOutput reads the current Supabase CLI JSON format', () => {
   const rows = parseMigrationListOutput(JSON.stringify({
     migrations: [
@@ -350,6 +365,11 @@ test('selectSqlTestsForPending matches domain keywords inside snake_case filenam
     '20260903113612_fix_service_role_app_targets_acl.sql',
   ]);
   assert.ok(appTargets.includes('production_table_acl_hardening.test.sql'));
+
+  const publicSystemSettings = selectSqlTestsForPending([
+    '20260912090000_grant_anon_public_system_settings_columns.sql',
+  ]);
+  assert.ok(publicSystemSettings.includes('production_table_acl_hardening.test.sql'));
 
   // The always-on core suites are still present for an unrelated migration.
   for (const required of REQUIRED_SQL_TESTS) {

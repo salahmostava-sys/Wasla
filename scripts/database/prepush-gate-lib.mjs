@@ -43,13 +43,17 @@ export function parseMigrationListOutput(output) {
     }
   }
   const rows = [];
+  const migrationVersion = (cell) => {
+    const normalized = cell.replace(/\x1b\[[0-9;]*m/gu, '').trim().replace(/^`|`$/gu, '').trim();
+    return /^\d{14}$/u.test(normalized) ? normalized : null;
+  };
   for (const line of output.split(/\r?\n/u)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('─') || /LOCAL|REMOTE|TIME/i.test(trimmed)) continue;
-    const parts = trimmed.split('│').map((part) => part.trim());
+    const parts = trimmed.split(/[│|]/u).map((part) => part.trim());
     if (parts.length < 2) continue;
-    const local = parts[0] && /^\d{14}$/u.test(parts[0]) ? parts[0] : null;
-    const remote = parts[1] && /^\d{14}$/u.test(parts[1]) ? parts[1] : null;
+    const local = migrationVersion(parts[0]);
+    const remote = migrationVersion(parts[1]);
     if (!local && !remote) continue;
     rows.push({ local, remote });
   }
@@ -257,7 +261,7 @@ const SENSITIVE_DOMAIN_PATTERNS = [
   { pattern: /(telegram|checkin|check_in|rider)/iu, tests: ['telegram_rider_checkin.test.sql'] },
   { pattern: /(violation|cascade)/iu, tests: ['violation_review_cascade.test.sql'] },
   {
-    pattern: /(app_targets|table_privileges|service_role)/iu,
+    pattern: /(app_targets|table_privileges|service_role|system_settings|acl)/iu,
     tests: ['production_table_acl_hardening.test.sql'],
   },
 ];
