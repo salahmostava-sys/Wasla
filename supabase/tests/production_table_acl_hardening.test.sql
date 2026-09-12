@@ -532,6 +532,30 @@ create temporary table expected_column_acl (
   primary key (schema_name, relation_name, column_name, role_name, privilege_type)
 ) on commit drop;
 
+-- Production regression 2026-09-12: login branding returned 401 because the
+-- anonymous role lost access when table ACLs were hardened.
+insert into expected_column_acl (
+  schema_name,
+  relation_name,
+  column_name,
+  role_name,
+  privilege_type
+)
+select 'public', 'system_settings', columns.column_name, 'anon', 'SELECT'
+from (values
+  ('project_name_ar'),
+  ('project_name_en'),
+  ('project_subtitle_ar'),
+  ('project_subtitle_en'),
+  ('logo_url'),
+  ('updated_at')
+) as columns(column_name)
+where exists (
+  select 1
+  from supabase_migrations.schema_migrations
+  where version = '20260912090000'
+);
+
 insert into expected_column_acl values
   ('public', 'trade_registers', 'id', 'authenticated', 'SELECT'),
   ('public', 'trade_registers', 'name', 'authenticated', 'SELECT'),
