@@ -1,5 +1,5 @@
 {
-  "immutableThrough": "20260907095515",
+  "immutableThrough": "20260912090000",
   "baselineHistoryCoverageCutoff": "20260812003000",
   "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline.json",
   "migrationsDirectory": "supabase/migrations",
@@ -52,7 +52,8 @@
     "20260831235117_remove_obsolete_user_telegram_integrations.sql",
     "20260903113612_fix_service_role_app_targets_acl.sql",
     "20260904162907_fix_service_role_apps_acl.sql",
-    "20260907095515_grant_authenticated_leave_balances_select.sql"
+    "20260907095515_grant_authenticated_leave_balances_select.sql",
+    "20260912090000_grant_anon_public_system_settings_columns.sql"
   ],
   "appliedStateExceptions": [
     {
