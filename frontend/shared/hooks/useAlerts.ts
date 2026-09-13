@@ -1,5 +1,6 @@
 ﻿import { useQuery } from '@tanstack/react-query';
 import { format, addDays } from 'date-fns';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { alertsService } from '@services/alertsService';
@@ -15,23 +16,33 @@ import {
   type VehicleRentalAlertRow,
 } from '@shared/lib/alertsBuilder';
 import { defaultQueryRetry } from '@shared/lib/query';
-import { alertQueryKeys } from '@shared/lib/queryKeys/alerts';
+import { alertQueryKeys, invalidateAlertData } from '@shared/lib/queryKeys/alerts';
+import {
+  REALTIME_TABLES_ALERTS,
+  useRealtimePostgresChanges,
+} from '@shared/hooks/useRealtimePostgresChanges';
 
 const FETCH_ALERTS_TIMEOUT_MS = 45_000;
-const ALERTS_REFRESH_INTERVAL_MS = 5 * 60_000;
+const ALERTS_CACHE_FRESHNESS_MS = 5 * 60_000;
 const ISO_DATE_FORMAT = 'yyyy-MM-dd';
 
 export const useAlertSummary = () => {
+  const queryClient = useQueryClient();
   const { settings } = useSystemSettings();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const iqamaAlertDays = settings?.iqama_alert_days ?? 90;
 
+  useRealtimePostgresChanges(
+    `alerts-global-${uid}`,
+    enabled ? REALTIME_TABLES_ALERTS : [],
+    () => { void invalidateAlertData(queryClient, uid); },
+  );
+
   return useQuery({
     queryKey: alertQueryKeys.summary(uid, iqamaAlertDays),
     enabled,
-    staleTime: ALERTS_REFRESH_INTERVAL_MS,
-    refetchInterval: ALERTS_REFRESH_INTERVAL_MS,
+    staleTime: ALERTS_CACHE_FRESHNESS_MS,
     refetchOnWindowFocus: false,
     refetchOnReconnect: true,
     retry: defaultQueryRetry,
@@ -86,7 +97,6 @@ export const useAlerts = (options: { enabled?: boolean; minHorizonDate?: string 
     staleTime: 60_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: true,
-    refetchInterval: ALERTS_REFRESH_INTERVAL_MS,
   });
 
   return { ...query, uid, iqamaAlertDays };

@@ -114,9 +114,13 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
   }, []);
 
   useEffect(() => {
-    fetchAttendanceRequests();
-    const timer = setInterval(fetchAttendanceRequests, 30_000);
-    return () => clearInterval(timer);
+    void fetchAttendanceRequests();
+
+    // Refresh when the operator returns instead of issuing a request every
+    // 30 seconds while the page is idle. The drawer retains manual refresh.
+    const refreshOnFocus = () => { void fetchAttendanceRequests(); };
+    window.addEventListener('focus', refreshOnFocus);
+    return () => window.removeEventListener('focus', refreshOnFocus);
   }, [fetchAttendanceRequests]);
 
   const handleResolve = async (id: string, decision: 'approve' | 'reject') => {

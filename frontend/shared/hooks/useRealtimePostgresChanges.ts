@@ -15,6 +15,15 @@ export const REALTIME_TABLES_DASHBOARD = [
   'app_targets',
 ] as const;
 
+/** Low-volume sources that affect the global alert summary and alerts page. */
+export const REALTIME_TABLES_ALERTS = [
+  'employees',
+  'vehicles',
+  'alerts',
+  'apps',
+  'app_targets',
+] as const;
+
 /** Tables that can change the employee list or app labels shown inside it. */
 export const REALTIME_TABLES_EMPLOYEES = [
   'employees',

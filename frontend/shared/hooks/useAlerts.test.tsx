@@ -5,6 +5,15 @@ import { alertsService } from '@services/alertsService';
 import { buildAlertsFromResponses } from '@shared/lib/alertsBuilder';
 import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
 
+const realtimeMocks = vi.hoisted(() => ({
+  useRealtimePostgresChanges: vi.fn(),
+}));
+
+vi.mock('@shared/hooks/useRealtimePostgresChanges', () => ({
+  REALTIME_TABLES_ALERTS: ['employees', 'vehicles', 'alerts'],
+  useRealtimePostgresChanges: realtimeMocks.useRealtimePostgresChanges,
+}));
+
 vi.mock('@app/providers/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'user-1' }, session: { access_token: 'tok' } }),
 }));
@@ -122,6 +131,11 @@ describe('useAlerts', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual({ unresolvedCount: 12, urgentCount: 3 });
     expect(alertsService.fetchAlertsDataWithTimeout).not.toHaveBeenCalled();
+    expect(realtimeMocks.useRealtimePostgresChanges).toHaveBeenCalledWith(
+      'alerts-global-user-1',
+      ['employees', 'vehicles', 'alerts'],
+      expect.any(Function),
+    );
   });
 });
 
