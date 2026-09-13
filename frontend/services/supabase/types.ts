@@ -3729,6 +3729,10 @@ export type Database = {
         Args: { p_expiry_horizon: string; p_urgent_horizon: string }
         Returns: Json
       }
+      alerts_page_data_rpc: {
+        Args: { p_expiry_horizon: string }
+        Returns: Json
+      }
       approve_salary_records: {
         Args: { p_records: Json }
         Returns: {

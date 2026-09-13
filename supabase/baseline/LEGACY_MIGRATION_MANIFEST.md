@@ -11,14 +11,14 @@ metadata for audit and baseline bootstrap seeding only.
 
 | Field | Value |
 |-------|-------|
-| **Total migrations** | 308 |
+| **Total migrations** | 309 |
 | **BASELINE HISTORY COVERAGE CUTOFF** | `20260812003000` |
 | **Cutoff file** | `20260812003000_maintenance_invoice_item_history.sql` |
 | **Covered historical count** | 284 |
-| **Forward after cutoff** | 24 |
+| **Forward after cutoff** | 25 |
 | **Earliest version** | `20260106000000` |
 | **Immutable through (Production)** | `20260912090000` |
-| **Generated** | 2026-09-12T23:50:29.059Z |
+| **Generated** | 2026-09-13T05:53:17.284Z |
 
 ---
 
@@ -58,6 +58,7 @@ security repairs. It is **not** a literal byte-for-byte Production snapshot at t
 - `20260904162907` — `20260904162907_fix_service_role_apps_acl.sql`
 - `20260907095515` — `20260907095515_grant_authenticated_leave_balances_select.sql`
 - `20260912090000` — `20260912090000_grant_anon_public_system_settings_columns.sql`
+- `20260913055054` — `20260913055054_batch_alerts_page_data.sql`
 
 ---
 

@@ -47,6 +47,15 @@ type AlertsFetchResult = [
   { data: unknown[] | null; error: QueryError },
 ];
 
+type AlertsPageData = {
+  employees?: unknown[];
+  vehicles?: unknown[];
+  platform_accounts?: unknown[];
+  alerts?: unknown[];
+  commercial_records?: unknown[];
+  rental_vehicles?: unknown[];
+};
+
 export const alertsService = {
   fetchSummary: async (
     expiryHorizon: string,
@@ -72,50 +81,16 @@ export const alertsService = {
     expiryHorizon: string,
     timeoutMs: number
   ): Promise<AlertsFetchResult> => {
-    const fetchAll = Promise.all([
-      supabase
-        .from("employees")
-        .select("id, name, commercial_record, residency_expiry, probation_end_date, health_insurance_expiry, license_expiry, sponsorship_status, status")
-        .eq("status", "active")
-        .or(
-          `residency_expiry.lte.${expiryHorizon},probation_end_date.lte.${expiryHorizon},health_insurance_expiry.lte.${expiryHorizon},license_expiry.lte.${expiryHorizon}`,
-        ),
-      supabase
-        .from("vehicles")
-        .select("id, plate_number, insurance_expiry, authorization_expiry")
-        .in("status", ["active", "maintenance", "rental"])
-        .or(`insurance_expiry.lte.${expiryHorizon},authorization_expiry.lte.${expiryHorizon}`),
-      supabase
-        .from("platform_accounts")
-        .select("id, account_username, iqama_expiry_date, app_id, apps(name)")
-        .eq("status", "active")
-        .not("iqama_expiry_date", "is", null)
-        .lte("iqama_expiry_date", expiryHorizon),
-      supabase
-        .from("alerts")
-        .select("id, type, due_date, is_resolved, message, details, entity_id, entity_type, source_key, status, assigned_to, estimated_cost, resolution_note, snoozed_until, assigned_profile:profiles!alerts_assigned_to_fkey(name,email)")
-        .order("created_at", { ascending: false })
-        .limit(500),
-      Promise.resolve({ data: [], error: null }), // Disabled spare_parts query per user request
-      // Operationally excluded employees must not surface in alerts. Their
-      // historical orders remain available through the orders page only.
-      Promise.resolve({ data: [], error: null }),
-      supabase
-        .from("commercial_records")
-        .select("name, residency_renewal_monthly_cost, residency_renewal_cost_period"),
-      supabase
-        .from("vehicles")
-        .select("id, plate_number, rental_start_date, rental_monthly_amount, status")
-        .eq("status", "rental")
-        .not("rental_start_date", "is", null)
-    ]);
+    const fetchAll = supabase.rpc("alerts_page_data_rpc", {
+      p_expiry_horizon: expiryHorizon,
+    });
 
     const timeoutError = () => new Error(i18n.t("alertsFetchTimeout"));
 
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    let results: AlertsFetchResult;
+    let response: Awaited<typeof fetchAll>;
     try {
-      results = await Promise.race([
+      response = await Promise.race([
         fetchAll,
         new Promise<never>((_, reject) => {
           timeoutId = setTimeout(() => reject(timeoutError()), timeoutMs);
@@ -125,19 +100,20 @@ export const alertsService = {
       if (timeoutId) clearTimeout(timeoutId);
     }
 
-    const [employeesRes, vehiclesRes, platformAccountsRes, dbAlertsRes, sparePartsRes, abscondedRes, commercialRecordsRes, rentalVehiclesRes] = results;
-    throwIfError(employeesRes.error, "alertsService.fetchAlertsDataWithTimeout.employees");
-    throwIfError(vehiclesRes.error, "alertsService.fetchAlertsDataWithTimeout.vehicles");
-    throwIfError(platformAccountsRes.error, "alertsService.fetchAlertsDataWithTimeout.platformAccounts");
-    throwIfError(dbAlertsRes.error, "alertsService.fetchAlertsDataWithTimeout.alerts");
-    throwIfError(abscondedRes.error, "alertsService.fetchAlertsDataWithTimeout.absconded");
-    throwIfError(commercialRecordsRes.error, "alertsService.fetchAlertsDataWithTimeout.commercialRecords");
-    throwIfError(rentalVehiclesRes.error, "alertsService.fetchAlertsDataWithTimeout.rentalVehicles");
-    
-    if (sparePartsRes.error) {
-      results[4] = { data: [], error: null };
-    }
-    return results;
+    throwIfError(response.error, "alertsService.fetchAlertsDataWithTimeout");
+    const data = (response.data ?? {}) as AlertsPageData;
+    const success = (rows: unknown[] | undefined) => ({ data: rows ?? [], error: null });
+
+    return [
+      success(data.employees),
+      success(data.vehicles),
+      success(data.platform_accounts),
+      success(data.alerts),
+      success([]), // Disabled spare_parts query per user request.
+      success([]), // Operationally excluded employees must not surface in alerts.
+      success(data.commercial_records),
+      success(data.rental_vehicles),
+    ];
   },
 
   fetchAssignableUsers: async (): Promise<AssignableAlertUser[]> => {

@@ -37,6 +37,38 @@ describe('alertsService', () => {
     });
   });
 
+  it('loads all alert page data through one RPC request', async () => {
+    rpcMock.mockResolvedValue({
+      data: {
+        employees: [{ id: 'employee-1', name: 'A' }],
+        vehicles: [{ id: 'vehicle-1', plate_number: 'ABC' }],
+        platform_accounts: [{ id: 'account-1', account_username: 'rider' }],
+        alerts: [{ id: 'alert-1', type: 'residency' }],
+        commercial_records: [{ name: 'Company' }],
+        rental_vehicles: [{ id: 'vehicle-2', status: 'rental' }],
+      },
+      error: null,
+    });
+
+    const result = await alertsService.fetchAlertsDataWithTimeout('2026-10-01', 45_000);
+
+    expect(rpcMock).toHaveBeenCalledOnce();
+    expect(rpcMock).toHaveBeenCalledWith('alerts_page_data_rpc', {
+      p_expiry_horizon: '2026-10-01',
+    });
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(result.map((response) => response.data)).toEqual([
+      [{ id: 'employee-1', name: 'A' }],
+      [{ id: 'vehicle-1', plate_number: 'ABC' }],
+      [{ id: 'account-1', account_username: 'rider' }],
+      [{ id: 'alert-1', type: 'residency' }],
+      [],
+      [],
+      [{ name: 'Company' }],
+      [{ id: 'vehicle-2', status: 'rental' }],
+    ]);
+  });
+
   it('keeps the original due date when snoozing a workflow', async () => {
     const upsertMock = vi.fn().mockReturnValue({
       select: () => ({
