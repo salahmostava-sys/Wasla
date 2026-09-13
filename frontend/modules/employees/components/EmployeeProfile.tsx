@@ -74,7 +74,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
   const relatedDataQuery = useQuery({
     queryKey: ['employee-profile', uid, employee.id] as const,
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
     queryFn: () => employeeProfileService.getRelatedData(employee.id),
   });
 

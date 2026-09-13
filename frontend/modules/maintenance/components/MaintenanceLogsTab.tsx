@@ -137,7 +137,7 @@ export function MaintenanceLogsTab() {
     queryKey: ['vehicles', 'select', uid],
     queryFn: () => vehicleService.getForSelect(),
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const [search, setSearch] = usePersistentState('list:maintenance-logs:search:v1', '', isStringValue);

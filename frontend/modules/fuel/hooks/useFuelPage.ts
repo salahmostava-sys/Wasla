@@ -91,7 +91,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
       };
     },
     retry: defaultQueryRetry,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   useEffect(() => {
@@ -124,7 +124,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
       }));
     },
     retry: defaultQueryRetry,
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
   });
 
   /** الطلبات بعد تقييدها بالمنصة المختارة — هي ما تُعرض وتُجمَع وتُصدَّر وتُطبع. */
@@ -152,7 +152,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
       })).filter(r => r.plate_number || r.plate_number_en);
     },
     retry: defaultQueryRetry,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const monthOrdersMap = useMemo(() => buildOrdersMap(dailyOrderRows), [dailyOrderRows]);
@@ -225,7 +225,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
       return (rows || []) as DailyMileageResponseRow[];
     },
     retry: defaultQueryRetry,
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
   });
 
   /**

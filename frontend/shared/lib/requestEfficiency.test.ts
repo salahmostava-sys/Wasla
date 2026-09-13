@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const FRONTEND_ROOT = path.resolve(process.cwd());
 const SOURCE_DIRECTORIES = ['app', 'modules', 'services', 'shared'];
+const MINIMUM_PAGE_CACHE_MS = 5 * 60_000;
 
 function productionSources(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -20,6 +21,25 @@ describe('frontend request efficiency policy', () => {
       .flatMap((directory) => productionSources(path.join(FRONTEND_ROOT, directory)))
       .filter((file) => /refetchInterval\s*:|setInterval\s*\(/u.test(readFileSync(file, 'utf8')))
       .map((file) => path.relative(FRONTEND_ROOT, file).replaceAll('\\', '/'));
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps page query results fresh long enough to avoid navigation refetch churn', () => {
+    const offenders = SOURCE_DIRECTORIES
+      .flatMap((directory) => productionSources(path.join(FRONTEND_ROOT, directory)))
+      .flatMap((file) => {
+        const source = readFileSync(file, 'utf8');
+        const durations = [...source.matchAll(/staleTime\s*:\s*([\d_]+(?:\s*\*\s*[\d_]+)*)/gu)]
+          .map((match) => match[1]
+            .split('*')
+            .map((part) => Number(part.trim().replaceAll('_', '')))
+            .reduce((product, value) => product * value, 1));
+
+        return durations.some((duration) => duration < MINIMUM_PAGE_CACHE_MS)
+          ? [path.relative(FRONTEND_ROOT, file).replaceAll('\\', '/')]
+          : [];
+      });
 
     expect(offenders).toEqual([]);
   });

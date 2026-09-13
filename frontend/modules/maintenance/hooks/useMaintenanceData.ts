@@ -14,7 +14,7 @@ export function useMaintenanceLogs() {
     queryKey: ['maintenance_logs', uid],
     queryFn: () => maintenanceService.getMaintenanceLogs(),
     enabled,
-    staleTime: 2 * 60 * 1000,
+    staleTime: 5 * 60_000,
   });
 }
 

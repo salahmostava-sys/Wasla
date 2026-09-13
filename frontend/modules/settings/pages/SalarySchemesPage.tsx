@@ -97,7 +97,7 @@ const SalarySchemes = () => {
       };
     },
     retry: defaultQueryRetry,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
   const [snapshotLoading, setSnapshotLoading] = useState<string | null>(null);
   /** سنة عرض شبكة الأشهر لكل سكيمة */

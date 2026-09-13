@@ -64,7 +64,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
   const rentalPlatesQuery = useQuery({
     queryKey: violationQueryKeys.reviewRentalPlates(uid),
     queryFn: () => violationService.getRentalVehiclePlates(),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
   const rows = useMemo<ViolationReviewDisplayRow[]>(() => {
     const lookup = buildRentalPlateLookup(rentalPlatesQuery.data ?? []);

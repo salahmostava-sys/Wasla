@@ -40,7 +40,7 @@ export function useSpreadsheetQueries(
       };
     },
     retry: defaultQueryRetry,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
@@ -58,7 +58,7 @@ export function useSpreadsheetQueries(
     },
     select: (rows) => buildDailyDataMap(rows),
     retry: defaultQueryRetry,
-    staleTime: 15_000,
+    staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
@@ -72,7 +72,7 @@ export function useSpreadsheetQueries(
     },
     select: (res) => res.locked,
     retry: defaultQueryRetry,
-    staleTime: 15_000,
+    staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });

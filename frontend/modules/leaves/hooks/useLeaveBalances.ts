@@ -22,7 +22,7 @@ export function useLeaveBalances() {
     enabled,
     queryFn: () => leaveService.getBalances(),
     retry: defaultQueryRetry,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const { data: policy = null } = useQuery({

@@ -63,7 +63,7 @@ export function useMonthSummaryTab() {
       apps: base.apps.filter(isOrderCapableApp),
     }),
     retry: defaultQueryRetry,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const { data: summaryMonthMeta, error: summaryMonthMetaError } = useQuery({
@@ -81,7 +81,7 @@ export function useMonthSummaryTab() {
       };
     },
     retry: defaultQueryRetry,
-    staleTime: 15_000,
+    staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
@@ -99,7 +99,7 @@ export function useMonthSummaryTab() {
     },
     select: (rows) => buildDailyDataMap(rows),
     retry: defaultQueryRetry,
-    staleTime: 15_000,
+    staleTime: 5 * 60_000,
   });
 
   const loading = summaryBaseLoading || summaryMonthLoading;

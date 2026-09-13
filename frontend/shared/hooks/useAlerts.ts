@@ -94,7 +94,7 @@ export const useAlerts = (options: { enabled?: boolean; minHorizonDate?: string 
       );
     },
     retry: defaultQueryRetry,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: true,
   });

@@ -75,7 +75,7 @@ const Advances = () => {
       };
     },
     retry: defaultQueryRetry,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
   const [search, setSearch] = useUrlParamState('search');
   const [statusFilter, setStatusFilter] = useUrlParamState('status', 'all');

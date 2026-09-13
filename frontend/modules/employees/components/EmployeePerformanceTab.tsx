@@ -15,7 +15,7 @@ export function EmployeePerformanceTab(props: Readonly<{ employeeId: string }>) 
   const performanceQuery = useQuery({
     queryKey: ['employee-performance', uid, employeeId, selectedMonth] as const,
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
     queryFn: () => performanceService.getRiderProfile(employeeId, selectedMonth),
   });
 

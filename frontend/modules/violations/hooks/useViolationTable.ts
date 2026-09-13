@@ -100,7 +100,7 @@ export function useViolationTable() {
       });
     },
     retry: defaultQueryRetry,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);

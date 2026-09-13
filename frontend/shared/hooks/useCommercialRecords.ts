@@ -12,7 +12,7 @@ export const useCommercialRecords = () => {
     buildQueryKey: commercialRecordsQueryKey,
     queryFn: () => commercialRecordService.listCatalog(),
     notifyOnError: false,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const recordNames = useMemo(

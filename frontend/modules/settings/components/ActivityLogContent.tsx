@@ -88,7 +88,7 @@ export default function ActivityLogContent() {
       const profiles = await settingsHubService.getAuditUsers();
       return profiles;
     },
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   useEffect(() => {
@@ -144,7 +144,7 @@ export default function ActivityLogContent() {
       };
     },
     retry: defaultQueryRetry,
-    staleTime: 15_000,
+    staleTime: 5 * 60_000,
   });
 
   useEffect(() => {

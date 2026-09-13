@@ -92,7 +92,7 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
   const phase1 = useQuery({
     queryKey: phase1Key,
     enabled: isQueryEnabled,
-    staleTime: 20_000,
+    staleTime: 5 * 60_000,
     retry: defaultQueryRetry,
     structuralSharing: false,
     queryFn: () => {
@@ -113,7 +113,7 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
   const phase2 = useQuery({
     queryKey: phase2Key,
     enabled: isQueryEnabled && phase1.isSuccess,
-    staleTime: 20_000,
+    staleTime: 5 * 60_000,
     retry: 1,
     structuralSharing: false,
     queryFn: async () => {
@@ -151,7 +151,7 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
   const fullDataQuery = useQuery<PreparedSalaryState, Error>({
     queryKey: fullDataKey,
     enabled: isQueryEnabled && phase1.isSuccess,
-    staleTime: 0,
+    staleTime: 5 * 60_000,
     gcTime: 5 * 60_000, // keep in memory 5 min after unmount
     retry: false,
     structuralSharing: false,

@@ -16,13 +16,13 @@ export function useCompanyBranding(): { branding: CompanyBranding; loading: bool
     queryKey: settingsQueryKeys.companyBranding,
     queryFn: () => settingsHubService.getCompanyBranding(),
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
   const { data: systemSettings, isLoading: isSettingsLoading } = useQuery({
     queryKey: settingsQueryKeys.systemSettings,
     queryFn: () => settingsHubService.getSystemSettings(),
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   // Memoize so the branding object identity is stable across renders (safe to

@@ -63,7 +63,7 @@ export function useSpreadsheetGrid() {
   const { data: importHistory = [] } = useQuery({
     queryKey: importHistoryQueryKey,
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
     queryFn: () => performanceService.getImportHistory(monthKey),
   });
 

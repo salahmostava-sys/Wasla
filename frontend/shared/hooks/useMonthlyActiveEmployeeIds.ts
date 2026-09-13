@@ -13,7 +13,7 @@ export function useMonthlyActiveEmployeeIds(monthKey?: string) {
     buildQueryKey: (uid) => ['employees', uid, 'active-ids', mk] as const,
     queryFn: (): Promise<MonthlyActiveEmployeeIdsResult> =>
       employeeActivityService.getMonthlyActiveEmployeeIds(mk),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
     requireUser: false,
   });
 }

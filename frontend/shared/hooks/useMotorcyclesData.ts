@@ -7,6 +7,6 @@ export const useMotorcyclesData = () => {
   return useAuthedQuery({
     buildQueryKey: motorcyclesDataQueryKey,
     queryFn: () => getVehicleReport(),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 };

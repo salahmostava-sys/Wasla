@@ -38,7 +38,7 @@ export const useAppsPage = () => {
   const appsQuery = useQuery({
     queryKey: appsOverviewQueryKey(uid, monthYear),
     enabled,
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
     queryFn: () => appsPageService.getAppsOverview(monthYear),
   });
 
@@ -51,7 +51,7 @@ export const useAppsPage = () => {
   const employeesQuery = useQuery({
     queryKey: appEmployeesQueryKey(uid, monthYear, selectedAppId ?? '__none__'),
     enabled: enabled && !!selectedAppId,
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
     queryFn: () => selectedAppId ? appsPageService.getAppEmployees(selectedAppId, monthYear) : Promise.resolve([]),
   });
 

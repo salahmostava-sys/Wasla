@@ -18,7 +18,7 @@ export const useSignedUrl = (bucket: StorageBucket, path: string | null | undefi
   const query = useQuery({
     queryKey: ['storage', 'signed-url', bucket, path ?? '__none__'] as const,
     enabled: Boolean(path),
-    staleTime: 4 * 60_000,
+    staleTime: 5 * 60_000,
     gcTime: 10 * 60_000,
     retry: false,
     queryFn: async () => {

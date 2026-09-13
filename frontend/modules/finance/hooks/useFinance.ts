@@ -19,7 +19,7 @@ export function useFinance() {
     queryKey,
     enabled,
     queryFn: () => financeService.getMonthlySummary(selectedMonth),
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
   });
 
   const createMutation = useMutation({
@@ -77,7 +77,7 @@ export function useFinance() {
   const { data: platformStats } = useQuery({
     queryKey: financeQueryKeys.platformStats(uid, selectedMonth),
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
     queryFn: () => financeService.getPlatformStats(selectedMonth),
   });
 

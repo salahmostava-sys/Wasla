@@ -40,7 +40,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
     queryKey: ['leaves', 'requests'],
     queryFn: () => leaveService.getRequests(),
     retry: defaultQueryRetry,
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
   });
 
   const runAction = async (

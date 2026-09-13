@@ -21,6 +21,6 @@ export const useVehicleAssignmentData = (selectedMonth?: string) => {
         employees,
       };
     },
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 };

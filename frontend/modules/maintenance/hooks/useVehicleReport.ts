@@ -13,7 +13,7 @@ export function useVehicleReport(filters: VehicleReportFilters) {
     queryKey: ['vehicle_report', uid, filters],
     queryFn: () => getVehicleReport(filters),
     enabled,
-    staleTime: 3 * 60 * 1000,
+    staleTime: 5 * 60_000,
   });
 }
 

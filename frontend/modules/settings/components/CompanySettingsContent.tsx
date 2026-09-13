@@ -41,7 +41,7 @@ export default function CompanySettingsContent() {
     queryKey: settingsQueryKeys.tradeRegister,
     queryFn: () => settingsHubService.getTradeRegisterForSettings(),
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const [recordId, setRecordId] = useState<string | null>(null);

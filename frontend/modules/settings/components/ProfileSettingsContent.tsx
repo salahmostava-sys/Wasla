@@ -89,7 +89,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
       return settingsHubService.getProfileByUserId(user.id);
     },
     enabled: !!user,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const [profile, setProfile] = useState({ name: '', avatar_url: '' });

@@ -91,7 +91,7 @@ const Salaries = () => {
     queryKey: ['salary-slip-template', 'default', uid],
     queryFn: () => salarySlipTemplateService.getDefault(),
     enabled: _enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   // ── UI-only state (local to the page) ────────────────────────────────────
@@ -129,7 +129,7 @@ const Salaries = () => {
     queryKey: ['salary-slip-telegram-status', uid, selectedMonth],
     queryFn: () => getSalarySlipPayrollStatus({ monthYear: selectedMonth }),
     enabled: _enabled && permissions.can_view,
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
   });
   const telegramDeliveryStatusByEmployee = useMemo<Record<string, SalarySlipPayrollDeliveryStatus>>(
     () => Object.fromEntries(

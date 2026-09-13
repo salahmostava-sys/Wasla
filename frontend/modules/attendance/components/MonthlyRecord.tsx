@@ -204,7 +204,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey,
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
     queryFn: async () => {
       const result = await attendanceService.getMonthlyEmployeesAndAttendance(startDate, endDate);
       return {
