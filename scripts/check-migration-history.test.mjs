@@ -11,12 +11,25 @@ import {
   evaluateForwardMigrationRegistration,
   extractDefinedObjects,
   findDuplicateDefinitions,
+  resolveChangeImmutableThrough,
   resolveMaintenanceBranch,
   splitSqlStatements,
 } from './check-migration-history.mjs';
 import { listPendingLocalMigrations } from './database/prepush-gate-lib.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('evaluates migration additions against the comparison-base policy boundary', () => {
+  const boundary = resolveChangeImmutableThrough('old-push-base', '20260912090000', {
+    isValidRef: () => true,
+    runGit: ([command]) => {
+      if (command === 'merge-base') return 'comparison-commit';
+      return JSON.stringify({ immutableThrough: '20260907095515' });
+    },
+  });
+
+  assert.equal(boundary, '20260907095515');
+});
 
 test('keeps function bodies with semicolons in one statement', () => {
   const statements = splitSqlStatements(

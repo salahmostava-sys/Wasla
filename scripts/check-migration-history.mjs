@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const POLICY_PATH = path.join(REPO_ROOT, 'supabase', 'migration-policy.json');
+const POLICY_REPO_PATH = 'supabase/migration-policy.json';
 const MIGRATION_NAME = /^(\d{14})_([a-z0-9][a-z0-9_-]*)\.sql$/u;
 const GIT_EXECUTABLE =
   process.platform === 'win32'
@@ -237,6 +238,30 @@ function isValidGitRef(value) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Diff checks must use the immutable boundary that existed at the diff's merge
+ * base. A multi-commit push may add a valid forward migration and then record
+ * its deployment by advancing immutableThrough; judging the whole push with
+ * the final boundary incorrectly labels that migration as backdated.
+ */
+export function resolveChangeImmutableThrough(
+  base,
+  currentImmutableThrough,
+  { isValidRef = isValidGitRef, runGit = git } = {},
+) {
+  if (!base || !isValidRef(base)) return currentImmutableThrough;
+
+  const comparisonCommit = runGit(['merge-base', base, 'HEAD']);
+  const comparisonPolicy = JSON.parse(
+    runGit(['show', `${comparisonCommit}:${POLICY_REPO_PATH}`]),
+  );
+  const comparisonBoundary = comparisonPolicy.immutableThrough;
+  if (typeof comparisonBoundary !== 'string' || !/^\d{14}$/u.test(comparisonBoundary)) {
+    throw new Error(`Invalid immutableThrough in migration policy at ${comparisonCommit}`);
+  }
+  return comparisonBoundary;
 }
 
 function parseNameStatus(output) {
@@ -480,6 +505,7 @@ function main() {
   const migrationsDirectory = path.join(REPO_ROOT, policy.migrationsDirectory);
   const baseIndex = process.argv.indexOf('--base');
   const base = baseIndex >= 0 ? process.argv[baseIndex + 1] : '';
+  const changeImmutableThrough = resolveChangeImmutableThrough(base, policy.immutableThrough);
   const migrationChanges = changedMigrations(base);
   const baselineChanges = changedPaths(base, 'supabase/baseline');
   const supabaseSqlChanges = changedPaths(base, 'supabase');
@@ -509,7 +535,7 @@ function main() {
     }),
     ...evaluateChanges({
       changes: migrationChanges,
-      immutableThrough: policy.immutableThrough,
+      immutableThrough: changeImmutableThrough,
       newFiles,
     }),
     ...evaluateBaselineChanges(baselineChanges, {
