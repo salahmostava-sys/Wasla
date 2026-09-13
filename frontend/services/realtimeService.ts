@@ -7,6 +7,67 @@ export type RealtimeTableChange = {
   old: Record<string, unknown>;
 };
 
+type RealtimeListener = (change: RealtimeTableChange) => void;
+type SupabaseRealtimeChannel = ReturnType<typeof supabase.channel>;
+
+type SharedRealtimeSubscription = {
+  channelName: string;
+  channel: SupabaseRealtimeChannel | null;
+  tables: readonly string[];
+  tablesKey: string;
+  listeners: Set<RealtimeListener>;
+  removing: boolean;
+};
+
+const sharedSubscriptions = new Map<string, SharedRealtimeSubscription>();
+
+const startSharedChannel = (subscription: SharedRealtimeSubscription): void => {
+  const channel = supabase.channel(subscription.channelName);
+  subscription.channel = channel;
+  subscription.removing = false;
+
+  subscription.tables.forEach((table) => {
+    channel.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
+      const change: RealtimeTableChange = {
+        table: payload.table,
+        eventType: payload.eventType,
+        new: payload.new,
+        old: payload.old,
+      };
+
+      [...subscription.listeners].forEach((listener) => listener(change));
+    });
+  });
+
+  channel.subscribe();
+};
+
+const removeSharedChannel = (subscription: SharedRealtimeSubscription): void => {
+  if (subscription.removing || subscription.listeners.size > 0) return;
+  const channel = subscription.channel;
+  if (!channel) return;
+
+  subscription.removing = true;
+  void supabase.removeChannel(channel).then(
+    () => {
+      if (sharedSubscriptions.get(subscription.channelName) !== subscription) return;
+
+      subscription.channel = null;
+      if (subscription.listeners.size === 0) {
+        sharedSubscriptions.delete(subscription.channelName);
+        return;
+      }
+
+      startSharedChannel(subscription);
+    },
+    () => {
+      // Removal failed, so keep the existing channel and its dispatchers usable.
+      // A later subscriber can reuse it without adding callbacks after subscribe().
+      subscription.removing = false;
+    },
+  );
+};
+
 export const realtimeService = {
   /**
    * Subscribe to Postgres changes on one or more tables.
@@ -18,25 +79,42 @@ export const realtimeService = {
   subscribeToTables: (
     channelName: string,
     tables: readonly string[],
-    onEvent: (change: RealtimeTableChange) => void,
+    onEvent: RealtimeListener,
   ) => {
-    const channel = supabase.channel(channelName);
+    const tablesKey = tables.join('\0');
+    let subscription = sharedSubscriptions.get(channelName);
 
-    tables.forEach((table) => {
-      channel.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
-        onEvent({
-          table: payload.table,
-          eventType: payload.eventType,
-          new: payload.new,
-          old: payload.old,
-        });
-      });
-    });
+    if (subscription && subscription.tablesKey !== tablesKey) {
+      throw new Error(`Realtime channel "${channelName}" cannot subscribe to different table sets.`);
+    }
 
-    channel.subscribe();
+    if (!subscription) {
+      subscription = {
+        channelName,
+        channel: null,
+        tables: [...tables],
+        tablesKey,
+        listeners: new Set(),
+        removing: false,
+      };
+      sharedSubscriptions.set(channelName, subscription);
+
+      try {
+        startSharedChannel(subscription);
+      } catch (error) {
+        sharedSubscriptions.delete(channelName);
+        throw error;
+      }
+    }
+
+    subscription.listeners.add(onEvent);
+    let active = true;
 
     return () => {
-      supabase.removeChannel(channel);
+      if (!active) return;
+      active = false;
+      subscription.listeners.delete(onEvent);
+      removeSharedChannel(subscription);
     };
   },
 };
