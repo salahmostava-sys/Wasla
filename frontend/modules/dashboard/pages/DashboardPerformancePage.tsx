@@ -19,10 +19,12 @@ import { useTranslation } from 'react-i18next';
 
 const REALTIME_TABLES_PERFORMANCE_PAGE = [
   ...REALTIME_TABLES_DASHBOARD,
+  'daily_orders',
+  'employee_targets',
 ] as const;
 
-const DASHBOARD_REFRESH_INTERVAL_MS = 5 * 60_000;
-const MONTH_SCOPED_REALTIME_TABLES = new Set(['app_targets']);
+const DASHBOARD_CACHE_FRESHNESS_MS = 5 * 60_000;
+const MONTH_SCOPED_REALTIME_TABLES = new Set(['app_targets', 'daily_orders', 'employee_targets']);
 
 export default function DashboardPerformancePage() {
   const { user } = useAuth();
@@ -57,8 +59,7 @@ export default function DashboardPerformancePage() {
   const dashboardQuery = useQuery({
     queryKey: ['performance-dashboard', uid, currentMonth] as const,
     enabled,
-    staleTime: DASHBOARD_REFRESH_INTERVAL_MS,
-    refetchInterval: DASHBOARD_REFRESH_INTERVAL_MS,
+    staleTime: DASHBOARD_CACHE_FRESHNESS_MS,
     refetchOnWindowFocus: false,
     queryFn: () => performanceService.getDashboard(currentMonth),
   });
