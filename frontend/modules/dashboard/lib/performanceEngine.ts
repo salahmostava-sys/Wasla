@@ -283,36 +283,44 @@ export function buildRiderProfiles(
   entries: PerformanceRankingEntry[],
   medianOrders?: number,
 ): RiderPerformanceProfile[] {
-  const median = medianOrders ?? computeMedian(entries.map((e) => e.totalOrders));
+  const median = medianOrders ?? computeMedian(entries.map((e) => e.totalOrders ?? 0));
 
   return entries.map((entry) => {
-    const score = computePerformanceScore({
-      totalOrders: entry.totalOrders,
-      avgOrdersPerDay: entry.avgOrdersPerDay,
-      activeDays: entry.activeDays,
-      consistencyRatio: entry.consistencyRatio,
-      growthPct: entry.growthPct,
-      targetAchievementPct: entry.targetAchievementPct,
+    const totalOrders = entry.totalOrders ?? 0;
+    const avgOrdersPerDay = entry.avgOrdersPerDay ?? 0;
+    const activeDays = entry.activeDays ?? 0;
+    const consistencyRatio = entry.consistencyRatio ?? 0;
+    const growthPct = entry.growthPct ?? 0;
+    const targetAchievementPct = entry.targetAchievementPct ?? 0;
+
+    const computed = computePerformanceScore({
+      totalOrders,
+      avgOrdersPerDay,
+      activeDays,
+      consistencyRatio,
+      growthPct,
+      targetAchievementPct,
       medianOrders: median,
     });
+    const score = Number.isFinite(computed) ? computed : 0;
 
-    const growth = computeGrowthRate(100 + entry.growthPct, 100);
+    const growth = computeGrowthRate(100 + growthPct, 100);
 
     return {
       employeeId: entry.employeeId,
       employeeName: entry.employeeName,
-      city: entry.city,
-      totalOrders: entry.totalOrders,
-      activeDays: entry.activeDays,
-      avgOrdersPerDay: entry.avgOrdersPerDay,
-      consistencyRatio: entry.consistencyRatio,
-      growthPct: entry.growthPct,
+      city: entry.city ?? null,
+      totalOrders,
+      activeDays,
+      avgOrdersPerDay,
+      consistencyRatio,
+      growthPct,
       growthDirection: growth.direction,
-      targetAchievementPct: entry.targetAchievementPct,
+      targetAchievementPct,
       performanceScore: score,
       tier: classifyPerformance(score),
-      rank: entry.rank,
-      trendCode: entry.trendCode,
+      rank: entry.rank ?? 0,
+      trendCode: entry.trendCode ?? 'stable',
     };
   });
 }

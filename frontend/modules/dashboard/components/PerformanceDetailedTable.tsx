@@ -8,6 +8,7 @@ import { Search, ArrowUp, ArrowDown, X, User, BarChart2, FileText } from 'lucide
 import {
   type RiderPerformanceProfile,
   type PerformanceTier,
+  type TrendDirection,
 } from '@modules/dashboard/lib/performanceEngine';
 import { ScoreRing } from './PerformanceScoreBadge';
 import { Button } from '@shared/components/ui/button';
@@ -44,15 +45,16 @@ function ConsistencyBar({ ratio }: Readonly<{ ratio: number }>) {
   );
 }
 
-function GrowthBadge({ pct }: Readonly<{ pct: number }>) {
-  const isUp = pct > 2;
-  const isDown = pct < -2;
+function GrowthBadge({ pct, direction }: Readonly<{ pct?: number | null; direction?: TrendDirection }>) {
+  const safePct = typeof pct === 'number' && Number.isFinite(pct) ? pct : 0;
+  const isUp = direction === '↑' || safePct > 0;
+  const isDown = direction === '↓' || safePct < 0;
   const color = (() => {
     if (isUp) return 'text-emerald-600';
     if (isDown) return 'text-rose-500';
     return 'text-muted-foreground';
   })();
-  const sign = pct > 0 ? '+' : '';
+  const sign = safePct > 0 ? '+' : '';
   const Icon = (() => {
     if (isUp) return ArrowUp;
     if (isDown) return ArrowDown;
@@ -62,7 +64,7 @@ function GrowthBadge({ pct }: Readonly<{ pct: number }>) {
   return (
     <span className={`flex items-center gap-0.5 text-xs font-bold ${color}`}>
       {Icon && <Icon size={12} />}
-      {sign}{pct.toFixed(1)}%
+      {sign}{safePct.toFixed(1)}%
     </span>
   );
 }
