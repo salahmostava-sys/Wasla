@@ -1,5 +1,5 @@
 {
-  "immutableThrough": "20260912090000",
+  "immutableThrough": "20260914140000",
   "baselineHistoryCoverageCutoff": "20260812003000",
   "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline.json",
   "migrationsDirectory": "supabase/migrations",
@@ -53,7 +53,10 @@
     "20260903113612_fix_service_role_app_targets_acl.sql",
     "20260904162907_fix_service_role_apps_acl.sql",
     "20260907095515_grant_authenticated_leave_balances_select.sql",
-    "20260912090000_grant_anon_public_system_settings_columns.sql"
+    "20260912090000_grant_anon_public_system_settings_columns.sql",
+    "20260913055054_batch_alerts_page_data.sql",
+    "20260913055600_enable_employee_targets_realtime.sql",
+    "20260914140000_leave_flight_ticket_and_policy_cycle.sql"
   ],
   "appliedStateExceptions": [
     {
