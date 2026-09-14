@@ -201,8 +201,14 @@ describe('DashboardPerformanceOverviewTab', () => {
 
     // Target Pacing Card
     expect(screen.getByText('مؤشر وتيرة الهدف والتشغيل المتبقي (Target Pacing)')).toBeInTheDocument();
-    expect(screen.getByText('المعدل اليومي المطلوب')).toBeInTheDocument();
+    expect(screen.getByText(/المعدل اليومي المطلوب/)).toBeInTheDocument();
     expect(screen.getByText('الطلبات المتبقية')).toBeInTheDocument();
+
+    // Fleet Commitment Card
+    expect(screen.getByText('مؤشر فاعلية والتزام المناديب في الشهر')).toBeInTheDocument();
+    expect(screen.getByText('متوسط التواجد اليومي في الشارع')).toBeInTheDocument();
+    expect(screen.getByText('معدل التزام الأسطول')).toBeInTheDocument();
+    expect(screen.getByText('ملتزمون بدوام كامل')).toBeInTheDocument();
 
     // AI Insights Banner
     expect(screen.getByText('مركز التحليلات والتوجيه الذكي (AI Operational Insights)')).toBeInTheDocument();

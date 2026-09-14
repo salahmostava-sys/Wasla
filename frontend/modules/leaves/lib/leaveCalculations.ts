@@ -24,6 +24,8 @@ export type LeavePolicy = {
   count_weekly_rest: boolean;
   /** هل تُمدَّد الإجازة بأيام الأعياد التي تتخللها — اللائحة التنفيذية. */
   extend_on_holiday: boolean;
+  /** دورة استحقاق تذاكر الطيران بالسنوات وفق سياسة الشركة / العقد (منفصلة عن المادة 109). */
+  flight_ticket_cycle_years?: number;
 };
 
 export type HolidayRange = {
@@ -72,6 +74,359 @@ export function completedYearsOfService(joinDateIso: string, asOfIso: string): n
   let years = ay - jy;
   if (am < jm || (am === jm && ad < jd)) years -= 1;
   return Math.max(0, years);
+}
+
+export interface DetailedTenure {
+  years: number;
+  months: number;
+  days: number;
+  totalDays: number;
+  totalMonths: number;
+  formattedArabic: string;
+  isProbation: boolean;
+}
+
+function formatYearsArabic(years: number): string | null {
+  if (years === 1) return 'سنة واحدة';
+  if (years === 2) return 'سنتان';
+  if (years >= 3 && years <= 10) return `${years} سنوات`;
+  if (years > 10) return `${years} سنة`;
+  return null;
+}
+
+function formatMonthsArabic(months: number): string | null {
+  if (months === 1) return 'شهر واحد';
+  if (months === 2) return 'شهران';
+  if (months >= 3 && months <= 10) return `${months} أشهر`;
+  if (months > 10) return `${months} شهراً`;
+  return null;
+}
+
+function formatDaysArabic(days: number): string {
+  if (days === 0) return 'اليوم الأول';
+  if (days === 1) return 'يوم واحد';
+  if (days === 2) return 'يومان';
+  if (days >= 3 && days <= 10) return `${days} أيام`;
+  return `${days} يوماً`;
+}
+
+function formatArabicDuration(years: number, months: number, days: number): string {
+  const parts: string[] = [];
+  const yearsStr = formatYearsArabic(years);
+  if (yearsStr) parts.push(yearsStr);
+
+  const monthsStr = formatMonthsArabic(months);
+  if (monthsStr) parts.push(monthsStr);
+
+  if (parts.length === 0) {
+    parts.push(formatDaysArabic(days));
+  }
+
+  return parts.join(' و ');
+}
+
+/**
+ * حساب تفصيلي لمدة الخدمة بالسنوات والأشهر والأيام مع صياغة عربية طبيعية.
+ */
+export function calcDetailedTenure(
+  joinDateIso: string | null | undefined,
+  asOfIso: string = new Date().toISOString().slice(0, 10),
+): DetailedTenure {
+  if (!joinDateIso) {
+    return {
+      years: 0,
+      months: 0,
+      days: 0,
+      totalDays: 0,
+      totalMonths: 0,
+      formattedArabic: 'تاريخ الانضمام غير مسجل',
+      isProbation: false,
+    };
+  }
+
+  const [jy, jm, jd] = joinDateIso.split('-').map(Number);
+  const [ay, am, ad] = asOfIso.split('-').map(Number);
+
+  const startUtc = Date.UTC(jy, jm - 1, jd);
+  const endUtc = Date.UTC(ay, am - 1, ad);
+
+  if (endUtc < startUtc) {
+    return {
+      years: 0,
+      months: 0,
+      days: 0,
+      totalDays: 0,
+      totalMonths: 0,
+      formattedArabic: 'تاريخ التعيين في المستقبل',
+      isProbation: false,
+    };
+  }
+
+  const totalDays = Math.floor((endUtc - startUtc) / MS_PER_DAY);
+
+  let years = ay - jy;
+  let months = am - jm;
+  let days = ad - jd;
+
+  if (days < 0) {
+    const prevMonthDays = new Date(ay, am - 1, 0).getDate();
+    days += prevMonthDays;
+    months -= 1;
+  }
+
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+
+  years = Math.max(0, years);
+  months = Math.max(0, months);
+  days = Math.max(0, days);
+
+  const totalMonths = years * 12 + months;
+  const isProbation = totalDays < 90;
+  const formattedArabic = formatArabicDuration(years, months, days);
+
+  return {
+    years,
+    months,
+    days,
+    totalDays,
+    totalMonths,
+    formattedArabic,
+    isProbation,
+  };
+}
+
+export type LeaveEligibilityStatus = 'eligible' | 'exhausted' | 'insufficient' | 'probation';
+
+export interface LeaveEligibilityVerdict {
+  isEligible: boolean;
+  status: LeaveEligibilityStatus;
+  statusLabel: string;
+  badgeClass: string;
+  annualEntitlementDays: number;
+  monthlyAccrualRate: number;
+  tenure: DetailedTenure;
+  shortfallDays: number;
+  message: string;
+}
+
+/**
+ * تقييم أهلية واستحقاق المندوب للإجازة وفق نظام العمل السعودي (المادة 109).
+ */
+export function checkLeaveEligibility(params: {
+  joinDateIso?: string | null;
+  availableDays: number;
+  usedDays?: number;
+  encashedDays?: number;
+  requestedDays?: number;
+  asOfIso?: string;
+  policy: LeavePolicy;
+}): LeaveEligibilityVerdict {
+  const {
+    joinDateIso,
+    availableDays,
+    usedDays = 0,
+    encashedDays = 0,
+    requestedDays = 0,
+    asOfIso = new Date().toISOString().slice(0, 10),
+    policy,
+  } = params;
+
+  const tenure = calcDetailedTenure(joinDateIso, asOfIso);
+  const entitlement = joinDateIso ? annualEntitlement(joinDateIso, asOfIso, policy) : policy.days_before_threshold;
+  const monthlyRate = round2(entitlement / 12);
+
+  const targetDays = requestedDays > 0 ? requestedDays : 1;
+  const shortfall = Math.max(0, round2(targetDays - availableDays));
+
+  // رصيد متاح صفر أو سالب في الدفتر
+  if (availableDays <= 0) {
+    // 1) إذا صُرف الرصيد نقداً عند انتهاء الخدمة وفق المادة 111.
+    if (encashedDays > 0) {
+      return {
+        isEligible: false,
+        status: 'exhausted',
+        statusLabel: 'تمت تصفية الرصيد نقداً',
+        badgeClass: 'bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-500/30',
+        annualEntitlementDays: entitlement,
+        monthlyAccrualRate: monthlyRate,
+        tenure,
+        shortfallDays: targetDays,
+        message: `تمت تصفية رصيد الموظف وصرفه نقداً (${encashedDays} يوماً) وفق المادة 111.`,
+      };
+    }
+
+    // 2) إذا كان الموظف قد أخذ إجازات سابقة فعلاً واستنفد رصيده
+    if (usedDays > 0) {
+      return {
+        isEligible: false,
+        status: 'exhausted',
+        statusLabel: 'استنفد رصيده السنوي',
+        badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30',
+        annualEntitlementDays: entitlement,
+        monthlyAccrualRate: monthlyRate,
+        tenure,
+        shortfallDays: targetDays,
+        message: `الموظف استنفد رصيد إجازاته المتاح بعد استخدام ${usedDays} يوماً (المتاح: ${availableDays} يوم).`,
+      };
+    }
+
+    // 3) إذا كان الموظف أمضى سنة أو أكثر ولم يأخذ أي إجازة في تاريخه (لم يُسجل له رصيد افتتاحي في الدفتر بعد)
+    if (tenure.years >= 1) {
+      return {
+        isEligible: true,
+        status: 'eligible',
+        statusLabel: 'مستحق نظاماً (بانتظار قيد الرصيد)',
+        badgeClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30',
+        annualEntitlementDays: entitlement,
+        monthlyAccrualRate: monthlyRate,
+        tenure,
+        shortfallDays: 0,
+        message: `الموظف أمضى في الخدمة (${tenure.formattedArabic}) ومستحق نظاماً لـ ${entitlement} يوماً/سنة وفق المادة 109 ولم يستهلك أي إجازة. الرصيد الدفتري 0 بانتظار إدخال الرصيد الافتتاحي.`,
+      };
+    }
+
+    // 4) في سنته الأولى ولم يتجمع له رصيد دفتري بعد
+    return {
+      isEligible: false,
+      status: 'exhausted',
+      statusLabel: 'لا يوجد رصيد متاح حالياً',
+      badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30',
+      annualEntitlementDays: entitlement,
+      monthlyAccrualRate: monthlyRate,
+      tenure,
+      shortfallDays: targetDays,
+      message: `لا يوجد رصيد متاح للموظف في الدفتر حالياً (المتاح: ${availableDays} يوم).`,
+    };
+  }
+
+  // الرصيد أقل من الأيام المطلوبة
+  if (shortfall > 0 && requestedDays > 0) {
+    return {
+      isEligible: false,
+      status: 'insufficient',
+      statusLabel: 'الرصيد المتاح لا يكفي',
+      badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30',
+      annualEntitlementDays: entitlement,
+      monthlyAccrualRate: monthlyRate,
+      tenure,
+      shortfallDays: shortfall,
+      message: `الرصيد المتاح حالياً (${availableDays} يوم) لا يغطي المدة المطلوبة (${requestedDays} يوم). يوجد عجز قدره ${shortfall} يوم.`,
+    };
+  }
+
+  // في السنة الأولى (أقل من سنة كاملة)
+  if (tenure.years === 0) {
+    return {
+      isEligible: true,
+      status: 'eligible',
+      statusLabel: `مستحق جزئياً (${availableDays} يوم متاح)`,
+      badgeClass: 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30',
+      annualEntitlementDays: entitlement,
+      monthlyAccrualRate: monthlyRate,
+      tenure,
+      shortfallDays: 0,
+      message: `الموظف في عامه الأول (خدمة ${tenure.formattedArabic}) وتراكم له ${availableDays} يوم متاح بمعدل ${monthlyRate} يوم/شهر.`,
+    };
+  }
+
+  // أكمل سنة أو أكثر ولديه رصيد كافٍ
+  return {
+    isEligible: true,
+    status: 'eligible',
+    statusLabel: `مستحق نظاماً (${entitlement} يوم/سنة)`,
+    badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
+    annualEntitlementDays: entitlement,
+    monthlyAccrualRate: monthlyRate,
+    tenure,
+    shortfallDays: 0,
+    message: `الموظف مستحق نظاماً لإجازته السنوية وفق المادة 109 (خدمة ${tenure.formattedArabic}، استحقاق سنوي ${entitlement} يوماً، رصيد متاح ${availableDays} يوم).`,
+  };
+}
+
+export type FlightTicketStatus = 'eligible' | 'issued' | 'not_eligible';
+
+export interface FlightTicketEligibility {
+  isEligible: boolean;
+  status: FlightTicketStatus;
+  statusLabel: string;
+  badgeClass: string;
+  cycleYears: number;
+  lastTicketDate: string | null;
+  message: string;
+}
+
+/**
+ * تقييم استحقاق تذكرة الطيران للمندوب بناءً على دورة العقد / سياسة المنشأة وتاريخ آخر تذكرة صريحة.
+ * تذاكر الطيران تخضع لسياسة المنشأة وعقد العمل وتختلف عن استحقاق أيام الإجازة المنصوص عليها بالمادة 109.
+ */
+export function checkFlightTicketEligibility(params: {
+  joinDateIso?: string | null;
+  lastTicketDateIso?: string | null;
+  cycleYears?: number;
+  asOfIso?: string;
+}): FlightTicketEligibility {
+  const {
+    joinDateIso,
+    lastTicketDateIso,
+    cycleYears = 2,
+    asOfIso = new Date().toISOString().slice(0, 10),
+  } = params;
+
+  if (!joinDateIso) {
+    return {
+      isEligible: false,
+      status: 'not_eligible',
+      statusLabel: 'غير محدد',
+      badgeClass: 'bg-muted text-muted-foreground border-border',
+      cycleYears,
+      lastTicketDate: null,
+      message: 'تاريخ انضمام الموظف غير مسجل.',
+    };
+  }
+
+  const tenure = calcDetailedTenure(joinDateIso, asOfIso);
+
+  // إذا صُرفت له تذكرة سابقاً
+  if (lastTicketDateIso) {
+    const elapsedSinceTicket = calcDetailedTenure(lastTicketDateIso, asOfIso);
+    if (elapsedSinceTicket.years < cycleYears) {
+      return {
+        isEligible: false,
+        status: 'issued',
+        statusLabel: 'صُرفت مؤخراً',
+        badgeClass: 'bg-muted/80 text-muted-foreground border-border',
+        cycleYears,
+        lastTicketDate: lastTicketDateIso,
+        message: `تم صرف تذكرة سفر للموظف بتاريخ ${lastTicketDateIso}. الاستحقاق القادم بعد إكمال دورة ${cycleYears} سنة وفق سياسة المنشأة / العقد.`,
+      };
+    }
+  }
+
+  // يجب أن يكمل الموظف دورة الاستحقاق وفق العقد/السياسة
+  if (tenure.years < cycleYears) {
+    return {
+      isEligible: false,
+      status: 'not_eligible',
+      statusLabel: 'غير مستحق بعد',
+      badgeClass: 'bg-muted/60 text-muted-foreground border-border',
+      cycleYears,
+      lastTicketDate: lastTicketDateIso ?? null,
+      message: `الموظف لم يكمل الدورة التعاقدية لاستحقاق التذكرة (${cycleYears} سنة وفق سياسة المنشأة / العقد). مدة خدمته الحالية: ${tenure.formattedArabic}.`,
+    };
+  }
+
+  return {
+    isEligible: true,
+    status: 'eligible',
+    statusLabel: 'مستحق لتذكرة سفر',
+    badgeClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30',
+    cycleYears,
+    lastTicketDate: lastTicketDateIso ?? null,
+    message: `الموظف أتم دورة الاستحقاق التعاقدية (${tenure.formattedArabic}) ومستحق لتذكرة طيران وفق سياسة المنشأة / العقد (كل ${cycleYears} سنة).`,
+  };
 }
 
 /** الاستحقاق السنوي المنطبق في تاريخ معيّن — 21 أو 30 يوماً. */

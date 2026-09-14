@@ -31,6 +31,7 @@ import { DashboardOperationalPulseBar } from './DashboardOperationalPulseBar';
 import { DashboardPerformanceAlertsRadar } from './DashboardPerformanceAlertsRadar';
 import { DashboardLeaderboardShowcase } from './DashboardLeaderboardShowcase';
 import { DashboardTargetPacingCard } from './DashboardTargetPacingCard';
+import { DashboardFleetCommitmentCard } from './DashboardFleetCommitmentCard';
 import { DashboardAIInsightsBanner } from './DashboardAIInsightsBanner';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { ProgressBar } from '@shared/components/ui/progress-indicators';
@@ -265,7 +266,17 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
         projectedOrders={fleetSummary.projectedOrders}
       />
 
-      {/* ── 4. AI Operational Insights & Actionable Recommendations ───────── */}
+      {/* ── 4. Fleet Commitment & Working Riders Radar ────────────────────── */}
+      <DashboardFleetCommitmentCard
+        monthYear={dashboard.monthYear}
+        riders={allProfiles}
+        totalRegisteredEmployees={summary.activeEmployees}
+        activeRidersCount={summary.activeRiders}
+        currentActiveDays={dashboard.comparison.month.currentActiveDays}
+        onRiderClick={onRiderClick}
+      />
+
+      {/* ── 5. AI Operational Insights & Actionable Recommendations ───────── */}
       <DashboardAIInsightsBanner
         riders={allProfiles}
         fleetSummary={fleetSummary}

@@ -7,7 +7,10 @@ export type MockQueryResult = {
 /**
  * Chainable thenable that mimics Postgrest builders (select/eq/await → result).
  */
-export function createQueryBuilder(result: MockQueryResult) {
+export function createQueryBuilder(
+  result: MockQueryResult,
+  onMethodCall?: (method: string, args: unknown[]) => void,
+) {
   const proxy = new Proxy(
     {},
     {
@@ -22,7 +25,10 @@ export function createQueryBuilder(result: MockQueryResult) {
         if (prop === 'finally') {
           return Promise.resolve(result).finally.bind(Promise.resolve(result));
         }
-        return () => proxy;
+        return (...args: unknown[]) => {
+          onMethodCall?.(String(prop), args);
+          return proxy;
+        };
       },
     }
   );

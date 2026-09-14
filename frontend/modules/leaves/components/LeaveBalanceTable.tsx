@@ -1,6 +1,24 @@
+import { Calendar, CheckCircle2, AlertTriangle, Plane, Clock } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { BaseTable, type TableColumn } from '@shared/components/ui/base-table';
 import type { LeaveBalance } from '@modules/leaves/types/leave.types';
+import {
+  calcDetailedTenure,
+  checkLeaveEligibility,
+  checkFlightTicketEligibility,
+  type LeavePolicy,
+} from '@modules/leaves/lib/leaveCalculations';
+
+const DEFAULT_POLICY: LeavePolicy = {
+  days_before_threshold: 21,
+  days_after_threshold: 30,
+  seniority_threshold_years: 5,
+  max_carryover_days: null,
+  carryover_expiry_months: 12,
+  count_weekly_rest: true,
+  extend_on_holiday: true,
+  flight_ticket_cycle_years: 2,
+};
 
 type Props = Readonly<{
   balances: LeaveBalance[];
@@ -9,51 +27,151 @@ type Props = Readonly<{
   onRetry: () => void;
   onOpenLedger: (row: LeaveBalance) => void;
   onSettle?: (row: LeaveBalance) => void;
+  policy?: LeavePolicy | null;
+  asOfIso?: string;
 }>;
 
 function formatDays(days: number): string {
   return days.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
-/**
- * أعمدة الرصيد بمصطلحات جسر — الافتتاحي والمستحق والمرحّل والمستخدم ظاهرة كل
- * على حدة بدل رقم واحد مجمَّع. عرض المكوّنات هو ما يجعل الرقم النهائي قابلاً
- * للمراجعة: موظف يعترض على رصيده يحتاج أن يرى من أين جاء، لا أن يُقال له كم هو.
- */
 function buildColumns(
   onOpenLedger: (row: LeaveBalance) => void,
+  policy: LeavePolicy,
+  asOfIso?: string,
   onSettle?: (row: LeaveBalance) => void,
 ): TableColumn<LeaveBalance>[] {
   return [
     {
       key: 'employee_name',
       title: 'المندوب',
-      render: (row) => <span className="font-semibold whitespace-nowrap">{row.employee_name}</span>,
+      render: (row) => (
+        <div className="flex flex-col">
+          <span className="font-semibold whitespace-nowrap text-foreground">{row.employee_name}</span>
+          {row.is_terminated && row.settled_days !== 0 && (
+            <span className="mt-0.5 w-fit rounded-md border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+              منتهي الخدمة (بانتظار التصفية)
+            </span>
+          )}
+          {row.join_date ? (
+            <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1 mt-0.5">
+              <Calendar size={10} className="text-muted-foreground/70" />
+              منضم: {row.join_date}
+            </span>
+          ) : (
+            <span className="text-[10px] text-muted-foreground/60">تاريخ الانضمام غير مسجل</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'tenure',
+      title: 'مدة الخدمة (نظام العمل)',
+      render: (row) => {
+        const tenure = calcDetailedTenure(row.join_date, asOfIso);
+        const annualDays = tenure.years >= policy.seniority_threshold_years
+          ? policy.days_after_threshold
+          : policy.days_before_threshold;
+
+        return (
+          <div className="flex flex-col">
+            <span className="text-xs font-bold text-foreground whitespace-nowrap">
+              {tenure.formattedArabic}
+            </span>
+            <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
+              المادة 109: {annualDays} يوم/سنة
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'eligibility',
+      title: 'حالة الاستحقاق',
+      render: (row) => {
+        const verdict = checkLeaveEligibility({
+          joinDateIso: row.join_date,
+          availableDays: row.available_days,
+          usedDays: row.used_days,
+          encashedDays: row.encashed_days,
+          asOfIso,
+          policy,
+        });
+
+        return (
+          <div className="flex flex-col gap-1">
+            <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border w-fit font-mono ${verdict.badgeClass}`}>
+              {verdict.isEligible ? (
+                <CheckCircle2 size={11} className="shrink-0" />
+              ) : (
+                <AlertTriangle size={11} className="shrink-0" />
+              )}
+              {verdict.statusLabel}
+            </span>
+            {row.last_leave_end_date && (
+              <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1">
+                <Clock size={10} />
+                آخر إجازة: {row.last_leave_end_date}
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'flight_ticket',
+      title: 'تذكرة السفر',
+      render: (row) => {
+        const ticketInfo = checkFlightTicketEligibility({
+          joinDateIso: row.join_date,
+          lastTicketDateIso: row.last_ticket_date,
+          asOfIso,
+          cycleYears: policy.flight_ticket_cycle_years,
+        });
+
+        return (
+          <div className="flex flex-col">
+            <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border w-fit font-mono ${ticketInfo.badgeClass}`}>
+              <Plane size={11} className="shrink-0" />
+              {ticketInfo.statusLabel}
+            </span>
+            {ticketInfo.lastTicketDate && (
+              <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                صُرفت: {ticketInfo.lastTicketDate}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'opening_days',
       title: 'افتتاحي',
       numeric: true,
-      render: (row) => <span className="font-mono">{formatDays(row.opening_days)}</span>,
+      render: (row) => (
+        <span className="font-mono text-xs text-muted-foreground">{formatDays(row.opening_days)}</span>
+      ),
     },
     {
       key: 'accrued_days',
       title: 'مستحق',
       numeric: true,
-      render: (row) => <span className="font-mono">{formatDays(row.accrued_days)}</span>,
+      render: (row) => <span className="font-mono text-xs">{formatDays(row.accrued_days)}</span>,
     },
     {
       key: 'carryover_days',
       title: 'مرحّل',
       numeric: true,
-      render: (row) => <span className="font-mono">{formatDays(row.carryover_days)}</span>,
+      render: (row) => (
+        <span className="font-mono text-xs text-muted-foreground">{formatDays(row.carryover_days)}</span>
+      ),
     },
     {
       key: 'used_days',
       title: 'مستخدم',
       numeric: true,
       render: (row) => (
-        <span className="font-mono text-muted-foreground">{formatDays(row.used_days)}</span>
+        <span className="font-mono text-xs text-muted-foreground">{formatDays(row.used_days)}</span>
       ),
     },
     {
@@ -61,22 +179,20 @@ function buildColumns(
       title: 'محجوز',
       numeric: true,
       render: (row) => (
-        <span className={`font-mono ${row.pending_days > 0 ? 'text-warning font-semibold' : 'text-muted-foreground/50'}`}>
-          {row.pending_days > 0 ? formatDays(row.pending_days) : '—'}
+        <span className={`font-mono text-xs ${row.pending_days > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-muted-foreground'}`}>
+          {formatDays(row.pending_days)}
         </span>
       ),
     },
     {
       key: 'available_days',
-      title: 'المتاح',
+      title: 'المتاح للطلب',
       numeric: true,
       render: (row) => (
-        // الرصيد السالب يعني إجازة أُخذت سلفاً — يُبرز بالأحمر لأنه دَين على
-        // الموظف تجري مقاصته في التصفية، لا مجرد صفر.
         <span
-          className={`font-mono font-bold ${row.available_days < 0 ? 'text-destructive' : 'text-primary'}`}
+          className={`font-mono text-xs font-black ${row.available_days <= 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}
         >
-          {formatDays(row.available_days)}
+          {formatDays(row.available_days)} يوم
         </span>
       ),
     },
@@ -89,7 +205,7 @@ function buildColumns(
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 text-xs"
+            className="h-7 text-xs px-2.5"
             onClick={() => onOpenLedger(row)}
           >
             الحركات
@@ -99,7 +215,7 @@ function buildColumns(
               type="button"
               variant="outline"
               size="sm"
-              className="h-8 text-xs"
+              className="h-7 text-xs px-2.5"
               onClick={() => onSettle(row)}
             >
               تصفية
@@ -118,12 +234,17 @@ export function LeaveBalanceTable({
   onRetry,
   onOpenLedger,
   onSettle,
+  policy,
+  asOfIso,
 }: Props) {
+  const activePolicy = policy ?? DEFAULT_POLICY;
+  const columns = buildColumns(onOpenLedger, activePolicy, asOfIso, onSettle);
+
   return (
     <BaseTable
       ariaLabel="أرصدة إجازات المناديب"
       data={balances}
-      columns={buildColumns(onOpenLedger, onSettle)}
+      columns={columns}
       isLoading={loading}
       errorMessage={hasError ? 'تعذر تحميل أرصدة الإجازات' : undefined}
       onRetry={onRetry}

@@ -43,6 +43,8 @@ export type LeavePolicyRow = {
   carryover_expiry_months: number;
   count_weekly_rest: boolean;
   extend_on_holiday: boolean;
+  /** دورة استحقاق تذاكر الطيران وفق سياسة الشركة / العقد (سنوات) — منفصلة عن المادة 109. */
+  flight_ticket_cycle_years?: number;
   is_active: boolean;
 };
 
@@ -83,7 +85,21 @@ export type LeaveBalance = {
   pending_days: number;
   /** المتاح فعلياً للطلب = المستقر − المحجوز. */
   available_days: number;
+  /** تاريخ مباشرة العمل للمندوب لحساب مدة الخدمة والاستحقاق وفق المادة 109. */
+  join_date?: string | null;
+  /** تاريخ انتهاء آخر إجازة سنوية تم التمتع بها. */
+  last_leave_end_date?: string | null;
+  /** تاريخ آخر تذكرة سفر صُرفت صراحة للموظف. */
+  last_ticket_date?: string | null;
+  /** هل انتهت خدمة الموظف وما زال رصيده ظاهراً لأغراض التصفية. */
+  is_terminated?: boolean;
+  /** حالة الموظف المصدرية لعرض سياق التصفية والمراجعة. */
+  employee_status?: string | null;
+  /** هل المندوب مستحق لتذكرة طيران حالياً. */
+  has_flight_ticket_eligible?: boolean;
 };
+
+export type FlightTicketRequestStatus = 'none' | 'requested' | 'issued' | 'rejected' | 'cancelled';
 
 export type LeaveRequestRow = {
   id: string;
@@ -103,6 +119,14 @@ export type LeaveRequestRow = {
   created_by: string | null;
   created_at: string;
   employees?: { name: string; national_id: string | null; job_title: string | null } | null;
+  /** هل الطلب يشمل تذكرة طيران. */
+  includes_flight_ticket?: boolean;
+  /** حالة تذكرة الطيران للطلب (صريحة ومستقلة عن اعتماد أيام الإجازة). */
+  flight_ticket_status?: FlightTicketRequestStatus;
+  /** تاريخ صرف التذكرة الفعلي الصريح. */
+  flight_ticket_issued_at?: string | null;
+  /** تفاصيل أو ملاحظات تذكرة السفر. */
+  flight_ticket_notes?: string | null;
 };
 
 export type OpeningBalanceInput = {
@@ -120,6 +144,10 @@ export type LeaveRequestInput = {
   holiday_extension_days: number;
   deducted_days: number;
   reason?: string | null;
+  /** هل الطلب يشمل تذكرة سفر. */
+  includes_flight_ticket?: boolean;
+  /** تفاصيل أو ملاحظات تذكرة السفر. */
+  flight_ticket_notes?: string | null;
 };
 
 export const LEAVE_SOURCE_LABEL: Record<LeaveSource, string> = {
@@ -136,5 +164,13 @@ export const LEAVE_STATUS_LABEL: Record<LeaveRequestStatus, string> = {
   pending: 'بانتظار الموافقة',
   approved: 'معتمدة',
   rejected: 'مرفوضة',
+  cancelled: 'ملغاة',
+};
+
+export const FLIGHT_TICKET_STATUS_LABEL: Record<FlightTicketRequestStatus, string> = {
+  none: 'بدون تذكرة',
+  requested: 'تذكرة مطلوبة',
+  issued: 'تم صرف التذكرة',
+  rejected: 'تذكرة مرفوضة',
   cancelled: 'ملغاة',
 };

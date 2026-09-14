@@ -8,6 +8,9 @@ import {
   calcMonthlyAccrualRate,
   completedYearsOfService,
   countCalendarDays,
+  calcDetailedTenure,
+  checkLeaveEligibility,
+  checkFlightTicketEligibility,
   type LeavePolicy,
 } from './leaveCalculations';
 
@@ -229,6 +232,166 @@ describe('calcCarryover', () => {
   it('الرصيد السالب يُرحَّل كما هو ولا يُصفَّر', () => {
     const policy = { ...POLICY, max_carryover_days: 21 };
     expect(calcCarryover(-4, policy)).toEqual({ carriedDays: -4, forfeitedDays: 0 });
+  });
+});
+
+describe('calcDetailedTenure', () => {
+  it('يحسب سنة و 3 أشهر بدقة', () => {
+    const tenure = calcDetailedTenure('2025-06-01', '2026-09-01');
+    expect(tenure.years).toBe(1);
+    expect(tenure.months).toBe(3);
+    expect(tenure.formattedArabic).toBe('سنة واحدة و 3 أشهر');
+    expect(tenure.isProbation).toBe(false);
+  });
+
+  it('يحسب الأشهر فقط في السنة الأولى', () => {
+    const tenure = calcDetailedTenure('2026-01-15', '2026-09-15');
+    expect(tenure.years).toBe(0);
+    expect(tenure.months).toBe(8);
+    expect(tenure.formattedArabic).toBe('8 أشهر');
+    expect(tenure.isProbation).toBe(false);
+  });
+
+  it('يميز فترة التجربة (أقل من 90 يوماً)', () => {
+    const tenure = calcDetailedTenure('2026-08-01', '2026-09-14');
+    expect(tenure.isProbation).toBe(true);
+  });
+
+  it('يتعامل مع غياب تاريخ التعيين بأمان', () => {
+    const tenure = calcDetailedTenure(null);
+    expect(tenure.years).toBe(0);
+    expect(tenure.formattedArabic).toBe('تاريخ الانضمام غير مسجل');
+  });
+});
+
+describe('checkLeaveEligibility', () => {
+  it('يعطي مستحق عندما يكون الرصيد كافياً وأمضى أكثر من سنة', () => {
+    const verdict = checkLeaveEligibility({
+      joinDateIso: '2025-06-01',
+      availableDays: 26.25,
+      requestedDays: 21,
+      asOfIso: '2026-09-01',
+      policy: POLICY,
+    });
+    expect(verdict.isEligible).toBe(true);
+    expect(verdict.status).toBe('eligible');
+    expect(verdict.annualEntitlementDays).toBe(21);
+    expect(verdict.shortfallDays).toBe(0);
+  });
+
+  it('يكشف الموظف الذي استنفد رصيده السنوي (رصيد صفر أو سالب بعد استخدام الإجازة)', () => {
+    const verdict = checkLeaveEligibility({
+      joinDateIso: '2024-01-01',
+      availableDays: 0,
+      usedDays: 21,
+      requestedDays: 21,
+      asOfIso: '2026-09-01',
+      policy: POLICY,
+    });
+    expect(verdict.isEligible).toBe(false);
+    expect(verdict.status).toBe('exhausted');
+    expect(verdict.statusLabel).toBe('استنفد رصيده السنوي');
+    expect(verdict.shortfallDays).toBe(21);
+  });
+
+  it('يميز الرصيد المصفر بسبب التصفية النقدية وفق المادة 111', () => {
+    const verdict = checkLeaveEligibility({
+      joinDateIso: '2024-01-01',
+      availableDays: 0,
+      usedDays: 0,
+      encashedDays: 21,
+      requestedDays: 21,
+      asOfIso: '2026-09-01',
+      policy: POLICY,
+    });
+
+    expect(verdict.isEligible).toBe(false);
+    expect(verdict.status).toBe('exhausted');
+    expect(verdict.statusLabel).toBe('تمت تصفية الرصيد نقداً');
+    expect(verdict.message).toContain('المادة 111');
+  });
+
+  it('يميز الموظف الذي أمضى سنتين ولم يأخذ إجازة مطلقاً ولكنه بانتظار قيد الرصيد الافتتاحي', () => {
+    const verdict = checkLeaveEligibility({
+      joinDateIso: '2024-01-01',
+      availableDays: 0,
+      usedDays: 0,
+      requestedDays: 21,
+      asOfIso: '2026-09-01',
+      policy: POLICY,
+    });
+    expect(verdict.isEligible).toBe(true);
+    expect(verdict.status).toBe('eligible');
+    expect(verdict.statusLabel).toBe('مستحق نظاماً (بانتظار قيد الرصيد)');
+  });
+
+  it('يكشف عدم كفاية الرصيد الجزئي (عجز بين الرصيد والمطلوب)', () => {
+    const verdict = checkLeaveEligibility({
+      joinDateIso: '2025-01-01',
+      availableDays: 5,
+      requestedDays: 14,
+      asOfIso: '2026-09-01',
+      policy: POLICY,
+    });
+    expect(verdict.isEligible).toBe(false);
+    expect(verdict.status).toBe('insufficient');
+    expect(verdict.shortfallDays).toBe(9);
+  });
+
+  it('يرفع الاستحقاق إلى 30 يوماً بعد 5 سنوات وفق المادة 109', () => {
+    const verdict = checkLeaveEligibility({
+      joinDateIso: '2020-01-01',
+      availableDays: 30,
+      requestedDays: 30,
+      asOfIso: '2026-01-01',
+      policy: POLICY,
+    });
+    expect(verdict.annualEntitlementDays).toBe(30);
+    expect(verdict.monthlyAccrualRate).toBe(2.5);
+  });
+});
+
+describe('checkFlightTicketEligibility', () => {
+  it('مستحق لتذكرة طيران بعد إكمال الدورة التعاقدية (سنة أو سنتين)', () => {
+    // دورة سنة واحدة (وفق عقد سنوي)
+    const ticketAnnual = checkFlightTicketEligibility({
+      joinDateIso: '2025-06-01',
+      asOfIso: '2026-09-01',
+      cycleYears: 1,
+    });
+    expect(ticketAnnual.isEligible).toBe(true);
+    expect(ticketAnnual.status).toBe('eligible');
+    expect(ticketAnnual.statusLabel).toBe('مستحق لتذكرة سفر');
+
+    // دورة سنتين (الافتراضية وفق سياسة الشركة)
+    const ticketBiennial = checkFlightTicketEligibility({
+      joinDateIso: '2024-06-01',
+      asOfIso: '2026-09-01',
+      cycleYears: 2,
+    });
+    expect(ticketBiennial.isEligible).toBe(true);
+    expect(ticketBiennial.status).toBe('eligible');
+  });
+
+  it('غير مستحق إذا لم يكمل دورة استحقاق التذكرة التعاقدية بعد', () => {
+    const ticket = checkFlightTicketEligibility({
+      joinDateIso: '2025-06-01',
+      asOfIso: '2026-09-01',
+      cycleYears: 2, // يحتاج سنتين ولديه سنة و3 أشهر
+    });
+    expect(ticket.isEligible).toBe(false);
+    expect(ticket.status).toBe('not_eligible');
+  });
+
+  it('غير مستحق إذا صُرفت له تذكرة مؤخراً في نفس الدورة', () => {
+    const ticket = checkFlightTicketEligibility({
+      joinDateIso: '2024-01-01',
+      lastTicketDateIso: '2026-06-01',
+      asOfIso: '2026-09-01',
+      cycleYears: 1,
+    });
+    expect(ticket.isEligible).toBe(false);
+    expect(ticket.status).toBe('issued');
   });
 });
 

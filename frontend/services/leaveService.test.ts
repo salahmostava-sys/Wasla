@@ -2,12 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 import { resetMockTableResults } from '@shared/test/mocks/serviceLayerTestUtils';
 
-const { tableResults, fromMock } = vi.hoisted(() => {
+const { tableResults, queryCalls, fromMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
+  const queryCallsLocal: Array<{ table: string; method: string; args: unknown[] }> = [];
   return {
     tableResults: tableResultsLocal,
+    queryCalls: queryCallsLocal,
     fromMock: vi.fn((table: string) =>
-      createQueryBuilder(tableResultsLocal[table] ?? { data: null, error: null }),
+      createQueryBuilder(
+        tableResultsLocal[table] ?? { data: null, error: null },
+        (method, args) => queryCallsLocal.push({ table, method, args }),
+      ),
     ),
   };
 });
@@ -21,6 +26,7 @@ import { leaveService } from './leaveService';
 describe('leaveService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    queryCalls.length = 0;
     resetMockTableResults(tableResults);
   });
 
@@ -84,6 +90,67 @@ describe('leaveService', () => {
       tableResults.leave_balances = { data: null, error: null };
       await expect(leaveService.getBalances()).resolves.toEqual([]);
     });
+
+    it('يبقي المنتهي خدمته إذا كان لديه رصيد قيد التصفية ويستبعد الرصيد الصفري', async () => {
+      tableResults.leave_balances = {
+        data: [
+          { employee_id: 'e-active', employee_name: 'نشط', available_days: '10' },
+          { employee_id: 'e-absconded', employee_name: 'هارب', available_days: '5' },
+          { employee_id: 'e-ended-open', employee_name: 'منتهي وله رصيد', settled_days: '8', available_days: '8' },
+          { employee_id: 'e-ended-zero', employee_name: 'منتهي ومصفى', settled_days: '0', available_days: '0' },
+        ],
+        error: null,
+      };
+      tableResults.employees = {
+        data: [
+          { id: 'e-active', join_date: '2024-01-01', status: 'active', sponsorship_status: 'sponsored' },
+          { id: 'e-absconded', join_date: '2024-01-01', status: 'active', sponsorship_status: 'absconded' },
+          { id: 'e-ended-open', join_date: '2024-01-01', status: 'ended', sponsorship_status: 'terminated' },
+          { id: 'e-ended-zero', join_date: '2024-01-01', status: 'ended', sponsorship_status: 'terminated' },
+        ],
+        error: null,
+      };
+
+      const balances = await leaveService.getBalances();
+      expect(balances.map((balance) => balance.employee_id)).toEqual(['e-active', 'e-ended-open']);
+      expect(balances[1]).toMatchObject({
+        is_terminated: true,
+        employee_status: 'ended',
+      });
+    });
+
+    it('يحتسب التذكرة المصدرة حتى لو أُلغي طلب الإجازة لاحقاً', async () => {
+      tableResults.leave_balances = {
+        data: [{ employee_id: 'e1', employee_name: 'أحمد', settled_days: '10', available_days: '10' }],
+        error: null,
+      };
+      tableResults.employees = {
+        data: [{ id: 'e1', join_date: '2024-01-01', status: 'active', sponsorship_status: 'sponsored' }],
+        error: null,
+      };
+      tableResults.leave_requests = {
+        data: [{
+          employee_id: 'e1',
+          end_date: '2026-08-20',
+          status: 'cancelled',
+          reason: 'إجازة أُلغيت بعد إصدار التذكرة',
+          includes_flight_ticket: true,
+          flight_ticket_status: 'issued',
+          flight_ticket_issued_at: '2026-08-10T12:00:00Z',
+        }],
+        error: null,
+      };
+
+      const [balance] = await leaveService.getBalances();
+
+      expect(balance.last_leave_end_date).toBeNull();
+      expect(balance.last_ticket_date).toBe('2026-08-10');
+      expect(queryCalls).toContainEqual({
+        table: 'leave_requests',
+        method: 'or',
+        args: ['status.eq.approved,flight_ticket_status.eq.issued'],
+      });
+    });
   });
 
   describe('getEmployeeLedger', () => {
@@ -126,6 +193,87 @@ describe('leaveService', () => {
 
       expect(saved).toBe(2);
       expect(fromMock).toHaveBeenCalledWith('leave_ledger');
+    });
+  });
+
+  describe('getBalances errors', () => {
+    it('يرمي خطأ عندما يفشل استعلام الموظفين', async () => {
+      tableResults.leave_balances = { data: [], error: null };
+      tableResults.employees = { data: null, error: { message: 'employees query failed', code: '42P01' } as any };
+      tableResults.leave_requests = { data: [], error: null };
+
+      await expect(leaveService.getBalances()).rejects.toThrow();
+    });
+
+    it('يرمي خطأ عندما يفشل استعلام طلبات الإجازة', async () => {
+      tableResults.leave_balances = { data: [], error: null };
+      tableResults.employees = { data: [], error: null };
+      tableResults.leave_requests = { data: null, error: { message: 'requests query failed', code: '42P01' } as any };
+
+      await expect(leaveService.getBalances()).rejects.toThrow();
+    });
+  });
+
+  describe('getRequests & flight tickets', () => {
+    it('يقرأ أعمدة التذاكر الصريحة وحالاتها بدقة', async () => {
+      tableResults.leave_requests = {
+        data: [
+          {
+            id: 'r1',
+            employee_id: 'e1',
+            leave_type_id: 'lt1',
+            start_date: '2026-09-01',
+            end_date: '2026-09-10',
+            calendar_days: '10',
+            holiday_extension_days: '0',
+            deducted_days: '10',
+            status: 'approved',
+            reason: 'إجازة سنوية',
+            includes_flight_ticket: true,
+            flight_ticket_status: 'issued',
+            flight_ticket_issued_at: '2026-09-02T10:00:00Z',
+            flight_ticket_notes: 'تذكرة الرياض - القاهرة',
+          },
+        ],
+        error: null,
+      };
+
+      const [req] = await leaveService.getRequests();
+      expect(req.includes_flight_ticket).toBe(true);
+      expect(req.flight_ticket_status).toBe('issued');
+      expect(req.flight_ticket_issued_at).toBe('2026-09-02T10:00:00Z');
+      expect(req.flight_ticket_notes).toBe('تذكرة الرياض - القاهرة');
+    });
+
+    it('يستنتج حالة التذكرة القديمة من حالة طلب الإجازة عندما تكون القيمة الصريحة none', async () => {
+      tableResults.leave_requests = {
+        data: [{
+          id: 'r-legacy',
+          employee_id: 'e1',
+          leave_type_id: 'lt1',
+          start_date: '2026-09-01',
+          end_date: '2026-09-10',
+          calendar_days: '10',
+          holiday_extension_days: '0',
+          deducted_days: '10',
+          status: 'cancelled',
+          reason: '[FLIGHT_TICKET] إجازة قديمة ملغاة',
+          includes_flight_ticket: false,
+          flight_ticket_status: 'none',
+        }],
+        error: null,
+      };
+
+      const [req] = await leaveService.getRequests();
+
+      expect(req.includes_flight_ticket).toBe(true);
+      expect(req.flight_ticket_status).toBe('cancelled');
+    });
+
+    it('يحدّث حالة تذكرة السفر صراحة', async () => {
+      tableResults.leave_requests = { data: null, error: null };
+      await leaveService.updateFlightTicketStatus('r1', 'issued', 'تم الحجز على طيران ناس', '2026-09-05T12:00:00Z');
+      expect(fromMock).toHaveBeenCalledWith('leave_requests');
     });
   });
 });

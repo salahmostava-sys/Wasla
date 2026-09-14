@@ -187,17 +187,19 @@ export function DashboardTargetPacingCard({
 
       {/* Grid of 4 Key Pacing Signals */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {/* 1. المعدل اليومي المطلوب */}
+        {/* 1. المعدل اليومي المطلوب لتحقيق الهدف */}
         <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
-          <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground mb-1">
-            <span>المعدل اليومي المطلوب</span>
-            <Target size={13} className="text-muted-foreground" />
+          <div className="flex items-center justify-between gap-1 text-[11px] mb-1">
+            <span className="font-semibold text-foreground">المعدل اليومي المطلوب لتحقيق الهدف</span>
+            <Target size={13} className="text-primary" />
           </div>
           <p className="text-xl font-black text-foreground font-mono">
             {requiredDailyRunRate > 0 ? requiredDailyRunRate.toFixed(1) : '—'}
           </p>
-          <span className="text-[10px] text-muted-foreground block mt-1">
-            طلب / يوم لبلوغ 100%
+          <span className="text-[10px] text-muted-foreground block mt-1 font-mono">
+            {requiredDailyRunRate > 0
+              ? `${remainingOrders.toLocaleString('en-US')} طلب متبقٍ ÷ ${remainingDays} يوم`
+              : 'تم تحقيق الهدف أو انتهى الشهر'}
           </span>
         </div>
 

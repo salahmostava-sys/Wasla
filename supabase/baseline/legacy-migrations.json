@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-13T05:56:27.012Z",
+  "generatedAt": "2026-09-14T11:11:07.466Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20260912090000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 26,
-  "totalMigrationCount": 310,
+  "forwardAfterCutoffCount": 27,
+  "totalMigrationCount": 311,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20260913055600",
+  "latestVersion": "20260914140000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1880,6 +1880,12 @@
       "filename": "20260913055600_enable_employee_targets_realtime.sql",
       "relativePath": "supabase/migrations/20260913055600_enable_employee_targets_realtime.sql",
       "sha256": "13df6e1f4a8d29fe4ab04ea9316606239e4797a0e0ee569375c41dd662c90ae6"
+    },
+    {
+      "version": "20260914140000",
+      "filename": "20260914140000_leave_flight_ticket_and_policy_cycle.sql",
+      "relativePath": "supabase/migrations/20260914140000_leave_flight_ticket_and_policy_cycle.sql",
+      "sha256": "81f349b92f76e86b163dde3e99445bf495d030d839e4e5a22e2e9da3b5c627b1"
     }
   ]
 }

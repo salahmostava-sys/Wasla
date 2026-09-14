@@ -239,6 +239,7 @@ export default function LeavesPage() {
                 onRetry={() => { refetch().catch(() => {}); }}
                 onOpenLedger={setLedgerFor}
                 onSettle={permissions.can_approve ? setSettleFor : undefined}
+                policy={policy}
               />
             </CardContent>
           </Card>

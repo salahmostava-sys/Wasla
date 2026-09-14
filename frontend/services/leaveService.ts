@@ -1,6 +1,8 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
+import { isOperationallyVisibleEmployee } from '@shared/lib/employeeVisibility';
 import type {
+  FlightTicketRequestStatus,
   LeaveBalance,
   LeaveLedgerEntry,
   LeavePolicyRow,
@@ -72,14 +74,135 @@ function mapLedgerEntry(row: Record<string, unknown>): LeaveLedgerEntry {
   };
 }
 
+type EmpMeta = {
+  join_date: string | null;
+  status: string | null;
+  sponsorship_status: string | null;
+  probation_end_date: string | null;
+  job_title: string | null;
+};
+
+function buildEmployeeMetaMap(rows: unknown[] | null): Map<string, EmpMeta> {
+  const empMap = new Map<string, EmpMeta>();
+  if (!rows) return empMap;
+
+  for (const e of rows as Array<{
+    id: string;
+    join_date: string | null;
+    status?: string | null;
+    sponsorship_status?: string | null;
+    probation_end_date?: string | null;
+    job_title?: string | null;
+  }>) {
+    empMap.set(e.id, {
+      join_date: e.join_date ?? null,
+      status: e.status ?? null,
+      sponsorship_status: e.sponsorship_status ?? null,
+      probation_end_date: e.probation_end_date ?? null,
+      job_title: e.job_title ?? null,
+    });
+  }
+  return empMap;
+}
+
+type LeaveHistoryMaps = {
+  lastLeaveMap: Map<string, string>;
+  lastTicketMap: Map<string, string>;
+};
+
+function hasLegacyTicketMarker(reason: string | null): boolean {
+  return Boolean(reason && (
+    reason.includes('تذكرة طيران') ||
+    reason.includes('تذكرة سفر') ||
+    reason.includes('[FLIGHT_TICKET')
+  ));
+}
+
+function inferLegacyTicketStatus(leaveStatus: unknown): FlightTicketRequestStatus {
+  if (leaveStatus === 'approved') return 'issued';
+  if (leaveStatus === 'rejected') return 'rejected';
+  if (leaveStatus === 'cancelled') return 'cancelled';
+  return 'requested';
+}
+
+function extractLeaveAndTicketMaps(rows: unknown[] | null): LeaveHistoryMaps {
+  const lastLeaveMap = new Map<string, string>();
+  const lastTicketMap = new Map<string, string>();
+  if (!rows) return { lastLeaveMap, lastTicketMap };
+
+  for (const req of rows as Array<{
+    employee_id: string;
+    end_date: string;
+    status: string;
+    flight_ticket_status?: string;
+    flight_ticket_issued_at?: string | null;
+    reason: string | null;
+  }>) {
+    const lastLeave = lastLeaveMap.get(req.employee_id);
+    if (req.status === 'approved' && (!lastLeave || req.end_date > lastLeave)) {
+      lastLeaveMap.set(req.employee_id, req.end_date);
+    }
+
+    const isExplicitIssued = req.flight_ticket_status === 'issued';
+    const isLegacyIssued = req.status === 'approved' &&
+      (!req.flight_ticket_status || req.flight_ticket_status === 'none') &&
+      hasLegacyTicketMarker(req.reason);
+
+    if (isExplicitIssued || isLegacyIssued) {
+      const ticketDate = req.flight_ticket_issued_at ? req.flight_ticket_issued_at.slice(0, 10) : req.end_date;
+      const lastTicket = lastTicketMap.get(req.employee_id);
+      if (!lastTicket || ticketDate > lastTicket) {
+        lastTicketMap.set(req.employee_id, ticketDate);
+      }
+    }
+  }
+
+  return { lastLeaveMap, lastTicketMap };
+}
+
 export const leaveService = {
   getBalances: async (): Promise<LeaveBalance[]> => {
-    const { data, error } = await sb
-      .from('leave_balances')
-      .select('*')
-      .order('employee_name');
-    if (error) handleSupabaseError(error, 'leaveService.getBalances');
-    return ((data ?? []) as Record<string, unknown>[]).map(mapBalance);
+    const [balancesRes, employeesRes, requestsRes] = await Promise.all([
+      sb.from('leave_balances').select('*').order('employee_name'),
+      sb.from('employees').select('id, join_date, status, sponsorship_status, probation_end_date, job_title'),
+      sb.from('leave_requests')
+        .select('employee_id, end_date, status, includes_flight_ticket, flight_ticket_status, flight_ticket_issued_at, reason')
+        .or('status.eq.approved,flight_ticket_status.eq.issued')
+        .order('end_date', { ascending: false }),
+    ]);
+
+    if (balancesRes.error) handleSupabaseError(balancesRes.error, 'leaveService.getBalances.balances');
+    if (employeesRes.error) handleSupabaseError(employeesRes.error, 'leaveService.getBalances.employees');
+    if (requestsRes.error) handleSupabaseError(requestsRes.error, 'leaveService.getBalances.requests');
+
+    const empMap = buildEmployeeMetaMap(employeesRes.data);
+    const { lastLeaveMap, lastTicketMap } = extractLeaveAndTicketMaps(requestsRes.data);
+
+    const balances = ((balancesRes.data ?? []) as Record<string, unknown>[]).map((row) => {
+      const balance = mapBalance(row);
+      const emp = empMap.get(balance.employee_id);
+      const lastLeave = lastLeaveMap.get(balance.employee_id) ?? null;
+      const lastTicket = lastTicketMap.get(balance.employee_id) ?? null;
+      const isTerminated = emp?.status === 'ended' || emp?.sponsorship_status === 'terminated';
+
+      return {
+        ...balance,
+        join_date: emp?.join_date ?? null,
+        last_leave_end_date: lastLeave,
+        last_ticket_date: lastTicket,
+        is_terminated: isTerminated,
+        employee_status: emp?.status ?? null,
+      };
+    });
+
+    // Keep terminated employees with an unsettled balance visible so HR can complete Article 111 settlement.
+    return balances.filter((balance) => {
+      const emp = empMap.get(balance.employee_id);
+      if (emp && !isOperationallyVisibleEmployee(emp)) {
+        return balance.is_terminated === true && balance.settled_days !== 0;
+      }
+      return true;
+    });
   },
 
   getEmployeeLedger: async (employeeId: string): Promise<LeaveLedgerEntry[]> => {
@@ -169,15 +292,37 @@ export const leaveService = {
       .select('*, employees(name, national_id, job_title)')
       .order('created_at', { ascending: false });
     if (error) handleSupabaseError(error, 'leaveService.getRequests');
-    return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
-      ...(row as unknown as LeaveRequestRow),
-      calendar_days: num(row.calendar_days),
-      holiday_extension_days: num(row.holiday_extension_days),
-      deducted_days: num(row.deducted_days),
-    }));
+    return ((data ?? []) as Record<string, unknown>[]).map((row) => {
+      const reasonStr = typeof row.reason === 'string' ? row.reason : '';
+      const legacyHasTicket = hasLegacyTicketMarker(reasonStr);
+      const hasTicket = Boolean(row.includes_flight_ticket || legacyHasTicket);
+
+      let ticketStatus: FlightTicketRequestStatus = 'none';
+      if (row.flight_ticket_status && row.flight_ticket_status !== 'none') {
+        ticketStatus = row.flight_ticket_status as FlightTicketRequestStatus;
+      } else if (hasTicket) {
+        // دعم رجعي للطلبات القديمة قبل الترحيلة
+        ticketStatus = inferLegacyTicketStatus(row.status);
+      }
+
+      return {
+        ...(row as unknown as LeaveRequestRow),
+        calendar_days: num(row.calendar_days),
+        holiday_extension_days: num(row.holiday_extension_days),
+        deducted_days: num(row.deducted_days),
+        includes_flight_ticket: hasTicket,
+        flight_ticket_status: ticketStatus,
+        flight_ticket_issued_at: (row.flight_ticket_issued_at as string | null) ?? null,
+        flight_ticket_notes: (row.flight_ticket_notes as string | null) ?? null,
+      };
+    });
   },
 
   createRequest: async (input: LeaveRequestInput): Promise<void> => {
+    const ticketTag = input.includes_flight_ticket ? '[تذكرة طيران: مطلوبة]' : '';
+    const ticketNote = input.flight_ticket_notes ? `(ملاحظة التذكرة: ${input.flight_ticket_notes})` : '';
+    const fullReason = [ticketTag, ticketNote, input.reason].filter(Boolean).join(' ').trim() || null;
+
     const { error } = await sb.from('leave_requests').insert({
       employee_id: input.employee_id,
       leave_type_id: input.leave_type_id,
@@ -186,9 +331,28 @@ export const leaveService = {
       calendar_days: input.calendar_days,
       holiday_extension_days: input.holiday_extension_days,
       deducted_days: input.deducted_days,
-      reason: input.reason ?? null,
+      reason: fullReason,
+      includes_flight_ticket: Boolean(input.includes_flight_ticket),
+      flight_ticket_status: input.includes_flight_ticket ? 'requested' : 'none',
+      flight_ticket_notes: input.flight_ticket_notes ?? null,
+      flight_ticket_issued_at: null,
     });
     if (error) handleSupabaseError(error, 'leaveService.createRequest');
+  },
+
+  updateFlightTicketStatus: async (
+    requestId: string,
+    status: FlightTicketRequestStatus,
+    notes?: string,
+    issuedAt?: string,
+  ): Promise<void> => {
+    const payload: Record<string, unknown> = {
+      flight_ticket_status: status,
+      flight_ticket_notes: notes ?? null,
+      flight_ticket_issued_at: status === 'issued' ? (issuedAt ?? new Date().toISOString()) : null,
+    };
+    const { error } = await sb.from('leave_requests').update(payload).eq('id', requestId);
+    if (error) handleSupabaseError(error, 'leaveService.updateFlightTicketStatus');
   },
 
   /*
