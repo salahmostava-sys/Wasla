@@ -7,8 +7,14 @@ import viteConfig from './vite.config.ts';
 // (Vitest 4 re-exports vite's UserConfig under the name ViteUserConfig.)
 const baseConfig = viteConfig as ViteUserConfig;
 
+// Vitest 4 runs through its own Vite runtime. The React plugin is required for
+// browser Fast Refresh, not for test transforms, and loading the Vite 6 plugin
+// into Vitest's Vite 8 runtime emits deprecated esbuild-option warnings.
+// Vitest officially supports a separate test config with different plugins.
+const testBaseConfig: ViteUserConfig = { ...baseConfig, plugins: [] };
+
 export default mergeConfig(
-  baseConfig,
+  testBaseConfig,
   defineConfig({
     test: {
       globals: true,

@@ -6,7 +6,7 @@ import {
   type PagePermission,
   type PermissionMap,
 } from '@services/permissionsService';
-import { can, type PermissionAction } from '@services/permissionService';
+import { can, type PermissionAction } from '@shared/lib/permissionActions';
 import { mergeEffectivePermissions } from '@shared/lib/effectivePermissions';
 
 type AppRole = 'admin' | 'hr' | 'finance' | 'operations' | 'viewer';

@@ -8,24 +8,7 @@ import { DEFAULT_PERMISSIONS, type AppRole } from '@shared/hooks/usePermissions'
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 import { mergeEffectivePermissions } from '@shared/lib/effectivePermissions';
 import { getDefaultPermissionUpserts, getPermissionUpserts } from '@shared/lib/permissionUpserts';
-
-export type PermissionAction = 'view' | 'edit' | 'delete' | 'approve' | 'pay';
-
-const ACTION_FIELD: Record<PermissionAction, keyof PagePermission> = {
-  view: 'can_view',
-  edit: 'can_edit',
-  delete: 'can_delete',
-  approve: 'can_approve',
-  pay: 'can_pay',
-};
-
-/** Pure helper — use with a loaded permission map (e.g. from usePermissionMap). */
-export function can(map: PermissionMap, resource: string, action: PermissionAction): boolean {
-  if ((action === 'approve' || action === 'pay') && resource !== 'salaries') return false;
-  const perms = map[resource];
-  if (!perms) return false;
-  return Boolean(perms[ACTION_FIELD[action]]);
-}
+import { can, type PermissionAction } from '@shared/lib/permissionActions';
 
 export function getRoleDefaults(role: AppRole): Record<string, PagePermission> {
   const defaults = DEFAULT_PERMISSIONS[role] ?? DEFAULT_PERMISSIONS.viewer;
@@ -77,3 +60,5 @@ export const permissionService = {
 };
 
 export type { PagePermission, PermissionMap, PagePermissionRow };
+export { can };
+export type { PermissionAction };
