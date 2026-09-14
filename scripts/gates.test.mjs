@@ -247,7 +247,7 @@ test('workflow path gates do not skip relevant frontend, AI, or Supabase changes
   );
 
   // A broad frontend selector covers new source, test, and tool/config paths.
-  assert.match(buildWorkflow, /case "\$file" in\n\s+frontend\/\*\)/,
+  assert.match(buildWorkflow, /case "\$file" in\r?\n\s+frontend\/\*\)/,
     'E2E classification must cover every frontend path, including e2e and config files');
 
   // AI handlers are deployed from all three application entrypoint trees.
