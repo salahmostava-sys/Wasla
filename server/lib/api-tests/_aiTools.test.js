@@ -220,6 +220,29 @@ test('Groq calls propagate the request id and validate the response shape', asyn
   }
 });
 
+test('Groq calls use the supported low-latency model when no override is configured', async () => {
+  const realFetch = globalThis.fetch;
+  const previousModel = process.env.GROQ_MODEL;
+  let requestBody;
+  delete process.env.GROQ_MODEL;
+  globalThis.fetch = async (_url, init) => {
+    requestBody = JSON.parse(init.body);
+    return {
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: 'ok' } }] }),
+    };
+  };
+
+  try {
+    await callGroqChat('test-key', 'https://groq.example', [], null, null);
+    assert.equal(requestBody.model, 'llama-3.1-8b-instant');
+  } finally {
+    globalThis.fetch = realFetch;
+    if (previousModel === undefined) delete process.env.GROQ_MODEL;
+    else process.env.GROQ_MODEL = previousModel;
+  }
+});
+
 test('Groq calls reject an empty choices array as an upstream contract error', async () => {
   const realFetch = globalThis.fetch;
   let returnInvalid = false;

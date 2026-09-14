@@ -220,6 +220,6 @@ module.exports = {
   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
   GROQ_API_KEY: process.env.GROQ_API_KEY,
   GROQ_BASE_URL: 'https://api.groq.com/openai/v1',
-  DEFAULT_GROQ_MODEL: process.env.GROQ_MODEL || 'llama3-8b-8192',
+  DEFAULT_GROQ_MODEL: process.env.GROQ_MODEL || aiTools.GROQ_FALLBACK_MODEL,
   ...aiTools,
 };

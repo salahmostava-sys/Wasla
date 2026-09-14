@@ -1,5 +1,7 @@
 'use strict';
 
+const GROQ_FALLBACK_MODEL = 'llama-3.1-8b-instant';
+
 const AI_CHAT_SYSTEM_PROMPT = `
 أنت مساعد إداري ذكي لنظام "مهمات التوصيل" اللوجستي.
 لا تؤلف أي أرقام أو بيانات من عندك أبداً.
@@ -108,7 +110,7 @@ function readGroqMessage(payload) {
 
 async function callGroqChat(groqApiKey, groqBaseUrl, msgs, tools, model, options = {}) {
   assertGroqCircuitAvailable();
-  const selectedModel = model || process.env.GROQ_MODEL || 'llama3-8b-8192';
+  const selectedModel = model || process.env.GROQ_MODEL || GROQ_FALLBACK_MODEL;
   const body = {
     model: selectedModel,
     messages: msgs,
@@ -403,6 +405,7 @@ async function executeAiTool(sb, userRole, toolName, args) {
 }
 
 module.exports = {
+  GROQ_FALLBACK_MODEL,
   AI_CHAT_SYSTEM_PROMPT,
   AI_CHAT_TOOLS,
   TOOL_PERMISSIONS,
