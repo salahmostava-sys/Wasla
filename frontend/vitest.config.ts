@@ -1,5 +1,5 @@
 import { defineConfig, mergeConfig, type ViteUserConfig } from 'vitest/config';
-import viteConfig from './vite.config';
+import viteConfig from './vite.config.ts';
 
 // vite's defineConfig returns a union that also admits the callback and promise
 // forms of a config export. vite.config.ts passes a plain object literal, so the

@@ -77,7 +77,7 @@ app.use(limiter);
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 // ── Authentication Middleware ────────────────────────────────────────────────
-app.use('/api/*', (req, res, next) => {
+app.use('/api/*splat', (req, res, next) => {
   if (req.path === '/api/telegram-webhook' || req.path === '/api/telegram-rider-alerts' || req.path === '/api/telegram-operations-alerts') return next();
   const authHeader = req.headers['authorization'] || req.headers['Authorization'];
   if (!authHeader) {
