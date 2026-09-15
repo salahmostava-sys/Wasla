@@ -1,7 +1,9 @@
 import { useState, useMemo } from 'react';
 import {
+  AlertOctagon,
   AlertTriangle,
   Award,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronUp,
@@ -62,20 +64,26 @@ function recommendationTypeInfo(type: RecommendationType) {
       return {
         titlePrefix: 'تكريم ومكافآت تشجيعية',
         icon: Award,
-        colorClass: 'text-amber-600 bg-amber-500/10 border-amber-500/20',
+        colorClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
       };
     case 'follow_up':
+      return {
+        titlePrefix: 'متابعة ميدانية',
+        icon: AlertTriangle,
+        colorClass: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20',
+      };
     case 'warning':
       return {
-        titlePrefix: 'متابعة وتوجيه ميداني',
-        icon: AlertTriangle,
-        colorClass: 'text-rose-600 bg-rose-500/10 border-rose-500/20',
+        titlePrefix: 'غياب وانقطاع',
+        icon: AlertOctagon,
+        colorClass: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20',
       };
+    case 'improve':
     default:
       return {
-        titlePrefix: 'فرص تطوير الأداء',
+        titlePrefix: 'خطة تطوير الأداء',
         icon: Zap,
-        colorClass: 'text-primary bg-primary/10 border-primary/20',
+        colorClass: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20',
       };
   }
 }
@@ -93,6 +101,12 @@ export function DashboardAIInsightsBanner({
     }
     return generateFleetInsights(riders, fleetSummary);
   }, [riders, fleetSummary]);
+
+  const { rewardRec, actionRecs } = useMemo(() => {
+    const reward = recommendations.find((r) => r.type === 'reward');
+    const actions = recommendations.filter((r) => r.type !== 'reward');
+    return { rewardRec: reward, actionRecs: actions };
+  }, [recommendations]);
 
   if (!summaryText && insights.length === 0 && recommendations.length === 0) {
     return null;
@@ -168,7 +182,7 @@ export function DashboardAIInsightsBanner({
           )}
 
           {/* 3. Actionable Operational Recommendations */}
-          {recommendations.length > 0 && (
+          {(rewardRec || actionRecs.length > 0) && (
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
@@ -176,62 +190,111 @@ export function DashboardAIInsightsBanner({
                   إجراءات وتوجيهات تشغيلية مقترحة
                 </span>
                 <span className="text-[10px] text-muted-foreground font-mono">
-                  {recommendations.length} قرارات موصى بها
+                  {actionRecs.length + (rewardRec ? 1 : 0)} قرارات موصى بها
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {recommendations.slice(0, 4).map((rec) => {
-                  const typeInfo = recommendationTypeInfo(rec.type);
-                  const Icon = typeInfo.icon;
-                  return (
-                    <div
-                      key={rec.id}
-                      className="p-3.5 rounded-xl bg-muted/20 border border-border/40 flex flex-col justify-between gap-3"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="text-xs font-bold text-foreground">
-                            {rec.title}
-                          </span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 shrink-0 ${typeInfo.colorClass}`}>
-                            <Icon size={11} />
-                            {typeInfo.titlePrefix}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground leading-relaxed">
-                          {rec.description}
-                        </p>
-                      </div>
-
-                      {/* Affected Riders List */}
-                      {rec.riders && rec.riders.length > 0 && (
-                        <div className="pt-2 border-t border-border/30 space-y-1.5">
-                          {rec.riders.slice(0, 3).map((rider) => (
-                            <div
-                              key={rider.employeeId}
-                              className="flex items-center justify-between gap-2 text-xs"
-                            >
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => onRiderClick?.(rider.employeeId)}
-                                className="h-auto p-0 text-xs font-bold text-foreground hover:text-primary transition-colors text-start truncate justify-start"
-                              >
-                                {rider.employeeName}
-                              </Button>
-                              <div className="flex items-center gap-1 text-[10px] text-muted-foreground shrink-0">
-                                <span>{rider.reason}</span>
-                                <ChevronLeft size={11} className="text-primary" />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+              {rewardRec && (
+                <div className="p-3.5 rounded-xl bg-emerald-500/[0.04] border border-emerald-500/20 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                      <Award size={18} />
                     </div>
-                  );
-                })}
-              </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-foreground">
+                          {rewardRec.title}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20">
+                          تكريم ومكافآت تشجيعية
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        {rewardRec.description}
+                      </p>
+                    </div>
+                  </div>
+                  {rewardRec.riders && rewardRec.riders.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {rewardRec.riders.slice(0, 4).map((rider) => (
+                        <Button
+                          key={rider.employeeId}
+                          variant="outline"
+                          size="sm"
+                          onClick={() => onRiderClick?.(rider.employeeId)}
+                          className="h-7 text-[11px] font-bold px-2.5 rounded-lg border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-foreground"
+                        >
+                          {rider.employeeName}
+                          <span className="text-[10px] text-muted-foreground font-normal font-mono mr-1">
+                            ({rider.reason.split('—')[0]?.trim()})
+                          </span>
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {actionRecs.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {actionRecs.map((rec) => {
+                    const typeInfo = recommendationTypeInfo(rec.type);
+                    const Icon = typeInfo.icon;
+                    return (
+                      <div
+                        key={rec.id}
+                        className="p-3.5 rounded-xl bg-muted/20 border border-border/40 flex flex-col justify-between gap-3"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-foreground truncate">
+                              {rec.title}
+                            </span>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 shrink-0 ${typeInfo.colorClass}`}>
+                              <Icon size={11} />
+                              {typeInfo.titlePrefix}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground leading-relaxed">
+                            {rec.description}
+                          </p>
+                        </div>
+
+                        {rec.riders && rec.riders.length > 0 ? (
+                          <div className="pt-2 border-t border-border/30 space-y-1.5">
+                            {rec.riders.slice(0, 3).map((rider) => (
+                              <div
+                                key={rider.employeeId}
+                                className="flex items-center justify-between gap-2 text-xs"
+                              >
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => onRiderClick?.(rider.employeeId)}
+                                  className="h-auto p-0 text-xs font-bold text-foreground hover:text-primary transition-colors text-start truncate justify-start"
+                                >
+                                  {rider.employeeName}
+                                </Button>
+                                <div className="flex items-center gap-1 text-[10px] text-muted-foreground shrink-0">
+                                  <span>{rider.reason}</span>
+                                  <ChevronLeft size={11} className="text-primary" />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="pt-2 border-t border-border/30">
+                            <span className="text-[11px] text-muted-foreground flex items-center gap-1.5 font-medium">
+                              <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
+                              لا توجد حالات حالياً — الوضع مستقر
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
