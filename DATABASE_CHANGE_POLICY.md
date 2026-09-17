@@ -1,7 +1,7 @@
 # Database Change Policy
 
 **Status:** Active  
-**Last updated:** 2026-08-24
+**Last updated:** 2026-09-17
 
 This policy governs all schema and migration changes for the Wasla Supabase project.
 
@@ -9,11 +9,11 @@ This policy governs all schema and migration changes for the Wasla Supabase proj
 
 ## Immutable Production migration history
 
-All migration versions applied to Production through **`20260821142623`** are **immutable**.
+All migration versions applied to Production through **`20260914140000`** are **immutable**.
 
 | Rule | Detail |
 |------|--------|
-| **Protected range** | `20260106000000` → `20260821142623` (297 versions) |
+| **Protected range** | `20260106000000` → `20260914140000` (311 versions) |
 | **Physical location** | All files remain in `supabase/migrations/` — never moved, deleted, or trimmed |
 | **Forbidden on Production** | `migration repair`, `db reset --linked`, deleting `supabase_migrations.schema_migrations` rows, editing applied SQL |
 | **Remote history** | Supabase CLI compares local `supabase/migrations/` against remote history; every applied version must have a matching file |
@@ -134,7 +134,7 @@ created by an applied migration whose Production ACL representation differs from
 disposable replay's owner-default representation. These entries are classified
 `EXPECTED_T4_APPLIED_STATE`, are bounded by `throughMigration`, and are matched on section,
 identifier, field, and both canonical local/remote fingerprints. They are not historical
-drift, do not change the approved 565-entry baseline, and any different or new metadata
+drift, do not change the approved 182-entry baseline, and any different or new metadata
 difference remains a blocking drift failure.
 
 ## Production deployment gate (the only path allowed to push)
