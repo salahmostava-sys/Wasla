@@ -4,7 +4,7 @@ import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
-import { Search, LayoutGrid, Table2, FileText, Archive, CheckCircle, Building2, Send, Loader2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Search, LayoutGrid, Table2, Archive, CheckCircle, Building2, Send, Loader2, ZoomIn, ZoomOut } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { SalaryColumnVisibilityMenu } from './SalaryColumnVisibilityMenu';
@@ -31,7 +31,6 @@ interface SalaryActionsBarProps {
   openSalaryToolbarImport: () => void;
   runPrintTable: () => void;
   startBatchZipExport: () => void;
-  exportMergedPDF: () => void;
   batchQueue: SalaryRow[];
   batchIndex: number;
   openWpsDialog: () => void;
@@ -69,7 +68,6 @@ export function SalaryActionsBar({
   startBatchZipExport,
   batchQueue,
   batchIndex,
-  exportMergedPDF,
   openWpsDialog,
   onOpenTelegramSlipSend,
   telegramSlipSendDisabled = false,
@@ -156,10 +154,6 @@ export function SalaryActionsBar({
               >
                 <Archive size={14} className="text-muted-foreground shrink-0" />
                 <span>{batchQueue.length > 0 ? `جارٍ التصدير ${batchIndex}/${batchQueue.length}...` : 'تحميل ZIP كل الكشوف'}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={exportMergedPDF} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
-                <FileText size={14} className="text-muted-foreground shrink-0" />
-                <span>PDF مدمج للكل</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={openWpsDialog} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
                 <Building2 size={14} className="text-muted-foreground shrink-0" />

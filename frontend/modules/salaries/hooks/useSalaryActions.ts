@@ -3,7 +3,7 @@
  *
  * All heavy logic has been extracted into specialised hooks:
  *   • useSalaryIO          — Excel import / export / template download
- *   • useSalaryPrint       — Print table, merged PDF, batch ZIP
+ *   • useSalaryPrint       — Print table and batch ZIP
  *   • useSalaryPersistence — Approve, pay, persist employee fields
  *
  * This file composes them and adds the remaining local-state helpers
@@ -24,7 +24,6 @@ import { useSalaryPrint } from '@modules/salaries/hooks/useSalaryPrint';
 import { useSalaryPersistence } from '@modules/salaries/hooks/useSalaryPersistence';
 import { allocateSalaryByPlatformOrders } from '@modules/salaries/lib/salaryDomain';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
-import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 import type { SalaryTableColumnDefinition } from '@modules/salaries/lib/salaryTableColumns';
 import type { CustomColumn } from '@shared/lib/customColumns';
 
@@ -61,7 +60,6 @@ export interface UseSalaryActionsParams {
   pricingRulesByAppId: Record<string, PricingRule[]>;
   empPlatformScheme: Record<string, Record<string, SchemeData | null>>;
   setDetailRow: React.Dispatch<React.SetStateAction<SalaryRow | null>>;
-  salarySlipTemplate: SalarySlipTemplate | null;
   columnDefinitions?: SalaryTableColumnDefinition[];
   visibleColumnIds?: ReadonlySet<string>;
   appCustomColumns?: Record<string, CustomColumn[]>;
@@ -193,7 +191,6 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
     platforms, platformColors, projectName, toast,
     setSalaryActionLoading,
     setBatchQueue, setBatchIndex, setBatchZip, setBatchMonth,
-    template: params.salarySlipTemplate,
   });
 
   const persistence = useSalaryPersistence({
@@ -319,7 +316,6 @@ export function useSalaryActions(params: UseSalaryActionsParams) {
     // Print
     handlePrintTable: print.handlePrintTable,
     startBatchZipExport: print.startBatchZipExport,
-    exportMergedPDF: print.exportMergedPDF,
     runPrintTable: print.runPrintTable,
   };
 }

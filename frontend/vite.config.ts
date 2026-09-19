@@ -29,7 +29,6 @@ function resolveVendorChunk(id: string): string | undefined {
   if (
     normalizedId.includes('/services/salarySlipTemplateService')
     || normalizedId.includes('/modules/salaries/lib/buildBatchSlipHTML')
-    || normalizedId.includes('/modules/salaries/lib/salaryMergedPdf')
     || normalizedId.includes('/modules/salaries/lib/generateSalarySlipBlob')
     || normalizedId.includes('/modules/salaries/lib/salarySlipActions')
   ) {

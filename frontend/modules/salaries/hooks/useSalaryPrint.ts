@@ -1,13 +1,11 @@
 import { useCallback, useRef } from 'react';
 import type JSZip from 'jszip';
 import { toast as sonnerToast } from '@shared/components/ui/sonner';
-import { MERGED_PDF_STYLES, buildMergedSalaryPageHtml } from '@modules/salaries/lib/salaryMergedPdf';
 import { buildSalaryTablePrintHtml } from '@modules/salaries/lib/salaryPrintTemplate';
 import { months } from '@modules/salaries/lib/salaryMonths';
 import { loadJsZip } from '@modules/salaries/lib/salaryPdfLoaders';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { computeSalaryRow } from '@modules/salaries/hooks/useSalaryTable';
-import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 
 // ─── Params ──────────────────────────────────────────────────────────────────
 
@@ -24,7 +22,6 @@ export interface UseSalaryPrintParams {
   setBatchIndex: React.Dispatch<React.SetStateAction<number>>;
   setBatchZip: React.Dispatch<React.SetStateAction<JSZip | null>>;
   setBatchMonth: (month: string) => void;
-  template: SalarySlipTemplate | null;
 }
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
@@ -43,7 +40,6 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
     setBatchIndex,
     setBatchZip,
     setBatchMonth,
-    template,
   } = params;
 
   // FIX Q3 (replaces M6 useMemo): build the computeRow map lazily at call time,
@@ -91,48 +87,6 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
     }
   }, [filtered, selectedMonth, platforms, platformColors, projectName, computeRow, toast, getComputedRowsMap]);
 
-  // ── Merged PDF ────────────────────────────────────────────────────────────
-
-  const exportMergedPDF = useCallback(() => {
-    const monthLabel = months.find((m) => m.v === selectedMonth)?.l || selectedMonth;
-    const toPrint = filtered;
-    if (toPrint.length === 0) {
-      toast.success('لا يوجد بيانات');
-      return;
-    }
-
-    const map = getComputedRowsMap();
-    const pages = toPrint
-      .map((row, idx) =>
-        buildMergedSalaryPageHtml({
-          row,
-          computed: map.get(row.id) ?? computeRow(row),
-          index: idx,
-          monthLabel,
-          template: template ?? undefined,
-        }),
-      )
-      .join('\n');
-
-    const mergedHtml = `<html dir="rtl"><head><meta charset="utf-8">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <title>كشوف الرواتب — ${monthLabel}</title>
-    <style>${MERGED_PDF_STYLES}</style></head><body>${pages}</body></html>`;
-
-    const blob = new Blob([mergedHtml], { type: 'text/html;charset=utf-8' });
-    const blobUrl = URL.createObjectURL(blob);
-    const win = globalThis.open(blobUrl, '_blank');
-    if (win) {
-      win.onload = () => {
-        win.focus();
-        setTimeout(() => win.print(), 500);
-      };
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
-    }
-    toast.success(`📄 تم فتح ملف PDF مدمج لـ ${toPrint.length} مندوب`);
-  }, [filtered, selectedMonth, computeRow, toast, getComputedRowsMap, template]);
-
   // ── Batch ZIP export ──────────────────────────────────────────────────────
 
   const startBatchZipExport = useCallback(async () => {
@@ -165,7 +119,6 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
 
   return {
     handlePrintTable,
-    exportMergedPDF,
     startBatchZipExport,
     runPrintTable,
   };

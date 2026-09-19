@@ -173,41 +173,62 @@ const COLOR_MAP: Record<string, string> = {
   orange: '#ea580c',
 };
 
+const TEMPLATE_COLUMN_ALIASES: Record<string, string> = {
+  baseSalary: 'platformTotal',
+  advanceDeduction: 'advanceInstallment',
+};
+
 // ─── CSS ─────────────────────────────────────────────────────────────────────
 
 const SLIP_CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;direction:rtl;font-family:'Tajawal','IBM Plex Sans Arabic',system-ui,sans-serif;font-size:12px;color:#061735;background:#fff;padding:0}
-.slip-container{min-height:100vh;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:20px;box-sizing:border-box}
+html,body{min-height:100%;direction:rtl;font-family:'Tajawal','IBM Plex Sans Arabic',system-ui,sans-serif;font-size:12px;color:#172033;background:#edf2f7;padding:0}
+.slip-container{min-height:100vh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:28px 32px 24px;background:#fff;box-shadow:0 18px 55px rgba(15,23,42,.08)}
 .slip-body{flex:1 0 auto}
-.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:700}
-.badge-pending{background:#fef9c3;color:#b45309}
-.badge-approved{background:#dbeafe;color:#1d4ed8}
-.badge-paid{background:#dcfce7;color:#15803d}
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;margin-bottom:12px}
-.info-row{display:flex;flex-direction:column}
-.info-label{font-size:10px;color:#888;margin-bottom:1px}
-.info-value{font-size:12px;font-weight:600;color:#111}
-.section-title{font-size:12px;font-weight:800;color:#4f46e5;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.3px}
-table{width:100%;border-collapse:collapse;margin-bottom:8px}
-td,th{padding:6px 8px;border:1px solid #e2e8f0;font-size:11px;text-align:right}
-th{background:#f1f5f9;color:#334155;font-weight:700;text-align:center}
-.label-cell{background:#f8fafc;font-weight:600;width:55%}
+.document-heading{margin:4px 0 18px;padding:15px 18px 16px;border:1px solid #dbe4ee;border-right:4px solid #0f766e;background:linear-gradient(90deg,#fff 0%,#f8fbfc 100%)}
+.document-heading-row{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.document-kicker{display:block;margin-bottom:3px;color:#0f766e;font-size:9px;font-weight:800;letter-spacing:1.6px}
+.document-title{color:#0f172a;font-size:21px;font-weight:900;line-height:1.25;letter-spacing:-.25px}
+.employee-identity{margin-top:7px;display:flex;align-items:baseline;gap:7px;color:#475569}
+.employee-identity-label{font-size:10px;font-weight:600}
+.employee-name{color:#0f172a;font-size:14px;font-weight:800}
+.badge{display:inline-flex;align-items:center;padding:5px 10px;border-radius:4px;font-size:10px;font-weight:800;border:1px solid transparent}
+.badge-pending{background:#fffbeb;color:#a16207;border-color:#fde68a}
+.badge-approved{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.badge-paid{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-bottom:18px;border:1px solid #dbe4ee;border-radius:6px;overflow:hidden;background:#fff}
+.info-row{min-height:55px;padding:10px 12px;border-left:1px solid #e7edf3;border-bottom:1px solid #e7edf3;display:flex;flex-direction:column;justify-content:center}
+.info-row:nth-child(3n){border-left:0}
+.info-label{font-size:9px;color:#7b8798;margin-bottom:3px;font-weight:600}
+.info-value{font-size:11px;font-weight:700;color:#172033;font-variant-numeric:tabular-nums}
+.slip-section{margin:0 0 17px}
+.section-title{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:800;color:#1e293b;margin:0 0 7px}
+.section-title:before{content:'';width:4px;height:15px;background:#0f766e;border-radius:1px}
+.table-shell{overflow:hidden;border:1px solid #dbe4ee;border-radius:6px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:7px 10px;border-left:1px solid #e7edf3;border-bottom:1px solid #e7edf3;font-size:10.5px;text-align:right}
+tr:last-child td{border-bottom:0}
+td:last-child,th:last-child{border-left:0}
+th{background:#f3f7f9;color:#526174;font-weight:800;text-align:center}
+.label-cell{background:#fbfcfd;font-weight:600;width:55%}
 .value-cell{font-weight:700;text-align:center}
-.total-row td{background:#eff6ff;font-weight:700;font-size:12px}
-.deduction-total td{background:#fff1f2;font-weight:700}
-.net-row td{background:#f0fdf4;font-size:15px;font-weight:800}
+.total-row td{background:#eef6f6;color:#134e4a;font-weight:800;font-size:11px}
+.deduction-total td{background:#fff5f5;font-weight:800}
+.net-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:4px;padding:14px 18px;background:#123c3a;color:#fff;border-radius:6px}
+.net-summary-label{font-size:11px;font-weight:700;color:#ccfbf1}
+.net-summary-value{font-size:21px;font-weight:900;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.misc-table{margin-top:8px}
 .risk-banner{margin-bottom:12px;padding:8px 12px;border-radius:6px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:8px}
 .risk-underpaid{background:#fff1f2;color:#be123c;border:1px solid #fda4af}
 .risk-overpaid{background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd}
-.footer-section{margin-top:auto;padding-top:8px}
+.footer-section{margin-top:auto;padding-top:16px}
 .signature-box{text-align:center}
 .signature-line{width:120px;border-bottom:1px solid #999;display:inline-block;margin-bottom:4px;height:20px}
 @media print{
   @page{size:A4 portrait;margin:8mm 10mm}
-  html,body{height:100%;padding:0}
-  .slip-container{min-height:98vh;max-width:100%;padding:10px 16px;justify-content:space-between;page-break-after:always;page-break-inside:avoid}
+  html,body{height:100%;padding:0;background:#fff}
+  .slip-container{min-height:98vh;max-width:100%;padding:10px 16px;box-shadow:none;justify-content:space-between;page-break-after:always;page-break-inside:avoid}
   .no-print{display:none!important}
 }
 `.trim();
@@ -224,6 +245,9 @@ const colorStyle = (color?: string): string => {
   const c = COLOR_MAP[color];
   return c ? `color:${c}` : '';
 };
+
+const keyIncludes = (field: SlipField, term: string): boolean =>
+  field.key.toLocaleLowerCase('en-US').includes(term);
 
 // ─── Section Builders ────────────────────────────────────────────────────────
 
@@ -247,17 +271,19 @@ const buildHeader = (
   }
 
   const subHeaderHtml = `
-    <div class="slip-title-block" style="margin-bottom: 14px;">
-      <div style="text-align: center; font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">
-        راتب شهر ${escapeHtml(employee.month)}
-      </div>
-      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px;">
-        <div style="font-size: 14px; font-weight: 700; color: #0f172a;">
-          اسم الموظف: <span style="font-weight: 800; color: #1e1b4b;">«${escapeHtml(employee.name)}»</span>
+    <header class="document-heading">
+      <div class="document-heading-row">
+        <div>
+          <span class="document-kicker">بيان المستحقات الشهرية</span>
+          <h1 class="document-title">راتب شهر ${escapeHtml(employee.month)}</h1>
+          <div class="employee-identity">
+            <span class="employee-identity-label">الموظف</span>
+            <strong class="employee-name">${escapeHtml(employee.name)}</strong>
+          </div>
         </div>
         <span class="badge ${STATUS_CLASSES[employee.status] || 'badge-pending'}">${STATUS_LABELS[employee.status] || employee.status}</span>
       </div>
-    </div>`;
+    </header>`;
 
   return `${topHeaderHtml}${subHeaderHtml}`;
 };
@@ -275,13 +301,13 @@ const buildRiskBanner = (analysis?: BuildSalarySlipOptions['analysis']): string 
 const buildInfoGrid = (infoFields: SlipField[]): string => {
   if (infoFields.length === 0) return '';
   return `
-    <div class="info-grid">
+    <section class="info-grid" aria-label="بيانات الموظف">
       ${infoFields.map(f => `
         <div class="info-row">
           <span class="info-label">${escapeHtml(f.label)}</span>
           <span class="info-value">${fmt(f.value)}</span>
         </div>`).join('')}
-    </div>`;
+    </section>`;
 };
 
 const buildPlatformsTable = (platforms: SlipPlatformRow[]): string => {
@@ -290,8 +316,9 @@ const buildPlatformsTable = (platforms: SlipPlatformRow[]): string => {
   const totalSalary = platforms.reduce((s, p) => s + p.salary, 0);
 
   return `
+    <section class="slip-section">
     <div class="section-title">تفاصيل منصات التوصيل</div>
-    <table>
+    <div class="table-shell"><table>
       <thead>
         <tr>
           <th>اسم المنصة</th>
@@ -312,68 +339,66 @@ const buildPlatformsTable = (platforms: SlipPlatformRow[]): string => {
           <td class="value-cell">${totalSalary.toLocaleString('en-US')} ر.س</td>
         </tr>
       </tbody>
-    </table>`;
+    </table></div></section>`;
 };
 
 const buildEarningsTable = (earningFields: SlipField[], totalFields: SlipField[]): string => {
   if (earningFields.length === 0 && totalFields.length === 0) return '';
   return `
+    <section class="slip-section">
     <div class="section-title">الإضافات والمستحقات</div>
-    <table>
+    <div class="table-shell"><table>
       ${earningFields.map(f => `
         <tr>
           <td class="label-cell">${escapeHtml(f.label)}</td>
           <td class="value-cell" style="${colorStyle(f.color || 'green')}">+ ${fmt(f.value)} ر.س</td>
         </tr>`).join('')}
-      ${totalFields.filter(f => !f.key.includes('deduction')).map(f => `
+      ${totalFields.filter(f => !keyIncludes(f, 'deduction')).map(f => `
         <tr class="total-row">
           <td class="label-cell">${escapeHtml(f.label)}</td>
           <td class="value-cell" style="${colorStyle(f.color || 'blue')}">${fmt(f.value)} ر.س</td>
         </tr>`).join('')}
-    </table>`;
+    </table></div></section>`;
 };
 
 const buildDeductionsTable = (deductionFields: SlipField[], totalFields: SlipField[]): string => {
   if (deductionFields.length === 0) return '';
   return `
+    <section class="slip-section">
     <div class="section-title">المستقطعات</div>
-    <table>
+    <div class="table-shell"><table>
       ${deductionFields.map(f => `
         <tr>
           <td class="label-cell">${escapeHtml(f.label)}</td>
           <td class="value-cell" style="${colorStyle(f.color || 'red')}">${typeof f.value === 'number' && f.value > 0 ? `- ${fmt(f.value)} ر.س` : fmt(f.value)}</td>
         </tr>`).join('')}
-      ${totalFields.filter(f => f.key.includes('deduction')).map(f => `
+      ${totalFields.filter(f => keyIncludes(f, 'deduction')).map(f => `
         <tr class="deduction-total">
           <td class="label-cell">${escapeHtml(f.label)}</td>
           <td class="value-cell" style="${colorStyle(f.color || 'red')}">- ${fmt(f.value)} ر.س</td>
         </tr>`).join('')}
-    </table>`;
+    </table></div></section>`;
 };
 
 const buildNetTable = (netFields: SlipField[]): string => {
   if (netFields.length === 0) return '';
-  return `
-    <div class="section-title">الصافي</div>
-    <table>
-      ${netFields.map(f => `
-        <tr class="net-row">
-          <td class="label-cell">${escapeHtml(f.label)}</td>
-          <td class="value-cell" style="${colorStyle(f.color || 'green')}">${fmt(f.value)} ر.س</td>
-        </tr>`).join('')}
-    </table>`;
+  return netFields.map(f => `
+    <section class="net-summary">
+      <span class="net-summary-label">${escapeHtml(f.label)}</span>
+      <strong class="net-summary-value">${fmt(f.value)} ر.س</strong>
+    </section>`).join('');
 };
 
 const buildMiscTable = (miscTotals: SlipField[]): string => {
   if (miscTotals.length === 0) return '';
   return `
-    <table>
+    <div class="table-shell misc-table"><table>
       ${miscTotals.map(f => `
         <tr>
           <td class="label-cell">${escapeHtml(f.label)}</td>
           <td class="value-cell" style="${colorStyle(f.color)}">${fmt(f.value)} ر.س</td>
         </tr>`).join('')}
-    </table>`;
+    </table></div>`;
 };
 
 const buildFooter = (templateFooter?: string, branding?: CompanyBranding): string => {
@@ -411,15 +436,17 @@ export function buildSalarySlipHTML(options: BuildSalarySlipOptions): string {
   // Filter fields based on template selection if provided
   const selectedColumns = template?.selected_columns;
   const fields = selectedColumns
-    ? allFields.filter((field) => selectedColumns.includes(field.key))
+    ? allFields.filter((field) => selectedColumns.includes(field.key)
+      || selectedColumns.includes(TEMPLATE_COLUMN_ALIASES[field.key]))
     : allFields;
 
-  const infoFields = fields.filter(f => f.type === 'info');
+  const headerFieldKeys = new Set(['name', 'month', 'status']);
+  const infoFields = fields.filter(f => f.type === 'info' && !headerFieldKeys.has(f.key));
   const earningFields = fields.filter(f => f.type === 'earning');
   const deductionFields = fields.filter(f => f.type === 'deduction');
   const totalFields = fields.filter(f => f.type === 'total');
   const netFields = fields.filter(f => f.type === 'net');
-  const miscTotals = totalFields.filter(f => !f.key.includes('earning') && !f.key.includes('deduction'));
+  const miscTotals = totalFields.filter(f => !keyIncludes(f, 'earning') && !keyIncludes(f, 'deduction'));
 
   // ── Full Document ─────────────────────────────────────────────────────────
   return `<!DOCTYPE html>

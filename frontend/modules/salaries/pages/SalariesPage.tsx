@@ -282,7 +282,6 @@ const Salaries = () => {
     salaryToolbarImportRef, employeeFieldSaving, setEmployeeFieldSaving,
     appIdByName, pricingRulesByAppId: salaryMeta.pricingRulesByAppId, empPlatformScheme,
     setDetailRow,
-    salarySlipTemplate,
     columnDefinitions,
     visibleColumnIds: columnVisibility.visibleColumnIds,
     appCustomColumns,
@@ -432,7 +431,6 @@ const Salaries = () => {
         openSalaryToolbarImport={actions.openSalaryToolbarImport}
         runPrintTable={actions.runPrintTable}
         startBatchZipExport={actions.startBatchZipExport}
-        exportMergedPDF={actions.exportMergedPDF}
         batchQueue={batchQueue}
         batchIndex={batchIndex}
         openWpsDialog={wps.openWpsDialog}

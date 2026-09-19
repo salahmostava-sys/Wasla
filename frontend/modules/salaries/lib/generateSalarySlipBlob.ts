@@ -43,9 +43,8 @@ export async function generateSalarySlipBlob(
     await new Promise((resolve) => setTimeout(resolve, 200));
 
     const container = iframe.contentDocument?.querySelector('.slip-container') as HTMLElement | null;
-    if (container) {
-      await pdf.html(container, { x: 5, y: 5, width: 190, windowWidth: 700 });
-    }
+    if (!container) throw new Error('Salary slip content did not load');
+    await pdf.html(container, { x: 5, y: 5, width: 190, windowWidth: 700 });
     return pdf.output('blob');
   } finally {
     try { iframe.remove(); } catch { /* already removed */ }

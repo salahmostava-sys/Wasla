@@ -25,7 +25,6 @@ describe('SalaryActionsBar', () => {
     openSalaryToolbarImport: vi.fn(),
     runPrintTable: vi.fn(),
     startBatchZipExport: vi.fn(),
-    exportMergedPDF: vi.fn(),
     batchQueue: [],
     batchIndex: 0,
     openWpsDialog: vi.fn(),
@@ -68,5 +67,13 @@ describe('SalaryActionsBar', () => {
     render(<SalaryActionsBar {...defaultProps} approveAllPending />);
 
     expect(screen.getByRole('button', { name: 'جارٍ الاعتماد...' })).toBeDisabled();
+  });
+
+  it('does not offer a merged PDF export', () => {
+    render(<SalaryActionsBar {...defaultProps} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'إجراءات الملفات والبيانات' }));
+
+    expect(screen.queryByText('PDF مدمج للكل')).not.toBeInTheDocument();
   });
 });
