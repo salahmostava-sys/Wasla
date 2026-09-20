@@ -187,13 +187,14 @@ html,body{min-height:100%;direction:rtl;font-family:'Tajawal','IBM Plex Sans Ara
 .slip-container{min-height:100vh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:28px 32px 24px;background:#fff;box-shadow:0 18px 55px rgba(15,23,42,.08)}
 .slip-body{flex:1 0 auto}
 .document-heading{margin:4px 0 18px;padding:15px 18px 16px;border:1px solid #dbe4ee;border-right:4px solid #0f766e;background:linear-gradient(90deg,#fff 0%,#f8fbfc 100%)}
-.document-heading-row{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.document-heading-row{position:relative;display:block;text-align:center;padding:0 68px}
 .document-kicker{display:block;margin-bottom:3px;color:#0f766e;font-size:9px;font-weight:800;letter-spacing:1.6px}
-.document-title{color:#0f172a;font-size:21px;font-weight:900;line-height:1.25;letter-spacing:-.25px}
-.employee-identity{margin-top:7px;display:flex;align-items:baseline;gap:7px;color:#475569}
+.document-title{color:#0f172a;font-size:21px;font-weight:900;line-height:1.25;letter-spacing:-.25px;text-align:center}
+.employee-identity{margin-top:7px;display:flex;align-items:baseline;justify-content:center;gap:7px;color:#475569}
 .employee-identity-label{font-size:10px;font-weight:600}
 .employee-name{color:#0f172a;font-size:14px;font-weight:800}
 .badge{display:inline-flex;align-items:center;padding:5px 10px;border-radius:4px;font-size:10px;font-weight:800;border:1px solid transparent}
+.document-heading-row>.badge{position:absolute;top:2px;left:0}
 .badge-pending{background:#fffbeb;color:#a16207;border-color:#fde68a}
 .badge-approved{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
 .badge-paid{background:#ecfdf5;color:#047857;border-color:#a7f3d0}

@@ -36,6 +36,12 @@ describe('buildSalarySlipHTML', () => {
     expect(visibleBody.match(/إجمالي المستحقات/gu)).toHaveLength(1);
   });
 
+  it('centers the monthly salary title in the document header', () => {
+    const html = buildSalarySlipHTML(slipOptions);
+
+    expect(html).toMatch(/\.document-title\{[^}]*text-align:center/u);
+  });
+
   it('applies the selected columns and header from the salary template', () => {
     const html = buildSalarySlipHTML({
       ...slipOptions,
