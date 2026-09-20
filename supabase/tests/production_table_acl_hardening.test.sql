@@ -187,6 +187,9 @@ insert into expected_table_acl values
   ('public', 'daily_shifts', 'authenticated', 'INSERT'),
   ('public', 'daily_shifts', 'authenticated', 'SELECT'),
   ('public', 'daily_shifts', 'authenticated', 'UPDATE'),
+  -- Production incident 2026-09-20: salary month calculation reads this table
+  -- before entering the SECURITY DEFINER per-employee calculation.
+  ('public', 'daily_shifts', 'service_role', 'SELECT'),
   ('public', 'departments', 'authenticated', 'DELETE'),
   ('public', 'departments', 'authenticated', 'INSERT'),
   ('public', 'departments', 'authenticated', 'SELECT'),
@@ -741,7 +744,7 @@ select ok(
 
 select is(
   (select count(*)::integer from expected_table_acl where role_name = 'service_role'),
-  92
+  93
     + case when exists (
         select 1
         from supabase_migrations.schema_migrations
