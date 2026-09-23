@@ -511,6 +511,53 @@ test('compareWaslaCatalogs treats a registry-owned storage policy as Wasla mater
   assert.equal(result.unknown.length, 0);
 });
 
+test('compareWaslaCatalogs classifies Supabase bucket protection triggers as platform managed', () => {
+  const result = compareWaslaCatalogs(
+    { triggers: [] },
+    {
+      triggers: [
+        {
+          schema_name: 'storage',
+          relation_name: 'buckets',
+          trigger_name: 'protect_bucket_control_insert',
+        },
+        {
+          schema_name: 'storage',
+          relation_name: 'buckets',
+          trigger_name: 'protect_bucket_control_update',
+        },
+        {
+          schema_name: 'storage',
+          relation_name: 'buckets',
+          trigger_name: 'protect_bucket_control_update_role',
+        },
+      ],
+    },
+    ownership,
+  );
+
+  assert.equal(result.external.length, 3);
+  assert.equal(result.unknown.length, 0);
+  assert.ok(result.external.every((entry) => entry.ownership === 'SUPABASE_MANAGED'));
+});
+
+test('compareWaslaCatalogs still rejects an unregistered trigger in a platform schema', () => {
+  const result = compareWaslaCatalogs(
+    { triggers: [] },
+    {
+      triggers: [{
+        schema_name: 'storage',
+        relation_name: 'buckets',
+        trigger_name: 'unexpected_trigger',
+      }],
+    },
+    ownership,
+  );
+
+  assert.equal(result.external.length, 0);
+  assert.equal(result.unknown.length, 1);
+});
+
 test('baseline ownership registry includes the unified Wasla storage policies', () => {
   const manifest = loadOwnershipManifest(process.cwd());
   for (const policyName of [

@@ -40,7 +40,8 @@ failures. A partial pgTAP plan is never accepted as a successful replay.
 The ownership implementation is in `prepush-ownership.mjs`. Wasla schemas come from
 `supabase/baseline/registry_summary.json`; Wasla-owned policies on `storage` and triggers on
 `auth` come from the corresponding registry files. The platform schema allowlist covers known
-Supabase and installed-extension namespaces. Anything else is `UNKNOWN` and blocks the gate.
+Supabase and installed-extension namespaces, while platform policies/triggers require an exact
+object allowlist. Anything else is `UNKNOWN` and blocks the gate.
 
 Tests: `npm run test:prepush-gate`
 

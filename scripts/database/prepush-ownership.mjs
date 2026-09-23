@@ -16,6 +16,12 @@ export const PLATFORM_MANAGED_SCHEMAS = [
   'vault',
 ];
 
+export const PLATFORM_MANAGED_TRIGGERS = [
+  'storage|buckets|protect_bucket_control_insert',
+  'storage|buckets|protect_bucket_control_update',
+  'storage|buckets|protect_bucket_control_update_role',
+];
+
 function toSet(values = []) {
   return new Set(values);
 }
@@ -37,6 +43,7 @@ export function buildOwnershipManifest({
   waslaOwnedPolicies = [],
   waslaOwnedTriggers = [],
   platformManagedSchemas = PLATFORM_MANAGED_SCHEMAS,
+  platformManagedTriggers = PLATFORM_MANAGED_TRIGGERS,
 } = {}) {
   const waslaSchemas = toSet(waslaOwnedSchemas);
   const platformSchemas = toSet(platformManagedSchemas);
@@ -50,6 +57,7 @@ export function buildOwnershipManifest({
     waslaOwnedPolicies: toSet(waslaOwnedPolicies),
     waslaOwnedTriggers: toSet(waslaOwnedTriggers),
     platformManagedSchemas: platformSchemas,
+    platformManagedTriggers: toSet(platformManagedTriggers),
   };
 }
 
@@ -79,6 +87,7 @@ function ownershipForEntry(section, entry, manifest) {
   const key = `${schema}|${entry.relation_name}|${section === 'policies' ? entry.policy_name : entry.trigger_name}`;
   if (section === 'policies' && manifest.waslaOwnedPolicies.has(key)) return 'WASLA_OWNED';
   if (section === 'triggers' && manifest.waslaOwnedTriggers.has(key)) return 'WASLA_OWNED';
+  if (section === 'triggers' && manifest.platformManagedTriggers.has(key)) return 'SUPABASE_MANAGED';
   if (section === 'policies' || section === 'triggers') return 'UNKNOWN';
   return schema === 'extensions' ? 'EXTENSION_MANAGED' : 'SUPABASE_MANAGED';
 }
