@@ -211,8 +211,8 @@ test('the approved post-remediation baseline preserves classified historical dri
   const policy = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'));
   const baseline = JSON.parse(readFileSync(path.join(REPO_ROOT, policy.approvedHistoricalDriftBaseline), 'utf8'));
 
-  assert.equal(policy.immutableThrough, '20260914140000');
-  assert.equal(baseline.baseline_through_migration, '20260914140000');
+  assert.equal(policy.immutableThrough, '20260919235019');
+  assert.equal(baseline.baseline_through_migration, '20260919235019');
   assert.equal(baseline.drift_count, 182);
   assert.equal(baseline.canonical_drift_hash, 'f9c46c6c02ba17e56739b34788a599ffa792c9b68b32ff0f8215a719214bd457');
   assert.equal(
