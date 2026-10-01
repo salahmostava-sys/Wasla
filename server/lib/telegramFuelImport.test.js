@@ -126,11 +126,17 @@ function createFakeAdminClient(initialTables = {}) {
 test('/import_km with a valid month stores the pending import and confirms it', async () => {
   const adminClient = createFakeAdminClient({ telegram_pending_fuel_imports: [] });
   const telegram = createTelegramFetch();
+  const currentMonthParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit',
+  }).formatToParts(new Date());
+  const year = Number(currentMonthParts.find((part) => part.type === 'year').value);
+  const month = Number(currentMonthParts.find((part) => part.type === 'month').value);
+  const period = `${year}-${String(month).padStart(2, '0')}`;
 
   const outcome = await processTelegramUpdate({
     adminClient,
     settings,
-    update: adminUpdate({ text: '/import_km 2026-07' }),
+    update: adminUpdate({ text: `/import_km ${period}` }),
     fetchImpl: telegram.fetchImpl,
   });
 
@@ -139,14 +145,14 @@ test('/import_km with a valid month stores the pending import and confirms it', 
   assert.deepEqual(adminClient.state.telegram_pending_fuel_imports[0], {
     telegram_chat_id: ADMIN_GROUP_ID,
     metric: 'km',
-    year: 2026,
-    month: 7,
+    year,
+    month,
     day: null,
     expires_at: adminClient.state.telegram_pending_fuel_imports[0].expires_at,
   });
   const sendMsg = telegram.calls.find((c) => c.url.includes('sendMessage'));
   assert.match(sendMsg.body.text, /كيلومترات/u);
-  assert.match(sendMsg.body.text, /2026-07/u);
+  assert.ok(sendMsg.body.text.includes(period));
 });
 
 test('/import_fuel with no date asks for one and stores nothing', async () => {
