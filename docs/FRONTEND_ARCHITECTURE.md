@@ -30,7 +30,7 @@ This document is the **single source of truth** for architectural decisions in t
 - **Global UI state** (only if needed): React Context or `zustand` (pick one per concern, avoid mixing managers).
 
 ### Code Organization Conventions
-- **DB access** lives in `src/services/*Service.ts`.
-- **Query hooks** live in `src/hooks/use*.ts` and call services, then return React Query results.
+- **DB access** lives in `frontend/services/*Service.ts`.
+- **Query hooks** live in `frontend/modules/*/hooks/use*.ts` or `frontend/shared/hooks/use*.ts` and call services, then return React Query results.
 - **Pages/components** should not contain complex aggregation logic; move it to RPC or the Node API layer (`server/lib/handlers.js`).
 
