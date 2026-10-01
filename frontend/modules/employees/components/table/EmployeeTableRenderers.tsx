@@ -26,10 +26,9 @@ import { formatCurrency } from "@shared/lib/formatters";
 import {
   dayColorByThreshold,
   probationColor,
-  EMPTY_DATA_PLACEHOLDER,
-  type Employee,
-  type ColumnDef,
-} from "@modules/employees/types/employee.types";
+} from "@modules/employees/lib/employeeDates";
+import { EMPTY_DATA_PLACEHOLDER } from "@modules/employees/lib/employeeColumns";
+import type { Employee, ColumnDef } from "@modules/employees/types/employee.types";
 import { getContrastTextColor } from "./EmployeeTableFilters";
 import type { TFunction } from "i18next";
 import type { InlineEmployeeFieldUpdate } from "@services/employeeService";

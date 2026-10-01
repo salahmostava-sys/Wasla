@@ -2,12 +2,11 @@ import { describe, it, expect } from 'vitest';
 import {
   parseBranchFilter,
   getEmployeeFieldValue,
-  getEmployeePrimaryCity,
   getEmployeeCities,
   applyEmployeeFilters,
   sortEmployees,
-  type Employee,
 } from './employeeUtils';
+import type { Employee } from '@modules/employees/types/employee.types';
 import { addDays, format } from 'date-fns';
 
 const mockEmployee: Employee = {
@@ -57,17 +56,9 @@ describe('employeeUtils', () => {
     });
   });
 
-  describe('getEmployeeCities and getEmployeePrimaryCity', () => {
+  describe('getEmployeeCities', () => {
     it('gets cities list', () => {
       expect(getEmployeeCities(mockEmployee)).toEqual(['makkah', 'jeddah']);
-    });
-
-    it('gets primary city', () => {
-      expect(getEmployeePrimaryCity(mockEmployee)).toBe('makkah');
-    });
-
-    it('gets primary city fallback to city field', () => {
-      expect(getEmployeePrimaryCity({ city: 'Jeddah' })).toBe('jeddah');
     });
   });
 
@@ -213,12 +204,6 @@ describe('employeeUtils — Arabic single-city fixture', () => {
 
     it('should return an empty list when neither cities nor city is set', () => {
       expect(getEmployeeCities({ ...arabicEmployee, cities: [], city: null })).toEqual([]);
-    });
-  });
-
-  describe('getEmployeePrimaryCity', () => {
-    it('should return null when the employee has no city at all', () => {
-      expect(getEmployeePrimaryCity({ ...arabicEmployee, cities: null, city: null })).toBeNull();
     });
   });
 

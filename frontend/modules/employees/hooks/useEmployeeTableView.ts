@@ -5,14 +5,31 @@ import {
   ALL_COLUMNS,
   DEFAULT_HIDDEN_COLS,
   type ColKey,
-  type Employee,
-  type SortDir,
-} from '@modules/employees/types/employee.types';
+} from '@modules/employees/lib/employeeColumns';
+import type { Employee, SortDir } from '@modules/employees/types/employee.types';
 
 const FILTERS_STORAGE_KEY = 'table:employees:filters:v1';
 const PAGE_SIZE_STORAGE_KEY = 'table:employees:page-size:v1';
-const VISIBLE_COLUMNS_STORAGE_KEY = 'employees_visible_cols';
-const EMPLOYEE_COLUMN_KEYS = new Set<string>(ALL_COLUMNS.map((column) => column.key));
+/**
+ * Persisted preferences store the HIDDEN column set (not the visible one) so a
+ * column added in a later release shows up by default for returning users
+ * instead of staying invisible forever.
+ */
+const HIDDEN_COLUMNS_STORAGE_KEY = 'table:employees:hidden-cols:v1';
+/** Superseded by HIDDEN_COLUMNS_STORAGE_KEY; migrated once, then removed. */
+const LEGACY_VISIBLE_COLUMNS_STORAGE_KEY = 'employees_visible_cols';
+
+const ALL_COLUMN_KEYS: readonly ColKey[] = ALL_COLUMNS.map((column) => column.key);
+const EMPLOYEE_COLUMN_KEYS = new Set<string>(ALL_COLUMN_KEYS);
+// Snapshot of keys supported by the legacy visible-columns preference. Keep
+// this fixed so a future column is visible when an old preference is migrated.
+const LEGACY_COLUMN_KEYS = new Set<ColKey>([
+  'seq', 'name', 'name_en', 'national_id', 'job_title', 'city', 'phone',
+  'nationality', 'platform_apps', 'commercial_record', 'qiwa_contract_value',
+  'sponsorship_status', 'status', 'join_date', 'birth_date',
+  'probation_end_date', 'residency_combined', 'health_insurance_expiry',
+  'license_status', 'license_expiry', 'bank_account_number', 'email', 'actions',
+]);
 
 const isEmployeeFilterState = (value: unknown): value is Record<string, string> =>
   isStringRecord(value) && Object.keys(value).every((key) => EMPLOYEE_COLUMN_KEYS.has(key));
@@ -20,20 +37,49 @@ const isEmployeeFilterState = (value: unknown): value is Record<string, string> 
 const isEmployeePageSize = (value: unknown): value is number =>
   value === 25 || value === 50 || value === 100;
 
+const parseStoredColumnKeys = (raw: string): ColKey[] => {
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter(
+    (column): column is ColKey => typeof column === 'string' && EMPLOYEE_COLUMN_KEYS.has(column),
+  );
+};
+
+/** One-time migration: legacy visible set → hidden set, then drop the legacy key. */
+function migrateLegacyVisibleColumns(): void {
+  try {
+    const legacy = globalThis.localStorage?.getItem(LEGACY_VISIBLE_COLUMNS_STORAGE_KEY);
+    if (!legacy) return;
+    const legacyVisible = parseStoredColumnKeys(legacy);
+    if (legacyVisible.length > 0) {
+      const hidden = ALL_COLUMN_KEYS.filter(
+        (key) => LEGACY_COLUMN_KEYS.has(key) && !legacyVisible.includes(key),
+      );
+      globalThis.localStorage?.setItem(HIDDEN_COLUMNS_STORAGE_KEY, JSON.stringify(hidden));
+    }
+    globalThis.localStorage?.removeItem(LEGACY_VISIBLE_COLUMNS_STORAGE_KEY);
+  } catch {
+    try {
+      globalThis.localStorage?.removeItem(LEGACY_VISIBLE_COLUMNS_STORAGE_KEY);
+    } catch {
+      // Unreadable legacy preferences are simply dropped; defaults apply.
+    }
+  }
+}
+
 function defaultVisibleColumns(): Set<ColKey> {
-  return new Set(ALL_COLUMNS.map((column) => column.key).filter((key) => !DEFAULT_HIDDEN_COLS.has(key)));
+  return new Set(ALL_COLUMN_KEYS.filter((key) => !DEFAULT_HIDDEN_COLS.has(key)));
 }
 
 function storedVisibleColumns(): Set<ColKey> {
+  migrateLegacyVisibleColumns();
   try {
-    const storedColumns = globalThis.localStorage?.getItem(VISIBLE_COLUMNS_STORAGE_KEY);
-    if (!storedColumns) return defaultVisibleColumns();
-    const parsedColumns: unknown = JSON.parse(storedColumns);
-    if (!Array.isArray(parsedColumns)) return defaultVisibleColumns();
-    const validColumns = parsedColumns.filter(
-      (column): column is ColKey => typeof column === 'string' && EMPLOYEE_COLUMN_KEYS.has(column),
-    );
-    return validColumns.length > 0 ? new Set(validColumns) : defaultVisibleColumns();
+    const storedHidden = globalThis.localStorage?.getItem(HIDDEN_COLUMNS_STORAGE_KEY);
+    if (!storedHidden) return defaultVisibleColumns();
+    const hidden = new Set(parseStoredColumnKeys(storedHidden));
+    // Visible = all columns minus the explicitly hidden ones; anything saved
+    // before a column existed stays visible by default.
+    return new Set(ALL_COLUMN_KEYS.filter((key) => !hidden.has(key)));
   } catch {
     return defaultVisibleColumns();
   }
@@ -52,7 +98,8 @@ export function useEmployeeTableView(data: Employee[]) {
   const [pageSize, setPageSize] = usePersistentState(PAGE_SIZE_STORAGE_KEY, 50, isEmployeePageSize);
 
   useEffect(() => {
-    globalThis.localStorage?.setItem(VISIBLE_COLUMNS_STORAGE_KEY, JSON.stringify([...visibleCols]));
+    const hidden = ALL_COLUMN_KEYS.filter((key) => !visibleCols.has(key));
+    globalThis.localStorage?.setItem(HIDDEN_COLUMNS_STORAGE_KEY, JSON.stringify(hidden));
   }, [visibleCols]);
 
   const uniqueVals = useMemo(() => ({
@@ -69,9 +116,15 @@ export function useEmployeeTableView(data: Employee[]) {
     [data, colFilters, sortField, sortDir],
   );
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  // Clamp at the source: a shrinking list (delete on the last page, realtime
+  // refetch) must never slice past the last page into an empty table.
+  const safePage = Math.min(page, totalPages);
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
   const paginated = useMemo(
-    () => filtered.slice((page - 1) * pageSize, page * pageSize),
-    [filtered, page, pageSize],
+    () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filtered, safePage, pageSize],
   );
   const activeCols = useMemo(
     () => ALL_COLUMNS.filter((column) => visibleCols.has(column.key)),
@@ -87,7 +140,7 @@ export function useEmployeeTableView(data: Employee[]) {
     setVisibleCols,
     colFilters,
     setColFilters,
-    page,
+    page: safePage,
     setPage,
     pageSize,
     setPageSize,

@@ -19,10 +19,12 @@ import { useCommercialRecords } from "@shared/hooks/useCommercialRecords";
 import {
   calcResidency,
   dayColorByThreshold,
+} from "@modules/employees/lib/employeeDates";
+import {
   GRID_SKELETON_IDS,
   EMPTY_DATA_PLACEHOLDER,
-  type ColKey,
-} from "@modules/employees/types/employee.types";
+} from "@modules/employees/lib/employeeColumns";
+import type { ColKey } from "@modules/employees/types/employee.types";
 
 import { buildColumnFilter } from "./table/EmployeeTableFilters";
 import { renderEmployeeCell } from "./table/EmployeeTableRenderers";

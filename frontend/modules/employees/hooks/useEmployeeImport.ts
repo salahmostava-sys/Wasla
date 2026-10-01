@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { auditService } from '@services/auditService';
 import { getErrorMessage } from '@services/serviceError';
-import { processBulkImportRows } from '@modules/employees/types/employee.types';
+import { processBulkImportRows } from '@modules/employees/lib/employeeImport';
 import type { UploadLiveStats, UploadReport } from '@modules/employees/types/employee.types';
 
 const EMPTY_LIVE_STATS: UploadLiveStats = {

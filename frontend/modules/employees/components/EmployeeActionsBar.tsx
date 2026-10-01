@@ -10,10 +10,8 @@ import {
 } from '@shared/components/ui/dropdown-menu';
 import { DataTableActions } from '@shared/components/table/DataTableActions';
 import { TableToolbar, TableToolbarGroup, TableToolbarPrimary } from '@shared/components/table/TableToolbar';
-import {
-  ALL_COLUMNS,
-  type ColKey, type UploadReport, type UploadLiveStats,
-} from '@modules/employees/types/employee.types';
+import { ALL_COLUMNS } from '@modules/employees/lib/employeeColumns';
+import type { ColKey, UploadReport, UploadLiveStats } from '@modules/employees/types/employee.types';
 
 type EmployeeActionsBarProps = {
   actionLoading: boolean;

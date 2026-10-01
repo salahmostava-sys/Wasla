@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
 import { EmployeeDetailedTable } from './EmployeeTable';
-import { ALL_COLUMNS, type ColKey, type Employee } from '../types/employee.types';
+import { ALL_COLUMNS, type ColKey } from '../lib/employeeColumns';
+import type { Employee } from '../types/employee.types';
 import type { EmployeeTableContextValue } from '../context/EmployeeTableContext';
 
 vi.mock('@modules/employees/hooks/useActiveApps', () => ({
@@ -85,7 +86,6 @@ function createTableProps(
     },
     setColFilter: vi.fn(),
     tableRef: { current: null },
-    refetchEmployees: vi.fn(),
     ...overrides,
   };
 }

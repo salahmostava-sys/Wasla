@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Employee } from './employeeUtils';
+import type { Employee } from '@modules/employees/types/employee.types';
 import { buildEmployeeKpiStats } from './employeeKpiViewModel';
 
 function employee(id: string, overrides: Partial<Employee> = {}): Employee {

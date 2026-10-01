@@ -11,7 +11,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('@modules/employees/types/employee.types', () => ({
+vi.mock('@modules/employees/lib/employeeImport', () => ({
   processBulkImportRows: importMocks.processBulkImportRows,
 }));
 

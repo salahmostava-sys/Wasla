@@ -44,7 +44,6 @@ export type EmployeeTableContextValue = {
   };
   setColFilter: (key: string, value: string) => void;
   tableRef: React.RefObject<HTMLTableElement>;
-  refetchEmployees: () => void;
   presenceActiveRows?: Map<string, { userId: string; name: string; color: string }>;
   onRowEditStart?: (rowId: string) => void;
   onRowEditEnd?: () => void;

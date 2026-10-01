@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 import { formatCurrency } from '@shared/lib/formatters';
-import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/types/employee.types';
+import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/lib/employeeColumns';
 import type { Advance } from './employeeProfile.types';
 import {
   advanceStatusLabel,

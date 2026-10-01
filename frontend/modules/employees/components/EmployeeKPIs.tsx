@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { Users, UserCheck, UserX, UserMinus, ShieldCheck, ShieldOff, Car, AlertTriangle, CalendarClock, MapPin, Globe2, TrendingUp } from 'lucide-react';
-import type { Employee } from '@modules/employees/lib/employeeUtils';
+import type { Employee } from '@modules/employees/types/employee.types';
 import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
 import { buildEmployeeKpiStats } from '@modules/employees/lib/employeeKpiViewModel';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';

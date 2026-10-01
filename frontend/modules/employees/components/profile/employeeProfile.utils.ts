@@ -1,7 +1,7 @@
  
 import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
 import { cityLabel } from '@modules/employees/lib/employeeCity';
-import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/types/employee.types';
+import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/lib/employeeColumns';
 import { Employee, MonthlyOrders, DailyOrder } from './employeeProfile.types';
 
 export function employeeCitySummary(employee: Pick<Employee, 'cities' | 'city'>): string {

@@ -8,18 +8,12 @@ import {
   type InlineEmployeeFieldUpdate,
 } from '@services/employeeService';
 import { getErrorMessage } from '@services/serviceError';
-import { auditService } from '@services/auditService';
 import { EMPLOYEE_IMPORT_COLUMNS } from '@shared/constants/excelSchemas';
 import { printHtmlTable } from '@shared/lib/printTable';
-import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
-import { cityLabel } from '@modules/employees/lib/employeeCity';
-import {
-  employeeCitySummary,
-  type Employee,
-  type SortDir,
-} from '@modules/employees/types/employee.types';
+import { employeeCitySummary } from '@modules/employees/lib/employeeUtils';
+import type { Employee, SortDir } from '@modules/employees/types/employee.types';
 
-import { downloadAoaWorkbook, downloadJsonWorkbook } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook } from '@shared/lib/xlsx';
 import { useUndo } from '@shared/context/UndoContext';
 import { useTranslation } from 'react-i18next';
 import { runInFlightOperation } from '@shared/lib/inFlightOperations';
@@ -243,58 +237,6 @@ export function useEmployeeActions(params: {
     await downloadAoaWorkbook([headerRow, ...aoaRows], { sheetName: t('employeeDataSheet'), fileName: `${t('employeeDataFile')}_${todayISO()}.xlsx` });
   };
 
-  const handleFastExport = async () => {
-    const branch = undefined;
-    const search = undefined;
-    const status = undefined;
-
-    let out: Array<{
-      name: string;
-      national_id: string | null;
-      phone: string | null;
-      city: string | null;
-      cities?: string[] | null;
-      status: string;
-      sponsorship_status: string | null;
-      license_status: string | null;
-      residency_expiry: string | null;
-      join_date: string | null;
-      job_title: string | null;
-      qiwa_contract_value: number | null;
-    }>;
-    try {
-      out = (await employeeService.exportEmployees({ filters: { branch, search, status } })) as typeof out;
-    } catch (e: unknown) {
-      const message = getErrorMessage(e, t('exportFailed'));
-      toast({ title: t('error'), description: message, variant: 'destructive' });
-      return;
-    }
-
-    const rows = out.map((e, i) => ({
-      '#': i + 1,
-      [t('employeeName')]: e.name ?? '',
-      [t('nationalId')]: e.national_id ?? '',
-      [t('phone')]: e.phone ?? '',
-      [t('cities')]: getEmployeeCities(e).map((city) => city === 'makkah' || city === 'jeddah' ? t(city) : cityLabel(city, city)).join(', '),
-      [t('employeeStatus')]: e.status ?? '',
-      [t('sponsorshipStatus')]: e.sponsorship_status ?? '',
-      [t('licenseStatus')]: e.license_status ?? '',
-      [t('residencyExpiry')]: e.residency_expiry ?? '',
-      [t('joinDate')]: e.join_date ?? '',
-      [t('jobTitle')]: e.job_title ?? '',
-      [t('qiwaContractValue')]: e.qiwa_contract_value ?? '',
-    }));
-    await downloadJsonWorkbook(rows, { sheetName: 'Employees', fileName: `employees_fast_${todayISO()}.xlsx` });
-
-    await auditService.logAdminAction({
-      action: 'employees.export',
-      table_name: 'employees',
-      record_id: null,
-      meta: { total: out.length, branch: branch ?? null, status: status ?? null, search: search ?? null },
-    });
-      toast({ title: t('exportCompleted'), description: t('rowsProcessed', { count: out.length }) });
-  };
-
   const handleTemplate = async () => {
     const rows = buildEmployeeIoRows();
     const aoaRows = rows.map((row) => EMPLOYEE_IMPORT_COLUMNS.map((column) => row[column.key]));
@@ -351,19 +293,9 @@ export function useEmployeeActions(params: {
     }
   };
 
-  const runFastExportWrapped = async () => {
-    setActionLoading(true);
-    try {
-      await handleFastExport();
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
   return {
     handleSort, saveField, handleSaveStatusWithDate, handleDelete,
-    setColFilter, handleExport, handleFastExport, handleTemplate,
+    setColFilter, handleExport, handleTemplate,
     handlePrint, runExportDetailed, runTemplateDownload, runPrintDetailed,
-    runFastExportWrapped,
   };
 }

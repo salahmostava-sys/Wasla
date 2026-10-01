@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { useEmployees } from '@shared/hooks/useEmployees';
 import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
 import { filterVisibleEmployeesInMonth } from '@shared/lib/employeeVisibility';
-import type { Employee } from '@modules/employees/lib/employeeUtils';
+import type { Employee } from '@modules/employees/types/employee.types';
 
 /**
  * Employees data for the Employees page.

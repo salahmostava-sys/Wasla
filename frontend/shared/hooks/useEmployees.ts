@@ -6,7 +6,7 @@ const EMPLOYEES_FETCH_TIMEOUT_MS = 12_000;
 
 /**
  * Fetches all employees with their platform app assignments.
- * Data is cached for 60 seconds. In-flight requests are cancelled when the
+ * Data is cached for 5 minutes. In-flight requests are cancelled when the
  * query becomes stale or unmounts, and are aborted after 12 seconds.
  */
 export const useEmployees = () => {

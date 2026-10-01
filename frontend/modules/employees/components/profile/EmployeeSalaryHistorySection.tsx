@@ -1,7 +1,7 @@
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@shared/lib/formatters';
-import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/types/employee.types';
+import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/lib/employeeColumns';
 import type { Employee, SalaryRecord } from './employeeProfile.types';
 import { ProfileInfoField } from './EmployeeProfileComponents';
 import { monthLabel } from './employeeProfile.utils';

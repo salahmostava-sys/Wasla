@@ -37,11 +37,7 @@ import {
 } from '@modules/employees/types/employee.types';
 
 const EmployeeProfile = lazy(() => import('@modules/employees/components/EmployeeProfile'));
-const EmployeeFormModal = lazy(() =>
-  import('@modules/employees/components/EmployeeFormModal').then((module) => ({
-    default: module.EmployeeFormModal,
-  })),
-);
+const AddEmployeeModal = lazy(() => import('@modules/employees/components/AddEmployeeModal'));
 
 /** Minimum time (ms) the page must be hidden before triggering a background refetch. */
 const VISIBILITY_REFETCH_DELAY_MS = 90_000;
@@ -76,7 +72,7 @@ const Employees = () => {
   const [data, setData] = useState<Employee[]>([]);
   const {
     employees: employeesData,
-    allEmployees: _allEmployeesData,
+    allEmployees,
     activeEmployeeIdsInMonth,
     isLoading: loading,
     error: employeesError,
@@ -105,7 +101,7 @@ const Employees = () => {
   } = tableView;
 
   useRealtimePostgresChanges('employees-page-realtime', REALTIME_TABLES_EMPLOYEES, () => {
-    runSafe(refetchEmployees(), '[EmployeesPage] refetch on mount failed');
+    runSafe(refetchEmployees(), '[EmployeesPage] realtime refetch failed');
   });
 
   const refreshDependentQueries = useCallback(
@@ -126,8 +122,8 @@ const Employees = () => {
     refreshDependentQueries,
   });
 
-  // Employees excluded from operations stay visible only when they have orders
-  // in the current month; this is the same visibility rule used by linked pages.
+  // Mirror the query cache into local state; the table's optimistic updates are
+  // applied on this copy until they are confirmed by a refetch.
   useEffect(() => {
     setData(employeesData ?? []);
   }, [employeesData]);
@@ -178,14 +174,16 @@ const Employees = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleRowEditEnd = useCallback(() => { presence.trackRow(null); }, [presence.trackRow]);
 
-  // ── Clear selectedEmployee if no longer visible in current month ──
-  // (moved out of render body into an effect to avoid setState during render)
+  // KPI lists include employees hidden from the monthly table, so their
+  // profiles must resolve from the complete employee list.
   const selectedEmp = selectedEmployee
-    ? ((employeesData).find(e => e.id === selectedEmployee) ?? data.find(e => e.id === selectedEmployee))
+    ? (employeesData.find(e => e.id === selectedEmployee)
+      ?? data.find(e => e.id === selectedEmployee)
+      ?? allEmployees.find(e => e.id === selectedEmployee))
     : undefined;
-  const selectedEmpVisible = selectedEmp
-    ? isEmployeeVisibleInMonth(selectedEmp, activeEmployeeIdsInMonth)
-    : false;
+  const canShowSelectedProfile = selectedEmp && (
+    activeView === 'kpi' || isEmployeeVisibleInMonth(selectedEmp, activeEmployeeIdsInMonth)
+  );
 
   const requestedEmployeeId = searchParams.get('employee');
 
@@ -211,14 +209,8 @@ const Employees = () => {
     setSearchParams(nextParams, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  useEffect(() => {
-    if (selectedEmployee && selectedEmp && !selectedEmpVisible) {
-      setSelectedEmployee(null);
-    }
-  }, [selectedEmployee, selectedEmp, selectedEmpVisible]);
-
   // ── profile view ──
-  if (selectedEmployee && selectedEmp && selectedEmpVisible) {
+  if (selectedEmployee && canShowSelectedProfile) {
     return (
       <Suspense fallback={<InlineLoader minHeightClassName="min-h-[420px]" />}>
         <EmployeeProfile
@@ -231,8 +223,7 @@ const Employees = () => {
         />
         {showAddModal && (
           <Suspense fallback={<InlineLoader />} >
-            <EmployeeFormModal
-              open={showAddModal}
+            <AddEmployeeModal
               editEmployee={editEmployee}
               onClose={() => { setShowAddModal(false); setEditEmployee(null); }}
               onSuccess={() => { runSafe(refetchEmployees(), '[EmployeesPage] refetch after save failed'); setShowAddModal(false); setEditEmployee(null); }}
@@ -294,7 +285,7 @@ const Employees = () => {
 
       {/* ── KPI tab ── */}
       <TabsContent value="kpi" className="mt-0">
-        <EmployeeKPIs allEmployees={employeesData} onSelectEmployee={setSelectedEmployee} />
+        <EmployeeKPIs allEmployees={allEmployees} onSelectEmployee={setSelectedEmployee} />
       </TabsContent>
 
       {/* ── Table tab ── */}
@@ -347,7 +338,6 @@ const Employees = () => {
         uniqueVals={uniqueVals}
         setColFilter={setColFilterWithPageReset}
         tableRef={tableRef}
-        refetchEmployees={refetchEmployees}
         presenceActiveRows={presence.activeRows}
         onRowEditStart={handleRowEditStart}
         onRowEditEnd={handleRowEditEnd}
@@ -356,8 +346,7 @@ const Employees = () => {
       {/* Modals */}
       {showAddModal && (
         <Suspense fallback={<InlineLoader />} >
-          <EmployeeFormModal
-            open={showAddModal}
+          <AddEmployeeModal
             editEmployee={editEmployee}
             onClose={() => { setShowAddModal(false); setEditEmployee(null); }}
             onSuccess={() => { runSafe(refetchEmployees(), '[EmployeesPage] refetch after save failed'); setShowAddModal(false); setEditEmployee(null); }}

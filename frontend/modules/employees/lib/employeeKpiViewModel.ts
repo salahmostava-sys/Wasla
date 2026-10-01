@@ -6,7 +6,7 @@ import {
   parseISO,
   startOfMonth,
 } from 'date-fns';
-import type { Employee } from './employeeUtils';
+import type { Employee } from '@modules/employees/types/employee.types';
 import { getEmployeeCities } from './employeeUtils';
 
 function daysDifference(dateValue: string | null | undefined, referenceDate: Date): number | null {
