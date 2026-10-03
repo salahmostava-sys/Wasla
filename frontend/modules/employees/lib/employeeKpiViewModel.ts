@@ -161,5 +161,3 @@ export function buildEmployeeKpiStats(allEmployees: Employee[], referenceDate = 
     activeCount: active.length,
   };
 }
-
-export type EmployeeKpiStats = ReturnType<typeof buildEmployeeKpiStats>;

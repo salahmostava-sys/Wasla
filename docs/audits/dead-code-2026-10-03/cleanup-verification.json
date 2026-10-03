@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-03",
+  "scope": "confirmed dead functions, redundant exports, unused direct server dependency",
+  "checks": {
+    "frontend_typecheck": "passed",
+    "frontend_lint_strict": "passed",
+    "frontend_tests": {
+      "passed": 3501,
+      "files_passed": 362
+    },
+    "server_tests": {
+      "passed": 622
+    },
+    "frontend_build": "passed",
+    "bundle_budget": "passed",
+    "cleanup_diff_check": "passed"
+  },
+  "knip_after": {
+    "exports": 129,
+    "files": 7,
+    "dependencies": 2,
+    "types": 26,
+    "unresolved": 0
+  },
+  "notes": [
+    "Existing test-output and PostCSS warnings are present; no failing checks.",
+    "Original audit inventory and raw reports are retained as before-cleanup evidence.",
+    "Five disconnected runtime files and six manual database scripts remain for feature/operational review."
+  ]
+}

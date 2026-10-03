@@ -1,0 +1,2587 @@
+{
+  "issues": [
+    {
+      "file": "scripts/database/fix_all_rls.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [
+        {
+          "name": "scripts/database/fix_all_rls.js"
+        }
+      ],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "scripts/database/fix_auth_role.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [
+        {
+          "name": "scripts/database/fix_auth_role.js"
+        }
+      ],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "scripts/database/fix_remaining_auth_uid.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [
+        {
+          "name": "scripts/database/fix_remaining_auth_uid.js"
+        }
+      ],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "scripts/database/generate_fk_indexes.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [
+        {
+          "name": "scripts/database/generate_fk_indexes.js"
+        }
+      ],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "scripts/database/generate_rls.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [
+        {
+          "name": "scripts/database/generate_rls.js"
+        }
+      ],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "scripts/database/generate_rls_v2.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [
+        {
+          "name": "scripts/database/generate_rls_v2.js"
+        }
+      ],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "shared/fuelImportCore.d.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [
+        {
+          "name": "shared/fuelImportCore.d.ts"
+        }
+      ],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/package.json",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [
+        {
+          "name": "html2canvas",
+          "line": 40,
+          "col": 6,
+          "pos": 1384
+        }
+      ],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/package.json",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [
+        {
+          "name": "@supabase/supabase-js",
+          "line": 11,
+          "col": 6,
+          "pos": 234
+        }
+      ],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": ".husky/pre-commit",
+      "binaries": [
+        {
+          "name": "lint-staged\r"
+        }
+      ],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "scripts/database/prepush-ownership.mjs",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "PLATFORM_MANAGED_SCHEMAS",
+          "line": 4,
+          "col": 14,
+          "pos": 87
+        },
+        {
+          "name": "PLATFORM_MANAGED_TRIGGERS",
+          "line": 19,
+          "col": 14,
+          "pos": 324
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "scripts/database/drift-baseline.mjs",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "DRIFT_BASELINE_SCHEMA_VERSION",
+          "line": 5,
+          "col": 14,
+          "pos": 156
+        },
+        {
+          "name": "APPROVED_DRIFT_BASELINE_STATUS",
+          "line": 6,
+          "col": 14,
+          "pos": 205
+        },
+        {
+          "name": "CANDIDATE_DRIFT_BASELINE_STATUS",
+          "line": 7,
+          "col": 14,
+          "pos": 264
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "scripts/database/prepush-sql-risk.mjs",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "scanMigrationFileRisk",
+          "line": 87,
+          "col": 17,
+          "pos": 2952
+        },
+        {
+          "name": "summarizeRiskFindings",
+          "line": 92,
+          "col": 17,
+          "pos": 3107
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "scripts/database/deploy-guard.mjs",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "BLOCKED_RAW_COMMANDS",
+          "line": 22,
+          "col": 14,
+          "pos": 521
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "scripts/database/application-backup-restore.mjs",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "APPLICATION_OWNED_RELATIONS",
+          "line": 29,
+          "col": 14,
+          "pos": 1027
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "getCustomAdditionTotal",
+          "line": 807,
+          "col": 14,
+          "pos": 30516
+        },
+        {
+          "name": "getTotalAdditions",
+          "line": 810,
+          "col": 14,
+          "pos": 30686
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/services/permissionService.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "getRoleDefaults",
+          "line": 13,
+          "col": 17,
+          "pos": 650
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "PermissionMap",
+          "line": 62,
+          "col": 31,
+          "pos": 2202
+        },
+        {
+          "name": "PagePermissionRow",
+          "line": 62,
+          "col": 46,
+          "pos": 2217
+        },
+        {
+          "name": "PermissionAction",
+          "line": 64,
+          "col": 15,
+          "pos": 2268
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/services/salaryService.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "MAX_SALARY_APPROVAL_BATCH_SIZE",
+          "line": 21,
+          "col": 10,
+          "pos": 913
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/lib/employeeVisibility.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "EXCLUDED_SPONSORSHIP_STATUSES",
+          "line": 13,
+          "col": 14,
+          "pos": 481
+        },
+        {
+          "name": "isInventoryJobTitle",
+          "line": 31,
+          "col": 17,
+          "pos": 1129
+        },
+        {
+          "name": "filterRetainedEmployeesForMonth",
+          "line": 109,
+          "col": 17,
+          "pos": 4485
+        },
+        {
+          "name": "filterVisibleEmployeesForSalaryMonth",
+          "line": 166,
+          "col": 17,
+          "pos": 7052
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "ExcludedSponsorshipStatus",
+          "line": 14,
+          "col": 13,
+          "pos": 564
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/hooks/usePermissions.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "useCan",
+          "line": 183,
+          "col": 14,
+          "pos": 10546
+        },
+        {
+          "name": "can",
+          "line": 192,
+          "col": 10,
+          "pos": 10852
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "PermissionAction",
+          "line": 193,
+          "col": 15,
+          "pos": 10874
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/lib/banks.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "SAUDI_BANK_COLORS",
+          "line": 26,
+          "col": 14,
+          "pos": 752
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/lib/salaryValidation.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "SALARY_MONTH_YEAR_REGEX",
+          "line": 2,
+          "col": 14,
+          "pos": 91
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/alerts/lib/alertsViewModel.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "alertTypeKeys",
+          "line": 15,
+          "col": 14,
+          "pos": 777
+        },
+        {
+          "name": "severityPrintColors",
+          "line": 59,
+          "col": 14,
+          "pos": 2319
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/attendance/lib/attendanceDomain.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "STATUS_AR_CHAR_MAP",
+          "line": 71,
+          "col": 14,
+          "pos": 2002
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/dashboard/lib/performanceEngine.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "compareValues",
+          "line": 225,
+          "col": 17,
+          "pos": 6732
+        },
+        {
+          "name": "formatGrowthPct",
+          "line": 271,
+          "col": 17,
+          "pos": 8011
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/lib/employeeColumns.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "FAST_SKELETON_IDS",
+          "line": 42,
+          "col": 14,
+          "pos": 3566
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/lib/employeeFieldValidation.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "validateEmployeePhoneValue",
+          "line": 24,
+          "col": 17,
+          "pos": 954
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/lib/queryKeys.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS",
+          "line": 4,
+          "col": 14,
+          "pos": 156
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/fuel/lib/fuelSpreadsheetImport.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "inferFirstHolderBeforeRecords",
+          "line": 23,
+          "col": 41,
+          "pos": 1003
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/maintenance/lib/invoiceComparison.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "normalizeInvoiceItemName",
+          "line": 33,
+          "col": 14,
+          "pos": 695
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/orders/components/TelegramOrdersSendDialog.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "currentBusinessDate",
+          "line": 60,
+          "col": 14,
+          "pos": 2175
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/salaries/lib/buildSalarySlipHTML.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "renderSalarySlipTemplateSection",
+          "line": 24,
+          "col": 14,
+          "pos": 963
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/salaries/lib/qiwaContract.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "QIWA_COMPONENT_KEYS",
+          "line": 34,
+          "col": 14,
+          "pos": 1353
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/salaries/lib/salaryConstants.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "PLATFORM_COLORS",
+          "line": 4,
+          "col": 14,
+          "pos": 144
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/salaries/lib/salarySlipActions.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "printSlipHTML",
+          "line": 51,
+          "col": 17,
+          "pos": 2133
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/salaries/lib/schemeCurveCheck.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "UNBOUNDED_TIER_TO",
+          "line": 5,
+          "col": 14,
+          "pos": 251
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/salaries/lib/wpsExport.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "WPS_MIN_NET_RATIO",
+          "line": 107,
+          "col": 14,
+          "pos": 4069
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/settings/lib/activityLog.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "UUID_PATTERN",
+          "line": 23,
+          "col": 14,
+          "pos": 538
+        },
+        {
+          "name": "actionColors",
+          "line": 25,
+          "col": 14,
+          "pos": 636
+        },
+        {
+          "name": "FIELD_LABELS",
+          "line": 132,
+          "col": 14,
+          "pos": 7376
+        },
+        {
+          "name": "TECHNICAL_FIELDS",
+          "line": 185,
+          "col": 14,
+          "pos": 8837
+        },
+        {
+          "name": "changedEntriesForKeys",
+          "line": 240,
+          "col": 14,
+          "pos": 10946
+        },
+        {
+          "name": "auditPayloadKeys",
+          "line": 257,
+          "col": 14,
+          "pos": 11470
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "getRoleDefaultValue",
+          "line": 135,
+          "col": 17,
+          "pos": 3902
+        },
+        {
+          "name": "getPermissionUpserts",
+          "line": 311,
+          "col": 17,
+          "pos": 9896
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/violations/lib/violationReviewFilters.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "RENTAL_LESSOR_MISSING_LABEL",
+          "line": 22,
+          "col": 14,
+          "pos": 1077
+        },
+        {
+          "name": "OWNED_VEHICLE_LABEL",
+          "line": 23,
+          "col": 14,
+          "pos": 1149
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/components/ui/badge.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "badgeVariants",
+          "line": 104,
+          "col": 17,
+          "pos": 4584
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/components/ui/dialog.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "DialogClose",
+          "line": 130,
+          "col": 3,
+          "pos": 4930
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/components/ui/date-picker-range.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "isSameCivilDate",
+          "line": 32,
+          "col": 17,
+          "pos": 1018
+        },
+        {
+          "name": "isCivilDateBefore",
+          "line": 37,
+          "col": 17,
+          "pos": 1211
+        },
+        {
+          "name": "getTodayCivilDate",
+          "line": 48,
+          "col": 17,
+          "pos": 1687
+        },
+        {
+          "name": "getDaysInMonth",
+          "line": 57,
+          "col": 17,
+          "pos": 1874
+        },
+        {
+          "name": "getFirstDayOfWeekInMonth",
+          "line": 61,
+          "col": 17,
+          "pos": 1996
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/components/ui/pagination.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "Pagination",
+          "line": 103,
+          "col": 14,
+          "pos": 3505
+        },
+        {
+          "name": "PaginationContent",
+          "line": 121,
+          "col": 14,
+          "pos": 4079
+        },
+        {
+          "name": "PaginationItem",
+          "line": 130,
+          "col": 14,
+          "pos": 4491
+        },
+        {
+          "name": "PaginationLink",
+          "line": 142,
+          "col": 14,
+          "pos": 4986
+        },
+        {
+          "name": "PaginationPrevious",
+          "line": 172,
+          "col": 14,
+          "pos": 6249
+        },
+        {
+          "name": "PaginationNext",
+          "line": 190,
+          "col": 14,
+          "pos": 6846
+        },
+        {
+          "name": "PaginationEllipsis",
+          "line": 210,
+          "col": 14,
+          "pos": 7519
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/components/ui/steps.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "useCheckoutStepState",
+          "line": 307,
+          "col": 17,
+          "pos": 10098
+        },
+        {
+          "name": "DEFAULT_CHECKOUT_STAGES",
+          "line": 362,
+          "col": 14,
+          "pos": 12020
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/vehicles/lib/import/index.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "findColIndex",
+          "line": 5,
+          "col": 3,
+          "pos": 167
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "MotorcycleColumnMap",
+          "line": 7,
+          "col": 8,
+          "pos": 212
+        },
+        {
+          "name": "MotorcycleColumnMapResult",
+          "line": 8,
+          "col": 8,
+          "pos": 241
+        },
+        {
+          "name": "MotorcycleRowValidation",
+          "line": 15,
+          "col": 8,
+          "pos": 431
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/telegramRiderSelfService.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "riderSelfServiceKeyboard",
+          "line": 44,
+          "col": 14,
+          "pos": 2161
+        },
+        {
+          "name": "riderSelfServiceCommands",
+          "line": 45,
+          "col": 14,
+          "pos": 2237
+        },
+        {
+          "name": "telegramMessageInstant",
+          "line": 323,
+          "col": 17,
+          "pos": 13906
+        },
+        {
+          "name": "readCurrentVehicle",
+          "line": 379,
+          "col": 23,
+          "pos": 16256
+        },
+        {
+          "name": "postgrestLikePattern",
+          "line": 1855,
+          "col": 17,
+          "pos": 82595
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "shared/fuelImportCore.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "findAssignmentsForPlate",
+          "line": 56,
+          "col": 17,
+          "pos": 2745
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/telegram/core/riderMenu.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "riderMenuAction",
+          "line": 112,
+          "col": 17,
+          "pos": 6500
+        },
+        {
+          "name": "riderMenuLabels",
+          "line": 183,
+          "col": 17,
+          "pos": 9158
+        },
+        {
+          "name": "riderCommandNames",
+          "line": 224,
+          "col": 17,
+          "pos": 10896
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/domains/telegram.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "stripTelegramMarkdown",
+          "line": 276,
+          "col": 14,
+          "pos": 11946
+        },
+        {
+          "name": "chunkEmployeeIds",
+          "line": 520,
+          "col": 14,
+          "pos": 21945
+        },
+        {
+          "name": "readExistingSendEmployeeIds",
+          "line": 528,
+          "col": 23,
+          "pos": 22224
+        },
+        {
+          "name": "executeViolationNoticePreview",
+          "line": 859,
+          "col": 23,
+          "pos": 34928
+        },
+        {
+          "name": "executeViolationNoticeBatch",
+          "line": 921,
+          "col": 23,
+          "pos": 37517
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/telegram/management.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "TELEGRAM_MANAGEMENT_ROLES",
+          "line": 500,
+          "col": 14,
+          "pos": 23026
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/telegram/controlCenter.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "sendTestToMe",
+          "line": 130,
+          "col": 23,
+          "pos": 6703
+        },
+        {
+          "name": "listActorMappings",
+          "line": 175,
+          "col": 23,
+          "pos": 8963
+        },
+        {
+          "name": "listActorCandidates",
+          "line": 189,
+          "col": 23,
+          "pos": 9877
+        },
+        {
+          "name": "updateActorMapping",
+          "line": 195,
+          "col": 23,
+          "pos": 10167
+        },
+        {
+          "name": "readAlertConfig",
+          "line": 220,
+          "col": 23,
+          "pos": 11571
+        },
+        {
+          "name": "updateAlertConfig",
+          "line": 227,
+          "col": 23,
+          "pos": 11866
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/telegram/executive.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "readExecutiveData",
+          "line": 54,
+          "col": 23,
+          "pos": 2318
+        },
+        {
+          "name": "deliverExecutiveMessage",
+          "line": 119,
+          "col": 23,
+          "pos": 6486
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/telegram/core/botRoles.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "isTelegramBotRole",
+          "line": 49,
+          "col": 17,
+          "pos": 2027
+        },
+        {
+          "name": "roleAllowsChatType",
+          "line": 94,
+          "col": 17,
+          "pos": 4120
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/telegram/operations.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "readOperationsData",
+          "line": 61,
+          "col": 23,
+          "pos": 3018
+        },
+        {
+          "name": "deliverOperationsMessage",
+          "line": 113,
+          "col": 23,
+          "pos": 6500
+        },
+        {
+          "name": "operationsKeyboard",
+          "line": 139,
+          "col": 17,
+          "pos": 7841
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/telegram/core/denyPolicy.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "PAYROLL_CAPABILITY_PREFIXES",
+          "line": 48,
+          "col": 14,
+          "pos": 2210
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/telegram/core/client.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "TELEGRAM_REQUEST_TIMEOUT_MS",
+          "line": 2,
+          "col": 14,
+          "pos": 68
+        },
+        {
+          "name": "TELEGRAM_DELIVERY_OUTCOME",
+          "line": 4,
+          "col": 14,
+          "pos": 173
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/services/supabase/types.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "Constants",
+          "line": 4573,
+          "col": 14,
+          "pos": 143523
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "Tables",
+          "line": 4460,
+          "col": 13,
+          "pos": 139202
+        },
+        {
+          "name": "Enums",
+          "line": 4539,
+          "col": 13,
+          "pos": 142032
+        },
+        {
+          "name": "CompositeTypes",
+          "line": 4556,
+          "col": 13,
+          "pos": 142734
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/components/ui/sheet.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "SheetFooter",
+          "line": 130,
+          "col": 58,
+          "pos": 4517
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/components/table/DataTableActions.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "DATA_TABLE_IMPORT_MAX_BYTES",
+          "line": 4,
+          "col": 14,
+          "pos": 206
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/lib/employeeDates.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "residencyStatusLabel",
+          "line": 24,
+          "col": 14,
+          "pos": 860
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "DATE_FILTER_KEYS",
+          "line": 19,
+          "col": 14,
+          "pos": 686
+        },
+        {
+          "name": "buildCityFilter",
+          "line": 63,
+          "col": 17,
+          "pos": 2087
+        },
+        {
+          "name": "buildPlatformAppsFilter",
+          "line": 110,
+          "col": 17,
+          "pos": 4006
+        },
+        {
+          "name": "buildSponsorshipFilter",
+          "line": 149,
+          "col": 17,
+          "pos": 5473
+        },
+        {
+          "name": "buildDateRangeFilter",
+          "line": 184,
+          "col": 17,
+          "pos": 6745
+        },
+        {
+          "name": "buildSelectFilter",
+          "line": 207,
+          "col": 17,
+          "pos": 8244
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "createDefaultGlobalFilters",
+          "line": 34,
+          "col": 17,
+          "pos": 1295
+        },
+        {
+          "name": "hasActiveGlobalFilters",
+          "line": 45,
+          "col": 17,
+          "pos": 1510
+        },
+        {
+          "name": "GlobalTableFilters",
+          "line": 68,
+          "col": 17,
+          "pos": 2117
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/fuel/lib/fuelAggregation.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "daysInMonthOf",
+          "line": 14,
+          "col": 17,
+          "pos": 582
+        },
+        {
+          "name": "dayOfMonth",
+          "line": 30,
+          "col": 17,
+          "pos": 1118
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/orders/lib/import/sharedTypes.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "getEmployeeAssignedApps",
+          "line": 18,
+          "col": 17,
+          "pos": 426
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/salaries/lib/salaryPdfLoaders.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "loadExcelJS",
+          "line": 7,
+          "col": 10,
+          "pos": 240
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/components/ui/modal-shell.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "splitTrigger",
+          "line": 43,
+          "col": 14,
+          "pos": 1701
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "residencyExpiryTextClass",
+          "line": 53,
+          "col": 17,
+          "pos": 2276
+        },
+        {
+          "name": "healthInsuranceExpiryTextClass",
+          "line": 60,
+          "col": 17,
+          "pos": 2539
+        },
+        {
+          "name": "MONTH_LABELS",
+          "line": 72,
+          "col": 14,
+          "pos": 2961
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/components/tiers/TierComponents.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "SortIcon",
+          "line": 101,
+          "col": 14,
+          "pos": 5464
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "arabicMonths",
+          "line": 7,
+          "col": 14,
+          "pos": 350
+        },
+        {
+          "name": "monthNameOnly",
+          "line": 17,
+          "col": 14,
+          "pos": 732
+        },
+        {
+          "name": "SNAPSHOT_YEAR_MIN",
+          "line": 26,
+          "col": 14,
+          "pos": 1042
+        },
+        {
+          "name": "SNAPSHOT_YEAR_MAX",
+          "line": 27,
+          "col": 14,
+          "pos": 1082
+        },
+        {
+          "name": "snapshotYearOptions",
+          "line": 29,
+          "col": 14,
+          "pos": 1124
+        },
+        {
+          "name": "schemeSnapshotMonthTitle",
+          "line": 58,
+          "col": 17,
+          "pos": 2198
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/vehicles/lib/import/columnMap.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "findColIndex",
+          "line": 15,
+          "col": 17,
+          "pos": 554
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "server/lib/telegramFuelImport.js",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "parseImportCommandText",
+          "line": 53,
+          "col": 17,
+          "pos": 2258
+        },
+        {
+          "name": "telegramFuelImportInternals",
+          "line": 438,
+          "col": 14,
+          "pos": 17292
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/hooks/useEmployeeTierPageData.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "employeeTierQueryKeys",
+          "line": 11,
+          "col": 14,
+          "pos": 588
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/orders/components/ShiftsTab.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [
+        {
+          "name": "ATTENDANCE_LABELS",
+          "line": 674,
+          "col": 10,
+          "pos": 28200
+        }
+      ],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/services/dashboardService.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "AppOrderSummary",
+          "line": 15,
+          "col": 18,
+          "pos": 465
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/services/orderService.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "DailyOrder",
+          "line": 15,
+          "col": 18,
+          "pos": 636
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/services/salaryDraftService.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "SalaryDraft",
+          "line": 7,
+          "col": 18,
+          "pos": 241
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/lib/nameMatching.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "NameMatchSuggestion",
+          "line": 6,
+          "col": 15,
+          "pos": 391
+        },
+        {
+          "name": "NameMatchingOptions",
+          "line": 6,
+          "col": 59,
+          "pos": 435
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/types/employee.types.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "SortField",
+          "line": 49,
+          "col": 13,
+          "pos": 1551
+        },
+        {
+          "name": "EmployeeStatusFilter",
+          "line": 50,
+          "col": 13,
+          "pos": 1632
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/lib/employeeKpiViewModel.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "EmployeeKpiStats",
+          "line": 165,
+          "col": 13,
+          "pos": 6645
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/employees/lib/tierPageModel.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "TierPageData",
+          "line": 28,
+          "col": 13,
+          "pos": 908
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/fuel/lib/lastImportError.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "LastImportError",
+          "line": 78,
+          "col": 13,
+          "pos": 2659
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/orders/types.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "AppTargetRow",
+          "line": 38,
+          "col": 13,
+          "pos": 1076
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/salaries/lib/salaryUtils.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "FastApprovedFilter",
+          "line": 9,
+          "col": 13,
+          "pos": 271
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/modules/violations/types/violation.types.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "AssignmentJoinRow",
+          "line": 8,
+          "col": 13,
+          "pos": 168
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/types/shifts.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "name": "DailyShift",
+          "line": 3,
+          "col": 18,
+          "pos": 74
+        },
+        {
+          "name": "AppWithWorkType",
+          "line": 24,
+          "col": 18,
+          "pos": 516
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/components/ErrorBoundary.tsx",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [
+        [
+          {
+            "name": "ErrorBoundary",
+            "line": 48,
+            "col": 14,
+            "pos": 1283
+          },
+          {
+            "name": "default",
+            "line": 98,
+            "col": 16,
+            "pos": 3149
+          }
+        ]
+      ],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "file": "frontend/shared/lib/xlsx.ts",
+      "binaries": [],
+      "catalog": [],
+      "catalogReferences": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [
+        [
+          {
+            "name": "loadExcelJS",
+            "line": 6,
+            "col": 14,
+            "pos": 204
+          },
+          {
+            "name": "loadXlsx",
+            "line": 15,
+            "col": 14,
+            "pos": 413
+          }
+        ]
+      ],
+      "enumMembers": [],
+      "exports": [],
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [],
+      "unlisted": [],
+      "unresolved": []
+    }
+  ]
+}

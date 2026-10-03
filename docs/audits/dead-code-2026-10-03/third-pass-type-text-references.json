@@ -1,0 +1,158 @@
+{
+  "ExcludedSponsorshipStatus": [
+    {
+      "file": "frontend/shared/lib/employeeVisibility.ts",
+      "line": 14
+    }
+  ],
+  "AppOrderSummary": [
+    {
+      "file": "frontend/services/dashboardService.ts",
+      "line": 15
+    }
+  ],
+  "DailyOrder": [
+    {
+      "file": "frontend/modules/employees/components/EmployeeProfile.tsx",
+      "line": 20
+    },
+    {
+      "file": "frontend/modules/employees/components/EmployeeProfile.tsx",
+      "line": 86
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/EmployeeOrdersSection.tsx",
+      "line": 7
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/EmployeeOrdersSection.tsx",
+      "line": 11
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/employeeProfile.types.ts",
+      "line": 46
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/employeeProfile.types.ts",
+      "line": 53
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+      "line": 5
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+      "line": 83
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/EmployeeProfileOverview.tsx",
+      "line": 19
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/EmployeeProfileOverview.tsx",
+      "line": 31
+    },
+    {
+      "file": "frontend/services/orderService.ts",
+      "line": 15
+    }
+  ],
+  "SalaryDraft": [
+    {
+      "file": "frontend/modules/salaries/hooks/useSalaryDraft.ts",
+      "line": 78
+    },
+    {
+      "file": "frontend/modules/salaries/hooks/useSalaryDraft.ts",
+      "line": 104
+    },
+    {
+      "file": "frontend/modules/salaries/hooks/useSalaryDraft.ts",
+      "line": 107
+    },
+    {
+      "file": "frontend/modules/salaries/hooks/useSalaryDraft.ts",
+      "line": 121
+    },
+    {
+      "file": "frontend/modules/salaries/hooks/useSalaryDraft.ts",
+      "line": 124
+    },
+    {
+      "file": "frontend/services/salaryDraftService.ts",
+      "line": 7
+    }
+  ],
+  "SortField": [
+    {
+      "file": "frontend/modules/employees/types/employee.types.ts",
+      "line": 49
+    },
+    {
+      "file": "frontend/modules/orders/components/OrdersSummaryTable.tsx",
+      "line": 127
+    },
+    {
+      "file": "frontend/modules/orders/components/OrdersSummaryTable.tsx",
+      "line": 142
+    },
+    {
+      "file": "frontend/modules/orders/components/OrdersSummaryTable.tsx",
+      "line": 144
+    }
+  ],
+  "EmployeeStatusFilter": [
+    {
+      "file": "frontend/modules/employees/types/employee.types.ts",
+      "line": 50
+    }
+  ],
+  "EmployeeKpiStats": [
+    {
+      "file": "frontend/modules/employees/lib/employeeKpiViewModel.ts",
+      "line": 165
+    }
+  ],
+  "TierPageData": [
+    {
+      "file": "frontend/modules/employees/lib/tierPageModel.ts",
+      "line": 28
+    }
+  ],
+  "LastImportError": [
+    {
+      "file": "frontend/modules/fuel/lib/lastImportError.ts",
+      "line": 78
+    }
+  ],
+  "AppTargetRow": [
+    {
+      "file": "frontend/modules/orders/types.ts",
+      "line": 38
+    }
+  ],
+  "FastApprovedFilter": [
+    {
+      "file": "frontend/modules/salaries/lib/salaryUtils.ts",
+      "line": 9
+    }
+  ],
+  "AssignmentJoinRow": [
+    {
+      "file": "frontend/modules/violations/types/violation.types.ts",
+      "line": 8
+    }
+  ],
+  "DailyShift": [
+    {
+      "file": "frontend/shared/types/shifts.ts",
+      "line": 3
+    }
+  ],
+  "AppWithWorkType": [
+    {
+      "file": "frontend/shared/types/shifts.ts",
+      "line": 24
+    }
+  ]
+}

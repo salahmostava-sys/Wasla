@@ -1,0 +1,6 @@
+{
+  "files_checked": 969,
+  "errors": 0,
+  "warnings": 0,
+  "note": "ESLint verifies configured rules; it does not prove global reachability."
+}

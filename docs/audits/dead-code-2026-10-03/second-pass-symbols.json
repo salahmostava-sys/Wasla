@@ -1,0 +1,1306 @@
+[
+  {
+    "file": "scripts/database/prepush-ownership.mjs",
+    "name": "PLATFORM_MANAGED_SCHEMAS",
+    "line": 4,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      45
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "scripts/database/prepush-ownership.mjs",
+    "name": "PLATFORM_MANAGED_TRIGGERS",
+    "line": 19,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      46
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "scripts/database/drift-baseline.mjs",
+    "name": "DRIFT_BASELINE_SCHEMA_VERSION",
+    "line": 5,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      70,
+      89
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "scripts/database/drift-baseline.mjs",
+    "name": "APPROVED_DRIFT_BASELINE_STATUS",
+    "line": 6,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      90,
+      225
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "scripts/database/drift-baseline.mjs",
+    "name": "CANDIDATE_DRIFT_BASELINE_STATUS",
+    "line": 7,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      90
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "scripts/database/prepush-sql-risk.mjs",
+    "name": "scanMigrationFileRisk",
+    "line": 87,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      105
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "scripts/database/prepush-sql-risk.mjs",
+    "name": "summarizeRiskFindings",
+    "line": 92,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      84,
+      108
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "scripts/database/deploy-guard.mjs",
+    "name": "BLOCKED_RAW_COMMANDS",
+    "line": 22,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "scripts/database/application-backup-restore.mjs",
+    "name": "APPLICATION_OWNED_RELATIONS",
+    "line": 29,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      189
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "name": "getCustomAdditionTotal",
+    "line": 807,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      812
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "name": "getTotalAdditions",
+    "line": 810,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      847
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/services/permissionService.ts",
+    "name": "getRoleDefaults",
+    "line": 13,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      47
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/services/salaryService.ts",
+    "name": "MAX_SALARY_APPROVAL_BATCH_SIZE",
+    "line": 21,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "reexport_only_review"
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "name": "EXCLUDED_SPONSORSHIP_STATUSES",
+    "line": 13,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      14,
+      26
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "name": "isInventoryJobTitle",
+    "line": 31,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      42,
+      83,
+      103,
+      158,
+      197,
+      216,
+      229
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "name": "filterRetainedEmployeesForMonth",
+    "line": 109,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "name": "filterVisibleEmployeesForSalaryMonth",
+    "line": 166,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/shared/hooks/usePermissions.ts",
+    "name": "useCan",
+    "line": 183,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/shared/hooks/usePermissions.ts",
+    "name": "can",
+    "line": 192,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "reexport_only_review"
+  },
+  {
+    "file": "frontend/shared/lib/banks.ts",
+    "name": "SAUDI_BANK_COLORS",
+    "line": 26,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      81
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/lib/salaryValidation.ts",
+    "name": "SALARY_MONTH_YEAR_REGEX",
+    "line": 2,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      17
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/alerts/lib/alertsViewModel.ts",
+    "name": "alertTypeKeys",
+    "line": 15,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      28,
+      180
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/alerts/lib/alertsViewModel.ts",
+    "name": "severityPrintColors",
+    "line": 59,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      66
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/attendance/lib/attendanceDomain.ts",
+    "name": "STATUS_AR_CHAR_MAP",
+    "line": 71,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      111
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/dashboard/lib/performanceEngine.ts",
+    "name": "compareValues",
+    "line": 225,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      261,
+      416,
+      426,
+      427
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/dashboard/lib/performanceEngine.ts",
+    "name": "formatGrowthPct",
+    "line": 271,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeColumns.ts",
+    "name": "FAST_SKELETON_IDS",
+    "line": 42,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeFieldValidation.ts",
+    "name": "validateEmployeePhoneValue",
+    "line": 24,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/modules/employees/lib/queryKeys.ts",
+    "name": "EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS",
+    "line": 4,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      29,
+      34
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/fuel/lib/fuelSpreadsheetImport.ts",
+    "name": "inferFirstHolderBeforeRecords",
+    "line": 23,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "reexport_only_review"
+  },
+  {
+    "file": "frontend/modules/maintenance/lib/invoiceComparison.ts",
+    "name": "normalizeInvoiceItemName",
+    "line": 33,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      61,
+      64,
+      71
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/orders/components/TelegramOrdersSendDialog.tsx",
+    "name": "currentBusinessDate",
+    "line": 60,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      71,
+      199
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/lib/buildSalarySlipHTML.ts",
+    "name": "renderSalarySlipTemplateSection",
+    "line": 24,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      263,
+      421
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/lib/qiwaContract.ts",
+    "name": "QIWA_COMPONENT_KEYS",
+    "line": 34,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      38,
+      43
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryConstants.ts",
+    "name": "PLATFORM_COLORS",
+    "line": 4,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salarySlipActions.ts",
+    "name": "printSlipHTML",
+    "line": 51,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/modules/salaries/lib/schemeCurveCheck.ts",
+    "name": "UNBOUNDED_TIER_TO",
+    "line": 5,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      51,
+      71,
+      93
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/lib/wpsExport.ts",
+    "name": "WPS_MIN_NET_RATIO",
+    "line": 107,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      180
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "name": "UUID_PATTERN",
+    "line": 23,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      229,
+      230
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "name": "actionColors",
+    "line": 25,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      49,
+      50,
+      51,
+      52
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "name": "FIELD_LABELS",
+    "line": 132,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      218
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "name": "TECHNICAL_FIELDS",
+    "line": 185,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      216,
+      265
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "name": "changedEntriesForKeys",
+    "line": 240,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      263,
+      270
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "name": "auditPayloadKeys",
+    "line": 257,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      265,
+      270
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+    "name": "getRoleDefaultValue",
+    "line": 135,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      147,
+      155
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+    "name": "getPermissionUpserts",
+    "line": 311,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/modules/violations/lib/violationReviewFilters.ts",
+    "name": "RENTAL_LESSOR_MISSING_LABEL",
+    "line": 22,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      27
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/violations/lib/violationReviewFilters.ts",
+    "name": "OWNED_VEHICLE_LABEL",
+    "line": 23,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      26
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/badge.tsx",
+    "name": "badgeVariants",
+    "line": 104,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "reexport_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/dialog.tsx",
+    "name": "DialogClose",
+    "line": 130,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "reexport_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "name": "isSameCivilDate",
+    "line": 32,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      44,
+      256,
+      257,
+      259,
+      260
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "name": "isCivilDateBefore",
+    "line": 37,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      45,
+      153
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "name": "getTodayCivilDate",
+    "line": 48,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      109
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "name": "getDaysInMonth",
+    "line": 57,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      198
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "name": "getFirstDayOfWeekInMonth",
+    "line": 61,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      199
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "name": "Pagination",
+    "line": 103,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      117,
+      262,
+      290
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "name": "PaginationContent",
+    "line": 121,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      126,
+      263,
+      289
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "name": "PaginationItem",
+    "line": 130,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      133,
+      264,
+      266,
+      271,
+      273,
+      278,
+      282,
+      286,
+      288
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "name": "PaginationLink",
+    "line": 142,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      164,
+      175,
+      185,
+      193,
+      203,
+      279,
+      281
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "name": "PaginationPrevious",
+    "line": 172,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      188,
+      265
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "name": "PaginationNext",
+    "line": 190,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      206,
+      287
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "name": "PaginationEllipsis",
+    "line": 210,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      223,
+      272
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/steps.tsx",
+    "name": "useCheckoutStepState",
+    "line": 307,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/shared/components/ui/steps.tsx",
+    "name": "DEFAULT_CHECKOUT_STAGES",
+    "line": 362,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      380
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "name": "findColIndex",
+    "line": 5,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "reexport_only_review"
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "name": "riderSelfServiceKeyboard",
+    "line": 44,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review"
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "name": "riderSelfServiceCommands",
+    "line": 45,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review"
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "name": "telegramMessageInstant",
+    "line": 323,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      1241,
+      1301
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "name": "readCurrentVehicle",
+    "line": 379,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      417,
+      513,
+      1114,
+      1890
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "name": "postgrestLikePattern",
+    "line": 1855,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      1878
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "shared/fuelImportCore.js",
+    "name": "findAssignmentsForPlate",
+    "line": 56,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      45,
+      85,
+      511
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/core/riderMenu.js",
+    "name": "riderMenuAction",
+    "line": 112,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review"
+  },
+  {
+    "file": "server/lib/telegram/core/riderMenu.js",
+    "name": "riderMenuLabels",
+    "line": 183,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review"
+  },
+  {
+    "file": "server/lib/telegram/core/riderMenu.js",
+    "name": "riderCommandNames",
+    "line": 224,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review"
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "name": "stripTelegramMarkdown",
+    "line": 276,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      281,
+      634,
+      777,
+      800,
+      808
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "name": "chunkEmployeeIds",
+    "line": 520,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      530,
+      569,
+      751
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "name": "readExistingSendEmployeeIds",
+    "line": 528,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      864,
+      1021
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "name": "executeViolationNoticePreview",
+    "line": 859,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      1561
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "name": "executeViolationNoticeBatch",
+    "line": 921,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      1564
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "name": "TELEGRAM_MANAGEMENT_ROLES",
+    "line": 500,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review"
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "name": "sendTestToMe",
+    "line": 130,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      253
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "name": "listActorMappings",
+    "line": 175,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      254
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "name": "listActorCandidates",
+    "line": 189,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      255
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "name": "updateActorMapping",
+    "line": 195,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      260
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "name": "readAlertConfig",
+    "line": 220,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      261
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "name": "updateAlertConfig",
+    "line": 227,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      262
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/executive.js",
+    "name": "readExecutiveData",
+    "line": 54,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      147
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/executive.js",
+    "name": "deliverExecutiveMessage",
+    "line": 119,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      148
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/core/botRoles.js",
+    "name": "isTelegramBotRole",
+    "line": 49,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      61
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/core/botRoles.js",
+    "name": "roleAllowsChatType",
+    "line": 94,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review"
+  },
+  {
+    "file": "server/lib/telegram/operations.js",
+    "name": "readOperationsData",
+    "line": 61,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      154
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/operations.js",
+    "name": "deliverOperationsMessage",
+    "line": 113,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      155
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/operations.js",
+    "name": "operationsKeyboard",
+    "line": 139,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      125
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/core/denyPolicy.js",
+    "name": "PAYROLL_CAPABILITY_PREFIXES",
+    "line": 48,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      76
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/core/client.js",
+    "name": "TELEGRAM_REQUEST_TIMEOUT_MS",
+    "line": 2,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      38
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegram/core/client.js",
+    "name": "TELEGRAM_DELIVERY_OUTCOME",
+    "line": 4,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      10,
+      20,
+      28,
+      56,
+      61
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/services/supabase/types.ts",
+    "name": "Constants",
+    "line": 4573,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "keep_generated_code"
+  },
+  {
+    "file": "frontend/shared/components/ui/sheet.tsx",
+    "name": "SheetFooter",
+    "line": 130,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "reexport_only_review"
+  },
+  {
+    "file": "frontend/shared/components/table/DataTableActions.tsx",
+    "name": "DATA_TABLE_IMPORT_MAX_BYTES",
+    "line": 4,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review"
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeDates.ts",
+    "name": "residencyStatusLabel",
+    "line": 24,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "name": "DATE_FILTER_KEYS",
+    "line": 19,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      235
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "name": "buildCityFilter",
+    "line": 63,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      232
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "name": "buildPlatformAppsFilter",
+    "line": 110,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      233
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "name": "buildSponsorshipFilter",
+    "line": 149,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      234
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "name": "buildDateRangeFilter",
+    "line": 184,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      235
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "name": "buildSelectFilter",
+    "line": 207,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      236,
+      237,
+      238,
+      239,
+      240
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+    "name": "createDefaultGlobalFilters",
+    "line": 34,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+    "name": "hasActiveGlobalFilters",
+    "line": 45,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      76
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+    "name": "GlobalTableFilters",
+    "line": 68,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/modules/fuel/lib/fuelAggregation.ts",
+    "name": "daysInMonthOf",
+    "line": 14,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      21
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/fuel/lib/fuelAggregation.ts",
+    "name": "dayOfMonth",
+    "line": 30,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      38,
+      54
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/orders/lib/import/sharedTypes.ts",
+    "name": "getEmployeeAssignedApps",
+    "line": 18,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      59
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryPdfLoaders.ts",
+    "name": "loadExcelJS",
+    "line": 7,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "reexport_only_review"
+  },
+  {
+    "file": "frontend/shared/components/ui/modal-shell.tsx",
+    "name": "splitTrigger",
+    "line": 43,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      105
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+    "name": "residencyExpiryTextClass",
+    "line": 53,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+    "name": "healthInsuranceExpiryTextClass",
+    "line": 60,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate"
+  },
+  {
+    "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+    "name": "MONTH_LABELS",
+    "line": 72,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      80
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/employees/components/tiers/TierComponents.tsx",
+    "name": "SortIcon",
+    "line": 101,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      117
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "name": "arabicMonths",
+    "line": 7,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      14,
+      19
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "name": "monthNameOnly",
+    "line": 17,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      136
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "name": "SNAPSHOT_YEAR_MIN",
+    "line": 26,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      30,
+      33
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "name": "SNAPSHOT_YEAR_MAX",
+    "line": 27,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      30,
+      33
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "name": "snapshotYearOptions",
+    "line": 29,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      106
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "name": "schemeSnapshotMonthTitle",
+    "line": 58,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      125
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/columnMap.ts",
+    "name": "findColIndex",
+    "line": 15,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      41,
+      52
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegramFuelImport.js",
+    "name": "parseImportCommandText",
+    "line": 53,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      91,
+      439
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "server/lib/telegramFuelImport.js",
+    "name": "telegramFuelImportInternals",
+    "line": 438,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review"
+  },
+  {
+    "file": "frontend/modules/employees/hooks/useEmployeeTierPageData.ts",
+    "name": "employeeTierQueryKeys",
+    "line": 11,
+    "classification": "live_same_file_unused_export",
+    "localReferenceLines": [
+      13,
+      22
+    ],
+    "assessment": "unused_export_only_review"
+  },
+  {
+    "file": "frontend/modules/orders/components/ShiftsTab.tsx",
+    "name": "ATTENDANCE_LABELS",
+    "line": 674,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "reexport_only_review"
+  }
+]

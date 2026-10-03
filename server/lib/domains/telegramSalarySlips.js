@@ -69,7 +69,7 @@ function assertValidPdfBuffer(buffer) {
  * Stores one employee's slip PDF for one payroll month.
  *
  * The browser posts the PDF it already generated (frontend's existing
- * jsPDF/exportSlipToBlob pipeline) as base64; nothing is accepted as a bare
+ * jsPDF/generateSalarySlipBlob pipeline) as base64; nothing is accepted as a bare
  * "trust me, this is a PDF" flag or a client-supplied storage path — the path
  * is always {employee_id}/{month_year}.pdf, decided here.
  */

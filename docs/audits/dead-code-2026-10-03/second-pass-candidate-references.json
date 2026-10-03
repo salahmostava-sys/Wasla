@@ -1,0 +1,390 @@
+[
+  {
+    "file": "scripts/database/deploy-guard.mjs",
+    "name": "BLOCKED_RAW_COMMANDS",
+    "line": 22,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "scripts/database/deploy-guard.mjs",
+        "line": 22
+      }
+    ]
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "name": "filterRetainedEmployeesForMonth",
+    "line": 109,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/shared/lib/employeeVisibility.ts",
+        "line": 109
+      }
+    ]
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "name": "filterVisibleEmployeesForSalaryMonth",
+    "line": 166,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/shared/lib/employeeVisibility.ts",
+        "line": 166
+      }
+    ]
+  },
+  {
+    "file": "frontend/shared/hooks/usePermissions.ts",
+    "name": "useCan",
+    "line": 183,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/shared/hooks/usePermissions.ts",
+        "line": 183
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/dashboard/lib/performanceEngine.ts",
+    "name": "formatGrowthPct",
+    "line": 271,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/modules/dashboard/lib/performanceEngine.ts",
+        "line": 271
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeColumns.ts",
+    "name": "FAST_SKELETON_IDS",
+    "line": 42,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/modules/employees/lib/employeeColumns.ts",
+        "line": 42
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeFieldValidation.ts",
+    "name": "validateEmployeePhoneValue",
+    "line": 24,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/modules/employees/lib/employeeFieldValidation.ts",
+        "line": 24
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryConstants.ts",
+    "name": "PLATFORM_COLORS",
+    "line": 4,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/modules/salaries/lib/salaryConstants.ts",
+        "line": 4
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salarySlipActions.ts",
+    "name": "printSlipHTML",
+    "line": 51,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/modules/salaries/lib/salarySlipActions.ts",
+        "line": 51
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+    "name": "getPermissionUpserts",
+    "line": 311,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+        "line": 11
+      },
+      {
+        "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+        "line": 311
+      },
+      {
+        "file": "frontend/services/permissionService.ts",
+        "line": 10
+      },
+      {
+        "file": "frontend/services/permissionService.ts",
+        "line": 52
+      },
+      {
+        "file": "frontend/shared/lib/permissionUpserts.ts",
+        "line": 5
+      }
+    ]
+  },
+  {
+    "file": "frontend/shared/components/ui/steps.tsx",
+    "name": "useCheckoutStepState",
+    "line": 307,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/shared/components/ui/steps.tsx",
+        "line": 307
+      }
+    ]
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "name": "riderSelfServiceKeyboard",
+    "line": 44,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review",
+    "textReferences": [
+      {
+        "file": "server/lib/telegramRiderSelfService.js",
+        "line": 44
+      }
+    ]
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "name": "riderSelfServiceCommands",
+    "line": 45,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review",
+    "textReferences": [
+      {
+        "file": "server/lib/telegramRiderSelfService.js",
+        "line": 45
+      }
+    ]
+  },
+  {
+    "file": "server/lib/telegram/core/riderMenu.js",
+    "name": "riderMenuAction",
+    "line": 112,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review",
+    "textReferences": [
+      {
+        "file": "server/lib/telegram/core/riderMenu.js",
+        "line": 112
+      }
+    ]
+  },
+  {
+    "file": "server/lib/telegram/core/riderMenu.js",
+    "name": "riderMenuLabels",
+    "line": 183,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review",
+    "textReferences": [
+      {
+        "file": "server/lib/telegram/core/riderMenu.js",
+        "line": 183
+      }
+    ]
+  },
+  {
+    "file": "server/lib/telegram/core/riderMenu.js",
+    "name": "riderCommandNames",
+    "line": 224,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review",
+    "textReferences": [
+      {
+        "file": "server/lib/telegram/core/riderMenu.js",
+        "line": 224
+      }
+    ]
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "name": "TELEGRAM_MANAGEMENT_ROLES",
+    "line": 500,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review",
+    "textReferences": [
+      {
+        "file": "server/lib/telegram/management.js",
+        "line": 500
+      }
+    ]
+  },
+  {
+    "file": "server/lib/telegram/core/botRoles.js",
+    "name": "roleAllowsChatType",
+    "line": 94,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review",
+    "textReferences": [
+      {
+        "file": "server/lib/telegram/core/botRoles.js",
+        "line": 94
+      }
+    ]
+  },
+  {
+    "file": "frontend/services/supabase/types.ts",
+    "name": "Constants",
+    "line": 4573,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "keep_generated_code",
+    "textReferences": [
+      {
+        "file": "frontend/modules/salaries/lib/buildSalarySlipHTML.ts",
+        "line": 155
+      },
+      {
+        "file": "frontend/services/supabase/types.ts",
+        "line": 4573
+      }
+    ]
+  },
+  {
+    "file": "frontend/shared/components/table/DataTableActions.tsx",
+    "name": "DATA_TABLE_IMPORT_MAX_BYTES",
+    "line": 4,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review",
+    "textReferences": [
+      {
+        "file": "frontend/shared/components/table/DataTableActions.tsx",
+        "line": 4
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeDates.ts",
+    "name": "residencyStatusLabel",
+    "line": 24,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/modules/employees/lib/employeeDates.ts",
+        "line": 24
+      }
+    ]
+  },
+  {
+    "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+    "name": "createDefaultGlobalFilters",
+    "line": 34,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+        "line": 34
+      }
+    ]
+  },
+  {
+    "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+    "name": "GlobalTableFilters",
+    "line": 68,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/modules/employees/lib/employeeUtils.ts",
+        "line": 2
+      },
+      {
+        "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+        "line": 68
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+    "name": "residencyExpiryTextClass",
+    "line": 53,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+        "line": 53
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+    "name": "healthInsuranceExpiryTextClass",
+    "line": 60,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_internal_candidate",
+    "textReferences": [
+      {
+        "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+        "line": 60
+      }
+    ]
+  },
+  {
+    "file": "server/lib/telegramFuelImport.js",
+    "name": "telegramFuelImportInternals",
+    "line": 438,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "compatibility_or_test_api_review",
+    "textReferences": [
+      {
+        "file": "server/lib/telegramFuelImport.js",
+        "line": 438
+      }
+    ]
+  }
+]

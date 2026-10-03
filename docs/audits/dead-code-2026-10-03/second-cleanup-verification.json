@@ -1,0 +1,149 @@
+{
+  "date": "2026-10-03",
+  "removed_declarations": [
+    {
+      "file": "scripts/database/deploy-guard.mjs",
+      "name": "BLOCKED_RAW_COMMANDS"
+    },
+    {
+      "file": "frontend/shared/lib/employeeVisibility.ts",
+      "name": "filterRetainedEmployeesForMonth"
+    },
+    {
+      "file": "frontend/shared/lib/employeeVisibility.ts",
+      "name": "filterVisibleEmployeesForSalaryMonth"
+    },
+    {
+      "file": "frontend/shared/lib/employeeVisibility.ts",
+      "name": "ExcludedSponsorshipStatus"
+    },
+    {
+      "file": "frontend/shared/hooks/usePermissions.ts",
+      "name": "useCan"
+    },
+    {
+      "file": "frontend/modules/dashboard/lib/performanceEngine.ts",
+      "name": "formatGrowthPct"
+    },
+    {
+      "file": "frontend/modules/employees/lib/employeeColumns.ts",
+      "name": "FAST_SKELETON_IDS"
+    },
+    {
+      "file": "frontend/modules/employees/lib/employeeFieldValidation.ts",
+      "name": "validateEmployeePhoneValue"
+    },
+    {
+      "file": "frontend/modules/salaries/lib/salaryConstants.ts",
+      "name": "PLATFORM_COLORS"
+    },
+    {
+      "file": "frontend/modules/salaries/lib/salarySlipActions.ts",
+      "name": "printSlipHTML"
+    },
+    {
+      "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+      "name": "getPermissionUpserts"
+    },
+    {
+      "file": "frontend/shared/components/ui/steps.tsx",
+      "name": "useCheckoutStepState"
+    },
+    {
+      "file": "frontend/modules/employees/lib/employeeDates.ts",
+      "name": "residencyStatusLabel"
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+      "name": "residencyExpiryTextClass"
+    },
+    {
+      "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+      "name": "healthInsuranceExpiryTextClass"
+    },
+    {
+      "file": "frontend/services/dashboardService.ts",
+      "name": "AppOrderSummary"
+    },
+    {
+      "file": "frontend/services/orderService.ts",
+      "name": "DailyOrder"
+    },
+    {
+      "file": "frontend/services/salaryDraftService.ts",
+      "name": "SalaryDraft"
+    },
+    {
+      "file": "frontend/modules/employees/types/employee.types.ts",
+      "name": "SortField"
+    },
+    {
+      "file": "frontend/modules/employees/types/employee.types.ts",
+      "name": "EmployeeStatusFilter"
+    },
+    {
+      "file": "frontend/modules/employees/lib/employeeKpiViewModel.ts",
+      "name": "EmployeeKpiStats"
+    },
+    {
+      "file": "frontend/modules/employees/lib/tierPageModel.ts",
+      "name": "TierPageData"
+    },
+    {
+      "file": "frontend/modules/fuel/lib/lastImportError.ts",
+      "name": "LastImportError"
+    },
+    {
+      "file": "frontend/modules/orders/types.ts",
+      "name": "AppTargetRow"
+    },
+    {
+      "file": "frontend/modules/salaries/lib/salaryUtils.ts",
+      "name": "FastApprovedFilter"
+    },
+    {
+      "file": "frontend/modules/violations/types/violation.types.ts",
+      "name": "AssignmentJoinRow"
+    },
+    {
+      "file": "frontend/shared/types/shifts.ts",
+      "name": "DailyShift"
+    },
+    {
+      "file": "frontend/shared/types/shifts.ts",
+      "name": "AppWithWorkType"
+    }
+  ],
+  "removed_runtime_files": [
+    "frontend/shared/components/table/GlobalTableFilters.tsx",
+    "frontend/shared/lib/checkboxTriState.ts"
+  ],
+  "removed_obsolete_test": "frontend/shared/lib/checkboxTriState.test.ts",
+  "removed_unused_private_constants": [
+    "TEXT_FOREGROUND",
+    "CLASS_EXPIRED",
+    "CLASS_WARNING",
+    "CLASS_VALID"
+  ],
+  "checks": {
+    "typecheck": "passed",
+    "lint_strict": "passed",
+    "frontend_tests": {
+      "tests_passed": 3498,
+      "files_passed": 361
+    },
+    "focused_profile_tests": {
+      "passed": 8
+    },
+    "deploy_guard_tests": {
+      "passed": 68
+    },
+    "build_final": "passed",
+    "bundle_budget": "passed"
+  },
+  "knip": {
+    "exports": 112,
+    "types": 12,
+    "unresolved": 0
+  }
+}

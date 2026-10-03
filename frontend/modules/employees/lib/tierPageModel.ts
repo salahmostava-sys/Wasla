@@ -24,5 +24,3 @@ export function buildTierPageData(
     tiers: tierRows.map((tier) => ({ ...tier, app_ids: normalizeAppIds(tier.app_ids) })),
   };
 }
-
-export type TierPageData = ReturnType<typeof buildTierPageData>;

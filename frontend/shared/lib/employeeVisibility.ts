@@ -11,7 +11,6 @@
  * Used by: Employees page, Orders page, Salaries page, Attendance page.
  */
 export const EXCLUDED_SPONSORSHIP_STATUSES = ['absconded', 'terminated'] as const;
-export type ExcludedSponsorshipStatus = (typeof EXCLUDED_SPONSORSHIP_STATUSES)[number];
 
 export type EmployeeLike = {
   id: string;
@@ -106,13 +105,6 @@ export function isEmployeeRetainedForMonth<T extends EmployeeLike>(
   return employee.status === 'active';
 }
 
-export function filterRetainedEmployeesForMonth<T extends EmployeeLike>(
-  employees: readonly T[],
-  activeEmployeeIdsInMonth: ReadonlySet<string> | null | undefined
-): T[] {
-  return employees.filter((e) => isEmployeeRetainedForMonth(e, activeEmployeeIdsInMonth));
-}
-
 /**
  * صفحة الطلبات: من له طلبات في الشهر المعروض يبقى ظاهراً فيه مهما كانت حالته الآن.
  * تسجيل هروب المندوب في منتصف الشهر كان يخفيه فوراً من الشهر كله، فتختفي معه
@@ -163,14 +155,6 @@ export function isEmployeeVisibleForSalaryMonth<T extends EmployeeLike>(
   return isAttendanceRosterVisibleInMonth(employee, monthStartIso);
 }
 
-export function filterVisibleEmployeesForSalaryMonth<T extends EmployeeLike>(
-  employees: readonly T[],
-  monthStartIso: string,
-  activeEmployeeIdsInMonth: ReadonlySet<string> | null | undefined
-): T[] {
-  return employees.filter((e) => isEmployeeVisibleForSalaryMonth(e, monthStartIso, activeEmployeeIdsInMonth));
-}
-
 export function filterRetainedEmployeesForSalaryMonth<T extends EmployeeLike>(
   employees: readonly T[],
   monthStartIso: string,
@@ -215,13 +199,6 @@ export function isAttendanceRosterVisibleOnDate(
 ): boolean {
   if (isInventoryJobTitle(employee.job_title ?? null) || employee.status === 'inactive' || employee.status === 'ended') return false;
   return !isExcludedSponsorshipStatus(employee.sponsorship_status ?? null);
-}
-
-export function filterAttendanceRosterEmployees<T extends EmployeeLike>(
-  employees: readonly T[],
-  asOfDate: Date
-): T[] {
-  return employees.filter((e) => isAttendanceRosterVisibleOnDate(e, asOfDate));
 }
 
 /**

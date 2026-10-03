@@ -6,8 +6,6 @@ export const toCityArabicLabel = (city?: string | null) => {
   return '—';
 };
 
-export type FastApprovedFilter = 'all' | 'approved' | 'pending';
-
 const formatArabicCount = (count: number, noun: string) => `${count.toLocaleString('en-US')} ${noun}`;
 
 export const hasPlatformActivity = (metric?: PlatformSalaryMetric | null) =>

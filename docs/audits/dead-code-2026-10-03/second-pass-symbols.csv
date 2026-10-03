@@ -1,0 +1,130 @@
+﻿file,name,line,classification,localReferenceLines,assessment
+scripts/database/prepush-ownership.mjs,PLATFORM_MANAGED_SCHEMAS,4,live_same_file_unused_export,[45],unused_export_only_review
+scripts/database/prepush-ownership.mjs,PLATFORM_MANAGED_TRIGGERS,19,live_same_file_unused_export,[46],unused_export_only_review
+scripts/database/drift-baseline.mjs,DRIFT_BASELINE_SCHEMA_VERSION,5,live_same_file_unused_export,"[70, 89]",unused_export_only_review
+scripts/database/drift-baseline.mjs,APPROVED_DRIFT_BASELINE_STATUS,6,live_same_file_unused_export,"[90, 225]",unused_export_only_review
+scripts/database/drift-baseline.mjs,CANDIDATE_DRIFT_BASELINE_STATUS,7,live_same_file_unused_export,[90],unused_export_only_review
+scripts/database/prepush-sql-risk.mjs,scanMigrationFileRisk,87,live_same_file_unused_export,[105],unused_export_only_review
+scripts/database/prepush-sql-risk.mjs,summarizeRiskFindings,92,live_same_file_unused_export,"[84, 108]",unused_export_only_review
+scripts/database/deploy-guard.mjs,BLOCKED_RAW_COMMANDS,22,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+scripts/database/application-backup-restore.mjs,APPLICATION_OWNED_RELATIONS,29,live_same_file_unused_export,[189],unused_export_only_review
+frontend/modules/salaries/lib/salaryDomain.ts,getCustomAdditionTotal,807,live_same_file_unused_export,[812],unused_export_only_review
+frontend/modules/salaries/lib/salaryDomain.ts,getTotalAdditions,810,live_same_file_unused_export,[847],unused_export_only_review
+frontend/services/permissionService.ts,getRoleDefaults,13,live_same_file_unused_export,[47],unused_export_only_review
+frontend/services/salaryService.ts,MAX_SALARY_APPROVAL_BATCH_SIZE,21,reexport_review,[],reexport_only_review
+frontend/shared/lib/employeeVisibility.ts,EXCLUDED_SPONSORSHIP_STATUSES,13,live_same_file_unused_export,"[14, 26]",unused_export_only_review
+frontend/shared/lib/employeeVisibility.ts,isInventoryJobTitle,31,live_same_file_unused_export,"[42, 83, 103, 158, 197, 216, 229]",unused_export_only_review
+frontend/shared/lib/employeeVisibility.ts,filterRetainedEmployeesForMonth,109,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/shared/lib/employeeVisibility.ts,filterVisibleEmployeesForSalaryMonth,166,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/shared/hooks/usePermissions.ts,useCan,183,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/shared/hooks/usePermissions.ts,can,192,reexport_review,[],reexport_only_review
+frontend/shared/lib/banks.ts,SAUDI_BANK_COLORS,26,live_same_file_unused_export,[81],unused_export_only_review
+frontend/shared/lib/salaryValidation.ts,SALARY_MONTH_YEAR_REGEX,2,live_same_file_unused_export,[17],unused_export_only_review
+frontend/modules/alerts/lib/alertsViewModel.ts,alertTypeKeys,15,live_same_file_unused_export,"[28, 180]",unused_export_only_review
+frontend/modules/alerts/lib/alertsViewModel.ts,severityPrintColors,59,live_same_file_unused_export,[66],unused_export_only_review
+frontend/modules/attendance/lib/attendanceDomain.ts,STATUS_AR_CHAR_MAP,71,live_same_file_unused_export,[111],unused_export_only_review
+frontend/modules/dashboard/lib/performanceEngine.ts,compareValues,225,live_same_file_unused_export,"[261, 416, 426, 427]",unused_export_only_review
+frontend/modules/dashboard/lib/performanceEngine.ts,formatGrowthPct,271,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/modules/employees/lib/employeeColumns.ts,FAST_SKELETON_IDS,42,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/modules/employees/lib/employeeFieldValidation.ts,validateEmployeePhoneValue,24,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/modules/employees/lib/queryKeys.ts,EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS,4,live_same_file_unused_export,"[29, 34]",unused_export_only_review
+frontend/modules/fuel/lib/fuelSpreadsheetImport.ts,inferFirstHolderBeforeRecords,23,reexport_review,[],reexport_only_review
+frontend/modules/maintenance/lib/invoiceComparison.ts,normalizeInvoiceItemName,33,live_same_file_unused_export,"[61, 64, 71]",unused_export_only_review
+frontend/modules/orders/components/TelegramOrdersSendDialog.tsx,currentBusinessDate,60,live_same_file_unused_export,"[71, 199]",unused_export_only_review
+frontend/modules/salaries/lib/buildSalarySlipHTML.ts,renderSalarySlipTemplateSection,24,live_same_file_unused_export,"[263, 421]",unused_export_only_review
+frontend/modules/salaries/lib/qiwaContract.ts,QIWA_COMPONENT_KEYS,34,live_same_file_unused_export,"[38, 43]",unused_export_only_review
+frontend/modules/salaries/lib/salaryConstants.ts,PLATFORM_COLORS,4,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/modules/salaries/lib/salarySlipActions.ts,printSlipHTML,51,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/modules/salaries/lib/schemeCurveCheck.ts,UNBOUNDED_TIER_TO,5,live_same_file_unused_export,"[51, 71, 93]",unused_export_only_review
+frontend/modules/salaries/lib/wpsExport.ts,WPS_MIN_NET_RATIO,107,live_same_file_unused_export,[180],unused_export_only_review
+frontend/modules/settings/lib/activityLog.ts,UUID_PATTERN,23,live_same_file_unused_export,"[229, 230]",unused_export_only_review
+frontend/modules/settings/lib/activityLog.ts,actionColors,25,live_same_file_unused_export,"[49, 50, 51, 52]",unused_export_only_review
+frontend/modules/settings/lib/activityLog.ts,FIELD_LABELS,132,live_same_file_unused_export,[218],unused_export_only_review
+frontend/modules/settings/lib/activityLog.ts,TECHNICAL_FIELDS,185,live_same_file_unused_export,"[216, 265]",unused_export_only_review
+frontend/modules/settings/lib/activityLog.ts,changedEntriesForKeys,240,live_same_file_unused_export,"[263, 270]",unused_export_only_review
+frontend/modules/settings/lib/activityLog.ts,auditPayloadKeys,257,live_same_file_unused_export,"[265, 270]",unused_export_only_review
+frontend/modules/settings/lib/usersAndPermissions.ts,getRoleDefaultValue,135,live_same_file_unused_export,"[147, 155]",unused_export_only_review
+frontend/modules/settings/lib/usersAndPermissions.ts,getPermissionUpserts,311,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/modules/violations/lib/violationReviewFilters.ts,RENTAL_LESSOR_MISSING_LABEL,22,live_same_file_unused_export,[27],unused_export_only_review
+frontend/modules/violations/lib/violationReviewFilters.ts,OWNED_VEHICLE_LABEL,23,live_same_file_unused_export,[26],unused_export_only_review
+frontend/shared/components/ui/badge.tsx,badgeVariants,104,reexport_review,[],reexport_only_review
+frontend/shared/components/ui/dialog.tsx,DialogClose,130,reexport_review,[],reexport_only_review
+frontend/shared/components/ui/date-picker-range.tsx,isSameCivilDate,32,live_same_file_unused_export,"[44, 256, 257, 259, 260]",unused_export_only_review
+frontend/shared/components/ui/date-picker-range.tsx,isCivilDateBefore,37,live_same_file_unused_export,"[45, 153]",unused_export_only_review
+frontend/shared/components/ui/date-picker-range.tsx,getTodayCivilDate,48,live_same_file_unused_export,[109],unused_export_only_review
+frontend/shared/components/ui/date-picker-range.tsx,getDaysInMonth,57,live_same_file_unused_export,[198],unused_export_only_review
+frontend/shared/components/ui/date-picker-range.tsx,getFirstDayOfWeekInMonth,61,live_same_file_unused_export,[199],unused_export_only_review
+frontend/shared/components/ui/pagination.tsx,Pagination,103,live_same_file_unused_export,"[117, 262, 290]",unused_export_only_review
+frontend/shared/components/ui/pagination.tsx,PaginationContent,121,live_same_file_unused_export,"[126, 263, 289]",unused_export_only_review
+frontend/shared/components/ui/pagination.tsx,PaginationItem,130,live_same_file_unused_export,"[133, 264, 266, 271, 273, 278, 282, 286, 288]",unused_export_only_review
+frontend/shared/components/ui/pagination.tsx,PaginationLink,142,live_same_file_unused_export,"[164, 175, 185, 193, 203, 279, 281]",unused_export_only_review
+frontend/shared/components/ui/pagination.tsx,PaginationPrevious,172,live_same_file_unused_export,"[188, 265]",unused_export_only_review
+frontend/shared/components/ui/pagination.tsx,PaginationNext,190,live_same_file_unused_export,"[206, 287]",unused_export_only_review
+frontend/shared/components/ui/pagination.tsx,PaginationEllipsis,210,live_same_file_unused_export,"[223, 272]",unused_export_only_review
+frontend/shared/components/ui/steps.tsx,useCheckoutStepState,307,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/shared/components/ui/steps.tsx,DEFAULT_CHECKOUT_STAGES,362,live_same_file_unused_export,[380],unused_export_only_review
+frontend/modules/vehicles/lib/import/index.ts,findColIndex,5,reexport_review,[],reexport_only_review
+server/lib/telegramRiderSelfService.js,riderSelfServiceKeyboard,44,no_same_file_reference_candidate,[],compatibility_or_test_api_review
+server/lib/telegramRiderSelfService.js,riderSelfServiceCommands,45,no_same_file_reference_candidate,[],compatibility_or_test_api_review
+server/lib/telegramRiderSelfService.js,telegramMessageInstant,323,live_same_file_unused_export,"[1241, 1301]",unused_export_only_review
+server/lib/telegramRiderSelfService.js,readCurrentVehicle,379,live_same_file_unused_export,"[417, 513, 1114, 1890]",unused_export_only_review
+server/lib/telegramRiderSelfService.js,postgrestLikePattern,1855,live_same_file_unused_export,[1878],unused_export_only_review
+shared/fuelImportCore.js,findAssignmentsForPlate,56,live_same_file_unused_export,"[45, 85, 511]",unused_export_only_review
+server/lib/telegram/core/riderMenu.js,riderMenuAction,112,no_same_file_reference_candidate,[],compatibility_or_test_api_review
+server/lib/telegram/core/riderMenu.js,riderMenuLabels,183,no_same_file_reference_candidate,[],compatibility_or_test_api_review
+server/lib/telegram/core/riderMenu.js,riderCommandNames,224,no_same_file_reference_candidate,[],compatibility_or_test_api_review
+server/lib/domains/telegram.js,stripTelegramMarkdown,276,live_same_file_unused_export,"[281, 634, 777, 800, 808]",unused_export_only_review
+server/lib/domains/telegram.js,chunkEmployeeIds,520,live_same_file_unused_export,"[530, 569, 751]",unused_export_only_review
+server/lib/domains/telegram.js,readExistingSendEmployeeIds,528,live_same_file_unused_export,"[864, 1021]",unused_export_only_review
+server/lib/domains/telegram.js,executeViolationNoticePreview,859,live_same_file_unused_export,[1561],unused_export_only_review
+server/lib/domains/telegram.js,executeViolationNoticeBatch,921,live_same_file_unused_export,[1564],unused_export_only_review
+server/lib/telegram/management.js,TELEGRAM_MANAGEMENT_ROLES,500,no_same_file_reference_candidate,[],compatibility_or_test_api_review
+server/lib/telegram/controlCenter.js,sendTestToMe,130,live_same_file_unused_export,[253],unused_export_only_review
+server/lib/telegram/controlCenter.js,listActorMappings,175,live_same_file_unused_export,[254],unused_export_only_review
+server/lib/telegram/controlCenter.js,listActorCandidates,189,live_same_file_unused_export,[255],unused_export_only_review
+server/lib/telegram/controlCenter.js,updateActorMapping,195,live_same_file_unused_export,[260],unused_export_only_review
+server/lib/telegram/controlCenter.js,readAlertConfig,220,live_same_file_unused_export,[261],unused_export_only_review
+server/lib/telegram/controlCenter.js,updateAlertConfig,227,live_same_file_unused_export,[262],unused_export_only_review
+server/lib/telegram/executive.js,readExecutiveData,54,live_same_file_unused_export,[147],unused_export_only_review
+server/lib/telegram/executive.js,deliverExecutiveMessage,119,live_same_file_unused_export,[148],unused_export_only_review
+server/lib/telegram/core/botRoles.js,isTelegramBotRole,49,live_same_file_unused_export,[61],unused_export_only_review
+server/lib/telegram/core/botRoles.js,roleAllowsChatType,94,no_same_file_reference_candidate,[],compatibility_or_test_api_review
+server/lib/telegram/operations.js,readOperationsData,61,live_same_file_unused_export,[154],unused_export_only_review
+server/lib/telegram/operations.js,deliverOperationsMessage,113,live_same_file_unused_export,[155],unused_export_only_review
+server/lib/telegram/operations.js,operationsKeyboard,139,live_same_file_unused_export,[125],unused_export_only_review
+server/lib/telegram/core/denyPolicy.js,PAYROLL_CAPABILITY_PREFIXES,48,live_same_file_unused_export,[76],unused_export_only_review
+server/lib/telegram/core/client.js,TELEGRAM_REQUEST_TIMEOUT_MS,2,live_same_file_unused_export,[38],unused_export_only_review
+server/lib/telegram/core/client.js,TELEGRAM_DELIVERY_OUTCOME,4,live_same_file_unused_export,"[10, 20, 28, 56, 61]",unused_export_only_review
+frontend/services/supabase/types.ts,Constants,4573,no_same_file_reference_candidate,[],keep_generated_code
+frontend/shared/components/ui/sheet.tsx,SheetFooter,130,reexport_review,[],reexport_only_review
+frontend/shared/components/table/DataTableActions.tsx,DATA_TABLE_IMPORT_MAX_BYTES,4,no_same_file_reference_candidate,[],compatibility_or_test_api_review
+frontend/modules/employees/lib/employeeDates.ts,residencyStatusLabel,24,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/modules/employees/components/table/EmployeeTableFilters.tsx,DATE_FILTER_KEYS,19,live_same_file_unused_export,[235],unused_export_only_review
+frontend/modules/employees/components/table/EmployeeTableFilters.tsx,buildCityFilter,63,live_same_file_unused_export,[232],unused_export_only_review
+frontend/modules/employees/components/table/EmployeeTableFilters.tsx,buildPlatformAppsFilter,110,live_same_file_unused_export,[233],unused_export_only_review
+frontend/modules/employees/components/table/EmployeeTableFilters.tsx,buildSponsorshipFilter,149,live_same_file_unused_export,[234],unused_export_only_review
+frontend/modules/employees/components/table/EmployeeTableFilters.tsx,buildDateRangeFilter,184,live_same_file_unused_export,[235],unused_export_only_review
+frontend/modules/employees/components/table/EmployeeTableFilters.tsx,buildSelectFilter,207,live_same_file_unused_export,"[236, 237, 238, 239, 240]",unused_export_only_review
+frontend/shared/components/table/GlobalTableFilters.tsx,createDefaultGlobalFilters,34,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/shared/components/table/GlobalTableFilters.tsx,hasActiveGlobalFilters,45,live_same_file_unused_export,[76],unused_export_only_review
+frontend/shared/components/table/GlobalTableFilters.tsx,GlobalTableFilters,68,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/modules/fuel/lib/fuelAggregation.ts,daysInMonthOf,14,live_same_file_unused_export,[21],unused_export_only_review
+frontend/modules/fuel/lib/fuelAggregation.ts,dayOfMonth,30,live_same_file_unused_export,"[38, 54]",unused_export_only_review
+frontend/modules/orders/lib/import/sharedTypes.ts,getEmployeeAssignedApps,18,live_same_file_unused_export,[59],unused_export_only_review
+frontend/modules/salaries/lib/salaryPdfLoaders.ts,loadExcelJS,7,reexport_review,[],reexport_only_review
+frontend/shared/components/ui/modal-shell.tsx,splitTrigger,43,live_same_file_unused_export,[105],unused_export_only_review
+frontend/modules/employees/components/profile/employeeProfile.utils.ts,residencyExpiryTextClass,53,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/modules/employees/components/profile/employeeProfile.utils.ts,healthInsuranceExpiryTextClass,60,no_same_file_reference_candidate,[],unreferenced_internal_candidate
+frontend/modules/employees/components/profile/employeeProfile.utils.ts,MONTH_LABELS,72,live_same_file_unused_export,[80],unused_export_only_review
+frontend/modules/employees/components/tiers/TierComponents.tsx,SortIcon,101,live_same_file_unused_export,[117],unused_export_only_review
+frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx,arabicMonths,7,live_same_file_unused_export,"[14, 19]",unused_export_only_review
+frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx,monthNameOnly,17,live_same_file_unused_export,[136],unused_export_only_review
+frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx,SNAPSHOT_YEAR_MIN,26,live_same_file_unused_export,"[30, 33]",unused_export_only_review
+frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx,SNAPSHOT_YEAR_MAX,27,live_same_file_unused_export,"[30, 33]",unused_export_only_review
+frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx,snapshotYearOptions,29,live_same_file_unused_export,[106],unused_export_only_review
+frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx,schemeSnapshotMonthTitle,58,live_same_file_unused_export,[125],unused_export_only_review
+frontend/modules/vehicles/lib/import/columnMap.ts,findColIndex,15,live_same_file_unused_export,"[41, 52]",unused_export_only_review
+server/lib/telegramFuelImport.js,parseImportCommandText,53,live_same_file_unused_export,"[91, 439]",unused_export_only_review
+server/lib/telegramFuelImport.js,telegramFuelImportInternals,438,no_same_file_reference_candidate,[],compatibility_or_test_api_review
+frontend/modules/employees/hooks/useEmployeeTierPageData.ts,employeeTierQueryKeys,11,live_same_file_unused_export,"[13, 22]",unused_export_only_review
+frontend/modules/orders/components/ShiftsTab.tsx,ATTENDANCE_LABELS,674,reexport_review,[],reexport_only_review

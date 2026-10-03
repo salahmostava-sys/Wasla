@@ -19,8 +19,6 @@ import {
 } from './restore-evidence.mjs';
 import { RECOVERY_MODES, validateSchemaOnlyEvidence } from './schema-only-recovery.mjs';
 
-export const BLOCKED_RAW_COMMANDS = ['db push', 'migration repair', 'db reset --linked'];
-
 const BACKUP_ROOT = '.backups';
 const JAVASCRIPT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx']);
 const COMMAND_TEXT_EXTENSIONS = new Set(['.sh', '.bash', '.zsh', '.ps1', '.cmd', '.bat', '.yml', '.yaml']);

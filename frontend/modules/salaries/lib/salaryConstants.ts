@@ -1,11 +1,5 @@
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 
-/** يُحدَّث من واجهة الرواتب عند تحميل ألوان المنصات */
-export const PLATFORM_COLORS: Record<
-  string,
-  { header: string; headerText: string; cellBg: string; valueColor: string; focusBorder: string }
-> = {};
-
 export const statusLabels: Record<string, string> = { pending: 'معلّق', approved: 'معتمد', paid: 'مصروف' };
 export const statusStyles: Record<string, string> = { pending: 'badge-warning', approved: 'badge-info', paid: 'badge-success' };
 

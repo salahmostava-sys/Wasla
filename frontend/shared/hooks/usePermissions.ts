@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useCallback } from 'react';
 import { useAuth } from '@app/providers/AuthContext';
 import {
   permissionsService,
@@ -177,16 +176,6 @@ export const usePermissions = (pageKey: string) => {
   const permissions = permissionsByPage[pageKey] ?? DENY_ALL;
 
   return { permissions, loading };
-};
-
-/** Central effective-permission check: can('employees', 'view'), can('salaries', 'approve'), … */
-export const useCan = () => {
-  const { permissionsByPage, loading } = usePermissionMap();
-  const check = useCallback(
-    (resource: string, action: PermissionAction) => can(permissionsByPage, resource, action),
-    [permissionsByPage],
-  );
-  return { can: check, loading, permissionsByPage };
 };
 
 export { can };

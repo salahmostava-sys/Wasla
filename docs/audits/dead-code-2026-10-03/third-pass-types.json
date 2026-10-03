@@ -1,0 +1,210 @@
+[
+  {
+    "file": "frontend/services/permissionService.ts",
+    "name": "PermissionMap",
+    "line": 62,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "type_reexport_only_review"
+  },
+  {
+    "file": "frontend/services/permissionService.ts",
+    "name": "PagePermissionRow",
+    "line": 62,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "type_reexport_only_review"
+  },
+  {
+    "file": "frontend/services/permissionService.ts",
+    "name": "PermissionAction",
+    "line": 64,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "type_reexport_only_review"
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "name": "ExcludedSponsorshipStatus",
+    "line": 14,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/shared/hooks/usePermissions.ts",
+    "name": "PermissionAction",
+    "line": 193,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "type_reexport_only_review"
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "name": "MotorcycleColumnMap",
+    "line": 7,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "type_reexport_only_review"
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "name": "MotorcycleColumnMapResult",
+    "line": 8,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "type_reexport_only_review"
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "name": "MotorcycleRowValidation",
+    "line": 15,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "type_reexport_only_review"
+  },
+  {
+    "file": "frontend/services/supabase/types.ts",
+    "name": "Tables",
+    "line": 4460,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "keep_generated_type"
+  },
+  {
+    "file": "frontend/services/supabase/types.ts",
+    "name": "Enums",
+    "line": 4539,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "keep_generated_type"
+  },
+  {
+    "file": "frontend/services/supabase/types.ts",
+    "name": "CompositeTypes",
+    "line": 4556,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "keep_generated_type"
+  },
+  {
+    "file": "frontend/services/dashboardService.ts",
+    "name": "AppOrderSummary",
+    "line": 15,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/services/orderService.ts",
+    "name": "DailyOrder",
+    "line": 15,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/services/salaryDraftService.ts",
+    "name": "SalaryDraft",
+    "line": 7,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/shared/lib/nameMatching.ts",
+    "name": "NameMatchSuggestion",
+    "line": 6,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "type_reexport_only_review"
+  },
+  {
+    "file": "frontend/shared/lib/nameMatching.ts",
+    "name": "NameMatchingOptions",
+    "line": 6,
+    "classification": "reexport_review",
+    "localReferenceLines": [],
+    "assessment": "type_reexport_only_review"
+  },
+  {
+    "file": "frontend/modules/employees/types/employee.types.ts",
+    "name": "SortField",
+    "line": 49,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/modules/employees/types/employee.types.ts",
+    "name": "EmployeeStatusFilter",
+    "line": 50,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeKpiViewModel.ts",
+    "name": "EmployeeKpiStats",
+    "line": 165,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/modules/employees/lib/tierPageModel.ts",
+    "name": "TierPageData",
+    "line": 28,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/modules/fuel/lib/lastImportError.ts",
+    "name": "LastImportError",
+    "line": 78,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/modules/orders/types.ts",
+    "name": "AppTargetRow",
+    "line": 38,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryUtils.ts",
+    "name": "FastApprovedFilter",
+    "line": 9,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/modules/violations/types/violation.types.ts",
+    "name": "AssignmentJoinRow",
+    "line": 8,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/shared/types/shifts.ts",
+    "name": "DailyShift",
+    "line": 3,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  },
+  {
+    "file": "frontend/shared/types/shifts.ts",
+    "name": "AppWithWorkType",
+    "line": 24,
+    "classification": "no_same_file_reference_candidate",
+    "localReferenceLines": [],
+    "assessment": "unreferenced_type_declaration_candidate"
+  }
+]

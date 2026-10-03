@@ -1,0 +1,4649 @@
+[
+  {
+    "file": "scripts/database/fix_all_rls.js",
+    "kind": "files",
+    "name": "scripts/database/fix_all_rls.js",
+    "line": 0,
+    "modes": [
+      "full"
+    ],
+    "assessment": "unreferenced_manual_script_review",
+    "evidence": "Standalone database utility; absence from package/docs entry points does not prove obsolete. Do not execute or delete automatically."
+  },
+  {
+    "file": "scripts/database/fix_auth_role.js",
+    "kind": "files",
+    "name": "scripts/database/fix_auth_role.js",
+    "line": 0,
+    "modes": [
+      "full"
+    ],
+    "assessment": "unreferenced_manual_script_review",
+    "evidence": "Standalone database utility; absence from package/docs entry points does not prove obsolete. Do not execute or delete automatically."
+  },
+  {
+    "file": "scripts/database/fix_remaining_auth_uid.js",
+    "kind": "files",
+    "name": "scripts/database/fix_remaining_auth_uid.js",
+    "line": 0,
+    "modes": [
+      "full"
+    ],
+    "assessment": "unreferenced_manual_script_review",
+    "evidence": "Standalone database utility; absence from package/docs entry points does not prove obsolete. Do not execute or delete automatically."
+  },
+  {
+    "file": "scripts/database/generate_fk_indexes.js",
+    "kind": "files",
+    "name": "scripts/database/generate_fk_indexes.js",
+    "line": 0,
+    "modes": [
+      "full"
+    ],
+    "assessment": "unreferenced_manual_script_review",
+    "evidence": "Standalone database utility; absence from package/docs entry points does not prove obsolete. Do not execute or delete automatically."
+  },
+  {
+    "file": "scripts/database/generate_rls.js",
+    "kind": "files",
+    "name": "scripts/database/generate_rls.js",
+    "line": 0,
+    "modes": [
+      "full"
+    ],
+    "assessment": "unreferenced_manual_script_review",
+    "evidence": "Standalone database utility; absence from package/docs entry points does not prove obsolete. Do not execute or delete automatically."
+  },
+  {
+    "file": "scripts/database/generate_rls_v2.js",
+    "kind": "files",
+    "name": "scripts/database/generate_rls_v2.js",
+    "line": 0,
+    "modes": [
+      "full"
+    ],
+    "assessment": "unreferenced_manual_script_review",
+    "evidence": "Standalone database utility; absence from package/docs entry points does not prove obsolete. Do not execute or delete automatically."
+  },
+  {
+    "file": "shared/fuelImportCore.d.ts",
+    "kind": "files",
+    "name": "shared/fuelImportCore.d.ts",
+    "line": 0,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "keep_false_positive",
+    "evidence": "TypeScript resolveModuleName for @core/fuelImportCore.js resolves this declaration file."
+  },
+  {
+    "file": "frontend/package.json",
+    "kind": "dependencies",
+    "name": "html2canvas",
+    "line": 40,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "indirect_dependency_review",
+    "evidence": "jsPDF README documents dynamic dependency for pdf.html; salarySlipActions.ts:180 configures html2canvas. Review together with exportSlipToBlob."
+  },
+  {
+    "file": "server/package.json",
+    "kind": "dependencies",
+    "name": "@supabase/supabase-js",
+    "line": 11,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "redundant_workspace_declaration_review",
+    "evidence": "Library is active in api/_lib.js and other workspaces. Only server declaration is flagged; deployment packaging must be checked."
+  },
+  {
+    "file": "server/package.json",
+    "kind": "dependencies",
+    "name": "lru-cache",
+    "line": 18,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "unused_dependency_confirmed",
+    "evidence": "No import or require found in frontend/server/api/shared; only server package declaration."
+  },
+  {
+    "file": ".husky/pre-commit",
+    "kind": "binaries",
+    "name": "lint-staged\r",
+    "line": 0,
+    "modes": [
+      "full"
+    ],
+    "assessment": "keep_false_positive",
+    "evidence": "Invoked by .husky/pre-commit:20; reported name contains CR from Windows line ending."
+  },
+  {
+    "file": "scripts/database/prepush-ownership.mjs",
+    "kind": "exports",
+    "name": "PLATFORM_MANAGED_SCHEMAS",
+    "line": 4,
+    "modes": [
+      "full"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "scripts/database/prepush-ownership.mjs",
+    "kind": "exports",
+    "name": "PLATFORM_MANAGED_TRIGGERS",
+    "line": 19,
+    "modes": [
+      "full"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "scripts/database/drift-baseline.mjs",
+    "kind": "exports",
+    "name": "DRIFT_BASELINE_SCHEMA_VERSION",
+    "line": 5,
+    "modes": [
+      "full"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "scripts/database/drift-baseline.mjs",
+    "kind": "exports",
+    "name": "APPROVED_DRIFT_BASELINE_STATUS",
+    "line": 6,
+    "modes": [
+      "full"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "scripts/database/drift-baseline.mjs",
+    "kind": "exports",
+    "name": "CANDIDATE_DRIFT_BASELINE_STATUS",
+    "line": 7,
+    "modes": [
+      "full"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "scripts/database/prepush-sql-risk.mjs",
+    "kind": "exports",
+    "name": "scanMigrationFileRisk",
+    "line": 87,
+    "modes": [
+      "full"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "scripts/database/prepush-sql-risk.mjs",
+    "kind": "exports",
+    "name": "summarizeRiskFindings",
+    "line": 92,
+    "modes": [
+      "full"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "scripts/database/deploy-guard.mjs",
+    "kind": "exports",
+    "name": "BLOCKED_RAW_COMMANDS",
+    "line": 22,
+    "modes": [
+      "full"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "scripts/database/application-backup-restore.mjs",
+    "kind": "exports",
+    "name": "APPLICATION_OWNED_RELATIONS",
+    "line": 29,
+    "modes": [
+      "full"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "getCustomAdditionTotal",
+    "line": 807,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "getTotalAdditions",
+    "line": 810,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/permissionService.ts",
+    "kind": "exports",
+    "name": "getRoleDefaults",
+    "line": 13,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/permissionService.ts",
+    "kind": "types",
+    "name": "PermissionMap",
+    "line": 62,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/permissionService.ts",
+    "kind": "types",
+    "name": "PagePermissionRow",
+    "line": 62,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/permissionService.ts",
+    "kind": "types",
+    "name": "PermissionAction",
+    "line": 64,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/salaryService.ts",
+    "kind": "exports",
+    "name": "MAX_SALARY_APPROVAL_BATCH_SIZE",
+    "line": 21,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "EXCLUDED_SPONSORSHIP_STATUSES",
+    "line": 13,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "isInventoryJobTitle",
+    "line": 31,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "filterRetainedEmployeesForMonth",
+    "line": 109,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "filterVisibleEmployeesForSalaryMonth",
+    "line": 166,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "filterAttendanceRosterEmployees",
+    "line": 220,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "unused_function_confirmed",
+    "evidence": "Repository symbol search found definition only in application code; exportSlipToBlob also has a historical comment reference in server."
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "types",
+    "name": "ExcludedSponsorshipStatus",
+    "line": 14,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/hooks/usePermissions.ts",
+    "kind": "exports",
+    "name": "useCan",
+    "line": 183,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/hooks/usePermissions.ts",
+    "kind": "exports",
+    "name": "can",
+    "line": 192,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/hooks/usePermissions.ts",
+    "kind": "types",
+    "name": "PermissionAction",
+    "line": 193,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/banks.ts",
+    "kind": "exports",
+    "name": "SAUDI_BANK_COLORS",
+    "line": 26,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/effectivePermissions.ts",
+    "kind": "exports",
+    "name": "hasStoredOverride",
+    "line": 56,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "unused_function_confirmed",
+    "evidence": "Repository symbol search found definition only in application code; exportSlipToBlob also has a historical comment reference in server."
+  },
+  {
+    "file": "frontend/shared/lib/salaryValidation.ts",
+    "kind": "exports",
+    "name": "SALARY_MONTH_YEAR_REGEX",
+    "line": 2,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/xlsx.ts",
+    "kind": "exports",
+    "name": "readExcelWorkbook",
+    "line": 79,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "unused_export_only_keep_body",
+    "evidence": "Function/component has active same-file callers; removing body would break behavior."
+  },
+  {
+    "file": "frontend/shared/lib/xlsx.ts",
+    "kind": "duplicates",
+    "name": "loadExcelJS / loadXlsx",
+    "line": 6,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "alias_review_not_dead_code",
+    "evidence": "Named/default or compatibility alias exports are not proof of dead implementation."
+  },
+  {
+    "file": "frontend/modules/alerts/lib/alertsViewModel.ts",
+    "kind": "exports",
+    "name": "alertTypeKeys",
+    "line": 15,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/alerts/lib/alertsViewModel.ts",
+    "kind": "exports",
+    "name": "severityPrintColors",
+    "line": 59,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/attendance/lib/attendanceDomain.ts",
+    "kind": "exports",
+    "name": "STATUS_AR_CHAR_MAP",
+    "line": 71,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/dashboard/lib/performanceEngine.ts",
+    "kind": "exports",
+    "name": "compareValues",
+    "line": 225,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/dashboard/lib/performanceEngine.ts",
+    "kind": "exports",
+    "name": "formatGrowthPct",
+    "line": 271,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeColumns.ts",
+    "kind": "exports",
+    "name": "FAST_SKELETON_IDS",
+    "line": 42,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeFieldValidation.ts",
+    "kind": "exports",
+    "name": "validateEmployeePhoneValue",
+    "line": 24,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeUtils.ts",
+    "kind": "exports",
+    "name": "toCityLabel",
+    "line": 34,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "unused_export_only_keep_body",
+    "evidence": "Function/component has active same-file callers; removing body would break behavior."
+  },
+  {
+    "file": "frontend/modules/employees/lib/queryKeys.ts",
+    "kind": "exports",
+    "name": "EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS",
+    "line": 4,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/fuel/types/fuel.types.ts",
+    "kind": "exports",
+    "name": "buildEmployeeIndex",
+    "line": 105,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "unused_export_only_keep_body",
+    "evidence": "Function/component has active same-file callers; removing body would break behavior."
+  },
+  {
+    "file": "frontend/modules/fuel/lib/fuelSpreadsheetImport.ts",
+    "kind": "exports",
+    "name": "inferFirstHolderBeforeRecords",
+    "line": 23,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/maintenance/lib/invoiceComparison.ts",
+    "kind": "exports",
+    "name": "normalizeInvoiceItemName",
+    "line": 33,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/orders/components/TelegramOrdersSendDialog.tsx",
+    "kind": "exports",
+    "name": "currentBusinessDate",
+    "line": 60,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/components/SalaryTableCells.tsx",
+    "kind": "exports",
+    "name": "SalaryBreakdown",
+    "line": 74,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "unused_export_only_keep_body",
+    "evidence": "Function/component has active same-file callers; removing body would break behavior."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/buildSalarySlipHTML.ts",
+    "kind": "exports",
+    "name": "renderSalarySlipTemplateSection",
+    "line": 24,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/lib/qiwaContract.ts",
+    "kind": "exports",
+    "name": "QIWA_COMPONENT_KEYS",
+    "line": 34,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryConstants.ts",
+    "kind": "exports",
+    "name": "PLATFORM_COLORS",
+    "line": 4,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salarySlipActions.ts",
+    "kind": "exports",
+    "name": "printSlipHTML",
+    "line": 53,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salarySlipActions.ts",
+    "kind": "exports",
+    "name": "exportSlipToBlob",
+    "line": 138,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "unused_function_confirmed",
+    "evidence": "Repository symbol search found definition only in application code; exportSlipToBlob also has a historical comment reference in server."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/schemeCurveCheck.ts",
+    "kind": "exports",
+    "name": "UNBOUNDED_TIER_TO",
+    "line": 5,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/lib/wpsExport.ts",
+    "kind": "exports",
+    "name": "WPS_MIN_NET_RATIO",
+    "line": 107,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "UUID_PATTERN",
+    "line": 23,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "actionColors",
+    "line": 25,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "FIELD_LABELS",
+    "line": 132,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "TECHNICAL_FIELDS",
+    "line": 185,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "changedEntriesForKeys",
+    "line": 240,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "auditPayloadKeys",
+    "line": 257,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+    "kind": "exports",
+    "name": "getRoleDefaultValue",
+    "line": 135,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+    "kind": "exports",
+    "name": "getPermissionUpserts",
+    "line": 311,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/violations/lib/violationReviewFilters.ts",
+    "kind": "exports",
+    "name": "RENTAL_LESSOR_MISSING_LABEL",
+    "line": 22,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/violations/lib/violationReviewFilters.ts",
+    "kind": "exports",
+    "name": "OWNED_VEHICLE_LABEL",
+    "line": 23,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/badge.tsx",
+    "kind": "exports",
+    "name": "badgeVariants",
+    "line": 104,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/dialog.tsx",
+    "kind": "exports",
+    "name": "DialogClose",
+    "line": 130,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "kind": "exports",
+    "name": "isSameCivilDate",
+    "line": 32,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "kind": "exports",
+    "name": "isCivilDateBefore",
+    "line": 37,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "kind": "exports",
+    "name": "getTodayCivilDate",
+    "line": 48,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "kind": "exports",
+    "name": "getDaysInMonth",
+    "line": 57,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "kind": "exports",
+    "name": "getFirstDayOfWeekInMonth",
+    "line": 61,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "kind": "exports",
+    "name": "Pagination",
+    "line": 103,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "kind": "exports",
+    "name": "PaginationContent",
+    "line": 121,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "kind": "exports",
+    "name": "PaginationItem",
+    "line": 130,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "kind": "exports",
+    "name": "PaginationLink",
+    "line": 142,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "kind": "exports",
+    "name": "PaginationPrevious",
+    "line": 172,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "kind": "exports",
+    "name": "PaginationNext",
+    "line": 190,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "kind": "exports",
+    "name": "PaginationEllipsis",
+    "line": 210,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/steps.tsx",
+    "kind": "exports",
+    "name": "useCheckoutStepState",
+    "line": 307,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/steps.tsx",
+    "kind": "exports",
+    "name": "DEFAULT_CHECKOUT_STAGES",
+    "line": 362,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "exports",
+    "name": "findColIndex",
+    "line": 5,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "types",
+    "name": "MotorcycleColumnMap",
+    "line": 7,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "types",
+    "name": "MotorcycleColumnMapResult",
+    "line": 8,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "types",
+    "name": "MotorcycleRowValidation",
+    "line": 15,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "kind": "exports",
+    "name": "riderSelfServiceKeyboard",
+    "line": 44,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "kind": "exports",
+    "name": "riderSelfServiceCommands",
+    "line": 45,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "kind": "exports",
+    "name": "telegramMessageInstant",
+    "line": 323,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "kind": "exports",
+    "name": "readCurrentVehicle",
+    "line": 379,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "kind": "exports",
+    "name": "postgrestLikePattern",
+    "line": 1855,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "shared/fuelImportCore.js",
+    "kind": "exports",
+    "name": "findAssignmentsForPlate",
+    "line": 56,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/core/riderMenu.js",
+    "kind": "exports",
+    "name": "riderMenuAction",
+    "line": 112,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/core/riderMenu.js",
+    "kind": "exports",
+    "name": "riderMenuLabels",
+    "line": 183,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/core/riderMenu.js",
+    "kind": "exports",
+    "name": "riderCommandNames",
+    "line": 224,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "stripTelegramMarkdown",
+    "line": 276,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "chunkEmployeeIds",
+    "line": 520,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "readExistingSendEmployeeIds",
+    "line": 528,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "executeViolationNoticePreview",
+    "line": 859,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "executeViolationNoticeBatch",
+    "line": 921,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_MANAGEMENT_ROLES",
+    "line": 500,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "kind": "exports",
+    "name": "sendTestToMe",
+    "line": 130,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "kind": "exports",
+    "name": "listActorMappings",
+    "line": 175,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "kind": "exports",
+    "name": "listActorCandidates",
+    "line": 189,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "kind": "exports",
+    "name": "updateActorMapping",
+    "line": 195,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "kind": "exports",
+    "name": "readAlertConfig",
+    "line": 220,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "kind": "exports",
+    "name": "updateAlertConfig",
+    "line": 227,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/executive.js",
+    "kind": "exports",
+    "name": "readExecutiveData",
+    "line": 54,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/executive.js",
+    "kind": "exports",
+    "name": "deliverExecutiveMessage",
+    "line": 119,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/core/botRoles.js",
+    "kind": "exports",
+    "name": "isTelegramBotRole",
+    "line": 49,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/core/botRoles.js",
+    "kind": "exports",
+    "name": "roleAllowsChatType",
+    "line": 94,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/operations.js",
+    "kind": "exports",
+    "name": "readOperationsData",
+    "line": 61,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/operations.js",
+    "kind": "exports",
+    "name": "deliverOperationsMessage",
+    "line": 113,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/operations.js",
+    "kind": "exports",
+    "name": "operationsKeyboard",
+    "line": 139,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/core/denyPolicy.js",
+    "kind": "exports",
+    "name": "PAYROLL_CAPABILITY_PREFIXES",
+    "line": 48,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/core/client.js",
+    "kind": "exports",
+    "name": "TELEGRAM_REQUEST_TIMEOUT_MS",
+    "line": 2,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegram/core/client.js",
+    "kind": "exports",
+    "name": "TELEGRAM_DELIVERY_OUTCOME",
+    "line": 4,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/supabase/types.ts",
+    "kind": "exports",
+    "name": "Constants",
+    "line": 4573,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/supabase/types.ts",
+    "kind": "types",
+    "name": "Tables",
+    "line": 4460,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/supabase/types.ts",
+    "kind": "types",
+    "name": "Enums",
+    "line": 4539,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/supabase/types.ts",
+    "kind": "types",
+    "name": "CompositeTypes",
+    "line": 4556,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/sheet.tsx",
+    "kind": "exports",
+    "name": "SheetFooter",
+    "line": 130,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/table/DataTableActions.tsx",
+    "kind": "exports",
+    "name": "DATA_TABLE_IMPORT_MAX_BYTES",
+    "line": 4,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeDates.ts",
+    "kind": "exports",
+    "name": "residencyStatusLabel",
+    "line": 24,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "kind": "exports",
+    "name": "DATE_FILTER_KEYS",
+    "line": 19,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "kind": "exports",
+    "name": "buildCityFilter",
+    "line": 63,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "kind": "exports",
+    "name": "buildPlatformAppsFilter",
+    "line": 110,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "kind": "exports",
+    "name": "buildSponsorshipFilter",
+    "line": 149,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "kind": "exports",
+    "name": "buildDateRangeFilter",
+    "line": 184,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/components/table/EmployeeTableFilters.tsx",
+    "kind": "exports",
+    "name": "buildSelectFilter",
+    "line": 207,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+    "kind": "exports",
+    "name": "createDefaultGlobalFilters",
+    "line": 34,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+    "kind": "exports",
+    "name": "hasActiveGlobalFilters",
+    "line": 45,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/table/GlobalTableFilters.tsx",
+    "kind": "exports",
+    "name": "GlobalTableFilters",
+    "line": 68,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/fuel/lib/fuelAggregation.ts",
+    "kind": "exports",
+    "name": "daysInMonthOf",
+    "line": 14,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/fuel/lib/fuelAggregation.ts",
+    "kind": "exports",
+    "name": "dayOfMonth",
+    "line": 30,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/orders/lib/import/sharedTypes.ts",
+    "kind": "exports",
+    "name": "getEmployeeAssignedApps",
+    "line": 18,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryPdfLoaders.ts",
+    "kind": "exports",
+    "name": "loadExcelJS",
+    "line": 7,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ui/modal-shell.tsx",
+    "kind": "exports",
+    "name": "splitTrigger",
+    "line": 43,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+    "kind": "exports",
+    "name": "residencyExpiryTextClass",
+    "line": 53,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+    "kind": "exports",
+    "name": "healthInsuranceExpiryTextClass",
+    "line": 60,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/components/profile/employeeProfile.utils.ts",
+    "kind": "exports",
+    "name": "MONTH_LABELS",
+    "line": 72,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/components/tiers/TierComponents.tsx",
+    "kind": "exports",
+    "name": "SortIcon",
+    "line": 101,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "kind": "exports",
+    "name": "arabicMonths",
+    "line": 7,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "kind": "exports",
+    "name": "monthNameOnly",
+    "line": 17,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "kind": "exports",
+    "name": "SNAPSHOT_YEAR_MIN",
+    "line": 26,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "kind": "exports",
+    "name": "SNAPSHOT_YEAR_MAX",
+    "line": 27,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "kind": "exports",
+    "name": "snapshotYearOptions",
+    "line": 29,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx",
+    "kind": "exports",
+    "name": "schemeSnapshotMonthTitle",
+    "line": 58,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/columnMap.ts",
+    "kind": "exports",
+    "name": "findColIndex",
+    "line": 15,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegramFuelImport.js",
+    "kind": "exports",
+    "name": "parseImportCommandText",
+    "line": 53,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "server/lib/telegramFuelImport.js",
+    "kind": "exports",
+    "name": "telegramFuelImportInternals",
+    "line": 438,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/hooks/useEmployeeTierPageData.ts",
+    "kind": "exports",
+    "name": "employeeTierQueryKeys",
+    "line": 11,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/orders/components/ShiftsTab.tsx",
+    "kind": "exports",
+    "name": "ATTENDANCE_LABELS",
+    "line": 674,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/dashboardService.ts",
+    "kind": "types",
+    "name": "AppOrderSummary",
+    "line": 15,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/orderService.ts",
+    "kind": "types",
+    "name": "DailyOrder",
+    "line": 15,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/salaryDraftService.ts",
+    "kind": "types",
+    "name": "SalaryDraft",
+    "line": 7,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/nameMatching.ts",
+    "kind": "types",
+    "name": "NameMatchSuggestion",
+    "line": 6,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/nameMatching.ts",
+    "kind": "types",
+    "name": "NameMatchingOptions",
+    "line": 6,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/types/employee.types.ts",
+    "kind": "types",
+    "name": "SortField",
+    "line": 49,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/types/employee.types.ts",
+    "kind": "types",
+    "name": "EmployeeStatusFilter",
+    "line": 50,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeKpiViewModel.ts",
+    "kind": "types",
+    "name": "EmployeeKpiStats",
+    "line": 165,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/employees/lib/tierPageModel.ts",
+    "kind": "types",
+    "name": "TierPageData",
+    "line": 28,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/fuel/lib/lastImportError.ts",
+    "kind": "types",
+    "name": "LastImportError",
+    "line": 78,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/orders/types.ts",
+    "kind": "types",
+    "name": "AppTargetRow",
+    "line": 38,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryUtils.ts",
+    "kind": "types",
+    "name": "FastApprovedFilter",
+    "line": 9,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/modules/violations/types/violation.types.ts",
+    "kind": "types",
+    "name": "AssignmentJoinRow",
+    "line": 8,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/types/shifts.ts",
+    "kind": "types",
+    "name": "DailyShift",
+    "line": 3,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/types/shifts.ts",
+    "kind": "types",
+    "name": "AppWithWorkType",
+    "line": 24,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/components/ErrorBoundary.tsx",
+    "kind": "duplicates",
+    "name": "ErrorBoundary / default",
+    "line": 48,
+    "modes": [
+      "full",
+      "production"
+    ],
+    "assessment": "alias_review_not_dead_code",
+    "evidence": "Named/default or compatibility alias exports are not proof of dead implementation."
+  },
+  {
+    "file": "frontend/services/analyticsService.ts",
+    "kind": "files",
+    "name": "frontend/services/analyticsService.ts",
+    "line": 0,
+    "modes": [
+      "production"
+    ],
+    "assessment": "unreachable_runtime_candidate",
+    "evidence": "Excluded from app/main.tsx production graph; repository references are tests or the same disconnected analytics chain."
+  },
+  {
+    "file": "frontend/services/predictionService.ts",
+    "kind": "files",
+    "name": "frontend/services/predictionService.ts",
+    "line": 0,
+    "modes": [
+      "production"
+    ],
+    "assessment": "unreachable_runtime_candidate",
+    "evidence": "Excluded from app/main.tsx production graph; repository references are tests or the same disconnected analytics chain."
+  },
+  {
+    "file": "frontend/shared/test/authedQuerySetup.tsx",
+    "kind": "files",
+    "name": "frontend/shared/test/authedQuerySetup.tsx",
+    "line": 0,
+    "modes": [
+      "production"
+    ],
+    "assessment": "keep_test_fixture",
+    "evidence": "Expected exclusion from production graph; normal graph includes test consumers."
+  },
+  {
+    "file": "frontend/modules/violations/components/ViolationAdvanceStatusCell.tsx",
+    "kind": "files",
+    "name": "frontend/modules/violations/components/ViolationAdvanceStatusCell.tsx",
+    "line": 0,
+    "modes": [
+      "production"
+    ],
+    "assessment": "unreachable_runtime_candidate",
+    "evidence": "Excluded from app/main.tsx production graph; repository references are tests or the same disconnected analytics chain."
+  },
+  {
+    "file": "frontend/shared/components/ui/bento-grid.tsx",
+    "kind": "files",
+    "name": "frontend/shared/components/ui/bento-grid.tsx",
+    "line": 0,
+    "modes": [
+      "production"
+    ],
+    "assessment": "unreachable_runtime_candidate",
+    "evidence": "Excluded from app/main.tsx production graph; repository references are tests or the same disconnected analytics chain."
+  },
+  {
+    "file": "frontend/shared/lib/analytics/riderPredictionAnalytics.ts",
+    "kind": "files",
+    "name": "frontend/shared/lib/analytics/riderPredictionAnalytics.ts",
+    "line": 0,
+    "modes": [
+      "production"
+    ],
+    "assessment": "unreachable_runtime_candidate",
+    "evidence": "Excluded from app/main.tsx production graph; repository references are tests or the same disconnected analytics chain."
+  },
+  {
+    "file": "frontend/package.json",
+    "kind": "dependencies",
+    "name": "tailwindcss-animate",
+    "line": 53,
+    "modes": [
+      "production"
+    ],
+    "assessment": "keep_build_dependency",
+    "evidence": "Imported in frontend/tailwind.config.js:1; production mode excludes build config."
+  },
+  {
+    "file": "server/lib/handlers.js",
+    "kind": "exports",
+    "name": "executeTelegramBroadcast",
+    "line": 18,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/handlers.js",
+    "kind": "exports",
+    "name": "readTelegramAudience",
+    "line": 19,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "api/_aiTools.js",
+    "kind": "exports",
+    "name": "GROQ_FALLBACK_MODEL",
+    "line": 408,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "api/_aiTools.js",
+    "kind": "exports",
+    "name": "AI_CHAT_SYSTEM_PROMPT",
+    "line": 409,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "api/_aiTools.js",
+    "kind": "exports",
+    "name": "AI_CHAT_TOOLS",
+    "line": 410,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "api/_aiTools.js",
+    "kind": "exports",
+    "name": "TOOL_PERMISSIONS",
+    "line": 411,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "api/_aiTools.js",
+    "kind": "exports",
+    "name": "canAccessTool",
+    "line": 412,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "api/_aiTools.js",
+    "kind": "exports",
+    "name": "buildNamePattern",
+    "line": 413,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "api/_aiTools.js",
+    "kind": "exports",
+    "name": "queryRidersRanking",
+    "line": 414,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "api/_aiTools.js",
+    "kind": "exports",
+    "name": "callGroqChat",
+    "line": 415,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "api/_aiTools.js",
+    "kind": "exports",
+    "name": "executeAiTool",
+    "line": 416,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "assertSalarySlipPayrollPermission",
+    "line": 196,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "callerCanViewSalarySlipDetails",
+    "line": 205,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "sendTelegramDelivery",
+    "line": 468,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "readTelegramAudience",
+    "line": 606,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "executeTelegramBroadcast",
+    "line": 673,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "buildViolationNoticeMessage",
+    "line": 795,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "violationNoticeStatus",
+    "line": 823,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "getRiderRequests",
+    "line": 1164,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "getRiderRequestPhoto",
+    "line": 1230,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "updateTelegramOperationsGroup",
+    "line": 1388,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/domains/telegram.js",
+    "kind": "exports",
+    "name": "updateTelegramGroupLanguageMode",
+    "line": 1436,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/security/sanitize.ts",
+    "kind": "exports",
+    "name": "sanitizeHTML",
+    "line": 95,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/security/sanitize.ts",
+    "kind": "exports",
+    "name": "maskSensitiveData",
+    "line": 109,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/app/i18n/language.ts",
+    "kind": "exports",
+    "name": "APP_LANGUAGE_STORAGE_KEY",
+    "line": 1,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegramRiderSelfService.js",
+    "kind": "exports",
+    "name": "telegramRiderInternals",
+    "line": 1637,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/botRegistry.js",
+    "kind": "exports",
+    "name": "publicBotDescriptor",
+    "line": 224,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/botRegistry.js",
+    "kind": "exports",
+    "name": "publicRegistryStatus",
+    "line": 230,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_ROLE_STATUS_NOT_CONFIGURED",
+    "line": 52,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_ROLE_STATUS_INCOMPLETE",
+    "line": 53,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_ROLE_STATUS_CONFIGURED",
+    "line": 54,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_ROLE_REQUIREMENTS",
+    "line": 63,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_CONNECTION_OK",
+    "line": 254,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_CONNECTION_NOT_CONFIGURED",
+    "line": 255,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_CONNECTION_UNAUTHORIZED",
+    "line": 256,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_CONNECTION_UNREACHABLE",
+    "line": 257,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_TOKEN_MALFORMED",
+    "line": 315,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "looksLikeTelegramToken",
+    "line": 328,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_WEBHOOK_CONFIGURED",
+    "line": 380,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_WEBHOOK_NOT_CONFIGURED",
+    "line": 381,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "TELEGRAM_WEBHOOK_UNKNOWN",
+    "line": 382,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/management.js",
+    "kind": "exports",
+    "name": "findManagementPayloadLeaks",
+    "line": 467,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "kind": "exports",
+    "name": "readDeliveryHistory",
+    "line": 39,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "kind": "exports",
+    "name": "readDeliveryDetails",
+    "line": 66,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/controlCenter.js",
+    "kind": "exports",
+    "name": "retryDelivery",
+    "line": 142,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/i18n.js",
+    "kind": "exports",
+    "name": "TELEGRAM_MESSAGES",
+    "line": 136,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/i18n.js",
+    "kind": "exports",
+    "name": "telegramGroupLine",
+    "line": 202,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/i18n.js",
+    "kind": "exports",
+    "name": "telegramMessageKeys",
+    "line": 209,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/riderMenu.js",
+    "kind": "exports",
+    "name": "RIDER_MENU_ACTIONS",
+    "line": 50,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/redact.js",
+    "kind": "exports",
+    "name": "REDACTED",
+    "line": 34,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/router.js",
+    "kind": "exports",
+    "name": "updateCallbackData",
+    "line": 61,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/router.js",
+    "kind": "exports",
+    "name": "refusalText",
+    "line": 186,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/operations.js",
+    "kind": "exports",
+    "name": "parseOperationsIntent",
+    "line": 38,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/executive.js",
+    "kind": "exports",
+    "name": "parseExecutiveIntent",
+    "line": 32,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/alerts.js",
+    "kind": "exports",
+    "name": "thresholdForDaysRemaining",
+    "line": 14,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/alerts.js",
+    "kind": "exports",
+    "name": "buildOperationsExpiryAlerts",
+    "line": 43,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/alerts.js",
+    "kind": "exports",
+    "name": "formatOperationsAlert",
+    "line": 64,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/auth/hooks/useLoginForm.ts",
+    "kind": "exports",
+    "name": "getFriendlyLoginErrorMessage",
+    "line": 31,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/hooks/use-toast.ts",
+    "kind": "exports",
+    "name": "toast",
+    "line": 53,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/formatters.ts",
+    "kind": "exports",
+    "name": "formatDate",
+    "line": 16,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "hasRecordedMonthActivity",
+    "line": 67,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "isEmployeeRetainedForMonth",
+    "line": 99,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "isEmployeeVisibleForOrdersMonth",
+    "line": 129,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "isEmployeeVisibleForSalaryMonth",
+    "line": 153,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "isAttendanceRosterVisibleOnDate",
+    "line": 212,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/employeeVisibility.ts",
+    "kind": "exports",
+    "name": "isAttendanceRosterVisibleInMonth",
+    "line": 231,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/xlsx.ts",
+    "kind": "exports",
+    "name": "loadExcelJS",
+    "line": 6,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/xlsx.ts",
+    "kind": "exports",
+    "name": "worksheetToMatrix",
+    "line": 108,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/attendance/lib/attendanceDomain.ts",
+    "kind": "exports",
+    "name": "mapCharToAttendanceStatus",
+    "line": 80,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/hooks/useSalaryColumnVisibility.ts",
+    "kind": "exports",
+    "name": "salaryColumnVisibilityStorageKey",
+    "line": 8,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryMonths.ts",
+    "kind": "exports",
+    "name": "generateMonths",
+    "line": 5,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryMonths.ts",
+    "kind": "exports",
+    "name": "getMonths",
+    "line": 29,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/query.ts",
+    "kind": "exports",
+    "name": "toastMutationError",
+    "line": 41,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/card.tsx",
+    "kind": "exports",
+    "name": "CardFooter",
+    "line": 109,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/fuel/lib/fuelSpreadsheetImport.ts",
+    "kind": "exports",
+    "name": "resolveEmployeeForPlateOnDate",
+    "line": 23,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/fuel/lib/fuelSpreadsheetImport.ts",
+    "kind": "exports",
+    "name": "buildFuelMetricTemplateRows",
+    "line": 39,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/fuel/types/fuel.types.ts",
+    "kind": "types",
+    "name": "DailyOrderRow",
+    "line": 38,
+    "modes": [
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/shared/lib/printing.ts",
+    "kind": "exports",
+    "name": "PRINT_FONT_STYLESHEET_HREF",
+    "line": 26,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/printing.ts",
+    "kind": "exports",
+    "name": "BASE_PRINT_CSS",
+    "line": 30,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/services/vehicleReportService.ts",
+    "kind": "exports",
+    "name": "isMileageWithinVehicleAssignment",
+    "line": 66,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/services/vehicleReportService.ts",
+    "kind": "exports",
+    "name": "selectCurrentRider",
+    "line": 72,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/security.ts",
+    "kind": "exports",
+    "name": "isValidUUID",
+    "line": 49,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/alerts/lib/alertsViewModel.ts",
+    "kind": "exports",
+    "name": "calculateResidencyRenewalCost",
+    "line": 334,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/alerts/lib/alertsViewModel.ts",
+    "kind": "exports",
+    "name": "getResidencyCostCardViewModel",
+    "line": 356,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/violations/components/SendUnpaidViolationsDialog.tsx",
+    "kind": "exports",
+    "name": "buildRiderUnpaidMessage",
+    "line": 43,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/violations/lib/violationUtils.ts",
+    "kind": "exports",
+    "name": "violationApprovalStatusLabel",
+    "line": 36,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/violations/lib/violationUtils.ts",
+    "kind": "exports",
+    "name": "convertToAdvanceTitle",
+    "line": 43,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/violations/lib/violationUtils.ts",
+    "kind": "exports",
+    "name": "convertToAdvanceButtonLabel",
+    "line": 48,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/violations/lib/violationUtils.ts",
+    "kind": "exports",
+    "name": "violationApprovalBadgeClasses",
+    "line": 63,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/hooks/useMotorcyclesData.ts",
+    "kind": "exports",
+    "name": "motorcyclesDataQueryKey",
+    "line": 4,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/hooks/useMotorcycleTableView.ts",
+    "kind": "exports",
+    "name": "filterMotorcycleRows",
+    "line": 24,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/hooks/useMotorcycleFileActions.ts",
+    "kind": "exports",
+    "name": "buildMotorcycleIoRows",
+    "line": 56,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/hooks/useVehicleAssignmentData.ts",
+    "kind": "exports",
+    "name": "vehicleAssignmentDataQueryKey",
+    "line": 4,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/employees/hooks/useTierTableView.ts",
+    "kind": "exports",
+    "name": "nextTierSortState",
+    "line": 25,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/employees/hooks/useTierRowEditor.ts",
+    "kind": "exports",
+    "name": "areAllVisibleTiersSelected",
+    "line": 32,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/employees/hooks/useTierRowEditor.ts",
+    "kind": "exports",
+    "name": "toggleVisibleTierSelection",
+    "line": 39,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/employees/hooks/useTierFileActions.ts",
+    "kind": "exports",
+    "name": "buildTierSpreadsheetRows",
+    "line": 35,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/employees/hooks/useAbscondedTierMonitor.ts",
+    "kind": "exports",
+    "name": "findAbscondedTierAlertCandidate",
+    "line": 21,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/app/routesManifest.ts",
+    "kind": "exports",
+    "name": "routePermission",
+    "line": 21,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/actors.js",
+    "kind": "exports",
+    "name": "EXECUTIVE_DOMAINS",
+    "line": 3,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/actors.js",
+    "kind": "exports",
+    "name": "hashTelegramLinkCode",
+    "line": 40,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/actors.js",
+    "kind": "exports",
+    "name": "permissionForTelegramCapability",
+    "line": 53,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/delivery.js",
+    "kind": "exports",
+    "name": "sanitizeTelegramPreview",
+    "line": 12,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/delivery.js",
+    "kind": "exports",
+    "name": "buildTelegramDeliveryRow",
+    "line": 20,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/denyPolicy.js",
+    "kind": "exports",
+    "name": "isDeniedCapability",
+    "line": 92,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/denyPolicy.js",
+    "kind": "exports",
+    "name": "normalizeDenyText",
+    "line": 227,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/denyPolicy.js",
+    "kind": "exports",
+    "name": "isPayrollSensitiveText",
+    "line": 278,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/denyPolicy.js",
+    "kind": "exports",
+    "name": "PAYROLL_EMPLOYEE_COLUMNS",
+    "line": 329,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/authorization.js",
+    "kind": "exports",
+    "name": "OPERATIONS_IBAN_REVIEW_CAPABILITY",
+    "line": 24,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/authorization.js",
+    "kind": "exports",
+    "name": "assertRoleCapability",
+    "line": 82,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/authorization.js",
+    "kind": "exports",
+    "name": "roleMayReachCapability",
+    "line": 101,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/authorization.js",
+    "kind": "exports",
+    "name": "authorizeRiderScope",
+    "line": 129,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/authorization.js",
+    "kind": "exports",
+    "name": "assertRiderOwnsEmployee",
+    "line": 160,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/authorization.js",
+    "kind": "exports",
+    "name": "authorizeOperationsIbanReview",
+    "line": 241,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "server/lib/telegram/core/authorization.js",
+    "kind": "exports",
+    "name": "assertExecutiveDomain",
+    "line": 307,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/toastMessages.ts",
+    "kind": "exports",
+    "name": "TOAST_SUCCESS_ADD",
+    "line": 2,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "DEFAULT_ALLOWED_UPLOAD_TYPES",
+    "line": 8,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "validatePhoneNumber",
+    "line": 33,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "validateEmail",
+    "line": 43,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "validateNationalID",
+    "line": 56,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "isUuid",
+    "line": 67,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "isValidMonth",
+    "line": 72,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "isValidDate",
+    "line": 77,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "zodEmailSchema",
+    "line": 82,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "zodPhoneSchema",
+    "line": 88,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "zodNationalIdSchema",
+    "line": 94,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/validation.ts",
+    "kind": "exports",
+    "name": "zodDateSchema",
+    "line": 100,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeCity.ts",
+    "kind": "exports",
+    "name": "splitEmployeeCitiesInput",
+    "line": 134,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/hooks/useCommercialRecords.ts",
+    "kind": "exports",
+    "name": "commercialRecordsQueryKey",
+    "line": 8,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/sortTableIndicators.ts",
+    "kind": "exports",
+    "name": "sortArrowGlyph",
+    "line": 4,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/sortTableIndicators.ts",
+    "kind": "exports",
+    "name": "sortTableRows",
+    "line": 40,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeUtils.ts",
+    "kind": "exports",
+    "name": "parseBranchFilter",
+    "line": 11,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/employees/lib/employeeUtils.ts",
+    "kind": "exports",
+    "name": "getEmployeeFieldValue",
+    "line": 16,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/orders/components/TelegramOrdersSendDialog.tsx",
+    "kind": "exports",
+    "name": "previousBusinessDate",
+    "line": 70,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/workType.ts",
+    "kind": "exports",
+    "name": "isOrderCapableWorkType",
+    "line": 7,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/workType.ts",
+    "kind": "exports",
+    "name": "isShiftCapableWorkType",
+    "line": 11,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/workType.ts",
+    "kind": "exports",
+    "name": "getWorkTypeLabel",
+    "line": 23,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/salaryValidation.ts",
+    "kind": "exports",
+    "name": "monthYearFromParts",
+    "line": 48,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "buildSavedMap",
+    "line": 178,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "buildPreviewMap",
+    "line": 288,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "buildAttendanceDaysMap",
+    "line": 304,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "buildFuelCostMap",
+    "line": 334,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "buildKilometersMap",
+    "line": 337,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "shouldIncludeEmployeeInSalaryMonth",
+    "line": 369,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "buildSalaryRows",
+    "line": 661,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "fetchPricingRulesMap",
+    "line": 797,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "getTotalDeductions",
+    "line": 814,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "netSalaryFromSnapshot",
+    "line": 907,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryDomain.ts",
+    "kind": "exports",
+    "name": "buildPlatformSetupWarnings",
+    "line": 927,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryUtils.ts",
+    "kind": "exports",
+    "name": "isRiderJobTitle",
+    "line": 54,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryUtils.ts",
+    "kind": "exports",
+    "name": "getPlatformActivityCompactSummary",
+    "line": 133,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/hooks/useSalaryPersistence.ts",
+    "kind": "exports",
+    "name": "isVersionConflictError",
+    "line": 44,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/hooks/useSalaryPersistence.ts",
+    "kind": "exports",
+    "name": "approveWithVersionConflictRetry",
+    "line": 58,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/hooks/useSalaryPersistence.ts",
+    "kind": "exports",
+    "name": "retryApprovalWithFreshRecords",
+    "line": 70,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/hooks/useSalaryPersistence.ts",
+    "kind": "exports",
+    "name": "approvalRecordFromSource",
+    "line": 87,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/components/salaryTableLayout.ts",
+    "kind": "exports",
+    "name": "salaryTableFrozenLeft",
+    "line": 51,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/wpsExport.ts",
+    "kind": "exports",
+    "name": "WPS_COLUMNS",
+    "line": 211,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/qiwaContract.ts",
+    "kind": "exports",
+    "name": "qiwaComponentsTotal",
+    "line": 50,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/qiwaContract.ts",
+    "kind": "exports",
+    "name": "validateQiwaContractConsistency",
+    "line": 67,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/salarySlipTranslations.ts",
+    "kind": "exports",
+    "name": "getStatusLabel",
+    "line": 198,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/salarySlipTranslations.ts",
+    "kind": "exports",
+    "name": "getPaymentMethodLabel",
+    "line": 205,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/multi-select.tsx",
+    "kind": "exports",
+    "name": "TransferList",
+    "line": 331,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/reactQuerySafety.ts",
+    "kind": "exports",
+    "name": "getHttpStatus",
+    "line": 8,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/reactQuerySafety.ts",
+    "kind": "exports",
+    "name": "withQueryTimeout",
+    "line": 40,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/leaves/lib/leaveCalculations.ts",
+    "kind": "exports",
+    "name": "countCalendarDays",
+    "line": 63,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/leaves/lib/leaveCalculations.ts",
+    "kind": "exports",
+    "name": "completedYearsOfService",
+    "line": 71,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/leaves/lib/leaveCalculations.ts",
+    "kind": "exports",
+    "name": "annualEntitlement",
+    "line": 433,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/leaves/lib/leaveCalculations.ts",
+    "kind": "exports",
+    "name": "calcMonthlyAccrualRate",
+    "line": 448,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/leaves/lib/leaveCalculations.ts",
+    "kind": "exports",
+    "name": "calcAccruedDays",
+    "line": 480,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/leaves/lib/leaveCalculations.ts",
+    "kind": "exports",
+    "name": "calcCarryover",
+    "line": 585,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/nameMatching.ts",
+    "kind": "exports",
+    "name": "findBestMatch",
+    "line": 5,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/leaves/lib/openingBalanceImport.ts",
+    "kind": "exports",
+    "name": "OPENING_BALANCE_HEADERS",
+    "line": 22,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/services/maintenanceService.ts",
+    "kind": "exports",
+    "name": "getCurrentDriverNameForVehicle",
+    "line": 417,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/services/maintenanceService.ts",
+    "kind": "exports",
+    "name": "getLowStockSpareParts",
+    "line": 440,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "kind": "exports",
+    "name": "parseCivilDate",
+    "line": 13,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "kind": "exports",
+    "name": "formatCivilDate",
+    "line": 24,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "kind": "exports",
+    "name": "isCivilDateBetween",
+    "line": 43,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/date-picker-range.tsx",
+    "kind": "exports",
+    "name": "DayPickerRange",
+    "line": 108,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/settings/lib/riderTemplateIssues.ts",
+    "kind": "exports",
+    "name": "TELEGRAM_TEXT_LIMIT",
+    "line": 28,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "toShortText",
+    "line": 194,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "isRecordValue",
+    "line": 200,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "toReadableValue",
+    "line": 203,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "visibleEntries",
+    "line": 215,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "fieldLabel",
+    "line": 218,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/settings/lib/activityLog.ts",
+    "kind": "exports",
+    "name": "changedEntries",
+    "line": 262,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/avatar-group.tsx",
+    "kind": "exports",
+    "name": "AvatarFallback",
+    "line": 26,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/avatar-group.tsx",
+    "kind": "exports",
+    "name": "Avatar",
+    "line": 63,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/avatar-group.tsx",
+    "kind": "exports",
+    "name": "AvatarGroupCount",
+    "line": 126,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/avatar-group.tsx",
+    "kind": "exports",
+    "name": "AvatarGroup",
+    "line": 166,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/violations/lib/rentalPlates.ts",
+    "kind": "exports",
+    "name": "rentalPlateKeys",
+    "line": 24,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/violations/lib/violationImport.ts",
+    "kind": "exports",
+    "name": "toViolationTime",
+    "line": 81,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "exports",
+    "name": "cell",
+    "line": 1,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "exports",
+    "name": "parseBool",
+    "line": 1,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "exports",
+    "name": "parseVehicleStatus",
+    "line": 1,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "exports",
+    "name": "parseVehicleType",
+    "line": 1,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "exports",
+    "name": "normalizeHeaderKey",
+    "line": 6,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "exports",
+    "name": "mapRowToVehiclePayload",
+    "line": 12,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/index.ts",
+    "kind": "exports",
+    "name": "validateMotorcycleRow",
+    "line": 13,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/employees/lib/tierImport.ts",
+    "kind": "exports",
+    "name": "getTierFieldValue",
+    "line": 18,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/progress-indicators.tsx",
+    "kind": "exports",
+    "name": "Spinner",
+    "line": 19,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/progress-indicators.tsx",
+    "kind": "exports",
+    "name": "ProgressRing",
+    "line": 48,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/services/commercialRecordService.ts",
+    "kind": "exports",
+    "name": "COMMERCIAL_RECORDS_MIGRATION_REQUIRED_MESSAGE",
+    "line": 4,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/banks.ts",
+    "kind": "exports",
+    "name": "SAUDI_BANKS",
+    "line": 1,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/lib/banks.ts",
+    "kind": "exports",
+    "name": "formatIBAN",
+    "line": 121,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/pagination.tsx",
+    "kind": "exports",
+    "name": "usePagination",
+    "line": 18,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/steps.tsx",
+    "kind": "exports",
+    "name": "CheckoutSteps",
+    "line": 378,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryExcelExport.ts",
+    "kind": "exports",
+    "name": "getExportColumns",
+    "line": 60,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryExcelExport.ts",
+    "kind": "exports",
+    "name": "formatPlatformCell",
+    "line": 85,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryExcelExport.ts",
+    "kind": "exports",
+    "name": "getSalaryRowExportValue",
+    "line": 136,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryExcelExport.ts",
+    "kind": "exports",
+    "name": "computeSalaryTotals",
+    "line": 187,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/salaries/lib/salaryExcelExport.ts",
+    "kind": "exports",
+    "name": "getSalaryTotalExportValue",
+    "line": 280,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+    "kind": "exports",
+    "name": "mergeProfilesWithRoles",
+    "line": 42,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/settings/lib/usersAndPermissions.ts",
+    "kind": "exports",
+    "name": "permissionRowDiffersFromRole",
+    "line": 152,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/services/permissionService.ts",
+    "kind": "exports",
+    "name": "can",
+    "line": 63,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/columnMap.ts",
+    "kind": "exports",
+    "name": "normalizeHeaderKey",
+    "line": 8,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/rowMapping.ts",
+    "kind": "exports",
+    "name": "validateMotorcycleRow",
+    "line": 25,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/vehicles/lib/import/rowMapping.ts",
+    "kind": "exports",
+    "name": "mapRowToVehiclePayload",
+    "line": 39,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/overflow-menu.tsx",
+    "kind": "exports",
+    "name": "HamburgerButton",
+    "line": 111,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/shared/components/ui/overflow-menu.tsx",
+    "kind": "exports",
+    "name": "CommandButton",
+    "line": 139,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/orders/lib/spreadsheetImportModel.ts",
+    "kind": "exports",
+    "name": "clearEmployeeAppMonthData",
+    "line": 16,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/orders/lib/spreadsheetImportModel.ts",
+    "kind": "exports",
+    "name": "resolveImportTargetAppsForEmployee",
+    "line": 17,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/orders/lib/spreadsheetImportModel.ts",
+    "kind": "exports",
+    "name": "validateCellValue",
+    "line": 18,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/orders/lib/spreadsheetImportModel.ts",
+    "kind": "types",
+    "name": "ImportTargetResolution",
+    "line": 12,
+    "modes": [
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  },
+  {
+    "file": "frontend/services/supabase/avatarStorage.ts",
+    "kind": "exports",
+    "name": "uploadAvatarToAvatarsBucket",
+    "line": 34,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/services/supabase/avatarStorage.ts",
+    "kind": "exports",
+    "name": "getAvatarPublicUrlFromBucket",
+    "line": 76,
+    "modes": [
+      "production"
+    ],
+    "assessment": "no_external_production_consumer_review",
+    "evidence": "May have test consumers or same-file callers; not proof the body is unused."
+  },
+  {
+    "file": "frontend/modules/violations/types/violation.types.ts",
+    "kind": "types",
+    "name": "ViolationAdvanceStatusCellProps",
+    "line": 107,
+    "modes": [
+      "production"
+    ],
+    "assessment": "tool_candidate_requires_review",
+    "evidence": ""
+  }
+]

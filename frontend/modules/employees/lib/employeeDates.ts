@@ -21,12 +21,6 @@ export const dayColorByThreshold = (days: number | null): string => {
   return 'text-success';
 };
 
-export const residencyStatusLabel = (status: 'valid' | 'expired' | 'unknown'): string => {
-  if (status === 'valid') return 'صالحة';
-  if (status === 'expired') return 'منتهية';
-  return '';
-};
-
 export const probationColor = (days: number): string => {
   if (days < 0) return 'text-muted-foreground';
   if (days <= 7) return 'text-destructive';

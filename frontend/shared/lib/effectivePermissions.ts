@@ -51,15 +51,3 @@ export function mergeEffectivePermissions(
     ),
   ]));
 }
-
-/** True when a stored row differs from the role template for any applicable field. */
-export function hasStoredOverride(role: AppRole, pageKey: string, row: PagePermission): boolean {
-  const def = DEFAULT_PERMISSIONS[role]?.[pageKey] ?? EMPTY;
-  for (const field of ['can_view', 'can_edit', 'can_delete', 'can_approve', 'can_pay'] as const) {
-    if ((field === 'can_approve' || field === 'can_pay') && pageKey !== 'salaries') continue;
-    const dbVal = Boolean(row[field]);
-    const roleVal = Boolean(def[field]);
-    if (dbVal !== roleVal) return true;
-  }
-  return false;
-}

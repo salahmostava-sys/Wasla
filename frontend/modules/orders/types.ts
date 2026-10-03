@@ -35,8 +35,6 @@ export type App = {
 
 export type DailyData = Record<string, number>;
 
-export type AppTargetRow = { app_id: string; target_orders: number };
-
 export type EmployeeAppAssignmentRow = { employee_id: string; app_id: string };
 
 export type OrderRawRow = { employee_id: string; app_id: string; date: string; orders_count: number };

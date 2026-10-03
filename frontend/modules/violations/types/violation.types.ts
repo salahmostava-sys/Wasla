@@ -5,12 +5,6 @@ export type VehicleSuggestion = {
   brand: string | null;
   type: string;
 };
-export type AssignmentJoinRow = {
-  id: string;
-  employee_id: string;
-  vehicles?: { plate_number?: string | null } | null;
-  employees?: { name?: string | null; national_id?: string | null } | null;
-};
 
 export type DeductionRow = {
   id: string;

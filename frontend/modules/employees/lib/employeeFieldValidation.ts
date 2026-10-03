@@ -21,13 +21,6 @@ export function isValidEmployeePhone(value: string | null | undefined): boolean 
   return /^(05\d{8}|9665\d{8})$/.test(digits);
 }
 
-export function validateEmployeePhoneValue(value: string): string | null {
-  const trimmed = value.trim();
-  if (!trimmed) return 'رقم الهاتف مطلوب';
-  if (!isValidEmployeePhone(trimmed)) return 'رقم هاتف غير صحيح';
-  return null;
-}
-
 export function clampEmployeeNationalIdInput(value: string | null | undefined): string {
   return digitsOnly(value).slice(0, EMPLOYEE_NATIONAL_ID_DIGITS);
 }

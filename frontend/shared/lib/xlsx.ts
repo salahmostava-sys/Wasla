@@ -76,7 +76,7 @@ export async function downloadJsonWorkbook(
 }
 
 /** Read an Excel file or buffer into an ExcelJS Workbook. */
-export async function readExcelWorkbook(
+async function readExcelWorkbook(
   fileOrBuffer: ArrayBuffer | Uint8Array | Blob | File | Buffer,
 ): Promise<ExcelJS.Workbook> {
   const workbook = await createWorkbook();

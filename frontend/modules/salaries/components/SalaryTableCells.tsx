@@ -71,7 +71,7 @@ interface SalaryBreakdownProps {
   children: ReactNode;
 }
 
-export const SalaryBreakdown = ({ orders, scheme, salary, children }: Readonly<SalaryBreakdownProps>) => {
+const SalaryBreakdown = ({ orders, scheme, salary, children }: Readonly<SalaryBreakdownProps>) => {
   const [show, setShow] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 

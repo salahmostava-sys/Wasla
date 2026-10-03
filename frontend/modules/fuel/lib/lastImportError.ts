@@ -73,10 +73,6 @@ export function clearFuelFailure(scope: FuelFailureScope): void {
   }
 }
 
-/* ─── Import-scoped aliases, kept because the import dialog reads like prose with them ─── */
-
-export type LastImportError = LastFuelFailure;
-
 export const recordImportFailure = (metric: 'km' | 'fuel', message: string): void =>
   recordFuelFailure('import', message, { metric });
 
