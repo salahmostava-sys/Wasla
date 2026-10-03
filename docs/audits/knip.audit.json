@@ -1,0 +1,87 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "api/*.js!",
+        "!api/_*.js!",
+        "scripts/baseline/audit-dml.mjs",
+        "scripts/baseline/prepare-history.mjs",
+        "scripts/database/create-schema-only-evidence.mjs",
+        "scripts/database/deploy-production.mjs",
+        "scripts/database/validate-backup-restore.mjs",
+        "scripts/gates.test.mjs",
+        "scripts/npm-audit-retry.mjs",
+        "scripts/system-audit.mjs",
+        "scripts/validate-supabase-assets.mjs"
+      ],
+      "project": [
+        "api/**/*.{js,mjs}!",
+        "scripts/**/*.{js,mjs}",
+        "*.{js,mjs,ts}"
+      ],
+      "ignoreDependencies": [
+        "lint-staged"
+      ],
+      "ignoreBinaries": [
+        "supabase"
+      ]
+    },
+    "frontend": {
+      "entry": [
+        "app/main.tsx!"
+      ],
+      "project": [
+        "app/**/*.{ts,tsx}!",
+        "modules/**/*.{ts,tsx}!",
+        "shared/**/*.{ts,tsx}!",
+        "services/**/*.{ts,tsx}!",
+        "tests/**/*.{ts,tsx}",
+        "e2e/**/*.{ts,tsx}",
+        "*.{ts,tsx,js}",
+        "!**/*.test.{ts,tsx}!"
+      ],
+      "paths": {
+        "@app/*": [
+          "app/*"
+        ],
+        "@modules/*": [
+          "modules/*"
+        ],
+        "@shared/*": [
+          "shared/*"
+        ],
+        "@services/*": [
+          "services/*"
+        ],
+        "@core/*": [
+          "../shared/*"
+        ]
+      },
+      "playwright": {
+        "entry": [
+          "e2e/**/*.spec.ts",
+          "e2e/**/*.setup.ts"
+        ]
+      }
+    },
+    "server": {
+      "entry": [
+        "index.js!"
+      ],
+      "project": [
+        "**/*.js!",
+        "!**/*.test.js!"
+      ]
+    },
+    "shared": {
+      "project": [
+        "**/*.{js,ts}!"
+      ]
+    }
+  },
+  "ignoreExportsUsedInFile": {
+    "interface": true,
+    "type": true
+  }
+}

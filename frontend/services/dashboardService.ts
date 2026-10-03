@@ -12,15 +12,6 @@ export interface DashboardKPIs {
   absentToday: number;
 }
 
-export interface AppOrderSummary {
-  appId: string;
-  appName: string;
-  brandColor: string;
-  textColor: string;
-  totalOrders: number;
-  employeeCount: number;
-}
-
 export interface AttendanceTrendPoint {
   date: string;
   present: number;

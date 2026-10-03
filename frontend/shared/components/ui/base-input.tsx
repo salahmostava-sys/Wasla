@@ -33,6 +33,7 @@ export const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
         </Label>
         <Input
           id={inputId}
+          aria-label={label}
           ref={ref}
           // `focus-within`, not `focus-visible`: the class list lands on the field
           // box that wraps the input, so the ring has to react to focus *inside* it.

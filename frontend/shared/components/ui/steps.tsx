@@ -302,61 +302,6 @@ export const StepsContent = React.forwardRef<HTMLDivElement, StepsContentProps>(
 );
 StepsContent.displayName = "StepsContent";
 
-// ─── Custom Hook for URL State Persistence (Browser Back/Refresh) ───────────
-
-export function useCheckoutStepState(options?: { defaultStep?: number; paramName?: string }) {
-  const defaultStep = options?.defaultStep ?? 2;
-  const paramName = options?.paramName ?? "step";
-
-  const getInitialStep = (): number => {
-    if (typeof window === "undefined") return defaultStep;
-    const params = new URLSearchParams(window.location.search);
-    const raw = params.get(paramName);
-    if (raw !== null) {
-      const parsed = parseInt(raw, 10);
-      if (!isNaN(parsed) && parsed >= 0) return parsed;
-    }
-    return defaultStep;
-  };
-
-  const [activeStep, setActiveStepState] = React.useState<number>(getInitialStep);
-
-  const setActiveStep = React.useCallback(
-    (step: number | ((prev: number) => number)) => {
-      setActiveStepState((prev) => {
-        const next = typeof step === "function" ? step(prev) : step;
-        if (typeof window !== "undefined") {
-          const url = new URL(window.location.href);
-          url.searchParams.set(paramName, next.toString());
-          window.history.pushState({}, "", url.toString());
-        }
-        return next;
-      });
-    },
-    [paramName]
-  );
-
-  React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    const handlePopState = () => {
-      const params = new URLSearchParams(window.location.search);
-      const raw = params.get(paramName);
-      if (raw !== null) {
-        const parsed = parseInt(raw, 10);
-        if (!isNaN(parsed) && parsed >= 0) {
-          setActiveStepState(parsed);
-        }
-      } else {
-        setActiveStepState(defaultStep);
-      }
-    };
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, [paramName, defaultStep]);
-
-  return [activeStep, setActiveStep] as const;
-}
-
 // ─── High-Level Pre-configured CheckoutSteps Component ───────────────────────
 
 export const DEFAULT_CHECKOUT_STAGES: StepStage[] = [

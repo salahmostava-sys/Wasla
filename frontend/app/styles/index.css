@@ -66,6 +66,7 @@
 
     /* Primary: reference admin blue #1f54ad */
     --primary: 218 70% 40%;
+    --primary-text: 218 70% 40%;
     --primary-foreground: 0 0% 100%;
 
     /* Secondary: #163b7a */
@@ -199,6 +200,7 @@
     --popover: 215 25% 11%;
     --popover-foreground: 210 20% 96%;
     --primary: 216 60% 48%;
+    --primary-text: 216 72% 72%;
     --primary-foreground: 0 0% 100%;
     --secondary: 215 28% 17%;
     --secondary-foreground: 0 0% 100%;
@@ -283,7 +285,6 @@
   }
 
   html {
-    direction: rtl;
     scrollbar-gutter: auto;
     font-family: var(--font-sans);
   }

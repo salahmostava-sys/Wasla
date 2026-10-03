@@ -265,15 +265,6 @@ export function enrichWithDelta(
   return { value, formatted, delta, enrichedText };
 }
 
-/**
- * Format a percentage with direction arrow.
- */
-export function formatGrowthPct(pct: number): string {
-  const growth = computeGrowthRate(100 + pct, 100);
-  const sign = pct > 0 ? '+' : '';
-  return `${growth.direction} ${sign}${pct.toFixed(1)}%`;
-}
-
 // ─── Ranking & Profiles ─────────────────────────────────────────────────────
 
 /**

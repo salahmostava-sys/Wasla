@@ -34,7 +34,7 @@ function LoginBrandMark({ settings, projectName }: Readonly<{ settings: SystemSe
   );
 }
 
-function EmailField({ email, setEmail, invalid }: Readonly<{ email: string; setEmail: (v: string) => void; invalid: boolean }>) {
+function EmailField({ email, setEmail, invalid, errorId }: Readonly<{ email: string; setEmail: (v: string) => void; invalid: boolean; errorId?: string }>) {
   const { t } = useTranslation();
 
   return (
@@ -56,6 +56,8 @@ function EmailField({ email, setEmail, invalid }: Readonly<{ email: string; setE
           required
           dir="ltr"
           autoComplete="email"
+          aria-label={t('email')}
+          aria-describedby={errorId}
           aria-invalid={invalid}
           className="h-12 w-full rounded-lg border-border bg-background pl-11 pr-3 text-base text-left shadow-none"
         />
@@ -65,7 +67,7 @@ function EmailField({ email, setEmail, invalid }: Readonly<{ email: string; setE
 }
 
 function PasswordField({
-  password, setPassword, showPw, setShowPw, capsLock, setCapsLock, invalid,
+  password, setPassword, showPw, setShowPw, capsLock, setCapsLock, invalid, errorId,
 }: Readonly<{
   password: string;
   setPassword: (v: string) => void;
@@ -74,6 +76,7 @@ function PasswordField({
   capsLock: boolean;
   setCapsLock: (v: boolean) => void;
   invalid: boolean;
+  errorId?: string;
 }>) {
   const { t } = useTranslation();
 
@@ -97,6 +100,8 @@ function PasswordField({
           required
           dir="ltr"
           autoComplete="current-password"
+          aria-label={t('password')}
+          aria-describedby={errorId}
           aria-invalid={invalid}
           className="h-12 w-full rounded-lg border-border bg-background pl-11 pr-11 text-base text-left shadow-none"
           inputClassName={showPw ? 'tracking-normal' : 'tracking-[0.12em]'}
@@ -126,6 +131,7 @@ function LoginErrorAlert({ loginError }: Readonly<{ loginError: string }>) {
 
   return (
     <div
+      id="login-error"
       className="flex items-start gap-2.5 rounded-lg border border-destructive/25 bg-destructive/10 px-3.5 py-3"
       role="alert"
       aria-live="assertive"
@@ -153,7 +159,7 @@ export default function LoginPage() {
     password, setPassword,
     showPw, setShowPw,
     rememberMe, setRememberMe,
-    loading, loginError,
+    loading, loginError, credentialsInvalid,
     settings, capsLock, setCapsLock,
     handleLogin,
     isRtl, projectName, projectSubtitle,
@@ -177,12 +183,12 @@ export default function LoginPage() {
           </div>
 
           <div className="max-w-md border-s-2 border-primary ps-6">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[hsl(var(--primary-text))]">
               {isRtl ? 'بوابة العمليات' : 'Operations portal'}
             </p>
-            <h1 className="mt-4 text-[clamp(2rem,3vw,3.25rem)] font-bold leading-[1.15] tracking-tight text-foreground">
+            <p className="mt-4 text-[clamp(2rem,3vw,3.25rem)] font-bold leading-[1.15] tracking-tight text-foreground">
               {isRtl ? 'كل عمليات التوصيل، في مكان واحد.' : 'Every delivery operation, in one place.'}
-            </h1>
+            </p>
             <p className="mt-5 max-w-[38ch] text-base leading-7 text-muted-foreground">
               {isRtl
                 ? 'ادخل إلى مساحة العمل لمتابعة الطلبات والسائقين والتقارير اليومية.'
@@ -214,15 +220,15 @@ export default function LoginPage() {
           <div className="flex flex-1 items-center px-4 py-10 sm:px-8 lg:px-12 xl:px-20">
             <div className="mx-auto w-full max-w-[440px]">
               <div className="mb-8 text-start">
-                <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-[hsl(var(--primary-text))]">
                   {isRtl ? 'حساب الموظف' : 'Team account'}
                 </p>
-                <h2 className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-tight text-foreground">{t('login')}</h2>
+                <h1 className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-tight text-foreground">{t('login')}</h1>
                 <p className="mt-2 text-base leading-6 text-muted-foreground">{t('welcomeBack')}</p>
               </div>
 
               <form onSubmit={onSubmit} className="space-y-5" noValidate={false}>
-                <EmailField email={email} setEmail={setEmail} invalid={!!loginError} />
+                <EmailField email={email} setEmail={setEmail} invalid={credentialsInvalid} errorId={loginError ? 'login-error' : undefined} />
                 <PasswordField
                   password={password}
                   setPassword={setPassword}
@@ -230,7 +236,8 @@ export default function LoginPage() {
                   setShowPw={setShowPw}
                   capsLock={capsLock}
                   setCapsLock={setCapsLock}
-                  invalid={!!loginError}
+                  invalid={credentialsInvalid}
+                  errorId={loginError ? 'login-error' : undefined}
                 />
 
                 <Checkbox

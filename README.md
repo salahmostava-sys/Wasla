@@ -116,6 +116,8 @@ Wasla/                             ← npm workspaces (frontend + server)
 
 **التوثيق الحالي:** [docs/CURRENT_SYSTEM_STATUS.md](docs/CURRENT_SYSTEM_STATUS.md) · [docs/PERMISSIONS.md](docs/PERMISSIONS.md) · [DATABASE_CHANGE_POLICY.md](DATABASE_CHANGE_POLICY.md) · [MIGRATION_CHECKLIST.md](MIGRATION_CHECKLIST.md) · [docs/SUPABASE_MIGRATION_WORKFLOW.md](docs/SUPABASE_MIGRATION_WORKFLOW.md)
 
+**مراجعة الكود والواجهة:** [الخلاصة والأعمال المتبقية](docs/audits/CODE_HEALTH.md).
+
 
 **اتفاقيات التسمية:**
 - صفحات الـ router تنتهي بـ `Page.tsx` (مثل `MotorcyclesPage.tsx`) وتعيش في `modules/<feature>/pages/`

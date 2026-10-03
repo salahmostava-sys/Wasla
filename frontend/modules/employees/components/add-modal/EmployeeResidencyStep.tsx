@@ -7,7 +7,7 @@ import { normalizeArabicDigits } from '@shared/lib/formatters';
 import { logError } from '@shared/lib/logger';
 import type { EmployeeFormValues } from './addEmployee.schema';
 import { getResidencyStatus } from './addEmployee.utils';
-import { F, SectionTitle } from './AddEmployeeComponents';
+import { F, SectionTitle, employeeFieldAccessibility } from './AddEmployeeComponents';
 
 export function EmployeeResidencyStep() {
   const { t } = useTranslation();
@@ -30,6 +30,7 @@ export function EmployeeResidencyStep() {
           error={formState.errors.residency_expiry?.message}
         >
           <Input
+            {...employeeFieldAccessibility('employee-residency-expiry', t('residencyExpiryDate'), formState.errors.residency_expiry?.message)}
             id="employee-residency-expiry"
             type="date"
             value={form.residency_expiry ?? ''}
@@ -63,6 +64,7 @@ export function EmployeeResidencyStep() {
       </div>
       <F label={t('healthInsuranceExpiryDate')} htmlFor="employee-health-insurance-expiry">
         <Input
+          {...employeeFieldAccessibility('employee-health-insurance-expiry', t('healthInsuranceExpiryDate'))}
           id="employee-health-insurance-expiry"
           type="date"
           value={form.health_insurance_expiry ?? ''}

@@ -1,5 +1,4 @@
 import { differenceInDays, parseISO } from 'date-fns';
-import type { BranchKey } from '@shared/components/table/GlobalTableFilters';
 import type { Employee, SortDir } from '@modules/employees/types/employee.types';
 import {
   normalizeEmployeeCities,
@@ -7,6 +6,8 @@ import {
 } from '@modules/employees/lib/employeeCity';
 import { calcResidency } from '@modules/employees/lib/employeeDates';
 import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/lib/employeeColumns';
+
+type BranchKey = 'all' | 'makkah' | 'jeddah';
 
 export const parseBranchFilter = (branch: BranchKey): Exclude<BranchKey, 'all'> | undefined => {
   if (branch === 'makkah' || branch === 'jeddah') return branch;
@@ -31,7 +32,7 @@ function safeText(value: unknown): string {
 export const getEmployeeCities = (employee: Pick<Employee, 'cities' | 'city'>): string[] =>
   normalizeEmployeeCities(employee.cities ?? [], employee.city);
 
-export const toCityLabel = (city?: string | null, fallback = EMPTY_DATA_PLACEHOLDER) => cityLabel(city, fallback);
+const toCityLabel = (city?: string | null, fallback = EMPTY_DATA_PLACEHOLDER) => cityLabel(city, fallback);
 
 export const employeeCitySummary = (
   employee: Pick<Employee, 'cities' | 'city'>,

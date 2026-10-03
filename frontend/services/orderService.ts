@@ -12,16 +12,6 @@ import { createPagedResult } from '@shared/types/pagination';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
-export interface DailyOrder {
-  id: string;
-  employee_id: string;
-  date: string;
-  app_id: string;
-  orders_count: number;
-  created_at: string;
-  updated_at: string;
-}
-
 export type DailyOrderUpsertRow = {
   employee_id: string;
   app_id: string;

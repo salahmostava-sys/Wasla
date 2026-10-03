@@ -102,7 +102,7 @@ export const buildMonthlyAggMap = (
   return aggMap;
 };
 
-export const buildEmployeeIndex = (employees: Employee[]): Record<string, Employee> => {
+const buildEmployeeIndex = (employees: Employee[]): Record<string, Employee> => {
   const index: Record<string, Employee> = {};
   employees.forEach((employee) => { index[employee.id] = employee; });
   return index;

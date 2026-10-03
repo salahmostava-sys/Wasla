@@ -17,4 +17,9 @@ describe('BaseInput component', () => {
     const input = screen.getByRole('textbox');
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
+
+  it('uses the visible label instead of the example placeholder', () => {
+    render(<BaseInput label="البريد الإلكتروني" placeholder="name@company.com" />);
+    expect(screen.getByRole('textbox', { name: 'البريد الإلكتروني' })).toBeInTheDocument();
+  });
 });

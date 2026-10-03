@@ -21,7 +21,7 @@ import {
   EMPLOYEE_NATIONAL_ID_DIGITS,
 } from '@modules/employees/lib/employeeFieldValidation';
 import type { EmployeeFormValues } from './addEmployee.schema';
-import { F, SectionTitle } from './AddEmployeeComponents';
+import { F, SectionTitle, employeeFieldAccessibility } from './AddEmployeeComponents';
 
 // Stored values, not UI copy: these strings are written to `job_title` and
 // `nationality`, so they are deliberately left untranslated — localising them here
@@ -71,13 +71,14 @@ export function EmployeeBasicInfoStep() {
 
   return (
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-labelledby="employee-basic-step-heading">
-      <div id="employee-basic-step-heading" className="sm:col-span-2">
+      <div className="sm:col-span-2">
         <SectionTitle id="employee-basic-step-heading" title={`── ${t('basicData')} ──`} />
       </div>
 
       {/* 1. الاسم الكامل */}
       <F label={t('fullName')} htmlFor="employee-name" required error={errors.name?.message}>
         <Input
+          {...employeeFieldAccessibility('employee-name', t('fullName'), errors.name?.message)}
           id="employee-name"
           value={form.name ?? ''}
           onChange={(event) => setField('name', event.target.value)}
@@ -88,6 +89,7 @@ export function EmployeeBasicInfoStep() {
       {/* 2. الاسم بالإنجليزية */}
       <F label={t('nameEnglish')} htmlFor="employee-name-en">
         <Input
+          {...employeeFieldAccessibility('employee-name-en', t('nameEnglish'))}
           id="employee-name-en"
           value={form.name_en ?? ''}
           onChange={(event) => setField('name_en', event.target.value)}
@@ -99,6 +101,7 @@ export function EmployeeBasicInfoStep() {
       {/* 3. المسمى الوظيفي */}
       <F label={t('jobTitle')} htmlFor="employee-job-title">
         <Input
+          {...employeeFieldAccessibility('employee-job-title', t('jobTitle'))}
           id="employee-job-title"
           value={form.job_title ?? ''}
           onChange={(event) => setField('job_title', event.target.value)}
@@ -127,6 +130,7 @@ export function EmployeeBasicInfoStep() {
       {/* 4. رقم الجوال */}
       <F label={t('phone')} htmlFor="employee-phone" required error={errors.phone?.message}>
         <Input
+          {...employeeFieldAccessibility('employee-phone', t('phone'), errors.phone?.message)}
           id="employee-phone"
           type="tel"
           autoComplete="tel"
@@ -142,6 +146,7 @@ export function EmployeeBasicInfoStep() {
       {/* 5. البريد الإلكتروني */}
       <F label={t('email')} htmlFor="employee-email">
         <Input
+          {...employeeFieldAccessibility('employee-email', t('email'))}
           id="employee-email"
           type="email"
           autoComplete="email"
@@ -156,6 +161,7 @@ export function EmployeeBasicInfoStep() {
       {/* 6. رقم الهوية / الإقامة */}
       <F label={t('nationalId')} htmlFor="employee-national-id" required error={errors.national_id?.message}>
         <Input
+          {...employeeFieldAccessibility('employee-national-id', t('nationalId'), errors.national_id?.message)}
           id="employee-national-id"
           value={form.national_id ?? ''}
           onChange={(event) => setField('national_id', clampEmployeeNationalIdInput(event.target.value))}
@@ -169,6 +175,7 @@ export function EmployeeBasicInfoStep() {
       {/* 7. معرف تيليجرام */}
       <F label={t('telegramChatId')} htmlFor="employee-telegram-id">
         <Input
+          {...employeeFieldAccessibility('employee-telegram-id', t('telegramChatId'))}
           id="employee-telegram-id"
           value={form.telegram_chat_id ?? ''}
           onChange={(event) => setField('telegram_chat_id', event.target.value.replace(/\D/g, ''))}
@@ -201,6 +208,7 @@ export function EmployeeBasicInfoStep() {
       <F label={t('commercialRegistration')} htmlFor="employee-commercial-record">
         <div className="space-y-2">
           <Input
+            {...employeeFieldAccessibility('employee-commercial-record', t('commercialRegistration'))}
             id="employee-commercial-record"
             list="employee-commercial-records"
             value={form.commercial_record ?? ''}
@@ -236,6 +244,7 @@ export function EmployeeBasicInfoStep() {
       {/* 10. الراتب الأساسي في قوى */}
       <F label={t('qiwaBasicSalary')} htmlFor="employee-qiwa-basic-salary" error={errors.qiwa_basic_salary?.message}>
         <Input
+          {...employeeFieldAccessibility('employee-qiwa-basic-salary', t('qiwaBasicSalary'), errors.qiwa_basic_salary?.message)}
           id="employee-qiwa-basic-salary"
           type="number"
           min="0"
@@ -252,6 +261,7 @@ export function EmployeeBasicInfoStep() {
       {/* 11. بدل السكن في قوى */}
       <F label={t('qiwaHousingAllowance')} htmlFor="employee-qiwa-housing" error={errors.qiwa_housing_allowance?.message}>
         <Input
+          {...employeeFieldAccessibility('employee-qiwa-housing', t('qiwaHousingAllowance'), errors.qiwa_housing_allowance?.message)}
           id="employee-qiwa-housing"
           type="number"
           min="0"
@@ -268,6 +278,7 @@ export function EmployeeBasicInfoStep() {
       {/* 12. بدل النقل في قوى */}
       <F label={t('qiwaTransportAllowance')} htmlFor="employee-qiwa-transport" error={errors.qiwa_transport_allowance?.message}>
         <Input
+          {...employeeFieldAccessibility('employee-qiwa-transport', t('qiwaTransportAllowance'), errors.qiwa_transport_allowance?.message)}
           id="employee-qiwa-transport"
           type="number"
           min="0"
@@ -284,6 +295,7 @@ export function EmployeeBasicInfoStep() {
       {/* 13. بدلات نقدية أخرى */}
       <F label={t('qiwaOtherCashAllowances')} htmlFor="employee-qiwa-other" error={errors.qiwa_other_cash_allowances?.message}>
         <Input
+          {...employeeFieldAccessibility('employee-qiwa-other', t('qiwaOtherCashAllowances'), errors.qiwa_other_cash_allowances?.message)}
           id="employee-qiwa-other"
           type="number"
           min="0"
@@ -300,6 +312,7 @@ export function EmployeeBasicInfoStep() {
       {/* 14. إجمالي العقد في قوى */}
       <F label={t('qiwaContractTotal')} htmlFor="employee-qiwa-contract-value" error={errors.qiwa_contract_value?.message}>
         <Input
+          {...employeeFieldAccessibility('employee-qiwa-contract-value', t('qiwaContractTotal'), errors.qiwa_contract_value?.message)}
           id="employee-qiwa-contract-value"
           type="number"
           min="0"
@@ -323,6 +336,7 @@ export function EmployeeBasicInfoStep() {
               resolve against the input's own direction rather than the page's.
             */}
             <Input
+              {...employeeFieldAccessibility('employee-iban', t('bankAccountIban'), errors.bank_account_number?.message)}
               id="employee-iban"
               value={bankAccountNumber}
               onChange={(event) => setField('bank_account_number', event.target.value.replace(/\s+/g, '').toUpperCase())}
@@ -381,6 +395,7 @@ export function EmployeeBasicInfoStep() {
       {/* 17. تاريخ الالتحاق */}
       <F label={t('joinDate')} htmlFor="employee-join-date">
         <Input
+          {...employeeFieldAccessibility('employee-join-date', t('joinDate'))}
           id="employee-join-date"
           type="date"
           value={form.join_date ?? ''}
@@ -392,6 +407,7 @@ export function EmployeeBasicInfoStep() {
       {/* 18. تاريخ الميلاد */}
       <F label={t('birthDate')} htmlFor="employee-birth-date">
         <Input
+          {...employeeFieldAccessibility('employee-birth-date', t('birthDate'))}
           id="employee-birth-date"
           type="date"
           value={form.birth_date ?? ''}

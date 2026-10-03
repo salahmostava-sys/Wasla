@@ -8,7 +8,6 @@ import type { AppLanguage } from '@app/i18n/language';
 import { cn } from '@shared/lib/utils';
 import {
   getDefaultPermissionUpserts as sharedGetDefaultPermissionUpserts,
-  getPermissionUpserts as sharedGetPermissionUpserts,
 } from '@shared/lib/permissionUpserts';
 
 export type ProfileRow = {
@@ -306,10 +305,6 @@ export function mergeMatrix(
         };
   }
   return out;
-}
-
-export function getPermissionUpserts(matrix: Record<string, PagePermission>, userId: string) {
-  return sharedGetPermissionUpserts(matrix, userId);
 }
 
 export function getDefaultPermissionUpserts(userId: string, role: AppRole) {

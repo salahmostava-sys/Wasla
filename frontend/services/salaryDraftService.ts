@@ -4,16 +4,6 @@ import type { SalaryDraftPatch } from '@modules/salaries/types/salary.types';
 
 const ERR_UNAUTH = 'User not authenticated';
 
-export interface SalaryDraft {
-  id: string;
-  user_id: string;
-  month_year: string;
-  employee_id: string;
-  draft_data: SalaryDraftPatch;
-  created_at: string;
-  updated_at: string;
-}
-
 const rowIdToEmployeeId = (rowId: string, monthYear: string) => {
   const suffix = `-${monthYear}`;
   return rowId.endsWith(suffix) ? rowId.slice(0, -suffix.length) : rowId;

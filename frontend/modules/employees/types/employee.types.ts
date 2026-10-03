@@ -46,9 +46,6 @@ export type Employee = {
 
 export type SortDir = 'asc' | 'desc' | null;
 
-export type SortField = keyof Employee | 'days_residency' | 'residency_status';
-export type EmployeeStatusFilter = 'all' | 'active' | 'inactive' | 'ended';
-
 export type UploadReport = {
   totalProcessed: number;
   successfulRows: number;

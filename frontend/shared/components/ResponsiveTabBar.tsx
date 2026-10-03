@@ -42,7 +42,7 @@ export function ResponsiveTabBar({
       </TabsList>
       <div className="md:hidden w-full">
         <Select value={value} onValueChange={onValueChange}>
-          <SelectTrigger className={cn('h-10 w-full text-start font-semibold', selectClassName)} aria-label={selectAriaLabel}>
+          <SelectTrigger className={cn('h-11 min-h-11 w-full text-start font-semibold', selectClassName)} aria-label={selectAriaLabel}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

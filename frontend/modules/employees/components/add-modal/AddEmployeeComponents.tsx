@@ -32,9 +32,17 @@ export const F = ({
       {label} {required && <span className="text-destructive font-bold">*</span>}
     </Label>
     {children}
-    {error && <p className="text-xs text-destructive font-medium mt-1">{error}</p>}
+    {error && <p id={htmlFor ? `${htmlFor}-error` : undefined} className="text-xs text-destructive font-medium mt-1">{error}</p>}
   </div>
 );
+
+export function employeeFieldAccessibility(id: string, label: string, error?: string) {
+  return {
+    'aria-label': label,
+    'aria-invalid': Boolean(error),
+    'aria-describedby': error ? `${id}-error` : undefined,
+  };
+}
 
 export function StepIndicator({ step }: Readonly<{ step: number }>) {
   const { t } = useTranslation();
