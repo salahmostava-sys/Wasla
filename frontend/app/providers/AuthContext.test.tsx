@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { AuthProvider, useAuth } from './AuthContext';
 import { authService } from '@services/authService';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import React from 'react';
 
@@ -57,6 +57,38 @@ describe('AuthContext', () => {
         queries: { retry: false },
       },
     });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('refreshes stale data on wake while retaining fresh cached data', async () => {
+    const mockSession = { user: { id: 'user-123' }, access_token: 'token' };
+    vi.mocked(authService.getSession).mockResolvedValue(mockSession as never);
+    vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
+    vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
+    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(1)));
+    vi.stubGlobal('fetch', fetchMock);
+    queryClient.setQueryData(['wake-fresh'], 0);
+    queryClient.setQueryData(['wake-stale'], 0);
+    const queryOptions = {
+      refetchOnMount: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    };
+    function DataConsumer() {
+      const fresh = useQuery({ ...queryOptions, queryKey: ['wake-fresh'], staleTime: Infinity,
+        queryFn: async () => (await fetch('/wake-fresh')).json() });
+      const stale = useQuery({ ...queryOptions, queryKey: ['wake-stale'], staleTime: 0,
+        queryFn: async () => (await fetch('/wake-stale')).json() });
+      return <><TestConsumer /><span data-testid="fresh-data">{fresh.data}</span>
+        <span data-testid="stale-data">{stale.data}</span></>;
+    }
+    renderWithProviders(<DataConsumer />);
+    await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent('user-123'));
+    fireEvent.focus(window);
+    await waitFor(() => expect(screen.getByTestId('stale-data')).toHaveTextContent('1'));
+    expect(screen.getByTestId('fresh-data')).toHaveTextContent('0');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('/wake-stale');
   });
 
   const renderWithProviders = (ui: React.ReactNode) => {

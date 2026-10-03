@@ -333,7 +333,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           if (!active) return;
         }
         try {
-          await queryClient.refetchQueries({ type: 'active' });
+          // Fresh queries already satisfy their cache lifetime; wake only refreshes stale data.
+          await queryClient.refetchQueries({ type: 'active', stale: true });
         } catch (e) {
           logError('[Auth] refetchQueries on wake failed', e);
         }

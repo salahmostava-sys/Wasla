@@ -66,7 +66,7 @@ function createRecordingBuilder(result: MockQueryResult): RecordingBuilder {
 const ACCOUNT_ONE = {
   id: 'acc-1',
   name: 'Bank',
-  type: 'bank',
+  type: 'bank' as const,
   initial_balance: 1000,
   is_active: true,
   created_at: '2026-01-01T00:00:00Z',
@@ -329,146 +329,63 @@ describe('treasuryService', () => {
   });
 
   describe('getAccountBalances', () => {
-    const accounts = [
-      ACCOUNT_ONE,
-      { id: 'acc-2', name: 'Cash', type: 'cash', initial_balance: 0, is_active: true, created_at: '2026-01-02T00:00:00Z' },
-      { id: 'acc-3', name: 'Custody', type: 'custody', initial_balance: 500, is_active: true, created_at: '2026-01-03T00:00:00Z' },
-    ];
-
-    it('adds income and incoming transfers, subtracts expenses and outgoing transfers', async () => {
+    it('calculates income, expenses and both transfer sides in one transaction read', async () => {
+      const accounts = [ACCOUNT_ONE, { ...ACCOUNT_ONE, id: 'acc-2', initial_balance: 0 }];
       tableResults.treasury_accounts = { data: accounts, error: null };
-      // Call order is income, expense, transfers-out (account_id), transfers-in
-      // (transfer_to_account_id) — the order of the Promise.all array.
-      queueTransactionPages(
-        {
-          data: [
-            { account_id: 'acc-1', amount: 300 },
-            { account_id: 'acc-2', amount: 50 },
-            { account_id: 'acc-unknown', amount: 9999 },
-          ],
-          error: null,
-        },
-        { data: [{ account_id: 'acc-1', amount: 120 }], error: null },
-        { data: [{ account_id: 'acc-1', amount: 200 }, { account_id: 'acc-2', amount: 25 }], error: null },
-        {
-          data: [
-            { transfer_to_account_id: 'acc-2', amount: 200 },
-            { transfer_to_account_id: 'acc-1', amount: 25 },
-          ],
-          error: null,
-        },
-      );
-
-      const balances = await treasuryService.getAccountBalances();
-
-      expect(balances).toEqual([
-        { ...accounts[0], total_in: 325, total_out: 320, current_balance: 1005 },
-        { ...accounts[1], total_in: 250, total_out: 25, current_balance: 225 },
-        { ...accounts[2], total_in: 0, total_out: 0, current_balance: 500 },
+      tableResults.treasury_transactions = { data: [
+        { type: 'income', account_id: 'acc-1', amount: '300.50' },
+        { type: 'expense', account_id: 'acc-1', amount: '120.25' },
+        { type: 'transfer', account_id: 'acc-1', transfer_to_account_id: 'acc-2', amount: 200 },
+        { type: 'transfer', account_id: 'acc-1', transfer_to_account_id: 'acc-1', amount: 25 },
+      ], error: null };
+      expect(await treasuryService.getAccountBalances()).toEqual([
+        { ...accounts[0], total_in: 325.5, total_out: 345.25, current_balance: 980.25 },
+        { ...accounts[1], total_in: 200, total_out: 0, current_balance: 200 },
       ]);
+      expect(fromMock.mock.calls.filter(([table]) => table === 'treasury_transactions')).toHaveLength(1);
     });
 
-    it('coerces numeric strings from postgres numeric columns', async () => {
-      tableResults.treasury_accounts = {
-        data: [{ ...ACCOUNT_ONE, initial_balance: '10.25' }],
-        error: null,
-      };
+    it('reuses supplied accounts and includes every transaction page', async () => {
       queueTransactionPages(
-        { data: [{ account_id: 'acc-1', amount: '100.50' }], error: null },
-        { data: [{ account_id: 'acc-1', amount: '0.25' }], error: null },
-        { data: [], error: null },
-        { data: [], error: null },
+        { data: makeRows(1000, () => ({ type: 'income', account_id: 'acc-1', amount: 1 })), error: null },
+        { data: [{ type: 'expense', account_id: 'acc-1', amount: 3 }], error: null },
       );
-
-      const [balance] = await treasuryService.getAccountBalances();
-
-      expect(balance.total_in).toBe(100.5);
-      expect(balance.total_out).toBe(0.25);
-      expect(balance.current_balance).toBe(110.5);
+      const [balance] = await treasuryService.getAccountBalances([ACCOUNT_ONE]);
+      expect(balance.current_balance).toBe(1997);
+      expect(fromMock).toHaveBeenCalledTimes(2);
+      expect(fromMock).not.toHaveBeenCalledWith('treasury_accounts');
     });
 
-    it('counts a self-transfer on both sides so the balance is unchanged', async () => {
-      tableResults.treasury_accounts = { data: [ACCOUNT_ONE], error: null };
-      queueTransactionPages(
-        { data: [], error: null },
-        { data: [], error: null },
-        { data: [{ account_id: 'acc-1', amount: 100 }], error: null },
-        { data: [{ transfer_to_account_id: 'acc-1', amount: 100 }], error: null },
-      );
-
-      const [balance] = await treasuryService.getAccountBalances();
-
-      expect(balance.total_in).toBe(100);
-      expect(balance.total_out).toBe(100);
-      expect(balance.current_balance).toBe(1000);
-    });
-
-    it('falls back to zero totals when every transaction query returns null data', async () => {
-      tableResults.treasury_accounts = { data: [ACCOUNT_ONE], error: null };
-      tableResults.treasury_transactions = { data: null, error: null };
-
-      const [balance] = await treasuryService.getAccountBalances();
-
-      expect(balance).toEqual({ ...ACCOUNT_ONE, total_in: 0, total_out: 0, current_balance: 1000 });
-    });
-
-    it('returns an empty array when there are no active accounts', async () => {
+    it('does not request transactions without active accounts', async () => {
       tableResults.treasury_accounts = { data: [], error: null };
-      tableResults.treasury_transactions = { data: [{ account_id: 'acc-1', amount: 100 }], error: null };
-
-      await expect(treasuryService.getAccountBalances()).resolves.toEqual([]);
-    });
-
-    it('accumulates paged income rows beyond the 1000-row cap', async () => {
-      tableResults.treasury_accounts = { data: [ACCOUNT_ONE], error: null };
-      queueTransactionPages(
-        { data: makeRows(1000, () => ({ account_id: 'acc-1', amount: 1 })), error: null },
-        { data: [], error: null },
-        { data: [], error: null },
-        { data: [], error: null },
-        // Second income page, requested only because the first one was full.
-        { data: [{ account_id: 'acc-1', amount: 3 }, { account_id: 'acc-1', amount: 3 }], error: null },
-      );
-
-      const [balance] = await treasuryService.getAccountBalances();
-
-      expect(balance.total_in).toBe(1006);
-      expect(balance.current_balance).toBe(2006);
-      expect(fromMock).toHaveBeenCalledTimes(6);
-    });
-
-    it('fails fast without querying transactions when the accounts query errors', async () => {
-      tableResults.treasury_accounts = { data: null, error: new Error('accounts down') };
-
-      await expect(treasuryService.getAccountBalances()).rejects.toThrow('accounts down');
+      expect(await treasuryService.getAccountBalances()).toEqual([]);
       expect(fromMock).toHaveBeenCalledTimes(1);
-      expect(fromMock).not.toHaveBeenCalledWith('treasury_transactions');
     });
 
-    it('throws when one of the transaction aggregations fails', async () => {
-      tableResults.treasury_accounts = { data: [ACCOUNT_ONE], error: null };
+    it('rejects a later ledger-page failure instead of displaying a partial balance', async () => {
       queueTransactionPages(
-        { data: [], error: null },
-        { data: null, error: new Error('expense aggregate failed') },
-        { data: [], error: null },
-        { data: [], error: null },
+        { data: makeRows(1000, () => ({ type: 'income', account_id: 'acc-1', amount: 1 })), error: null },
+        { data: null, error: new Error('page two unavailable') },
       );
-
-      await expect(treasuryService.getAccountBalances()).rejects.toThrow('expense aggregate failed');
+      await expect(treasuryService.getAccountBalances([ACCOUNT_ONE])).rejects.toThrow('page two unavailable');
     });
 
-    it('orders each paged aggregate query by a unique column before ranging over it', async () => {
-      // Regression: fetchAllRows paged with .range() and NO order() at all. Postgres
-      // gives no stable row order for OFFSET/LIMIT without an ORDER BY, so two pages
-      // of the same balance computation could overlap or skip rows and silently
-      // under- or over-count an account's balance.
+    it.each(['treasury_accounts', 'treasury_transactions'])(
+      'rejects an unavailable %s source instead of displaying an incomplete balance', async (table) => {
+        tableResults.treasury_accounts = { data: [ACCOUNT_ONE], error: null };
+        tableResults[table] = { data: null, error: new Error('source unavailable') };
+        await expect(treasuryService.getAccountBalances()).rejects.toThrow('source unavailable');
+      },
+    );
+
+    it('keeps a deterministic order when paging transactions', async () => {
+      // Regression: unordered pages can overlap or skip rows and corrupt balances.
       tableResults.treasury_accounts = { data: [ACCOUNT_ONE], error: null };
       const builder = createRecordingBuilder({ data: [], error: null });
-      fromMock.mockImplementation((table: string) => (table === 'treasury_transactions' ? builder : createQueryBuilder({ data: [ACCOUNT_ONE], error: null })));
-
+      fromMock.mockImplementationOnce(() => createQueryBuilder(tableResults.treasury_accounts));
+      fromMock.mockImplementationOnce(() => builder);
       await treasuryService.getAccountBalances();
-
-      expect(builder.order).toHaveBeenCalledWith('id');
+      expect(builder.order).toHaveBeenCalledWith('id', { ascending: true });
       expect(builder.order.mock.invocationCallOrder[0]).toBeLessThan(builder.range.mock.invocationCallOrder[0]);
     });
   });

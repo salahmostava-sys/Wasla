@@ -10,6 +10,7 @@ const { fromMock, upsertMock, rpcMock, tableResults, getUserMock } = vi.hoisted(
       const result = tableResultsLocal[table] ?? { data: null, error: null };
       const queryBuilder: any = Promise.resolve(result);
       queryBuilder.select = vi.fn().mockReturnValue(queryBuilder);
+      queryBuilder.or = vi.fn().mockReturnValue(queryBuilder);
       queryBuilder.eq = vi.fn().mockReturnValue(queryBuilder);
       queryBuilder.in = vi.fn().mockReturnValue(queryBuilder);
       queryBuilder.gte = vi.fn().mockReturnValue(queryBuilder);
@@ -316,6 +317,25 @@ describe('orderService', () => {
       tableResults['daily_orders'] = { data: null, error: null };
       await orderService.delete('ord1');
       expect(fromMock).toHaveBeenCalledWith('daily_orders');
+    });
+  });
+
+  describe('deleteDailyOrders batching', () => {
+    const key = { employeeId: '11111111-1111-4111-8111-111111111111', appId: '22222222-2222-4222-8222-222222222222', date: '2026-10-03' };
+    it('deletes 100 exact keys in five bounded requests', async () => {
+      await orderService.deleteDailyOrders(Array.from({ length: 100 }, (_, i) => ({ ...key, employeeId: `11111111-1111-4111-8111-${String(i).padStart(12, '0')}` })));
+      expect(fromMock).toHaveBeenCalledTimes(5);
+      const builder = fromMock.mock.results[0].value;
+      expect(builder.or).toHaveBeenCalledWith(expect.stringContaining(`and(employee_id.eq.11111111-1111-4111-8111-000000000000,app_id.eq.${key.appId},date.eq.${key.date})`));
+    });
+    it('rejects malformed keys before sending any deletion', async () => {
+      await expect(orderService.deleteDailyOrders([key, { ...key, appId: 'x),date.gt.2000-01-01' }])).rejects.toThrow();
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+    it('stops after a failed batch', async () => {
+      tableResults.daily_orders = { data: null, error: new Error('denied') };
+      await expect(orderService.deleteDailyOrders(Array.from({ length: 21 }, () => key))).rejects.toThrow('denied');
+      expect(fromMock).toHaveBeenCalledTimes(1);
     });
   });
 

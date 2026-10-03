@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, ReactNode, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@app/providers/AuthContext';
 import { logError } from '@shared/lib/logger';
+import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 import { settingsHubService } from '@services/settingsHubService';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { getStoredLanguage, isAppLanguage, localizedText } from '@app/i18n/language';
@@ -62,7 +63,7 @@ export const SystemSettingsProvider = ({ children }: { children: ReactNode }) =>
   const { lang, setLang } = useLanguage();
   const enabled = !!session && !!user && !authLoading;
   const query = useQuery({
-    queryKey: ['system-settings', user?.id ?? '__guest__'] as const,
+    queryKey: settingsQueryKeys.systemSettings,
     enabled,
     staleTime: 5 * 60_000,
     queryFn: async () => {
