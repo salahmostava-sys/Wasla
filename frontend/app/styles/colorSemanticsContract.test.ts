@@ -9,9 +9,9 @@ const styles = readFileSync(stylesPath, 'utf8');
 const stylesheet = postcss.parse(styles, { from: stylesPath });
 
 describe('semantic color contract', () => {
-  it('keeps secondary text distinct without overriding semantic utilities', () => {
-    expect(styles).toContain('--muted-foreground: 215 19% 42%');
-    expect(styles).toContain('--ds-on-surface-variant: #57687f');
+  it('uses black secondary text without overriding semantic utilities', () => {
+    expect(styles).toContain('--muted-foreground: 0 0% 0%');
+    expect(styles).toContain('--ds-on-surface-variant: #000000');
 
     stylesheet.walkRules((rule) => {
       if (rule.selector.includes('text-muted-foreground')) {
