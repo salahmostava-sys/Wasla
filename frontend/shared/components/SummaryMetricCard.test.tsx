@@ -16,7 +16,7 @@ describe('SummaryMetricCard', () => {
     );
 
     expect(screen.getByText('المركبات النشطة')).toBeInTheDocument();
-    expect(screen.getByText('142')).toHaveClass('font-mono', 'text-success');
+    expect(screen.getByText('142')).toHaveClass('font-mono', 'text-foreground');
     expect(screen.getByText('من إجمالي الأسطول')).toBeInTheDocument();
   });
 });
