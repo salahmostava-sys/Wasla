@@ -211,6 +211,16 @@ describe('HeroUI emitted CSS variables', () => {
     expect(light).not.toMatch(/--heroui-primary-500:\s*212/);
   });
 
+  it('uses pure black copy and pure white surfaces in the light theme', async () => {
+    const { light } = await heroUiThemeVariables();
+    for (const shade of FOREGROUND_SHADES) {
+      expect(parseHsl(light[`--heroui-foreground-${shade}`])).toEqual([0, 0, 0]);
+    }
+    for (const name of ['background', 'content1', 'content2', 'content3', 'content4', 'default-100']) {
+      expect(parseHsl(light[`--heroui-${name}`])).toEqual([0, 0, 100]);
+    }
+  });
+
   it('inverts the dark ramp so tinted fills stay subtle on a dark canvas', async () => {
     const css = await compile();
     const dark = css.slice(css.indexOf('.dark'));
@@ -506,9 +516,8 @@ describe('HeroUI foreground ramp', () => {
       parseHsl(cssCustomProperties('.dark')['--foreground']),
     );
 
-    // And it is genuinely pinned rather than being whatever the ramp produced:
-    // the ramp is the neutral scale, DEFAULT is the body-text colour.
-    expect(light['--heroui-foreground']).not.toBe(light['--heroui-foreground-900']);
+    // Light copy is black; dark mode retains its separate text ramp.
+    expect(light['--heroui-foreground']).toBe(light['--heroui-foreground-900']);
     expect(dark['--heroui-foreground']).not.toBe(dark['--heroui-foreground-900']);
   });
 
@@ -534,7 +543,7 @@ describe('HeroUI foreground ramp', () => {
     },
   );
 
-  it.each(['light', 'dark'] as const)(
+  it.each(['dark'] as const)(
     'shares the %s neutral ramp with `default`, as HeroUI does',
     async (side) => {
       const variables = (await heroUiThemeVariables())[side];
@@ -551,13 +560,10 @@ describe('HeroUI foreground ramp', () => {
   );
 
   it('inverts the dark ramp, so muted text stays readable on a dark canvas', async () => {
-    const { light, dark } = await heroUiThemeVariables();
+    const { dark } = await heroUiThemeVariables();
     const lightnessOf = (value: string) => parseHsl(value)?.[2] ?? Number.NaN;
 
-    // Light: 50 is the palest. Dark: 50 is the darkest.
-    expect(lightnessOf(light['--heroui-foreground-50'])).toBeGreaterThan(
-      lightnessOf(light['--heroui-foreground-900']),
-    );
+    // Dark mode retains its readable inverted ramp.
     expect(lightnessOf(dark['--heroui-foreground-50'])).toBeLessThan(
       lightnessOf(dark['--heroui-foreground-900']),
     );

@@ -1,6 +1,16 @@
 import tailwindcssAnimate from "tailwindcss-animate";
 import { heroUIContentGlob, heroUIPlugin } from "./tailwind.heroui.js";
 
+// Neutral copy follows the theme foreground, including legacy gray utilities.
+const neutralText = Object.fromEntries(
+  [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map(
+    (shade) => [shade, 'hsl(var(--foreground) / <alpha-value>)'],
+  ),
+);
+const neutralSurface = Object.fromEntries(
+  [50, 100, 200].map((shade) => [shade, 'hsl(var(--background) / <alpha-value>)']),
+);
+
 const config = {
   darkMode: ["class"],
   content: [
@@ -64,6 +74,14 @@ const config = {
         sm: ['0.875rem', { lineHeight: '1.55rem' }],
         base: ['0.9375rem', { lineHeight: '1.7rem' }],
         lg: ['1.0625rem', { lineHeight: '1.9rem' }],
+      },
+      textColor: {
+        slate: neutralText, gray: neutralText, zinc: neutralText,
+        neutral: neutralText, stone: neutralText,
+      },
+      backgroundColor: {
+        slate: neutralSurface, gray: neutralSurface, zinc: neutralSurface,
+        neutral: neutralSurface, stone: neutralSurface,
       },
       colors: {
         border: "hsl(var(--border))",

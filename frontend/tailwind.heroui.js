@@ -115,14 +115,10 @@ const WHITE = "#ffffff";
 
 // `--foreground` per theme. It doubles as the readable text colour on top of the
 // neutral `default` fill, so it is named once and reused for both roles.
-const TEXT_ON_LIGHT = "hsl(222, 47%, 11%)";
+const TEXT_ON_LIGHT = "#000000";
 const TEXT_ON_DARK = "hsl(210, 20%, 96%)";
 
-// The neutral ramp, shared by `default` and `foreground`. HeroUI's own light and
-// dark themes emit byte-identical values for `default-N` and `foreground-N` —
-// both are the grey scale that secondary, placeholder and disabled text is drawn
-// from — so the two tokens share one hue/saturation instead of this file
-// inventing a second neutral that would drift from the first.
+// Neutral scales retain the dark theme; light text and surfaces are split below.
 const LIGHT_NEUTRAL = { hue: 218, saturation: 20 };
 const DARK_NEUTRAL = { hue: 215, saturation: 20 };
 
@@ -140,9 +136,8 @@ const LIGHT_TOKENS = {
   // HeroUI calls it `danger`; Wasla calls it `destructive`: 0 72% 41% (#ba1a1a).
   // Without this entry HeroUI's stock magenta would ship as the app's error red.
   danger: { hue: 0, saturation: 72, lightness: 41, foreground: WHITE },
-  // Neutral ramp. Wasla's greys are slate-blue (--ds-outline-variant #dce2eb,
-  // --sidebar-muted #57687F, --ds-on-surface #061735), not HeroUI's 240° grey.
-  default: { ...LIGHT_NEUTRAL, lightness: 89, foreground: TEXT_ON_LIGHT },
+  // Neutral surfaces are white; light-theme copy is black.
+  default: { ...LIGHT_NEUTRAL, lightness: 100, foreground: TEXT_ON_LIGHT },
   // `foreground` MUST be a full ramp, not a bare string. A bare string deletes
   // HeroUI's `--heroui-foreground-50..900`, and `text-foreground-400` /
   // `text-foreground-500` — which DateInput, DatePicker, NumberInput and Listbox
@@ -163,12 +158,17 @@ const DARK_TOKENS = {
   foreground: { ...DARK_NEUTRAL, defaultColor: TEXT_ON_DARK },
 };
 
-const buildColors = (tokens, surfaces, { invert }) => ({
-  ...Object.fromEntries(
+const buildColors = (tokens, surfaces, { invert }) => {
+  const colors = Object.fromEntries(
     Object.entries(tokens).map(([name, token]) => [name, scale(token, { invert })]),
-  ),
-  ...surfaces,
-});
+  );
+  if (!invert) {
+    // Copy and neutral surfaces have distinct roles in the blue/white theme.
+    for (const shade of SHADES) colors.foreground[shade] = TEXT_ON_LIGHT;
+    Object.assign(colors.default, { 50: WHITE, 100: WHITE, 200: WHITE, 400: TEXT_ON_LIGHT, 500: TEXT_ON_LIGHT });
+  }
+  return { ...colors, ...surfaces };
+};
 
 export const heroUIPlugin = heroui({
   // HeroUI can overwrite Tailwind's stock `blue`/`green`/`red`/… palettes. The
@@ -204,17 +204,17 @@ export const heroUIPlugin = heroui({
   themes: {
     light: {
       colors: buildColors(LIGHT_TOKENS, {
-        background: "hsl(217, 55%, 96%)", // --background, the tinted canvas
+        background: "#ffffff", // Pure white application canvas
         // `foreground` is NOT here — it is a full ramp in LIGHT_TOKENS.
         divider: "hsl(220, 24%, 89%)", // --border / --ds-outline-variant
         focus: "hsl(218, 70%, 40%)", // --ring
         overlay: "hsl(222, 47%, 11%)",
         // content1..4 climb the MD3 surface ladder already defined in index.css:
-        // --ds-surface → --ds-surface-low → --ds-surface-container → high.
-        content1: { DEFAULT: "#ffffff", foreground: "hsl(222, 75%, 12%)" },
-        content2: { DEFAULT: "#fafbfc", foreground: "hsl(222, 75%, 12%)" },
-        content3: { DEFAULT: "#f4f6fa", foreground: "hsl(222, 75%, 12%)" },
-        content4: { DEFAULT: "#eef2f7", foreground: "hsl(222, 75%, 12%)" },
+        // Light surfaces are all pure white.
+        content1: { DEFAULT: "#ffffff", foreground: TEXT_ON_LIGHT },
+        content2: { DEFAULT: "#ffffff", foreground: TEXT_ON_LIGHT },
+        content3: { DEFAULT: "#ffffff", foreground: TEXT_ON_LIGHT },
+        content4: { DEFAULT: "#ffffff", foreground: TEXT_ON_LIGHT },
       }, { invert: false }),
     },
     dark: {

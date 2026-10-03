@@ -10,14 +10,11 @@ color mean?" — a status, a category, a performance tier, or a platform identit
 applied for visual interest alone is still banned (§8).
 
 ### Structure
-- **Canvas Tint** (`#EFF4FA`) — Application background. A faint brand tint, not neutral grey,
-  so the space between cards reads as part of the product.
-- **Pure Surface** (`#FFFFFF`) — Card, table, container, and **sidebar** fill. Structure is
-  carried by the canvas tint sitting between these surfaces, not by shading them differently.
-  The sidebar takes its colour from the active item, not from its background.
-- **Charcoal Ink** (`#061735`) — Primary text.
-- **Muted Steel** (`#64748B` - Slate 500) — Secondary text, descriptions, metadata.
-- **Whisper Border** (`#DCE2EB`) — Card borders, 1px structural division lines.
+- **Pure White** (`#FFFFFF`) — Application canvas, cards, sidebar, forms and neutral surfaces.
+- **Black Ink** (`#000000`) — Primary and secondary copy, descriptions, metadata and placeholders. Use weight and spacing for hierarchy instead of gray text.
+- **Blue** (`#1f54ad`) — Primary actions, active navigation and table headers. Text on solid blue is white.
+- **Whisper Border** (`#DCE2EB`) — Fine structural dividers.
+- Neutral Tailwind text utilities follow the foreground token; pale neutral backgrounds follow the white canvas. Dark mode retains readable light text.
 
 ### Semantic roles
 Each has a fill, a border, and a text shade. Never use one role's hue for another's meaning.

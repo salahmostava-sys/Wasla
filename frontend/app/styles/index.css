@@ -50,19 +50,16 @@
 
     /* ─── High-End Editorial Dashboard — Light Palette ─────────── */
 
-    /* Page canvas — a faint brand tint rather than neutral Slate 50, so the
-     * gap between white cards reads as part of the product instead of as
-     * unpainted background. Kept under 4% saturation: enough to separate the
-     * canvas from #fff cards, not enough to tint content sitting on it. */
-    --background: 217 55% 96%;        /* #EFF4FA */
-    --foreground: 222 47% 11%;        /* Slate 900 */
+    /* Pure white surfaces with black text; blue carries actions and selection. */
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
 
     /* Cards / popups — pure white */
     --card: 0 0% 100%;
-    --card-foreground: 222 75% 12%;
+    --card-foreground: 0 0% 0%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 75% 12%;
+    --popover-foreground: 0 0% 0%;
 
     /* Primary: reference admin blue #1f54ad */
     --primary: 218 70% 40%;
@@ -73,8 +70,8 @@
     --secondary: 215 28% 17%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 220 30% 97%;             /* #f6f8fb subtle surface */
-    --muted-foreground: 215 19% 42%;  /* #57687f — readable secondary text */
+    --muted: 0 0% 100%;
+    --muted-foreground: 0 0% 0%;
 
     --accent: 218 54% 95%;            /* very light navy tint */
     --accent-foreground: 218 70% 40%;
@@ -97,49 +94,29 @@
 
     --radius: 0.75rem;                /* 12px base */
 
-    /* ── Sidebar tokens ───────────────────────────────────────────
-     * The sidebar stays white and takes its colour from the active item
-     * (solid #1f54ad with white text, 7.2:1) rather than from the surface.
-     * Separation from the content area comes from the canvas tint on
-     * `--ds-canvas` instead — the sidebar and the cards are both #fff, and
-     * the tinted canvas is what sits between them.
-     *
-     * `--sidebar-muted` was previously the same near-black as
-     * `--sidebar-foreground`, so the brand subtitle rendered at full
-     * strength next to the project name it was meant to sit under. Now a
-     * genuine secondary tone: #57687F, 5.7:1 on white.
-     *
-     * AppSidebar.tsx consumes these tokens exclusively — changing the
-     * surface here is enough to reskin the whole sidebar. See DESIGN.md §2.
-     */
+    /* Sidebar: white surface, black labels, blue active item. */
     --sidebar-background: 0 0% 100%;     /* #FFFFFF */
-    --sidebar-foreground: 222 75% 12%;   /* #061735 */
+    --sidebar-foreground: 0 0% 0%;
     --sidebar-primary: 218 70% 40%;      /* #1f54ad — active item, icon buttons */
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 218 54% 95%;       /* #EAF0FA — hover */
     --sidebar-accent-foreground: 218 70% 40%;
     --sidebar-border: 218 36% 92%;
     --sidebar-ring: 218 70% 40%;
-    --sidebar-muted: 215 19% 42%;        /* #57687F — brand subtitle */
+    --sidebar-muted: 0 0% 0%;
 
-    /* ── MD3 surface raw hex tokens ──────────────────────────── */
-    /* `--ds-canvas` is the page background; `--ds-surface` is card/container
-     * fill. They were the same white, so the app shell painted over the
-     * `--background` canvas token and every screen was one flat sheet. Split
-     * so the canvas can carry the brand tint while cards stay pure white.
-     * Consumers: AppLayout root, AppLayout page-content shell,
-     * `.app-content-shell`. Everything else keeps `--ds-surface`. */
-    --ds-canvas:             #eff4fa;
+    /* Shared surfaces stay pure white; borders separate content. */
+    --ds-canvas: #ffffff;
     --ds-surface:            #ffffff;
     --ds-surface-lowest:     #ffffff;
-    --ds-surface-low:        #fafbfc;
-    --ds-surface-container:  #f4f6fa;
-    --ds-surface-high:       #eef2f7;
-    --ds-on-surface:         #061735;
-    --ds-on-surface-variant: #57687f;
+    --ds-surface-low: #ffffff;
+    --ds-surface-container: #ffffff;
+    --ds-surface-high: #ffffff;
+    --ds-on-surface: #000000;
+    --ds-on-surface-variant: #000000;
     --ds-outline-variant:    #dce2eb;
     --ds-border:             #dce2eb;
-    --ds-hover-surface:      #f5f7fb;
+    --ds-hover-surface: #eaf0fa;
     --ds-glass-bg:           rgba(255, 255, 255, 0.80);
 
     /* ── Brand hex tokens ────────────────────────────────────── */
@@ -152,8 +129,8 @@
     --ds-info:              #1f6fd1;
     --ds-field-bg:          #ffffff;
     --ds-field-border:      #d8e0ec;
-    --ds-table-header-bg:   #e9f0fa;  /* brand tint — separates header from body rows */
-    --ds-table-header-text: #12376F;
+    --ds-table-header-bg: #1f54ad;
+    --ds-table-header-text: #ffffff;
     --ds-badge-error-text:   #9f1515;
     --ds-badge-warning-text: #7a4a00;
     --ds-badge-success-text: #0c6b4d;
