@@ -33,7 +33,8 @@ function SummaryCard({
       variant="ghost"
       type="button"
       style={{ '--card-accent-color': accentColor } as React.CSSProperties}
-      className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal bg-white dark:bg-card ${className} ${selected ? selectedClassName : idleClassName}`}
+      data-summary-tone="brand"
+      className={`summary-tone-card high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal bg-white dark:bg-card ${className} ${selected ? selectedClassName : idleClassName}`}
       onClick={onClick}
       aria-pressed={selected}
     >
@@ -81,7 +82,7 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     hintKey: 'alertsCardOverdueHint',
     icon: <CalendarClock size={16} />,
     accentColor: '#ef4444',
-    valueClassName: 'text-rose-500',
+    valueClassName: 'text-foreground',
     iconClassName: 'bg-rose-500/10 text-rose-500 border border-rose-500/20',
     selectedClassName: 'border-rose-500 ring-2 ring-rose-500/20 bg-white dark:bg-card shadow-md',
     idleClassName: 'border-border/80 hover:border-rose-500/50 bg-white dark:bg-card',
@@ -92,7 +93,7 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     hintKey: 'alertsCardDue7Hint',
     icon: <Clock size={16} />,
     accentColor: '#f59e0b',
-    valueClassName: 'text-amber-500',
+    valueClassName: 'text-foreground',
     iconClassName: 'bg-amber-500/10 text-amber-500 border border-amber-500/20',
     selectedClassName: 'border-amber-500 ring-2 ring-amber-500/20 bg-white dark:bg-card shadow-md',
     idleClassName: 'border-border/80 hover:border-amber-500/50 bg-white dark:bg-card',
@@ -102,11 +103,11 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     titleKey: 'alertAttentionUnassigned',
     hintKey: 'alertsCardUnassignedHint',
     icon: <UserRoundX size={16} />,
-    accentColor: '#64748b',
+    accentColor: '#0ea5e9',
     valueClassName: 'text-foreground',
-    iconClassName: 'bg-muted text-muted-foreground border border-border/40',
-    selectedClassName: 'border-slate-500 ring-2 ring-slate-500/20 bg-white dark:bg-card shadow-md',
-    idleClassName: 'border-border/80 hover:border-slate-500/50 bg-white dark:bg-card',
+    iconClassName: 'bg-info/10 text-info border border-info/20',
+    selectedClassName: 'border-info ring-2 ring-info/20 bg-white dark:bg-card shadow-md',
+    idleClassName: 'border-border/80 hover:border-info/50 bg-white dark:bg-card',
   },
 ];
 
@@ -167,7 +168,7 @@ export function AlertsSummaryCards({
         hint={t('alertsCardCostHint', { count: count(residencyCostCard.missingCostCount) })}
         icon={<CircleDollarSign size={16} />}
         accentColor="#10b981"
-        valueClassName="text-emerald-500"
+        valueClassName="text-foreground"
         iconClassName="bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
         selectedClassName="border-emerald-500 ring-2 ring-emerald-500/20 bg-white dark:bg-card shadow-md"
         idleClassName="border-border/80 hover:border-emerald-500/50 bg-white dark:bg-card"

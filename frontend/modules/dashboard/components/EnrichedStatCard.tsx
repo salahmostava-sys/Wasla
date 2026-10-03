@@ -2,7 +2,7 @@
  * EnrichedStatCard — Stat card that displays a value WITH its comparison delta.
  */
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   type ComparisonResult,
@@ -54,8 +54,9 @@ export function EnrichedStatCard({
 
   return (
     <div
-      className="group relative overflow-hidden rounded-2xl bg-card p-3 shadow-card transition-all duration-300 hover:shadow-card-hover sm:p-4"
-      style={borderAccent ? { borderBottom: `3px solid ${borderAccent}` } : undefined}
+      className="summary-tone-card group relative overflow-hidden rounded-2xl bg-card p-3 shadow-card transition-all duration-300 hover:shadow-card-hover sm:p-4"
+      data-summary-tone="brand"
+      style={borderAccent ? { '--card-accent-color': borderAccent, borderBottom: `3px solid ${borderAccent}` } as CSSProperties : undefined}
     >
       {/* Subtle background shimmer on hover */}
       <div className="absolute inset-0 bg-gradient-to-br from-transparent via-primary/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl" />
@@ -74,7 +75,7 @@ export function EnrichedStatCard({
       </div>
       <div className="mt-2 sm:mt-3">
         <p className="text-xl font-black text-foreground leading-tight">{value}</p>
-        <p className="text-xs font-semibold text-foreground/75 mt-2">{label}</p>
+        <p className="text-xs font-semibold text-foreground mt-2">{label}</p>
         {sub && <p className="text-[11px] text-muted-foreground mt-1">{sub}</p>}
       </div>
     </div>

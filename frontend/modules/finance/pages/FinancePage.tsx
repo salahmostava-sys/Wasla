@@ -352,29 +352,29 @@ export default function FinancePage() {
         <TabsContent value="monthly" className="mt-4 space-y-5">
           {/* ── Summary ────────────────────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="flex items-center gap-4 rounded-lg bg-card p-5 shadow-card">
+        <div data-summary-tone="success" className="summary-tone-card flex items-center gap-4 rounded-lg bg-card p-5 shadow-card">
           <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center"><TrendingUp size={22} className="text-emerald-600" /></div>
           <div>
             <p className="text-[11px] text-muted-foreground">الإيرادات</p>
-            <p className="text-2xl font-black text-emerald-600">{formatCurrency(revenue)}</p>
+            <p className="text-2xl font-black text-foreground">{formatCurrency(revenue)}</p>
             <p className="text-[10px] text-muted-foreground">{revenueItems.length} عملية</p>
           </div>
         </div>
-        <div className="flex items-center gap-4 rounded-lg bg-card p-5 shadow-card">
+        <div data-summary-tone="destructive" className="summary-tone-card flex items-center gap-4 rounded-lg bg-card p-5 shadow-card">
           <div className="w-12 h-12 rounded-xl bg-rose-100 dark:bg-rose-950/40 flex items-center justify-center"><TrendingDown size={22} className="text-rose-500" /></div>
           <div>
             <p className="text-[11px] text-muted-foreground">المصاريف</p>
-            <p className="text-2xl font-black text-rose-500">{formatCurrency(expenses)}</p>
+            <p className="text-2xl font-black text-foreground">{formatCurrency(expenses)}</p>
             <p className="text-[10px] text-muted-foreground">{expenseItems.length} عملية</p>
           </div>
         </div>
-        <div className={`flex items-center gap-4 rounded-lg bg-card p-5 shadow-card ring-2 ${balance >= 0 ? 'ring-emerald-300 dark:ring-emerald-700' : 'ring-rose-300 dark:ring-rose-700'}`}>
+        <div data-summary-tone={balance >= 0 ? 'success' : 'destructive'} className={`summary-tone-card flex items-center gap-4 rounded-lg bg-card p-5 shadow-card ring-2 ${balance >= 0 ? 'ring-emerald-300 dark:ring-emerald-700' : 'ring-rose-300 dark:ring-rose-700'}`}>
           <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${balance >= 0 ? 'bg-emerald-100 dark:bg-emerald-950/40' : 'bg-rose-100 dark:bg-rose-950/40'}`}>
             <Wallet size={22} className={balance >= 0 ? 'text-emerald-600' : 'text-rose-500'} />
           </div>
           <div>
             <p className="text-[11px] text-muted-foreground">الرصيد الحالي</p>
-            <p className={`text-2xl font-black ${balance >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+            <p className="text-2xl font-black text-foreground">
               {balance >= 0 ? '+' : ''}{formatCurrency(balance)}
             </p>
             <p className="text-[10px] font-semibold">{balance >= 0 ? 'كسبان' : 'خسران'}</p>

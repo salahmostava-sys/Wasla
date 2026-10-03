@@ -45,7 +45,7 @@ export function MonthSummaryStats(props: Readonly<Props>) {
   return (
     <div className="flex flex-wrap items-stretch gap-2.5">
       {/* Grand Total Card */}
-      <div className="bg-card border border-primary/30 p-2.5 flex flex-col justify-between rounded-xl shadow-2xs min-w-[130px]">
+      <div data-summary-tone="primary" className="summary-tone-card bg-card border border-primary/30 p-2.5 flex flex-col justify-between rounded-xl shadow-2xs min-w-[130px]">
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-xs text-muted-foreground font-medium">إجمالي الشهر</span>
           <div className="w-6 h-6 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
@@ -76,7 +76,9 @@ export function MonthSummaryStats(props: Readonly<Props>) {
         return (
           <div
             key={app.id}
-            className="bg-card border border-border/70 hover:border-border/90 p-2.5 flex flex-col justify-between gap-2 rounded-xl shadow-2xs min-w-[210px] transition-all"
+            data-summary-tone="brand"
+            style={{ '--card-accent-color': c.solid } as React.CSSProperties}
+            className="summary-tone-card bg-card border border-border/70 hover:border-border/90 p-2.5 flex flex-col justify-between gap-2 rounded-xl shadow-2xs min-w-[210px] transition-all"
           >
             {/* Top Row: Platform Badge + Orders Count + Percentage */}
             <div className="flex items-center justify-between gap-2">

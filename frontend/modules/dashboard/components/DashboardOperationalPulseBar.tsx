@@ -22,7 +22,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       {/* 1. نجم اليوم */}
-      <div className="bg-card p-3.5 shadow-card rounded-2xl border border-border/40 hover:border-border/80 transition-all flex items-center justify-between gap-3 group">
+      <div data-summary-tone="warning" className="summary-tone-card bg-card p-3.5 shadow-card rounded-2xl border border-border/40 hover:border-border/80 transition-all flex items-center justify-between gap-3 group">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
             <Flame className="w-5 h-5 fill-amber-500/20" />
@@ -47,7 +47,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
         </div>
         {topPerformerToday && (
           <div className="text-end shrink-0">
-            <span className="text-base font-black text-amber-600 dark:text-amber-400 font-mono">
+            <span className="text-base font-black text-foreground font-mono">
               {topPerformerToday.totalOrders}
             </span>
             <span className="text-[10px] text-muted-foreground block">طلب اليوم</span>
@@ -56,7 +56,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
       </div>
 
       {/* 2. متصدر الترتيب العام للشهر */}
-      <div className="bg-card p-3.5 shadow-card rounded-2xl border border-border/40 hover:border-border/80 transition-all flex items-center justify-between gap-3 group">
+      <div data-summary-tone="primary" className="summary-tone-card bg-card p-3.5 shadow-card rounded-2xl border border-border/40 hover:border-border/80 transition-all flex items-center justify-between gap-3 group">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
             <Award className="w-5 h-5" />
@@ -81,7 +81,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
         </div>
         {topPerformerMonth && (
           <div className="text-end shrink-0">
-            <span className="text-base font-black text-primary font-mono">
+            <span className="text-base font-black text-foreground font-mono">
               {topPerformerMonth.totalOrders.toLocaleString('en-US')}
             </span>
             <span className="text-[10px] text-muted-foreground block">إجمالي طلبات</span>
@@ -90,7 +90,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
       </div>
 
       {/* 3. معدل نمو الأداء الشهري والأسبوعي */}
-      <div className="bg-card p-3.5 shadow-card rounded-2xl border border-border/40 hover:border-border/80 transition-all flex items-center justify-between gap-3">
+      <div data-summary-tone={monthGrowthIsPositive ? 'success' : 'destructive'} className="summary-tone-card bg-card p-3.5 shadow-card rounded-2xl border border-border/40 hover:border-border/80 transition-all flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${monthGrowthIsPositive ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600'}`}>
             {monthGrowthIsPositive ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
@@ -115,7 +115,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
       </div>
 
       {/* 4. الأسطول الميداني الفاعل */}
-      <div className="bg-card p-3.5 shadow-card rounded-2xl border border-border/40 hover:border-border/80 transition-all flex items-center justify-between gap-3">
+      <div data-summary-tone="info" className="summary-tone-card bg-card p-3.5 shadow-card rounded-2xl border border-border/40 hover:border-border/80 transition-all flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0">
             <Users className="w-5 h-5" />
