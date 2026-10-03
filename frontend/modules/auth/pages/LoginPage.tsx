@@ -106,7 +106,7 @@ function PasswordField({
           aria-describedby={errorId}
           aria-invalid={invalid}
           className="h-14 w-full rounded-xl border-primary/25 bg-background pl-12 pr-12 text-base text-left shadow-none"
-          inputClassName={`text-[1rem] text-foreground placeholder:text-foreground md:text-[1rem] ${showPw ? 'tracking-normal' : 'tracking-[0.12em]'}`}
+          inputClassName={`text-foreground placeholder:text-foreground ${showPw ? 'text-[1.25rem] tracking-normal md:text-[1.25rem]' : 'font-mono text-[1.5rem] tracking-[0.08em] md:text-[1.5rem]'}`}
         />
         <Button
           variant="ghost"
