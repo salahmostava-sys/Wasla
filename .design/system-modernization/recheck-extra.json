@@ -1,0 +1,27 @@
+{
+  "employee-job-title": "- 'textbox \"مثال: مندوب توصيل، محاسب، مشرف...\"'",
+  "employee-telegram-id": "- 'textbox \"مثال: 6325368626\"'",
+  "employee-iban": "- textbox \"SA0000000000000000000000\"",
+  "nameError": {
+    "invalid": null,
+    "describedBy": null,
+    "errorMessage": null,
+    "visibleError": "── البيانات الأساسية ──\nالاسم الكامل *\n\nالاسم مطلوب\n\nالاسم (إنجليزي)\nالمسمى الوظيفي\nمندوب توصيل\nسائق\nمحاسب\nمشرف\nموظف إداري\nمدير\nرقم الجوال *\n\nرقم الهاتف مطلوب\n\nالبريد الإلكتروني\nرقم الهوية الوطنية *\n\nرقم الهوية مطلوب\n\nمعرّف التليجرام (Telegram Chat ID)\nيُستخدم لإرسال الإشعارات والتقارير اليومية للمندوب عبر التليجرام. يمكن الحصول عليه بالرسالة إلى @userinfobot\nالجنسية\nسعودي\nيمني\nباكستاني\nمصري\nسودان"
+  },
+  "monthFocus": {
+    "active": true,
+    "wrapperOpacity": "0",
+    "labelOutline": "rgb(15, 23, 41) none 3px",
+    "labelShadow": "none"
+  },
+  "englishOptions": [
+    {
+      "text": "Orders",
+      "dir": "rtl"
+    },
+    {
+      "text": "Shifts",
+      "dir": "rtl"
+    }
+  ]
+}

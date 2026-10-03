@@ -1,0 +1,567 @@
+[
+  {
+    "route": "/login",
+    "authenticatedState": false,
+    "width": 1280,
+    "screenshot": "review-login-1280.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "كل عمليات التوصيل، في مكان واحد.",
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nبوابة العمليات\n\nكل عمليات التوصيل، في مكان واحد.\n\nادخل إلى مساحة العمل لمتابعة الطلبات والسائقين والتقارير اليومية.\n\nوصول آمن ومخصص لفريق العمل\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/login",
+    "authenticatedState": false,
+    "width": 768,
+    "screenshot": "review-login-768.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/login",
+    "authenticatedState": false,
+    "width": 375,
+    "screenshot": "review-login-375.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 285,
+        "h": 27
+      },
+      {
+        "text": "••••••••",
+        "w": 253,
+        "h": 27
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "english": "Muhimmat alTawseel\n\nRider Management\n\nع\n\nTEAM ACCOUNT\n\nSign In\n\nWelcome back, please enter your details to continue\n\nEmail\nPassword\nRemember me\nSign In\n\n© 2026 Muhimmat alTawseel",
+    "dir": "ltr"
+  },
+  {
+    "route": "/ui-review-missing",
+    "authenticatedState": false,
+    "width": 1280,
+    "screenshot": "review-ui-review-missing-1280.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "كل عمليات التوصيل، في مكان واحد.",
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nبوابة العمليات\n\nكل عمليات التوصيل، في مكان واحد.\n\nادخل إلى مساحة العمل لمتابعة الطلبات والسائقين والتقارير اليومية.\n\nوصول آمن ومخصص لفريق العمل\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/ui-review-missing",
+    "authenticatedState": false,
+    "width": 768,
+    "screenshot": "review-ui-review-missing-768.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/ui-review-missing",
+    "authenticatedState": false,
+    "width": 375,
+    "screenshot": "review-ui-review-missing-375.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 285,
+        "h": 27
+      },
+      {
+        "text": "••••••••",
+        "w": 253,
+        "h": 27
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "errors": [],
+    "authenticatedState": false
+  },
+  {
+    "route": "/",
+    "authenticatedState": true,
+    "width": 1280,
+    "screenshot": "review-dashboard-1280-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "كل عمليات التوصيل، في مكان واحد.",
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nبوابة العمليات\n\nكل عمليات التوصيل، في مكان واحد.\n\nادخل إلى مساحة العمل لمتابعة الطلبات والسائقين والتقارير اليومية.\n\nوصول آمن ومخصص لفريق العمل\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/",
+    "authenticatedState": true,
+    "width": 768,
+    "screenshot": "review-dashboard-768-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/",
+    "authenticatedState": true,
+    "width": 375,
+    "screenshot": "review-dashboard-375-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 285,
+        "h": 27
+      },
+      {
+        "text": "••••••••",
+        "w": 253,
+        "h": 27
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/employees",
+    "authenticatedState": true,
+    "width": 1280,
+    "screenshot": "review-employees-1280-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "كل عمليات التوصيل، في مكان واحد.",
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nبوابة العمليات\n\nكل عمليات التوصيل، في مكان واحد.\n\nادخل إلى مساحة العمل لمتابعة الطلبات والسائقين والتقارير اليومية.\n\nوصول آمن ومخصص لفريق العمل\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/employees",
+    "authenticatedState": true,
+    "width": 768,
+    "screenshot": "review-employees-768-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/employees",
+    "authenticatedState": true,
+    "width": 375,
+    "screenshot": "review-employees-375-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 285,
+        "h": 27
+      },
+      {
+        "text": "••••••••",
+        "w": 253,
+        "h": 27
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/orders",
+    "authenticatedState": true,
+    "width": 1280,
+    "screenshot": "review-orders-1280-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "كل عمليات التوصيل، في مكان واحد.",
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nبوابة العمليات\n\nكل عمليات التوصيل، في مكان واحد.\n\nادخل إلى مساحة العمل لمتابعة الطلبات والسائقين والتقارير اليومية.\n\nوصول آمن ومخصص لفريق العمل\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/orders",
+    "authenticatedState": true,
+    "width": 768,
+    "screenshot": "review-orders-768-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/orders",
+    "authenticatedState": true,
+    "width": 375,
+    "screenshot": "review-orders-375-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 285,
+        "h": 27
+      },
+      {
+        "text": "••••••••",
+        "w": 253,
+        "h": 27
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/salaries",
+    "authenticatedState": true,
+    "width": 1280,
+    "screenshot": "review-salaries-1280-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "كل عمليات التوصيل، في مكان واحد.",
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nبوابة العمليات\n\nكل عمليات التوصيل، في مكان واحد.\n\nادخل إلى مساحة العمل لمتابعة الطلبات والسائقين والتقارير اليومية.\n\nوصول آمن ومخصص لفريق العمل\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/salaries",
+    "authenticatedState": true,
+    "width": 768,
+    "screenshot": "review-salaries-768-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/salaries",
+    "authenticatedState": true,
+    "width": 375,
+    "screenshot": "review-salaries-375-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 285,
+        "h": 27
+      },
+      {
+        "text": "••••••••",
+        "w": 253,
+        "h": 27
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/settings",
+    "authenticatedState": true,
+    "width": 1280,
+    "screenshot": "review-settings-1280-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "كل عمليات التوصيل، في مكان واحد.",
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nبوابة العمليات\n\nكل عمليات التوصيل، في مكان واحد.\n\nادخل إلى مساحة العمل لمتابعة الطلبات والسائقين والتقارير اليومية.\n\nوصول آمن ومخصص لفريق العمل\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/settings",
+    "authenticatedState": true,
+    "width": 768,
+    "screenshot": "review-settings-768-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 382,
+        "h": 25
+      },
+      {
+        "text": "••••••••",
+        "w": 350,
+        "h": 25
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "route": "/settings",
+    "authenticatedState": true,
+    "width": 375,
+    "screenshot": "review-settings-375-session.png",
+    "url": "/login",
+    "title": "وصلة",
+    "dir": "rtl",
+    "overflow": false,
+    "headings": [
+      "تسجيل الدخول"
+    ],
+    "smallTargets": [
+      {
+        "text": "name@company.com",
+        "w": 285,
+        "h": 27
+      },
+      {
+        "text": "••••••••",
+        "w": 253,
+        "h": 27
+      }
+    ],
+    "text": "شركة مهمة التوصيل\n\nإدارة المناديب\n\nEN\n\nحساب الموظف\n\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\n© 2026 شركة مهمة التوصيل"
+  },
+  {
+    "errors": [],
+    "authenticatedState": true
+  }
+]

@@ -150,6 +150,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['globalSearchPlaceholder', 'ابحث… (Ctrl+K)', 'Search… (Ctrl+K)'],
   ['clearSearch', 'مسح البحث', 'Clear search'],
   ['searching', 'جاري البحث…', 'Searching…'],
+  ['globalSearchFailed', 'تعذّر البحث حالياً. حاول مرة أخرى.', 'Search is unavailable. Please try again.'],
   ['searchNoResultsHint', 'جرّب كلمة أقصر أو تحقق من الاسم أو اللوحة.', 'Try a shorter term, or check the name or plate number.'],
   ['changeFiltersOrAddEmployee', 'جرّب تغيير الفلاتر أو إضافة موظف جديد', 'Try changing the filters or adding a new employee'],
   ['filterBy', 'فلترة {{label}}', 'Filter {{label}}'],

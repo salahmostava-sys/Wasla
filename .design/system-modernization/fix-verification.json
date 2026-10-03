@@ -1,0 +1,19 @@
+{
+  "darkContrast": 7.55,
+  "loginResponsive": "passed",
+  "baseInputName": "- textbox \"البريد الإلكتروني\":\n  - /placeholder: name@example.com",
+  "clearTarget": {
+    "x": 29,
+    "y": 16,
+    "width": 44,
+    "height": 44
+  },
+  "tabTarget": {
+    "x": 16,
+    "y": 123.796875,
+    "width": 343,
+    "height": 44
+  },
+  "searchRetry": "passed",
+  "searchClear": "passed"
+}

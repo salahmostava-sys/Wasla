@@ -199,11 +199,11 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
           key={item.value}
           textValue={item.textValue ?? textFromNode(item.children)}
           isDisabled={item.disabled}
-          className={cn("flex flex-row items-center gap-2 text-right justify-start", item.className)}
+          className={cn("flex flex-row items-center gap-2 text-start justify-start", item.className)}
           classNames={{
-            base: "flex flex-row items-center gap-2 text-right justify-start cursor-pointer",
-            wrapper: "flex flex-row items-center gap-2 text-right justify-start w-full",
-            title: "flex flex-row items-center gap-2 text-right justify-start w-full",
+            base: "flex flex-row items-center gap-2 text-start justify-start cursor-pointer",
+            wrapper: "flex flex-row items-center gap-2 text-start justify-start w-full",
+            title: "flex flex-row items-center gap-2 text-start justify-start w-full",
             selectedIcon: "shrink-0 ms-auto",
           }}
         >

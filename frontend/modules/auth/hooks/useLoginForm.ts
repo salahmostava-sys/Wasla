@@ -1,11 +1,12 @@
-import { useState, useEffect, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useAuth } from '@app/providers/AuthContext';
 import { dashboardService } from '@services/dashboardService';
 import { loadRememberedEmail, persistRememberedEmail } from '@shared/lib/loginRememberStorage';
 import { logError } from '@shared/lib/logger';
+import { getLoginDestination } from '@modules/auth/lib/loginDestination';
 
 export interface SystemSettings {
   project_name_ar: string;
@@ -103,6 +104,7 @@ async function fetchRememberedEmailSafely(
 export function useLoginForm() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { t, i18n } = useTranslation();
 
   const [email, setEmail] = useState('');
@@ -111,8 +113,10 @@ export function useLoginForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [credentialsInvalid, setCredentialsInvalid] = useState(false);
   const [settings, setSettings] = useState<SystemSettings | null>(null);
   const [capsLock, setCapsLock] = useState(false);
+  const credentialsVersion = useRef(0);
 
   useEffect(() => {
     fetchSettingsSafely(setSettings);
@@ -127,9 +131,11 @@ export function useLoginForm() {
   const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoginError('');
+    setCredentialsInvalid(false);
     if (!email || !password) return;
 
     setLoading(true);
+    const submittedVersion = credentialsVersion.current;
     let error: { message: string } | null;
     try {
       const res = await signIn(email, password);
@@ -142,7 +148,9 @@ export function useLoginForm() {
     }
 
     if (error) {
+      if (submittedVersion !== credentialsVersion.current) return;
       setLoginError(getFriendlyLoginErrorMessage(error.message, t));
+      setCredentialsInvalid(error.message.toLowerCase().includes('invalid login credentials'));
       return;
     }
     try {
@@ -152,7 +160,7 @@ export function useLoginForm() {
       // a reason to hold the user on the login screen.
       logError('[Login] persist failed', e);
     }
-    navigate('/', { replace: true });
+    navigate(getLoginDestination(location.state), { replace: true });
   };
 
   const isRtl = i18n.language === 'ar';
@@ -160,11 +168,21 @@ export function useLoginForm() {
   const projectSubtitle = (isRtl ? settings?.project_subtitle_ar : settings?.project_subtitle_en) || t('appSubtitle');
 
   return {
-    email, setEmail,
-    password, setPassword,
+    email, setEmail: (value: string) => {
+      credentialsVersion.current += 1;
+      setEmail(value);
+      setLoginError('');
+      setCredentialsInvalid(false);
+    },
+    password, setPassword: (value: string) => {
+      credentialsVersion.current += 1;
+      setPassword(value);
+      setLoginError('');
+      setCredentialsInvalid(false);
+    },
     showPw, setShowPw,
     rememberMe, setRememberMe,
-    loading, loginError,
+    loading, loginError, credentialsInvalid,
     settings, capsLock, setCapsLock,
     handleLogin,
     isRtl, projectName, projectSubtitle,

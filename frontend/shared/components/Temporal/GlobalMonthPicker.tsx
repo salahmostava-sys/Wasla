@@ -34,13 +34,13 @@ const GlobalMonthPicker = () => {
   const PrevIcon = isRTL ? ChevronRight : ChevronLeft;
   const NextIcon = isRTL ? ChevronLeft : ChevronRight;
 
-  // Dense 28px button size matching the global header bar controls
+  // Keep the desktop header dense while allowing 44px touch targets on mobile.
   const stepButtonClass =
-    'h-7 w-7 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center justify-center transition-colors';
+    'h-11 w-11 md:h-7 md:w-7 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center justify-center transition-colors';
 
   return (
     <div
-      className="inline-flex h-9 w-auto flex-none items-center gap-0.5 rounded-full border border-border/80 bg-card px-1 py-0.5 shadow-2xs transition-all duration-150 hover:border-primary/40"
+      className="inline-flex h-12 md:h-9 w-auto flex-none items-center gap-0.5 rounded-full border border-border/80 bg-card px-1 py-0.5 shadow-2xs transition-all duration-150 hover:border-primary/40"
       title={t('selectedMonthIs', { month: longLabel })}
     >
       <Button
@@ -55,7 +55,7 @@ const GlobalMonthPicker = () => {
         <PrevIcon size={15} aria-hidden />
       </Button>
 
-      <div className="relative inline-flex flex-none items-center justify-center gap-1.5 px-2">
+      <div className="relative inline-flex min-h-11 md:min-h-7 flex-none items-center justify-center gap-1.5 rounded-full px-2 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
         <Calendar size={14} className="hidden shrink-0 text-primary sm:block" aria-hidden />
         <span
           className="whitespace-nowrap text-xs font-bold text-foreground select-none tabular-nums"
@@ -69,7 +69,7 @@ const GlobalMonthPicker = () => {
           aria-label={t('selectMonth')}
           value={selectedMonth}
           onChange={(e) => setSelectedMonth(e.target.value)}
-          className="absolute inset-0 h-full w-full cursor-pointer border-0 opacity-0"
+          className="!absolute inset-0 h-full w-full cursor-pointer border-0 opacity-0"
         />
       </div>
 

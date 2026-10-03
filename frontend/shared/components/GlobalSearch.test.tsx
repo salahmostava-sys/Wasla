@@ -1,0 +1,59 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router-dom';
+import { LanguageProvider } from '@app/providers/LanguageContext';
+// Shared MSW fixtures are outside the production path aliases.
+// eslint-disable-next-line no-restricted-imports
+import { server } from '../../tests/mocks/server';
+import GlobalSearch from '@shared/components/GlobalSearch';
+
+function renderSearch() {
+  render(<MemoryRouter><LanguageProvider><GlobalSearch /></LanguageProvider></MemoryRouter>);
+  return screen.getByRole('textbox', { name: 'البحث العام في الموظفين والمركبات' });
+}
+
+function searchRow(name: string) {
+  return { id: name, name, name_en: null, phone: null, national_id: null, status: 'active', sponsorship_status: null, probation_end_date: null, job_title: 'rider' };
+}
+
+describe('global search', () => {
+  it('shows a service failure separately from no matches and allows retrying', async () => {
+    let failing = true;
+    server.use(
+      http.get('https://test.supabase.co/rest/v1/employees', () => failing
+        ? HttpResponse.json({ message: 'unavailable' }, { status: 400 })
+        : HttpResponse.json([searchRow('Recovered rider')])),
+      http.get('https://test.supabase.co/rest/v1/vehicles', () => HttpResponse.json([])),
+    );
+    fireEvent.change(renderSearch(), { target: { value: 'rider' } });
+    await screen.findByRole('alert');
+    expect(screen.queryByText('لا توجد نتائج')).not.toBeInTheDocument();
+    failing = false;
+    fireEvent.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByRole('link', { name: 'Recovered rider' })).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps the latest results when an earlier request resolves afterwards', async () => {
+    let releaseOld!: () => void;
+    const oldResponse = new Promise<void>(resolve => { releaseOld = resolve; });
+    let oldStarted = false;
+    server.use(
+      http.get('https://test.supabase.co/rest/v1/employees', async ({ request }) => {
+        const old = new URL(request.url).searchParams.get('or')?.includes('old');
+        if (old) { oldStarted = true; await oldResponse; }
+        return HttpResponse.json([searchRow(old ? 'Old rider' : 'New rider')]);
+      }),
+      http.get('https://test.supabase.co/rest/v1/vehicles', () => HttpResponse.json([])),
+    );
+    const input = renderSearch();
+    fireEvent.change(input, { target: { value: 'old' } });
+    await waitFor(() => expect(oldStarted).toBe(true));
+    fireEvent.change(input, { target: { value: 'new' } });
+    expect(await screen.findByRole('link', { name: 'New rider' })).toBeVisible();
+    await act(async () => { releaseOld(); await new Promise(resolve => setTimeout(resolve, 100)); });
+    expect(screen.getByRole('link', { name: 'New rider' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Old rider' })).not.toBeInTheDocument();
+  });
+});

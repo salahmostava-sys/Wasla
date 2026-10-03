@@ -22,16 +22,23 @@ export default function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const requestId = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
 
+  const invalidateSearch = useCallback(() => { requestId.current++; }, []);
+
   const search = useCallback(async (q: string) => {
-    if (!q.trim() || q.length < 2) { setResults([]); return; }
+    const id = ++requestId.current;
+    setSearchFailed(false);
+    if (q.trim().length < 2) { setResults([]); setLoading(false); return; }
     setLoading(true);
     try {
       const { employees, vehicles } = await searchService.searchEmployeesAndVehicles(q);
+      if (id !== requestId.current) return;
       const out: SearchResult[] = [];
 
       employees.forEach(e => {
@@ -56,17 +63,22 @@ export default function GlobalSearch() {
 
       setResults(out);
     } catch (err) {
+      if (id !== requestId.current) return;
       logError('[GlobalSearch] search failed', err);
       setResults([]);
+      setSearchFailed(true);
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => search(query), 300);
-    return () => clearTimeout(timer);
-  }, [query, search]);
+    return () => {
+      clearTimeout(timer);
+      invalidateSearch();
+    };
+  }, [query, search, invalidateSearch]);
 
   // Close outside click
   useEffect(() => {
@@ -99,15 +111,23 @@ export default function GlobalSearch() {
     return <CreditCard size={13} className="text-warning" />;
   };
 
+  const updateQuery = (value: string) => {
+    invalidateSearch();
+    setQuery(value);
+    setResults([]);
+    setSearchFailed(false);
+    setLoading(value.trim().length >= 2);
+  };
+
   const handleSelect = () => {
     setOpen(false);
-    setQuery('');
+    updateQuery('');
   };
 
   return (
     <div className="relative w-full" ref={containerRef}>
       <div className={cn(
-        'flex items-center gap-2 h-9 px-3 rounded-full border border-border/80 bg-card text-sm transition-all shadow-sm w-full',
+        'flex items-center gap-2 h-11 md:h-9 px-3 rounded-full border border-border/80 bg-card text-sm transition-all shadow-sm w-full',
         'focus-within:ring-2 focus-within:ring-ring/30 focus-within:border-primary/50',
       )}>
         <Search size={15} className="text-muted-foreground flex-shrink-0" aria-hidden />
@@ -118,15 +138,15 @@ export default function GlobalSearch() {
           autoComplete="off"
           spellCheck="false"
           value={query}
-          onChange={e => { setQuery(e.target.value); setOpen(true); }}
+          onChange={e => { updateQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           placeholder={t('globalSearchPlaceholder')}
-          className="h-auto flex-1 min-w-0 border-0 bg-transparent p-0 shadow-none focus-within:ring-0"
+          className="h-auto flex-1 min-w-0 border-0 group-data-[focus=true]:border-0 bg-transparent p-0 shadow-none focus-within:ring-0"
           inputClassName="text-xs sm:text-sm text-foreground placeholder:text-muted-foreground truncate"
           dir={isRTL ? 'rtl' : 'ltr'}
         />
         {query && (
-          <Button type="button" variant="ghost" size="icon" aria-label={t('clearSearch')} onClick={() => { setQuery(''); setResults([]); }} className="h-7 w-7 text-muted-foreground hover:text-foreground flex-shrink-0">
+          <Button type="button" variant="ghost" size="icon" aria-label={t('clearSearch')} onClick={() => { updateQuery(''); inputRef.current?.focus(); }} className="h-11 w-11 md:h-7 md:w-7 text-muted-foreground hover:text-foreground flex-shrink-0">
             <X size={12} />
           </Button>
         )}
@@ -138,12 +158,20 @@ export default function GlobalSearch() {
         )}
       </div>
 
-      {open && (query.length >= 2) && (
+      {open && (query.trim().length >= 2) && (
         <div className={cn(
-          'absolute top-10 z-50 w-72 rounded-xl border border-border bg-card shadow-xl overflow-hidden',
+          'absolute top-full mt-1 z-50 w-full max-w-72 rounded-xl border border-border bg-card shadow-xl overflow-hidden',
           isRTL ? 'left-0' : 'right-0'
         )}>
-          {results.length === 0 && !loading && (
+          {searchFailed && (
+            <div className="p-3 text-center">
+              <p role="alert" className="text-sm text-destructive">{t('globalSearchFailed')}</p>
+              <Button type="button" variant="outline" onClick={() => { void search(query); }} className="mt-2 min-h-11 md:min-h-9">
+                {t('retry')}
+              </Button>
+            </div>
+          )}
+          {results.length === 0 && !loading && !searchFailed && (
             <div className="py-6 text-center text-sm text-muted-foreground">
               <p className="font-medium text-foreground">{t('noResults')}</p>
               <p className="mt-1 text-xs">{t('searchNoResultsHint')}</p>
@@ -156,7 +184,7 @@ export default function GlobalSearch() {
                   <Link
                     to={r.href}
                     onClick={handleSelect}
-                    className="w-full text-start px-3 py-2 text-xs flex items-center gap-2 hover:bg-muted/70 rounded-none h-auto justify-start"
+                    className="w-full min-h-11 md:min-h-0 text-start px-3 py-2 text-xs flex items-center gap-2 hover:bg-muted/70 rounded-none h-auto justify-start"
                   >
                     <span className="shrink-0">{typeIcon(r.type)}</span>
                     <div className="min-w-0 flex-1">
