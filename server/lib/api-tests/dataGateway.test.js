@@ -33,7 +33,7 @@ test('gateway preserves caller authorization, filters and pagination without ele
   global.fetch = async (input, init) => {
     const url = new URL(String(input));
     calls.push({ url, init });
-    if (url.pathname.endsWith('/enforce_rate_limit')) return new Response(JSON.stringify([{ allowed: true }]));
+    if (url.pathname.endsWith('/reserve_api_ingress_permits')) return new Response(JSON.stringify([{ allowed: true, permits: 5, reset_at: new Date(Date.now() + 60_000).toISOString() }]));
     if (url.pathname.endsWith('/register_wasla_data_gateway')) return new Response('null');
     return new Response(JSON.stringify([{ id: 'visible-to-caller' }]), {
       headers: { 'content-type': 'application/json', 'content-range': '0-0/10', 'x-wasla-data-gateway': 'must-not-leak' },
@@ -60,7 +60,7 @@ test('gateway preserves caller authorization, filters and pagination without ele
 for (const body of [{ name: 'Allowed update' }, '{"name":"Allowed update"}']) {
   test(`forwards ${typeof body === 'string' ? 'raw' : 'parsed'} JSON writes without changing the payload`, async () => {
     global.fetch = async (input, init) => {
-      if (String(input).includes('/enforce_rate_limit')) return new Response(JSON.stringify([{ allowed: true }]));
+      if (String(input).includes('/reserve_api_ingress_permits')) return new Response(JSON.stringify([{ allowed: true, permits: 5, reset_at: new Date(Date.now() + 60_000).toISOString() }]));
       assert.equal(init.method, 'PATCH');
       assert.equal(init.body, '{"name":"Allowed update"}');
       assert.equal(init.headers.prefer, 'return=representation');
@@ -79,7 +79,7 @@ for (const body of [{ name: 'Allowed update' }, '{"name":"Allowed update"}']) {
 for (const status of [403, 429]) {
   test(`preserves upstream ${status} instead of elevating or retrying the caller`, async () => {
     global.fetch = async (input) => {
-      if (String(input).includes('/enforce_rate_limit')) return new Response(JSON.stringify([{ allowed: true }]));
+      if (String(input).includes('/reserve_api_ingress_permits')) return new Response(JSON.stringify([{ allowed: true, permits: 5, reset_at: new Date(Date.now() + 60_000).toISOString() }]));
       return new Response('{"message":"denied"}', { status, headers: { 'retry-after': '20' } });
     };
     const res = response();
@@ -92,7 +92,7 @@ for (const status of [403, 429]) {
 
 test('HEAD requests preserve counts without a response body', async () => {
   global.fetch = async (input, init) => {
-    if (String(input).includes('/enforce_rate_limit')) return new Response(JSON.stringify([{ allowed: true }]));
+    if (String(input).includes('/reserve_api_ingress_permits')) return new Response(JSON.stringify([{ allowed: true, permits: 5, reset_at: new Date(Date.now() + 60_000).toISOString() }]));
     assert.equal(init.method, 'HEAD');
     assert.equal(init.body, undefined);
     return new Response(null, { headers: { 'content-range': '*/120' } });
@@ -108,7 +108,7 @@ for (const declared of [true, false]) {
   test(`bounds a large ${declared ? 'declared' : 'streamed'} upstream response`, async () => {
     let signal;
     global.fetch = async (input, init) => {
-      if (String(input).includes('/enforce_rate_limit')) return new Response(JSON.stringify([{ allowed: true }]));
+      if (String(input).includes('/reserve_api_ingress_permits')) return new Response(JSON.stringify([{ allowed: true, permits: 5, reset_at: new Date(Date.now() + 60_000).toISOString() }]));
       signal = init.signal;
       return declared ? new Response('large', { headers: { 'content-length': String(5 * 1024 * 1024) } }) :
         new Response(new Uint8Array(4 * 1024 * 1024 + 1));
@@ -144,11 +144,32 @@ test('missing authorization and oversized writes are rejected before remote work
   assert.equal(tooLarge.statusCode, 413);
 });
 
+test('ten data reads reuse reservations without skipping any upstream read', async () => {
+  let reservations = 0;
+  let dataReads = 0;
+  global.fetch = async (input) => {
+    if (String(input).includes('/reserve_api_ingress_permits')) {
+      reservations++;
+      return new Response(JSON.stringify([{ allowed: true, permits: 5, reset_at: new Date(Date.now() + 60_000).toISOString() }]));
+    }
+    dataReads++;
+    return new Response('[]');
+  };
+  const template = request('/rest/v1/employees');
+  for (let i = 0; i < 10; i++) {
+    const res = response();
+    await dataGatewayHandler({ ...template, headers: { ...template.headers } }, res);
+    assert.equal(res.statusCode, 200);
+  }
+  assert.equal(dataReads, 10);
+  assert.equal(reservations, 2);
+});
+
 test('a shared ingress limit blocks the gateway before any data or auth call', async () => {
   let calls = 0;
   global.fetch = async (input) => {
     calls++;
-    assert.ok(String(input).endsWith('/enforce_rate_limit'));
+    assert.ok(String(input).endsWith('/reserve_api_ingress_permits'));
     return new Response(JSON.stringify([{ allowed: false }]));
   };
   const res = response();

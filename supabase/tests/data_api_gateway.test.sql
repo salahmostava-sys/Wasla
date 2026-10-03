@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET search_path = public, extensions;
-SELECT plan(24);
+SELECT plan(31);
 
 SELECT ok(NOT has_function_privilege('anon', 'public.register_wasla_data_gateway(text)', 'EXECUTE'), 'anonymous callers cannot register a key');
 SELECT ok(NOT has_function_privilege('authenticated', 'public.register_wasla_data_gateway(text)', 'EXECUTE'), 'users cannot rotate the key');
@@ -10,6 +10,23 @@ SELECT ok(NOT has_function_privilege('authenticated', 'public.set_wasla_data_gat
 SELECT ok(NOT has_function_privilege('anon', 'public.set_wasla_data_gateway_enabled(boolean)', 'EXECUTE'), 'anonymous callers cannot disable enforcement');
 SELECT ok(NOT has_table_privilege('authenticated', 'private.wasla_data_gateway', 'SELECT'), 'users cannot read the key hash');
 SELECT ok(NOT has_table_privilege('anon', 'private.wasla_data_gateway', 'UPDATE'), 'anonymous callers cannot change gateway state');
+SELECT ok(NOT has_function_privilege('authenticated', 'public.reserve_api_ingress_permits(text)', 'EXECUTE'), 'users cannot reserve or reset shared credits');
+SELECT ok(has_function_privilege('service_role', 'public.reserve_api_ingress_permits(text)', 'EXECUTE'), 'server can reserve shared credits');
+SELECT throws_ok($$SELECT * FROM public.reserve_api_ingress_permits('invalid')$$, 'P0001', 'Invalid ingress subject', 'reservation subject is validated');
+DO $$ BEGIN
+  FOR i IN 1..120 LOOP PERFORM public.reserve_api_ingress_permits(repeat('c', 64)); END LOOP;
+END; $$;
+SELECT is((SELECT request_count FROM public.edge_rate_limits WHERE key = 'api_ingress_' || repeat('c', 64)), 600, '120 reservations account for 600 admissions');
+SELECT is((SELECT allowed FROM public.reserve_api_ingress_permits(repeat('c', 64))), false, 'reservation cannot exceed the 600/minute quota');
+SELECT * FROM public.enforce_rate_limit('api_ingress_' || repeat('d', 64), 600, 60);
+DO $$ BEGIN
+  FOR i IN 1..119 LOOP PERFORM public.reserve_api_ingress_permits(repeat('d', 64)); END LOOP;
+END; $$;
+SELECT is((SELECT allowed FROM public.reserve_api_ingress_permits(repeat('d', 64))), false, 'one-at-a-time callers and reservations use the same quota');
+-- A transaction started in the preceding minute may acquire its row lock last.
+INSERT INTO public.edge_rate_limits(key, window_start, request_count, updated_at)
+VALUES ('api_ingress_' || repeat('e', 64), now() + interval '1 minute', 600, now());
+SELECT is((SELECT allowed FROM public.reserve_api_ingress_permits(repeat('e', 64))), false, 'a delayed reservation cannot rewind a newer quota window');
 
 SELECT set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 SELECT set_config('request.headers', '{}', true);

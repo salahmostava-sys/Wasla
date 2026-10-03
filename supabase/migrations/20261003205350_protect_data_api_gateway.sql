@@ -2,6 +2,33 @@
 -- registers its server-derived key. Activation is a separate operator action,
 -- so a preview deployment cannot close the production frontend's direct access.
 BEGIN;
+
+-- Atomically reserve five admissions against the same 600/minute counter used
+-- by one-at-a-time callers. Warm runtimes can then admit without another RPC;
+-- reserving before use keeps the aggregate quota correct across instances.
+CREATE FUNCTION public.reserve_api_ingress_permits(p_subject text)
+RETURNS TABLE (allowed boolean, permits integer, reset_at timestamptz)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  started_at timestamptz := to_timestamp(floor(extract(epoch FROM now()) / 60) * 60);
+  used integer;
+BEGIN
+  IF p_subject IS NULL OR p_subject !~ '^[0-9a-f]{64}$' THEN
+    RAISE EXCEPTION 'Invalid ingress subject';
+  END IF;
+  INSERT INTO public.edge_rate_limits AS counters(key, window_start, request_count, updated_at)
+  VALUES ('api_ingress_' || p_subject, started_at, 5, now())
+  ON CONFLICT (key) DO UPDATE SET
+    -- A delayed transaction must not reset a counter already in a newer window.
+    window_start = GREATEST(counters.window_start, EXCLUDED.window_start),
+    request_count = CASE WHEN counters.window_start >= EXCLUDED.window_start THEN counters.request_count + 5 ELSE 5 END,
+    updated_at = GREATEST(counters.updated_at, EXCLUDED.updated_at)
+  RETURNING counters.request_count, counters.window_start INTO used, started_at;
+  RETURN QUERY SELECT used <= 600, CASE WHEN used <= 600 THEN 5 ELSE 0 END, started_at + interval '60 seconds';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.reserve_api_ingress_permits(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reserve_api_ingress_permits(text) TO service_role;
 CREATE SCHEMA IF NOT EXISTS private;
 
 CREATE TABLE private.wasla_data_gateway (

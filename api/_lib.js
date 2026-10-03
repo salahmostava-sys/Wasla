@@ -8,6 +8,7 @@ const { createClient } = require('@supabase/supabase-js');
 const aiTools = require('./_aiTools');
 const { createHash } = require('node:crypto');
 const { createRequestGuard } = require('./_requestGuard');
+const { createSharedPermits } = require('./_sharedPermits');
 
 const cleanEnv = (value) => {
   if (value == null || String(value).trim() === '') return undefined;
@@ -122,15 +123,16 @@ function ensureDataGatewayReady() {
   return gatewayRegistration;
 }
 
-const guardIngress = createRequestGuard({
-  checkSharedLimit: async (subject, signal) => {
-    const { data, error } = await getAdminClient().rpc('enforce_rate_limit', {
-      p_key: `api_ingress_${subject}`, p_limit: 600, p_window_seconds: 60,
-    }).abortSignal(signal);
+const takeIngressPermit = createSharedPermits({
+  reserve: async (subject) => {
+    const { data, error } = await getAdminClient().rpc('reserve_api_ingress_permits', {
+      p_subject: subject,
+    }).abortSignal(AbortSignal.timeout(3000));
     if (error) throw new Error('Shared ingress limiter unavailable');
     return data?.[0];
   },
 });
+const guardIngress = createRequestGuard({ checkSharedLimit: takeIngressPermit });
 
 async function enforceEarlyRequest(req, res) {
   const path = String(req.originalUrl || req.url || '').split('?')[0];

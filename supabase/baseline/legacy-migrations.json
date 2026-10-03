@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-03T21:24:41.094Z",
+  "generatedAt": "2026-10-03T22:15:02.990Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -1897,7 +1897,7 @@
       "version": "20261003205350",
       "filename": "20261003205350_protect_data_api_gateway.sql",
       "relativePath": "supabase/migrations/20261003205350_protect_data_api_gateway.sql",
-      "sha256": "9dfd78241a8b8c1be8e9fe9acd61f51a59a6f8bf148671f72880bfebf76eff70"
+      "sha256": "71896279782b29a24c9ebe4cfdbf4fad0d83aae5299adf94d6ea9eb42020ca07"
     }
   ]
 }
