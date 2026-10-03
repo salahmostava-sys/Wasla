@@ -103,6 +103,9 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: resolveVendorChunk,
+        // Assign only matched modules; shared clients/utilities must not drag
+        // salary/PDF chunks into the initial graph through hoisted dependencies.
+        onlyExplicitManualChunks: true,
       },
     },
   },

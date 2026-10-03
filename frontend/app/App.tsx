@@ -6,14 +6,12 @@ import { LanguageProvider } from "@app/providers/LanguageContext";
 import { SystemSettingsProvider } from "@app/providers/SystemSettingsContext";
 import { TemporalProvider } from "@app/providers/TemporalContext";
 import { ThemeProvider } from "@app/providers/ThemeContext";
-import DashboardLayout from "@app/layout/DashboardLayout";
 import PublicLayout from "@app/layout/PublicLayout";
 import "@app/i18n";
 import { ErrorContextSync } from "@app/components/ErrorContextSync";
 import { ProgressBar } from "@shared/components/ProgressBar";
 import { KeyboardShortcuts } from "@shared/components/KeyboardShortcuts";
 import { OfflineIndicator } from "@shared/components/OfflineIndicator";
-import { AlertsFaviconBadge } from "@shared/components/AlertsFaviconBadge";
 import { TooltipProvider } from "@shared/components/ui/tooltip";
 import { Toaster } from "@shared/components/ui/sonner";
 import ErrorBoundary from "@shared/components/ErrorBoundary";
@@ -28,6 +26,7 @@ import { GlobalDataTableSorting } from "@shared/components/table/GlobalDataTable
 import { GlobalTableKeyboardNavigation } from "@shared/components/table/GlobalTableKeyboardNavigation";
 
 const Login = lazy(() => import("@modules/auth/pages/LoginPage"));
+const DashboardLayout = lazy(() => import("@app/layout/DashboardLayout"));
 
 const Dashboard = lazy(() => import("@modules/dashboard/pages/DashboardPage"));
 const Employees = lazy(() => import("@modules/employees/pages/EmployeesPage"));
@@ -83,13 +82,15 @@ function createQueryClient() {
 }
 
 const DashboardRouteShell = () => (
-  <DashboardLayout>
-    <ErrorBoundary>
-      <Suspense fallback={<PageLoader />}>
-        <Outlet />
-      </Suspense>
-    </ErrorBoundary>
-  </DashboardLayout>
+  <Suspense fallback={<PageLoader />}>
+    <DashboardLayout>
+      <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
+    </DashboardLayout>
+  </Suspense>
 );
 
 const AppProvidersShell = () => (
@@ -105,7 +106,6 @@ const AppProvidersShell = () => (
         <HeroUiRootProvider>
           <TemporalProvider>
             <SystemSettingsProvider>
-              <AlertsFaviconBadge />
               <Outlet />
             </SystemSettingsProvider>
           </TemporalProvider>
