@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
-const REST_ENDPOINT = '*/rest/v1/*';
+const REST_ENDPOINT = '*/api/data';
 
 export const handlers = [
   // Mock Supabase Auth

@@ -21,10 +21,12 @@ describe('global search', () => {
   it('shows a service failure separately from no matches and allows retrying', async () => {
     let failing = true;
     server.use(
-      http.get('https://test.supabase.co/rest/v1/employees', () => failing
-        ? HttpResponse.json({ message: 'unavailable' }, { status: 400 })
-        : HttpResponse.json([searchRow('Recovered rider')])),
-      http.get('https://test.supabase.co/rest/v1/vehicles', () => HttpResponse.json([])),
+      http.get('*/api/data', ({ request }) => {
+        const path = new URL(request.url).searchParams.get('path') ?? '';
+        if (path.startsWith('/rest/v1/vehicles?')) return HttpResponse.json([]);
+        return failing ? HttpResponse.json({ message: 'unavailable' }, { status: 400 }) :
+          HttpResponse.json([searchRow('Recovered rider')]);
+      }),
     );
     fireEvent.change(renderSearch(), { target: { value: 'rider' } });
     await screen.findByRole('alert');
@@ -40,12 +42,13 @@ describe('global search', () => {
     const oldResponse = new Promise<void>(resolve => { releaseOld = resolve; });
     let oldStarted = false;
     server.use(
-      http.get('https://test.supabase.co/rest/v1/employees', async ({ request }) => {
-        const old = new URL(request.url).searchParams.get('or')?.includes('old');
+      http.get('*/api/data', async ({ request }) => {
+        const path = new URL(request.url).searchParams.get('path') ?? '';
+        if (path.startsWith('/rest/v1/vehicles?')) return HttpResponse.json([]);
+        const old = new URL(path, 'https://test.supabase.co').searchParams.get('or')?.includes('old');
         if (old) { oldStarted = true; await oldResponse; }
         return HttpResponse.json([searchRow(old ? 'Old rider' : 'New rider')]);
       }),
-      http.get('https://test.supabase.co/rest/v1/vehicles', () => HttpResponse.json([])),
     );
     const input = renderSearch();
     fireEvent.change(input, { target: { value: 'old' } });

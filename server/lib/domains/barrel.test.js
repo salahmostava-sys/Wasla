@@ -21,6 +21,7 @@ test('handlers.js re-exports exactly the public handler surface', async () => {
     'adminUpdateUserHandler',
     'aiAnalyticsHandler',
     'aiChatHandler',
+    'dataGatewayHandler',
     'executeTelegramBroadcast',
     'groqChatHandler',
     'readTelegramAudience',

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-23T08:00:06.478Z",
+  "generatedAt": "2026-10-03T21:24:41.094Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20260919235019",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 28,
-  "totalMigrationCount": 312,
+  "forwardAfterCutoffCount": 29,
+  "totalMigrationCount": 313,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20260919235019",
+  "latestVersion": "20261003205350",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1892,6 +1892,12 @@
       "filename": "20260919235019_restore_salary_daily_shifts_service_role_read.sql",
       "relativePath": "supabase/migrations/20260919235019_restore_salary_daily_shifts_service_role_read.sql",
       "sha256": "9ff295d3c866b4ef5b94eee5dc2755e56c5f00ecb470a7f9ed86cd532dbca697"
+    },
+    {
+      "version": "20261003205350",
+      "filename": "20261003205350_protect_data_api_gateway.sql",
+      "relativePath": "supabase/migrations/20261003205350_protect_data_api_gateway.sql",
+      "sha256": "9dfd78241a8b8c1be8e9fe9acd61f51a59a6f8bf148671f72880bfebf76eff70"
     }
   ]
 }
