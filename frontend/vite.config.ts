@@ -82,6 +82,7 @@ export default defineConfig({
             org: '6d5207f52c66',
             project: 'javascript-react',
             release: { inject: true },
+            bundleSizeOptimizations: { excludeDebugStatements: true },
           }),
         ]
       : []),
