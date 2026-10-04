@@ -213,14 +213,15 @@ export default function SettingsHub() {
           </nav>
         </aside>
 
-        <main
+        <section
+          aria-label={isRTL ? 'محتوى الإعدادات' : 'Settings content'}
           className="min-w-0 p-4 md:p-5 lg:p-6"
           style={{ background: 'var(--ds-surface-lowest)' }}
         >
           <Suspense fallback={<SettingsContentFallback />}>
             <ActiveContent />
           </Suspense>
-        </main>
+        </section>
       </div>
     </div>
   );

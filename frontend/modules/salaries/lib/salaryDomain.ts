@@ -751,10 +751,10 @@ const readLocalSalaryDraftMap = (storageKey?: string): Record<string, SalaryDraf
   }
 };
 
-const hydrateRowsWithDraft = async (
+const hydrateRowsWithDraft = (
   rows: SalaryRow[],
-  monthYear: string,
   storageKey?: string,
+  serverDraftMap: Record<string, SalaryDraftPatch> | null = null,
 ) => {
   const localDraftMap = readLocalSalaryDraftMap(storageKey);
   const applyDraftPatch = (row: SalaryRow, patch?: SalaryDraftPatch) => {
@@ -769,13 +769,7 @@ const hydrateRowsWithDraft = async (
     return { ...row, ...normalizedPatch, isDirty: true };
   };
 
-  try {
-    const serverDraftMap = await salaryDraftService.getDraftsForMonth(monthYear);
-    return rows.map((row) => applyDraftPatch(row, serverDraftMap[row.id] ?? localDraftMap[row.id]));
-  } catch (e) {
-    logError('[Salaries] Failed to load drafts from server', e, { level: 'warn' });
-    return rows.map((row) => applyDraftPatch(row, localDraftMap[row.id]));
-  }
+  return rows.map((row) => applyDraftPatch(row, serverDraftMap?.[row.id] ?? localDraftMap[row.id]));
 };
 
 const buildAppMaps = (appsWithScheme: AppWithSchemeRow[] | null | undefined) => {
@@ -964,25 +958,11 @@ export const buildPlatformSetupWarnings = ({
   };
 };
 
-export async function prepareSalaryState({
-  salaryBaseContext,
-  selectedMonth,
-  activeEmployeeIdsInMonth,
-  salariesDraftKey: _salariesDraftKey,
-}: {
-  salaryBaseContext: SalaryBaseContextData;
-  selectedMonth: string;
-  activeEmployeeIdsInMonth: ReadonlySet<string> | undefined;
-  salariesDraftKey?: string;
-}): Promise<PreparedSalaryState> {
-  const { monthlyContext, previewData } = salaryBaseContext;
-  const { employees: empRows, extRes, orders, appsWithSchemeRes, attendanceRows, fuelRes, savedRecords, allAdvances } = monthlyContext;
-  const savedMap = buildSavedMap(
-    savedRecords as Array<{ employee_id: string } & SavedSalaryRecord> | null | undefined,
-  );
-  const previewMap = buildPreviewMap((previewData || []) as Array<Record<string, unknown>>);
-  // FIX #10: wrap subsidiary async calls in try/catch so a failure in
-  // advance installments doesn't crash the entire salary page.
+/** Installment failures block approval; unavailable server drafts fall back to local drafts. */
+export async function loadSalaryPreparationData(
+  monthlyContext: SalaryBaseContextData['monthlyContext'], selectedMonth: string,
+) {
+  const { allAdvances, appsWithSchemeRes } = monthlyContext;
   let advInstIds: Record<string, string[]> = {};
   let deductedInstIds: Record<string, string[]> = {};
   let advRemainingMap: Record<string, number> = {};
@@ -999,6 +979,39 @@ export async function prepareSalaryState({
     advanceDataUnavailable = true;
     logError('[Salaries] Failed to load advance installments — salary approval is blocked', e);
   }
+
+  const { appNameToId } = buildAppMaps((appsWithSchemeRes as AppWithSchemeRow[] | null) ?? []);
+  const rulesMap = await fetchPricingRulesMap(appNameToId);
+  let serverDraftMap: Record<string, SalaryDraftPatch> | null = null;
+  try {
+    serverDraftMap = await salaryDraftService.getDraftsForMonth(selectedMonth);
+  } catch (error) {
+    logError('[Salaries] Failed to load drafts from server', error, { level: 'warn' });
+  }
+  return { advInstIds, deductedInstIds, advRemainingMap, advanceDataUnavailable, rulesMap, serverDraftMap };
+}
+
+export async function prepareSalaryState({
+  salaryBaseContext,
+  selectedMonth,
+  activeEmployeeIdsInMonth,
+  salariesDraftKey: _salariesDraftKey,
+  preparationData,
+}: {
+  salaryBaseContext: SalaryBaseContextData;
+  selectedMonth: string;
+  activeEmployeeIdsInMonth: ReadonlySet<string> | undefined;
+  salariesDraftKey?: string;
+  preparationData?: Awaited<ReturnType<typeof loadSalaryPreparationData>>;
+}): Promise<PreparedSalaryState> {
+  const { monthlyContext, previewData } = salaryBaseContext;
+  const { employees: empRows, extRes, orders, appsWithSchemeRes, attendanceRows, fuelRes, savedRecords } = monthlyContext;
+  const savedMap = buildSavedMap(
+    savedRecords as Array<{ employee_id: string } & SavedSalaryRecord> | null | undefined,
+  );
+  const previewMap = buildPreviewMap((previewData || []) as Array<Record<string, unknown>>);
+  const { advInstIds, deductedInstIds, advRemainingMap, advanceDataUnavailable, rulesMap, serverDraftMap } =
+    preparationData ?? await loadSalaryPreparationData(monthlyContext, selectedMonth);
 
   const monthStartIso = `${selectedMonth}-01`;
   const attendanceDaysMap = buildAttendanceDaysMap(attendanceRows as Array<{
@@ -1036,7 +1049,6 @@ export async function prepareSalaryState({
   const appsFromApi = (appsWithSchemeRes as AppWithSchemeRow[] | null) || [];
   const { appSchemeMap, appNameToId, appWorkTypeMap } = buildAppMaps(appsFromApi);
   const platformNames = appsFromApi.map((a) => a.name);
-  const rulesMap = await fetchPricingRulesMap(appNameToId);
   const builtEmpPlatformScheme = buildEmpPlatformSchemeMap(employees.map((emp) => emp.id), platformNames, appSchemeMap);
   const newRows = buildSalaryRows({
     employees: employees,
@@ -1077,7 +1089,7 @@ export async function prepareSalaryState({
     violationNotes: violationNotesMap[row.employeeId] || [],
     externalDeduction: otherDeductionMap[row.employeeId] || 0,
   }));
-  const hydratedRows = await hydrateRowsWithDraft(rowsWithViolations, selectedMonth, _salariesDraftKey);
+  const hydratedRows = hydrateRowsWithDraft(rowsWithViolations, _salariesDraftKey, serverDraftMap);
   const { appsWithoutPricingRules, appsWithoutScheme } = buildPlatformSetupWarnings({
     apps: appsFromApi,
     rulesMap,

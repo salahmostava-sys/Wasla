@@ -857,11 +857,14 @@ export function getTelegramCampaignProgress(campaignId: string): Promise<Telegra
  * anything touches Storage. See `storageService.ts` for the bucket entry and
  * the same warning.
  */
-export function uploadSalarySlip(params: {
+export async function uploadSalarySlip(params: {
   employeeId: string;
   monthYear: string;
   pdfBase64: string;
 }): Promise<{ employee_id: string; month_year: string; uploaded: true }> {
+  if (params.pdfBase64.length > 4 * 1024 * 1024) {
+    throw new Error('The salary slip PDF exceeds the 3 MiB size limit');
+  }
   return callServerFunction('telegram', {
     action: 'salary_slip_upload',
     employee_id: params.employeeId,

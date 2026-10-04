@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { logError } from '@shared/lib/logger';
+import { createDataGatewayFetch } from './dataGatewayFetch';
 
 /** Strips one leading/trailing quote from env values; avoids ReDoS from quantified alternation (Sonar). */
 const cleanEnv = (value: string | undefined): string | undefined => {
@@ -42,8 +43,13 @@ const shouldAttemptSilentRefresh = (res: Response, input: RequestInfo | URL): bo
 };
 
 let client: ReturnType<typeof createClient<Database>> | null = null;
+const dataGatewayFetch = createDataGatewayFetch(SUPABASE_URL, {
+  development: import.meta.env.DEV,
+  hostname: window.location.hostname,
+  directDataApi: import.meta.env.VITE_LOCAL_DIRECT_DATA_API,
+});
 const wrappedFetch: typeof fetch = async (input, init) => {
-  const res = await fetch(input, init);
+  const res = await dataGatewayFetch(input, init);
   if (!shouldAttemptSilentRefresh(res, input)) return res;
 
   // If the tab was idle, the access token may be expired. Try a single silent refresh, then retry once.
@@ -62,7 +68,7 @@ const wrappedFetch: typeof fetch = async (input, init) => {
     return res;
   }
 
-  return fetch(input, init);
+  return dataGatewayFetch(input, init);
 };
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

@@ -1,0 +1,1758 @@
+{
+  "checks": [
+    {
+      "id": "users-permissions",
+      "title": "الصلاحيات",
+      "path": "/settings?tab=users",
+      "tabIndex": 1,
+      "elapsedMs": 1407,
+      "requests": [
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/rpc/is_active_user",
+          "method": "POST"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/rpc/get_my_role",
+          "method": "POST"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/rpc/is_active_user",
+          "method": "POST"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/system_settings?select=*&limit=1",
+          "method": "GET"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/rpc/alerts_summary_rpc",
+          "method": "POST"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cis_active%2Cis_super_admin&order=name.asc",
+          "method": "GET"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/user_roles?select=id%2Cuser_id%2Crole",
+          "method": "GET"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/user_permissions?select=user_id%2Cpermission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay",
+          "method": "GET"
+        },
+        {
+          "case": "users-permissions",
+          "path": "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        }
+      ],
+      "states": [
+        {
+          "width": 1280,
+          "documentWidth": 1280,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L\nLocal smoke\nمدير النظام",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "تحديث",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "إضافة مستخدم",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المستخدمون",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "الصلاحيات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "Local smoke — عارض",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "حفظ الصلاحيات",
+              "label": null,
+              "disabled": true
+            }
+          ],
+          "h1": [
+            "إعدادات النظام المتقدمة"
+          ],
+          "text": "لوحة التحكم\nإعدادات النظام\nأكتوبر 2026\n9\nEN\nL\nLocal smoke\nمدير النظام\nالإعدادات\n/\nالمستخدمون والصلاحيات\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nالمستخدمون والصلاحيات\n\nإدارة حسابات المستخدمين وصلاحيات وصولهم للصفحات بسهولة.\n\nتحديث\nإضافة مستخدم\nالمستخدمون\nالصلاحيات\nLocal smoke\n\nsmoke@example.invalid\n\nنشط\nالمسؤول الأعلى\nالدور الأساسي: عارض\n\nالمسؤول الأعلى لديه صلاحية كاملة على جميع الوحدات. لا تنطبق قيود الصلاحيات المخصصة.\n\nLocal smoke — عارض\nLocal smoke — عارض\nحفظ الصلاحيات\nالموارد البشرية\nالصفحة\t\nعرض\n\t\nتعديل\n\t\nحذف\n\t\nموافقة\n\t\nالصرف\n\nالموظفون\t\nموروث\n\t\nموروث\n\t\nموروث\n\t—\t—\nالحضور والانصراف\t\nموروث\n\t\nموروث\n\t\nموروث\n\t—\t—\nالإجازات\t\nموروث\n\t\nموروث\n\t\nموروث\n\t—\t—\nالعمليات\nالصفحة\t\nعرض\n\t\nتعديل\n\t\nحذف\n\t\nموافقة\n\t\nالصرف\n\nالطلبات\t\nموروث\n\t\nمو",
+          "screenshot": "pop-extra-users-permissions-1280.png"
+        },
+        {
+          "width": 768,
+          "documentWidth": 768,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "فتح أو إغلاق القائمة الجانبية",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "تحديث",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "إضافة مستخدم",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المستخدمون",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "الصلاحيات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "Local smoke — عارض",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "حفظ الصلاحيات",
+              "label": null,
+              "disabled": true
+            }
+          ],
+          "h1": [
+            "إعدادات النظام المتقدمة"
+          ],
+          "text": "وصلة\nإدارة المناديب\nأكتوبر 2026\n9\nEN\nL\nالإعدادات\n/\nالمستخدمون والصلاحيات\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nالمستخدمون والصلاحيات\n\nإدارة حسابات المستخدمين وصلاحيات وصولهم للصفحات بسهولة.\n\nتحديث\nإضافة مستخدم\nالمستخدمون\nالصلاحيات\nLocal smoke\n\nsmoke@example.invalid\n\nنشط\nالمسؤول الأعلى\nالدور الأساسي: عارض\n\nالمسؤول الأعلى لديه صلاحية كاملة على جميع الوحدات. لا تنطبق قيود الصلاحيات المخصصة.\n\nLocal smoke — عارض\nLocal smoke — عارض\nحفظ الصلاحيات\nالموارد البشرية\nالصفحة\t\nعرض\n\t\nتعديل\n\t\nحذف\n\t\nموافقة\n\t\nالصرف\n\nالموظفون\t\nموروث\n\t\nموروث\n\t\nموروث\n\t—\t—\nالحضور والانصراف\t\nموروث\n\t\nموروث\n\t\nموروث\n\t—\t—\nالإجازات\t\nموروث\n\t\nموروث\n\t\nموروث\n\t—\t—\nالعمليات\nالصفحة\t\nعرض\n\t\nتعديل\n\t\nحذف\n\t\nموافقة\n\t\nالصرف\n\nالطلبات\t\nموروث\n\t\nموروث\n\t\nموروث\n\t—\t—\nالمركبات\t\nمورو",
+          "screenshot": "pop-extra-users-permissions-768.png"
+        },
+        {
+          "width": 375,
+          "documentWidth": 375,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "فتح أو إغلاق القائمة الجانبية",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المستخدمون والصلاحيات",
+              "label": "اختر قسم الإعدادات",
+              "disabled": false
+            },
+            {
+              "text": "تحديث",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "إضافة مستخدم",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المستخدمون",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "الصلاحيات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "Local smoke — عارض",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "حفظ الصلاحيات",
+              "label": null,
+              "disabled": true
+            }
+          ],
+          "h1": [
+            "إعدادات النظام المتقدمة"
+          ],
+          "text": "أكتوبر 2026\n9\nEN\nL\nالإعدادات\n/\nالمستخدمون والصلاحيات\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nالمستخدمون والصلاحيات\nالمستخدمون والصلاحيات\n\nإدارة حسابات المستخدمين وصلاحيات وصولهم للصفحات بسهولة.\n\nتحديث\nإضافة مستخدم\nالمستخدمون\nالصلاحيات\nLocal smoke\n\nsmoke@example.invalid\n\nنشط\nالمسؤول الأعلى\nالدور الأساسي: عارض\n\nالمسؤول الأعلى لديه صلاحية كاملة على جميع الوحدات. لا تنطبق قيود الصلاحيات المخصصة.\n\nLocal smoke — عارض\nLocal smoke — عارض\nحفظ الصلاحيات\nالموارد البشرية\n\nالموظفون\n\nعرض\nموروث\nتعديل\nموروث\nحذف\nموروث\n\nالحضور والانصراف\n\nعرض\nموروث\nتعديل\nموروث\nحذف\nموروث\n\nالإجازات\n\nعرض\nموروث\nتعديل\nموروث\nحذف\nموروث\nالعمليات\n\nالطلبات\n\nعرض\nموروث\nتعديل\nموروث\nحذف\nموروث\n\nالمركبات\n\nعرض\nموروث\nتعديل\nموروث\nحذف\nموروث\n\nالتطبيقات\n\nعرض\nموروث\nتعديل\nموروث",
+          "screenshot": "pop-extra-users-permissions-375.png"
+        }
+      ],
+      "darkScreenshot": "pop-extra-users-permissions-dark-375.png",
+      "url": "/settings?tab=users"
+    },
+    {
+      "id": "violations-review",
+      "title": "مراجعة وإسناد",
+      "path": "/violation-resolver",
+      "tabIndex": 1,
+      "elapsedMs": 1162,
+      "requests": [
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/rpc/is_active_user",
+          "method": "POST"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/rpc/get_my_role",
+          "method": "POST"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/rpc/is_active_user",
+          "method": "POST"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/system_settings?select=*&limit=1",
+          "method": "GET"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/rpc/alerts_summary_rpc",
+          "method": "POST"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/external_deductions?select=id%2Cemployee_id%2Camount%2Cincident_date%2Capply_month%2Capproval_status%2Cpayment_status%2Cpayment_date%2Cpayroll_note%2Cnote%2Clinked_advance_id%2Cviolation_number%2Cviolation_time%2Cviolation_city%2Cviolation_description%2Cviolation_plate_number%2Cviolation_vehicle_brand%2Cemployees%3Aemployee_id%28name%2Cnational_id%29&type=eq.fine&order=created_at.desc&limit=500",
+          "method": "GET"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/vehicle_rental_assignments?select=lessor_name%2Cstart_date%2Cend_date%2Cvehicles%21inner%28plate_number%2Cplate_number_en%2Ctype%29&vehicles.type=eq.motorcycle",
+          "method": "GET"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/violation_review_queue?select=id%2Cviolation_number%2Cincident_date%2Cviolation_time%2Cviolation_city%2Camount%2Cviolation_description%2Cviolation_plate_number%2Cviolation_vehicle_brand%2Cnote%2Cassigned_employee_id%2Cassignment_source%2Ccharged_lessor_name%2Cstatus%2Cemployees%3Aassigned_employee_id%28id%2Cname%29&status=eq.pending&order=created_at.desc",
+          "method": "GET"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/employees?select=id%2Cname%2Cnational_id%2Csponsorship_status%2Cprobation_end_date%2Cstatus&order=name.asc",
+          "method": "GET"
+        },
+        {
+          "case": "violations-review",
+          "path": "/rest/v1/vehicle_rental_assignments?select=lessor_name%2Cstart_date%2Cend_date%2Cvehicles%21inner%28plate_number%2Cplate_number_en%2Ctype%29&vehicles.type=eq.motorcycle",
+          "method": "GET"
+        }
+      ],
+      "states": [
+        {
+          "width": 1280,
+          "documentWidth": 1280,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L\nLocal smoke\nمدير النظام",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استعلام المخالفات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مراجعة وإسناد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المخالفات المرحلة",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مخالفات التأجير",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استيراد Excel",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "تصدير",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "حذف المحدد (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "ترحيل المسند (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم المخالفة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة التاريخ",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوقت",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المدينة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المبلغ",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوصف",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم اللوحة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة ماركة المركبة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المتسبب",
+              "disabled": false
+            }
+          ],
+          "h1": [
+            "استعلام المخالفات"
+          ],
+          "text": "لوحة التحكم\nالمخالفات\nأكتوبر 2026\n9\nEN\nL\nLocal smoke\nمدير النظام\nالعمليات\n/\nاستعلام المخالفات\nاستعلام المخالفات\nاستعلام المخالفات\nمراجعة وإسناد\nالمخالفات المرحلة\nمخالفات التأجير\nمراجعة وإسناد المخالفات\n\nيتم ترحيل المخالفات المسندة فقط، وتبقى غير المحسومة هنا.\n\nاستيراد Excel\nتصدير\nحذف المحدد (0)\nترحيل المسند (0)\n\t\nرقم المخالفة\n\t\nالتاريخ\n\t\nالوقت\n\t\nالمدينة\n\t\nالمبلغ\n\t\nالوصف\n\t\nرقم اللوحة\n\t\nماركة المركبة\n\t\nالمتسبب\nلا توجد مخالفات قيد المراجعة.",
+          "screenshot": "pop-extra-violations-review-1280.png"
+        },
+        {
+          "width": 768,
+          "documentWidth": 768,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "فتح أو إغلاق القائمة الجانبية",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استعلام المخالفات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مراجعة وإسناد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المخالفات المرحلة",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مخالفات التأجير",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استيراد Excel",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "تصدير",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "حذف المحدد (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "ترحيل المسند (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم المخالفة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة التاريخ",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوقت",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المدينة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المبلغ",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوصف",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم اللوحة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة ماركة المركبة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المتسبب",
+              "disabled": false
+            }
+          ],
+          "h1": [
+            "استعلام المخالفات"
+          ],
+          "text": "وصلة\nإدارة المناديب\nأكتوبر 2026\n9\nEN\nL\nالعمليات\n/\nاستعلام المخالفات\nاستعلام المخالفات\nاستعلام المخالفات\nمراجعة وإسناد\nالمخالفات المرحلة\nمخالفات التأجير\nمراجعة وإسناد المخالفات\n\nيتم ترحيل المخالفات المسندة فقط، وتبقى غير المحسومة هنا.\n\nاستيراد Excel\nتصدير\nحذف المحدد (0)\nترحيل المسند (0)\n\t\nرقم المخالفة\n\t\nالتاريخ\n\t\nالوقت\n\t\nالمدينة\n\t\nالمبلغ\n\t\nالوصف\n\t\nرقم اللوحة\n\t\nماركة المركبة\n\t\nالمتسبب\nلا توجد مخالفات قيد المراجعة.",
+          "screenshot": "pop-extra-violations-review-768.png"
+        },
+        {
+          "width": 375,
+          "documentWidth": 375,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "فتح أو إغلاق القائمة الجانبية",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استعلام المخالفات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مراجعة وإسناد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المخالفات المرحلة",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مخالفات التأجير",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استيراد Excel",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "تصدير",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "حذف المحدد (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "ترحيل المسند (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم المخالفة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة التاريخ",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوقت",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المدينة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المبلغ",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوصف",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم اللوحة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة ماركة المركبة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المتسبب",
+              "disabled": false
+            }
+          ],
+          "h1": [
+            "استعلام المخالفات"
+          ],
+          "text": "أكتوبر 2026\n9\nEN\nL\nالعمليات\n/\nاستعلام المخالفات\nاستعلام المخالفات\nاستعلام المخالفات\nمراجعة وإسناد\nالمخالفات المرحلة\nمخالفات التأجير\nمراجعة وإسناد المخالفات\n\nيتم ترحيل المخالفات المسندة فقط، وتبقى غير المحسومة هنا.\n\nاستيراد Excel\nتصدير\nحذف المحدد (0)\nترحيل المسند (0)\n\t\nرقم المخالفة\n\t\nالتاريخ\n\t\nالوقت\n\t\nالمدينة\n\t\nالمبلغ\n\t\nالوصف\n\t\nرقم اللوحة\n\t\nماركة المركبة\n\t\nالمتسبب\nلا توجد مخالفات قيد المراجعة.",
+          "screenshot": "pop-extra-violations-review-375.png"
+        }
+      ],
+      "darkScreenshot": "pop-extra-violations-review-dark-375.png",
+      "url": "/violation-resolver"
+    },
+    {
+      "id": "violations-saved",
+      "title": "المخالفات المرحلة",
+      "path": "/violation-resolver",
+      "tabIndex": 2,
+      "elapsedMs": 1297,
+      "requests": [
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/rpc/is_active_user",
+          "method": "POST"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/rpc/get_my_role",
+          "method": "POST"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/rpc/is_active_user",
+          "method": "POST"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/system_settings?select=*&limit=1",
+          "method": "GET"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/rpc/alerts_summary_rpc",
+          "method": "POST"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/external_deductions?select=id%2Cemployee_id%2Camount%2Cincident_date%2Capply_month%2Capproval_status%2Cpayment_status%2Cpayment_date%2Cpayroll_note%2Cnote%2Clinked_advance_id%2Cviolation_number%2Cviolation_time%2Cviolation_city%2Cviolation_description%2Cviolation_plate_number%2Cviolation_vehicle_brand%2Cemployees%3Aemployee_id%28name%2Cnational_id%29&type=eq.fine&order=created_at.desc&limit=500",
+          "method": "GET"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/vehicle_rental_assignments?select=lessor_name%2Cstart_date%2Cend_date%2Cvehicles%21inner%28plate_number%2Cplate_number_en%2Ctype%29&vehicles.type=eq.motorcycle",
+          "method": "GET"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/external_deductions?select=id%2Cemployee_id%2Camount%2Cincident_date%2Capply_month%2Capproval_status%2Cpayment_status%2Cpayment_date%2Cpayroll_note%2Cnote%2Clinked_advance_id%2Cviolation_number%2Cviolation_time%2Cviolation_city%2Cviolation_description%2Cviolation_plate_number%2Cviolation_vehicle_brand%2Cemployees%3Aemployee_id%28name%2Cnational_id%29&type=eq.fine&order=created_at.desc&limit=500",
+          "method": "GET"
+        },
+        {
+          "case": "violations-saved",
+          "path": "/rest/v1/vehicle_rental_assignments?select=lessor_name%2Cstart_date%2Cend_date%2Cvehicles%21inner%28plate_number%2Cplate_number_en%2Ctype%29&vehicles.type=eq.motorcycle",
+          "method": "GET"
+        }
+      ],
+      "states": [
+        {
+          "width": 1280,
+          "documentWidth": 1280,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L\nLocal smoke\nمدير النظام",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استعلام المخالفات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مراجعة وإسناد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المخالفات المرحلة",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مخالفات التأجير",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "إرسال إشعار للمناديب (1)",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "ملفات",
+              "label": "إجراءات الملفات والبيانات",
+              "disabled": false
+            },
+            {
+              "text": "رجوع للاستعلام",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "كل الحالات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "حذف المحدد (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم المخالفة",
+              "disabled": false
+            },
+            {
+              "text": "التاريخ ↓",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة التاريخ",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوقت",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المدينة",
+              "disabled": false
+            },
+            {
+              "text": "المبلغ",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المبلغ",
+              "disabled": false
+            },
+            {
+              "text": "الوصف",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوصف",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم اللوحة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة ماركة المركبة",
+              "disabled": false
+            },
+            {
+              "text": "اسم المندوب",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة اسم المندوب",
+              "disabled": false
+            },
+            {
+              "text": "حالة السداد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة حالة السداد",
+              "disabled": false
+            },
+            {
+              "text": "الشهر",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الشهر",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة ملاحظات",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "إجراءات المخالفة",
+              "disabled": false
+            }
+          ],
+          "h1": [
+            "استعلام المخالفات"
+          ],
+          "text": "لوحة التحكم\nالمخالفات\nأكتوبر 2026\n9\nEN\nL\nLocal smoke\nمدير النظام\nالعمليات\n/\nاستعلام المخالفات\nاستعلام المخالفات\nاستعلام المخالفات\nمراجعة وإسناد\nالمخالفات المرحلة\nمخالفات التأجير\nالمخالفات المرحلة (المؤكَّدة والمحفوظة)\n\nكل ما تم تأكيده من جدول الاستعلام يُسجَّل هنا؛ يمكن تعديلها أو حذفها أو تحويلها لسلفة.\n\nإرسال إشعار للمناديب (1)\nملفات\nرجوع للاستعلام\nكل الحالات\nلم يتم السداد\nتم السداد\nكل الحالات\n1 من 1 سجل\nحذف المحدد (0)\n\t\nرقم المخالفة\n\t\nالتاريخ ↓\n\t\nالوقت\n\t\nالمدينة\n\t\nالمبلغ\n\t\nالوصف\n\t\nرقم اللوحة\n\t\nماركة المركبة\n\t\nاسم المندوب\n\t\nحالة السداد\n\t\nالشهر\n\t\nملاحظات\n\tإجراءات\n\n\tFIXTURE-1\t2026-10-04\t—\tالرياض\t150 ر.س\t\nوصف طويل لمخالفة اختبارية\n\tأ ب ج 1234\t—\tأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\tلم يتم السداد\t2026-10\t\nمخالفة اختبار\n\t",
+          "screenshot": "pop-extra-violations-saved-1280.png"
+        },
+        {
+          "width": 768,
+          "documentWidth": 768,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "فتح أو إغلاق القائمة الجانبية",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استعلام المخالفات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مراجعة وإسناد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المخالفات المرحلة",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مخالفات التأجير",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "إرسال إشعار للمناديب (1)",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "ملفات",
+              "label": "إجراءات الملفات والبيانات",
+              "disabled": false
+            },
+            {
+              "text": "رجوع للاستعلام",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "كل الحالات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "حذف المحدد (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم المخالفة",
+              "disabled": false
+            },
+            {
+              "text": "التاريخ ↓",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة التاريخ",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوقت",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المدينة",
+              "disabled": false
+            },
+            {
+              "text": "المبلغ",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المبلغ",
+              "disabled": false
+            },
+            {
+              "text": "الوصف",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوصف",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم اللوحة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة ماركة المركبة",
+              "disabled": false
+            },
+            {
+              "text": "اسم المندوب",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة اسم المندوب",
+              "disabled": false
+            },
+            {
+              "text": "حالة السداد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة حالة السداد",
+              "disabled": false
+            },
+            {
+              "text": "الشهر",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الشهر",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة ملاحظات",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "إجراءات المخالفة",
+              "disabled": false
+            }
+          ],
+          "h1": [
+            "استعلام المخالفات"
+          ],
+          "text": "وصلة\nإدارة المناديب\nأكتوبر 2026\n9\nEN\nL\nالعمليات\n/\nاستعلام المخالفات\nاستعلام المخالفات\nاستعلام المخالفات\nمراجعة وإسناد\nالمخالفات المرحلة\nمخالفات التأجير\nالمخالفات المرحلة (المؤكَّدة والمحفوظة)\n\nكل ما تم تأكيده من جدول الاستعلام يُسجَّل هنا؛ يمكن تعديلها أو حذفها أو تحويلها لسلفة.\n\nإرسال إشعار للمناديب (1)\nملفات\nرجوع للاستعلام\nكل الحالات\nلم يتم السداد\nتم السداد\nكل الحالات\n1 من 1 سجل\nحذف المحدد (0)\n\t\nرقم المخالفة\n\t\nالتاريخ ↓\n\t\nالوقت\n\t\nالمدينة\n\t\nالمبلغ\n\t\nالوصف\n\t\nرقم اللوحة\n\t\nماركة المركبة\n\t\nاسم المندوب\n\t\nحالة السداد\n\t\nالشهر\n\t\nملاحظات\n\tإجراءات\n\n\tFIXTURE-1\t2026-10-04\t—\tالرياض\t150 ر.س\t\nوصف طويل لمخالفة اختبارية\n\tأ ب ج 1234\t—\tأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\tلم يتم السداد\t2026-10\t\nمخالفة اختبار\n\t",
+          "screenshot": "pop-extra-violations-saved-768.png"
+        },
+        {
+          "width": 375,
+          "documentWidth": 375,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "فتح أو إغلاق القائمة الجانبية",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استعلام المخالفات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مراجعة وإسناد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المخالفات المرحلة",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مخالفات التأجير",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "إرسال إشعار للمناديب (1)",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "ملفات",
+              "label": "إجراءات الملفات والبيانات",
+              "disabled": false
+            },
+            {
+              "text": "رجوع للاستعلام",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "كل الحالات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "حذف المحدد (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم المخالفة",
+              "disabled": false
+            },
+            {
+              "text": "التاريخ ↓",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة التاريخ",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوقت",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المدينة",
+              "disabled": false
+            },
+            {
+              "text": "المبلغ",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة المبلغ",
+              "disabled": false
+            },
+            {
+              "text": "الوصف",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الوصف",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة رقم اللوحة",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة ماركة المركبة",
+              "disabled": false
+            },
+            {
+              "text": "اسم المندوب",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة اسم المندوب",
+              "disabled": false
+            },
+            {
+              "text": "حالة السداد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة حالة السداد",
+              "disabled": false
+            },
+            {
+              "text": "الشهر",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة الشهر",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "فلترة ملاحظات",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "إجراءات المخالفة",
+              "disabled": false
+            }
+          ],
+          "h1": [
+            "استعلام المخالفات"
+          ],
+          "text": "أكتوبر 2026\n9\nEN\nL\nالعمليات\n/\nاستعلام المخالفات\nاستعلام المخالفات\nاستعلام المخالفات\nمراجعة وإسناد\nالمخالفات المرحلة\nمخالفات التأجير\nالمخالفات المرحلة (المؤكَّدة والمحفوظة)\n\nكل ما تم تأكيده من جدول الاستعلام يُسجَّل هنا؛ يمكن تعديلها أو حذفها أو تحويلها لسلفة.\n\nإرسال إشعار للمناديب (1)\nملفات\nرجوع للاستعلام\nكل الحالات\nلم يتم السداد\nتم السداد\nكل الحالات\n1 من 1 سجل\nحذف المحدد (0)\n\t\nرقم المخالفة\n\t\nالتاريخ ↓\n\t\nالوقت\n\t\nالمدينة\n\t\nالمبلغ\n\t\nالوصف\n\t\nرقم اللوحة\n\t\nماركة المركبة\n\t\nاسم المندوب\n\t\nحالة السداد\n\t\nالشهر\n\t\nملاحظات\n\tإجراءات\n\n\tFIXTURE-1\t2026-10-04\t—\tالرياض\t150 ر.س\t\nوصف طويل لمخالفة اختبارية\n\tأ ب ج 1234\t—\tأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\tلم يتم السداد\t2026-10\t\nمخالفة اختبار\n\t",
+          "screenshot": "pop-extra-violations-saved-375.png"
+        }
+      ],
+      "darkScreenshot": "pop-extra-violations-saved-dark-375.png",
+      "url": "/violation-resolver"
+    },
+    {
+      "id": "violations-rental",
+      "title": "مخالفات التأجير",
+      "path": "/violation-resolver",
+      "tabIndex": 3,
+      "elapsedMs": 1196,
+      "requests": [
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/rpc/is_active_user",
+          "method": "POST"
+        },
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/rpc/get_my_role",
+          "method": "POST"
+        },
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/rpc/is_active_user",
+          "method": "POST"
+        },
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/system_settings?select=*&limit=1",
+          "method": "GET"
+        },
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/rpc/alerts_summary_rpc",
+          "method": "POST"
+        },
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/external_deductions?select=id%2Cemployee_id%2Camount%2Cincident_date%2Capply_month%2Capproval_status%2Cpayment_status%2Cpayment_date%2Cpayroll_note%2Cnote%2Clinked_advance_id%2Cviolation_number%2Cviolation_time%2Cviolation_city%2Cviolation_description%2Cviolation_plate_number%2Cviolation_vehicle_brand%2Cemployees%3Aemployee_id%28name%2Cnational_id%29&type=eq.fine&order=created_at.desc&limit=500",
+          "method": "GET"
+        },
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/vehicle_rental_assignments?select=lessor_name%2Cstart_date%2Cend_date%2Cvehicles%21inner%28plate_number%2Cplate_number_en%2Ctype%29&vehicles.type=eq.motorcycle",
+          "method": "GET"
+        },
+        {
+          "case": "violations-rental",
+          "path": "/rest/v1/rental_violation_charges?select=id%2Cviolation_number%2Cincident_date%2Cviolation_time%2Cviolation_city%2Camount%2Cviolation_description%2Cviolation_plate_number%2Cviolation_vehicle_brand%2Cnote%2Clessor_name%2Cstatus%2Csettled_at&order=incident_date.desc&limit=1000",
+          "method": "GET"
+        }
+      ],
+      "states": [
+        {
+          "width": 1280,
+          "documentWidth": 1280,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L\nLocal smoke\nمدير النظام",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استعلام المخالفات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مراجعة وإسناد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المخالفات المرحلة",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مخالفات التأجير",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "تصدير",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "تحديد كمُطالَب بها (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "تحصيل (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "إرجاع لمستحقة",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "حذف",
+              "label": null,
+              "disabled": true
+            }
+          ],
+          "h1": [
+            "استعلام المخالفات"
+          ],
+          "text": "لوحة التحكم\nالمخالفات\nأكتوبر 2026\n9\nEN\nL\nLocal smoke\nمدير النظام\nالعمليات\n/\nاستعلام المخالفات\nاستعلام المخالفات\nاستعلام المخالفات\nمراجعة وإسناد\nالمخالفات المرحلة\nمخالفات التأجير\nمخالفات شركات التأجير\n\nالمخالفات المحمّلة على المأجرين بدل خصمها من المناديب — مجمّعة بالشركة لمطالبتها أو خصمها من الإيجار.\n\n0\nشركات مأجرة\n0\nإجمالي المخالفات\n0.00 ر.س\nمستحق على التأجير (0)\n0.00 ر.س\nالإجمالي الكلي\nتصدير\nتحديد كمُطالَب بها (0)\nتحصيل (0)\nإرجاع لمستحقة\nحذف\nلا توجد مخالفات محمّلة على شركات التأجير. حدّد «التأجير» كمتسبب في تبويب مراجعة وإسناد ثم رحّلها.",
+          "screenshot": "pop-extra-violations-rental-1280.png"
+        },
+        {
+          "width": 768,
+          "documentWidth": 768,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "فتح أو إغلاق القائمة الجانبية",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استعلام المخالفات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مراجعة وإسناد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المخالفات المرحلة",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مخالفات التأجير",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "تصدير",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "تحديد كمُطالَب بها (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "تحصيل (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "إرجاع لمستحقة",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "حذف",
+              "label": null,
+              "disabled": true
+            }
+          ],
+          "h1": [
+            "استعلام المخالفات"
+          ],
+          "text": "وصلة\nإدارة المناديب\nأكتوبر 2026\n9\nEN\nL\nالعمليات\n/\nاستعلام المخالفات\nاستعلام المخالفات\nاستعلام المخالفات\nمراجعة وإسناد\nالمخالفات المرحلة\nمخالفات التأجير\nمخالفات شركات التأجير\n\nالمخالفات المحمّلة على المأجرين بدل خصمها من المناديب — مجمّعة بالشركة لمطالبتها أو خصمها من الإيجار.\n\n0\nشركات مأجرة\n0\nإجمالي المخالفات\n0.00 ر.س\nمستحق على التأجير (0)\n0.00 ر.س\nالإجمالي الكلي\nتصدير\nتحديد كمُطالَب بها (0)\nتحصيل (0)\nإرجاع لمستحقة\nحذف\nلا توجد مخالفات محمّلة على شركات التأجير. حدّد «التأجير» كمتسبب في تبويب مراجعة وإسناد ثم رحّلها.",
+          "screenshot": "pop-extra-violations-rental-768.png"
+        },
+        {
+          "width": 375,
+          "documentWidth": 375,
+          "overflow": [],
+          "unnamedButtons": [],
+          "buttons": [
+            {
+              "text": "",
+              "label": "فتح أو إغلاق القائمة الجانبية",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر السابق",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "الشهر القادم",
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "",
+              "label": "تبديل للوضع الداكن",
+              "disabled": false
+            },
+            {
+              "text": "EN",
+              "label": "Switch to English",
+              "disabled": false
+            },
+            {
+              "text": "L",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "استعلام المخالفات",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مراجعة وإسناد",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "المخالفات المرحلة",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "مخالفات التأجير",
+              "label": null,
+              "disabled": false
+            },
+            {
+              "text": "تصدير",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "تحديد كمُطالَب بها (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "تحصيل (0)",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "إرجاع لمستحقة",
+              "label": null,
+              "disabled": true
+            },
+            {
+              "text": "حذف",
+              "label": null,
+              "disabled": true
+            }
+          ],
+          "h1": [
+            "استعلام المخالفات"
+          ],
+          "text": "أكتوبر 2026\n9\nEN\nL\nالعمليات\n/\nاستعلام المخالفات\nاستعلام المخالفات\nاستعلام المخالفات\nمراجعة وإسناد\nالمخالفات المرحلة\nمخالفات التأجير\nمخالفات شركات التأجير\n\nالمخالفات المحمّلة على المأجرين بدل خصمها من المناديب — مجمّعة بالشركة لمطالبتها أو خصمها من الإيجار.\n\n0\nشركات مأجرة\n0\nإجمالي المخالفات\n0.00 ر.س\nمستحق على التأجير (0)\n0.00 ر.س\nالإجمالي الكلي\nتصدير\nتحديد كمُطالَب بها (0)\nتحصيل (0)\nإرجاع لمستحقة\nحذف\nلا توجد مخالفات محمّلة على شركات التأجير. حدّد «التأجير» كمتسبب في تبويب مراجعة وإسناد ثم رحّلها.",
+          "screenshot": "pop-extra-violations-rental-375.png"
+        }
+      ],
+      "darkScreenshot": "pop-extra-violations-rental-dark-375.png",
+      "url": "/violation-resolver"
+    }
+  ],
+  "errors": []
+}

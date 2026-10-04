@@ -1,0 +1,2246 @@
+{
+  "date": "2026-10-04",
+  "baseCommit": "efce3c87",
+  "fixtureOnly": true,
+  "routesManifestEntries": 22,
+  "pageTabStates": 53,
+  "browserErrors": [],
+  "cases": [
+    {
+      "id": "dashboard",
+      "title": "لوحة التحكم",
+      "path": "/",
+      "url": "/",
+      "apiRequests": 10,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/performance_dashboard_rpc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 1
+    },
+    {
+      "id": "employees",
+      "title": "الموظفون",
+      "path": "/employees",
+      "url": "/employees",
+      "apiRequests": 16,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/apps?select=id%2Cname%2Cbrand_color%2Ctext_color&is_active=eq.true&order=name.asc",
+        "/rest/v1/employees?select=commercial_record%2Cstatus%2Csponsorship_status&commercial_record=not.is.null&status=eq.active",
+        "/rest/v1/daily_orders?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/daily_shifts?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/attendance?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/salary_records?select=employee_id&month_year=eq.2026-10&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/employees?select=*%2Cemployee_apps%28app_id%2Capps%28id%2Cname%2Cbrand_color%29%29&order=name.asc%2Cid.asc&offset=0&limit=1000",
+        "/rest/v1/commercial_records?select=id%2Cname%2Cregistration_number%2Cresidency_renewal_monthly_cost%2Cresidency_renewal_cost_period&order=name.asc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 1
+    },
+    {
+      "id": "attendance",
+      "title": "الحضور والانصراف",
+      "path": "/attendance",
+      "url": "/attendance",
+      "apiRequests": 15,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "/rest/v1/attendance?select=employee_id%2Cstatus%2Cnote%2Cdate%2Ccheck_in%2Ccheck_out&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/employees?select=id%2Cname%2Cnational_id%2Csalary_type%2Cbase_salary%2Cstatus%2Cjob_title%2Csponsorship_status%2Cprobation_end_date&order=name.asc",
+        "/rest/v1/daily_orders?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31",
+        "/rest/v1/apps?select=id%2Cname%2Clogo_url&is_active=eq.true&order=name.asc",
+        "/rest/v1/employee_apps?select=employee_id%2Capp_id",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 1
+    },
+    {
+      "id": "leaves",
+      "title": "الإجازات",
+      "path": "/leaves",
+      "url": "/leaves",
+      "apiRequests": 13,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/leave_balances?select=*&order=employee_name.asc",
+        "/rest/v1/employees?select=id%2Cjoin_date%2Cstatus%2Csponsorship_status%2Cprobation_end_date%2Cjob_title",
+        "/rest/v1/leave_requests?select=employee_id%2Cend_date%2Cstatus%2Cincludes_flight_ticket%2Cflight_ticket_status%2Cflight_ticket_issued_at%2Creason&or=%28status.eq.approved%2Cflight_ticket_status.eq.issued%29&order=end_date.desc",
+        "/rest/v1/leave_policies?select=*&is_active=eq.true"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 1
+    },
+    {
+      "id": "alerts",
+      "title": "التنبيهات",
+      "path": "/alerts",
+      "url": "/alerts",
+      "apiRequests": 10,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/alerts_page_data_rpc",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail&is_active=eq.true&order=name.asc&limit=200"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 1
+    },
+    {
+      "id": "apps",
+      "title": "التطبيقات",
+      "path": "/apps",
+      "url": "/apps",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/apps?select=id%2Cname%2Cname_en%2Cbrand_color%2Ctext_color%2Cis_active%2Cis_archived%2Ccustom_columns%2Cwork_type%2Clogo_url&is_archived=eq.false&order=name.asc",
+        "/rest/v1/app_monthly_activations?select=app_id%2Cis_active&month_year=eq.2026-10",
+        "/rest/v1/daily_orders?select=date%2Cemployee_id%2Capp_id%2Corders_count%2Capps%28id%2Cname%2Cbrand_color%2Ctext_color%29%2Cemployees%28name%29&date=gte.2026-10-01&date=lte.2026-10-31",
+        "/rest/v1/employee_apps?select=app_id%2Cemployee_id%2Cemployees%21inner%28id%2Cname%2Cnational_id%2Cphone%2Cjob_title%2Cstatus%2Csponsorship_status%29&status=eq.active"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 1
+    },
+    {
+      "id": "apps_settings",
+      "title": "إعدادات المنصات",
+      "path": "/apps/settings",
+      "url": "/apps/settings",
+      "apiRequests": 10,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/apps?select=id%2Cname%2Cname_en%2Cbrand_color%2Ctext_color%2Cis_active%2Cis_archived%2Ccustom_columns%2Cwork_type%2Clogo_url&is_archived=eq.false&order=name.asc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 2
+    },
+    {
+      "id": "orders",
+      "title": "الطلبات",
+      "path": "/orders",
+      "url": "/orders",
+      "apiRequests": 18,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/daily_orders?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/daily_shifts?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/attendance?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/salary_records?select=employee_id&month_year=eq.2026-10&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/employees?select=id%2Cname%2Ccity%2Csalary_type%2Cstatus%2Csponsorship_status%2Cprobation_end_date%2Ctelegram_chat_id%2Ctelegram_notifications_enabled%2Cemployee_apps%28app_id%29&order=name.asc%2Cid.asc&offset=0&limit=1000",
+        "/rest/v1/apps?select=id%2Cname%2Cname_en%2Clogo_url%2Cwork_type&is_active=eq.true&order=name.asc",
+        "/rest/v1/daily_orders?select=employee_id%2Capp_id%2Cdate%2Corders_count&date=gte.2026-10-01&date=lte.2026-10-31&offset=0&limit=1000",
+        "/rest/v1/locked_months?select=month_year&month_year=eq.2026-10",
+        "/rest/v1/order_import_batches?select=id%2Cmonth_year%2Csource_type%2Cfile_name%2Cstatus%2Ctotal_rows%2Cimported_rows%2Cskipped_rows%2Cerror_count%2Cerror_summary%2Cstarted_at%2Ccompleted_at&month_year=eq.2026-10&order=started_at.desc&limit=8",
+        "/rest/v1/apps?select=id%2Cname%2Cname_en%2Cbrand_color%2Ctext_color%2Cis_active%2Cis_archived%2Ccustom_columns%2Cwork_type%2Clogo_url&is_archived=eq.false&order=name.asc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 2
+    },
+    {
+      "id": "wallet",
+      "title": "المحفظة والعهد",
+      "path": "/orders?tab=wallet",
+      "url": "/orders?tab=wallet",
+      "apiRequests": 10,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/employee_wallet_balances?select=*&employee_status=eq.active"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 2
+    },
+    {
+      "id": "fuel",
+      "title": "استهلاك المناديب",
+      "path": "/fuel",
+      "url": "/fuel",
+      "apiRequests": 15,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/employees?select=id%2Cname%2Cpersonal_photo_url%2Ccity%2Csponsorship_status%2Cprobation_end_date%2Cstatus%2Cjob_title&order=name.asc&offset=0&limit=1000",
+        "/rest/v1/apps?select=id%2Cname&is_active=eq.true&order=name.asc",
+        "/rest/v1/employee_apps?select=employee_id%2Capp_id&status=eq.active&order=employee_id.asc%2Capp_id.asc&offset=0&limit=1000",
+        "/rest/v1/vehicle_assignments?select=employee_id%2Cvehicles%28plate_number%2Ctype%2Cbrand%2Cmodel%29&end_date=is.null&order=start_date.desc%2Cemployee_id.asc&offset=0&limit=1000",
+        "/rest/v1/daily_orders?select=employee_id%2Capp_id%2Cdate%2Corders_count&date=gte.2026-10-01&date=lte.2026-10-31&offset=0&limit=1000",
+        "/rest/v1/vehicle_assignments?select=employee_id%2Cstart_date%2Cend_date%2Cvehicles%28plate_number%2Cplate_number_en%29&start_date=lte.2026-10-31&or=%28end_date.is.null%2Cend_date.gte.2026-10-01%29&order=start_date.asc%2Cemployee_id.asc&offset=0&limit=1000",
+        "/rest/v1/vehicle_mileage_daily?select=*%2Cemployees%28name%2Cpersonal_photo_url%29&date=gte.2026-10-01&date=lte.2026-10-31&order=date.asc%2Cemployee_id.asc&offset=0&limit=1000"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 2
+    },
+    {
+      "id": "violation_resolver",
+      "title": "المخالفات",
+      "path": "/violation-resolver",
+      "url": "/violation-resolver",
+      "apiRequests": 10,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/external_deductions?select=id%2Cemployee_id%2Camount%2Cincident_date%2Capply_month%2Capproval_status%2Cpayment_status%2Cpayment_date%2Cpayroll_note%2Cnote%2Clinked_advance_id%2Cviolation_number%2Cviolation_time%2Cviolation_city%2Cviolation_description%2Cviolation_plate_number%2Cviolation_vehicle_brand%2Cemployees%3Aemployee_id%28name%2Cnational_id%29&type=eq.fine&order=created_at.desc&limit=500",
+        "/rest/v1/vehicle_rental_assignments?select=lessor_name%2Cstart_date%2Cend_date%2Cvehicles%21inner%28plate_number%2Cplate_number_en%2Ctype%29&vehicles.type=eq.motorcycle"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 2
+    },
+    {
+      "id": "employee_tiers",
+      "title": "الاتصالات",
+      "path": "/employee-tiers",
+      "url": "/employee-tiers",
+      "apiRequests": 11,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/employee_tiers?select=*&order=created_at.desc",
+        "/rest/v1/employees?select=id%2Cname%2Csponsorship_status%2Cstatus&order=name.asc",
+        "/rest/v1/apps?select=id%2Cname%2Cbrand_color%2Ctext_color&is_active=eq.true&order=name.asc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 2
+    },
+    {
+      "id": "salaries",
+      "title": "الرواتب",
+      "path": "/salaries",
+      "url": "/salaries",
+      "apiRequests": 26,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "/rest/v1/apps?select=id%2Cname%2Cname_en%2Cbrand_color%2Ctext_color%2Cis_active%2Cis_archived%2Ccustom_columns%2Cwork_type%2Clogo_url&is_archived=eq.false&order=name.asc",
+        "/rest/v1/salary_slip_templates?select=*&is_default=eq.true",
+        "/rest/v1/employees?select=id%2Cname%2Cjob_title%2Cnational_id%2Csalary_type%2Cbase_salary%2Ciban%2Cbank_account_number%2Cresidency_expiry%2Ccity%2Cpreferred_language%2Cphone%2Csponsorship_status%2Cprobation_end_date%2Cstatus%2Cqiwa_contract_value%2Cqiwa_basic_salary%2Cqiwa_housing_allowance%2Cqiwa_transport_allowance%2Cqiwa_other_cash_allowances&order=name.asc&offset=0&limit=1000",
+        "/rest/v1/daily_orders?select=employee_id%2Capp_id%2Corders_count%2Capps%28name%2Cid%29&date=gte.2026-10-01&date=lte.2026-10-31&order=employee_id.asc%2Cid.asc&offset=0&limit=1000",
+        "/rest/v1/apps?select=id%2Cname%2Cwork_type%2Cscheme_id%2Csalary_schemes%28id%2Cname%2Cname_en%2Cstatus%2Cscheme_type%2Cmonthly_amount%2Ctarget_orders%2Ctarget_bonus%2Csalary_scheme_tiers%28id%2Cfrom_orders%2Cto_orders%2Cprice_per_order%2Ctier_order%2Ctier_type%2Cincremental_threshold%2Cincremental_price%29%29&is_active=eq.true&is_archived=eq.false",
+        "/rest/v1/salary_records?select=id%2Cversion%2Cemployee_id%2Cis_approved%2Cbase_salary%2Callowances%2Cadvance_deduction%2Cnet_salary%2Cmanual_deduction%2Cattendance_deduction%2Cexternal_deduction%2Cpayment_method%2Cpaid_at%2Cpaid_by%2Csheet_snapshot&month_year=eq.2026-10&offset=0&limit=1",
+        "/rest/v1/attendance?select=employee_id%2Cdate%2Cstatus&date=gte.2026-10-01&date=lte.2026-10-30&status=in.%28present%2Clate%29&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/rpc/get_company_branding",
+        "/rest/v1/salary_records?select=id%2Cversion%2Cemployee_id%2Cis_approved%2Cbase_salary%2Callowances%2Cadvance_deduction%2Cnet_salary%2Cmanual_deduction%2Cattendance_deduction%2Cexternal_deduction%2Cpayment_method%2Cpaid_at%2Cpaid_by%2Csheet_snapshot&month_year=eq.2026-10&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/external_deductions?select=employee_id%2Camount%2Ctype%2Cpayroll_note%2Cpayment_status&apply_month=eq.2026-10&approval_status=eq.approved&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/vehicle_mileage_daily?select=employee_id%2Ckm_total%2Cfuel_cost%2Cemployees%28name%2Cpersonal_photo_url%29&date=gte.2026-10-01&date=lte.2026-10-31&order=date.asc%2Cemployee_id.asc&offset=0&limit=1000",
+        "/rest/v1/advances?select=id%2Cemployee_id%2Cstatus%2Camount%2Cmonthly_amount&status=in.%28active%2Cpaused%29",
+        "",
+        "/rest/v1/advance_installments?select=id%2Cadvance_id%2Camount%2Cstatus&month_year=eq.2026-10&advance_id=in.%28b1111111-1111-4111-8111-000000001401%29",
+        "/rest/v1/advance_installments?select=advance_id%2Camount%2Cstatus&status=in.%28pending%2Cdeferred%29&advance_id=in.%28b1111111-1111-4111-8111-000000001401%29",
+        "/rest/v1/pricing_rules?select=id%2Capp_id%2Cmin_orders%2Cmax_orders%2Crule_type%2Crate_per_order%2Cfixed_salary%2Cis_active%2Cpriority&app_id=in.%28b1111111-1111-4111-8111-000000000101%29&is_active=eq.true&order=priority.desc%2Cmin_orders.asc",
+        "/rest/v1/salary_drafts?select=employee_id%2Cdraft_data&month_year=eq.2026-10&user_id=eq.a1111111-1111-4111-8111-111111111111"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 3
+    },
+    {
+      "id": "salary_schemes",
+      "title": "مخططات الرواتب",
+      "path": "/settings?tab=schemes",
+      "url": "/settings?tab=schemes",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/salary_schemes?select=*&order=created_at.desc",
+        "/rest/v1/salary_scheme_tiers?select=*&order=tier_order.asc",
+        "/rest/v1/scheme_month_snapshots?select=scheme_id%2Cmonth_year",
+        "/rest/v1/apps?select=id%2Cname%2Cscheme_id&is_active=eq.true&is_archived=eq.false&order=name.asc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 3
+    },
+    {
+      "id": "advances",
+      "title": "السلف",
+      "path": "/advances",
+      "url": "/advances",
+      "apiRequests": 10,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/advances?select=*%2Cemployees%28name%2Cnational_id%29%2Cadvance_installments%28*%29&order=created_at.desc",
+        "/rest/v1/employees?select=id%2Cname%2Cnational_id%2Csponsorship_status%2Cprobation_end_date&status=eq.active&order=name.asc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 3
+    },
+    {
+      "id": "finance",
+      "title": "المصاريف والإيرادات",
+      "path": "/finance",
+      "url": "/finance",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/finance_transactions?select=id%2Ctype%2Ccategory%2Cdescription%2Camount%2Cmonth_year%2Cdate%2Cis_auto%2Creference_type%2Creference_id%2Cnotes%2Ccreated_at&month_year=eq.2026-10&order=date.desc",
+        "/rest/v1/daily_orders?select=app_id%2Corders_count%2Capps%28name%29&date=gte.2026-10-01&date=lte.2026-10-31&offset=0&limit=1000",
+        "",
+        "/rest/v1/finance_transactions?select=description%2Camount&month_year=eq.2026-10&type=eq.revenue"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 3
+    },
+    {
+      "id": "motorcycles",
+      "title": "المركبات",
+      "path": "/motorcycles",
+      "url": "/motorcycles",
+      "apiRequests": 13,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/vehicles?select=*&order=plate_number.asc%2Cid.asc&offset=0&limit=1000",
+        "/rest/v1/vehicle_assignments?select=vehicle_id%2Cstart_date%2Cemployees%28name%29&end_date=is.null&returned_at=is.null&vehicle_id=in.%28b1111111-1111-4111-8111-000000000401%2Cb1111111-1111-4111-8111-000000000402%2Cb1111111-1111-4111-8111-000000000403%29",
+        "/rest/v1/maintenance_logs?select=id%2Cvehicle_id%2Cmaintenance_date%2Ctype%2Ctotal_cost%2Codometer_reading%2Cnotes%2Cmaintenance_parts%28quantity_used%2Ccost_at_time%2Cspare_parts%28name_ar%29%29&vehicle_id=in.%28b1111111-1111-4111-8111-000000000401%2Cb1111111-1111-4111-8111-000000000402%2Cb1111111-1111-4111-8111-000000000403%29&order=maintenance_date.desc",
+        "/rest/v1/vehicle_assignments?select=vehicle_id%2Cemployee_id%2Cstart_date%2Cend_date%2Cemployees%21inner%28vehicle_mileage_daily%28date%2Ckm_total%2Cfuel_cost%29%29&vehicle_id=in.%28b1111111-1111-4111-8111-000000000401%2Cb1111111-1111-4111-8111-000000000402%2Cb1111111-1111-4111-8111-000000000403%29",
+        "/rest/v1/vehicle_documents?select=id%2Cvehicle_id%2Cdoc_type%2Ctitle%2Cfile_path%2Cfile_name%2Ccreated_at&vehicle_id=in.%28b1111111-1111-4111-8111-000000000401%2Cb1111111-1111-4111-8111-000000000402%2Cb1111111-1111-4111-8111-000000000403%29&order=created_at.desc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 3
+    },
+    {
+      "id": "vehicle_assignment",
+      "title": "توزيع المركبات",
+      "path": "/vehicle-assignment",
+      "url": "/vehicle-assignment",
+      "apiRequests": 13,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/vehicle_assignments?select=*%2Cvehicles%28plate_number%2Ctype%29%2Cemployees%28name%29&order=created_at.desc&limit=1000",
+        "/rest/v1/vehicle_rental_assignments?select=id%2Cvehicle_id%2Clessor_name%2Cstart_date%2Cend_date%2Cnotes%2Cvehicles%28plate_number%2Ctype%29&order=start_date.desc&limit=1000",
+        "/rest/v1/vehicles?select=*&order=plate_number.asc&limit=1000",
+        "/rest/v1/employees?select=id%2Cname%2Csponsorship_status%2Cprobation_end_date&status=eq.active&order=name.asc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 3
+    },
+    {
+      "id": "maintenance",
+      "title": "الصيانة والمخزون",
+      "path": "/maintenance",
+      "url": "/maintenance",
+      "apiRequests": 11,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/maintenance_logs?select=id%2Cvehicle_id%2Cemployee_id%2Cmaintenance_date%2Ctype%2Codometer_reading%2Ctotal_cost%2Cstatus%2Cnotes%2Cvehicles%28plate_number%2Ctype%29%2Cemployees%28name%29%2Cmaintenance_parts%28id%2Cpart_id%2Cquantity_used%2Ccost_at_time%2Cspare_parts%28name_ar%2Cunit%2Cinvoice_number%2Cinvoice_date%29%29&order=maintenance_date.desc%2Ccreated_at.desc",
+        "/rest/v1/spare_parts?select=id%2Cname_ar%2Cpart_number%2Cstock_quantity%2Cmin_stock_alert%2Cunit%2Cunit_cost%2Csupplier%2Cnotes%2Cinvoice_number%2Cinvoice_date%2Cinvoice_attachment_url%2Cinvoice_id%2Ccreated_at%2Cmaintenance_invoices%28id%2Cinvoice_number%2Cinvoice_date%2Csupplier%2Cattachment_url%29&order=name_ar.asc",
+        "/rest/v1/vehicles?select=id%2Cplate_number%2Cbrand&order=plate_number.asc&limit=1000"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 4
+    },
+    {
+      "id": "vehicle_report",
+      "title": "تقرير المركبة",
+      "path": "/maintenance/vehicle-report",
+      "url": "/maintenance/vehicle-report",
+      "apiRequests": 14,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/get_company_branding",
+        "/rest/v1/vehicles?select=*&order=plate_number.asc%2Cid.asc&offset=0&limit=1000",
+        "/rest/v1/vehicle_assignments?select=vehicle_id%2Cstart_date%2Cemployees%28name%29&end_date=is.null&returned_at=is.null&vehicle_id=in.%28b1111111-1111-4111-8111-000000000401%2Cb1111111-1111-4111-8111-000000000402%2Cb1111111-1111-4111-8111-000000000403%29",
+        "/rest/v1/maintenance_logs?select=id%2Cvehicle_id%2Cmaintenance_date%2Ctype%2Ctotal_cost%2Codometer_reading%2Cnotes%2Cmaintenance_parts%28quantity_used%2Ccost_at_time%2Cspare_parts%28name_ar%29%29&vehicle_id=in.%28b1111111-1111-4111-8111-000000000401%2Cb1111111-1111-4111-8111-000000000402%2Cb1111111-1111-4111-8111-000000000403%29&order=maintenance_date.desc",
+        "/rest/v1/vehicle_assignments?select=vehicle_id%2Cemployee_id%2Cstart_date%2Cend_date%2Cemployees%21inner%28vehicle_mileage_daily%28date%2Ckm_total%2Cfuel_cost%29%29&vehicle_id=in.%28b1111111-1111-4111-8111-000000000401%2Cb1111111-1111-4111-8111-000000000402%2Cb1111111-1111-4111-8111-000000000403%29",
+        "/rest/v1/vehicle_documents?select=id%2Cvehicle_id%2Cdoc_type%2Ctitle%2Cfile_path%2Cfile_name%2Ccreated_at&vehicle_id=in.%28b1111111-1111-4111-8111-000000000401%2Cb1111111-1111-4111-8111-000000000402%2Cb1111111-1111-4111-8111-000000000403%29&order=created_at.desc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 4
+    },
+    {
+      "id": "settings",
+      "title": "إعدادات النظام",
+      "path": "/settings",
+      "url": "/settings",
+      "apiRequests": 8,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 4
+    },
+    {
+      "id": "profile",
+      "title": "الملف الشخصي",
+      "path": "/profile",
+      "url": "/profile",
+      "apiRequests": 9,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 4
+    },
+    {
+      "id": "orders-shifts",
+      "title": "الطلبات shifts",
+      "path": "/orders?tab=shifts",
+      "url": "/orders?tab=shifts",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/employees?select=id%2Cname%2Ccity%2Csalary_type%2Cstatus%2Csponsorship_status%2Cprobation_end_date%2Ctelegram_chat_id%2Ctelegram_notifications_enabled&order=name.asc%2Cid.asc&offset=0&limit=1000",
+        "/rest/v1/apps?select=id%2Cname%2Cname_en%2Clogo_url%2Cwork_type&is_active=eq.true&order=name.asc",
+        "/rest/v1/employee_apps?select=employee_id%2Capp_id",
+        "/rest/v1/daily_shifts?select=*%2Cemployees%28name%2Cname_en%29%2Capps%28name%2Cname_en%2Cbrand_color%29&date=gte.2026-10-01&date=lte.2026-10-31&order=date.desc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 4
+    },
+    {
+      "id": "orders-app-report",
+      "title": "الطلبات app-report",
+      "path": "/orders?tab=app-report",
+      "url": "/orders?tab=app-report",
+      "apiRequests": 18,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/apps?select=id%2Cname%2Cname_en%2Cbrand_color%2Ctext_color%2Cis_active%2Cis_archived%2Ccustom_columns%2Cwork_type%2Clogo_url&is_archived=eq.false&order=name.asc",
+        "/rest/v1/daily_orders?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/daily_shifts?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/attendance?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/salary_records?select=employee_id&month_year=eq.2026-10&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/employees?select=id%2Cname%2Ccity%2Csalary_type%2Cstatus%2Csponsorship_status%2Cprobation_end_date%2Ctelegram_chat_id%2Ctelegram_notifications_enabled%2Cemployee_apps%28app_id%29&order=name.asc%2Cid.asc&offset=0&limit=1000",
+        "/rest/v1/apps?select=id%2Cname%2Cname_en%2Clogo_url%2Cwork_type&is_active=eq.true&order=name.asc",
+        "/rest/v1/daily_orders?select=employee_id%2Capp_id%2Cdate%2Corders_count&date=gte.2026-10-01&date=lte.2026-10-31&offset=0&limit=1000",
+        "/rest/v1/locked_months?select=month_year&month_year=eq.2026-10",
+        "/rest/v1/app_targets?select=*%2Capps%28name%2Cname_en%2Cbrand_color%29&month_year=eq.2026-10"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 4
+    },
+    {
+      "id": "orders-summary",
+      "title": "الطلبات summary",
+      "path": "/orders?tab=summary",
+      "url": "/orders?tab=summary",
+      "apiRequests": 18,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/daily_orders?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/daily_shifts?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/attendance?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/salary_records?select=employee_id&month_year=eq.2026-10&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/employees?select=id%2Cname%2Ccity%2Csalary_type%2Cstatus%2Csponsorship_status%2Cprobation_end_date%2Ctelegram_chat_id%2Ctelegram_notifications_enabled&order=name.asc%2Cid.asc&offset=0&limit=1000",
+        "/rest/v1/apps?select=id%2Cname%2Cname_en%2Clogo_url%2Cwork_type&is_active=eq.true&order=name.asc",
+        "/rest/v1/app_targets?select=*%2Capps%28name%2Cname_en%2Cbrand_color%29&month_year=eq.2026-10",
+        "/rest/v1/locked_months?select=month_year&month_year=eq.2026-10",
+        "/rest/v1/daily_orders?select=employee_id%2Capp_id%2Cdate%2Corders_count&date=gte.2026-10-01&date=lte.2026-10-31&offset=0&limit=1000",
+        "/rest/v1/apps?select=id%2Cname%2Cname_en%2Cbrand_color%2Ctext_color%2Cis_active%2Cis_archived%2Ccustom_columns%2Cwork_type%2Clogo_url&is_archived=eq.false&order=name.asc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 5
+    },
+    {
+      "id": "maintenance-inventory",
+      "title": "الصيانة inventory",
+      "path": "/maintenance?tab=inventory",
+      "url": "/maintenance?tab=inventory",
+      "apiRequests": 9,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/spare_parts?select=id%2Cname_ar%2Cpart_number%2Cstock_quantity%2Cmin_stock_alert%2Cunit%2Cunit_cost%2Csupplier%2Cnotes%2Cinvoice_number%2Cinvoice_date%2Cinvoice_attachment_url%2Cinvoice_id%2Ccreated_at%2Cmaintenance_invoices%28id%2Cinvoice_number%2Cinvoice_date%2Csupplier%2Cattachment_url%29&order=name_ar.asc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 5
+    },
+    {
+      "id": "maintenance-invoices",
+      "title": "الصيانة invoices",
+      "path": "/maintenance?tab=invoices",
+      "url": "/maintenance?tab=invoices",
+      "apiRequests": 9,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/maintenance_invoices?select=id%2Cinvoice_number%2Cinvoice_date%2Csupplier%2Cattachment_url%2Ccreated_at%2Cmaintenance_invoice_items%28id%2Citem_name%2Cquantity%2Cunit_cost%29&order=invoice_date.desc%2Ccreated_at.desc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 5
+    },
+    {
+      "id": "maintenance-vehicle-reports",
+      "title": "الصيانة vehicle-reports",
+      "path": "/maintenance?tab=vehicle-reports",
+      "url": "/maintenance?tab=vehicle-reports",
+      "apiRequests": 10,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/maintenance_logs?select=id%2Cvehicle_id%2Cemployee_id%2Cmaintenance_date%2Ctype%2Codometer_reading%2Ctotal_cost%2Cstatus%2Cnotes%2Cvehicles%28plate_number%2Ctype%29%2Cemployees%28name%29%2Cmaintenance_parts%28id%2Cpart_id%2Cquantity_used%2Ccost_at_time%2Cspare_parts%28name_ar%2Cunit%2Cinvoice_number%2Cinvoice_date%29%29&order=maintenance_date.desc%2Ccreated_at.desc",
+        "/rest/v1/rpc/get_company_branding"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 5
+    },
+    {
+      "id": "settings-company",
+      "title": "الإعدادات company",
+      "path": "/settings?tab=company",
+      "url": "/settings?tab=company",
+      "apiRequests": 9,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/get_trade_register_for_settings"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 5
+    },
+    {
+      "id": "settings-telegram",
+      "title": "الإعدادات telegram",
+      "path": "/settings?tab=telegram",
+      "url": "/settings?tab=telegram",
+      "apiRequests": 11,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 5
+    },
+    {
+      "id": "settings-payslip",
+      "title": "الإعدادات payslip",
+      "path": "/settings?tab=payslip",
+      "url": "/settings?tab=payslip",
+      "apiRequests": 10,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/get_company_branding",
+        "/rest/v1/salary_slip_templates?select=*&order=created_at.desc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 6
+    },
+    {
+      "id": "settings-users",
+      "title": "الإعدادات users",
+      "path": "/settings?tab=users",
+      "url": "/settings?tab=users",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cis_active%2Cis_super_admin&order=name.asc",
+        "/rest/v1/user_roles?select=id%2Cuser_id%2Crole",
+        "/rest/v1/user_permissions?select=user_id%2Cpermission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 6
+    },
+    {
+      "id": "settings-activity",
+      "title": "الإعدادات activity",
+      "path": "/settings?tab=activity",
+      "url": "/settings?tab=activity",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail&order=name.asc",
+        "/rest/v1/audit_log?select=*&created_at=gte.2026-08-04T09%3A21%3A33.547Z&order=created_at.desc&offset=0&limit=25",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail&id=in.%28a1111111-1111-4111-8111-111111111111%29"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 6
+    },
+    {
+      "id": "settings-profile",
+      "title": "الإعدادات profile",
+      "path": "/settings?tab=profile",
+      "url": "/settings?tab=profile",
+      "apiRequests": 9,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 6
+    },
+    {
+      "id": "finance-0",
+      "title": "حركة الخزينة والعهد",
+      "path": "/finance",
+      "url": "/finance",
+      "apiRequests": 18,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/finance_transactions?select=id%2Ctype%2Ccategory%2Cdescription%2Camount%2Cmonth_year%2Cdate%2Cis_auto%2Creference_type%2Creference_id%2Cnotes%2Ccreated_at&month_year=eq.2026-10&order=date.desc",
+        "/rest/v1/daily_orders?select=app_id%2Corders_count%2Capps%28name%29&date=gte.2026-10-01&date=lte.2026-10-31&offset=0&limit=1000",
+        "",
+        "/rest/v1/finance_transactions?select=description%2Camount&month_year=eq.2026-10&type=eq.revenue",
+        "/rest/v1/treasury_accounts?select=*&is_active=eq.true&order=name.asc",
+        "/rest/v1/apps?select=id%2Cname&is_active=eq.true&order=name.asc",
+        "/rest/v1/treasury_categories?select=*&is_active=eq.true&order=name.asc",
+        "/rest/v1/treasury_transactions?select=*%2Caccount%3Atreasury_accounts%21account_id%28name%29%2Ctransfer_to_account%3Atreasury_accounts%21transfer_to_account_id%28name%29%2Ccategory%3Atreasury_categories%21category_id%28name%29%2Capp%3Aapps%21app_id%28name%29&transaction_date=gte.2026-09-04&transaction_date=lte.2026-10-04&order=transaction_date.desc%2Ccreated_at.desc%2Cid.desc&offset=0&limit=1000",
+        "/rest/v1/treasury_transactions?select=type%2Caccount_id%2Ctransfer_to_account_id%2Camount&order=id.asc&offset=0&limit=1000"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 6
+    },
+    {
+      "id": "finance-1",
+      "title": "ملخص البنود",
+      "path": "/finance",
+      "url": "/finance",
+      "apiRequests": 17,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/finance_transactions?select=id%2Ctype%2Ccategory%2Cdescription%2Camount%2Cmonth_year%2Cdate%2Cis_auto%2Creference_type%2Creference_id%2Cnotes%2Ccreated_at&month_year=eq.2026-10&order=date.desc",
+        "/rest/v1/daily_orders?select=app_id%2Corders_count%2Capps%28name%29&date=gte.2026-10-01&date=lte.2026-10-31&offset=0&limit=1000",
+        "",
+        "/rest/v1/finance_transactions?select=description%2Camount&month_year=eq.2026-10&type=eq.revenue",
+        "/rest/v1/treasury_accounts?select=*&is_active=eq.true&order=name.asc",
+        "/rest/v1/apps?select=id%2Cname&is_active=eq.true&order=name.asc",
+        "/rest/v1/treasury_categories?select=*&is_active=eq.true&order=name.asc",
+        "/rest/v1/treasury_transactions?select=*%2Caccount%3Atreasury_accounts%21account_id%28name%29%2Ctransfer_to_account%3Atreasury_accounts%21transfer_to_account_id%28name%29%2Ccategory%3Atreasury_categories%21category_id%28name%29%2Capp%3Aapps%21app_id%28name%29&transaction_date=gte.2026-09-04&transaction_date=lte.2026-10-04&order=transaction_date.desc%2Ccreated_at.desc%2Cid.desc&offset=0&limit=1000",
+        "/rest/v1/treasury_transactions?select=type%2Caccount_id%2Ctransfer_to_account_id%2Camount&order=id.asc&offset=0&limit=1000"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 6
+    },
+    {
+      "id": "finance-2",
+      "title": "إعدادات الحسابات",
+      "path": "/finance",
+      "url": "/finance",
+      "apiRequests": 16,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/finance_transactions?select=id%2Ctype%2Ccategory%2Cdescription%2Camount%2Cmonth_year%2Cdate%2Cis_auto%2Creference_type%2Creference_id%2Cnotes%2Ccreated_at&month_year=eq.2026-10&order=date.desc",
+        "/rest/v1/daily_orders?select=app_id%2Corders_count%2Capps%28name%29&date=gte.2026-10-01&date=lte.2026-10-31&offset=0&limit=1000",
+        "",
+        "/rest/v1/finance_transactions?select=description%2Camount&month_year=eq.2026-10&type=eq.revenue",
+        "/rest/v1/treasury_accounts?select=*&is_active=eq.true&order=name.asc",
+        "/rest/v1/apps?select=id%2Cname&is_active=eq.true&order=name.asc",
+        "/rest/v1/treasury_categories?select=*&is_active=eq.true&order=name.asc",
+        "/rest/v1/treasury_transactions?select=type%2Caccount_id%2Ctransfer_to_account_id%2Camount&order=id.asc&offset=0&limit=1000"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 7
+    },
+    {
+      "id": "leaves-0",
+      "title": "الأرصدة",
+      "path": "/leaves",
+      "url": "/leaves",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/leave_balances?select=*&order=employee_name.asc",
+        "/rest/v1/employees?select=id%2Cjoin_date%2Cstatus%2Csponsorship_status%2Cprobation_end_date%2Cjob_title",
+        "/rest/v1/leave_requests?select=employee_id%2Cend_date%2Cstatus%2Cincludes_flight_ticket%2Cflight_ticket_status%2Cflight_ticket_issued_at%2Creason&or=%28status.eq.approved%2Cflight_ticket_status.eq.issued%29&order=end_date.desc",
+        "/rest/v1/leave_policies?select=*&is_active=eq.true"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 7
+    },
+    {
+      "id": "employees-0",
+      "title": "مؤشرات الأداء",
+      "path": "/employees",
+      "url": "/employees?view=kpi",
+      "apiRequests": 16,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/apps?select=id%2Cname%2Cbrand_color%2Ctext_color&is_active=eq.true&order=name.asc",
+        "/rest/v1/employees?select=commercial_record%2Cstatus%2Csponsorship_status&commercial_record=not.is.null&status=eq.active",
+        "/rest/v1/daily_orders?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/daily_shifts?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/attendance?select=employee_id&date=gte.2026-10-01&date=lte.2026-10-31&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/salary_records?select=employee_id&month_year=eq.2026-10&order=id.asc&offset=0&limit=1000",
+        "/rest/v1/employees?select=*%2Cemployee_apps%28app_id%2Capps%28id%2Cname%2Cbrand_color%29%29&order=name.asc%2Cid.asc&offset=0&limit=1000",
+        "/rest/v1/commercial_records?select=id%2Cname%2Cregistration_number%2Cresidency_renewal_monthly_cost%2Cresidency_renewal_cost_period&order=name.asc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 7
+    },
+    {
+      "id": "fuel-metric",
+      "title": "البنزين",
+      "path": "/fuel",
+      "url": "/fuel",
+      "apiRequests": 15,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/employees?select=id%2Cname%2Cpersonal_photo_url%2Ccity%2Csponsorship_status%2Cprobation_end_date%2Cstatus%2Cjob_title&order=name.asc&offset=0&limit=1000",
+        "/rest/v1/apps?select=id%2Cname&is_active=eq.true&order=name.asc",
+        "/rest/v1/employee_apps?select=employee_id%2Capp_id&status=eq.active&order=employee_id.asc%2Capp_id.asc&offset=0&limit=1000",
+        "/rest/v1/vehicle_assignments?select=employee_id%2Cvehicles%28plate_number%2Ctype%2Cbrand%2Cmodel%29&end_date=is.null&order=start_date.desc%2Cemployee_id.asc&offset=0&limit=1000",
+        "/rest/v1/daily_orders?select=employee_id%2Capp_id%2Cdate%2Corders_count&date=gte.2026-10-01&date=lte.2026-10-31&offset=0&limit=1000",
+        "/rest/v1/vehicle_assignments?select=employee_id%2Cstart_date%2Cend_date%2Cvehicles%28plate_number%2Cplate_number_en%29&start_date=lte.2026-10-31&or=%28end_date.is.null%2Cend_date.gte.2026-10-01%29&order=start_date.asc%2Cemployee_id.asc&offset=0&limit=1000",
+        "/rest/v1/vehicle_mileage_daily?select=*%2Cemployees%28name%2Cpersonal_photo_url%29&date=gte.2026-10-01&date=lte.2026-10-31&order=date.asc%2Cemployee_id.asc&offset=0&limit=1000"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 7
+    },
+    {
+      "id": "fuel-km",
+      "title": "الكيلومترات",
+      "path": "/fuel",
+      "url": "/fuel",
+      "apiRequests": 15,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/employees?select=id%2Cname%2Cpersonal_photo_url%2Ccity%2Csponsorship_status%2Cprobation_end_date%2Cstatus%2Cjob_title&order=name.asc&offset=0&limit=1000",
+        "/rest/v1/apps?select=id%2Cname&is_active=eq.true&order=name.asc",
+        "/rest/v1/employee_apps?select=employee_id%2Capp_id&status=eq.active&order=employee_id.asc%2Capp_id.asc&offset=0&limit=1000",
+        "/rest/v1/vehicle_assignments?select=employee_id%2Cvehicles%28plate_number%2Ctype%2Cbrand%2Cmodel%29&end_date=is.null&order=start_date.desc%2Cemployee_id.asc&offset=0&limit=1000",
+        "/rest/v1/daily_orders?select=employee_id%2Capp_id%2Cdate%2Corders_count&date=gte.2026-10-01&date=lte.2026-10-31&offset=0&limit=1000",
+        "/rest/v1/vehicle_assignments?select=employee_id%2Cstart_date%2Cend_date%2Cvehicles%28plate_number%2Cplate_number_en%29&start_date=lte.2026-10-31&or=%28end_date.is.null%2Cend_date.gte.2026-10-01%29&order=start_date.asc%2Cemployee_id.asc&offset=0&limit=1000",
+        "/rest/v1/vehicle_mileage_daily?select=*%2Cemployees%28name%2Cpersonal_photo_url%29&date=gte.2026-10-01&date=lte.2026-10-31&order=date.asc%2Cemployee_id.asc&offset=0&limit=1000"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 7
+    },
+    {
+      "id": "leaves-requests",
+      "title": "طلبات الإجازات",
+      "path": "/leaves",
+      "url": "/leaves",
+      "apiRequests": 13,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/leave_balances?select=*&order=employee_name.asc",
+        "/rest/v1/employees?select=id%2Cjoin_date%2Cstatus%2Csponsorship_status%2Cprobation_end_date%2Cjob_title",
+        "/rest/v1/leave_requests?select=employee_id%2Cend_date%2Cstatus%2Cincludes_flight_ticket%2Cflight_ticket_status%2Cflight_ticket_issued_at%2Creason&or=%28status.eq.approved%2Cflight_ticket_status.eq.issued%29&order=end_date.desc",
+        "/rest/v1/leave_policies?select=*&is_active=eq.true",
+        "/rest/v1/leave_requests?select=*%2Cemployees%28name%2Cnational_id%2Cjob_title%29&order=created_at.desc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 7
+    },
+    {
+      "id": "invoices-compare",
+      "title": "مقارنة الفواتير",
+      "path": "/maintenance?tab=invoices",
+      "url": "/maintenance?tab=invoices",
+      "apiRequests": 9,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/maintenance_invoices?select=id%2Cinvoice_number%2Cinvoice_date%2Csupplier%2Cattachment_url%2Ccreated_at%2Cmaintenance_invoice_items%28id%2Citem_name%2Cquantity%2Cunit_cost%29&order=invoice_date.desc%2Ccreated_at.desc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 8
+    },
+    {
+      "id": "invoices-quote",
+      "title": "باحث أفضل سعر",
+      "path": "/maintenance?tab=invoices",
+      "url": "/maintenance?tab=invoices",
+      "apiRequests": 9,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/maintenance_invoices?select=id%2Cinvoice_number%2Cinvoice_date%2Csupplier%2Cattachment_url%2Ccreated_at%2Cmaintenance_invoice_items%28id%2Citem_name%2Cquantity%2Cunit_cost%29&order=invoice_date.desc%2Ccreated_at.desc"
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 8
+    },
+    {
+      "id": "telegram-1",
+      "title": "ملخص العمليات",
+      "path": "/settings?tab=telegram",
+      "url": "/settings?tab=telegram",
+      "apiRequests": 11,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 8
+    },
+    {
+      "id": "telegram-2",
+      "title": "سجل الإرسال",
+      "path": "/settings?tab=telegram",
+      "url": "/settings?tab=telegram",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 8
+    },
+    {
+      "id": "telegram-3",
+      "title": "محاكي المندوب",
+      "path": "/settings?tab=telegram",
+      "url": "/settings?tab=telegram",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 8
+    },
+    {
+      "id": "telegram-4",
+      "title": "العمليات والتنبيهات",
+      "path": "/settings?tab=telegram",
+      "url": "/settings?tab=telegram",
+      "apiRequests": 14,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 8
+    },
+    {
+      "id": "telegram-5",
+      "title": "وصول الإدارة التنفيذية",
+      "path": "/settings?tab=telegram",
+      "url": "/settings?tab=telegram",
+      "apiRequests": 13,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 9
+    },
+    {
+      "id": "telegram-6",
+      "title": "طلبات المندوبين",
+      "path": "/settings?tab=telegram",
+      "url": "/settings?tab=telegram",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 9
+    },
+    {
+      "id": "telegram-7",
+      "title": "حملات تحديث البيانات",
+      "path": "/settings?tab=telegram",
+      "url": "/settings?tab=telegram",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 9
+    },
+    {
+      "id": "telegram-8",
+      "title": "البث الجماعي والجمهور",
+      "path": "/settings?tab=telegram",
+      "url": "/settings?tab=telegram",
+      "apiRequests": 12,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 9
+    },
+    {
+      "id": "telegram-9",
+      "title": "إعدادات البوت والقوالب",
+      "path": "/settings?tab=telegram",
+      "url": "/settings?tab=telegram",
+      "apiRequests": 11,
+      "apiPaths": [
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/rpc/get_my_role",
+        "/rest/v1/profiles?select=id%2Cname%2Cemail%2Cavatar_url%2Cis_active%2Cis_super_admin&id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/rpc/is_active_user",
+        "/rest/v1/system_settings?select=*&limit=1",
+        "/rest/v1/rpc/alerts_summary_rpc",
+        "/rest/v1/user_permissions?select=permission_key%2Ccan_view%2Ccan_edit%2Ccan_delete%2Ccan_approve%2Ccan_pay&user_id=eq.a1111111-1111-4111-8111-111111111111",
+        "/rest/v1/profiles?select=name%2Cavatar_url&id=eq.a1111111-1111-4111-8111-111111111111",
+        "",
+        "",
+        ""
+      ],
+      "viewportWidths": [
+        1280,
+        768,
+        375
+      ],
+      "overflows": [
+        0,
+        0,
+        0
+      ],
+      "unnamedButtons": [
+        0,
+        0,
+        0
+      ],
+      "darkMode": true,
+      "screenshotGroup": 9
+    }
+  ],
+  "dialogs": [
+    {
+      "path": "/employees",
+      "name": "إضافة موظف",
+      "opened": true,
+      "closed": true,
+      "widths": [
+        1280,
+        768,
+        375
+      ]
+    },
+    {
+      "path": "/apps",
+      "name": "إضافة منصة",
+      "opened": true,
+      "closed": true,
+      "widths": [
+        1280,
+        768,
+        375
+      ]
+    },
+    {
+      "path": "/advances",
+      "name": "مندوب جديد",
+      "opened": true,
+      "closed": true,
+      "widths": [
+        1280,
+        768,
+        375
+      ]
+    },
+    {
+      "path": "/motorcycles",
+      "name": "إضافة مركبة",
+      "opened": true,
+      "closed": true,
+      "widths": [
+        1280,
+        768,
+        375
+      ]
+    },
+    {
+      "path": "/vehicle-assignment",
+      "name": "تسجيل تسليم جديد",
+      "opened": true,
+      "closed": true,
+      "widths": [
+        1280,
+        768,
+        375
+      ]
+    },
+    {
+      "path": "/maintenance",
+      "name": "إضافة صيانة",
+      "opened": true,
+      "closed": true,
+      "widths": [
+        1280,
+        768,
+        375
+      ]
+    },
+    {
+      "path": "/maintenance?tab=inventory",
+      "name": "إضافة فاتورة وقطع غيار",
+      "opened": true,
+      "closed": true,
+      "widths": [
+        1280,
+        768,
+        375
+      ]
+    },
+    {
+      "path": "/leaves",
+      "name": "طلب إجازة",
+      "opened": true,
+      "closed": true,
+      "widths": [
+        1280,
+        768,
+        375
+      ]
+    },
+    {
+      "path": "/settings?tab=schemes",
+      "name": "إضافة سكيمة",
+      "opened": true,
+      "closed": true,
+      "widths": [
+        1280,
+        768,
+        375
+      ]
+    },
+    {
+      "path": "/settings?tab=users",
+      "name": "إضافة مستخدم",
+      "opened": true,
+      "closed": true,
+      "widths": [
+        1280,
+        768,
+        375
+      ]
+    }
+  ],
+  "aliases": [
+    {
+      "from": "/salary-schemes",
+      "to": "/settings?tab=schemes"
+    },
+    {
+      "from": "/wallet",
+      "to": "/orders?tab=wallet"
+    },
+    {
+      "from": "/profile-page",
+      "to": "/profile"
+    },
+    {
+      "from": "/settings/general",
+      "to": "/settings?tab=general"
+    },
+    {
+      "from": "/settings/permissions",
+      "to": "/settings?tab=users"
+    },
+    {
+      "from": "/settings/schemes",
+      "to": "/settings?tab=schemes"
+    },
+    {
+      "from": "/settings/users",
+      "to": "/settings?tab=users"
+    },
+    {
+      "from": "/settings/profile",
+      "to": "/profile"
+    },
+    {
+      "from": "/activity-log",
+      "to": "/settings?tab=activity"
+    },
+    {
+      "from": "/reports",
+      "to": "/settings?tab=activity"
+    },
+    {
+      "from": "/vehicles",
+      "to": "/motorcycles"
+    },
+    {
+      "from": "/vehicle-tracking",
+      "to": "/motorcycles"
+    },
+    {
+      "from": "/deductions",
+      "to": "/advances"
+    }
+  ],
+  "failureRecovery": [
+    {
+      "path": "/employees",
+      "retryAvailable": true,
+      "recovered": true
+    },
+    {
+      "path": "/alerts",
+      "retryAvailable": true,
+      "recovered": true
+    },
+    {
+      "path": "/maintenance",
+      "retryAvailable": true,
+      "recovered": true
+    },
+    {
+      "path": "/finance",
+      "retryAvailable": true,
+      "recovered": true
+    }
+  ],
+  "securityStatus": "incomplete; recon1d and two focused independent reviews completed; 43 resumed units deferred after repeated platform agent thread limit",
+  "additionalPageTabStates": 4,
+  "totalPageTabStates": 57,
+  "additionalCoverageEvidence": "extra-tabs-coverage.json"
+}

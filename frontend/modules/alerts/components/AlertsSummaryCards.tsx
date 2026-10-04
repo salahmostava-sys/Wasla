@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Bell, CalendarClock, CircleDollarSign, Clock, UserRoundX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
+import { cn } from '@shared/lib/utils';
 import { formatAlertCost, type AlertAttentionFilter, type AlertStats, type ResidencyCostCardViewModel } from '../lib/alertsViewModel';
 
 /**
@@ -33,17 +34,18 @@ function SummaryCard({
       variant="ghost"
       type="button"
       style={{ '--card-accent-color': accentColor } as React.CSSProperties}
-      className={`high-end-kpi-card h-auto min-h-[104px] text-start w-full cursor-pointer flex flex-col justify-between whitespace-normal bg-white dark:bg-card ${className} ${selected ? selectedClassName : idleClassName}`}
+      data-summary-tone="brand"
+      className={`summary-tone-card high-end-kpi-card before:hidden h-auto min-h-[112px] min-w-0 p-4 text-start w-full cursor-pointer flex flex-col items-stretch justify-between gap-3 whitespace-normal bg-white dark:bg-card ${className} ${selected ? selectedClassName : idleClassName}`}
       onClick={onClick}
       aria-pressed={selected}
     >
       <div className="flex items-center justify-between gap-2 w-full">
-        <span className="text-xs font-bold text-foreground">{title}</span>
-        <div className={`p-2 rounded-xl ${iconClassName}`}>{icon}</div>
+        <span className="min-w-0 text-xs font-bold leading-relaxed text-foreground">{title}</span>
+        <div className={`shrink-0 p-1.5 rounded-xl ${iconClassName}`}>{icon}</div>
       </div>
       <div>
-        <p className={`mt-2 text-2xl font-extrabold tabular-nums break-words ${valueClassName}`}>{value}</p>
-        <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">{hint}</p>
+        <p className={cn('text-2xl font-extrabold font-mono tabular-nums break-words leading-tight', valueClassName)}>{value}</p>
+        <p className="mt-1 text-[11px] font-medium leading-relaxed text-muted-foreground">{hint}</p>
       </div>
     </Button>
   );
@@ -81,7 +83,7 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     hintKey: 'alertsCardOverdueHint',
     icon: <CalendarClock size={16} />,
     accentColor: '#ef4444',
-    valueClassName: 'text-rose-500',
+    valueClassName: 'text-foreground',
     iconClassName: 'bg-rose-500/10 text-rose-500 border border-rose-500/20',
     selectedClassName: 'border-rose-500 ring-2 ring-rose-500/20 bg-white dark:bg-card shadow-md',
     idleClassName: 'border-border/80 hover:border-rose-500/50 bg-white dark:bg-card',
@@ -92,7 +94,7 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     hintKey: 'alertsCardDue7Hint',
     icon: <Clock size={16} />,
     accentColor: '#f59e0b',
-    valueClassName: 'text-amber-500',
+    valueClassName: 'text-foreground',
     iconClassName: 'bg-amber-500/10 text-amber-500 border border-amber-500/20',
     selectedClassName: 'border-amber-500 ring-2 ring-amber-500/20 bg-white dark:bg-card shadow-md',
     idleClassName: 'border-border/80 hover:border-amber-500/50 bg-white dark:bg-card',
@@ -102,11 +104,11 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     titleKey: 'alertAttentionUnassigned',
     hintKey: 'alertsCardUnassignedHint',
     icon: <UserRoundX size={16} />,
-    accentColor: '#64748b',
+    accentColor: '#0ea5e9',
     valueClassName: 'text-foreground',
-    iconClassName: 'bg-muted text-muted-foreground border border-border/40',
-    selectedClassName: 'border-slate-500 ring-2 ring-slate-500/20 bg-white dark:bg-card shadow-md',
-    idleClassName: 'border-border/80 hover:border-slate-500/50 bg-white dark:bg-card',
+    iconClassName: 'bg-info/10 text-info border border-info/20',
+    selectedClassName: 'border-info ring-2 ring-info/20 bg-white dark:bg-card shadow-md',
+    idleClassName: 'border-border/80 hover:border-info/50 bg-white dark:bg-card',
   },
 ];
 
@@ -138,7 +140,7 @@ export function AlertsSummaryCards({
   const costCardSelected = typeFilter === residencyCostCard.filterType;
 
   return (
-    <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label={t('alertsSummaryLabel')}>
+    <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label={t('alertsSummaryLabel')}>
       {ATTENTION_CARDS.map((card) => (
         <SummaryCard
           key={card.filter}
@@ -167,11 +169,11 @@ export function AlertsSummaryCards({
         hint={t('alertsCardCostHint', { count: count(residencyCostCard.missingCostCount) })}
         icon={<CircleDollarSign size={16} />}
         accentColor="#10b981"
-        valueClassName="text-emerald-500"
+        valueClassName="text-foreground text-xl"
         iconClassName="bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
         selectedClassName="border-emerald-500 ring-2 ring-emerald-500/20 bg-white dark:bg-card shadow-md"
         idleClassName="border-border/80 hover:border-emerald-500/50 bg-white dark:bg-card"
-        className="col-span-2 lg:col-span-1"
+        className="col-span-2 xl:col-span-1"
         selected={costCardSelected}
         onClick={() => onTypeFilterToggle(residencyCostCard.filterType)}
       />

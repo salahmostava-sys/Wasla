@@ -64,6 +64,7 @@ type AdminCreateUserResult = {
 
 type ProfileActiveRow = {
   is_active?: boolean;
+  sessions_revoked_at?: string | null;
 };
 
 // In-flight deduplication: if the same call is already running, reuse its promise.
@@ -119,8 +120,8 @@ export const authService = {
    * Trade-off accepted: signing out in one tab now ends the session in every tab
    * and on every device. That is the expected behaviour for a logout control.
    */
-  signOut: async (): Promise<void> => {
-    const { error } = await supabase.auth.signOut({ scope: "global" });
+  signOut: async (scope: 'global' | 'local' = 'global'): Promise<void> => {
+    const { error } = await supabase.auth.signOut({ scope });
     if (!error) return;
     if (isMissingSessionError(error)) return;
     throwIfError(error, "authService.signOut");
@@ -179,12 +180,13 @@ export const authService = {
 
       const { data, error } = await supabase
         .from("profiles")
-        .select("is_active")
+        .select("is_active, sessions_revoked_at")
         .eq("id", userId)
         .maybeSingle<ProfileActiveRow>();
       throwIfError(error, "authService.fetchIsActive");
       if (!data) return false;
-      return data.is_active === true;
+      // Only the RPC can prove that the current session was created after a revocation.
+      return data.is_active === true && !data.sessions_revoked_at;
     }),
 
   fetchProfile: async (userId: string): Promise<UserProfile | null> => {

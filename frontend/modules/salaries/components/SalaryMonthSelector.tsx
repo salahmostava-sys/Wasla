@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { Wallet, TrendingUp, Users, Building2, Package, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -82,7 +82,7 @@ export function SalarySummaryCards(props: Readonly<SalarySummaryCardsProps>) {
 
   return (
     <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(160px, 1fr))` }}>
-      <div className="bg-card p-4 shadow-card rounded-2xl">
+      <div data-summary-tone="primary" className="summary-tone-card bg-card p-4 shadow-card rounded-2xl">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground leading-tight">إجمالي الرواتب</p>
@@ -98,7 +98,7 @@ export function SalarySummaryCards(props: Readonly<SalarySummaryCardsProps>) {
       {platforms.map(p => {
         const pc = platformColors[p];
         return (
-          <div key={p} className="bg-card p-4 shadow-card rounded-2xl">
+          <div key={p} data-summary-tone="brand" style={{ '--card-accent-color': pc?.header || 'hsl(var(--primary))' } as CSSProperties} className="summary-tone-card bg-card p-4 shadow-card rounded-2xl">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground leading-tight truncate">{p}</p>
@@ -113,15 +113,15 @@ export function SalarySummaryCards(props: Readonly<SalarySummaryCardsProps>) {
         );
       })}
 
-      <div className="bg-card p-4 shadow-card rounded-2xl">
+      <div data-summary-tone="info" className="summary-tone-card bg-card p-4 shadow-card rounded-2xl">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground leading-tight">الرواتب الإدارية</p>
             <p className="text-[22px] font-semibold text-foreground leading-tight mt-1">{adminTotal.toLocaleString('en-US')}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">ريال سعودي</p>
           </div>
-          <div className="w-7 h-7 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-            <Building2 size={14} className="text-muted-foreground" />
+          <div className="w-7 h-7 rounded-lg bg-info/10 flex items-center justify-center flex-shrink-0">
+            <Building2 size={14} className="text-info" />
           </div>
         </div>
       </div>

@@ -417,7 +417,7 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
             </SelectContent>
           </Select>
 
-          <Button variant="outline" size="icon" onClick={fetchRequests} disabled={loading}>
+          <Button variant="outline" size="icon" aria-label="تحديث طلبات المندوبين" onClick={fetchRequests} disabled={loading}>
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
         </div>

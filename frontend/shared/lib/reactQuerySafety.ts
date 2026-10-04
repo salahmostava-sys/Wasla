@@ -29,9 +29,21 @@ function isAbortError(error: unknown): boolean {
   return false;
 }
 
+function dataApiAlreadyRetried(error: unknown): boolean {
+  let current = error;
+  for (let depth = 0; depth <= MAX_ERROR_CAUSE_DEPTH; depth += 1) {
+    const record = asRecord(current);
+    if (!record) return false;
+    if (record.dataApiRetryHandled === true) return true;
+    current = record.cause;
+  }
+  return false;
+}
+
 export const safeRetry = (failureCount: number, error: unknown): boolean => {
   if (!error) return false;
   if (isAbortError(error)) return false;
+  if (dataApiAlreadyRetried(error)) return false;
   const status = getHttpStatus(error);
   if (typeof status === 'number' && status >= 400 && status < 500) return false;
   return failureCount < 1;

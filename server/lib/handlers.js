@@ -14,6 +14,7 @@
  */
 
 export { salaryEngineHandler } from './domains/salary.js';
+export { dataGatewayHandler } from './domains/dataGateway.js';
 export {
   executeTelegramBroadcast,
   readTelegramAudience,

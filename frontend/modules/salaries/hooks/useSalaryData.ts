@@ -5,7 +5,7 @@
  * Fetches all non-RPC data in parallel (employees, orders, apps, advances…).
  *
  * ── Phase 2 (slow, background, ~2-3s) ────────────────────────────────────
- * Calls preview_salary_for_month RPC after Phase 1 succeeds.
+ * Calls the salary-engine preview API after Phase 1 succeeds.
  * When it finishes, fullDataQuery rebuilds rows with preview.
  *
  * ── fullDataQuery ─────────────────────────────────────────────────────────
@@ -27,8 +27,7 @@ import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGat
 import { isValidSalaryMonthYear } from '@shared/lib/salaryValidation';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { salaryDataService } from '@services/salaryDataService';
-import { prepareSalaryState } from '@modules/salaries/lib/salaryDomain';
-import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
+import { prepareSalaryState, loadSalaryPreparationData } from '@modules/salaries/lib/salaryDomain';
 import { useRealtimePostgresChanges } from '@shared/hooks/useRealtimePostgresChanges';
 import type { SalaryBaseContextData, PreparedSalaryState } from '@modules/salaries/types/salary.types';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
@@ -47,7 +46,7 @@ export interface SalaryDataResult extends PreparedSalaryState {
    * Used to show the amber banner on month-switch (not on initial open).
    */
   isShowingPlaceholder: boolean;
-  /** True while Phase 2 RPC or fullDataQuery rebuild is in-flight */
+  /** True while the preview API or fullDataQuery rebuild is in-flight */
   isRefreshingPreview: boolean;
   error: Error | null;
   previewBackendError: string | null;
@@ -69,9 +68,6 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const queryClient = useQueryClient();
-
-  const { data: activeIdsData } = useMonthlyActiveEmployeeIds(selectedMonth);
-  const activeEmployeeIdsInMonth = activeIdsData?.orderEmployeeIds;
 
   const isQueryEnabled = enabled && isValidSalaryMonthYear(selectedMonth) && !!user?.id;
 
@@ -109,7 +105,13 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
     },
   });
 
-  // ── Phase 2: preview RPC — runs after phase1, in background ──────────────
+  // Salary context already contains every monthly order; reuse its employee IDs.
+  const activeEmployeeIdsInMonth = useMemo(
+    () => phase1.data ? new Set(phase1.data.orders.map((row) => row.employee_id)) : undefined,
+    [phase1.data],
+  );
+
+  // ── Phase 2: preview API — runs after phase1, in background ──────────────
   const phase2 = useQuery({
     queryKey: phase2Key,
     enabled: isQueryEnabled && phase1.isSuccess,
@@ -168,7 +170,16 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
         previewData,
       };
 
+      // Preview rebuilds reuse these inputs; a context refresh creates a new key.
+      const preparationData = await queryClient.fetchQuery({
+        queryKey: salaryQueryKeys.preparation(uid, selectedMonth, phase1.dataUpdatedAt),
+        queryFn: () => loadSalaryPreparationData(monthlyContext, selectedMonth),
+        staleTime: Infinity,
+        gcTime: 5 * 60_000,
+        retry: false,
+      });
       const result = await prepareSalaryState({
+        preparationData,
         salaryBaseContext,
         selectedMonth,
         activeEmployeeIdsInMonth,

@@ -433,8 +433,8 @@ export function SparePartsTab() {
           )}
         </div>
       ) : (
-        <div className="border border-border/60 rounded-xl overflow-hidden">
-          <table className="data-table w-full text-sm">
+        <div className="border border-border/60 rounded-xl overflow-x-auto">
+          <table className="data-table w-full min-w-[640px] text-sm">
             <thead className="bg-muted/50">
               <tr className="text-right">
                 <th className="p-3 font-semibold text-muted-foreground">اسم القطعة</th>

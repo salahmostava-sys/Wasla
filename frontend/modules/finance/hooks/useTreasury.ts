@@ -39,7 +39,14 @@ export function useTreasury(from: string, to: string) {
 
   const balancesQuery = useQuery({
     queryKey: ['treasury_balances', userKey],
-    queryFn: () => treasuryService.getAccountBalances(),
+    queryFn: async () => {
+      const accounts = await queryClient.fetchQuery({
+        queryKey: ['treasury_accounts', userKey],
+        queryFn: () => treasuryService.getAccounts(),
+        staleTime: 5 * 60_000,
+      });
+      return treasuryService.getAccountBalances(accounts);
+    },
     enabled,
   });
 

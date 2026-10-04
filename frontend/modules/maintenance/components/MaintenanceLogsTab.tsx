@@ -67,7 +67,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
           {canEdit && (
             <Button variant="ghost" type="button"
               onClick={() => onEdit(log)}
-              className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary p-1 rounded"
+              className="text-muted-foreground hover:text-primary p-1 rounded"
               title="تعديل"
             >
               <Edit2 size={15} />
@@ -76,7 +76,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
           {canDelete && (
             <Button variant="ghost" type="button"
               onClick={() => onDelete(log)}
-              className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive p-1 rounded"
+              className="text-muted-foreground hover:text-destructive p-1 rounded"
               title="حذف"
             >
               <Trash2 size={15} className="text-destructive" />
@@ -233,7 +233,7 @@ export function MaintenanceLogsTab() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+      <div className="flex flex-col gap-3 items-start">
         <div className="flex gap-4">
           <div className="text-center">
             <p className="text-2xl font-bold text-foreground">{logs.length}</p>
@@ -245,8 +245,8 @@ export function MaintenanceLogsTab() {
             <p className="text-xs text-muted-foreground">إجمالي التكاليف (ر.س)</p>
           </div>
         </div>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-64">
+        <div className="flex flex-wrap items-center gap-2 w-full min-w-0">
+          <div className="relative flex-1 min-w-[min(100%,16rem)]">
             <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="بحث باللوحة أو نوع الصيانة..."
@@ -259,7 +259,7 @@ export function MaintenanceLogsTab() {
             from={dateFrom}
             to={dateTo}
             onChange={({ from, to }) => { setDateFrom(from); setDateTo(to); }}
-            className="w-56"
+            className="w-full sm:w-56 sm:shrink-0"
           />
           {hasActiveFilters && (
             <Button type="button" variant="ghost" size="sm" className="gap-1.5 shrink-0" onClick={resetFilters}>

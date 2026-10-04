@@ -6,6 +6,10 @@ if (typeof globalThis.WebSocket === 'undefined') {
 
 const { createClient } = require('@supabase/supabase-js');
 const aiTools = require('./_aiTools');
+const { createHash } = require('node:crypto');
+const { createRequestGuard } = require('./_requestGuard');
+const { getRequestBodyLimit } = require('./_requestBodyLimits');
+const { createSharedPermits } = require('./_sharedPermits');
 
 const cleanEnv = (value) => {
   if (value == null || String(value).trim() === '') return undefined;
@@ -37,7 +41,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 
 function getCallerClient(authHeader) {
   return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    global: { headers: { Authorization: authHeader } },
+    global: { headers: { Authorization: authHeader, ...getDataGatewayHeaders() } },
   });
 }
 
@@ -62,6 +66,7 @@ function getAdminClient() {
 }
 
 async function requireAuth(req, res) {
+  if (!await enforceEarlyRequest(req, res)) return null;
   // FIX #6 (runtime): If misconfigured, return 503 instead of crashing the process.
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     res.status(503).json({ error: 'Service misconfigured: missing Supabase public credentials' });
@@ -98,6 +103,54 @@ async function requireAuth(req, res) {
     return null;
   }
   return { user, callerClient };
+}
+
+function getDataGatewayHeaders() {
+  if (!SUPABASE_SERVICE_ROLE_KEY) return {};
+  const key = createHash('sha256').update(`wasla-data-gateway-v1:${SUPABASE_SERVICE_ROLE_KEY}`).digest('hex');
+  return { 'x-wasla-data-gateway': key };
+}
+
+let gatewayRegistration = null;
+function ensureDataGatewayReady() {
+  gatewayRegistration ??= (async () => {
+    const key = getDataGatewayHeaders()['x-wasla-data-gateway'];
+    if (!key) throw new Error('Data gateway is not configured');
+    const keyHash = createHash('sha256').update(key).digest('hex');
+    const { error } = await getAdminClient().rpc('register_wasla_data_gateway', { p_key_hash: keyHash })
+      .abortSignal(AbortSignal.timeout(5000));
+    if (error) throw new Error('Data gateway registration failed');
+  })().catch((error) => { gatewayRegistration = null; throw error; });
+  return gatewayRegistration;
+}
+
+const takeIngressPermit = createSharedPermits({
+  reserve: async (subject) => {
+    const { data, error } = await getAdminClient().rpc('reserve_api_ingress_permits', {
+      p_subject: subject,
+    }).abortSignal(AbortSignal.timeout(3000));
+    if (error) throw new Error('Shared ingress limiter unavailable');
+    return data?.[0];
+  },
+});
+const guardIngress = createRequestGuard({ checkSharedLimit: takeIngressPermit });
+
+async function enforceEarlyRequest(req, res) {
+  const path = String(req.originalUrl || req.url || '').split('?')[0];
+  const publicRoute = ['/api/telegram-webhook', '/api/telegram-operations-alerts', '/api/telegram-rider-alerts'].includes(path);
+  const authorization = req.headers?.authorization;
+  if (!publicRoute && (typeof authorization !== 'string' || !/^Bearer \S+$/.test(authorization) || authorization.length > 8192)) {
+    res.status(401).json({ error: 'Authorization required' });
+    return false;
+  }
+  const limit = getRequestBodyLimit(path);
+  const declaredLength = Number(req.headers?.['content-length'] || 0);
+  const actualLength = req.body === undefined ? 0 : Buffer.isBuffer(req.body) ? req.body.length : Buffer.byteLength(typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
+  if (declaredLength > limit || actualLength > limit) {
+    res.status(413).json({ error: 'Request body is too large.' });
+    return false;
+  }
+  return guardIngress(req, res);
 }
 
 // FIX #8: Role-based access control helper.
@@ -218,6 +271,7 @@ module.exports = {
   ensurePostRequest, getErrorMessage,
   isUuid, isValidMonth, VALID_ROLES, logError, logInfo,
   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
+  enforceEarlyRequest, getDataGatewayHeaders, ensureDataGatewayReady,
   GROQ_API_KEY: process.env.GROQ_API_KEY,
   GROQ_BASE_URL: 'https://api.groq.com/openai/v1',
   DEFAULT_GROQ_MODEL: process.env.GROQ_MODEL || aiTools.GROQ_FALLBACK_MODEL,

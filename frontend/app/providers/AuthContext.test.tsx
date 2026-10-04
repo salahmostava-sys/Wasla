@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { AuthProvider, useAuth } from './AuthContext';
 import { authService } from '@services/authService';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import React from 'react';
 
@@ -50,15 +50,6 @@ const TestConsumer = () => {
 describe('AuthContext', () => {
   let queryClient: QueryClient;
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-      },
-    });
-  });
-
   const renderWithProviders = (ui: React.ReactNode) => {
     return render(
       <QueryClientProvider client={queryClient}>
@@ -68,6 +59,47 @@ describe('AuthContext', () => {
       </QueryClientProvider>
     );
   };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('refreshes stale data on wake while retaining fresh cached data', async () => {
+    const mockSession = { user: { id: 'user-123' }, access_token: 'token' };
+    vi.mocked(authService.getSession).mockResolvedValue(mockSession as never);
+    vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
+    vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
+    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(1)));
+    vi.stubGlobal('fetch', fetchMock);
+    queryClient.setQueryData(['wake-fresh'], 0);
+    queryClient.setQueryData(['wake-stale'], 0);
+    const queryOptions = {
+      refetchOnMount: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    };
+    function DataConsumer() {
+      const fresh = useQuery({ ...queryOptions, queryKey: ['wake-fresh'], staleTime: Infinity,
+        queryFn: async () => (await fetch('/wake-fresh')).json() });
+      const stale = useQuery({ ...queryOptions, queryKey: ['wake-stale'], staleTime: 0,
+        queryFn: async () => (await fetch('/wake-stale')).json() });
+      return <><TestConsumer /><span data-testid="fresh-data">{fresh.data}</span>
+        <span data-testid="stale-data">{stale.data}</span></>;
+    }
+    renderWithProviders(<DataConsumer />);
+    await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent('user-123'));
+    fireEvent.focus(window);
+    await waitFor(() => expect(screen.getByTestId('stale-data')).toHaveTextContent('1'));
+    expect(screen.getByTestId('fresh-data')).toHaveTextContent('0');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('/wake-stale');
+  });
 
   it('provides null user and role when not authenticated', async () => {
     vi.mocked(authService.getSession).mockResolvedValue(null);
@@ -101,6 +133,32 @@ describe('AuthContext', () => {
 
     expect(screen.getByTestId('user-id')).toHaveTextContent('user-123');
     expect(screen.getByTestId('role')).toHaveTextContent('admin');
+  });
+
+  it.each([false, true])('rechecks session revocation and retains only a valid session (%s)', async (active) => {
+    vi.mocked(authService.getSession).mockResolvedValue({ user: { id: 'revoked-user' }, access_token: 'fixture' } as never);
+    vi.mocked(authService.fetchUserRole).mockResolvedValue('viewer');
+    vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
+    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    vi.mocked(authService.signOut).mockResolvedValue();
+    renderWithProviders(<TestConsumer />);
+    await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent('revoked-user'));
+    queryClient.setQueryData(['private-fixture'], 'private data');
+    vi.mocked(authService.fetchIsActive).mockResolvedValue(active);
+    const calls = vi.mocked(authService.fetchIsActive).mock.calls.length;
+    const subscription = vi.mocked(authService.subscribeToProfileActiveChanges).mock.calls.at(-1);
+    if (!subscription) throw new Error('Expected a profile activity subscription');
+    const listener = subscription[1];
+    await listener({ new: { is_active: true, sessions_revoked_at: '2026-10-04T12:00:00Z' } });
+    await waitFor(() => expect(authService.fetchIsActive).toHaveBeenCalledTimes(calls + 1));
+    await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent(active ? 'revoked-user' : 'no-user'));
+    if (active) {
+      expect(authService.signOut).not.toHaveBeenCalled();
+      expect(queryClient.getQueryData(['private-fixture'])).toBe('private data');
+    } else {
+      expect(authService.signOut).toHaveBeenCalledWith('local');
+      expect(queryClient.getQueryData(['private-fixture'])).toBeUndefined();
+    }
   });
 
   it('handles signIn', async () => {

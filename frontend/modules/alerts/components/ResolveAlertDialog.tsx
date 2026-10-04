@@ -26,7 +26,7 @@ export function ResolveAlertDialog({
   const { t } = useTranslation();
   return (
     <Dialog open={Boolean(alert)} onOpenChange={(open) => !open && !saving && onClose()}>
-      <DialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-w-md">
+      <DialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto">
         <DialogHeader><DialogTitle>{t('alertsResolveTitle')}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div className="bg-muted/50 rounded-lg p-3">
@@ -34,17 +34,19 @@ export function ResolveAlertDialog({
             <p className="text-sm text-muted-foreground mt-1">{alert?.entityName}</p>
           </div>
           <ResizableTextarea
+            id="alert-resolve-note"
             label={t('alertsNoteOptional')}
             placeholder={t('alertsNotePlaceholder')}
             value={note}
             onChange={(event) => onNoteChange(event.target.value)}
             resizeMode="vertical"
             minHeight={80}
+            disabled={saving}
           />
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={saving}>{t('cancel')}</Button>
-          <Button className="bg-success hover:bg-success/90" onClick={onConfirm} disabled={saving}>
+          <Button variant="outline" className="h-11 sm:h-10" onClick={onClose} disabled={saving}>{t('cancel')}</Button>
+          <Button className="h-11 sm:h-10 bg-success hover:bg-success/90" onClick={onConfirm} disabled={saving}>
             {saving ? <Loader2 className="animate-spin" /> : <CheckCircle />} {t('alertsConfirmResolve')}
           </Button>
         </DialogFooter>

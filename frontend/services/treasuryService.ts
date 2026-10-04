@@ -1,7 +1,8 @@
 import { supabase } from '@services/supabase/client';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { handleSupabaseError } from '@services/serviceError';
 import type { TreasuryAccount, TreasuryCategory, TreasuryTransaction, TreasuryAccountBalance } from '@modules/finance/types/treasury';
-import type { TablesInsert, TablesUpdate } from '@services/supabase/types';
+import type { Tables, TablesInsert, TablesUpdate } from '@services/supabase/types';
 
 export const treasuryService = {
   // Accounts
@@ -12,7 +13,7 @@ export const treasuryService = {
       .eq('is_active', true)
       .order('name');
     if (error) handleSupabaseError(error, 'treasuryService.getAccounts');
-    return data as TreasuryAccount[];
+    return (data ?? []) as TreasuryAccount[];
   },
 
   getApps: async () => {
@@ -148,64 +149,45 @@ export const treasuryService = {
     if (error) handleSupabaseError(error, 'treasuryService.deleteTransaction');
   },
 
-  // Balances
-  getAccountBalances: async (): Promise<TreasuryAccountBalance[]> => {
-    const accounts = await treasuryService.getAccounts();
-
-    // FIX: paginate to bypass Supabase's default 1000-row limit.
-    // Any active company with 1000+ income/expense/transfer transactions
-    // was silently getting under-computed balances (rows beyond 1000
-    // were dropped with no error), since Supabase caps unbounded
-    // .select() calls at 1000 rows unless .range() is used.
-    const fetchAllRows = async <T>(column: 'account_id' | 'transfer_to_account_id', type: 'income' | 'expense' | 'transfer'): Promise<T[]> => {
-      const PAGE_SIZE = 1000;
-      const allRows: T[] = [];
-      let offset = 0;
-      let hasMore = true;
-      while (hasMore) {
-        const { data, error } = await supabase
+  // Balances use one paged ledger, including both sides of each transfer.
+  getAccountBalances: async (cachedAccounts?: TreasuryAccount[]): Promise<TreasuryAccountBalance[]> => {
+    const accounts = cachedAccounts ?? await treasuryService.getAccounts();
+    if (!accounts.length) return [];
+    const rows = await fetchAllPages<Pick<Tables<'treasury_transactions'>, 'type' | 'account_id' | 'transfer_to_account_id' | 'amount'>>(
+      async (offset, limit, order) => {
+        const page = await supabase
           .from('treasury_transactions')
-          .select(`${column}, amount`)
-          .eq('type', type)
-          // Without an ORDER BY, Postgres gives no stable row order for
-          // OFFSET/LIMIT, so two pages of the same balance computation can
-          // overlap or skip rows. `id` is unique, so ordering by it alone is
-          // enough to make paging deterministic.
-          .order('id')
-          .range(offset, offset + PAGE_SIZE - 1);
-        if (error) handleSupabaseError(error, 'treasuryService.getAccountBalances');
-        const rows = (data ?? []) as T[];
-        allRows.push(...rows);
-        hasMore = rows.length === PAGE_SIZE;
-        offset += PAGE_SIZE;
+          .select('type, account_id, transfer_to_account_id, amount')
+          .order(order.column, { ascending: order.ascending })
+          .range(offset, offset + limit - 1);
+        if (page.error) handleSupabaseError(page.error, 'treasuryService.getAccountBalances');
+        return page;
+      },
+    );
+    const totals = new Map(accounts.map((account) => [account.id, { income: 0, expense: 0 }]));
+    for (const row of rows) {
+      const amount = Number(row.amount);
+      const source = totals.get(row.account_id);
+      if (source && row.type === 'income') {
+        source.income += amount;
       }
-      return allRows;
-    };
-
-    const [incomeData, expenseData, transfersOut, transfersIn] = await Promise.all([
-      fetchAllRows<{ account_id: string; amount: number }>('account_id', 'income'),
-      fetchAllRows<{ account_id: string; amount: number }>('account_id', 'expense'),
-      fetchAllRows<{ account_id: string; amount: number }>('account_id', 'transfer'),
-      fetchAllRows<{ transfer_to_account_id: string; amount: number }>('transfer_to_account_id', 'transfer'),
-    ]);
-
-    return accounts.map(acc => {
-      const in1 = (incomeData ?? []).filter(t => t.account_id === acc.id).reduce((s, t) => s + Number(t.amount), 0);
-      const in2 = (transfersIn ?? []).filter(t => t.transfer_to_account_id === acc.id).reduce((s, t) => s + Number(t.amount), 0);
-      const total_in = in1 + in2;
-
-      const out1 = (expenseData ?? []).filter(t => t.account_id === acc.id).reduce((s, t) => s + Number(t.amount), 0);
-      const out2 = (transfersOut ?? []).filter(t => t.account_id === acc.id).reduce((s, t) => s + Number(t.amount), 0);
-      const total_out = out1 + out2;
-
-      const current_balance = Number(acc.initial_balance) + total_in - total_out;
-
+      if (source && (row.type === 'expense' || row.type === 'transfer')) {
+        source.expense += amount;
+      }
+      if (row.type !== 'transfer') continue;
+      const destination = totals.get(row.transfer_to_account_id ?? '');
+      if (destination) destination.income += amount;
+    }
+    return accounts.map((account) => {
+      const accountTotals = totals.get(account.id);
+      if (!accountTotals) throw new Error('Missing initialized treasury account totals');
+      const { income, expense } = accountTotals;
       return {
-        ...acc,
-        current_balance,
-        total_in,
-        total_out,
+        ...account,
+        total_in: income,
+        total_out: expense,
+        current_balance: Number(account.initial_balance) + income - expense,
       };
     });
-  }
+  },
 };

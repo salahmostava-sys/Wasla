@@ -37,9 +37,9 @@ import {
 
 const require = createRequire(import.meta.url);
 const { logError, getErrorMessage } = require('../../../api/_lib.js');
+const { MAX_SLIP_BYTES } = require('../../../api/_requestBodyLimits.js');
 
 const PAYROLL_SLIPS_BUCKET = 'payroll-slips';
-const MAX_SLIP_BYTES = 5 * 1024 * 1024;
 const PDF_MAGIC = Buffer.from('%PDF');
 
 const slipStoragePath = (employeeId, monthYear) => `${employeeId}/${monthYear}.pdf`;
@@ -58,7 +58,7 @@ function assertValidPdfBuffer(buffer) {
     throw new TelegramRequestError('The uploaded file is empty', 400);
   }
   if (buffer.length > MAX_SLIP_BYTES) {
-    throw new TelegramRequestError('The salary slip PDF exceeds the size limit', 400);
+    throw new TelegramRequestError('The salary slip PDF exceeds the 3 MiB size limit', 400);
   }
   if (!buffer.subarray(0, 4).equals(PDF_MAGIC)) {
     throw new TelegramRequestError('The uploaded file is not a valid PDF', 400);

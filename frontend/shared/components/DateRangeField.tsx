@@ -22,6 +22,7 @@ export function DateRangeField({
   label,
   placeholder,
   className,
+  editable,
 }: Readonly<{
   from: string;
   to: string;
@@ -29,6 +30,7 @@ export function DateRangeField({
   label?: string;
   placeholder?: string;
   className?: string;
+  editable?: boolean;
 }>) {
   const { t, i18n } = useTranslation();
 
@@ -45,6 +47,7 @@ export function DateRangeField({
       placeholder={placeholder ?? t('dateRangePlaceholder')}
       triggerLabel={t('dateRangeOpenPicker')}
       className={className}
+      editable={editable}
     />
   );
 }

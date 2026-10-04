@@ -19,6 +19,7 @@ import { LeaveRequestDialog } from '@modules/leaves/components/LeaveRequestDialo
 import { LeaveRequestsTable } from '@modules/leaves/components/LeaveRequestsTable';
 import { LeaveSettlementDialog } from '@modules/leaves/components/LeaveSettlementDialog';
 import type { LeaveBalance } from '@modules/leaves/types/leave.types';
+import type { SummaryMetricTone } from '@shared/components/SummaryMetricCard';
 
 type PageTab = 'balances' | 'requests';
 
@@ -48,13 +49,13 @@ function SummaryCard({
   label,
   value,
   hint,
-  emphasis,
-}: Readonly<{ label: string; value: string; hint?: string; emphasis?: boolean }>) {
+  tone,
+}: Readonly<{ label: string; value: string; hint?: string; tone: SummaryMetricTone }>) {
   return (
-    <Card className="border-border/60">
+    <Card className="summary-tone-card border-border/60" data-summary-tone={tone}>
       <CardContent className="p-4">
         <p className="text-xs text-muted-foreground font-medium">{label}</p>
-        <p className={`text-2xl font-bold font-mono mt-1 ${emphasis ? 'text-primary' : 'text-foreground'}`}>
+        <p className="text-2xl font-bold font-mono mt-1 text-foreground">
           {value}
         </p>
         {hint ? <p className="text-[11px] text-muted-foreground mt-0.5">{hint}</p> : null}
@@ -197,17 +198,19 @@ export default function LeavesPage() {
           label="إجمالي الرصيد المستقر"
           value={formatDays(totals.settled)}
           hint="بعد كل الحركات المقيَّدة"
+          tone="primary"
         />
         <SummaryCard
           label="محجوز بطلبات معلّقة"
           value={formatDays(totals.pending)}
           hint="لم تُعتمد بعد"
+          tone="warning"
         />
         <SummaryCard
           label="المتاح للطلب"
           value={formatDays(totals.available)}
           hint="المستقر ناقص المحجوز"
-          emphasis
+          tone="success"
         />
       </div>
 

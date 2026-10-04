@@ -326,22 +326,19 @@ export const orderService = {
   },
 
   deleteDailyOrders: async (keys: { employeeId: string; appId: string; date: string }[]) => {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const date = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+    // Raw PostgREST OR filters must only contain validated literal keys.
+    if (keys.some((key) => !uuid.test(key.employeeId) || !uuid.test(key.appId) || !date.test(key.date))) {
+      throw new Error('Invalid daily-order deletion key');
+    }
     const CHUNK_SIZE = 20;
     for (let i = 0; i < keys.length; i += CHUNK_SIZE) {
-      const chunk = keys.slice(i, i + CHUNK_SIZE);
-      await Promise.all(
-        chunk.map(async (k) => {
-          const { error } = await supabase
-            .from('daily_orders')
-            .delete()
-            .eq('employee_id', k.employeeId)
-            .eq('app_id', k.appId)
-            .eq('date', k.date);
-          if (error) {
-            throw toServiceError(error, 'orderService.deleteDailyOrders');
-          }
-        })
-      );
+      const filters = keys.slice(i, i + CHUNK_SIZE).map((key) =>
+        `and(employee_id.eq.${key.employeeId},app_id.eq.${key.appId},date.eq.${key.date})`,
+      ).join(',');
+      const { error } = await supabase.from('daily_orders').delete().or(filters);
+      if (error) throw toServiceError(error, 'orderService.deleteDailyOrders');
     }
   },
 

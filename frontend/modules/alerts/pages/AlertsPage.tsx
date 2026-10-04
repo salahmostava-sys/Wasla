@@ -120,6 +120,7 @@ const Alerts = () => {
   });
 
   const localAlerts = useMemo<Alert[]>(() => alertsQuery.data ?? [], [alertsQuery.data]);
+  const hasLoadedAlerts = alertsQuery.data !== undefined;
 
   // ── Derived state ─────────────────────────────────────────────────────────
   const activeAlerts = useMemo(() => localAlerts.filter((alert) => !alert.resolved), [localAlerts]);
@@ -280,12 +281,15 @@ const Alerts = () => {
 
       updateCachedAlertPages(queryClient, alertsQuery.uid, (oldData) => {
         if (!oldData) return oldData;
+        const assignedUser = assigneesQuery.data?.find((assignee) => assignee.id === form.assignedTo);
         return oldData.map((item) =>
           item.id === alert.id || (item.sourceKey && item.sourceKey === alert.sourceKey)
             ? {
                 ...item,
                 workflowStatus: form.status,
                 assignedTo: form.assignedTo,
+                assignedName: assignedUser?.name || assignedUser?.email
+                  || (form.assignedTo === item.assignedTo ? item.assignedName : null),
                 estimatedCost: form.estimatedCost,
                 resolutionNote: form.note,
                 resolved: false,
@@ -294,9 +298,9 @@ const Alerts = () => {
         );
       });
 
-      await invalidateAlertData(queryClient, alertsQuery.uid);
       setWorkflowDialog(null);
       toast({ title: t('alertsWorkflowSavedToast') });
+      void invalidateAlertData(queryClient, alertsQuery.uid).catch(() => {});
     } catch (error) {
       toast({ title: t('alertsWorkflowSaveErrorTitle'), description: getErrorMessage(error), variant: 'destructive' });
     } finally {
@@ -389,6 +393,8 @@ const Alerts = () => {
         ))}
       </div>
     );
+  } else if (alertsQuery.isError && !hasLoadedAlerts) {
+    alertsContent = null;
   } else if (filtered.length === 0) {
     alertsContent = (
       <div className="bg-card border border-border/50 p-12 text-center rounded-lg">
@@ -450,29 +456,29 @@ const Alerts = () => {
             <p className="page-subtitle">
               {alertsQuery.isLoading
                 ? t('loading')
+                : !hasLoadedAlerts && alertsQuery.isError
+                  ? t('alertsLoadErrorHint')
                 : t('alertsPageSubtitle', {
                   active: totalStats.activeCount.toLocaleString('en-US'),
                   overdue: totalStats.overdueCount.toLocaleString('en-US'),
                 })}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
             {alertsQuery.isFetching && !alertsQuery.isLoading && (
               <span className="text-xs text-muted-foreground animate-pulse">{t('alertsRefreshing')}</span>
             )}
-            <div className="flex items-center gap-1.5" title={t('alertsDateRangeHint')}>
-              {/* الحل الالتفافي بـ onInput لم يعد له داعٍ: كان لازماً لأن بعض إصدارات
-                  Chromium/Edge تُطلق change فقط عند الاختيار من تقويم type=date بالفأرة،
-                  وonChange في React مبني على input. المنتقي هنا أزرار عادية لا حقل تاريخ
-                  أصلي، فلا وجود للعلة. */}
+            <div className="w-full min-w-0 sm:w-auto" title={t('alertsDateRangeHint')}>
               <DateRangeField
                 from={dueDateFrom}
                 to={dueDateTo}
                 onChange={({ from, to }) => { setDueDateFrom(from); setDueDateTo(to); }}
-                className="w-56 [&>[role=button]]:bg-card"
+                className="w-full sm:w-[26rem]"
+                editable
               />
             </div>
             <FileActionsMenu
+              disabled={!hasLoadedAlerts}
               onExport={handleExport}
               onDownloadTemplate={handleDownloadTemplate}
               onPrint={handlePrint}
@@ -488,7 +494,7 @@ const Alerts = () => {
                     <ClipboardCopy size={14} className="text-muted-foreground shrink-0" />
                     <span>{t('alertsCopySummary')}</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => alertsQuery.refetch().catch(() => {})} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                  <DropdownMenuItem disabled={alertsQuery.isFetching} onClick={() => alertsQuery.refetch().catch(() => {})} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
                     <RefreshCw size={14} className="text-muted-foreground shrink-0" />
                     <span>{t('alertsRefreshNow')}</span>
                   </DropdownMenuItem>
@@ -504,12 +510,13 @@ const Alerts = () => {
         <QueryErrorRetry
           error={alertsQuery.error}
           onRetry={() => alertsQuery.refetch().catch(() => {})}
+          isFetching={alertsQuery.isFetching}
           title={t('alertsLoadErrorTitle')}
           hint={t('alertsLoadErrorHint')}
         />
       )}
 
-      <AlertsSummaryCards
+      {hasLoadedAlerts && <AlertsSummaryCards
         stats={statsForCards}
         residencyCostCard={residencyCostCard}
         attentionFilter={attentionFilter}
@@ -517,12 +524,12 @@ const Alerts = () => {
         typeFilter={typeFilter}
         onTypeFilterToggle={(next) => setTypeFilter(typeFilter === next ? 'all' : next)}
         hasActiveFilters={hasActiveFilters}
-      />
+      />}
 
-      <section className="bg-card border border-border/50 p-3 rounded-lg" aria-label={t('alertsFiltersLabel')}>
+      {hasLoadedAlerts && <section className="bg-card border border-border/50 p-3 rounded-lg" aria-label={t('alertsFiltersLabel')}>
         <div className="flex flex-col gap-2">
-          <div className="grid w-full min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-7 xl:flex xl:flex-nowrap">
-            <div className="relative sm:col-span-2 xl:w-72 xl:min-w-0 xl:flex-none">
+          <div className="grid w-full min-w-0 gap-2 sm:grid-cols-2 xl:flex xl:items-center">
+            <div className="relative min-w-0 sm:col-span-2 xl:w-44 xl:shrink-0">
               <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" />
               <Input aria-label={t('alertsSearchLabel')} placeholder={t('alertsSearchPlaceholder')} className="ps-8 pe-3" inputClassName="text-start" value={search} onChange={e => setSearch(e.target.value)} />
             </div>
@@ -570,7 +577,7 @@ const Alerts = () => {
             )}
           </div>
           <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-1.5">
-            <span className="text-xs font-medium leading-none text-foreground">
+            <span role="status" aria-live="polite" aria-atomic="true" className="text-xs font-medium leading-relaxed text-foreground">
               {t('alertsFilteredCount', {
                 shown: filtered.length.toLocaleString('en-US'),
                 total: activeAlertsCount.toLocaleString('en-US'),
@@ -583,21 +590,21 @@ const Alerts = () => {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"
+                  className="h-11 gap-1.5 px-2 text-xs text-muted-foreground sm:h-7"
                   onClick={() => setWorkflowFilter('snoozed')}
                 >
                   <Clock size={14} /> {t('alertsHiddenSnoozed', { count: hiddenSnoozedCount.toLocaleString('en-US') })}
                 </Button>
               )}
               {hasActiveFilters && (
-                <Button type="button" variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs" onClick={resetFilters}>
+                <Button type="button" variant="ghost" size="sm" className="h-11 gap-1.5 px-2 text-xs sm:h-7" onClick={resetFilters}>
                   <X size={14} /> {t('alertsClearFilters')}
                 </Button>
               )}
             </div>
           </div>
         </div>
-      </section>
+      </section>}
 
       <div className="space-y-3">
         {alertsContent}

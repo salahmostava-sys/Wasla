@@ -31,6 +31,9 @@ describe('parseDeferDays', () => {
     ['-5', -5, true],
     ['', Number.NaN, true],
     ['abc', Number.NaN, true],
+    ['1.5', 1.5, true],
+    ['7days', Number.NaN, true],
+    ['365.5', 365.5, true],
   ])('parses %s', (raw, days, invalid) => {
     const result = parseDeferDays(raw as string);
     expect(result.invalid).toBe(invalid);
@@ -76,6 +79,15 @@ describe('DeferAlertDialog', () => {
     renderDefer({ days: '' });
 
     expect(screen.getByRole('button', { name: 'تأجيل' })).toBeDisabled();
+  });
+
+  it('blocks fractional durations instead of silently rounding down', () => {
+    const onConfirm = vi.fn();
+    renderDefer({ days: '1.5', onConfirm });
+    const confirm = screen.getByRole('button', { name: 'تأجيل' });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it('associates the label, bounds, and hint with the number field', () => {

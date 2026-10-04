@@ -138,15 +138,21 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
                     الفاتورة: <span className="font-medium text-foreground">{invoiceNumbersForLog(log).join('، ')}</span>
                   </p>
                 )}
+                {(log.employees?.name || log.odometer_reading != null) && (
+                  <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground">
+                    {log.employees?.name && <span>السائق: {log.employees.name}</span>}
+                    {log.odometer_reading != null && <span>قراءة العداد: {log.odometer_reading.toLocaleString('en-US')} كم</span>}
+                  </p>
+                )}
                 {log.maintenance_parts && log.maintenance_parts.length > 0 && (
                   <div className="space-y-1 border-t border-border/50 pt-2 mt-2">
                     {log.maintenance_parts.map(p => (
-                      <div key={p.id} className="flex items-center justify-between text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <Wrench size={10} />
-                          <span>{p.spare_parts?.name_ar ?? '—'}</span>
+                      <div key={p.id} className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
+                        <div className="flex min-w-0 items-start gap-1">
+                          <Wrench size={10} className="mt-0.5 shrink-0" />
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{p.spare_parts?.name_ar ?? '—'}</span>
                         </div>
-                        <span>
+                        <span className="shrink-0 whitespace-nowrap">
                           {p.quantity_used} × {Number(p.cost_at_time).toLocaleString('en-US')}
                         </span>
                       </div>
@@ -290,7 +296,7 @@ export function VehicleReportsTab() {
 
   const partsSummary = (log: MaintenanceLogWithDetails) =>
     (log.maintenance_parts ?? [])
-      .map(p => `${escapeHtml(p.spare_parts?.name_ar ?? '—')} ×${p.quantity_used}`)
+      .map(p => `${escapeHtml(p.spare_parts?.name_ar ?? '—')} ×${p.quantity_used} (${formatCurrency(Number(p.cost_at_time))} للوحدة)`)
       .join('، ');
 
   const printReport = (mode: 'separated' | 'combined' = 'separated') => {
@@ -300,11 +306,14 @@ export function VehicleReportsTab() {
       bodyHtml = filteredGroups.map((g) => {
         const tableHtml = g.logs.length === 0 ? `
               <tr>
-                <td colspan="5" style="text-align: center; color: #061735;">لا توجد صيانات مسجلة</td>
+                <td colspan="8" style="text-align: center; color: #061735;">لا توجد صيانات مسجلة</td>
               </tr>` : g.logs.map(log => `
               <tr>
                 <td>${log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : ''}</td>
                 <td>${escapeHtml(log.type)}</td>
+                <td>${escapeHtml(log.employees?.name || '—')}</td>
+                <td>${log.odometer_reading != null ? log.odometer_reading.toLocaleString('en-US') : '—'}</td>
+                <td>${escapeHtml(invoiceNumbersForLog(log).join('، ') || '—')}</td>
                 <td>${partsSummary(log) || '—'}</td>
                 <td>${(Number(log.total_cost) || 0).toLocaleString('en-US')} ر.س</td>
                 <td>${escapeHtml(log.notes || '')}</td>
@@ -317,7 +326,7 @@ export function VehicleReportsTab() {
           <h1>تقرير صيانة المركبات والمخزون</h1>
           <div class="header-info">
             <p>تاريخ الاستخراج: ${formatStandardDateTime()}</p>
-            ${fromDate || toDate ? `<p>الفترة: من ${fromDate || 'البداية'} إلى ${toDate || 'النهاية'}</p>` : ''}
+            ${fromDate || toDate ? `<p>الفترة: من ${escapeHtml(fromDate || 'البداية')} إلى ${escapeHtml(toDate || 'النهاية')}</p>` : ''}
             <p style="font-size: 15px; font-weight: bold; color: #0f172a; margin-top: 10px;">المركبة: ${escapeHtml(g.type)} - لوحة: <span style="direction: ltr; display: inline-block;">${escapeHtml(g.plate_number)}</span></p>
           </div>
           <table>
@@ -325,6 +334,9 @@ export function VehicleReportsTab() {
               <tr>
                 <th>تاريخ الصيانة</th>
                 <th>نوع الصيانة</th>
+                <th>السائق</th>
+                <th>قراءة العداد (كم)</th>
+                <th>رقم الفاتورة</th>
                 <th>القطع المستخدمة</th>
                 <th>التكلفة</th>
                 <th>ملاحظات</th>
@@ -343,14 +355,17 @@ export function VehicleReportsTab() {
         if (g.logs.length === 0) {
           return `<tr>
             <td><strong>${escapeHtml(g.type)}<br/><span style="direction: ltr; display: inline-block;">${escapeHtml(g.plate_number)}</span></strong></td>
-            <td colspan="5" style="text-align: center; color: #061735;">لا توجد صيانات مسجلة</td>
+            <td colspan="8" style="text-align: center; color: #061735;">لا توجد صيانات مسجلة</td>
           </tr>`;
         }
-        return g.logs.map((log, idx) => `
+        return g.logs.map((log) => `
           <tr>
-            ${idx === 0 ? `<td rowspan="${g.logs.length}"><strong>${escapeHtml(g.type)}<br/><span style="direction: ltr; display: inline-block;">${escapeHtml(g.plate_number)}</span></strong></td>` : ''}
+            <td><strong>${escapeHtml(g.type)}<br/><span style="direction: ltr; display: inline-block;">${escapeHtml(g.plate_number)}</span></strong></td>
             <td>${log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : ''}</td>
             <td>${escapeHtml(log.type)}</td>
+            <td>${escapeHtml(log.employees?.name || '—')}</td>
+            <td>${log.odometer_reading != null ? log.odometer_reading.toLocaleString('en-US') : '—'}</td>
+            <td>${escapeHtml(invoiceNumbersForLog(log).join('، ') || '—')}</td>
             <td>${partsSummary(log) || '—'}</td>
             <td>${(Number(log.total_cost) || 0).toLocaleString('en-US')} ر.س</td>
             <td>${escapeHtml(log.notes || '')}</td>
@@ -366,7 +381,7 @@ export function VehicleReportsTab() {
           <h1>تقرير صيانة المركبات والمخزون المجمع</h1>
           <div class="header-info">
             <p>تاريخ الاستخراج: ${formatStandardDateTime()}</p>
-            ${fromDate || toDate ? `<p>الفترة: من ${fromDate || 'البداية'} إلى ${toDate || 'النهاية'}</p>` : ''}
+            ${fromDate || toDate ? `<p>الفترة: من ${escapeHtml(fromDate || 'البداية')} إلى ${escapeHtml(toDate || 'النهاية')}</p>` : ''}
           </div>
           <table>
             <thead>
@@ -374,6 +389,9 @@ export function VehicleReportsTab() {
                 <th>المركبة</th>
                 <th>تاريخ الصيانة</th>
                 <th>نوع الصيانة</th>
+                <th>السائق</th>
+                <th>قراءة العداد (كم)</th>
+                <th>رقم الفاتورة</th>
                 <th>القطع المستخدمة</th>
                 <th>التكلفة</th>
                 <th>ملاحظات</th>
@@ -394,15 +412,17 @@ export function VehicleReportsTab() {
       .company-name { text-align: center; font-size: 22px; font-weight: bold; margin-bottom: 5px; color: #1e293b; }
       h1 { text-align: center; margin-bottom: 5px; color: #0f172a; font-size: 18px; }
       .header-info { text-align: center; margin-bottom: 20px; font-size: 13px; color: #061735; }
-      table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: right; font-size: 12px; }
-      th, td { border: 1px solid #cbd5e1; padding: 8px; }
+      @page { size: A4 landscape; margin: 10mm; }
+      table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 10px; text-align: right; font-size: 12px; }
+      th, td { border: 1px solid #cbd5e1; padding: 8px; overflow-wrap: anywhere; vertical-align: top; }
+      thead { display: table-header-group; }
       th { background-color: #f8fafc; font-weight: bold; color: #334155; }
       tr:nth-child(even) { background-color: #f8fafc; }
       .totals { text-align: left; margin-top: 12px; font-size: 13px; font-weight: bold; color: #0f172a; }
       @media print {
         body { -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 0; margin: 0; }
-        .page-break { page-break-after: always; padding-bottom: 20px; }
-        .page-break:last-child { page-break-after: auto; }
+        tr { break-inside: avoid; }
+        .page-break + .page-break { break-before: page; }
       }
     `;
 
@@ -464,7 +484,7 @@ export function VehicleReportsTab() {
   return (
     <div className="space-y-4">
       {/* Controls */}
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+      <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-start">
         <div className="bg-card border border-border/60 rounded-xl px-4 py-2 flex flex-col justify-center h-16 min-w-[170px] shrink-0">
           <span className="text-xs text-muted-foreground mb-1 whitespace-nowrap">
             {invoiceNumber.trim() ? 'المركبات التي خدمتها الفاتورة' : 'المركبات التي تمت صيانتها'}
@@ -474,9 +494,9 @@ export function VehicleReportsTab() {
           </span>
         </div>
 
-        <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:flex xl:items-center">
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-4">
         {!logsQ.isLoading && vehicleGroups.length > 0 && (
-          <div className="min-w-0 xl:w-64 xl:shrink-0">
+          <div className="min-w-0">
             <MultiSelect
               options={vehicleOptions}
               value={selectedVehicleIds}
@@ -499,10 +519,10 @@ export function VehicleReportsTab() {
           from={fromDate}
           to={toDate}
           onChange={({ from, to }) => { setFromDate(from); setToDate(to); }}
-          className="w-full xl:w-60 xl:shrink-0"
+          className="w-full"
         />
 
-        <div className="relative w-full xl:w-60 xl:shrink-0">
+        <div className="relative min-w-0 w-full">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
           <Input
             placeholder="بحث برقم اللوحة..."
@@ -513,7 +533,7 @@ export function VehicleReportsTab() {
         </div>
 
         <Select value={invoiceNumber || '__all__'} onValueChange={(value) => setInvoiceNumber(value === '__all__' ? '' : value)}>
-          <SelectTrigger aria-label="تقرير حسب رقم الفاتورة" className="h-10 w-full rounded-xl bg-card border-border/60 xl:w-72 xl:shrink-0">
+          <SelectTrigger aria-label="تقرير حسب رقم الفاتورة" className="h-10 w-full min-w-0 rounded-xl bg-card border-border/60">
             <SelectValue placeholder="تقرير برقم الفاتورة" />
           </SelectTrigger>
           <SelectContent dir="rtl">
@@ -533,31 +553,39 @@ export function VehicleReportsTab() {
           </SelectContent>
         </Select>
 
-        {hasActiveFilters && (
-          <Button type="button" variant="ghost" size="sm" className="h-10 gap-1.5 shrink-0" onClick={resetFilters}>
-            <X size={14} /> مسح
-          </Button>
-        )}
-        <span className="text-xs font-medium text-foreground whitespace-nowrap">
-          {filteredGroups.length.toLocaleString('en-US')} من {vehicleGroups.length.toLocaleString('en-US')}
-        </span>
-
-        <FileActionsMenu
-          onExport={exportToExcel}
-          disabled={logsQ.isLoading || filteredGroups.length === 0}
-          extraMenuItems={
-            <>
-              <DropdownMenuItem onClick={() => printReport('combined')} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
-                <FileText size={14} className="text-muted-foreground shrink-0" />
-                <span>طباعة مجمعة للمركبات</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => printReport('separated')} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
-                <Printer size={14} className="text-muted-foreground shrink-0" />
-                <span>طباعة ملف لكل دباب منفصل</span>
-              </DropdownMenuItem>
-            </>
-          }
-        />
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:col-span-2 2xl:col-span-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {hasActiveFilters && (
+              <Button type="button" variant="ghost" size="sm" className="h-10 gap-1.5 shrink-0" onClick={resetFilters}>
+                <X size={14} /> مسح
+              </Button>
+            )}
+            <span className="text-xs font-medium text-foreground whitespace-nowrap">
+              {filteredGroups.length.toLocaleString('en-US')} من {vehicleGroups.length.toLocaleString('en-US')}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" onClick={() => printReport('combined')} disabled={logsQ.isLoading || filteredGroups.length === 0} className="h-11 gap-1.5 sm:h-10">
+              <Printer size={16} aria-hidden /> طباعة التقارير
+            </Button>
+            <FileActionsMenu
+              onExport={exportToExcel}
+              disabled={logsQ.isLoading || filteredGroups.length === 0}
+              extraMenuItems={
+                <>
+                  <DropdownMenuItem onClick={() => printReport('combined')} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                    <FileText size={14} className="text-muted-foreground shrink-0" />
+                    <span>طباعة مجمعة للمركبات</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => printReport('separated')} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                    <Printer size={14} className="text-muted-foreground shrink-0" />
+                    <span>طباعة كل مركبة في صفحة مستقلة</span>
+                  </DropdownMenuItem>
+                </>
+              }
+            />
+          </div>
+        </div>
         </div>
       </div>
 

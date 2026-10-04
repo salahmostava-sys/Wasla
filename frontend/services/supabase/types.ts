@@ -2170,6 +2170,7 @@ export type Database = {
           is_super_admin: boolean
           name: string | null
           name_en: string | null
+          sessions_revoked_at: string | null
           updated_at: string
         }
         Insert: {
@@ -2181,6 +2182,7 @@ export type Database = {
           is_super_admin?: boolean
           name?: string | null
           name_en?: string | null
+          sessions_revoked_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -2192,6 +2194,7 @@ export type Database = {
           is_super_admin?: boolean
           name?: string | null
           name_en?: string | null
+          sessions_revoked_at?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -3652,6 +3655,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_revoke_user_sessions: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
       create_maintenance_invoice_with_items: {
         Args: {
           p_attachment_url: string

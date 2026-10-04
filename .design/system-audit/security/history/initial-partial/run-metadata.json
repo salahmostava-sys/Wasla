@@ -1,0 +1,152 @@
+{
+  "run_id": "wasla-run-2",
+  "repo": "Wasla",
+  "target": "D:/Wasla",
+  "source_ref": "efce3c875f97d117c54fb867eac726247e94bd95",
+  "worktree_dirty": true,
+  "profile": "standard",
+  "scope_paths": [
+    "."
+  ],
+  "budget": null,
+  "execution_policy": "sandboxed-source-and-local-only",
+  "selected_companions": [
+    "WEB-PROTOCOL-AND-AUTH.md",
+    "CLIENT-SIDE.md",
+    "DATA-ISOLATION-AND-LIFECYCLE.md",
+    "AI-AND-LLM.md",
+    "PROTOCOLS-RPC-AND-MESSAGING.md",
+    "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md",
+    "SUPPLY-CHAIN-AND-RELEASE.md",
+    "CLOUD-AND-DEPLOYMENT.md"
+  ],
+  "prior_run_paths": [
+    "C:/Users/MUHIMMAT/security-audit-skill/Wasla/run-1"
+  ],
+  "shared_file_owners": {
+    "REPORT.md": "security_audit",
+    "architecture.md": "security_audit",
+    "FINDINGS-DETAIL.md": "security_audit",
+    "coverage-ledger.json": "security_audit",
+    "findings.json": "security_audit",
+    "run-metadata.json": "security_audit",
+    "NEEDS-VALIDATION.md": "security_audit"
+  },
+  "run_status": "incomplete",
+  "execution_blockers": [
+    "No OS-enforced isolated network namespace",
+    "No read-only target/toolchain and scratch-only write confinement",
+    "No CPU/memory/process/file-size/disk/wall-clock enforced limits",
+    "No empty allowlisted process environment guarantee",
+    "No trusted no-follow descriptor-based artifact promotion"
+  ],
+  "incomplete_reason": "platform_agent_thread_limit_prevents_required_recon_and_independent_verification",
+  "source_changes_during_run": [
+    " M frontend/modules/finance/pages/FinancePage.tsx",
+    " M frontend/modules/maintenance/components/MaintenanceLogsTab.tsx",
+    " M frontend/modules/salaries/components/SalaryActionsBar.test.tsx",
+    " M frontend/modules/salaries/components/SalaryActionsBar.tsx",
+    " M frontend/modules/settings/components/ProfileSettingsContent.tsx",
+    " M frontend/modules/settings/pages/SettingsHubPage.test.tsx",
+    " M frontend/modules/settings/pages/SettingsHubPage.tsx",
+    "?? .design/system-audit/",
+    "?? frontend/modules/finance/pages/FinancePage.test.tsx",
+    "?? frontend/modules/settings/components/ProfileSettingsContent.test.tsx"
+  ],
+  "completed_reconnaissance": [
+    "1a product/stack/local operation",
+    "1b principals/authority/controls",
+    "1c entry surfaces/copies/sinks"
+  ],
+  "missing_phases": [
+    "Reconnaissance1d could not be launched",
+    "Coverage-led independent hunting and post-wave/final-clean critics did not run",
+    "Phase3 candidate validation and Phase5 independent final record verification did not run"
+  ],
+  "agent_invocations": {
+    "successful": 3,
+    "budget": null,
+    "platform_rejections": "Repeated spawn_agent and followup_task returned agent thread limit reached, including after all children completed; root independently reproduced rejection"
+  },
+  "coverage_critic_result": "No post-wave or final-clean critic could be launched; no clean-coverage claim.",
+  "runtime_validation": "Not executed; sandbox and artifact promotion preconditions not fully established. Installed Docker itself is not evidence that the full target-execution contract is satisfied.",
+  "reviewed_source_sha256": [
+    {
+      "path": "api/_sharedPermits.js",
+      "sha256": "1FB0898B59A2042BDA07CE1241241A5D63E5F59F2D4C8FD4DAB178652147B308"
+    },
+    {
+      "path": "server/lib/domains/admin.js",
+      "sha256": "845BCFB8366DFC21CAFAF6294AD3EF7E7F3FBE4B0C1ADE01F580682E960A92C3"
+    },
+    {
+      "path": "node_modules/@supabase/auth-js/src/GoTrueAdminApi.ts",
+      "sha256": "8BDED097C5C036622635FA16063AF6B2761722CD7F7FEE9FC22FD0C765EE2039"
+    },
+    {
+      "path": "server/lib/domains/dataGateway.js",
+      "sha256": "FB29BD51B1AA8320988F5CA2EFB626562F07345475F35FCBCD7C78325555479A"
+    },
+    {
+      "path": "frontend/services/orderService.ts",
+      "sha256": "949373B4012595F3F75F30391D93D51A8B5289CD066F3BF64617C7228B0804E9"
+    },
+    {
+      "path": "frontend/app/i18n/index.ts",
+      "sha256": "96AFD367FF26FC09F0654B90093F645021DCE5F17E098575D730EB35BFC0C12A"
+    },
+    {
+      "path": "api/_lib.js",
+      "sha256": "C0DDBA17B0BEE4E1E7EEA83F1C2C85BBB8AB57939A1549B3AA4CA8F227AF7D52"
+    },
+    {
+      "path": "server/lib/requestValidation.js",
+      "sha256": "A08803C04EF1E2824FA6475F604775ED540DCBC51860EB49F174581EBAF365A6"
+    },
+    {
+      "path": "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql",
+      "sha256": "38420C3BB1704A80B5B2C9C465CCDEC4B159DD36C33EA930ED54CE57866A04F7"
+    },
+    {
+      "path": "api/_requestGuard.js",
+      "sha256": "8BDDC8BB7BB8E62392BF6160FC830916D2DF8BF3A0EEC77B71482A843D2E641C"
+    },
+    {
+      "path": "supabase/migrations/20261003205350_protect_data_api_gateway.sql",
+      "sha256": "71896279782B29A24C9EBE4CFDBF4FAD0D83AAE5299ADF94D6EA9EB42020CA07"
+    },
+    {
+      "path": "supabase/migrations/20260710010000_allow_settings_delegate_permission_management.sql",
+      "sha256": "F69D8F58C6950D575E95B919EBE08CF28219259B7FA2B84E1BD0135206047954"
+    },
+    {
+      "path": "frontend/app/providers/AuthContext.tsx",
+      "sha256": "EDFB590D9D0A038052E393963B67CBF0C2CCEDC822BAF6605A3503A5036DF04B"
+    },
+    {
+      "path": "frontend/services/authService.ts",
+      "sha256": "34E755EB6EE771665A540BF52B026C699876F529B092E7FC9D10C7EA9F10B849"
+    },
+    {
+      "path": "frontend/services/supabase/dataGatewayFetch.ts",
+      "sha256": "37CE5287D55FB18A2391131211F074C525F0834B437C4B99FC2DDC5FBA908B63"
+    },
+    {
+      "path": "supabase/migrations/20260813150000_profiles_super_admin.sql",
+      "sha256": "22E59D432ED7162A9E94ADBB16F04DE41A9510183DAB86B7FCD3F63D36EEC3C5"
+    },
+    {
+      "path": "api/data.js",
+      "sha256": "542E0F6071EC0B569A930CD01F498F2D905D9D862F0B019919191A6A4E9A859F"
+    },
+    {
+      "path": "supabase/migrations/20260831055516_harden_production_table_privileges.sql",
+      "sha256": "792EBA7D1367B3514BE7666414EAA8086EB74E5D0CF9EBFF098E6E4B95CEA9C9"
+    },
+    {
+      "path": "supabase/migrations/20260813140000_effective_permission_precedence.sql",
+      "sha256": "9ABB68A92F17979E4A0018A5BA3F2BE34774248B38BED704B6FEB84DED62F187"
+    }
+  ],
+  "source_hash_serialization_note": "Source SHA-256 values are unchanged. Paths and digests are separate fields to distinguish file integrity metadata from credentials; original serialization remains in Git history."
+}

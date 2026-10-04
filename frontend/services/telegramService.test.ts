@@ -10,6 +10,7 @@ import {
   sendSalarySlipBatch,
   sendTelegramTestToMe,
   updateTelegramSettings,
+  uploadSalarySlip,
 } from './telegramService';
 
 const { callServerFunctionMock } = vi.hoisted(() => ({
@@ -23,6 +24,11 @@ vi.mock('@services/serverFunction', () => ({
 describe('telegramService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('rejects oversized PDFs before making a server request', async () => {
+    await expect(uploadSalarySlip({employeeId:'fixture',monthYear:'2026-10',pdfBase64:'A'.repeat(4*1024*1024+1)})).rejects.toThrow(/3 MiB/);
+    expect(callServerFunctionMock).not.toHaveBeenCalled();
   });
 
   it('formats rider template placeholders', () => {

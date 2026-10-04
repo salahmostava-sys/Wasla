@@ -7,14 +7,16 @@ describe('AdvanceTransactionSummary', () => {
   it('shows aligned financial totals and marks outstanding debt as destructive', () => {
     render(<AdvanceTransactionSummary totalDebt={4250} totalPaid={500} remaining={3750} />);
 
-    expect(screen.getByText(/4,250\.00/)).toHaveClass('font-mono', 'text-info');
-    expect(screen.getByText(/500\.00/)).toHaveClass('font-mono', 'text-success');
-    expect(screen.getByText(/3,750\.00/)).toHaveClass('font-mono', 'text-destructive');
+    expect(screen.getByText(/4,250\.00/)).toHaveClass('font-mono', 'text-foreground');
+    expect(screen.getByText(/4,250\.00/).closest('[data-summary-tone]')).toHaveAttribute('data-summary-tone', 'info');
+    expect(screen.getByText(/500\.00/).closest('[data-summary-tone]')).toHaveAttribute('data-summary-tone', 'success');
+    expect(screen.getByText(/3,750\.00/).closest('[data-summary-tone]')).toHaveAttribute('data-summary-tone', 'destructive');
   });
 
   it('marks a fully settled balance as successful', () => {
     render(<AdvanceTransactionSummary totalDebt={4250} totalPaid={4250} remaining={0} />);
 
-    expect(screen.getByText('0.00 ر.س')).toHaveClass('font-mono', 'text-success');
+    expect(screen.getByText('0.00 ر.س')).toHaveClass('font-mono', 'text-foreground');
+    expect(screen.getByText('0.00 ر.س').closest('[data-summary-tone]')).toHaveAttribute('data-summary-tone', 'success');
   });
 });

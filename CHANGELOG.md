@@ -1,0 +1,9 @@
+# Changelog
+
+## [Unreleased]
+
+- Improve the blue and white login screen, password readability, and colored summary cards.
+- Fix alert filters and editable date ranges, vehicle report printing, responsive layouts, and accessible controls.
+- Reduce duplicate requests and add bounded API ingress protection and consistent PDF upload limits.
+- Add pending database guards for account state, administrative session revocation, permission changes, and locked order months.
+- Reduce production JavaScript size with Terser while preserving error monitoring and bundle limits.

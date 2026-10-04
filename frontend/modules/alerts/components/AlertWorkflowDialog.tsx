@@ -83,7 +83,7 @@ export function AlertWorkflowDialog({
   const costIsInvalid = parsedCost !== null && Number.isNaN(parsedCost);
 
   const handleSave = () => {
-    if (!alert || costIsInvalid) return;
+    if (!alert || saving || costIsInvalid) return;
     void onSave(alert, {
       status,
       assignedTo: assignedTo === UNASSIGNED_VALUE ? null : assignedTo,
@@ -93,7 +93,7 @@ export function AlertWorkflowDialog({
   };
 
   return (
-    <Dialog open={Boolean(alert)} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={Boolean(alert)} onOpenChange={(open) => !open && !saving && onClose()}>
       <DialogContent
         dir={isRTL ? 'rtl' : 'ltr'}
         className="max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-lg bg-background shadow-xl"
@@ -116,8 +116,8 @@ export function AlertWorkflowDialog({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="alert-workflow-status">{t('workflowStatus')}</Label>
-              <Select value={status} onValueChange={(value) => setStatus(value as AlertWorkflowForm['status'])}>
-                <SelectTrigger id="alert-workflow-status">
+              <Select value={status} disabled={saving} onValueChange={(value) => setStatus(value as AlertWorkflowForm['status'])}>
+                <SelectTrigger id="alert-workflow-status" aria-label={t('workflowStatus')} aria-disabled={saving}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -128,12 +128,13 @@ export function AlertWorkflowDialog({
             </div>
 
             <div className="space-y-2">
-              <Label>{t('assignee')}</Label>
               <Combobox
+                label={t('assignee')}
                 options={userOptions}
                 value={assignedTo}
                 onChange={setAssignedTo}
                 placeholder={t('selectAssignee')}
+                disabled={saving}
               />
             </div>
           </div>
@@ -149,9 +150,11 @@ export function AlertWorkflowDialog({
               value={estimatedCost}
               onChange={(event) => setEstimatedCost(event.target.value)}
               aria-invalid={costIsInvalid}
+              aria-describedby={costIsInvalid ? 'alert-estimated-cost-error' : undefined}
+              disabled={saving}
               placeholder="0.00"
             />
-            {costIsInvalid && <p className="text-xs text-destructive">{t('invalidNonnegativeCost')}</p>}
+            {costIsInvalid && <p id="alert-estimated-cost-error" className="text-xs text-destructive">{t('invalidNonnegativeCost')}</p>}
           </div>
 
           <ResizableTextarea
@@ -162,12 +165,13 @@ export function AlertWorkflowDialog({
             placeholder={t('followUpNotePlaceholder')}
             resizeMode="vertical"
             minHeight={75}
+            disabled={saving}
           />
         </div>
 
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>{t('cancel')}</Button>
-          <Button type="button" onClick={handleSave} disabled={saving || costIsInvalid}>
+          <Button type="button" className="h-11 sm:h-10" variant="outline" onClick={onClose} disabled={saving}>{t('cancel')}</Button>
+          <Button type="button" className="h-11 sm:h-10" onClick={handleSave} disabled={saving || costIsInvalid}>
             {saving ? <Loader2 size={15} className="me-1 animate-spin" /> : <Save size={15} className="me-1" />}
             {t('saveFollowUp')}
           </Button>

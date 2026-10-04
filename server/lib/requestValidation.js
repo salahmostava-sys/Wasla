@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import bodyLimits from '../../api/_requestBodyLimits.js';
 
 const uuidSchema = z.string().uuid();
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
@@ -369,11 +370,7 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
     action: z.literal('salary_slip_upload'),
     employee_id: uuidSchema,
     month_year: monthSchema,
-    // Base64 of a PDF capped around the bucket's 5 MB limit; ~33% base64
-    // inflation, so a generous character bound rather than a tight one — the
-    // real gate is the decoded-byte-length + magic-header check in
-    // telegramSalarySlips.js, which trusts nothing this schema already passed.
-    pdf_base64: z.string().min(1).max(8_000_000),
+    pdf_base64: z.string().min(1).max(bodyLimits.MAX_SLIP_BASE64_LENGTH),
   }).strict(),
   z.object({
     action: z.literal('salary_slip_payroll_status'),

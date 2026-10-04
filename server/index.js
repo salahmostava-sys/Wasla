@@ -4,8 +4,10 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import compression from 'compression';
+import { createRequire } from 'node:module';
 import {
   salaryEngineHandler,
+  dataGatewayHandler,
   adminUpdateUserHandler,
   groqChatHandler,
   aiChatHandler,
@@ -17,6 +19,9 @@ import {
 } from './lib/handlers.js';
 
 const app = express();
+const require = createRequire(import.meta.url);
+const { enforceEarlyRequest } = require('../api/_lib.js');
+const { getRequestBodyLimit } = require('../api/_requestBodyLimits.js');
 app.disable('x-powered-by'); // Fix: javascript:S5689 - Disable Express version disclosure
 const PORT = process.env.SERVER_PORT || 3001;
 
@@ -54,24 +59,21 @@ app.use(cors({
 // This protects against clickjacking, MIME-sniffing, and XSS reflected attacks.
 app.use(helmet());
 app.use(compression());
-app.use(
-  ['/api/groq-chat', '/api/ai-chat', '/api/ai-analytics'],
-  express.json({ limit: '2mb' }),
-);
-// FIX #12: 2mb is too large for most endpoints (salary IDs, chat fields).
-// Reduced to 256kb globally; AI endpoints override this per-route.
-// This prevents memory exhaustion from large payloads before auth is checked.
-app.use(express.json({ limit: '256kb' }));
 
-// Apply a general rate limiter to all requests to prevent abuse before route-specific handlers
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 1000, // Limit each IP to 1000 requests per `window` (here, per 15 minutes)
+// Reject local floods before parsing bodies or consulting the shared limiter.
+app.use(rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Too many requests, please try again later.' }
+  message: { error: 'Too many requests, please try again later.' },
+}));
+app.use('/api', async (req, res, next) => {
+  if (await enforceEarlyRequest(req, res)) next();
 });
-app.use(limiter);
+app.use((req, res, next) => express.json({
+  limit: getRequestBodyLimit(req.path),
+})(req, res, next));
 
 // ── Health check ─────────────────────────────────────────────────────────────
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
@@ -93,6 +95,12 @@ app.use('/api/*splat', (req, res, next) => {
 
 // ── Salary Engine (replaces salary-engine edge function) ─────────────────────
 app.post('/api/salary-engine', salaryEngineHandler);
+app.get('/api/data', dataGatewayHandler);
+app.post('/api/data', dataGatewayHandler);
+app.head('/api/data', dataGatewayHandler);
+app.patch('/api/data', dataGatewayHandler);
+app.put('/api/data', dataGatewayHandler);
+app.delete('/api/data', dataGatewayHandler);
 
 // ── Admin Update User (replaces admin-update-user edge function) ──────────────
 app.post('/api/admin-update-user', adminUpdateUserHandler);

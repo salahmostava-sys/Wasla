@@ -36,6 +36,8 @@ export const ResizableTextarea = React.forwardRef<
     },
     ref
   ) => {
+    const generatedId = React.useId();
+    const fieldId = props.id ?? generatedId;
     const resizeClass =
       resizeMode === "vertical"
         ? "resize-y"
@@ -54,7 +56,7 @@ export const ResizableTextarea = React.forwardRef<
     return (
       <div className="relative w-full font-sans text-sm">
         {label && (
-          <label htmlFor={props.id} className="block text-xs font-semibold mb-1.5 text-foreground">
+          <label htmlFor={fieldId} className="block text-xs font-semibold mb-1.5 text-foreground">
             {label}
           </label>
         )}
@@ -72,6 +74,7 @@ export const ResizableTextarea = React.forwardRef<
               className
             )}
             {...props}
+            id={fieldId}
           />
 
           {/* Optional Visual Size Grip Icon Overlay for cross-browser indicator */}

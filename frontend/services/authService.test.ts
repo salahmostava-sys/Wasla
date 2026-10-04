@@ -143,6 +143,14 @@ describe('authService', () => {
       tableResults.profiles = { data: { is_active: false }, error: null };
       await expect(authService.fetchIsActive('u-inactive')).resolves.toBe(false);
     });
+
+    it('requires session validation after revocation when the RPC fails', async () => {
+      rpcMock.mockResolvedValue({ data: null, error: new Error('rpc down') });
+      tableResults.profiles = {
+        data: { is_active: true, sessions_revoked_at: '2026-10-04T12:00:00Z' }, error: null,
+      };
+      await expect(authService.fetchIsActive('u-revoked-fallback')).resolves.toBe(false);
+    });
   });
 
   describe('getSession', () => {
