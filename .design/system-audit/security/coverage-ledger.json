@@ -1915,7 +1915,7 @@
     "planned_owner": "hunt_telegram_resume"
   },
   {
-    "coverage_id": "server%2Findex.js%23cron::server%2Flib%2FtelegramWebhook.js%23cron%20secret::server%2Flib%2FtelegramWebhook.js::ATTACK-CLASSES.md%23Access%20control",
+    "coverage_id": "server%2Findex.js%23cron\u003A\u003Aserver%2Flib%2FtelegramWebhook.js%23cron%20secret\u003A\u003Aserver%2Flib%2FtelegramWebhook.js\u003A\u003AATTACK-CLASSES.md%23Access%20control",
     "canonical_refs": {
       "surface": "server/index.js#cron",
       "boundary": "server/lib/telegramWebhook.js#cron secret",
@@ -2002,7 +2002,7 @@
     "planned_owner": "hunt_telegram_resume"
   },
   {
-    "coverage_id": "server%2Findex.js%23telegram%20webhook::server%2Flib%2FtelegramWebhook.js%23bot%20secret::server%2Flib%2FtelegramWebhook.js::ATTACK-CLASSES.md%23Access%20control",
+    "coverage_id": "server%2Findex.js%23telegram%20webhook\u003A\u003Aserver%2Flib%2FtelegramWebhook.js%23bot%20secret\u003A\u003Aserver%2Flib%2FtelegramWebhook.js\u003A\u003AATTACK-CLASSES.md%23Access%20control",
     "canonical_refs": {
       "surface": "server/index.js#telegram webhook",
       "boundary": "server/lib/telegramWebhook.js#bot secret",

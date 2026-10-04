@@ -1,6 +1,6 @@
 -- Minimized disposable database fixture. Never run against production.
 INSERT INTO auth.users(id,email) SELECT ('82000000-0000-0000-0000-'||lpad(series.n::text,12,'0'))::uuid AS id,'fixture-'||series.n||'@example.invalid' AS email FROM generate_series(1,6) AS series(n);
-INSERT INTO public.profiles(id,name,is_active,is_super_admin) SELECT id,'Fixture' AS name,id<>'82000000-0000-0000-0000-000000000001' AS is_active,id IN ('82000000-0000-0000-0000-000000000005','82000000-0000-0000-0000-000000000006') AS is_super_admin FROM auth.users;
+INSERT INTO public.profiles(id,name,is_active,is_super_admin) SELECT id,'Fixture' AS fixture_name,id<>'82000000-0000-0000-0000-000000000001' AS is_active,id IN ('82000000-0000-0000-0000-000000000005','82000000-0000-0000-0000-000000000006') AS is_super_admin FROM auth.users;
 INSERT INTO public.user_roles(user_id,role) VALUES
 ('82000000-0000-0000-0000-000000000001','viewer'),
 ('82000000-0000-0000-0000-000000000002','finance'),
