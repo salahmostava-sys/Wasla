@@ -46,5 +46,16 @@ jobs:
           npm run manifest:legacy-migrations
           git diff --exit-code -- supabase/baseline/legacy-migrations.json supabase/baseline/LEGACY_MIGRATION_MANIFEST.md
 
-      - name: Bootstrap fresh database (isolated workdir)
-        run: npm run db:baseline-reset
+      - name: Bootstrap fresh database with pending migrations (isolated workdir)
+        run: |
+          node --input-type=module <<'JS'
+          import path from 'node:path';
+          import { bootstrapFreshDatabase, loadPolicy } from './scripts/baseline/bootstrap-fresh-db.mjs';
+          import { listPendingLocalMigrations } from './scripts/database/prepush-gate-lib.mjs';
+          const policy = loadPolicy();
+          const extraMigrationFilenames = listPendingLocalMigrations(
+            path.resolve(policy.migrationsDirectory), policy.immutableThrough,
+          );
+          const result = await bootstrapFreshDatabase({ extraMigrationFilenames });
+          console.log(`Catalog parity: PASS; pgTAP: ${result.pgTapPassed} files; pending migrations: ${result.extraMigrationVersions.join(', ')}`);
+          JS
