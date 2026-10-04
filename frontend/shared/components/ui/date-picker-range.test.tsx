@@ -68,12 +68,32 @@ describe('Date Picker Range Audit & Debugging Tests', () => {
   it('popover trigger displays formatted range and toggle dropdown', () => {
     render(<DateRangePickerPopover value={{ start: '2026-08-01', end: '2026-08-15' }} />);
 
-    expect(screen.getByText('2026-08-01 to 2026-08-15')).toBeInTheDocument();
-
     const trigger = screen.getByRole('button', { name: 'Open date range picker' });
+    expect(trigger).toHaveTextContent('2026-08-01');
+    expect(trigger).toHaveTextContent('2026-08-15');
     fireEvent.click(trigger);
 
     expect(screen.getByRole('grid')).toBeInTheDocument();
+  });
+
+  it('closes the calendar with Escape and restores focus to its trigger', () => {
+    render(<DateRangePickerPopover value={{ start: '2026-08-01', end: '2026-08-15' }} />);
+    const trigger = screen.getByRole('button', { name: 'Open date range picker' });
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole('grid'), { key: 'Escape' });
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps clearing the range independent of opening the calendar', () => {
+    const onChange = vi.fn();
+    render(<DateRangePickerPopover value={{ start: '2026-08-01', end: '2026-08-15' }} onChange={onChange} />);
+    const clear = screen.getByRole('button', { name: 'Clear date range' });
+    expect(clear.parentElement?.closest('button, [role="button"]')).toBeNull();
+    fireEvent.click(clear);
+    expect(onChange).toHaveBeenCalledWith({ start: '', end: '' });
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   });
 
   it('uses seven equal, non-overflowing localized weekday columns in Arabic RTL', () => {

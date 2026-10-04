@@ -215,7 +215,8 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
           type="button"
           aria-label={isRTL ? 'الشهر السابق' : 'Previous month'}
           onClick={prevMonth}
-          className="h-7 w-7 flex items-center justify-center rounded-lg border border-input bg-background hover:bg-accent text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-primary"
+          title={isRTL ? 'الشهر السابق' : 'Previous month'}
+          className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-background hover:bg-accent text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary"
         >
           {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
@@ -226,7 +227,8 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
           type="button"
           aria-label={isRTL ? 'الشهر القادم' : 'Next month'}
           onClick={nextMonth}
-          className="h-7 w-7 flex items-center justify-center rounded-lg border border-input bg-background hover:bg-accent text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-primary"
+          title={isRTL ? 'الشهر القادم' : 'Next month'}
+          className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-background hover:bg-accent text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary"
         >
           {isRTL ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
@@ -324,6 +326,13 @@ export function DateRangePickerPopover({
 }: Readonly<DateRangePickerPopoverProps>) {
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const calendarRef = React.useRef<HTMLDivElement>(null);
+  const calendarId = React.useId();
+
+  React.useEffect(() => {
+    if (isOpen) calendarRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+  }, [isOpen]);
 
   React.useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -335,50 +344,74 @@ export function DateRangePickerPopover({
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  const isAr = locale?.startsWith('ar');
-  const separator = isAr ? 'إلى' : 'to';
-
-  const displayText = value.start && value.end
-    ? `${value.start} ${separator} ${value.end}`
-    : value.start
-    ? `${value.start} ${separator} ...`
-    : placeholder;
+  const isAr = locale.toLocaleLowerCase('en-US').startsWith('ar');
+  const hasDates = Boolean(value.start || value.end);
+  const clearLabel = isAr ? 'مسح الفترة الزمنية' : 'Clear date range';
 
   return (
-    <div ref={containerRef} className={cn("relative w-auto font-sans text-sm", className)}>
+    <div
+      ref={containerRef}
+      dir={isAr ? 'rtl' : 'ltr'}
+      className={cn("relative min-w-0 w-auto font-sans text-sm", className)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && isOpen) {
+          event.stopPropagation();
+          setIsOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
+    >
       {label && <label className="block text-xs font-semibold mb-1.5 text-foreground">{label}</label>}
 
       <div
-        role="button"
-        tabIndex={0}
-        aria-label={triggerLabel}
-        onClick={() => setIsOpen((prev) => !prev)}
         className={cn(
-          "flex h-9 w-auto items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-1.5 text-foreground cursor-pointer shadow-sm hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors",
+          "flex min-w-0 items-center gap-1 rounded-lg border border-input bg-background text-foreground shadow-sm hover:border-primary/50 focus-within:ring-2 focus-within:ring-primary/30 transition-colors",
           isOpen && "border-primary ring-2 ring-primary/20"
         )}
       >
-        <div className="flex items-center gap-2 text-xs font-medium whitespace-nowrap">
-          <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-          <span dir="ltr" className="font-mono text-[11px] sm:text-xs">{displayText}</span>
-        </div>
-        {value.start && (
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-label={triggerLabel}
+          aria-expanded={isOpen}
+          aria-haspopup="dialog"
+          aria-controls={isOpen ? calendarId : undefined}
+          onClick={() => setIsOpen((prev) => !prev)}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-1.5 text-start text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-9"
+        >
+          <CalendarIcon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+          {hasDates ? (
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs font-medium">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                <span>{isAr ? 'من' : 'From'}</span>
+                <bdi dir="ltr" className="font-mono text-[11px] tabular-nums sm:text-xs">{value.start || '—'}</bdi>
+              </span>
+              <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                <span>{isAr ? 'إلى' : 'To'}</span>
+                <bdi dir="ltr" className="font-mono text-[11px] tabular-nums sm:text-xs">{value.end || '—'}</bdi>
+              </span>
+            </span>
+          ) : <span className="min-w-0 flex-1 truncate text-xs font-medium">{placeholder}</span>}
+        </button>
+        {hasDates && (
           <button
             type="button"
-            aria-label={isAr ? 'مسح الفترة الزمنية' : 'Clear date range'}
-            onClick={(e) => {
-              e.stopPropagation();
+            aria-label={clearLabel}
+            title={clearLabel}
+            onClick={() => {
+              setIsOpen(false);
               onChange?.({ start: "", end: "" });
+              triggerRef.current?.focus();
             }}
-            className="rounded hover:bg-accent p-0.5 text-muted-foreground hover:text-foreground transition-colors shrink-0"
+            className="me-1 flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center self-center rounded-md border border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>
 
       {isOpen && (
-        <div className="absolute start-0 z-50 mt-1.5 shadow-xl animate-in fade-in-50 zoom-in-95">
+        <div ref={calendarRef} id={calendarId} role="dialog" aria-label={triggerLabel} className="absolute start-0 z-50 mt-1.5 shadow-xl animate-in fade-in-50 zoom-in-95">
           <DayPickerRange value={value} onChange={onChange} locale={locale} />
         </div>
       )}

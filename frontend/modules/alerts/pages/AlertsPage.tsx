@@ -477,7 +477,7 @@ const Alerts = () => {
                 from={dueDateFrom}
                 to={dueDateTo}
                 onChange={({ from, to }) => { setDueDateFrom(from); setDueDateTo(to); }}
-                className="w-full sm:w-56 [&>[role=button]]:bg-card"
+                className="w-full sm:w-56"
               />
             </div>
             <FileActionsMenu
