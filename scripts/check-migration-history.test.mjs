@@ -233,7 +233,7 @@ test('applied-migration immutability is unconditional, regardless of maintenance
   ]);
 });
 
-test('the five applied P0 migrations are registered in order and immutable in the real policy', () => {
+test('historical P0 migrations remain ordered and immutable as the Production boundary advances', () => {
   const policy = JSON.parse(
     readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'),
   );
@@ -244,9 +244,11 @@ test('the five applied P0 migrations are registered in order and immutable in th
     '20260828233000_p0_qiwa_contract_value.sql',
     '20260829151100_p0_qiwa_wage_components.sql',
   ];
-  assert.equal(policy.immutableThrough, '20260919235019');
-  assert.deepEqual(policy.forwardMigrationsAfterCutoff.slice(-15, -10), appliedP0Migrations);
-  assert.deepEqual(policy.forwardMigrationsAfterCutoff.slice(-10), [
+  assert.ok(policy.immutableThrough >= '20260919235019');
+  const firstP0Index = policy.forwardMigrationsAfterCutoff.indexOf(appliedP0Migrations[0]);
+  assert.ok(firstP0Index >= 0);
+  assert.deepEqual(policy.forwardMigrationsAfterCutoff.slice(firstP0Index, firstP0Index + 5), appliedP0Migrations);
+  assert.deepEqual(policy.forwardMigrationsAfterCutoff.slice(firstP0Index + 5, firstP0Index + 15), [
     '20260831055516_harden_production_table_privileges.sql',
     '20260831235117_remove_obsolete_user_telegram_integrations.sql',
     '20260903113612_fix_service_role_app_targets_acl.sql',
@@ -258,7 +260,6 @@ test('the five applied P0 migrations are registered in order and immutable in th
     '20260914140000_leave_flight_ticket_and_policy_cycle.sql',
     '20260919235019_restore_salary_daily_shifts_service_role_read.sql',
   ]);
-  assert.deepEqual(policy.pendingConflictAllowances, []);
 
   const errors = evaluateChanges({
     immutableThrough: policy.immutableThrough,

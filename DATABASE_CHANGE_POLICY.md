@@ -1,7 +1,7 @@
 # Database Change Policy
 
 **Status:** Active  
-**Last updated:** 2026-09-25
+**Last updated:** 2026-10-05
 
 This policy governs all schema and migration changes for the Wasla Supabase project.
 
@@ -9,11 +9,11 @@ This policy governs all schema and migration changes for the Wasla Supabase proj
 
 ## Immutable Production migration history
 
-The repository policy protects migration history through **`20260919235019`** as immutable (`supabase/migration-policy.json`); this document does not independently verify live Production state.
+The repository policy protects migration history through **`20261004114426`** as immutable (`supabase/migration-policy.json`); this document does not independently verify live Production state.
 
 | Rule | Detail |
 |------|--------|
-| **Protected range** | `20260106000000` → `20260919235019` (312 repository migrations) |
+| **Protected range** | `20260106000000` → `20261004114426` (314 repository migrations) |
 | **Physical location** | All files remain in `supabase/migrations/` — never moved, deleted, or trimmed |
 | **Forbidden on Production** | `migration repair`, `db reset --linked`, deleting `supabase_migrations.schema_migrations` rows, editing applied SQL |
 | **Remote history** | Supabase CLI compares local `supabase/migrations/` against remote history; every applied version must have a matching file |
@@ -85,7 +85,7 @@ It fails closed on uncertainty.
 ### Approved historical drift baseline
 
 Reviewed Production differences that predate the current migration batch may be represented
-by the policy-referenced `supabase/baseline/production-drift-baseline.json` artifact. The
+by the artifact referenced in `approvedHistoricalDriftBaseline` in the migration policy. The
 artifact is machine-verified against the Production project ref, `immutableThrough` boundary,
 drift count, and a SHA-256 fingerprint of canonical metadata-only drift entries. It does not
 claim that Production and migrations are synchronized, repair any drift, or include business
@@ -134,7 +134,7 @@ created by an applied migration whose Production ACL representation differs from
 disposable replay's owner-default representation. These entries are classified
 `EXPECTED_T4_APPLIED_STATE`, are bounded by `throughMigration`, and are matched on section,
 identifier, field, and both canonical local/remote fingerprints. They are not historical
-drift, do not change the approved 182-entry baseline, and any different or new metadata
+drift, do not change the approved historical baseline, and any different or new metadata
 difference remains a blocking drift failure.
 
 ## Production deployment gate (the only path allowed to push)

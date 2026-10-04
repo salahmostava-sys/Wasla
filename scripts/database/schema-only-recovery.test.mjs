@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { scanSqlRisk } from './prepush-sql-risk.mjs';
 
 import {
   RECOVERY_MODES,
@@ -92,6 +93,24 @@ test('schema-only mode is selected only for HIGH, non-mutating, relation-free ba
     riskFindings: [{ label: 'GRANT' }],
   });
   assert.equal(mode.mode, RECOVERY_MODES.HIGH_RISK_SCHEMA_ONLY);
+});
+
+test('security-definer definitions from the SQL classifier qualify for reviewed schema-only recovery', () => {
+  const risk = scanSqlRisk(`CREATE OR REPLACE FUNCTION private.guard()
+    RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = ''
+    AS $$ SELECT true $$;`);
+  assert.equal(risk.overall, 'HIGH');
+  assert.ok(risk.findings.some(finding => finding.label === 'SECURITY DEFINER FUNCTION'));
+  const input = { riskLevel: risk.overall, riskFindings: risk.findings };
+  assert.equal(determineRecoveryMode(input).mode, RECOVERY_MODES.HIGH_RISK_SCHEMA_ONLY);
+  for (const blocker of [
+    { affectedRelations: ['public.orders'] },
+    { dataLossFindings: [{ label: 'DELETE' }] },
+    { destructiveFindings: [{ label: 'DROP TABLE' }] },
+    { riskFindings: [...risk.findings, { label: 'DISABLE ROW LEVEL SECURITY' }] },
+  ]) {
+    assert.equal(determineRecoveryMode({ ...input, ...blocker }).allowed, false);
+  }
 });
 
 test('HIGH UPDATE remains data-mutating and is blocked from schema-only mode', () => {

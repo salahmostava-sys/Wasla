@@ -1,7 +1,7 @@
 {
-  "immutableThrough": "20260919235019",
+  "immutableThrough": "20261004114426",
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline.json",
+  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261005-postdeploy.json",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
   "baselineSqlFiles": [
@@ -57,7 +57,9 @@
     "20260913055054_batch_alerts_page_data.sql",
     "20260913055600_enable_employee_targets_realtime.sql",
     "20260914140000_leave_flight_ticket_and_policy_cycle.sql",
-    "20260919235019_restore_salary_daily_shifts_service_role_read.sql"
+    "20260919235019_restore_salary_daily_shifts_service_role_read.sql",
+    "20261003205350_protect_data_api_gateway.sql",
+    "20261004114426_account_session_and_order_month_guards.sql"
   ],
   "appliedStateExceptions": [
     {
@@ -94,7 +96,64 @@
       "reason": "T4-created mirror routine production ACL is explicit while disposable replay retains owner-default ACL."
     }
   ],
-  "pendingConflictAllowances": [],
+  "pendingConflictAllowances": [
+    {
+      "classification": "APPROVED_PENDING_MIGRATION_CONFLICT",
+      "projectRef": "plxpehtkabmfkdlgjyin",
+      "immutableThrough": "20260919235019",
+      "section": "policies",
+      "id": "public|user_permissions|unified_delete_policy|DELETE",
+      "kind": "policy-semantic",
+      "field": "using_expression",
+      "historicalBoundaryFingerprint": "e75ad32f7cfb8e1fed1db9693170060c5dd4fbd7272b178f07546fe3c3f0618b",
+      "actualBeforeFingerprint": "0d7fd5a3abfa0d843c5eccf9f814aea24bbbc6c7cd7a5a3b0b899e7943809b36",
+      "futureAfterFingerprint": "1dcd5c565ac4cd7e69b0bb8a0a5d73dc08afaf1c496c2fc25ae0b165334211c3",
+      "targetMigration": "20261004114426_account_session_and_order_month_guards.sql",
+      "targetMigrationContentDigest": "6753eac6f68473a5984beec90fe7b0a0826e7c66bf2736631d7fce6b80380e48",
+      "batchDigest": "0de9d91a7b71539c2ac6374315b04abd0ae9ed76361c02c86d91a4a654d8c3f6",
+      "batchFiles": [
+        {
+          "version": "20261003205350",
+          "filename": "20261003205350_protect_data_api_gateway.sql",
+          "contentDigest": "71896279782b29a24c9ebe4cfdbf4fad0d83aae5299adf94d6ea9eb42020ca07"
+        },
+        {
+          "version": "20261004114426",
+          "filename": "20261004114426_account_session_and_order_month_guards.sql",
+          "contentDigest": "6753eac6f68473a5984beec90fe7b0a0826e7c66bf2736631d7fce6b80380e48"
+        }
+      ],
+      "reason": "Exact schema/security transition approved by the human project operator on 2026-10-05 in Codex (user: اعتمد الترحيلات), after review of HIGH classification, verified backup restore, batch and 180-entry historical baseline. Authorization applies only to these fingerprints and this migration batch."
+    },
+    {
+      "classification": "APPROVED_PENDING_MIGRATION_CONFLICT",
+      "projectRef": "plxpehtkabmfkdlgjyin",
+      "immutableThrough": "20260919235019",
+      "section": "routines",
+      "id": "private|private.is_internal_user()",
+      "kind": "field",
+      "field": "routine_body",
+      "historicalBoundaryFingerprint": "e37f5df57a6f5883e225557b25d70e6e802ebf8766f3f2dd2bebeab71d7c9646",
+      "actualBeforeFingerprint": "567543eaba1b96a6e7e36711c9f9a32ce632c3df4f6ad9a0a280a4d031d4dad1",
+      "futureAfterFingerprint": "d83d5835f9286469c812fc32424724d96793acd8e751471b995aef0371556cc4",
+      "targetMigration": "20261004114426_account_session_and_order_month_guards.sql",
+      "targetMigrationContentDigest": "6753eac6f68473a5984beec90fe7b0a0826e7c66bf2736631d7fce6b80380e48",
+      "batchDigest": "0de9d91a7b71539c2ac6374315b04abd0ae9ed76361c02c86d91a4a654d8c3f6",
+      "batchFiles": [
+        {
+          "version": "20261003205350",
+          "filename": "20261003205350_protect_data_api_gateway.sql",
+          "contentDigest": "71896279782b29a24c9ebe4cfdbf4fad0d83aae5299adf94d6ea9eb42020ca07"
+        },
+        {
+          "version": "20261004114426",
+          "filename": "20261004114426_account_session_and_order_month_guards.sql",
+          "contentDigest": "6753eac6f68473a5984beec90fe7b0a0826e7c66bf2736631d7fce6b80380e48"
+        }
+      ],
+      "reason": "Exact schema/security transition approved by the human project operator on 2026-10-05 in Codex (user: اعتمد الترحيلات), after review of HIGH classification, verified backup restore, batch and 180-entry historical baseline. Authorization applies only to these fingerprints and this migration batch."
+    }
+  ],
   "approvedSqlPaths": [
     "supabase/migrations",
     "supabase/baseline",
