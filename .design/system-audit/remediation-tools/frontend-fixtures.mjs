@@ -1,20 +1,24 @@
 export const state = { active: true, listener: null, signOutScopes: [], failSignOut: false, checks: 0, rpc: null, profile: null, selected: '' };
 export const authService = {
-  getSession: async () => ({ user: { id: 'fixture-user' }, access_token: 'fixture-only' }),
-  refreshSession: async () => ({ session: null, user: null }),
-  fetchIsActive: async () => { state.checks++; return state.active; },
-  fetchUserRole: async () => 'viewer', fetchIsSuperAdmin: async () => false,
-  signOut: async (scope) => { state.signOutScopes.push(scope); if (state.failSignOut) throw new Error('Fixture offline'); },
-  onAuthStateChange: () => ({ unsubscribe() {} }),
+  getSession: () => Promise.resolve({ user: { id: 'fixture-user' }, access_token: 'fixture-only' }),
+  refreshSession: () => Promise.resolve({ session: null, user: null }),
+  fetchIsActive: () => { state.checks++; return Promise.resolve(state.active); },
+  fetchUserRole: () => Promise.resolve('viewer'), fetchIsSuperAdmin: () => Promise.resolve(false),
+  signOut: (scope) => {
+    state.signOutScopes.push(scope);
+    return state.failSignOut ? Promise.reject(new Error('Fixture offline')) : Promise.resolve();
+  },
+  onAuthStateChange: () => ({ unsubscribe: () => undefined }),
   subscribeToProfileActiveChanges: (_id, listener) => { state.listener = listener; return {}; },
-  removeRealtimeChannel() {},
+  removeRealtimeChannel: () => undefined,
 };
 export const supabase = {
-  rpc: async () => state.rpc,
-  from: () => ({ select(columns) { state.selected = columns; return this; }, eq() { return this; }, maybeSingle: async () => ({ data: state.profile, error: null }) }),
+  rpc: () => Promise.resolve(state.rpc),
+  from: () => ({ select(columns) { state.selected = columns; return this; }, eq() { return this; }, maybeSingle: () => Promise.resolve({ data: state.profile, error: null }) }),
 };
-export const useSessionManager = () => {};
-export const logError = () => {};
-export const logInfo = () => {};
-export const logDebug = () => {};
-export const callServerFunction = async () => {};
+// Inactivity and logging are inert boundaries in these session-only fixtures.
+export const useSessionManager = () => undefined;
+export const logError = () => undefined;
+export const logInfo = () => undefined;
+export const logDebug = () => undefined;
+export const callServerFunction = () => Promise.resolve();

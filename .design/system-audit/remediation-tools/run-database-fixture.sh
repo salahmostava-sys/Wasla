@@ -8,7 +8,9 @@ psql -h /scratch -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f /source/assert
 PGAPPNAME=fixture_lock psql -h /scratch -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f /source/concurrent-lock.sql >/scratch/concurrent-lock.log &
 lock_pid=$!
 ready=0
-for attempt in $(seq 1 50); do
+attempt=0
+while test "$attempt" -lt 50; do
+  attempt=$((attempt + 1))
   if test "$(psql -h /scratch -U postgres -d postgres -Atqc "SELECT count(*) FROM pg_stat_activity WHERE application_name='fixture_lock' AND wait_event='PgSleep'")" = 1; then ready=1; break; fi
   sleep 0.02
 done

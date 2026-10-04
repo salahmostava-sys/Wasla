@@ -7,23 +7,36 @@ const root = path.resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const fixtures = new URL('./frontend-fixtures.mjs', import.meta.url).href;
 const aliases = { '@app/': 'frontend/app/', '@services/': 'frontend/services/', '@shared/': 'frontend/shared/', '@modules/': 'frontend/modules/', '@core/': 'shared/' };
 
+function isFixture(specifier, parentURL) {
+  return ['@services/authService', '@shared/lib/logger', '@shared/hooks/useSessionManager', '@services/serverFunction'].includes(specifier)
+    || (specifier === './supabase/client' && parentURL?.endsWith('/authService.ts'));
+}
+
+function sourcePath(specifier, parentURL) {
+  const alias = Object.entries(aliases).find(([prefix]) => specifier.startsWith(prefix));
+  if (alias) return path.join(root, alias[1], specifier.slice(alias[0].length));
+  if (specifier.startsWith('.') && /\.(ts|tsx)$/.test(parentURL ?? '')) {
+    return fileURLToPath(new URL(specifier, parentURL));
+  }
+  return null;
+}
+
+async function existingModule(candidate) {
+  for (const suffix of ['', '.ts', '.tsx', '.js', '/index.ts', '/index.tsx']) {
+    const found = candidate + suffix;
+    if ((await stat(found).catch(() => null))?.isFile()) return pathToFileURL(found).href;
+  }
+  return null;
+}
+
 export async function resolve(specifier, context, nextResolve) {
-  if (['@services/authService', '@shared/lib/logger', '@shared/hooks/useSessionManager', '@services/serverFunction'].includes(specifier)
-      || (specifier === './supabase/client' && context.parentURL?.endsWith('/authService.ts'))) {
+  if (isFixture(specifier, context.parentURL)) {
     return { url: fixtures, shortCircuit: true };
   }
-  let candidate;
-  for (const [alias, folder] of Object.entries(aliases)) {
-    if (specifier.startsWith(alias)) candidate = path.join(root, folder, specifier.slice(alias.length));
-  }
-  if (!candidate && specifier.startsWith('.') && /\.(ts|tsx)$/.test(context.parentURL ?? '')) {
-    candidate = fileURLToPath(new URL(specifier, context.parentURL));
-  }
+  const candidate = sourcePath(specifier, context.parentURL);
   if (candidate) {
-    for (const suffix of ['', '.ts', '.tsx', '.js', '/index.ts', '/index.tsx']) {
-      const found = candidate + suffix;
-      if ((await stat(found).catch(() => null))?.isFile()) return { url: pathToFileURL(found).href, shortCircuit: true };
-    }
+    const url = await existingModule(candidate);
+    if (url) return { url, shortCircuit: true };
   }
   return nextResolve(specifier, context);
 }

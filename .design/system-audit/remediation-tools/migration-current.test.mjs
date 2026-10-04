@@ -13,7 +13,7 @@ test('current pending repair is forward-only and its manifest matches canonical 
   const markdown = await readFile(new URL('../../../supabase/baseline/LEGACY_MIGRATION_MANIFEST.md', import.meta.url), 'utf8');
   assert.equal(markdown.replace(/\r\n/g, '\n'), renderManifestMarkdown(manifest).replace(/\r\n/g, '\n'));
   const name = 'supabase/migrations/20261004114426_account_session_and_order_month_guards.sql';
-  const sql = await readFile(new URL('../../../' + name, import.meta.url), 'utf8');
+  const sql = await readFile(new URL(`../../../${name}`, import.meta.url), 'utf8');
   assert.deepEqual(evaluateChanges({ changes: [{ status: 'A', path: name }],
     immutableThrough: policy.immutableThrough, newFiles: [{ name, sql }] }), []);
   assert.equal(policy.immutableThrough, '20260919235019');

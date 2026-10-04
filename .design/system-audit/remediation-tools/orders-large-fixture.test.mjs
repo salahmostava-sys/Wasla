@@ -2,9 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDailyDataMap, filterDailyDataByAppIds, calculatePlatformTotals } from '../../../frontend/modules/orders/lib/gridHelpers.ts';
 
-test('45,000 synthetic monthly order rows retain correct platform totals', () => {
-  const employees = Array.from({ length: 500 }, (_, i) => ({ id: `fixture-employee-${i}` }));
-  const apps = Array.from({ length: 3 }, (_, i) => ({ id: `fixture-app-${i}` }));
+function monthlyFixture(employees, apps) {
   const expected = Object.fromEntries(apps.map(app => [app.id, 0]));
   const rows = [];
   for (let employee = 0; employee < employees.length; employee++) {
@@ -17,6 +15,13 @@ test('45,000 synthetic monthly order rows retain correct platform totals', () =>
       }
     }
   }
+  return { rows, expected };
+}
+
+test('45,000 synthetic monthly order rows retain correct platform totals', () => {
+  const employees = Array.from({ length: 500 }, (_, i) => ({ id: `fixture-employee-${i}` }));
+  const apps = Array.from({ length: 3 }, (_, i) => ({ id: `fixture-app-${i}` }));
+  const { rows, expected } = monthlyFixture(employees, apps);
   const selected = new Set(apps.slice(0, 2).map(app => app.id));
   const samples = [];
   for (let run = 0; run < 10; run++) {
@@ -29,7 +34,7 @@ test('45,000 synthetic monthly order rows retain correct platform totals', () =>
     if (run > 0) samples.push(Math.round(elapsed * 10) / 10);
   }
   const sorted = [...samples].sort((a, b) => a - b);
-  console.log(JSON.stringify({ rows: rows.length, employees: employees.length, apps: apps.length,
+  process.stdout.write(`${JSON.stringify({ rows: rows.length, employees: employees.length, apps: apps.length,
     fixtureJsonBytes: Buffer.byteLength(JSON.stringify(rows)), samplesMs: samples,
-    medianMs: sorted[4], p95Ms: sorted[8], scope: 'CPU transforms only; excludes network, SQL and rendering' }));
+    medianMs: sorted[4], p95Ms: sorted[8], scope: 'CPU transforms only; excludes network, SQL and rendering' })}\n`);
 });

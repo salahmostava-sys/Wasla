@@ -10,13 +10,13 @@ payroll=(repo/'supabase/migrations/20260828225307_p0_payroll_authority_permissio
 precedence=(repo/'supabase/migrations/20260813140000_effective_permission_precedence.sql').read_text(encoding='utf-8-sig')
 delegate=(repo/'supabase/migrations/20260710010000_allow_settings_delegate_permission_management.sql').read_text(encoding='utf-8-sig')
 single=(repo/'supabase/migrations/20260327120000_finalize_remove_company_id_single_org.sql').read_text(encoding='utf-8-sig')
-def function(source,name,first=False,rename=None):
+def function(function_source,name,first=False,rename=None):
     pattern=r'CREATE(?: OR REPLACE)? FUNCTION '+re.escape(name)+r'\s*\([^;]*?AS\s+(\$\w*\$).*?\1;'
-    found=list(re.finditer(pattern,source,re.S))
+    found=list(re.finditer(pattern,function_source,re.S))
     if not found: raise ValueError(name)
-    sql=found[0 if first else -1].group()
-    if rename: sql=sql.replace(name,rename,1)
-    return sql+'\n'
+    function_sql=found[0 if first else -1].group()
+    if rename: function_sql=function_sql.replace(name,rename,1)
+    return function_sql+'\n'
 
 sql='''CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;

@@ -1,6 +1,6 @@
 -- Minimized disposable database fixture. Never run against production.
-INSERT INTO auth.users(id,email) SELECT ('82000000-0000-0000-0000-'||lpad(n::text,12,'0'))::uuid,'fixture-'||n||'@example.invalid' FROM generate_series(1,6) n;
-INSERT INTO public.profiles(id,name,is_active,is_super_admin) SELECT id,'Fixture',id<>'82000000-0000-0000-0000-000000000001',id IN ('82000000-0000-0000-0000-000000000005','82000000-0000-0000-0000-000000000006') FROM auth.users;
+INSERT INTO auth.users(id,email) SELECT ('82000000-0000-0000-0000-'||lpad(series.n::text,12,'0'))::uuid AS id,'fixture-'||series.n||'@example.invalid' AS email FROM generate_series(1,6) AS series(n);
+INSERT INTO public.profiles(id,name,is_active,is_super_admin) SELECT id,'Fixture' AS name,id<>'82000000-0000-0000-0000-000000000001' AS is_active,id IN ('82000000-0000-0000-0000-000000000005','82000000-0000-0000-0000-000000000006') AS is_super_admin FROM auth.users;
 INSERT INTO public.user_roles(user_id,role) VALUES
 ('82000000-0000-0000-0000-000000000001','viewer'),
 ('82000000-0000-0000-0000-000000000002','finance'),
@@ -11,8 +11,8 @@ INSERT INTO public.user_permissions(user_id,permission_key,can_edit) VALUES
 ('82000000-0000-0000-0000-000000000002','settings',true),
 ('82000000-0000-0000-0000-000000000002','salaries',false),
 ('82000000-0000-0000-0000-000000000004','orders',false);
-INSERT INTO auth.sessions(id,user_id,created_at) SELECT ('83000000-0000-0000-0000-'||right(id::text,12))::uuid,id,'2026-01-01' FROM auth.users;
-INSERT INTO auth.refresh_tokens(user_id,session_id,token) SELECT user_id::text,id,'fixture-only' FROM auth.sessions;
+INSERT INTO auth.sessions(id,user_id,created_at) SELECT ('83000000-0000-0000-0000-'||right(id::text,12))::uuid AS id,id AS user_id,'2026-01-01' AS created_at FROM auth.users;
+INSERT INTO auth.refresh_tokens(user_id,session_id,token) SELECT user_id::text AS user_id,id AS session_id,'fixture-only' AS token FROM auth.sessions;
 INSERT INTO public.employees VALUES ('84000000-0000-0000-0000-000000000001');
 INSERT INTO public.apps VALUES ('85000000-0000-0000-0000-000000000001');
 INSERT INTO public.daily_orders(id,employee_id,app_id,date,orders_count) VALUES
