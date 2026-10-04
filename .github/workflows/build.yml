@@ -105,7 +105,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Match the Vercel runtime; the installed Supabase SDK uses native WebSocket.
+          node-version: 24
           cache: 'npm'
           cache-dependency-path: package-lock.json
 

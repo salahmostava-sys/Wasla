@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
 // These standalone modules have no runtime imports. Transpile their actual source
-// so the integration test also runs on the project's Node 20 CI runtime.
+// so the integration test does not depend on native TypeScript import support.
 async function importFrontendModule(relativePath) {
   const source = await readFile(new URL(relativePath, import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(source, {
