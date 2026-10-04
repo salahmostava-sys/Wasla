@@ -98,6 +98,9 @@ export default defineConfig({
     },
   },
   build: {
+    // Keep the instrumented Vercel build inside the existing bundle budget.
+    minify: 'terser',
+    terserOptions: { compress: { passes: 2 } },
     sourcemap: 'hidden', // Generates maps for Sentry upload without exposing sourceMappingURL in public bundles
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
