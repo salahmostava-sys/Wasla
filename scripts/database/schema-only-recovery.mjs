@@ -6,6 +6,8 @@
  * the callers that own those operations.
  */
 
+import { pendingConflictApprovalIdentity } from './pending-conflict-allowance.mjs';
+
 export const RECOVERY_MODES = Object.freeze({
   DATA_MUTATING_OR_DESTRUCTIVE: 'data_mutating_or_destructive',
   HIGH_RISK_SCHEMA_ONLY: 'high_risk_schema_only',
@@ -154,6 +156,7 @@ export function validateSchemaOnlyEvidence({
   expectedProjectRef,
   expectedImmutableThrough,
   expectedBaselineFingerprint,
+  expectedApprovedPendingConflicts = [],
   requireOperatorApproval = true,
   readArtifact,
 }) {
@@ -174,7 +177,30 @@ export function validateSchemaOnlyEvidence({
   validateRestore(evidence ?? {}, errors);
   if (evidence?.isolatedReplay?.status !== 'passed') errors.push('isolated migration replay did not pass');
   if (evidence?.migrationAudit?.status !== 'passed') errors.push('migration audit did not pass');
-  if (evidence?.t4Conflicts !== 0) errors.push('T4 migration conflicts are non-zero');
+  const observedApprovals = evidence?.approvedPendingConflicts ?? [];
+  const expectedApprovals = expectedApprovedPendingConflicts.map(pendingConflictApprovalIdentity).sort();
+  const actualApprovals = Array.isArray(observedApprovals)
+    ? observedApprovals.map(pendingConflictApprovalIdentity).sort()
+    : null;
+  if (JSON.stringify(actualApprovals) !== JSON.stringify(expectedApprovals)
+      || new Set(expectedApprovals).size !== expectedApprovals.length) {
+    errors.push('pending conflict approvals do not match the fresh gate');
+  }
+  const conflictCount = expectedApprovedPendingConflicts.length;
+  if (evidence?.t4Conflicts !== conflictCount
+      || (evidence?.pendingConflicts ?? (conflictCount === 0 ? 0 : null)) !== conflictCount
+      || (evidence?.unapprovedPendingConflicts ?? (conflictCount === 0 ? 0 : null)) !== 0) {
+    errors.push('pending migration conflicts are unapproved or their counts differ');
+  }
+  if (expectedApprovedPendingConflicts.some((approval) =>
+    approval.classification !== 'APPROVED_PENDING_MIGRATION_CONFLICT'
+    || approval.projectRef !== expectedProjectRef || approval.immutableThrough !== expectedImmutableThrough
+    || approval.batchDigest !== expectedBatch?.digest
+    || approval.local_fingerprint !== approval.futureAfterFingerprint
+    || approval.remote_fingerprint !== approval.actualBeforeFingerprint
+    || !expectedBatch?.files?.some((file) => file.filename === approval.targetMigration && file.contentDigest === approval.targetMigrationContentDigest))) {
+    errors.push('fresh pending conflict approval is not bound to the deployment');
+  }
   if (requireOperatorApproval) {
     const approval = evidence?.operatorApproval;
     if (approval?.status !== 'APPROVED' || !text(approval.by) || !text(approval.statement)

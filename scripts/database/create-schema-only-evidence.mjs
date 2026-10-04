@@ -26,6 +26,7 @@ import {
 } from './deploy-guard.mjs';
 import { runPrepushGate } from './prepush-gate.mjs';
 import { parseMigrationListOutput } from './prepush-gate-lib.mjs';
+import { reviewedPendingConflicts } from './pending-conflict-allowance.mjs';
 import { validateApplicationBackup } from './application-backup-restore.mjs';
 import {
   RECOVERY_MODES,
@@ -138,7 +139,7 @@ export function validateCurrentGate(gate) {
   if (report.drift?.baseline?.status !== 'MATCH') fail('Current drift baseline does not match.');
   if (Number(report.drift?.newMaterialCount ?? 0) !== 0) fail('Current gate has new material drift.');
   if ((report.drift?.unknown ?? []).length !== 0) fail('Current gate has unknown drift.');
-  if ((report.drift?.pendingConflicts ?? []).length !== 0) fail('Current gate has pending migration conflicts.');
+  reviewedPendingConflicts(report.drift);
   return report;
 }
 
@@ -203,6 +204,7 @@ export function buildSchemaOnlyEvidence({
   const report = gate.report;
   const projectRef = report.linked.ref ?? policy.productionProjectRef;
   const pendingConflicts = report.drift.pendingConflicts ?? [];
+  const approvedPendingConflicts = reviewedPendingConflicts(report.drift);
   const remoteRows = parseMigrationListOutput(report.migrationHistory?.raw ?? '');
   return {
     schemaVersion: 2,
@@ -233,7 +235,7 @@ export function buildSchemaOnlyEvidence({
       checkedRelations: restore?.restoredRelations?.map((entry) => entry.relation) ?? [],
       migrationHistoryIncluded: false,
     },
-    managedGaps: [],
+    managedGaps: (restore?.managedGaps ?? []).map(({ classification, phase, schema, relation, kind }) => ({ classification, phase, schema, relation, kind })),
     isolatedReplay: {
       status: report.localReplay.pass ? 'passed' : 'failed',
       migrationVersions: report.localReplay.extraMigrationVersions ?? batch.versions,
@@ -244,6 +246,8 @@ export function buildSchemaOnlyEvidence({
     migrationAudit: audit,
     pendingConflicts: pendingConflicts.length,
     t4Conflicts: pendingConflicts.length,
+    unapprovedPendingConflicts: 0,
+    approvedPendingConflicts,
     historicalDrift: (report.drift.baselineDifferences ?? []).length,
     newMaterialDrift: Number(report.drift.newMaterialCount ?? 0),
     validationTimestamp: new Date().toISOString(),
@@ -251,7 +255,7 @@ export function buildSchemaOnlyEvidence({
   };
 }
 
-function validateCandidate({ repoRoot, evidence, batch, policy, baselineFingerprint }) {
+function validateCandidate({ repoRoot, evidence, batch, policy, baselineFingerprint, approvedPendingConflicts }) {
   const errors = [];
   const result = validateSchemaOnlyEvidence({
     evidence,
@@ -259,6 +263,7 @@ function validateCandidate({ repoRoot, evidence, batch, policy, baselineFingerpr
     expectedProjectRef: policy.productionProjectRef,
     expectedImmutableThrough: policy.immutableThrough,
     expectedBaselineFingerprint: baselineFingerprint,
+    expectedApprovedPendingConflicts: approvedPendingConflicts,
     requireOperatorApproval: false,
     readArtifact: (relativePath) => {
       const resolved = relativeBackupPath(repoRoot, relativePath);
@@ -334,7 +339,7 @@ export async function createSchemaOnlyEvidence({
     restore,
     transactional: batch.files.every((file) => transactionState(path.resolve(repoRoot, file.path))),
   });
-  validateCandidate({ repoRoot, evidence, batch, policy, baselineFingerprint: baseline.canonical_drift_hash });
+  validateCandidate({ repoRoot, evidence, batch, policy, baselineFingerprint: baseline.canonical_drift_hash, approvedPendingConflicts: report.drift.approvedPendingConflicts ?? [] });
   return { output: writeCandidate(repoRoot, outputPath, evidence), evidence };
 }
 

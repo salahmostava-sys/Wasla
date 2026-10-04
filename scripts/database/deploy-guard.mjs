@@ -406,6 +406,7 @@ function validateSchemaOnlyBackupEvidence({
   expectedProjectRef,
   expectedImmutableThrough,
   expectedBaselineFingerprint,
+  expectedApprovedPendingConflicts,
 }) {
   const fileErrors = [];
   const result = validateSchemaOnlyEvidence({
@@ -414,6 +415,7 @@ function validateSchemaOnlyBackupEvidence({
     expectedProjectRef,
     expectedImmutableThrough,
     expectedBaselineFingerprint,
+    expectedApprovedPendingConflicts,
     requireOperatorApproval: true,
     readArtifact: schemaOnlyArtifactHashReader(repoRoot, fileErrors),
   });
@@ -428,6 +430,7 @@ export function validateBackupEvidence({
   expectedProjectRef,
   expectedImmutableThrough,
   expectedBaselineFingerprint,
+  expectedApprovedPendingConflicts,
 }) {
   if (evidence?.recoveryMode === RECOVERY_MODES.HIGH_RISK_SCHEMA_ONLY) {
     return validateSchemaOnlyBackupEvidence({
@@ -437,6 +440,7 @@ export function validateBackupEvidence({
       expectedProjectRef,
       expectedImmutableThrough,
       expectedBaselineFingerprint,
+      expectedApprovedPendingConflicts,
     });
   }
   const errors = [];

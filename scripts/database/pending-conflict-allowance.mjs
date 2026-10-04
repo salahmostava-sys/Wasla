@@ -2,6 +2,36 @@ import { canonicalizeDriftDifference } from './drift-baseline.mjs';
 
 const APPROVED_CLASSIFICATION = 'APPROVED_PENDING_MIGRATION_CONFLICT';
 
+export function pendingConflictApprovalIdentity(approval) {
+  return JSON.stringify([
+    approval.classification, approval.section, approval.id, approval.kind, approval.field,
+    approval.local_fingerprint, approval.remote_fingerprint, approval.projectRef,
+    approval.immutableThrough, approval.historicalBoundaryFingerprint,
+    approval.actualBeforeFingerprint, approval.futureAfterFingerprint,
+    approval.targetMigration, approval.targetMigrationContentDigest, approval.batchDigest,
+  ]);
+}
+
+// This verifies the gate's partition, never grants an approval. The gate itself
+// must have matched policy, observed catalog and the exact migration batch.
+export function reviewedPendingConflicts(drift) {
+  const conflicts = drift.pendingConflicts ?? [];
+  const approved = drift.approvedPendingConflicts ?? [];
+  const unapproved = drift.unapprovedPendingConflicts ?? [];
+  const canonicalKey = (entry) => JSON.stringify([
+    entry.section, entry.id, entry.kind, entry.field, entry.local_fingerprint, entry.remote_fingerprint,
+  ]);
+  const observed = conflicts.map((entry) => canonicalKey(canonicalizeDriftDifference(entry)));
+  const accepted = approved.map(canonicalKey);
+  if (unapproved.length !== 0 || accepted.length !== observed.length
+      || new Set(accepted).size !== accepted.length || new Set(observed).size !== observed.length
+      || approved.some((entry) => entry.classification !== APPROVED_CLASSIFICATION)
+      || observed.some((key) => !accepted.includes(key))) {
+    throw new Error('Unreviewed or inconsistent pending migration conflicts.');
+  }
+  return approved;
+}
+
 function differenceKey(difference) {
   return [
     difference.section,

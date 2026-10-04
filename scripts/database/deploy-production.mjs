@@ -24,6 +24,7 @@ import { listPendingLocalMigrations, parseMigrationListOutput } from './prepush-
 import { replayRestoreValidation } from './validate-backup-restore.mjs';
 import { validateApplicationBackup } from './application-backup-restore.mjs';
 import { determineRecoveryMode, RECOVERY_MODES } from './schema-only-recovery.mjs';
+import { pendingConflictApprovalIdentity } from './pending-conflict-allowance.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -106,7 +107,9 @@ function buildMigrationBatchSnapshot({ repoRoot, policy, gate }) {
     ? discoveredFilenames.map((filename) => path.join(migrationsDirectory, filename))
     : gatePendingFilePaths;
   const batch = calculateMigrationBatch({ repoRoot, pendingFilePaths });
-  return { pendingFilePaths, batch, remoteLatest, remoteRows };
+  const approvedPendingConflicts = (gate.report.drift?.approvedPendingConflicts ?? [])
+    .map(pendingConflictApprovalIdentity).sort();
+  return { pendingFilePaths, batch, remoteLatest, remoteRows, approvedPendingConflicts };
 }
 
 async function discoverMigrationBatchSnapshot({ runtime, repoRoot, policy }) {
@@ -119,10 +122,12 @@ function sameMigrationBatchSnapshot(left, right) {
     batch: left.batch,
     remoteLatest: left.remoteLatest,
     remoteRows: left.remoteRows,
+    approvedPendingConflicts: left.approvedPendingConflicts,
   }) === JSON.stringify({
     batch: right.batch,
     remoteLatest: right.remoteLatest,
     remoteRows: right.remoteRows,
+    approvedPendingConflicts: right.approvedPendingConflicts,
   });
 }
 
@@ -154,7 +159,7 @@ function replaySchemaOnlyRestore({ runtime, repoRoot, evidence, projectRef, repo
   }
 }
 
-function verifyBackupEvidence({ runtime, repoRoot, policy, evidencePath, batch, relations, recoveryMode, report }) {
+function verifyBackupEvidence({ runtime, repoRoot, policy, evidencePath, batch, relations, recoveryMode, gate, report }) {
   const loaded = loadBackupEvidence({ repoRoot, evidencePath });
   if (!loaded.ok) {
     report.failures.push(...loaded.errors);
@@ -176,6 +181,7 @@ function verifyBackupEvidence({ runtime, repoRoot, policy, evidencePath, batch, 
     expectedProjectRef: policy.productionProjectRef,
     expectedImmutableThrough: policy.immutableThrough,
     expectedBaselineFingerprint: schemaOnly ? expectedBaselineFingerprint({ repoRoot, policy }) : undefined,
+    expectedApprovedPendingConflicts: gate.report.drift?.approvedPendingConflicts ?? [],
   });
   report.steps.backupEvidence = { path: evidencePath, pass: verified.ok };
   if (!verified.ok) {
@@ -228,6 +234,7 @@ function verifyRiskControls({ runtime, env, repoRoot, policy, gate, batch, relat
     batch,
     relations,
     recoveryMode: recovery.mode,
+    gate,
     report,
   });
 }

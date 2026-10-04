@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { canonicalizeDriftDifference } from './drift-baseline.mjs';
 
 import {
   buildSchemaOnlyEvidence,
@@ -116,6 +117,7 @@ test('builds schema-only evidence from the current gate batch, not T4 constants'
       },
       headSha: 'd'.repeat(40),
       migrationAudit: { status: 'passed' },
+      restore: { managedGaps: [{ classification: 'SUPABASE_MANAGED_EXPECTED_GAP', schema: 'auth', relation: 'sessions', kind: 'RELATION_MISSING' }] },
     });
     assert.equal(evidence.schemaVersion, 2);
     assert.equal(evidence.recoveryMode, 'high_risk_schema_only');
@@ -125,6 +127,8 @@ test('builds schema-only evidence from the current gate batch, not T4 constants'
     assert.equal(evidence.currentHead, 'd'.repeat(40));
     assert.equal(evidence.operatorApproval.status, 'PENDING');
     assert.equal(evidence.t4Conflicts, 0);
+    assert.equal(evidence.managedGaps.length, 1);
+    assert.equal(evidence.managedGaps[0].schema, 'auth');
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
@@ -138,6 +142,24 @@ test('rejects current gate evidence when drift or pending conflicts are not clea
     assert.throws(() => validateCurrentGate(gate), /new material drift/iu);
     gate.report.drift.newMaterialCount = 0;
     gate.report.drift.pendingConflicts = [{ section: 'grants', id: 'public|items' }];
+    assert.throws(() => validateCurrentGate(gate), /pending migration conflicts/iu);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('accepts only the complete gate-reviewed conflict partition', () => {
+  const fixture = makeFixture();
+  try {
+    const gate = gateFor(fixture);
+    const conflict = { section: 'routines', id: 'private|check_access()', kind: 'field', field: 'routine_body', local: 'guarded', remote: 'original' };
+    gate.report.drift.pendingConflicts = [conflict];
+    gate.report.drift.approvedPendingConflicts = [{ ...canonicalizeDriftDifference(conflict), classification: 'APPROVED_PENDING_MIGRATION_CONFLICT' }];
+    gate.report.drift.unapprovedPendingConflicts = [];
+    assert.doesNotThrow(() => validateCurrentGate(gate));
+    gate.report.drift.approvedPendingConflicts[0].remote_fingerprint = 'f'.repeat(64);
+    assert.throws(() => validateCurrentGate(gate), /pending migration conflicts/iu);
+    gate.report.drift.approvedPendingConflicts = [];
     assert.throws(() => validateCurrentGate(gate), /pending migration conflicts/iu);
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
