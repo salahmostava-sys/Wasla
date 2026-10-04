@@ -208,10 +208,8 @@ test('a pending migration conflict cannot be reintroduced into historical drift'
 });
 
 test('the approved post-remediation baseline preserves classified historical drift identity', () => {
-  const policy = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase', 'migration-policy.json'), 'utf8'));
-  const baseline = JSON.parse(readFileSync(path.join(REPO_ROOT, policy.approvedHistoricalDriftBaseline), 'utf8'));
+  const baseline = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase/baseline/production-drift-baseline.json'), 'utf8'));
 
-  assert.equal(policy.immutableThrough, '20260919235019');
   assert.equal(baseline.baseline_through_migration, '20260919235019');
   assert.equal(baseline.drift_count, 182);
   assert.equal(baseline.canonical_drift_hash, 'f9c46c6c02ba17e56739b34788a599ffa792c9b68b32ff0f8215a719214bd457');
@@ -228,4 +226,23 @@ test('the approved post-remediation baseline preserves classified historical dri
     false,
     'T4 mirror routine ACL state must not be absorbed into historical drift',
   );
+});
+
+test('the approved security release excludes exactly the two reviewed transitions from historical drift', () => {
+  const policy = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase/migration-policy.json'), 'utf8'));
+  const baseline = JSON.parse(readFileSync(path.join(REPO_ROOT, policy.approvedHistoricalDriftBaseline), 'utf8'));
+  const original = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase/baseline/production-drift-baseline.json'), 'utf8'));
+  const transitions = [
+    ['public|user_permissions|unified_delete_policy|DELETE', 'using_expression'],
+    ['private|private.is_internal_user()', 'routine_body'],
+  ];
+  assert.equal(baseline.baseline_through_migration, policy.immutableThrough);
+  assert.equal(baseline.drift_count, 180);
+  assert.equal(baseline.canonical_drift_hash, 'd8a18f8c7b4eb2f9262e55e05a3f02ad6f42c60b6b3945c5217b5e7822c129d4');
+  assert.deepEqual(baseline.drift_entries, original.drift_entries.filter(entry => (
+    !transitions.some(([id, field]) => entry.id === id && entry.field === field)
+  )));
+  for (const [id, field] of transitions) {
+    assert.equal(baseline.drift_entries.some(entry => entry.id === id && entry.field === field), false);
+  }
 });
