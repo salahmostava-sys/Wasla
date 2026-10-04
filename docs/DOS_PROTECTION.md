@@ -2,6 +2,13 @@
 
 Implemented locally on 2026-10-04. Production has not been deployed or activated.
 
+Automatic Vercel deployments from `main` are held in `vercel.json` while the
+database migration gate is blocked. This allows the reviewed branch to merge
+without replacing the working Production deployment. After the required database
+migrations and verification pass, remove the `git.deploymentEnabled.main: false`
+hold in the application release commit. Preview deployments remain enabled.
+This setting does not disable GitHub tests or database deployment checks.
+
 ## Behavior
 
 - API ingress: 120 requests per IPv4 address or IPv6 /56 subnet per 10-second window in each warm runtime; 600 per minute shared across runtimes through the service-role-only `reserve_api_ingress_permits` RPC. Each reservation charges five admissions atomically against the same counter as the older one-at-a-time limiter. Warm runtimes consume these credits locally until the database window resets; unused credits are never refunded.
