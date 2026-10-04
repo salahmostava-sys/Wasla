@@ -3,6 +3,32 @@ import { createDataGatewayFetch } from './dataGatewayFetch';
 
 describe('data gateway transport', () => {
   afterEach(() => vi.unstubAllGlobals());
+  it.each([
+    { development: true, hostname: 'localhost', direct: true },
+    { development: true, hostname: '127.0.0.1', direct: true },
+    { development: true, hostname: '[::1]', direct: true },
+    { development: false, hostname: 'localhost', direct: false },
+    { development: true, hostname: 'app.example.com', direct: false },
+  ])('limits direct development transport to loopback ($development, $hostname)', async ({ development, hostname, direct }) => {
+    const network = vi.fn().mockResolvedValue(new Response('[]'));
+    vi.stubGlobal('fetch', network);
+    const url = 'https://project.supabase.co/rest/v1/employees';
+    const init = { headers: { Authorization: 'Bearer user-token' } };
+    await createDataGatewayFetch('https://project.supabase.co', {
+      development, hostname, directDataApi: 'true',
+    })(url, init);
+    expect(network).toHaveBeenCalledWith(
+      direct ? url : '/api/data?path=%2Frest%2Fv1%2Femployees', init,
+    );
+  });
+  it('keeps the gateway enabled when local direct mode is not explicitly selected', async () => {
+    const network = vi.fn().mockResolvedValue(new Response('[]'));
+    vi.stubGlobal('fetch', network);
+    await createDataGatewayFetch('https://project.supabase.co', {
+      development: true, hostname: 'localhost', directDataApi: 'false',
+    })('https://project.supabase.co/rest/v1/employees');
+    expect(network).toHaveBeenCalledWith('/api/data?path=%2Frest%2Fv1%2Femployees', undefined);
+  });
   it('routes filtered writes through the gateway and preserves headers, body and cancellation', async () => {
     const network = vi.fn().mockResolvedValue(new Response('[]'));
     vi.stubGlobal('fetch', network);

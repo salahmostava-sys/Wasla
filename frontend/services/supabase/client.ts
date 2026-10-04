@@ -43,7 +43,11 @@ const shouldAttemptSilentRefresh = (res: Response, input: RequestInfo | URL): bo
 };
 
 let client: ReturnType<typeof createClient<Database>> | null = null;
-const dataGatewayFetch = createDataGatewayFetch(SUPABASE_URL);
+const dataGatewayFetch = createDataGatewayFetch(SUPABASE_URL, {
+  development: import.meta.env.DEV,
+  hostname: window.location.hostname,
+  directDataApi: import.meta.env.VITE_LOCAL_DIRECT_DATA_API,
+});
 const wrappedFetch: typeof fetch = async (input, init) => {
   const res = await dataGatewayFetch(input, init);
   if (!shouldAttemptSilentRefresh(res, input)) return res;

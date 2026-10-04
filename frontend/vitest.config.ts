@@ -38,6 +38,8 @@ export default mergeConfig(
         // Real network calls are always blocked by vi.mock('@services/supabase/client').
         VITE_SUPABASE_URL: 'https://test.supabase.co',
         VITE_SUPABASE_PUBLISHABLE_KEY: 'test-anon-key',
+        // Local preview preferences must not change mocked gateway routes.
+        VITE_LOCAL_DIRECT_DATA_API: 'false',
       },
       coverage: {
         provider: 'v8',
