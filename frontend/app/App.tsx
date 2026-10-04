@@ -24,6 +24,7 @@ import { emitAuthFailure, isStrictUnauthenticatedError } from "@shared/lib/auth/
 import { UndoProvider } from "@shared/context/UndoContext";
 import { GlobalDataTableSorting } from "@shared/components/table/GlobalDataTableSorting";
 import { GlobalTableKeyboardNavigation } from "@shared/components/table/GlobalTableKeyboardNavigation";
+import { defaultQueryRetry } from "@shared/lib/query";
 
 const Login = lazy(() => import("@modules/auth/pages/LoginPage"));
 const DashboardLayout = lazy(() => import("@app/layout/DashboardLayout"));
@@ -75,7 +76,7 @@ function createQueryClient() {
         gcTime: 30 * 60 * 1000,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
-        retry: 1,
+        retry: defaultQueryRetry,
       },
     },
   });

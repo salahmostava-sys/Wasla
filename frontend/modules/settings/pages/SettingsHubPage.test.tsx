@@ -22,9 +22,14 @@ describe('SettingsHubPage layout', () => {
     expect(shell).toHaveStyle({ maxWidth: '1600px' });
     expect(shell?.style.minHeight).toBe('');
 
-    const content = shell?.querySelector('main');
+    const content = screen.getByRole('region', { name: /محتوى الإعدادات|Settings content/i });
     expect(content).toHaveClass('min-w-0');
     expect(content).not.toHaveClass('overflow-auto');
+  });
+
+  it('does not add another main landmark inside the application layout', () => {
+    render(<main><MemoryRouter><SettingsHub /></MemoryRouter></main>);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('keeps data-heavy tabs on the same shell width', () => {

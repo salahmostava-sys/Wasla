@@ -21,6 +21,7 @@ import {
 const app = express();
 const require = createRequire(import.meta.url);
 const { enforceEarlyRequest } = require('../api/_lib.js');
+const { getRequestBodyLimit } = require('../api/_requestBodyLimits.js');
 app.disable('x-powered-by'); // Fix: javascript:S5689 - Disable Express version disclosure
 const PORT = process.env.SERVER_PORT || 3001;
 
@@ -70,14 +71,9 @@ app.use(rateLimit({
 app.use('/api', async (req, res, next) => {
   if (await enforceEarlyRequest(req, res)) next();
 });
-app.use(
-  ['/api/groq-chat', '/api/ai-chat', '/api/ai-analytics', '/api/data'],
-  express.json({ limit: '2mb' }),
-);
-// FIX #12: 2mb is too large for most endpoints (salary IDs, chat fields).
-// Reduced to 256kb globally; AI endpoints override this per-route.
-// This prevents memory exhaustion from large payloads before auth is checked.
-app.use(express.json({ limit: '256kb' }));
+app.use((req, res, next) => express.json({
+  limit: getRequestBodyLimit(req.path),
+})(req, res, next));
 
 // ── Health check ─────────────────────────────────────────────────────────────
 app.get('/health', (req, res) => res.json({ status: 'ok' }));

@@ -8,6 +8,7 @@ const { createClient } = require('@supabase/supabase-js');
 const aiTools = require('./_aiTools');
 const { createHash } = require('node:crypto');
 const { createRequestGuard } = require('./_requestGuard');
+const { getRequestBodyLimit } = require('./_requestBodyLimits');
 const { createSharedPermits } = require('./_sharedPermits');
 
 const cleanEnv = (value) => {
@@ -142,7 +143,7 @@ async function enforceEarlyRequest(req, res) {
     res.status(401).json({ error: 'Authorization required' });
     return false;
   }
-  const limit = ['/api/groq-chat', '/api/ai-chat', '/api/ai-analytics', '/api/data'].includes(path) ? 2 * 1024 * 1024 : 256 * 1024;
+  const limit = getRequestBodyLimit(path);
   const declaredLength = Number(req.headers?.['content-length'] || 0);
   const actualLength = req.body === undefined ? 0 : Buffer.isBuffer(req.body) ? req.body.length : Buffer.byteLength(typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
   if (declaredLength > limit || actualLength > limit) {

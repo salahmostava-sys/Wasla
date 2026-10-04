@@ -9,11 +9,20 @@
  */
 import { describe, expect, it } from 'vitest';
 import { getFriendlyLoginErrorMessage } from './useLoginForm';
+import i18n from '@app/i18n';
 
 /** Echoes the key back, so each assertion names the branch it expects. */
 const t = ((key: string) => key) as unknown as Parameters<typeof getFriendlyLoginErrorMessage>[1];
 
 describe('getFriendlyLoginErrorMessage', () => {
+  it.each(['ar', 'en'])('keeps unknown backend details out of the %s login alert', (locale) => {
+    const raw = 'Error: {"internal":"auth service unavailable"}';
+    const message = getFriendlyLoginErrorMessage(raw, i18n.getFixedT(locale));
+    expect(message).not.toContain(raw);
+    expect(message).not.toContain('internal');
+    expect(message).not.toContain('Error:');
+    expect(message).not.toBe('loginUnexpectedError');
+  });
   it('maps wrong credentials, the most common failure', () => {
     expect(getFriendlyLoginErrorMessage('Invalid login credentials', t)).toBe('loginInvalidCredentials');
     // Supabase casing has changed before; matching must not depend on it.

@@ -1,0 +1,2275 @@
+[
+  {
+    "coverage_id": ".github%2Fworkflows%2Fbuild.yml%23CI::scripts%2Fdatabase%2Fdeploy-production.mjs%23guard::release%20and%20database%20deployment::ATTACK-CLASSES.md%23Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": ".github/workflows/build.yml#CI",
+      "boundary": "scripts/database/deploy-production.mjs#guard",
+      "subsystem": "release and database deployment",
+      "attack_class": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries"
+    },
+    "surface": ".github/workflows/build.yml#CI",
+    "boundary": "scripts/database/deploy-production.mjs#guard",
+    "subsystem": "release and database deployment",
+    "attack_class": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      ".github/workflows/build.yml",
+      "scripts/database/deploy-production.mjs",
+      "scripts/database/deploy-guard.mjs",
+      "package-lock.json"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Release and update attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_release_resume"
+  },
+  {
+    "coverage_id": ".github%2Fworkflows%2Fsystem-audit.yml%23workflow%20execution::.github%2Fworkflows%23job%20permissions%20and%20retained%20evidence::auxiliary%20audit%20and%20baseline%20CI%20workflows::ATTACK-CLASSES.md%23Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": ".github/workflows/system-audit.yml#workflow execution",
+      "boundary": ".github/workflows#job permissions and retained evidence",
+      "subsystem": "auxiliary audit and baseline CI workflows",
+      "attack_class": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries"
+    },
+    "surface": ".github/workflows/system-audit.yml#workflow execution",
+    "boundary": ".github/workflows#job permissions and retained evidence",
+    "subsystem": "auxiliary audit and baseline CI workflows",
+    "attack_class": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      ".github/workflows/system-audit.yml",
+      ".github/workflows/supabase-baseline-adoption.yml",
+      ".github/workflows/supabase-baseline-historical-audit.yml",
+      "scripts/system-audit.mjs",
+      "scripts/baseline"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#CI and automation attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in assigned source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_release_resume"
+  },
+  {
+    "coverage_id": "ai-backend%2Fmain.py%23HTTP::ai-backend%2Fmain.py%23internal%20key::ai-backend::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "ai-backend/main.py#HTTP",
+      "boundary": "ai-backend/main.py#internal key",
+      "subsystem": "ai-backend",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "ai-backend/main.py#HTTP",
+    "boundary": "ai-backend/main.py#internal key",
+    "subsystem": "ai-backend",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "ai-backend/main.py",
+      "server/lib/domains/ai.js"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "AI-AND-LLM.md#Core discipline",
+      "AI-AND-LLM.md#Context, retrieval, and memory attack classes",
+      "AI-AND-LLM.md#Universal moves",
+      "AI-AND-LLM.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_ai_resume"
+  },
+  {
+    "coverage_id": "ai-backend%2Fmain.py%23request%20parsing::ai-backend%2Fmain.py%23body%20validation%20and%20security%20dependency::FastAPI%20request%20admission%20and%20resource%20limits::ATTACK-CLASSES.md%23Resource%20and%20file%20handling",
+    "canonical_refs": {
+      "surface": "ai-backend/main.py#request parsing",
+      "boundary": "ai-backend/main.py#body validation and security dependency",
+      "subsystem": "FastAPI request admission and resource limits",
+      "attack_class": "ATTACK-CLASSES.md#Resource and file handling"
+    },
+    "surface": "ai-backend/main.py#request parsing",
+    "boundary": "ai-backend/main.py#body validation and security dependency",
+    "subsystem": "FastAPI request admission and resource limits",
+    "attack_class": "ATTACK-CLASSES.md#Resource and file handling",
+    "starting_paths": [
+      "ai-backend/main.py",
+      "ai-backend/model.py",
+      "server/lib/domains/ai.js",
+      "server/lib/requestValidation.js"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Resource and file handling",
+    "selected_companion_blocks": [
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Core discipline",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Computational amplification attack classes",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Resource accumulation attack classes",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Universal moves",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "HTTP service without native IPC"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_ai_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fapp%2Fmain.tsx%23browser::frontend%2Fservices%2Fsupabase%2Fclient.ts%23session::frontend%2Fapp%23rendering::ATTACK-CLASSES.md%23Injection",
+    "canonical_refs": {
+      "surface": "frontend/app/main.tsx#browser",
+      "boundary": "frontend/services/supabase/client.ts#session",
+      "subsystem": "frontend/app#rendering",
+      "attack_class": "ATTACK-CLASSES.md#Injection"
+    },
+    "surface": "frontend/app/main.tsx#browser",
+    "boundary": "frontend/services/supabase/client.ts#session",
+    "subsystem": "frontend/app#rendering",
+    "attack_class": "ATTACK-CLASSES.md#Injection",
+    "starting_paths": [
+      "frontend/app",
+      "frontend/shared",
+      "frontend/services/supabase/client.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Injection",
+    "selected_companion_blocks": [
+      "CLIENT-SIDE.md#Core discipline",
+      "CLIENT-SIDE.md#DOM and object-state attack classes",
+      "CLIENT-SIDE.md#Universal moves",
+      "CLIENT-SIDE.md#Validation rules",
+      "CLIENT-SIDE.md#Service-worker and browser-storage attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_browser_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FalertsService.ts%23aggregation%20and%20workflow::public.alerts_page_data_rpc%23aggregate%20authorization%20and%20alerts%20RLS::alerts%20aggregation%20and%20workflow%20authority::ATTACK-CLASSES.md%23Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "frontend/services/alertsService.ts#aggregation and workflow",
+      "boundary": "public.alerts_page_data_rpc#aggregate authorization and alerts RLS",
+      "subsystem": "alerts aggregation and workflow authority",
+      "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage"
+    },
+    "surface": "frontend/services/alertsService.ts#aggregation and workflow",
+    "boundary": "public.alerts_page_data_rpc#aggregate authorization and alerts RLS",
+    "subsystem": "alerts aggregation and workflow authority",
+    "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "starting_paths": [
+      "frontend/services/alertsService.ts",
+      "supabase/migrations/20260913055054_batch_alerts_page_data.sql",
+      "supabase/migrations/20260722134829_align_alert_summary_with_page.sql",
+      "supabase/migrations/20260813140000_effective_permission_precedence.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#RPC identity and authorization attack classes",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Universal moves",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_data_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FattendanceService.ts%23direct%20RPC::public.check_in%20and%20public.check_out%23security%20definer%20authorization::attendance%20check-in%20and%20check-out::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "frontend/services/attendanceService.ts#direct RPC",
+      "boundary": "public.check_in and public.check_out#security definer authorization",
+      "subsystem": "attendance check-in and check-out",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "frontend/services/attendanceService.ts#direct RPC",
+    "boundary": "public.check_in and public.check_out#security definer authorization",
+    "subsystem": "attendance check-in and check-out",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "frontend/services/attendanceService.ts",
+      "supabase/migrations/20260326013000_supabase_single_backend_phase1_core_rls_audit_rpc.sql",
+      "supabase/migrations/20260813140000_effective_permission_precedence.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#RPC identity and authorization attack classes",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Universal moves",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_operations_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FauthService.ts%23session%20and%20subscriptions::frontend%2Fapp%2Fproviders%2FAuthContext.tsx%23principal%20lifecycle%20and%20realtime%20delivery::browser%20identity%2C%20cached%20state%20and%20realtime%20lifecycle::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "frontend/services/authService.ts#session and subscriptions",
+      "boundary": "frontend/app/providers/AuthContext.tsx#principal lifecycle and realtime delivery",
+      "subsystem": "browser identity, cached state and realtime lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "frontend/services/authService.ts#session and subscriptions",
+    "boundary": "frontend/app/providers/AuthContext.tsx#principal lifecycle and realtime delivery",
+    "subsystem": "browser identity, cached state and realtime lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "frontend/services/authService.ts",
+      "frontend/app/providers/AuthContext.tsx",
+      "frontend/services/supabase/client.ts",
+      "frontend/services/realtimeService.ts",
+      "frontend/services/salaryDraftService.ts",
+      "frontend/shared/hooks/usePagePresence.ts",
+      "frontend/shared/hooks/useSessionManager.ts",
+      "frontend/shared/lib/session/sessionManager.ts",
+      "frontend/services/profileService.ts",
+      "frontend/services/searchService.ts",
+      "frontend/services/employeeActivityService.ts",
+      "frontend/services/employeeProfileService.ts",
+      "frontend/services/analyticsService.ts",
+      "supabase/migrations"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "CLIENT-SIDE.md#Core discipline",
+      "CLIENT-SIDE.md#Service-worker and browser-storage attack classes",
+      "CLIENT-SIDE.md#Universal moves",
+      "CLIENT-SIDE.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_browser_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FleaveService.ts%23direct%20RPC::public.approve_leave_request%23grant%20and%20authorization::leave%20request%20lifecycle::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "frontend/services/leaveService.ts#direct RPC",
+      "boundary": "public.approve_leave_request#grant and authorization",
+      "subsystem": "leave request lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "frontend/services/leaveService.ts#direct RPC",
+    "boundary": "public.approve_leave_request#grant and authorization",
+    "subsystem": "leave request lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "frontend/services/leaveService.ts",
+      "supabase/migrations/20260810130000_leave_request_actions.sql",
+      "supabase/migrations/20260914140000_leave_flight_ticket_and_policy_cycle.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_operations_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FmaintenanceService.ts%23direct%20RPC::public.create_maintenance_invoice_with_items%20and%20public.delete_maintenance_invoice%23RLS::maintenance%20invoice%20and%20spare-parts%20lifecycle::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "frontend/services/maintenanceService.ts#direct RPC",
+      "boundary": "public.create_maintenance_invoice_with_items and public.delete_maintenance_invoice#RLS",
+      "subsystem": "maintenance invoice and spare-parts lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "frontend/services/maintenanceService.ts#direct RPC",
+    "boundary": "public.create_maintenance_invoice_with_items and public.delete_maintenance_invoice#RLS",
+    "subsystem": "maintenance invoice and spare-parts lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "frontend/services/maintenanceService.ts",
+      "supabase/migrations/20260812001000_maintenance_invoices_required.sql",
+      "supabase/migrations/20260816130000_delete_maintenance_invoice.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Replay, ordering, and transaction attack classes",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Universal moves",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_operations_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2ForderService.ts%23direct%20RPC::public.replace_daily_orders_month_rpc%23private%20function%20and%20RLS::monthly%20order%20replacement::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "frontend/services/orderService.ts#direct RPC",
+      "boundary": "public.replace_daily_orders_month_rpc#private function and RLS",
+      "subsystem": "monthly order replacement",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "frontend/services/orderService.ts#direct RPC",
+    "boundary": "public.replace_daily_orders_month_rpc#private function and RLS",
+    "subsystem": "monthly order replacement",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "frontend/services/orderService.ts",
+      "supabase/migrations/20260714000000_system_integration_performance.sql",
+      "supabase/migrations/20260718000000_harden_exposed_security_definer_rpcs.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#RPC identity and authorization attack classes",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Universal moves",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Validation rules",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Replay, ordering, and transaction attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_operations_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2ForderService.ts%23monthly%20order%20mutation::supabase%2Fmigrations%23locked_months%20versus%20daily_orders%20mutation::order%20month%20locking%20and%20historical%20mutation%20lifecycle::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "frontend/services/orderService.ts#monthly order mutation",
+      "boundary": "supabase/migrations#locked_months versus daily_orders mutation",
+      "subsystem": "order month locking and historical mutation lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "frontend/services/orderService.ts#monthly order mutation",
+    "boundary": "supabase/migrations#locked_months versus daily_orders mutation",
+    "subsystem": "order month locking and historical mutation lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "frontend/services/orderService.ts",
+      "frontend/modules/orders/lib/spreadsheetFileOps.ts",
+      "frontend/modules/orders/hooks/useSpreadsheetGrid.ts",
+      "frontend/modules/orders/hooks/useMonthSummaryTab.ts",
+      "frontend/modules/orders/components/OrdersSpreadsheetToolbar.tsx",
+      "supabase/migrations/20260813140000_effective_permission_precedence.sql",
+      "supabase/migrations/20260813150000_profiles_super_admin.sql",
+      "supabase/migrations/20260714000000_system_integration_performance.sql",
+      "supabase/migrations/20260831055516_harden_production_table_privileges.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Browser and database record lifecycle has no native IPC boundary"
+      }
+    ],
+    "prior_status": "prior_needs_validation",
+    "attempts": [
+      {
+        "wave": 1,
+        "status": "candidate",
+        "agent_id": "security_audit",
+        "reviewed_paths": [
+          "frontend/services/orderService.ts",
+          "frontend/app/i18n/index.ts",
+          "supabase/migrations/20260813140000_effective_permission_precedence.sql",
+          "supabase/migrations/20260813150000_profiles_super_admin.sql",
+          "supabase/migrations/20260831055516_harden_production_table_privileges.sql"
+        ],
+        "local_checks": [
+          {
+            "agent_id": "security_audit",
+            "reviewed_paths": [
+              "frontend/services/orderService.ts",
+              "frontend/app/i18n/index.ts",
+              "supabase/migrations/20260813140000_effective_permission_precedence.sql",
+              "supabase/migrations/20260813150000_profiles_super_admin.sql",
+              "supabase/migrations/20260831055516_harden_production_table_privileges.sql"
+            ],
+            "invariant": "Finance-controlled locked historical months must reject direct operational order mutation",
+            "method": "source",
+            "result": "Product says all locked-month cells are read-only. Current daily_orders DML policies check identity/resource/orders permission without locked_months. Lock SELECT requires finance.view; getMonthLockStatus returns locked:!!data, so a filtered-out row looks unlocked. No database mutation was executed; approved payroll/payout effects are not established.",
+            "artifact": null
+          }
+        ],
+        "result_fingerprints": [
+          "orders/finance-month-lock-client-only"
+        ],
+        "unresolved": [
+          "Mandatory fresh hunter/candidate verifier/final-record verifier could not be launched: agent thread limit reached; no final verdict.",
+          "Target runtime evidence absent; deployment-only policies and attachments remain unobserved."
+        ],
+        "reassignment_reason": "User authorized full resumed audit with fresh independent assigned hunters; coordinator partial source pass cannot substitute for hunter and verification phases."
+      }
+    ],
+    "wave": 2,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "critic_reason": "Distinct lifecycle boundary not settled by monthly-replacement role denial or operational CRUD checks: spreadsheetFileOps.ts:505 rejects saving locked months and i18n/index.ts:1224 promises every cell is read-only; orderService.ts:578-600 reads, sets and deletes locked_months. Latest lock writes/deletes require effective finance permissions (20260813150000:703-714), whereas daily_orders mutation policies require work_orders.write/delete without a lock predicate (20260813140000:485-513). Finance.view-only lock SELECT may hide existing lock from an orders writer. The exposed July month-replace definer also has no source-visible lock reference. Trace direct/batch/update/date-move/delete/legacy RPC paths and strongest approved-salary/other triggers to establish whether a lower-authority orders writer can mutate finance-locked operational inputs; current live checks do not close this invariant.",
+    "prior_partial": true,
+    "planned_owner": "hunt_operations_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FsalarySchemeService.ts%23configuration%20and%20snapshots::supabase%2Fmigrations%23payroll%20configuration%20and%20draft%20authorization::salary%20configuration%2C%20draft%20and%20snapshot%20lifecycle::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "frontend/services/salarySchemeService.ts#configuration and snapshots",
+      "boundary": "supabase/migrations#payroll configuration and draft authorization",
+      "subsystem": "salary configuration, draft and snapshot lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "frontend/services/salarySchemeService.ts#configuration and snapshots",
+    "boundary": "supabase/migrations#payroll configuration and draft authorization",
+    "subsystem": "salary configuration, draft and snapshot lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "frontend/services/salarySchemeService.ts",
+      "frontend/services/salaryDraftService.ts",
+      "frontend/services/salarySlipTemplateService.ts",
+      "frontend/services/hybridRuleService.ts",
+      "frontend/services/salaryService.ts",
+      "frontend/services/appService.ts",
+      "frontend/services/employeeService.ts",
+      "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql",
+      "supabase/migrations/20260813140000_effective_permission_precedence.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_payroll_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FsalaryService.ts%23payment%20action::public.mark_salary_paid%23payment%20integrity::salary%20approval%20and%20payment%20lifecycle::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "frontend/services/salaryService.ts#payment action",
+      "boundary": "public.mark_salary_paid#payment integrity",
+      "subsystem": "salary approval and payment lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "frontend/services/salaryService.ts#payment action",
+    "boundary": "public.mark_salary_paid#payment integrity",
+    "subsystem": "salary approval and payment lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "frontend/services/salaryService.ts",
+      "supabase/migrations/20260828132424_p0_b6_salary_payment_integrity.sql",
+      "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_payroll_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FsettingsHubService.ts%23export%20and%20restore::supabase%2Fmigrations%23derived%20views%2C%20audit%20disclosure%20and%20restore%20RLS::derived%20reporting%20and%20backup%20lifecycle::ATTACK-CLASSES.md%23Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "frontend/services/settingsHubService.ts#export and restore",
+      "boundary": "supabase/migrations#derived views, audit disclosure and restore RLS",
+      "subsystem": "derived reporting and backup lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage"
+    },
+    "surface": "frontend/services/settingsHubService.ts#export and restore",
+    "boundary": "supabase/migrations#derived views, audit disclosure and restore RLS",
+    "subsystem": "derived reporting and backup lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "starting_paths": [
+      "frontend/services/settingsHubService.ts",
+      "frontend/services/dashboardService.ts",
+      "frontend/services/performanceService.ts",
+      "frontend/services/auditService.ts",
+      "supabase/migrations/20260722143039_harden_dashboard_views_and_live_data.sql",
+      "supabase/migrations/20260831055516_harden_production_table_privileges.sql",
+      "supabase/baseline/007_final_rls.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in assigned source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_data_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FsettingsHubService.ts%23organization%20fields%20and%20banking%20RPC::public.get_trade_register_for_settings%20and%20public.get_trade_register_for_wps%23financial%20disclosure::organization%20settings%20and%20employer%20banking%20authority::ATTACK-CLASSES.md%23Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "frontend/services/settingsHubService.ts#organization fields and banking RPC",
+      "boundary": "public.get_trade_register_for_settings and public.get_trade_register_for_wps#financial disclosure",
+      "subsystem": "organization settings and employer banking authority",
+      "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage"
+    },
+    "surface": "frontend/services/settingsHubService.ts#organization fields and banking RPC",
+    "boundary": "public.get_trade_register_for_settings and public.get_trade_register_for_wps#financial disclosure",
+    "subsystem": "organization settings and employer banking authority",
+    "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "starting_paths": [
+      "frontend/services/settingsHubService.ts",
+      "frontend/services/supabase/avatarStorage.ts",
+      "supabase/migrations/20260828213540_p0_b7_employer_banking_access.sql",
+      "supabase/migrations/20260725230000_harden_financial_inputs_rls.sql",
+      "supabase/migrations/20260726001000_fix_supabase_linter_findings.sql",
+      "supabase/migrations/20260813150000_profiles_super_admin.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#RPC identity and authorization attack classes",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Universal moves",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_payroll_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FshiftService.ts%23direct%20operational%20mutations::supabase%2Fmigrations%23operational%20CRUD%20and%20cascade%20authorization::employee%20and%20platform%20operational%20record%20lifecycle::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "frontend/services/shiftService.ts#direct operational mutations",
+      "boundary": "supabase/migrations#operational CRUD and cascade authorization",
+      "subsystem": "employee and platform operational record lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "frontend/services/shiftService.ts#direct operational mutations",
+    "boundary": "supabase/migrations#operational CRUD and cascade authorization",
+    "subsystem": "employee and platform operational record lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "frontend/services/shiftService.ts",
+      "frontend/services/bulkDeleteService.ts",
+      "frontend/services/appService.ts",
+      "frontend/services/employeeService.ts",
+      "frontend/services/employeeTierService.ts",
+      "frontend/services/commercialRecordService.ts",
+      "frontend/services/orderService.ts",
+      "frontend/services/attendanceService.ts",
+      "supabase/migrations/20260813140000_effective_permission_precedence.sql",
+      "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_operations_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FstorageService.ts%23direct%20storage::storage.objects%23bucket%20policies::employee%20documents%2C%20avatars%2C%20and%20salary%20slips::ATTACK-CLASSES.md%23Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "frontend/services/storageService.ts#direct storage",
+      "boundary": "storage.objects#bucket policies",
+      "subsystem": "employee documents, avatars, and salary slips",
+      "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage"
+    },
+    "surface": "frontend/services/storageService.ts#direct storage",
+    "boundary": "storage.objects#bucket policies",
+    "subsystem": "employee documents, avatars, and salary slips",
+    "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "starting_paths": [
+      "frontend/services/storageService.ts",
+      "frontend/services/employeeService.ts",
+      "supabase/migrations/20260606000006_consolidate_rls_policies.sql",
+      "supabase/migrations/20260819030000_payroll_slips_storage.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_data_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2Fsupabase%2Fclient.ts%23direct%20database::supabase%2Fmigrations%23RLS::supabase%2Fmigrations%23operations::ATTACK-CLASSES.md%23Feature%20abuse%20and%20data%20leakage",
+    "canonical_refs": {
+      "surface": "frontend/services/supabase/client.ts#direct database",
+      "boundary": "supabase/migrations#RLS",
+      "subsystem": "supabase/migrations#operations",
+      "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage"
+    },
+    "surface": "frontend/services/supabase/client.ts#direct database",
+    "boundary": "supabase/migrations#RLS",
+    "subsystem": "supabase/migrations#operations",
+    "attack_class": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "starting_paths": [
+      "supabase/migrations/20260606000007_unified_rls_policies.sql",
+      "frontend/services/employeeService.ts",
+      "frontend/services/storageService.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Feature abuse and data leakage",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_data_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2Fsupabase%2Fclient.ts%23direct%20database::supabase%2Fmigrations%23effective%20permission::supabase%2Fmigrations%23profiles::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "frontend/services/supabase/client.ts#direct database",
+      "boundary": "supabase/migrations#effective permission",
+      "subsystem": "supabase/migrations#profiles",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "frontend/services/supabase/client.ts#direct database",
+    "boundary": "supabase/migrations#effective permission",
+    "subsystem": "supabase/migrations#profiles",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "supabase/migrations/20260813150000_profiles_super_admin.sql",
+      "frontend/services/authService.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_needs_validation",
+    "attempts": [
+      {
+        "wave": 1,
+        "status": "candidate",
+        "agent_id": "security_audit",
+        "reviewed_paths": [
+          "supabase/migrations/20260813150000_profiles_super_admin.sql",
+          "supabase/migrations/20260831055516_harden_production_table_privileges.sql",
+          "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql",
+          "server/lib/domains/dataGateway.js"
+        ],
+        "local_checks": [
+          {
+            "agent_id": "security_audit",
+            "reviewed_paths": [
+              "supabase/migrations/20260813150000_profiles_super_admin.sql",
+              "supabase/migrations/20260831055516_harden_production_table_privileges.sql",
+              "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql",
+              "server/lib/domains/dataGateway.js"
+            ],
+            "invariant": "A disabled ordinary profile must not restore its own active authority",
+            "method": "source",
+            "result": "Current profiles UPDATE USING/WITH CHECK accept auth.uid()=id, authenticated has table UPDATE, guard protects Super Admin transitions but does not constrain ordinary is_active changes. Gateway preserves JWT without requireAuth. No later profile restriction found by source search. Runtime result and current catalog unobserved.",
+            "artifact": null
+          }
+        ],
+        "result_fingerprints": [
+          "profiles.self-reactivation"
+        ],
+        "unresolved": [
+          "Mandatory fresh hunter/candidate verifier/final-record verifier could not be launched: agent thread limit reached; no final verdict.",
+          "Target runtime evidence absent; deployment-only policies and attachments remain unobserved."
+        ],
+        "reassignment_reason": "User authorized full resumed audit with fresh independent assigned hunters; coordinator partial source pass cannot substitute for hunter and verification phases."
+      }
+    ],
+    "wave": 2,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_identity_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2Fsupabase%2Fclient.ts%23direct%20database::supabase%2Fmigrations%23payroll%20authority::supabase%2Fmigrations%23finance::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "frontend/services/supabase/client.ts#direct database",
+      "boundary": "supabase/migrations#payroll authority",
+      "subsystem": "supabase/migrations#finance",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "frontend/services/supabase/client.ts#direct database",
+    "boundary": "supabase/migrations#payroll authority",
+    "subsystem": "supabase/migrations#finance",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql",
+      "frontend/services/salaryService.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Derived-data and disclosure attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_payroll_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FtreasuryService.ts%23direct%20database::supabase%2Fmigrations%23treasury%20RLS::treasury%20accounts%20and%20transactions::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "frontend/services/treasuryService.ts#direct database",
+      "boundary": "supabase/migrations#treasury RLS",
+      "subsystem": "treasury accounts and transactions",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "frontend/services/treasuryService.ts#direct database",
+    "boundary": "supabase/migrations#treasury RLS",
+    "subsystem": "treasury accounts and transactions",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "frontend/services/treasuryService.ts",
+      "supabase/migrations/20260813140000_effective_permission_precedence.sql",
+      "supabase/migrations/20260831055516_harden_production_table_privileges.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_payroll_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FuserPermissionService.ts%23direct%20database::supabase%2Fmigrations%23user_permissions%20RLS::role%20and%20explicit%20permission%20grant%20lifecycle::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "frontend/services/userPermissionService.ts#direct database",
+      "boundary": "supabase/migrations#user_permissions RLS",
+      "subsystem": "role and explicit permission grant lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "frontend/services/userPermissionService.ts#direct database",
+    "boundary": "supabase/migrations#user_permissions RLS",
+    "subsystem": "role and explicit permission grant lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "frontend/services/userPermissionService.ts",
+      "supabase/migrations/20260801200000_close_settings_delegate_privilege_escalation.sql",
+      "supabase/migrations/20260813140000_effective_permission_precedence.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_needs_validation",
+    "attempts": [
+      {
+        "wave": 1,
+        "status": "candidate",
+        "agent_id": "security_audit",
+        "reviewed_paths": [
+          "supabase/migrations/20260710010000_allow_settings_delegate_permission_management.sql",
+          "supabase/migrations/20260813150000_profiles_super_admin.sql",
+          "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql",
+          "supabase/migrations/20260831055516_harden_production_table_privileges.sql"
+        ],
+        "local_checks": [
+          {
+            "agent_id": "security_audit",
+            "reviewed_paths": [
+              "supabase/migrations/20260710010000_allow_settings_delegate_permission_management.sql",
+              "supabase/migrations/20260813150000_profiles_super_admin.sql",
+              "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql",
+              "supabase/migrations/20260831055516_harden_production_table_privileges.sql"
+            ],
+            "invariant": "Delegated permission administration must not alter the delegate own effective denial",
+            "method": "source",
+            "result": "Current INSERT/UPDATE prohibit non-Super-Admin self-targeting but surviving DELETE requires only active/settings-management authority. Missing explicit rows fall back to role defaults. Source retains authenticated DELETE. Own-row delete and regained authority are not runtime-observed.",
+            "artifact": null
+          }
+        ],
+        "result_fingerprints": [
+          "permissions.delegate-self-delete-fallback"
+        ],
+        "unresolved": [
+          "Mandatory fresh hunter/candidate verifier/final-record verifier could not be launched: agent thread limit reached; no final verdict.",
+          "Target runtime evidence absent; deployment-only policies and attachments remain unobserved."
+        ],
+        "reassignment_reason": "User authorized full resumed audit with fresh independent assigned hunters; coordinator partial source pass cannot substitute for hunter and verification phases."
+      }
+    ],
+    "wave": 2,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_identity_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FviolationService.ts%23direct%20tables%20and%20transfer%20RPC::public.transfer_assigned_violation_reviews%23authorization%20and%20financial%20conversion::fleet%20assignments%2C%20fuel%20records%20and%20violation%20transfer::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "frontend/services/violationService.ts#direct tables and transfer RPC",
+      "boundary": "public.transfer_assigned_violation_reviews#authorization and financial conversion",
+      "subsystem": "fleet assignments, fuel records and violation transfer",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "frontend/services/violationService.ts#direct tables and transfer RPC",
+    "boundary": "public.transfer_assigned_violation_reviews#authorization and financial conversion",
+    "subsystem": "fleet assignments, fuel records and violation transfer",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "frontend/services/violationService.ts",
+      "frontend/services/vehicleService.ts",
+      "frontend/services/fuelService.ts",
+      "supabase/migrations/20260811143000_rental_violation_charges.sql",
+      "supabase/migrations/20260811133000_apply_violation_payroll_fields.sql",
+      "supabase/migrations/20260606000007_unified_rls_policies.sql",
+      "supabase/migrations/20260831055516_harden_production_table_privileges.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#RPC identity and authorization attack classes",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Universal moves",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Validation rules",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Replay, ordering, and transaction attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in assigned source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_operations_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fservices%2FwalletService.ts%23direct%20financial%20tables::supabase%2Fmigrations%23financial%20table%20RLS%20and%20accounting%20lifecycle::wallet%20transactions%2C%20advances%2C%20installments%20and%20external%20deductions::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "frontend/services/walletService.ts#direct financial tables",
+      "boundary": "supabase/migrations#financial table RLS and accounting lifecycle",
+      "subsystem": "wallet transactions, advances, installments and external deductions",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "frontend/services/walletService.ts#direct financial tables",
+    "boundary": "supabase/migrations#financial table RLS and accounting lifecycle",
+    "subsystem": "wallet transactions, advances, installments and external deductions",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "frontend/services/walletService.ts",
+      "frontend/services/advanceService.ts",
+      "frontend/services/externalDeductionService.ts",
+      "frontend/services/financeService.ts",
+      "supabase/migrations/20260702000001_employee_wallets.sql",
+      "supabase/migrations/20260813140000_effective_permission_precedence.sql",
+      "supabase/migrations/20260831055516_harden_production_table_privileges.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in assigned source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_payroll_resume"
+  },
+  {
+    "coverage_id": "frontend%2Fshared%2Flib%2Fxlsx.ts%23import::supabase%2Fmigrations%23RLS::frontend%2Fmodules%23imports::ATTACK-CLASSES.md%23Injection",
+    "canonical_refs": {
+      "surface": "frontend/shared/lib/xlsx.ts#import",
+      "boundary": "supabase/migrations#RLS",
+      "subsystem": "frontend/modules#imports",
+      "attack_class": "ATTACK-CLASSES.md#Injection"
+    },
+    "surface": "frontend/shared/lib/xlsx.ts#import",
+    "boundary": "supabase/migrations#RLS",
+    "subsystem": "frontend/modules#imports",
+    "attack_class": "ATTACK-CLASSES.md#Injection",
+    "starting_paths": [
+      "frontend/shared/lib/xlsx.ts",
+      "frontend/modules/orders/lib/spreadsheetFileOps.ts",
+      "frontend/services/employeeService.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Injection",
+    "selected_companion_blocks": [
+      "CLIENT-SIDE.md#Core discipline",
+      "CLIENT-SIDE.md#DOM and object-state attack classes",
+      "CLIENT-SIDE.md#Universal moves",
+      "CLIENT-SIDE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_browser_resume"
+  },
+  {
+    "coverage_id": "package-lock.json%23dependency%20and%20build%20inputs::package.json%23installation%20and%20build%20lifecycle::dependency%20provenance%20and%20executable%20installation%20inputs::ATTACK-CLASSES.md%23Chained%20vulnerabilities%20and%20trust%20boundaries",
+    "canonical_refs": {
+      "surface": "package-lock.json#dependency and build inputs",
+      "boundary": "package.json#installation and build lifecycle",
+      "subsystem": "dependency provenance and executable installation inputs",
+      "attack_class": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries"
+    },
+    "surface": "package-lock.json#dependency and build inputs",
+    "boundary": "package.json#installation and build lifecycle",
+    "subsystem": "dependency provenance and executable installation inputs",
+    "attack_class": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "starting_paths": [
+      "package.json",
+      "package-lock.json",
+      "frontend/package.json",
+      "server/package.json",
+      "ai-backend/requirements.txt",
+      ".npmrc"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Chained vulnerabilities and trust boundaries",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Dependency and build-input attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in assigned source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_release_resume"
+  },
+  {
+    "coverage_id": "repository%23source::repository%23secrets%20review::repository-wide::ATTACK-CLASSES.md%23Obvious%20things",
+    "canonical_refs": {
+      "surface": "repository#source",
+      "boundary": "repository#secrets review",
+      "subsystem": "repository-wide",
+      "attack_class": "ATTACK-CLASSES.md#Obvious things"
+    },
+    "surface": "repository#source",
+    "boundary": "repository#secrets review",
+    "subsystem": "repository-wide",
+    "attack_class": "ATTACK-CLASSES.md#Obvious things",
+    "starting_paths": [
+      ".gitignore",
+      "server",
+      "frontend",
+      "api",
+      "ai-backend",
+      "scripts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Obvious things",
+    "selected_companion_blocks": [
+      "SUPPLY-CHAIN-AND-RELEASE.md#Core discipline",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Dependency and build-input attack classes",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Universal moves",
+      "SUPPLY-CHAIN-AND-RELEASE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_release_resume"
+  },
+  {
+    "surface": "server/index.js#API /api/data",
+    "boundary": "server/lib/domains/dataGateway.js#caller JWT and data gateway header",
+    "subsystem": "generic data gateway",
+    "starting_paths": [
+      "api/data.js",
+      "api/_lib.js",
+      "api/_requestGuard.js",
+      "api/_sharedPermits.js",
+      "server/index.js",
+      "server/lib/domains/dataGateway.js",
+      "frontend/services/supabase/dataGatewayFetch.ts",
+      "supabase/migrations/20261003205350_protect_data_api_gateway.sql"
+    ],
+    "prior_status": "new",
+    "attempts": [
+      {
+        "wave": 1,
+        "status": "covered",
+        "agent_id": "security_audit",
+        "reviewed_paths": [
+          "api/data.js",
+          "api/_lib.js",
+          "api/_requestGuard.js",
+          "api/_sharedPermits.js",
+          "server/lib/domains/dataGateway.js",
+          "frontend/services/supabase/dataGatewayFetch.ts",
+          "supabase/migrations/20261003205350_protect_data_api_gateway.sql"
+        ],
+        "local_checks": [
+          {
+            "agent_id": "security_audit",
+            "reviewed_paths": [
+              "api/data.js",
+              "api/_lib.js",
+              "api/_requestGuard.js",
+              "api/_sharedPermits.js",
+              "server/lib/domains/dataGateway.js",
+              "frontend/services/supabase/dataGatewayFetch.ts",
+              "supabase/migrations/20261003205350_protect_data_api_gateway.sql"
+            ],
+            "invariant": "Gateway pins destination and preserves user authorization; admission and resource limits fail closed",
+            "method": "source",
+            "result": "Source pins Supabase host, permits only identifier REST/RPC paths, uses caller JWT/public key plus server header, rejects redirects, limits streamed response to4MiB, deadlines30s and disconnect abort. Shared reservations are service-role-only, atomically consume five credits against600/minute with expiry; guard has120/10s,32 in-flight and10000 keys, fail-closed timeout. DEV direct route requires explicit flag and loopback. Source stages guard disabled; live enablement/hook loading not established, no deployed-enforcement claim.",
+            "artifact": null
+          }
+        ],
+        "result_fingerprints": [],
+        "unresolved": [],
+        "reassignment_reason": "User authorized full resumed audit with fresh independent assigned hunters; coordinator partial source pass cannot substitute for hunter and verification phases."
+      }
+    ],
+    "wave": 2,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "canonical_refs": {
+      "surface": "server/index.js#API /api/data",
+      "boundary": "server/lib/domains/dataGateway.js#caller JWT and data gateway header",
+      "subsystem": "generic data gateway",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Federated-identity attack classes",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "HTTP app without native local IPC"
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native unsafe binary boundary on assigned path"
+      }
+    ],
+    "coverage_id": "server%2Findex.js%23API%20%2Fapi%2Fdata::server%2Flib%2Fdomains%2FdataGateway.js%23caller%20JWT%20and%20data%20gateway%20header::generic%20data%20gateway::ATTACK-CLASSES.md%23Access%20control",
+    "planned_owner": "hunt_gateway_resume"
+  },
+  {
+    "surface": "server/index.js#API /api/data",
+    "boundary": "server/lib/domains/dataGateway.js#caller JWT and data gateway header",
+    "subsystem": "generic data gateway",
+    "starting_paths": [
+      "api/data.js",
+      "api/_lib.js",
+      "api/_requestGuard.js",
+      "api/_sharedPermits.js",
+      "server/index.js",
+      "server/lib/domains/dataGateway.js",
+      "frontend/services/supabase/dataGatewayFetch.ts",
+      "supabase/migrations/20261003205350_protect_data_api_gateway.sql"
+    ],
+    "prior_status": "new",
+    "attempts": [
+      {
+        "wave": 1,
+        "status": "covered",
+        "agent_id": "security_audit",
+        "reviewed_paths": [
+          "api/data.js",
+          "api/_lib.js",
+          "api/_requestGuard.js",
+          "api/_sharedPermits.js",
+          "server/lib/domains/dataGateway.js",
+          "frontend/services/supabase/dataGatewayFetch.ts",
+          "supabase/migrations/20261003205350_protect_data_api_gateway.sql"
+        ],
+        "local_checks": [
+          {
+            "agent_id": "security_audit",
+            "reviewed_paths": [
+              "api/data.js",
+              "api/_lib.js",
+              "api/_requestGuard.js",
+              "api/_sharedPermits.js",
+              "server/lib/domains/dataGateway.js",
+              "frontend/services/supabase/dataGatewayFetch.ts",
+              "supabase/migrations/20261003205350_protect_data_api_gateway.sql"
+            ],
+            "invariant": "Gateway pins destination and preserves user authorization; admission and resource limits fail closed",
+            "method": "source",
+            "result": "Source pins Supabase host, permits only identifier REST/RPC paths, uses caller JWT/public key plus server header, rejects redirects, limits streamed response to4MiB, deadlines30s and disconnect abort. Shared reservations are service-role-only, atomically consume five credits against600/minute with expiry; guard has120/10s,32 in-flight and10000 keys, fail-closed timeout. DEV direct route requires explicit flag and loopback. Source stages guard disabled; live enablement/hook loading not established, no deployed-enforcement claim.",
+            "artifact": null
+          }
+        ],
+        "result_fingerprints": [],
+        "unresolved": [],
+        "reassignment_reason": "User authorized full resumed audit with fresh independent assigned hunters; coordinator partial source pass cannot substitute for hunter and verification phases."
+      }
+    ],
+    "wave": 2,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "attack_class": "ATTACK-CLASSES.md#Resource and file handling",
+    "canonical_refs": {
+      "surface": "server/index.js#API /api/data",
+      "boundary": "server/lib/domains/dataGateway.js#caller JWT and data gateway header",
+      "subsystem": "generic data gateway",
+      "attack_class": "ATTACK-CLASSES.md#Resource and file handling"
+    },
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Resource and file handling",
+    "selected_companion_blocks": [
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Core discipline",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Quota and scheduling attack classes",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Universal moves",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "HTTP app without native local IPC"
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "No native unsafe binary boundary on assigned path"
+      }
+    ],
+    "coverage_id": "server%2Findex.js%23API%20%2Fapi%2Fdata::server%2Flib%2Fdomains%2FdataGateway.js%23caller%20JWT%20and%20data%20gateway%20header::generic%20data%20gateway::ATTACK-CLASSES.md%23Resource%20and%20file%20handling",
+    "planned_owner": "hunt_gateway_resume"
+  },
+  {
+    "coverage_id": "server%2Findex.js%23API%20%2Fapi%2Ftelegram::server%2Flib%2Fdomains%2Ftelegram.js%23action%20permission::authenticated%20Telegram%20control%20API::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "server/index.js#API /api/telegram",
+      "boundary": "server/lib/domains/telegram.js#action permission",
+      "subsystem": "authenticated Telegram control API",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "server/index.js#API /api/telegram",
+    "boundary": "server/lib/domains/telegram.js#action permission",
+    "subsystem": "authenticated Telegram control API",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "server/index.js",
+      "server/lib/domains/telegram.js",
+      "api/telegram.js"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Browser-session attack classes",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_telegram_resume"
+  },
+  {
+    "coverage_id": "server%2Findex.js%23API::api%2F_lib.js%23verifyRequestUser::api%2F_lib.js::ATTACK-CLASSES.md%23Cryptography%20and%20secrets",
+    "canonical_refs": {
+      "surface": "server/index.js#API",
+      "boundary": "api/_lib.js#verifyRequestUser",
+      "subsystem": "api/_lib.js",
+      "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets"
+    },
+    "surface": "server/index.js#API",
+    "boundary": "api/_lib.js#verifyRequestUser",
+    "subsystem": "api/_lib.js",
+    "attack_class": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "starting_paths": [
+      "api/_lib.js",
+      "server/index.js",
+      "vercel.json"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Cryptography and secrets",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#HTTP framing and cache attack classes",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_gateway_resume"
+  },
+  {
+    "coverage_id": "server%2Findex.js%23API::api%2F_lib.js%23verifyRequestUser::server%2Flib%2Fdomains%2Fadmin.js::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "server/index.js#API",
+      "boundary": "api/_lib.js#verifyRequestUser",
+      "subsystem": "server/lib/domains/admin.js",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "server/index.js#API",
+    "boundary": "api/_lib.js#verifyRequestUser",
+    "subsystem": "server/lib/domains/admin.js",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "server/lib/domains/admin.js",
+      "api/_lib.js",
+      "supabase/migrations/20260813150000_profiles_super_admin.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Browser-session attack classes",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_needs_validation",
+    "attempts": [
+      {
+        "wave": 1,
+        "status": "candidate",
+        "agent_id": "security_audit",
+        "reviewed_paths": [
+          "server/lib/domains/admin.js",
+          "api/_lib.js",
+          "supabase/migrations/20260813150000_profiles_super_admin.sql",
+          "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql"
+        ],
+        "local_checks": [
+          {
+            "agent_id": "security_audit",
+            "reviewed_paths": [
+              "server/lib/domains/admin.js",
+              "api/_lib.js",
+              "supabase/migrations/20260813150000_profiles_super_admin.sql",
+              "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql"
+            ],
+            "invariant": "Privileged API settings mutation must apply the explicit effective permission decision",
+            "method": "source",
+            "result": "Handler requires active identity and protects Super Admin/admin targets from delegates, but accepts admin role before explicit settings can_edit decision. SQL helper requires effective settings edit or Super Admin. Product policy and bounded denied-admin result not independently verified.",
+            "artifact": null
+          }
+        ],
+        "result_fingerprints": [
+          "admin.role-bypasses-settings-denial"
+        ],
+        "unresolved": [
+          "Mandatory fresh hunter/candidate verifier/final-record verifier could not be launched: agent thread limit reached; no final verdict.",
+          "Target runtime evidence absent; deployment-only policies and attachments remain unobserved."
+        ],
+        "reassignment_reason": "User authorized full resumed audit with fresh independent assigned hunters; coordinator partial source pass cannot substitute for hunter and verification phases."
+      }
+    ],
+    "wave": 2,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_identity_resume"
+  },
+  {
+    "coverage_id": "server%2Findex.js%23API::api%2F_lib.js%23verifyRequestUser::server%2Flib%2Fdomains%2Fai.js::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "server/index.js#API",
+      "boundary": "api/_lib.js#verifyRequestUser",
+      "subsystem": "server/lib/domains/ai.js",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "server/index.js#API",
+    "boundary": "api/_lib.js#verifyRequestUser",
+    "subsystem": "server/lib/domains/ai.js",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "server/lib/domains/ai.js",
+      "api/_aiTools.js",
+      "server/lib/requestValidation.js"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "AI-AND-LLM.md#Core discipline",
+      "AI-AND-LLM.md#Tool and action attack classes",
+      "AI-AND-LLM.md#Universal moves",
+      "AI-AND-LLM.md#Validation rules",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Core discipline",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Quota and scheduling attack classes",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Universal moves",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_ai_resume"
+  },
+  {
+    "coverage_id": "server%2Findex.js%23API::api%2F_lib.js%23verifyRequestUser::server%2Flib%2Fdomains%2Fsalary.js::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "server/index.js#API",
+      "boundary": "api/_lib.js#verifyRequestUser",
+      "subsystem": "server/lib/domains/salary.js",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "server/index.js#API",
+    "boundary": "api/_lib.js#verifyRequestUser",
+    "subsystem": "server/lib/domains/salary.js",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "server/lib/domains/salary.js",
+      "supabase/migrations/20260828225307_p0_payroll_authority_permissions.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_payroll_resume"
+  },
+  {
+    "surface": "server/index.js#POST /api/telegram salary_slip_upload",
+    "boundary": "server/lib/domains/telegramSalarySlips.js#authorized bounded PDF storage",
+    "subsystem": "Telegram salary PDF upload admission and storage",
+    "attack_class": "ATTACK-CLASSES.md#Resource and file handling",
+    "starting_paths": [
+      "api/_requestBodyLimits.js",
+      "api/_lib.js",
+      "api/telegram.js",
+      "server/index.js",
+      "server/lib/requestValidation.js",
+      "server/lib/domains/telegram.js",
+      "server/lib/domains/telegramSalarySlips.js",
+      "frontend/services/telegramService.ts",
+      "frontend/modules/salaries/lib/salarySlipActions.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Resource and file handling",
+    "selected_companion_blocks": [
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Core discipline",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Resource accumulation attack classes",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Quota and scheduling attack classes",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Universal moves",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "HTTP upload and managed storage; no native IPC"
+      },
+      {
+        "block": "MEMORY-SAFETY-AND-BINARY.md#Core discipline",
+        "reason": "Application PDF size/header check; no native PDF parser execution in this path"
+      }
+    ],
+    "prior_status": "new",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "canonical_refs": {
+      "surface": "server/index.js#POST /api/telegram salary_slip_upload",
+      "boundary": "server/lib/domains/telegramSalarySlips.js#authorized bounded PDF storage",
+      "subsystem": "Telegram salary PDF upload admission and storage",
+      "attack_class": "ATTACK-CLASSES.md#Resource and file handling"
+    },
+    "coverage_id": "server%2Findex.js%23POST%20%2Fapi%2Ftelegram%20salary_slip_upload::server%2Flib%2Fdomains%2FtelegramSalarySlips.js%23authorized%20bounded%20PDF%20storage::Telegram%20salary%20PDF%20upload%20admission%20and%20storage::ATTACK-CLASSES.md%23Resource%20and%20file%20handling",
+    "planned_owner": "hunt_telegram_resume"
+  },
+  {
+    "coverage_id": "server%2Findex.js%23cron::server%2Flib%2FtelegramWebhook.js%23cron%20secret::server%2Flib%2FtelegramWebhook.js::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "server/index.js#cron",
+      "boundary": "server/lib/telegramWebhook.js#cron secret",
+      "subsystem": "server/lib/telegramWebhook.js",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "server/index.js#cron",
+    "boundary": "server/lib/telegramWebhook.js#cron secret",
+    "subsystem": "server/lib/telegramWebhook.js",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "server/lib/telegramWebhook.js",
+      "vercel.json"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+      "CLOUD-AND-DEPLOYMENT.md#Managed storage, events, and edge attack classes",
+      "CLOUD-AND-DEPLOYMENT.md#Universal moves",
+      "CLOUD-AND-DEPLOYMENT.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_telegram_resume"
+  },
+  {
+    "coverage_id": "server%2Findex.js%23telegram%20webhook::server%2Flib%2Ftelegram%2Fcore%2Fauthorization.js::server%2Flib%2Fdomains%2Ftelegram.js::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "server/index.js#telegram webhook",
+      "boundary": "server/lib/telegram/core/authorization.js",
+      "subsystem": "server/lib/domains/telegram.js",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "server/index.js#telegram webhook",
+    "boundary": "server/lib/telegram/core/authorization.js",
+    "subsystem": "server/lib/domains/telegram.js",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "server/lib/telegram/core/authorization.js",
+      "server/lib/domains/telegram.js",
+      "server/lib/telegramRiderSelfService.js"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Tenant and object-isolation attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_telegram_resume"
+  },
+  {
+    "coverage_id": "server%2Findex.js%23telegram%20webhook::server%2Flib%2FtelegramWebhook.js%23bot%20secret::server%2Flib%2FtelegramWebhook.js::ATTACK-CLASSES.md%23Access%20control",
+    "canonical_refs": {
+      "surface": "server/index.js#telegram webhook",
+      "boundary": "server/lib/telegramWebhook.js#bot secret",
+      "subsystem": "server/lib/telegramWebhook.js",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "surface": "server/index.js#telegram webhook",
+    "boundary": "server/lib/telegramWebhook.js#bot secret",
+    "subsystem": "server/lib/telegramWebhook.js",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "server/lib/telegramWebhook.js",
+      "server/lib/telegram/core/authorization.js",
+      "server/lib/requestValidation.js"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#RPC identity and authorization attack classes",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Universal moves",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Validation rules",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Replay, ordering, and transaction attack classes"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_telegram_resume"
+  },
+  {
+    "coverage_id": "server%2Findex.js%23telegram%20webhook::server%2Flib%2FtelegramWebhook.js%23document%20routing::server%2Flib%2FtelegramFuelImport.js::ATTACK-CLASSES.md%23Resource%20and%20file%20handling",
+    "canonical_refs": {
+      "surface": "server/index.js#telegram webhook",
+      "boundary": "server/lib/telegramWebhook.js#document routing",
+      "subsystem": "server/lib/telegramFuelImport.js",
+      "attack_class": "ATTACK-CLASSES.md#Resource and file handling"
+    },
+    "surface": "server/index.js#telegram webhook",
+    "boundary": "server/lib/telegramWebhook.js#document routing",
+    "subsystem": "server/lib/telegramFuelImport.js",
+    "attack_class": "ATTACK-CLASSES.md#Resource and file handling",
+    "starting_paths": [
+      "server/lib/telegramFuelImport.js",
+      "server/lib/telegramRiderSelfService.js"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Resource and file handling",
+    "selected_companion_blocks": [
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Core discipline",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Computational amplification attack classes",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Universal moves",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_telegram_resume"
+  },
+  {
+    "surface": "server/lib/domains/admin.js#revoke_session",
+    "boundary": "node_modules/@supabase/auth-js/src/GoTrueAdminApi.ts#signOut JWT contract",
+    "subsystem": "admin session revocation lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Access control",
+    "starting_paths": [
+      "server/lib/domains/admin.js",
+      "frontend/services/authService.ts",
+      "node_modules/@supabase/auth-js/src/GoTrueAdminApi.ts"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "WEB-PROTOCOL-AND-AUTH.md#Core discipline",
+      "WEB-PROTOCOL-AND-AUTH.md#Browser-session attack classes",
+      "WEB-PROTOCOL-AND-AUTH.md#Universal moves",
+      "WEB-PROTOCOL-AND-AUTH.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "Web session flow, no native IPC"
+      }
+    ],
+    "prior_status": "new",
+    "attempts": [
+      {
+        "wave": 1,
+        "status": "candidate",
+        "agent_id": "security_audit",
+        "reviewed_paths": [
+          "server/lib/domains/admin.js",
+          "server/lib/requestValidation.js",
+          "frontend/services/authService.ts",
+          "frontend/app/providers/AuthContext.tsx",
+          "node_modules/@supabase/auth-js/src/GoTrueAdminApi.ts"
+        ],
+        "local_checks": [
+          {
+            "agent_id": "security_audit",
+            "reviewed_paths": [
+              "server/lib/domains/admin.js",
+              "server/lib/requestValidation.js",
+              "frontend/services/authService.ts",
+              "frontend/app/providers/AuthContext.tsx",
+              "node_modules/@supabase/auth-js/src/GoTrueAdminApi.ts"
+            ],
+            "invariant": "The session revocation interface must revoke the selected user instead of supplying its UUID as a bearer token",
+            "method": "source",
+            "result": "validateAdminRequest requires user_id UUID; handleRevokeSession passes that UUID to auth.admin.signOut. Installed SDK documents jwt and submits it as logout authorization. This source contract mismatch is independently source-read by coordinator after recon_authority, but no fresh Phase3/Phase5 reviewer or bounded SDK/provider fixture was available. Existing access tokens may outlive provider global signout, so stronger immediate revocation must not be inferred.",
+            "artifact": null
+          }
+        ],
+        "result_fingerprints": [
+          "admin.session-revocation-uuid-as-jwt"
+        ],
+        "unresolved": [
+          "Mandatory fresh hunter/candidate verifier/final-record verifier could not be launched: agent thread limit reached; no final verdict.",
+          "Target runtime evidence absent; deployment-only policies and attachments remain unobserved."
+        ],
+        "reassignment_reason": "User authorized full resumed audit with fresh independent assigned hunters; coordinator partial source pass cannot substitute for hunter and verification phases."
+      }
+    ],
+    "wave": 2,
+    "canonical_refs": {
+      "surface": "server/lib/domains/admin.js#revoke_session",
+      "boundary": "node_modules/@supabase/auth-js/src/GoTrueAdminApi.ts#signOut JWT contract",
+      "subsystem": "admin session revocation lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Access control"
+    },
+    "coverage_id": "server%2Flib%2Fdomains%2Fadmin.js%23revoke_session::node_modules%2F%40supabase%2Fauth-js%2Fsrc%2FGoTrueAdminApi.ts%23signOut%20JWT%20contract::admin%20session%20revocation%20lifecycle::ATTACK-CLASSES.md%23Access%20control",
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "planned_owner": "hunt_identity_resume"
+  },
+  {
+    "coverage_id": "server%2Flib%2Ftelegram%2Frouter.js%23dedicated%20bot%20dispatch::server%2Flib%2Ftelegram%2Factors.js%23link%20challenge%20and%20capability-bound%20service-role%20operations::dedicated%20Telegram%20actor%2C%20grant%20and%20delivery%20lifecycle::ATTACK-CLASSES.md%23Business%20logic",
+    "canonical_refs": {
+      "surface": "server/lib/telegram/router.js#dedicated bot dispatch",
+      "boundary": "server/lib/telegram/actors.js#link challenge and capability-bound service-role operations",
+      "subsystem": "dedicated Telegram actor, grant and delivery lifecycle",
+      "attack_class": "ATTACK-CLASSES.md#Business logic"
+    },
+    "surface": "server/lib/telegram/router.js#dedicated bot dispatch",
+    "boundary": "server/lib/telegram/actors.js#link challenge and capability-bound service-role operations",
+    "subsystem": "dedicated Telegram actor, grant and delivery lifecycle",
+    "attack_class": "ATTACK-CLASSES.md#Business logic",
+    "starting_paths": [
+      "server/lib/telegram/router.js",
+      "server/lib/telegram/actors.js",
+      "server/lib/telegram/operations.js",
+      "server/lib/telegram/executive.js",
+      "server/lib/telegram/management.js",
+      "server/lib/telegram/delivery.js",
+      "server/lib/telegram/alerts.js",
+      "server/lib/telegram/core/authorization.js",
+      "server/lib/telegram/core/denyPolicy.js",
+      "server/lib/telegram/core/redact.js",
+      "server/lib/domains/telegramCampaigns.js",
+      "server/lib/telegram/controlCenter.js",
+      "supabase/migrations/20260821142623_telegram_t4_control_center.sql"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Business logic",
+    "selected_companion_blocks": [
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Core discipline",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#RPC identity and authorization attack classes",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Universal moves",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Validation rules",
+      "PROTOCOLS-RPC-AND-MESSAGING.md#Replay, ordering, and transaction attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Deletion, revocation, and lifecycle attack classes",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Universal moves",
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native IPC in source boundary"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_telegram_resume"
+  },
+  {
+    "coverage_id": "vercel.json%23serverless::vercel.json%23HTTP%20config::vercel%20and%20API%20shims::ATTACK-CLASSES.md%23Obvious%20things",
+    "canonical_refs": {
+      "surface": "vercel.json#serverless",
+      "boundary": "vercel.json#HTTP config",
+      "subsystem": "vercel and API shims",
+      "attack_class": "ATTACK-CLASSES.md#Obvious things"
+    },
+    "surface": "vercel.json#serverless",
+    "boundary": "vercel.json#HTTP config",
+    "subsystem": "vercel and API shims",
+    "attack_class": "ATTACK-CLASSES.md#Obvious things",
+    "starting_paths": [
+      "vercel.json",
+      "api",
+      "server/index.js"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Obvious things",
+    "selected_companion_blocks": [
+      "CLOUD-AND-DEPLOYMENT.md#Core discipline",
+      "CLOUD-AND-DEPLOYMENT.md#Configuration and secret lifecycle attack classes",
+      "CLOUD-AND-DEPLOYMENT.md#Universal moves",
+      "CLOUD-AND-DEPLOYMENT.md#Validation rules"
+    ],
+    "excluded_blocks": [
+      {
+        "block": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline",
+        "reason": "No native desktop/mobile or local IPC boundary in this path"
+      }
+    ],
+    "prior_status": "prior_deferred",
+    "attempts": [],
+    "wave": 1,
+    "status": "deferred",
+    "agent_id": null,
+    "reviewed_paths": [],
+    "local_checks": [],
+    "result_fingerprints": [],
+    "unresolved": [
+      "platform_agent_thread_limit_after_recon1d; assigned hunter never dispatched; no resumed-wave coverage or candidate validation claimed"
+    ],
+    "prior_partial": true,
+    "planned_owner": "hunt_gateway_resume"
+  }
+]

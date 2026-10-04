@@ -9,6 +9,10 @@ const sampleOptions: ComboboxOption[] = [
 ];
 
 describe('Combobox Audit & Debugging Tests', () => {
+  it('supports a label supplied by the containing form', () => {
+    render(<><label htmlFor="vehicle-select">المركبة</label><Combobox id="vehicle-select" options={sampleOptions} /></>);
+    expect(screen.getByRole('combobox', { name: 'المركبة' })).toBe(screen.getByLabelText('المركبة'));
+  });
   it('associates a visible label with its input', () => {
     render(<Combobox options={sampleOptions} label="Assignee" />);
     expect(screen.getByRole('combobox', { name: 'Assignee' })).toBe(screen.getByLabelText('Assignee'));

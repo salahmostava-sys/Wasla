@@ -3,6 +3,13 @@ import { describe, it, expect } from 'vitest';
 import { ResizableTextarea } from './resizable-textarea';
 
 describe('ResizableTextarea Audit & Debugging Tests', () => {
+  it('connects labels without an explicit ID and keeps multiple fields distinct', () => {
+    render(<><ResizableTextarea label="ملاحظات الصيانة" /><ResizableTextarea label="ملاحظات الفاتورة" /></>);
+    const maintenance = screen.getByRole('textbox', { name: 'ملاحظات الصيانة' });
+    const invoice = screen.getByLabelText('ملاحظات الفاتورة');
+    expect(maintenance.id).toBeTruthy();
+    expect(maintenance.id).not.toBe(invoice.id);
+  });
   it('renders a <textarea> element with resize-y (resize: vertical) by default', () => {
     render(<ResizableTextarea placeholder="Type something..." />);
     const textarea = screen.getByPlaceholderText('Type something...');

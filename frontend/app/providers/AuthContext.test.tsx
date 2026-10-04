@@ -135,6 +135,30 @@ describe('AuthContext', () => {
     expect(screen.getByTestId('role')).toHaveTextContent('admin');
   });
 
+  it.each([false, true])('rechecks session revocation and retains only a valid session (%s)', async (active) => {
+    vi.mocked(authService.getSession).mockResolvedValue({ user: { id: 'revoked-user' }, access_token: 'fixture' } as never);
+    vi.mocked(authService.fetchUserRole).mockResolvedValue('viewer');
+    vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
+    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    vi.mocked(authService.signOut).mockResolvedValue();
+    renderWithProviders(<TestConsumer />);
+    await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent('revoked-user'));
+    queryClient.setQueryData(['private-fixture'], 'private data');
+    vi.mocked(authService.fetchIsActive).mockResolvedValue(active);
+    const calls = vi.mocked(authService.fetchIsActive).mock.calls.length;
+    const listener = vi.mocked(authService.subscribeToProfileActiveChanges).mock.calls.at(-1)![1];
+    await listener({ new: { is_active: true, sessions_revoked_at: '2026-10-04T12:00:00Z' } });
+    await waitFor(() => expect(authService.fetchIsActive).toHaveBeenCalledTimes(calls + 1));
+    await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent(active ? 'revoked-user' : 'no-user'));
+    if (active) {
+      expect(authService.signOut).not.toHaveBeenCalled();
+      expect(queryClient.getQueryData(['private-fixture'])).toBe('private data');
+    } else {
+      expect(authService.signOut).toHaveBeenCalledWith('local');
+      expect(queryClient.getQueryData(['private-fixture'])).toBeUndefined();
+    }
+  });
+
   it('handles signIn', async () => {
     vi.mocked(authService.getSession).mockResolvedValue(null);
     vi.mocked(authService.signIn).mockResolvedValue({ error: null } as any);

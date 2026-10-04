@@ -25,8 +25,7 @@ const DEACTIVATED_LOGIN_MESSAGE = 'هذا الحساب معطّل. تواصل م
 
 /**
  * Turns a raw auth error into something a rider coordinator can act on.
- * The raw text is only surfaced as a last resort, since it is English and
- * usually names internals the user cannot do anything about.
+ * Unknown details stay in the error log rather than the user-facing alert.
  */
 export function getFriendlyLoginErrorMessage(message: string, t: TFunction): string {
   const normalized = message.toLowerCase();
@@ -64,7 +63,7 @@ export function getFriendlyLoginErrorMessage(message: string, t: TFunction): str
   ) {
     return t('loginEmailNotConfirmed');
   }
-  return t('loginUnexpectedError', { message });
+  return t('loginUnexpectedError');
 }
 
 async function fetchSettingsSafely(setSettings: (s: SystemSettings) => void) {

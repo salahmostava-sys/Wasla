@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   CalendarPlus,
@@ -59,6 +59,7 @@ type Props = Readonly<{
 }>;
 
 export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, balances }: Props) {
+  const formId = useId();
   const [employeeId, setEmployeeId] = useState('');
   const [leaveTypeId, setLeaveTypeId] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -204,8 +205,9 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
 
         <div className="flex flex-col gap-3 py-1">
           <div className="space-y-1.5">
-            <Label>المندوب</Label>
+            <Label htmlFor={`${formId}-employee`}>المندوب</Label>
             <Combobox
+              id={`${formId}-employee`}
               options={employeeOptions}
               value={employeeId}
               onChange={(val) => setEmployeeId(val)}
@@ -267,9 +269,9 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
           )}
 
           <div className="space-y-1.5">
-            <Label>نوع الإجازة</Label>
+            <Label id={`${formId}-type-label`}>نوع الإجازة</Label>
             <Select value={leaveTypeId} onValueChange={setLeaveTypeId}>
-              <SelectTrigger><SelectValue placeholder="اختر النوع" /></SelectTrigger>
+              <SelectTrigger aria-labelledby={`${formId}-type-label`}><SelectValue placeholder="اختر النوع" /></SelectTrigger>
               <SelectContent>
                 {leaveTypes.map((type) => (
                   <SelectItem key={type.id} value={type.id}>{type.name_ar}</SelectItem>
@@ -308,6 +310,7 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
                   {ticketEligibility.message}
                 </p>
                 <Input
+                  aria-label="ملاحظات تذكرة الطيران"
                   type="text"
                   placeholder="ملاحظات التذكرة (جهة السفر، المطار، رقم الحجز إن وجد)..."
                   value={flightTicketNotes}

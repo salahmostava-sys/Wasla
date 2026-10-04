@@ -108,22 +108,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [queryClient, redirectToLoginIfNeeded]);
 
   const forceSignOut = useCallback(async () => {
-    const currentUser = await authService.getCurrentUser();
-    const userId = currentUser?.id ?? user?.id ?? null;
-    await authService.signOut();
     try {
-      await authService.revokeSession(userId);
+      // The server already revoked this session. Do not revoke a later login on another device.
+      await authService.signOut('local');
     } catch (e) {
-      logError('[Auth] revokeSession failed (session may already be cleared)', e);
+      logError('[Auth] clearing revoked session failed', e);
+    } finally {
+      sessionStorage.removeItem('global_selected_month');
+      await handleUnauthenticatedState('forced_signout');
     }
-    setUser(null);
-    setSession(null);
-    setRole(null);
-    setIsSuperAdmin(false);
-    // Clear session-scoped data so next login starts fresh
-    sessionStorage.removeItem('global_selected_month');
-    redirectToLoginIfNeeded();
-  }, [redirectToLoginIfNeeded, user?.id]);
+  }, [handleUnauthenticatedState]);
 
   // FIX: cache the fetched role per userId to prevent redundant DB calls on every
   // tab focus, visibility change, and token refresh. The role almost never changes
@@ -363,11 +357,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const updated = payload.new;
         if (updated.is_active === false) {
           await forceSignOut();
+        } else if (updated.sessions_revoked_at) {
+          await verifyCurrentUserActive(user.id, 'session_revocation');
         }
       },
     );
     return () => { authService.removeRealtimeChannel(channel); };
-  }, [forceSignOut, user]);
+  }, [forceSignOut, user, verifyCurrentUserActive]);
 
   // ── Periodic is_active polling (narrows deactivation window) ─────────────
 

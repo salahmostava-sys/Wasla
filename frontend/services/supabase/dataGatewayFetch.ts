@@ -4,23 +4,44 @@ interface LocalDataApiOptions {
   directDataApi?: string;
 }
 
+/** Preserve HTTP status through PostgREST's error object and service wrapper causes. */
+async function withDataApiErrorStatus(response: Response, method: string): Promise<Response> {
+  if (response.status < 400) return response;
+  const error: unknown = await response.clone().json().catch(() => null);
+  if (!error || typeof error !== 'object' || Array.isArray(error)) return response;
+  const headers = new Headers(response.headers);
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  return new Response(JSON.stringify({
+    ...error,
+    status: response.status,
+    // The installed PostgREST SDK already retries these idempotent responses.
+    dataApiRetryHandled: ['GET', 'HEAD', 'OPTIONS'].includes(method)
+      && [503, 520].includes(response.status),
+  }), { status: response.status, statusText: response.statusText, headers });
+}
+
 /** Keep Auth/Storage/Realtime on Supabase; Data API requests pass through server limits. */
 export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApiOptions): typeof fetch {
   // Explicit local preview support for databases that do not have the gateway
   // migrations yet. The caller's JWT and database RLS still apply to requests.
-  if (local?.development && local.directDataApi === 'true'
-    && ['localhost', '127.0.0.1', '[::1]'].includes(local.hostname)) {
-    return (input, init) => fetch(input, init);
-  }
+  const direct = local?.development && local.directDataApi === 'true'
+    && ['localhost', '127.0.0.1', '[::1]'].includes(local.hostname);
   const origin = new URL(supabaseUrl).origin;
-  return (input, init) => {
+  return async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.origin !== origin || !url.pathname.startsWith('/rest/v1/')) return fetch(input, init);
     const proxyPath = `/api/data?path=${encodeURIComponent(url.pathname + url.search)}`;
-    if (input instanceof Request) {
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    let response: Response;
+    if (direct) {
+      response = await fetch(input, init);
+    } else if (input instanceof Request) {
       const request = new Request(input, init);
-      return fetch(new Request(new URL(proxyPath, window.location.origin), request));
+      response = await fetch(new Request(new URL(proxyPath, window.location.origin), request));
+    } else {
+      response = await fetch(proxyPath, init);
     }
-    return fetch(proxyPath, init);
+    return withDataApiErrorStatus(response, method);
   };
 }

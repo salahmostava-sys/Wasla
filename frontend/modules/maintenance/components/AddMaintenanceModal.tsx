@@ -1,6 +1,6 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { Plus, Trash2, Wrench, Save } from 'lucide-react';
 import {
@@ -47,6 +47,7 @@ function newPartRow(): PartRow {
 }
 
 export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, editLog }: Props) {
+  const formId = useId();
   const { toast } = useToast();
   const invalidate = useInvalidateMaintenanceQueries();
 
@@ -192,8 +193,9 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           {/* Vehicle + Date */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>المركبة <span className="text-destructive">*</span></Label>
+              <Label htmlFor={`${formId}-vehicle`}>المركبة <span className="text-destructive">*</span></Label>
               <Combobox
+                id={`${formId}-vehicle`}
                 options={vehicleOptions}
                 value={vehicleId}
                 onChange={setVehicleId}
@@ -201,8 +203,9 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
               />
             </div>
             <div className="space-y-1.5">
-              <Label>التاريخ <span className="text-destructive">*</span></Label>
+              <Label htmlFor={`${formId}-date`}>التاريخ <span className="text-destructive">*</span></Label>
               <Input
+                id={`${formId}-date`}
                 type="date"
                 value={maintenanceDate}
                 onChange={e => setMaintenanceDate(e.target.value)}
@@ -213,9 +216,9 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           {/* Type + Total Cost */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>نوع الصيانة <span className="text-destructive">*</span></Label>
+              <Label id={`${formId}-type-label`}>نوع الصيانة <span className="text-destructive">*</span></Label>
               <Select value={maintType} onValueChange={setMaintType}>
-                <SelectTrigger className="h-10 w-full text-sm">
+                <SelectTrigger aria-labelledby={`${formId}-type-label`} className="h-10 w-full text-sm">
                   <SelectValue placeholder="نوع الصيانة" />
                 </SelectTrigger>
                 <SelectContent dir="rtl">
@@ -224,7 +227,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>
+              <Label htmlFor={`${formId}-cost`}>
                 التكلفة الكلية (ر.س)
                 {rows.length > 0 && partsTotalCost > 0 && (
                   <span className="text-xs text-muted-foreground mr-1">
@@ -233,6 +236,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                 )}
               </Label>
               <Input
+                id={`${formId}-cost`}
                 type="number"
                 min="0"
                 placeholder={rows.length > 0 ? String(partsTotalCost) : 'أدخل التكلفة'}
@@ -278,14 +282,14 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {rows.map(row => (
+                    {rows.map((row, index) => (
                       <tr key={row.id}>
                         <td className="p-2">
                           <Select
                             value={row.part_id}
                             onValueChange={value => handlePartChange(row.id, 'part_id', value)}
                           >
-                            <SelectTrigger className="h-9 w-full text-sm">
+                            <SelectTrigger aria-label={`القطعة ${index + 1}`} className="h-9 w-full text-sm">
                               <SelectValue placeholder="اختر القطعة..." />
                             </SelectTrigger>
                             <SelectContent dir="rtl">
@@ -299,6 +303,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                         </td>
                         <td className="p-2">
                           <Input
+                            aria-label={`كمية القطعة ${index + 1}`}
                             type="number"
                             min="0.1"
                             step="0.1"
@@ -308,6 +313,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                         </td>
                         <td className="p-2">
                           <Input
+                            aria-label={`سعر القطعة ${index + 1}`}
                             type="number"
                             min="0"
                             placeholder="0.00"

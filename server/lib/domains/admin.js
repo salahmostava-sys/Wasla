@@ -56,7 +56,8 @@ async function handleDeleteUser(supabaseAdmin, user_id, callerId) {
 }
 
 async function handleRevokeSession(supabaseAdmin, user_id) {
-  const { error } = await supabaseAdmin.auth.admin.signOut(user_id, 'global');
+  // Auth's signOut takes a logged-in JWT, never a target user UUID.
+  const { error } = await supabaseAdmin.rpc('admin_revoke_user_sessions', { p_user_id: user_id });
   if (error) throw error;
   return { success: true };
 }

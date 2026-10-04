@@ -30,6 +30,14 @@ describe('reactQuerySafety utility', () => {
       expect(safeRetry(0, error)).toBe(false);
     });
 
+    it('does not repeat the SDK retry budget through service wrappers', () => {
+      const error = new ServiceError('wrapped', new ServiceError('wrapped again', {
+        status: 503, dataApiRetryHandled: true,
+      }));
+      expect(safeRetry(0, error)).toBe(false);
+      expect(safeRetry(0, { status: 503, dataApiRetryHandled: false })).toBe(true);
+    });
+
     it('never retries cancellation and retries a transient network error at most once', () => {
       const abortError = Object.assign(new Error('cancelled'), { name: 'AbortError' });
       expect(safeRetry(0, abortError)).toBe(false);

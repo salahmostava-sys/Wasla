@@ -59,8 +59,14 @@ describe('SalaryActionsBar', () => {
     const setViewMode = vi.fn();
     render(<SalaryActionsBar {...defaultProps} setViewMode={setViewMode} />);
 
-    const buttons = screen.getAllByRole('button');
-    expect(buttons.length).toBeGreaterThan(0);
+    const table = screen.getByRole('button', { name: 'عرض الجدول' });
+    const cards = screen.getByRole('button', { name: 'عرض البطاقات' });
+    expect(table).toHaveAttribute('aria-pressed', 'true');
+    expect(cards).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(cards);
+    expect(setViewMode).toHaveBeenCalledWith('cards');
+    fireEvent.click(table);
+    expect(setViewMode).toHaveBeenCalledWith('table');
   });
 
   it('shows a real pending state while bulk approval is in flight', () => {

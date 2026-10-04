@@ -821,7 +821,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['loginRateLimited', 'محاولات كثيرة، انتظر دقيقة ثم حاول مرة أخرى', 'Too many attempts. Wait a minute, then try again.'],
   ['loginNetworkError', 'تعذّر الاتصال بالخادم. تحقّق من الإنترنت ثم حاول مرة أخرى', 'Unable to reach the server. Check your connection and try again.'],
   ['loginEmailNotConfirmed', 'يجب تأكيد البريد الإلكتروني أولاً', 'Confirm your email address before signing in.'],
-  ['loginUnexpectedError', 'تعذّر تسجيل الدخول حالياً. حاول مرة أخرى لاحقاً. (Error: {{message}})', 'Unable to sign in right now. Try again later. (Error: {{message}})'],
+  ['loginUnexpectedError', 'تعذّر تسجيل الدخول حالياً. حاول مرة أخرى لاحقاً.', 'Unable to sign in right now. Try again later.'],
   ['loginActionFailed', 'تعذّر إكمال تسجيل الدخول. حاول مرة أخرى.', 'Unable to complete sign in. Try again.'],
   ['logout', 'تسجيل الخروج', 'Sign Out'],
   ['password', 'كلمة المرور', 'Password'],

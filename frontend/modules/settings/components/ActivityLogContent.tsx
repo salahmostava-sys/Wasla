@@ -209,14 +209,14 @@ export default function ActivityLogContent() {
     <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
 
       {/* Section header */}
-      <div className="flex items-center gap-3 pb-4 border-b border-border" >
+      <div className="flex flex-wrap items-center gap-3 pb-4 border-b border-border" >
         <div
           className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-primary/10 text-primary"
           
         >
           <Activity size={20} />
         </div>
-        <div>
+        <div className="min-w-0 flex-1 basis-36">
           <h2 className="text-lg font-bold text-foreground" >
             سجل النشاطات
           </h2>
@@ -226,7 +226,7 @@ export default function ActivityLogContent() {
               : `${totalCount.toLocaleString('en-US')} سجل محفوظ`}
           </p>
         </div>
-        <div className="flex items-center gap-2 ms-auto">
+        <div className="flex shrink-0 items-center gap-2 ms-auto">
           <Button variant="outline" size="sm" className="gap-2 h-8" onClick={() => refetchLogs().catch(() => {})}>
             <RefreshCw size={13} /> تحديث
           </Button>

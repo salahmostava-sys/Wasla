@@ -96,6 +96,14 @@ describe('TelegramRequestsTable — T3 request types', () => {
     expect(screen.getByText('🔔 من حملة')).toBeInTheDocument();
   });
 
+  it('provides a named refresh action that reloads the requests', async () => {
+    renderTable();
+    await screen.findByText('أحمد علي الجديد');
+    const before = getTelegramRiderRequestsMock.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'تحديث طلبات المندوبين' }));
+    await waitFor(() => expect(getTelegramRiderRequestsMock.mock.calls.length).toBe(before + 1));
+  });
+
   it('opens the PDF preview link for a document_update_iqama request via getTelegramRequestPhoto', async () => {
     getTelegramRequestPhotoMock.mockResolvedValue({
       ok: true,

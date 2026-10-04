@@ -34,6 +34,15 @@ const mockSpareParts: SparePart[] = [
 ];
 
 describe('AddMaintenanceModal', () => {
+  it('names the date and cost fields and each newly added part control', () => {
+    render(<AddMaintenanceModal open onOpenChange={vi.fn()} vehicles={mockVehicles} spareParts={mockSpareParts} />);
+    expect(screen.getByLabelText(/التاريخ/)).toHaveAttribute('type', 'date');
+    expect(screen.getByLabelText(/التكلفة الكلية/)).toHaveAttribute('type', 'number');
+    expect(screen.getByRole('combobox', { name: /المركبة/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة قطعة' }));
+    expect(screen.getByRole('spinbutton', { name: 'كمية القطعة 1' })).toHaveValue(1);
+    expect(screen.getByRole('spinbutton', { name: 'سعر القطعة 1' })).toBeInTheDocument();
+  });
   it('renders modal header for adding new maintenance log', () => {
     render(
       <AddMaintenanceModal

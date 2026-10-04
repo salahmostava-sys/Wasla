@@ -153,13 +153,13 @@ export function InvoicesWorkspaceTab() {
             {archiveRows.map((invoice) => {
               const total = invoice.items.reduce((sum, invoiceItem) => sum + invoiceItem.quantity * invoiceItem.unitCost, 0);
               return (
-                <article key={invoice.id} className="rounded-xl border border-border/60 bg-card p-4">
+                <article key={invoice.id} className="min-w-0 rounded-xl border border-border/60 bg-card p-4">
                   <div className="flex items-start justify-between gap-3 border-b border-border/50 pb-3">
-                    <div>
+                    <div className="min-w-0 break-words [overflow-wrap:anywhere]">
                       <h3 className="font-semibold text-foreground" dir="ltr">#{invoice.invoiceNumber}</h3>
                       <p className="mt-1 text-xs text-muted-foreground">{invoice.supplier} · {formatDate(invoice.invoiceDate)}</p>
                     </div>
-                    <div className="text-left">
+                    <div className="shrink-0 text-left">
                       <p className="font-bold text-primary">{formatCurrency(total)}</p>
                       <p className="text-xs text-muted-foreground">{invoice.items.length} بنود</p>
                     </div>
@@ -167,7 +167,7 @@ export function InvoicesWorkspaceTab() {
                   <div className="mt-3 space-y-2">
                     {invoice.items.map((invoiceItem) => (
                       <div key={invoiceItem.id} className="flex items-center justify-between gap-3 text-sm">
-                        <span className="min-w-0 truncate">{invoiceItem.name}</span>
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere]">{invoiceItem.name}</span>
                         <span className="shrink-0 text-xs text-muted-foreground">{invoiceItem.quantity} × {formatCurrency(invoiceItem.unitCost)}</span>
                       </div>
                     ))}

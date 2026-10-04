@@ -383,7 +383,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
             </CardTitle>
             <CardDescription>تابع تسليم كل حملة واستجابة المناديب لها.</CardDescription>
           </div>
-          <Button variant="outline" size="icon" onClick={() => void loadCampaigns()} disabled={loading}>
+          <Button variant="outline" size="icon" aria-label="تحديث حملات البيانات" onClick={() => void loadCampaigns()} disabled={loading}>
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
           </Button>
         </CardHeader>

@@ -62,4 +62,24 @@ describe('data gateway transport', () => {
     expect(forwarded.method).toBe('HEAD');
     expect(forwarded.headers.get('Authorization')).toBe('Bearer user');
   });
+
+  it.each([
+    ['GET', 503, true], ['POST', 503, false], ['GET', 403, false], ['GET', 500, false],
+  ])('preserves status and identifies SDK retry ownership for %s %s', async (method, status, handled) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Fixture' }), {
+      status: Number(status), headers: { 'content-type': 'application/json', 'content-length': '999' },
+    })));
+    const response = await createDataGatewayFetch('https://project.supabase.co')(
+      'https://project.supabase.co/rest/v1/employees', { method: String(method) },
+    );
+    expect(response.status).toBe(status);
+    expect(response.headers.has('content-length')).toBe(false);
+    expect(await response.json()).toMatchObject({ message: 'Fixture', status, dataApiRetryHandled: handled });
+  });
+
+  it('retains non-JSON gateway errors without consuming their body', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Unavailable', { status: 503 })));
+    const response = await createDataGatewayFetch('https://project.supabase.co')('https://project.supabase.co/rest/v1/employees');
+    expect(await response.text()).toBe('Unavailable');
+  });
 });

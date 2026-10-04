@@ -27,14 +27,14 @@ export function SummaryMetricCard({
   const iconStyle = toneIconStyles[tone];
 
   return (
-    <div className="summary-tone-card ds-section flex min-h-20 min-w-0 items-center gap-3 px-4 py-3" data-summary-tone={tone}>
+    <div className="summary-tone-card ds-section flex flex-wrap min-h-20 min-w-0 items-center gap-3 px-4 py-3" data-summary-tone={tone}>
       <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${iconStyle}`} aria-hidden="true">
         <Icon size={19} />
       </span>
-      <div className="min-w-0">
-        <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
-        <p className="truncate font-mono font-sans font-bold tabular-nums tracking-tight text-lg leading-tight text-foreground">{value}</p>
-        {description ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{description}</p> : null}
+      <div className="flex-1 min-w-[min(100%,7rem)] break-words [overflow-wrap:anywhere]">
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="font-mono font-sans font-bold tabular-nums tracking-tight text-lg leading-tight text-foreground">{value}</p>
+        {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
       </div>
     </div>
   );

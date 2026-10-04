@@ -50,6 +50,8 @@ describe('LeaveRequestDialog', () => {
     await waitFor(() => {
       expect(screen.getByText(/طلب إجازة جديد/i)).toBeInTheDocument();
     });
+    expect(screen.getByRole('combobox', { name: 'المندوب' })).toBe(screen.getByLabelText('المندوب'));
+    expect(screen.getByRole('button', { name: /نوع الإجازة/ })).toBe(screen.getByLabelText('نوع الإجازة'));
   });
 
   it('calls onOpenChange(false) when cancel button is clicked', async () => {

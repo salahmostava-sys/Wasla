@@ -212,6 +212,8 @@ export function SalaryActionsBar({
             variant={viewMode === 'table' ? 'secondary' : 'ghost'}
             className="h-8 px-2.5 rounded-lg text-xs"
             onClick={() => setViewMode('table')}
+            aria-label={isRTL ? 'عرض الجدول' : 'Table view'}
+            aria-pressed={viewMode === 'table'}
           >
             <Table2 size={14} />
           </Button>
@@ -220,6 +222,8 @@ export function SalaryActionsBar({
             variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
             className="h-8 px-2.5 rounded-lg text-xs"
             onClick={() => setViewMode('cards')}
+            aria-label={isRTL ? 'عرض البطاقات' : 'Card view'}
+            aria-pressed={viewMode === 'cards'}
           >
             <LayoutGrid size={14} />
           </Button>

@@ -228,7 +228,7 @@ function TransactionTable(props: Readonly<TransactionTableProps>) {
             <Input placeholder={descPlaceholder} value={newItem.description} onChange={e => setNewItem(r => ({ ...r, description: e.target.value }))} className="h-9 text-sm w-full" dir="rtl" />
           </td>
           <td className="ta-td">
-            <Button size="sm" onClick={onAddRow} disabled={isSaving || !newItem.amount} className={`h-9 w-9 p-0 text-white ${colorBg}`}>
+            <Button size="sm" aria-label={isRev ? 'إضافة إيراد' : 'إضافة مصروف'} onClick={onAddRow} disabled={isSaving || !newItem.amount} className={`h-9 w-9 p-0 text-white ${colorBg}`}>
               <Plus size={16} />
             </Button>
           </td>

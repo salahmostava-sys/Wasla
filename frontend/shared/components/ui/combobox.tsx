@@ -11,6 +11,7 @@ export interface ComboboxOption {
 }
 
 export interface ComboboxProps {
+  id?: string;
   options: ComboboxOption[];
   value?: string;
   onChange?: (value: string, option?: ComboboxOption) => void;
@@ -24,6 +25,7 @@ export interface ComboboxProps {
 export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
   (
     {
+      id,
       options,
       value = "",
       onChange,
@@ -44,7 +46,8 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
     React.useImperativeHandle(ref, () => inputRef.current!);
 
     const listboxId = React.useId();
-    const inputId = React.useId();
+    const generatedInputId = React.useId();
+    const inputId = id ?? generatedInputId;
 
     // Selected option object
     const selectedOption = React.useMemo(
