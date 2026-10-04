@@ -105,6 +105,12 @@ hashes every artifact, verifies the current baseline and linked project, runs th
 repository restore validation in an isolated container, and writes `operatorApproval` as
 `PENDING`. It never approves evidence or executes a Production migration.
 
+When the current gate contains exactly reviewed `pendingConflictAllowances`, schema-only
+evidence retains the total conflict count, the exact approved transition records, and zero
+unapproved conflicts. Evidence must match the deployment wrapper's fresh gate approvals;
+missing, changed, duplicated or additional transitions block deployment. Actual allowlisted
+managed restore gaps are retained as metadata, without SQL error messages or business values.
+
 ---
 
 ## Historical one-off scripts

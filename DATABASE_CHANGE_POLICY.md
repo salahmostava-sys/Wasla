@@ -173,10 +173,14 @@ the repository (`scanRepositoryForBlockedCommands`).
      no mutation, data loss, or destructive ALTER. Its evidence is bound to the Production ref,
      immutable boundary, approved drift fingerprint, exact migration hashes, backup source and
      hashes, application-owned restore result, explicitly allowlisted Supabase-managed gaps,
-     isolated migration/pgTAP replay, migration audit, zero pending conflicts, and operator
+     isolated migration/pgTAP replay, migration audit, zero unapproved pending conflicts, and operator
      approval. Before confirmation the wrapper repeats the application-owned restore in a new,
      network-isolated disposable Supabase-compatible Postgres environment. Unknown restore
      failures and any Wasla-owned schema or data failure always block.
+   Approved pending transitions retain their total count and exact approval records in the
+   recovery evidence. The wrapper compares those records with its freshly computed pre-push
+   gate and rechecks the same approval context immediately before push. An approval from a
+   different observed state, target, project, boundary, or migration batch is rejected.
    The schema-only candidate for the reviewed T4 batch is generated with
    `npm run db:backup:evidence:t4`; generation leaves approval `PENDING` and never deploys.
    For the relation-level mode, a caller-written `pass: true` value or restored-result JSON is

@@ -25,6 +25,17 @@ const POLICY = {
 
 const BASELINE = 'c'.repeat(64);
 
+const REVIEWED_CONFLICT = {
+  classification: 'APPROVED_PENDING_MIGRATION_CONFLICT',
+  section: 'routines', id: 'private|check_access()', kind: 'field', field: 'routine_body',
+  local_fingerprint: '1'.repeat(64), remote_fingerprint: '2'.repeat(64),
+  historicalBoundaryFingerprint: '3'.repeat(64),
+  actualBeforeFingerprint: '2'.repeat(64), futureAfterFingerprint: '1'.repeat(64),
+  projectRef: POLICY.productionProjectRef, immutableThrough: POLICY.immutableThrough,
+  targetMigration: BATCH.files[0].filename, targetMigrationContentDigest: BATCH.files[0].contentDigest,
+  batchDigest: BATCH.digest,
+};
+
 function validEvidence(overrides = {}) {
   return {
     schemaVersion: 2,
@@ -280,4 +291,20 @@ test('schema-only evidence rejects a public error relabeled as a managed gap', (
   });
   assert.equal(result.ok, false);
   assert.match(result.errors.join('\n'), /unapproved managed gap/iu);
+});
+
+test('reviewed conflicts are accepted only with fresh exact gate approval context', () => {
+  const evidence = validEvidence({ t4Conflicts: 1, pendingConflicts: 1, unapprovedPendingConflicts: 0, approvedPendingConflicts: [{ ...REVIEWED_CONFLICT }] });
+  const context = { evidence, expectedBatch: BATCH, expectedProjectRef: POLICY.productionProjectRef, expectedImmutableThrough: POLICY.immutableThrough, expectedBaselineFingerprint: BASELINE };
+  assert.equal(validateSchemaOnlyEvidence(context).ok, false);
+  const reviewed = { ...context, expectedApprovedPendingConflicts: [REVIEWED_CONFLICT] };
+  assert.equal(validateSchemaOnlyEvidence(reviewed).ok, true);
+  for (const field of ['actualBeforeFingerprint', 'futureAfterFingerprint', 'batchDigest', 'targetMigrationContentDigest', 'targetMigration']) {
+    const changed = { ...evidence, approvedPendingConflicts: [{ ...REVIEWED_CONFLICT, [field]: 'changed' }] };
+    assert.equal(validateSchemaOnlyEvidence({ ...reviewed, evidence: changed }).ok, false, field);
+  }
+  assert.equal(validateSchemaOnlyEvidence({ ...reviewed, evidence: { ...evidence, unapprovedPendingConflicts: 1 } }).ok, false);
+  assert.equal(validateSchemaOnlyEvidence({ ...reviewed, evidence: { ...evidence, pendingConflicts: 2 } }).ok, false);
+  assert.equal(validateSchemaOnlyEvidence({ ...reviewed, evidence: { ...evidence, approvedPendingConflicts: [] } }).ok, false);
+  assert.equal(validateSchemaOnlyEvidence({ ...reviewed, evidence: { ...evidence, approvedPendingConflicts: [REVIEWED_CONFLICT, REVIEWED_CONFLICT] } }).ok, false);
 });

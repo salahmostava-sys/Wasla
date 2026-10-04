@@ -393,6 +393,39 @@ test('wrapper: approved schema-only evidence replays backup and reaches confirma
   assert.equal(f.calls.length, 0);
 });
 
+test('wrapper: reviewed conflicts reach confirmation only when evidence matches the live gate', async (t) => {
+  const f = fixture(t, { sql: 'GRANT SELECT ON public.widgets TO authenticated;', risk: 'HIGH' });
+  f.gate.report.risk.findings = [{ label: 'GRANT' }];
+  const evidencePath = addSchemaOnlyEvidence(f, 'APPROVED');
+  const approval = {
+    classification: 'APPROVED_PENDING_MIGRATION_CONFLICT',
+    section: 'routines', id: 'private|check_access()', kind: 'field', field: 'routine_body',
+    local_fingerprint: '1'.repeat(64), remote_fingerprint: '2'.repeat(64),
+    historicalBoundaryFingerprint: '3'.repeat(64), actualBeforeFingerprint: '2'.repeat(64), futureAfterFingerprint: '1'.repeat(64),
+    projectRef: PROJECT, immutableThrough: '20260819030000', batchDigest: f.batch.digest,
+    targetMigration: f.batch.files[0].filename, targetMigrationContentDigest: f.batch.files[0].contentDigest,
+  };
+  f.gate.report.drift = { approvedPendingConflicts: [approval] };
+  const evidence = JSON.parse(readFileSync(path.join(f.repoRoot, evidencePath), 'utf8'));
+  Object.assign(evidence, { t4Conflicts: 1, pendingConflicts: 1, unapprovedPendingConflicts: 0, approvedPendingConflicts: [approval] });
+  write(f.repoRoot, evidencePath, JSON.stringify(evidence));
+  const input = { repoRoot: f.repoRoot, env: { DEPLOY_HIGH_RISK_ACK: 'ACKNOWLEDGED', BACKUP_EVIDENCE_PATH: evidencePath }, deps: f.deps };
+  const result = await runProductionDeployment(input);
+  assert.equal(result.status, 'READY_FOR_CONFIRMATION');
+  assert.equal(f.calls.length, 0);
+  f.gate.report.drift.approvedPendingConflicts = [{ ...approval, actualBeforeFingerprint: '4'.repeat(64) }];
+  const stale = await runProductionDeployment(input);
+  assert.equal(stale.report.steps.backupEvidence.pass, false);
+  assert.equal(f.calls.length, 0);
+  f.gate.report.drift.approvedPendingConflicts = [approval];
+  f.deps.beforeFinalVerification = () => {
+    f.gate.report.drift.approvedPendingConflicts = [{ ...approval, historicalBoundaryFingerprint: '5'.repeat(64) }];
+  };
+  const raced = await runProductionDeployment({ ...input, env: { ...input.env, DEPLOY_CONFIRMATION: f.confirmation } });
+  assert.match(raced.report.failures.join('\n'), /batch changed/iu);
+  assert.equal(f.calls.length, 0);
+});
+
 test('wrapper: data-mutating HIGH batch rejects approved schema-only evidence', async (t) => {
   const f = fixture(t, { sql: 'UPDATE public.widgets SET id = id + 1;', risk: 'HIGH' });
   const evidencePath = addSchemaOnlyEvidence(f, 'APPROVED');
