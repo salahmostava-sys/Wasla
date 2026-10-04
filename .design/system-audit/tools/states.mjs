@@ -1,3 +1,4 @@
+import { format } from 'node:util';
 import {fixtureResponse,fixtureAction} from './fixtures.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -33,7 +34,6 @@ let failurePath=null;let authFailure=false; const requests = []; let apiMode = p
 await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ headless: true });
-const checks = [];
 const errors = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -50,12 +50,12 @@ try {
     else await route.abort();
   });
   page.on('pageerror', error => errors.push({case:activeCase,message:error.message}));
-  page.on('console', message => { if (message.type() === 'error') {errors.push({case:activeCase,message:message.text()});console.log('browser error',message.text());} });
+  page.on('console', message => { if (message.type() === 'error') {errors.push({case:activeCase,message:message.text()});process.stdout.write(format('browser error', message.text()) + '\n');} });
   await page.goto(`${origin}/login`);
   await page.locator('input[type="email"]').fill(user.email);
   await page.locator('input[type="password"]').fill('Local-fixture-only-123');
   await page.getByRole('button', { name: /تسجيل الدخول/ }).click();
-  await page.waitForURL(`${origin}/`, { timeout: 20000 }).catch(async error => { console.log(JSON.stringify({ errors, text: await page.locator('body').innerText() })); throw error; });
+  await page.waitForURL(`${origin}/`, { timeout: 20000 }).catch(async error => { process.stdout.write(format(JSON.stringify({ errors, text: await page.locator('body').innerText() })) + '\n'); throw error; });
  const result=[];
  for(const [path,resource] of [['/employees','employees'],['/alerts','rpc/alerts_page_data_rpc'],['/maintenance','maintenance_logs'],['/finance','finance_transactions']]){
   activeCase='failure-'+path;failurePath='/rest/v1/'+resource;await page.goto(origin+path);await page.waitForLoadState('networkidle');
@@ -75,5 +75,5 @@ try {
  await page.screenshot({path:'.design/system-audit/screenshots/login-mobile.png'});
  authFailure=true;await page.locator('input[type="email"]').fill(user.email);await page.getByRole('button',{name:/تسجيل الدخول/}).click();
  await page.getByRole('alert').first().waitFor({timeout:15000});const loginFailure=await page.locator('body').innerText();assert(!loginFailure.includes('Error:'));result.push({loginFailure});
- await writeFile('.tmp/system-audit/states.json',JSON.stringify({result,errors},null,2));console.log(JSON.stringify({cases:result.length,errors}));
+ await writeFile('.tmp/system-audit/states.json',JSON.stringify({result,errors},null,2));process.stdout.write(format(JSON.stringify({cases:result.length,errors})) + '\n');
 } finally {await browser.close();await new Promise(r=>server.close(r));}

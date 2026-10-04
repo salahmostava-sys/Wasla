@@ -18,7 +18,7 @@ DO $$ BEGIN
 END; $$;
 SELECT is((SELECT request_count FROM public.edge_rate_limits WHERE key = 'api_ingress_' || repeat('c', 64)), 600, '120 reservations account for 600 admissions');
 SELECT is((SELECT allowed FROM public.reserve_api_ingress_permits(repeat('c', 64))), false, 'reservation cannot exceed the 600/minute quota');
-SELECT * FROM public.enforce_rate_limit('api_ingress_' || repeat('d', 64), 600, 60);
+SELECT allowed, remaining, reset_at FROM public.enforce_rate_limit('api_ingress_' || repeat('d', 64), 600, 60);
 DO $$ BEGIN
   FOR i IN 1..119 LOOP PERFORM public.reserve_api_ingress_permits(repeat('d', 64)); END LOOP;
 END; $$;
@@ -74,5 +74,5 @@ SELECT public.set_wasla_data_gateway_enabled(true);
 SELECT set_config('request.headers', json_build_object('x-wasla-data-gateway', repeat('a', 64))::text, true);
 SET LOCAL transaction_read_only = on;
 SELECT lives_ok('SELECT public.check_wasla_data_gateway()', 'GET requests can run the configured guard in a read-only transaction');
-SELECT * FROM finish();
+SELECT finish() AS test_result;
 ROLLBACK;

@@ -1,6 +1,7 @@
+import { format } from 'node:util';
 import {fixtureResponse,fixtureAction,tables} from './fixtures.mjs';
 import { createServer } from 'node:http';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
@@ -33,7 +34,6 @@ const requests = []; let apiMode = process.argv[2]?.startsWith("pop") ? "populat
 await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ headless: true });
-const checks = [];
 const errors = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -50,12 +50,12 @@ try {
     else await route.abort();
   });
   page.on('pageerror', error => errors.push({case:activeCase,message:error.message}));
-  page.on('console', message => { if (message.type() === 'error') {errors.push({case:activeCase,message:message.text()});console.log('browser error',message.text());} });
+  page.on('console', message => { if (message.type() === 'error') {errors.push({case:activeCase,message:message.text()});process.stdout.write(format('browser error', message.text()) + '\n');} });
   await page.goto(`${origin}/login`);
   await page.locator('input[type="email"]').fill(user.email);
   await page.locator('input[type="password"]').fill('Local-fixture-only-123');
   await page.getByRole('button', { name: /تسجيل الدخول/ }).click();
-  await page.waitForURL(`${origin}/`, { timeout: 20000 }).catch(async error => { console.log(JSON.stringify({ errors, text: await page.locator('body').innerText() })); throw error; });
+  await page.waitForURL(`${origin}/`, { timeout: 20000 }).catch(async error => { process.stdout.write(format(JSON.stringify({ errors, text: await page.locator('body').innerText() })) + '\n'); throw error; });
  const invoice=tables.maintenance_invoices[0];tables.maintenance_invoices.push({...invoice,id:'b1111111-1111-4111-8111-000000000900',invoice_number:'INV-0002',supplier:'المورد الثاني',maintenance_invoice_items:invoice.maintenance_invoice_items.map(i=>({...i,id:'b1111111-1111-4111-8111-000000000901',unit_cost:35}))});
  await page.goto(origin+'/maintenance?tab=invoices');await page.waitForLoadState('networkidle');
  const main=page.locator('main').first();await main.getByRole('tab',{name:'مقارنة الفواتير',exact:true}).click();const boxes=main.getByRole('button',{name:/#INV-000[12]/});assert.equal(await boxes.count(),2);for(const box of await boxes.all())if(await box.getAttribute('aria-pressed')!=='true')await box.click();assert((await main.innerText()).includes('35.00'));
@@ -63,5 +63,5 @@ try {
  await main.getByRole('tab',{name:'باحث أفضل سعر',exact:true}).click();await page.getByRole('textbox',{name:'اسم الصنف المطلوب'}).fill('فلتر');assert((await main.innerText()).includes('35.00'));assert((await main.innerText()).includes('45.00'));
  await page.screenshot({path:'.design/system-audit/screenshots/quote-populated-375.png'});
  await page.getByRole('textbox',{name:'اسم الصنف المطلوب'}).fill('صنف غير موجود');assert((await main.innerText()).includes('لا توجد أسعار مسجلة لهذا الصنف'));
- assert.deepEqual(errors,[]);console.log(JSON.stringify({twoInvoiceComparison:true,cheapestOffer35:true,noMatch:true,errors}));
+ assert.deepEqual(errors,[]);process.stdout.write(format(JSON.stringify({twoInvoiceComparison:true,cheapestOffer35:true,noMatch:true,errors})) + '\n');
 } finally{await browser.close();await new Promise(r=>server.close(r));}

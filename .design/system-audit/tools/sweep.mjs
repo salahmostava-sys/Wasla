@@ -1,9 +1,9 @@
+import { format } from 'node:util';
 import {fixtureResponse,fixtureAction} from './fixtures.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { chromium } from '@playwright/test';
-import assert from 'node:assert/strict';
 
 const dist = resolve('frontend/dist');
 const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml' };
@@ -50,12 +50,12 @@ try {
     else await route.abort();
   });
   page.on('pageerror', error => errors.push({case:activeCase,message:error.message}));
-  page.on('console', message => { if (message.type() === 'error') {errors.push({case:activeCase,message:message.text()});console.log('browser error',message.text());} });
+  page.on('console', message => { if (message.type() === 'error') {errors.push({case:activeCase,message:message.text()});process.stdout.write(format('browser error', message.text()) + '\n');} });
   await page.goto(`${origin}/login`);
   await page.locator('input[type="email"]').fill(user.email);
   await page.locator('input[type="password"]').fill('Local-fixture-only-123');
   await page.getByRole('button', { name: /تسجيل الدخول/ }).click();
-  await page.waitForURL(`${origin}/`, { timeout: 20000 }).catch(async error => { console.log(JSON.stringify({ errors, text: await page.locator('body').innerText() })); throw error; });
+  await page.waitForURL(`${origin}/`, { timeout: 20000 }).catch(async error => { process.stdout.write(format(JSON.stringify({ errors, text: await page.locator('body').innerText() })) + '\n'); throw error; });
   const source=await readFile('frontend/app/routesManifest.ts','utf8');
   const surfaces=[...source.matchAll(/\{ id: '([^']+)', titleAr: '([^']+)'[^\n]+path: '([^']+)'/g)].map(m=>({id:m[1],title:m[2],path:m[3]}));
   for(const tab of ['shifts','app-report','summary'])surfaces.push({id:'orders-'+tab,title:'الطلبات '+tab,path:'/orders?tab='+tab});
@@ -106,7 +106,7 @@ try {
     await page.getByRole('button',{name:'تبديل للوضع الفاتح',exact:true}).click();
     await page.locator('html:not(.dark):not(.theme-transitioning)').waitFor();
     checks.push({...surface,elapsedMs,requests:requests.slice(beforeRequests),states,darkScreenshot,url:new URL(page.url()).pathname+new URL(page.url()).search});
-    console.log(JSON.stringify({id:surface.id,requests:requests.length-beforeRequests,elapsedMs,overflows:states.map(s=>s.overflow.length),errors:errors.filter(e=>e.case===surface.id)}));
+    process.stdout.write(format(JSON.stringify({id:surface.id,requests:requests.length-beforeRequests,elapsedMs,overflows:states.map(s=>s.overflow.length),errors:errors.filter(e=>e.case===surface.id)})) + '\n');
     await writeFile('.tmp/system-audit/'+suffix+'-coverage.json',JSON.stringify({checks,errors},null,2));
   }
 } finally {await browser.close();await new Promise(r=>server.close(r));}

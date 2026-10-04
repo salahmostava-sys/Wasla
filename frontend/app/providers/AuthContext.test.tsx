@@ -50,6 +50,16 @@ const TestConsumer = () => {
 describe('AuthContext', () => {
   let queryClient: QueryClient;
 
+  const renderWithProviders = (ui: React.ReactNode) => {
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AuthProvider>{ui}</AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
     queryClient = new QueryClient({
@@ -90,16 +100,6 @@ describe('AuthContext', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith('/wake-stale');
   });
-
-  const renderWithProviders = (ui: React.ReactNode) => {
-    return render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <AuthProvider>{ui}</AuthProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-  };
 
   it('provides null user and role when not authenticated', async () => {
     vi.mocked(authService.getSession).mockResolvedValue(null);
@@ -146,7 +146,9 @@ describe('AuthContext', () => {
     queryClient.setQueryData(['private-fixture'], 'private data');
     vi.mocked(authService.fetchIsActive).mockResolvedValue(active);
     const calls = vi.mocked(authService.fetchIsActive).mock.calls.length;
-    const listener = vi.mocked(authService.subscribeToProfileActiveChanges).mock.calls.at(-1)![1];
+    const subscription = vi.mocked(authService.subscribeToProfileActiveChanges).mock.calls.at(-1);
+    if (!subscription) throw new Error('Expected a profile activity subscription');
+    const listener = subscription[1];
     await listener({ new: { is_active: true, sessions_revoked_at: '2026-10-04T12:00:00Z' } });
     await waitFor(() => expect(authService.fetchIsActive).toHaveBeenCalledTimes(calls + 1));
     await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent(active ? 'revoked-user' : 'no-user'));

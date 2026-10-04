@@ -1,3 +1,4 @@
+import { format } from 'node:util';
 import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
@@ -76,4 +77,4 @@ const summary = Object.fromEntries(['cold', 'warm'].map(state => {
   return [state, Object.fromEntries(['readyMs', 'loadMs', 'fcpMs', 'transferredBytes', 'assetCount', 'javascriptBytes'].map(metric => [metric, median(selected.map(sample => sample[metric]))]))];
 }));
 await writeFile(`.tmp/performance-speed/${label}.json`, JSON.stringify({ label, cache, summary, samples }, null, 2));
-console.log(JSON.stringify({ label, cache, summary, errors: samples.flatMap(sample => sample.errors) }, null, 2));
+process.stdout.write(format(JSON.stringify({ label, cache, summary, errors: samples.flatMap(sample => sample.errors) }, null, 2)) + '\n');

@@ -179,7 +179,9 @@ export const treasuryService = {
       if (destination) destination.income += amount;
     }
     return accounts.map((account) => {
-      const { income, expense } = totals.get(account.id)!;
+      const accountTotals = totals.get(account.id);
+      if (!accountTotals) throw new Error('Missing initialized treasury account totals');
+      const { income, expense } = accountTotals;
       return {
         ...account,
         total_in: income,

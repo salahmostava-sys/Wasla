@@ -1,3 +1,4 @@
+import { format } from 'node:util';
 import {fixtureResponse,fixtureAction} from './fixtures.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -33,7 +34,6 @@ const requests = []; let apiMode = process.argv[2]?.startsWith("pop") ? "populat
 await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ headless: true });
-const checks = [];
 const errors = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -50,12 +50,12 @@ try {
     else await route.abort();
   });
   page.on('pageerror', error => errors.push({case:activeCase,message:error.message}));
-  page.on('console', message => { if (message.type() === 'error') {errors.push({case:activeCase,message:message.text()});console.log('browser error',message.text());} });
+  page.on('console', message => { if (message.type() === 'error') {errors.push({case:activeCase,message:message.text()});process.stdout.write(format('browser error', message.text()) + '\n');} });
   await page.goto(`${origin}/login`);
   await page.locator('input[type="email"]').fill(user.email);
   await page.locator('input[type="password"]').fill('Local-fixture-only-123');
   await page.getByRole('button', { name: /تسجيل الدخول/ }).click();
-  await page.waitForURL(`${origin}/`, { timeout: 20000 }).catch(async error => { console.log(JSON.stringify({ errors, text: await page.locator('body').innerText() })); throw error; });
+  await page.waitForURL(`${origin}/`, { timeout: 20000 }).catch(async error => { process.stdout.write(format(JSON.stringify({ errors, text: await page.locator('body').innerText() })) + '\n'); throw error; });
   const {checks:surfaces}=JSON.parse(await readFile('.tmp/system-audit/pop-final-coverage.json','utf8'));const output='.design/system-audit/screenshots';
   const results=[];
   for(const surface of surfaces){activeCase=surface.id;await page.goto(origin+surface.path);await page.waitForLoadState('networkidle');
@@ -64,6 +64,6 @@ try {
    if(surface.button)await page.getByRole('button',{name:surface.button,exact:true}).click();await page.waitForLoadState('networkidle');
    const states=[];
    for(const width of [375,1280]){await page.setViewportSize({width,height:900});await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});const scroller=page.locator('.app-content-shell');const sizes=await scroller.evaluate(el=>{el.scrollTop=el.scrollHeight;return{scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,scrollTop:el.scrollTop}});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const screenshot=`bottom-${surface.id}-${width}.png`;await page.screenshot({path:output+'/'+screenshot});states.push({width,...sizes,screenshot});}
-   results.push({id:surface.id,title:surface.title,states});console.log(JSON.stringify({id:surface.id,scrolls:states.map(s=>s.scrollHeight)}));await writeFile('.tmp/system-audit/bottom-coverage.json',JSON.stringify({checks:results,errors},null,2));
+   results.push({id:surface.id,title:surface.title,states});process.stdout.write(format(JSON.stringify({id:surface.id,scrolls:states.map(s=>s.scrollHeight)})) + '\n');await writeFile('.tmp/system-audit/bottom-coverage.json',JSON.stringify({checks:results,errors},null,2));
   }
 } finally{await browser.close();await new Promise(r=>server.close(r));}

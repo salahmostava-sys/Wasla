@@ -1,9 +1,9 @@
+import { format } from 'node:util';
 import {fixtureResponse,fixtureAction} from './fixtures.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { chromium } from '@playwright/test';
-import assert from 'node:assert/strict';
 
 const dist = resolve('frontend/dist');
 const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml' };
@@ -33,7 +33,6 @@ const requests = []; let apiMode = process.argv[2]?.startsWith("pop") ? "populat
 await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ headless: true });
-const checks = [];
 const errors = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -50,12 +49,12 @@ try {
     else await route.abort();
   });
   page.on('pageerror', error => errors.push({case:activeCase,message:error.message}));
-  page.on('console', message => { if (message.type() === 'error') {errors.push({case:activeCase,message:message.text()});console.log('browser error',message.text());} });
+  page.on('console', message => { if (message.type() === 'error') {errors.push({case:activeCase,message:message.text()});process.stdout.write(format('browser error', message.text()) + '\n');} });
   await page.goto(`${origin}/login`);
   await page.locator('input[type="email"]').fill(user.email);
   await page.locator('input[type="password"]').fill('Local-fixture-only-123');
   await page.getByRole('button', { name: /تسجيل الدخول/ }).click();
-  await page.waitForURL(`${origin}/`, { timeout: 20000 }).catch(async error => { console.log(JSON.stringify({ errors, text: await page.locator('body').innerText() })); throw error; });
+  await page.waitForURL(`${origin}/`, { timeout: 20000 }).catch(async error => { process.stdout.write(format(JSON.stringify({ errors, text: await page.locator('body').innerText() })) + '\n'); throw error; });
   const result=[];
   async function visit(path){activeCase=path;await page.goto(origin+path);await page.waitForLoadState('networkidle');}
   const actions=[
@@ -86,5 +85,5 @@ try {
   const aliases=['/salary-schemes','/wallet','/profile-page','/settings/general','/settings/permissions','/settings/schemes','/settings/users','/settings/profile','/activity-log','/reports','/vehicles','/vehicle-tracking','/deductions'];
   for(const path of aliases){await visit(path);result.push({alias:path,to:new URL(page.url()).pathname+new URL(page.url()).search,text:(await page.locator('body').innerText()).slice(-180)});}
   await writeFile('.tmp/system-audit/scenarios.json',JSON.stringify({result,errors},null,2));
-  console.log(JSON.stringify({cases:result.length,errors,result:result.filter(r=>r.selectorMissing||r.noDialog||r.performance)},null,2));
+  process.stdout.write(format(JSON.stringify({cases:result.length,errors,result:result.filter(r=>r.selectorMissing||r.noDialog||r.performance)},null,2)) + '\n');
 } finally {await browser.close();await new Promise(r=>server.close(r));}

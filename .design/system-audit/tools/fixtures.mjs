@@ -47,7 +47,7 @@ export function fixtureResponse(requestedPath,single,profile){
  const start=Number(u.searchParams.get('offset')??0),limit=Number(u.searchParams.get('limit')??rows.length);rows=rows.slice(start,start+limit);
  return single?(rows[0]??null):rows;
 }
-export function fixtureAction(path,payload,profile){
+export function fixtureAction(path,payload){
  if(path==='/api/salary-engine')return employees.map(e=>({employee_id:e.id,total_orders:40,base_salary:2000,external_deduction:0,advance_deduction:100,net_salary:2100,platform_breakdown:[{app_id:apps[0].id,app_name:apps[0].name,work_type:'orders',orders_count:40,earnings:200}]}));
  if(path!=='/api/telegram')return [];
  const action=payload.action;

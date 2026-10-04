@@ -7,7 +7,15 @@ prefix=sys.argv[2] if len(sys.argv)>2 else 'pop-final'
 checks=json.loads((root/f'.tmp/system-audit/{prefix}-coverage.json').read_text(encoding='utf-8-sig'))['checks']
 font=ImageFont.truetype('C:/Windows/Fonts/arial.ttf',19)
 mode=sys.argv[1] if len(sys.argv)>1 else '375'
-files=[(c['id'],source/(c['darkScreenshot'] if mode=='dark' else next(s['screenshot'] for s in c['states'] if str(s['width'])==mode))) for c in checks if 'states' in c]
+def screenshot_for_mode(check, selected_mode):
+    if selected_mode == 'dark':
+        return check['darkScreenshot']
+    matching = [state['screenshot'] for state in check['states'] if str(state['width']) == selected_mode]
+    if not matching:
+        raise ValueError(f"No screenshot for {check['id']} at width {selected_mode}")
+    return matching[0]
+
+files=[(c['id'],source/screenshot_for_mode(c, mode)) for c in checks if 'states' in c]
 for start in range(0,len(files),6):
     tile_w=375 if mode in ['375','dark'] else 640
     tile_h=930 if mode in ['375','dark'] else 475
