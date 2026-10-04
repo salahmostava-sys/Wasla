@@ -531,8 +531,8 @@ const Alerts = () => {
 
       {hasLoadedAlerts && <section className="bg-card border border-border/50 p-3 rounded-lg" aria-label={t('alertsFiltersLabel')}>
         <div className="flex flex-col gap-2">
-          <div className="grid w-full min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            <div className="relative min-w-0 sm:col-span-2 xl:col-span-3">
+          <div className="grid w-full min-w-0 gap-2 sm:grid-cols-2 xl:flex xl:items-center">
+            <div className="relative min-w-0 sm:col-span-2 xl:w-44 xl:shrink-0">
               <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" />
               <Input aria-label={t('alertsSearchLabel')} placeholder={t('alertsSearchPlaceholder')} className="ps-8 pe-3" inputClassName="text-start" value={search} onChange={e => setSearch(e.target.value)} />
             </div>

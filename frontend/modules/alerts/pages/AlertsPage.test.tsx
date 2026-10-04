@@ -48,7 +48,7 @@ describe('AlertsPage filters', () => {
     saveWorkflow.mockClear();
   });
 
-  it('keeps search compact and places the result count in a small second row', () => {
+  it('keeps search and the live result count available in the filters region', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={queryClient}>
@@ -58,15 +58,12 @@ describe('AlertsPage filters', () => {
 
     const filtersRegion = screen.getByRole('region', { name: 'فلاتر التنبيهات' });
     const searchbox = screen.getByRole('textbox', { name: 'البحث في التنبيهات' });
-    const searchContainer = searchbox.closest('[class*="sm:col-span-2"]');
     const count = screen.getByText('0 من 0 تنبيه نشط');
-    const countRow = count.parentElement;
-    const filterLayout = filtersRegion.firstElementChild;
 
-    expect(searchContainer).toHaveClass('min-w-0', 'xl:col-span-3');
-    expect(filterLayout).not.toHaveClass('xl:flex-row');
-    expect(countRow).toHaveClass('w-full', 'border-t', 'pt-1.5');
+    expect(filtersRegion).toContainElement(searchbox);
+    expect(filtersRegion).toContainElement(count);
     expect(count).toHaveAttribute('role', 'status');
+    expect(count).toHaveAttribute('aria-live', 'polite');
   });
 
   it('does not present a failed first load as zero active alerts or a successful empty state', () => {
