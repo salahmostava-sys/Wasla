@@ -376,6 +376,12 @@
     border-color: var(--card-accent-color);
   }
 
+  @media (max-width: 639px) {
+    .alerts-page :is(button, input, [role='button'], [data-slot='input-wrapper']) {
+      min-height: 44px;
+    }
+  }
+
   .ds-section-header {
     display: flex;
     align-items: center;

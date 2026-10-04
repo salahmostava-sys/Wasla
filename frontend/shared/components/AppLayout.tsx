@@ -68,7 +68,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
 
         {/* ── Application header ───────────────────────────── */}
         <header
-          className="min-h-[60px] lg:min-h-[62px] flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-5 py-2 sticky top-0 z-40 bg-card/95 backdrop-blur-md shadow-sm border-b border-border/70"
+          className="min-h-[60px] lg:min-h-[62px] flex flex-wrap lg:flex-nowrap items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-5 py-2 sticky top-0 z-40 bg-card/95 backdrop-blur-md shadow-sm border-b border-border/70"
         >
 
           {/* Mobile brand + sidebar toggle (avoid desktop logo duplication with sidebar) */}
@@ -98,7 +98,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
           </div>
 
           {/* مسار الصفحة + بحث */}
-          <div className="order-last sm:order-none w-full sm:w-auto flex-1 flex items-center justify-center gap-2 lg:gap-3 min-w-0 basis-full sm:basis-auto px-0 sm:px-2 pt-1 sm:pt-0 pb-1 sm:pb-0">
+          <div className="order-last lg:order-none w-full lg:w-auto flex-1 flex items-center justify-center gap-2 lg:gap-3 min-w-0 basis-full lg:basis-auto px-0 lg:px-2 pt-1 lg:pt-0 pb-1 lg:pb-0">
             {/*
               A `nav`, not a `div`: `aria-label` on a plain generic element is dropped by
               screen readers, so this trail was labelled only in the markup. As a landmark
@@ -131,8 +131,8 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
           </div>
 
           {/* إشعارات + المتواجدون + ثيم + مستخدم */}
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0 ms-auto sm:ms-0">
-            <div className="hidden sm:flex items-center me-2">
+          <div className="contents lg:flex lg:items-center lg:gap-2 lg:min-w-0 lg:shrink-0">
+            <div className="hidden lg:flex items-center me-2">
               <GlobalPresenceAvatars />
             </div>
             
@@ -141,15 +141,17 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
               so hiding it below `sm` left mobile users with no way to leave the
               current month; the picker abbreviates its own label instead.
             */}
-            <div className="flex min-w-0 shrink">
+            <div className="order-2 flex w-full min-w-0 justify-center lg:order-none lg:w-auto lg:shrink">
               <GlobalMonthPicker />
             </div>
-            <NotificationCenter />
+            <div className="ms-auto flex min-w-0 items-center gap-1.5 sm:gap-2 lg:ms-0">
+              <NotificationCenter />
 
-            <ThemeToggle />
-            <LanguageToggle />
+              <ThemeToggle />
+              <LanguageToggle />
 
-            <AppUserMenu />
+              <AppUserMenu />
+            </div>
           </div>
         </header>
 

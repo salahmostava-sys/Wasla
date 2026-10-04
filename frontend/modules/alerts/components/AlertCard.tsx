@@ -24,8 +24,8 @@ export function AlertTypeIcon({ type, size = 18 }: Readonly<{ type: string; size
   return <TypeIcon size={size} />;
 }
 const workflowStyles = {
-  open: 'bg-muted text-foreground', in_progress: 'bg-info/15 text-info',
-  snoozed: 'bg-warning/15 text-warning', resolved: 'bg-success/15 text-success',
+  open: 'bg-muted text-foreground', in_progress: 'bg-info/15 text-foreground',
+  snoozed: 'bg-warning/15 text-foreground', resolved: 'bg-success/15 text-foreground',
 } as const;
 
 function severityBorderClass(severity: string): string {
@@ -38,13 +38,6 @@ function severityBgClass(severity: string): string {
   if (severity === 'urgent') return 'bg-destructive/10';
   if (severity === 'warning') return 'bg-warning/10';
   return 'bg-info/10';
-}
-
-/** نفس عتبات getStandardSeverity (7/14) — بعتبات مختلفة كان تنبيه بعشرين يوماً يحمل شارة «معلومات» زرقاء بجانب نص كهرماني تحذيري. */
-function daysLeftClass(daysLeft: number): string {
-  if (daysLeft <= 7) return 'text-destructive';
-  if (daysLeft <= 14) return 'text-warning';
-  return 'text-muted-foreground';
 }
 
 function getAlertEntityHref(alert: Alert): string | null {
@@ -67,8 +60,8 @@ export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Read
   const renewalDuration = getRenewalDurationLabel(alert.renewalDurationUnit, alert.renewalDurationCount);
   const entityHref = getAlertEntityHref(alert);
   return (
-    <article className={`bg-card rounded-lg border shadow-card p-4 transition-shadow hover:shadow-card-hover ${severityBorderClass(alert.severity)}`}>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+    <article className={`min-w-0 bg-card rounded-lg border shadow-card p-4 transition-shadow hover:shadow-card-hover ${severityBorderClass(alert.severity)}`}>
+      <div className="flex items-start gap-3">
         <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${severityBgClass(alert.severity)}`} aria-hidden="true"><AlertTypeIcon type={alert.type} /></div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -76,37 +69,37 @@ export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Read
             <span className={severityStyles[alert.severity]}>{getSeverityLabel(alert.severity)}</span>
             <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${workflowStyles[workflowStatus]}`}>{getWorkflowLabel(workflowStatus)}</span>
           </div>
-          <h2 className="mt-1 text-base font-bold text-foreground">{alert.entityName}</h2>
-          {alert.description ? <p className="mt-1 text-sm text-foreground">{alert.description}</p> : null}
-          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-3 xl:grid-cols-6">
-            <div><dt className="text-muted-foreground">{t('alertColDueDate')}</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.dueDate)}</dd></div>
-            <div><dt className="text-muted-foreground">{t('alertCardTiming')}</dt><dd className={`mt-0.5 font-bold tabular-nums ${daysLeftClass(alert.daysLeft)}`}>{getAlertDueLabel(alert.daysLeft)}</dd></div>
-            {alert.commercialRecordName ? <div><dt className="text-muted-foreground">{t('alertCommercialRecordLabel')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.commercialRecordName}</dd></div> : null}
-            {renewalDuration ? <div><dt className="text-muted-foreground">{t('alertCardRenewalDuration')}</dt><dd className="mt-0.5 font-semibold text-foreground">{renewalDuration}</dd></div> : null}
-            {alertCost !== null ? <div><dt className="text-muted-foreground">{t('alertColEstimatedCost')}</dt><dd className="mt-0.5 font-bold tabular-nums text-foreground">{formatAlertCost(alertCost)}</dd></div> : null}
-            {alert.type === 'residency' && alertCost === null ? <div><dt className="text-muted-foreground">{t('alertColEstimatedCost')}</dt><dd className="mt-0.5 font-bold text-warning">{t('alertCardCostUnset')}</dd></div> : null}
-            <div><dt className="text-muted-foreground">{t('assignee')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.assignedName || t('unassigned')}</dd></div>
-            {alert.snoozedUntil ? <div><dt className="text-muted-foreground">{t('alertCardSnoozedUntil')}</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.snoozedUntil)}</dd></div> : null}
-          </dl>
+          <h2 className="mt-1 break-words text-base font-bold text-foreground">{alert.entityName}</h2>
+          {alert.description ? <p className="mt-1 break-words text-sm text-foreground">{alert.description}</p> : null}
         </div>
-        {/* h-11 على الجوال = حد الـ 44px الذي يعرّفه المشروع في .touch-target؛ صف من أربعة أزرار بـ h-8 كان أصغر منه. */}
-        <div className="flex flex-wrap items-center gap-2 lg:flex-shrink-0">
-          {canOpenAlertEntity(alert) && entityHref ? (
-            <Link
-              to={entityHref}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-8 sm:w-8"
-              title={t('alertCardOpenRecord')}
-              aria-label={t('alertCardOpenRecord')}
-            >
-              <ExternalLink />
-            </Link>
-          ) : null}
-          {canEdit ? <>
-            <Button size="sm" variant="outline" className="gap-1 text-xs h-11 sm:h-8" onClick={() => onManage(alert)}><UserRoundCog /> {t('alertCardManage')}</Button>
-            <Button size="sm" variant="outline" className="gap-1 text-xs h-11 sm:h-8" onClick={() => onDefer(alert)}><Clock /> {t('alertCardDefer')}</Button>
-            <Button size="sm" className="gap-1 text-xs h-11 sm:h-8 bg-success hover:bg-success/90" onClick={() => onResolve(alert)}><CheckCircle /> {t('alertCardResolve')}</Button>
-          </> : null}
-        </div>
+      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border/50 pt-3 text-xs sm:grid-cols-3 2xl:grid-cols-6 [&>div]:min-w-0 [&_dd]:break-words">
+        <div><dt className="text-muted-foreground">{t('alertColDueDate')}</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.dueDate)}</dd></div>
+        <div><dt className="text-muted-foreground">{t('alertCardTiming')}</dt><dd className="mt-0.5 font-bold tabular-nums text-foreground">{getAlertDueLabel(alert.daysLeft)}</dd></div>
+        {alert.commercialRecordName ? <div><dt className="text-muted-foreground">{t('alertCommercialRecordLabel')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.commercialRecordName}</dd></div> : null}
+        {renewalDuration ? <div><dt className="text-muted-foreground">{t('alertCardRenewalDuration')}</dt><dd className="mt-0.5 font-semibold text-foreground">{renewalDuration}</dd></div> : null}
+        {alertCost !== null ? <div><dt className="text-muted-foreground">{t('alertColEstimatedCost')}</dt><dd className="mt-0.5 font-bold tabular-nums text-foreground">{formatAlertCost(alertCost)}</dd></div> : null}
+        {alert.type === 'residency' && alertCost === null ? <div><dt className="text-muted-foreground">{t('alertColEstimatedCost')}</dt><dd className="mt-0.5 font-bold text-foreground">{t('alertCardCostUnset')}</dd></div> : null}
+        <div><dt className="text-muted-foreground">{t('assignee')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.assignedName || t('unassigned')}</dd></div>
+        {alert.snoozedUntil ? <div><dt className="text-muted-foreground">{t('alertCardSnoozedUntil')}</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.snoozedUntil)}</dd></div> : null}
+      </dl>
+      {/* h-11 على الجوال = حد الـ 44px الذي يعرّفه المشروع في .touch-target؛ صف من أربعة أزرار بـ h-8 كان أصغر منه. */}
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border/50 pt-3">
+        {canOpenAlertEntity(alert) && entityHref ? (
+          <Link
+            to={entityHref}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-8 sm:w-8"
+            title={t('alertCardOpenRecord')}
+            aria-label={t('alertCardOpenRecord')}
+          >
+            <ExternalLink />
+          </Link>
+        ) : null}
+        {canEdit ? <>
+          <Button size="sm" variant="outline" className="gap-1 text-xs h-11 sm:h-8" onClick={() => onManage(alert)}><UserRoundCog /> {t('alertCardManage')}</Button>
+          <Button size="sm" variant="outline" className="gap-1 text-xs h-11 sm:h-8" onClick={() => onDefer(alert)}><Clock /> {t('alertCardDefer')}</Button>
+          <Button size="sm" className="gap-1 text-xs h-11 sm:h-8 bg-success hover:bg-success/90" onClick={() => onResolve(alert)}><CheckCircle /> {t('alertCardResolve')}</Button>
+        </> : null}
       </div>
     </article>
   );

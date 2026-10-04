@@ -44,6 +44,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
     React.useImperativeHandle(ref, () => inputRef.current!);
 
     const listboxId = React.useId();
+    const inputId = React.useId();
 
     // Selected option object
     const selectedOption = React.useMemo(
@@ -158,7 +159,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
         className={cn("relative w-full font-sans text-sm", className)}
       >
         {label && (
-          <label className="block text-xs font-semibold mb-1.5 text-foreground">
+          <label htmlFor={inputId} className="block text-xs font-semibold mb-1.5 text-foreground">
             {label}
           </label>
         )}
@@ -168,6 +169,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
 
           {/* Combobox Input (role="combobox", aria-expanded, aria-controls, aria-activedescendant) */}
           <input
+            id={inputId}
             ref={inputRef}
             role="combobox"
             aria-autocomplete="list"

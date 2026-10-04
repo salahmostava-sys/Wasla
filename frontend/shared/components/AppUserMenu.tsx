@@ -79,7 +79,7 @@ export function AppUserMenu() {
           className="flex min-h-11 items-center gap-2 rounded-xl border border-border/70 bg-card px-1.5 pe-2.5 shadow-sm hover:bg-muted/70"
         >
           <UserAvatar avatarUrl={avatarUrl} displayName={displayName} initials={initials} size="sm" />
-          <span className="hidden min-w-0 max-w-[120px] flex-col items-start justify-center text-start sm:flex lg:max-w-[160px]">
+          <span className="hidden min-w-0 max-w-[160px] flex-col items-start justify-center text-start lg:flex">
             <span className="w-full truncate text-xs font-semibold text-foreground">
               {displayName || t('systemAdmin')}
             </span>
@@ -89,7 +89,7 @@ export function AppUserMenu() {
               </span>
             ) : null}
           </span>
-          <ChevronDown size={14} className="hidden shrink-0 opacity-60 sm:block" aria-hidden />
+          <ChevronDown size={14} className="hidden shrink-0 opacity-60 lg:block" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56" sideOffset={6}>

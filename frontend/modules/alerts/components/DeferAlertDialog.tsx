@@ -15,7 +15,7 @@ export const MAX_DEFER_DAYS = 365;
 
 /** التأجيل يُخفي التنبيه حتى هذا التاريخ، فمدة غير صحيحة تُمنع قبل الإرسال لا بعده بـ toast. */
 export const parseDeferDays = (raw: string): { days: number; invalid: boolean } => {
-  const days = Number.parseInt(raw, 10);
+  const days = Number(raw);
   return {
     days,
     invalid: !Number.isInteger(days) || days < MIN_DEFER_DAYS || days > MAX_DEFER_DAYS,
@@ -45,7 +45,7 @@ export function DeferAlertDialog({
 
   return (
     <Dialog open={Boolean(alert)} onOpenChange={(open) => !open && !saving && onClose()}>
-      <DialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-w-md">
+      <DialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto">
         <DialogHeader><DialogTitle>{t('alertsDeferTitle')}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div className="bg-muted/50 rounded-lg p-3">
@@ -60,8 +60,10 @@ export function DeferAlertDialog({
                   variant="ghost"
                   type="button"
                   key={preset}
+                  disabled={saving}
+                  aria-pressed={days === preset}
                   onClick={() => onDaysChange(preset)}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex-1 border ${
+                  className={`h-11 sm:h-10 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex-1 border ${
                     days === preset
                       ? 'bg-primary text-primary-foreground border-primary'
                       : 'bg-[var(--ds-field-bg)] border-[var(--ds-field-border)] text-muted-foreground hover:bg-accent'
@@ -79,6 +81,7 @@ export function DeferAlertDialog({
               step="1"
               inputMode="numeric"
               value={days}
+              disabled={saving}
               onChange={(event) => onDaysChange(event.target.value)}
               aria-invalid={invalid}
               aria-describedby="alert-defer-days-hint"
@@ -91,8 +94,8 @@ export function DeferAlertDialog({
           </div>
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={saving}>{t('cancel')}</Button>
-          <Button onClick={onConfirm} disabled={saving || invalid}>
+          <Button variant="outline" className="h-11 sm:h-10" onClick={onClose} disabled={saving}>{t('cancel')}</Button>
+          <Button className="h-11 sm:h-10" onClick={onConfirm} disabled={saving || invalid}>
             {saving ? <Loader2 className="animate-spin" /> : <Clock />}
             {invalid ? t('alertCardDefer') : t('alertsDeferWithDays', { count: parsedDays })}
           </Button>
