@@ -3,6 +3,39 @@ import { describe, it, expect, vi } from 'vitest';
 import { DayPickerRange, DateRangePickerPopover, parseCivilDate, formatCivilDate, isCivilDateBetween } from './date-picker-range';
 
 describe('Date Picker Range Audit & Debugging Tests', () => {
+  it('commits a typed date on blur without changing the other bound or opening the calendar', () => {
+    const onChange = vi.fn();
+    render(<DateRangePickerPopover editable value={{ start: '2026-08-01', end: '2026-08-15' }} onChange={onChange} />);
+    const start = screen.getByRole('textbox', { name: 'From' });
+    fireEvent.change(start, { target: { value: '2026-08-05' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(start);
+    expect(onChange).toHaveBeenCalledWith({ start: '2026-08-05', end: '2026-08-15' });
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+  });
+
+  it.each(['2026-02-30', '2026-13-01', '2026-08', '2026-08-20'])('rejects invalid or reversed typed start date %s', (typed) => {
+    const onChange = vi.fn();
+    render(<DateRangePickerPopover editable value={{ start: '2026-08-01', end: '2026-08-15' }} onChange={onChange} />);
+    const start = screen.getByRole('textbox', { name: 'From' });
+    fireEvent.change(start, { target: { value: typed } });
+    fireEvent.keyDown(start, { key: 'Enter' });
+    expect(start).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('allows clearing one bound and synchronizes typed fields with calendar changes', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<DateRangePickerPopover editable value={{ start: '2026-08-01', end: '2026-08-15' }} onChange={onChange} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'To' }), { target: { value: '' } });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'To' }), { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith({ start: '2026-08-01', end: '' });
+    rerender(<DateRangePickerPopover editable value={{ start: '2026-09-02', end: '2026-09-18' }} onChange={onChange} />);
+    expect(screen.getByRole('textbox', { name: 'From' })).toHaveValue('2026-09-02');
+    expect(screen.getByRole('textbox', { name: 'To' })).toHaveValue('2026-09-18');
+  });
+
   it('civil date utilities: treats dates as yyyy-mm-dd strings avoiding UTC off-by-one bugs', () => {
     const parsed = parseCivilDate('2026-08-10');
     expect(parsed).toEqual({ year: 2026, month: 8, day: 10 });

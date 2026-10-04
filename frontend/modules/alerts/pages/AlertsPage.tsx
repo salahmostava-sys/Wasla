@@ -468,16 +468,13 @@ const Alerts = () => {
             {alertsQuery.isFetching && !alertsQuery.isLoading && (
               <span className="text-xs text-muted-foreground animate-pulse">{t('alertsRefreshing')}</span>
             )}
-            <div className="min-w-0 flex-1 sm:flex-none" title={t('alertsDateRangeHint')}>
-              {/* الحل الالتفافي بـ onInput لم يعد له داعٍ: كان لازماً لأن بعض إصدارات
-                  Chromium/Edge تُطلق change فقط عند الاختيار من تقويم type=date بالفأرة،
-                  وonChange في React مبني على input. المنتقي هنا أزرار عادية لا حقل تاريخ
-                  أصلي، فلا وجود للعلة. */}
+            <div className="w-full min-w-0 sm:w-auto" title={t('alertsDateRangeHint')}>
               <DateRangeField
                 from={dueDateFrom}
                 to={dueDateTo}
                 onChange={({ from, to }) => { setDueDateFrom(from); setDueDateTo(to); }}
-                className="w-full sm:w-56"
+                className="w-full sm:w-[26rem]"
+                editable
               />
             </div>
             <FileActionsMenu

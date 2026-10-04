@@ -303,6 +303,79 @@ function addDays(date: CivilDate, days: number): CivilDate {
 
 // ─── Component: DateRangePickerPopover (Date Field + Popover) ─────────────────
 
+function EditableDateBounds({ value, onChange, isAr }: Readonly<{
+  value: DateRange;
+  onChange?: (range: DateRange) => void;
+  isAr: boolean;
+}>) {
+  const [draft, setDraft] = React.useState(value);
+  const [errors, setErrors] = React.useState<Partial<Record<keyof DateRange, string>>>({});
+  const id = React.useId();
+
+  React.useEffect(() => {
+    setDraft({ start: value.start, end: value.end });
+    setErrors({});
+  }, [value.start, value.end]);
+
+  const commit = (bound: keyof DateRange) => {
+    const date = draft[bound].trim();
+    const parsed = parseCivilDate(date);
+    let error = '';
+    if (date && (!parsed || parsed.year < 1 || parsed.day > getDaysInMonth(parsed.year, parsed.month))) {
+      error = isAr ? 'اكتب تاريخًا صحيحًا بصيغة YYYY-MM-DD' : 'Enter a valid date as YYYY-MM-DD';
+    } else {
+      const next = { ...value, [bound]: date };
+      if (next.start && next.end && next.start > next.end) {
+        error = isAr ? 'تاريخ البداية يجب ألا يتجاوز تاريخ النهاية' : 'The start date must not be after the end date';
+      } else if (date !== value[bound]) {
+        onChange?.(next);
+      }
+    }
+    setErrors((previous) => ({ ...previous, [bound]: error }));
+  };
+
+  return (
+    <div className="grid min-w-0 flex-1 grid-cols-1 gap-1 px-1 py-1 sm:grid-cols-2 sm:gap-2">
+      {(['start', 'end'] as const).map((bound) => (
+        <div key={bound} className="min-w-0">
+          <div className="flex min-w-0 items-center gap-1">
+            <label htmlFor={`${id}-${bound}`} className="shrink-0 text-xs font-medium">
+              {bound === 'start' ? (isAr ? 'من' : 'From') : (isAr ? 'إلى' : 'To')}
+            </label>
+            <input
+              id={`${id}-${bound}`}
+              type="text"
+              dir="ltr"
+              value={draft[bound]}
+              placeholder="YYYY-MM-DD"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={Boolean(errors[bound])}
+              aria-describedby={errors[bound] ? `${id}-${bound}-error` : undefined}
+              onChange={(event) => {
+                setDraft((previous) => ({ ...previous, [bound]: event.target.value }));
+                setErrors((previous) => ({ ...previous, [bound]: '' }));
+              }}
+              onBlur={() => commit(bound)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  commit(bound);
+                } else if (event.key === 'Escape') {
+                  setDraft({ ...value });
+                  setErrors({});
+                }
+              }}
+              className={cn("h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-mono text-xs tabular-nums text-foreground placeholder:text-foreground/60 focus:border-primary/40 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/30 sm:h-9 sm:text-sm", isAr ? "text-right" : "text-left")}
+            />
+          </div>
+          {errors[bound] && <p id={`${id}-${bound}-error`} role="alert" className="mt-1 text-xs text-destructive">{errors[bound]}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export interface DateRangePickerPopoverProps {
   value?: DateRange;
   onChange?: (range: DateRange) => void;
@@ -313,6 +386,8 @@ export interface DateRangePickerPopoverProps {
   locale?: string;
   /** Accessible name for the trigger. English by default; callers in a localized app pass their own. */
   triggerLabel?: string;
+  /** Allows typing date bounds while keeping the calendar available. */
+  editable?: boolean;
 }
 
 export function DateRangePickerPopover({
@@ -323,6 +398,7 @@ export function DateRangePickerPopover({
   className,
   locale = DEFAULT_LOCALE,
   triggerLabel = "Open date range picker",
+  editable = false,
 }: Readonly<DateRangePickerPopoverProps>) {
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -377,10 +453,11 @@ export function DateRangePickerPopover({
           aria-haspopup="dialog"
           aria-controls={isOpen ? calendarId : undefined}
           onClick={() => setIsOpen((prev) => !prev)}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-1.5 text-start text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-9"
+          title={triggerLabel}
+          className={cn("flex min-h-11 min-w-0 items-center gap-2 rounded-lg text-start text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-9", editable ? "h-11 w-11 shrink-0 justify-center sm:h-9 sm:w-9" : "flex-1 px-3 py-1.5")}
         >
           <CalendarIcon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-          {hasDates ? (
+          {!editable && (hasDates ? (
             <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs font-medium">
               <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
                 <span>{isAr ? 'من' : 'From'}</span>
@@ -391,8 +468,9 @@ export function DateRangePickerPopover({
                 <bdi dir="ltr" className="font-mono text-[11px] tabular-nums sm:text-xs">{value.end || '—'}</bdi>
               </span>
             </span>
-          ) : <span className="min-w-0 flex-1 truncate text-xs font-medium">{placeholder}</span>}
+          ) : <span className="min-w-0 flex-1 truncate text-xs font-medium">{placeholder}</span>)}
         </button>
+        {editable && <EditableDateBounds value={value} onChange={onChange} isAr={isAr} />}
         {hasDates && (
           <button
             type="button"
