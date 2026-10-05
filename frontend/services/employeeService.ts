@@ -497,7 +497,7 @@ export const employeeService = {
     if (error) throw toServiceError(error, 'employeeService.updateEmployee');
   },
 
-  async updateInlineEmployeeField(employeeId: string, update: InlineEmployeeFieldUpdate) {
+  async updateInlineEmployeeField(employeeId: string, update: InlineEmployeeFieldUpdate): Promise<void> {
     if (update.field === 'platform_apps') {
       if (!Array.isArray(update.value) || !update.value.every(app => app && typeof app.id === 'string' && app.id.length > 0)) {
         rejectInlineEmployeeUpdate(employeeId, update.field, 'platforms must contain valid app IDs');
@@ -511,7 +511,6 @@ export const employeeService = {
         .eq('id', employeeId);
       if (error) throw toServiceError(error, 'employeeService.updateInlineEmployeeField');
     }
-    return undefined;
   },
 
   async uploadEmployeeDocument(storagePath: string, file: File) {
