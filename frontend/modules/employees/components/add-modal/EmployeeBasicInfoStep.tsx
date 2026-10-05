@@ -7,6 +7,7 @@ import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useCommercialRecords } from '@shared/hooks/useCommercialRecords';
 import { normalizeArabicDigits } from '@shared/lib/formatters';
+import { normalizeEmployeeBankAccount, normalizeEmployeeEmail } from '@shared/lib/employeeContactFormatting';
 import { getSaudiBankColor, getSaudiBankName, isValidIBAN } from '@shared/lib/banks';
 import {
   DEFAULT_EMPLOYEE_CITY_OPTIONS,
@@ -64,7 +65,7 @@ export function EmployeeBasicInfoStep() {
     ));
   }, [getValues, setField]);
 
-  const bankAccountNumber = form.bank_account_number ?? '';
+  const bankAccountNumber = normalizeEmployeeBankAccount(form.bank_account_number ?? '');
   const bankName = bankAccountNumber && isValidIBAN(bankAccountNumber)
     ? getSaudiBankName(bankAccountNumber)
     : null;
@@ -151,8 +152,8 @@ export function EmployeeBasicInfoStep() {
           type="email"
           autoComplete="email"
           spellCheck="false"
-          value={form.email ?? ''}
-          onChange={(event) => setField('email', event.target.value)}
+          value={normalizeEmployeeEmail(form.email ?? '')}
+          onChange={(event) => setField('email', normalizeEmployeeEmail(event.target.value))}
           dir="ltr"
           className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
         />
@@ -339,7 +340,7 @@ export function EmployeeBasicInfoStep() {
               {...employeeFieldAccessibility('employee-iban', t('bankAccountIban'), errors.bank_account_number?.message)}
               id="employee-iban"
               value={bankAccountNumber}
-              onChange={(event) => setField('bank_account_number', event.target.value.replace(/\s+/g, '').toUpperCase())}
+              onChange={(event) => setField('bank_account_number', normalizeEmployeeBankAccount(event.target.value))}
               dir="ltr"
               placeholder="SA0000000000000000000000"
               className="pe-8 font-mono text-sm tracking-wider h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"

@@ -34,6 +34,7 @@ export type EmployeeTableContextValue = {
   >;
   setStatusDate: React.Dispatch<React.SetStateAction<string>>;
   permissions: { can_edit: boolean; can_delete: boolean };
+  canEditPlatforms: boolean;
   uniqueVals: {
     city: string[];
     nationality: string[];

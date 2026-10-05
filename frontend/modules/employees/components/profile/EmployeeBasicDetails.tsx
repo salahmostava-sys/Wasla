@@ -10,6 +10,7 @@ import { employeeQueryKeys } from '@shared/lib/queryKeys/employees';
 import type { Employee } from './employeeProfile.types';
 import { employeeCitySummary, NATIONALITIES, statusLabels } from './employeeProfile.utils';
 import { ProfileInfoField } from './EmployeeProfileComponents';
+import { normalizeEmployeeBankAccount, normalizeEmployeeEmail } from '@shared/lib/employeeContactFormatting';
 
 const sponsorshipLabels: Record<string, string> = {
   sponsored: 'على الكفالة',
@@ -98,8 +99,8 @@ export function EmployeeBasicDetails({ employee }: Readonly<{ employee: Employee
           )}
         </div>
 
-        {employee.bank_account_number && <ProfileInfoField label="رقم الحساب البنكي" value={employee.bank_account_number} dir="ltr" />}
-        {employee.email && <ProfileInfoField label="البريد الإلكتروني" value={<a href={`mailto:${employee.email}`} className="break-all text-primary hover:underline">{employee.email}</a>} dir="ltr" />}
+        {employee.bank_account_number && <ProfileInfoField label="رقم الحساب البنكي" value={normalizeEmployeeBankAccount(employee.bank_account_number)} dir="ltr" />}
+        {employee.email && <ProfileInfoField label="البريد الإلكتروني" value={<a href={`mailto:${normalizeEmployeeEmail(employee.email)}`} className="break-all text-primary hover:underline">{normalizeEmployeeEmail(employee.email)}</a>} dir="ltr" />}
         {(employee.birth_date || employee.dob) && <ProfileInfoField label="تاريخ الميلاد" value={(employee.birth_date || employee.dob) ?? ''} dir="ltr" />}
         {(employee.city || employee.cities?.length) && <ProfileInfoField label="المدن" value={employeeCitySummary(employee)} />}
         {employee.job_title && <ProfileInfoField label="المسمى الوظيفي" value={employee.job_title} />}

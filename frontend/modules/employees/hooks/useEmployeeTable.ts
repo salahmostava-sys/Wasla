@@ -41,6 +41,7 @@ const inlineUpdatePatch = (update: InlineEmployeeFieldUpdate): Record<string, un
 };
 
 const normalizeInlineUpdate = (update: InlineEmployeeFieldUpdate): InlineEmployeeFieldUpdate => {
+  if (update.field === 'platform_apps') return update;
   const normalizedValue = update.value === '' ? null : update.value;
   if (update.field === 'city') {
     return { field: update.field, value: normalizedValue, cities: update.cities };
@@ -48,17 +49,22 @@ const normalizeInlineUpdate = (update: InlineEmployeeFieldUpdate): InlineEmploye
   return { field: update.field, value: normalizedValue };
 };
 
+/** Restore both city representations together during undo or failed saves. */
+const previousCityUpdate = (employee: Employee): InlineEmployeeFieldUpdate => ({
+  field: 'city',
+  value: employee.city ?? null,
+  cities: employee.cities ?? null,
+});
+
+/** Snapshot only the edited field so concurrent updates are preserved. */
 const previousInlineUpdate = (
   employee: Employee,
   field: InlineEmployeeFieldUpdate['field'],
 ): InlineEmployeeFieldUpdate => {
   if (field === 'city') {
-    return {
-      field,
-      value: employee.city ?? null,
-      cities: employee.cities ?? null,
-    };
+    return previousCityUpdate(employee);
   }
+  if (field === 'platform_apps') return { field, value: employee.platform_apps ?? [] };
   return { field, value: employee[field] ?? null };
 };
 
@@ -82,6 +88,7 @@ export function useEmployeeActions(params: {
   tableRef: React.RefObject<HTMLTableElement>;
   colFilters: Record<string, string>;
   setColFilters: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  refreshDependentQueries?: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   const {
@@ -89,7 +96,7 @@ export function useEmployeeActions(params: {
     toast, deleteEmployee, setDeleteEmployee, setDeleting,
     setActionLoading,
     statusDateDialog, statusDate, setStatusDateSaving, setStatusDateDialog,
-    tableRef, setColFilters,
+    tableRef, setColFilters, refreshDependentQueries,
   } = params;
 
   const { registerAction } = useUndo();
@@ -122,6 +129,7 @@ export function useEmployeeActions(params: {
           const revertPatch = inlineUpdatePatch(revertUpdate);
           applyPatch(id, revertPatch);
           await employeeService.updateInlineEmployeeField(id, revertUpdate);
+          if (normalizedUpdate.field === 'platform_apps') await refreshDependentQueries?.();
         };
         registerAction({
           description: t('employeeFieldUpdated', { name: prev.name, field: normalizedUpdate.field }),
@@ -129,12 +137,14 @@ export function useEmployeeActions(params: {
           showToast: false,
         });
       }
+      if (normalizedUpdate.field === 'platform_apps') await refreshDependentQueries?.();
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('saveEditFailed'));
-      if (prev) applyPatch(id, prev);
+      if (prev) applyPatch(id, inlineUpdatePatch(previousInlineUpdate(prev, normalizedUpdate.field)));
       toast({ title: t('saveError'), description: message, variant: 'destructive' });
+      throw err;
     }
-  }, [toast, registerAction, applyPatch, t]);
+  }, [toast, registerAction, applyPatch, t, refreshDependentQueries]);
 
 
   const handleSaveStatusWithDate = async () => {

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
 import { EmployeeDetailedTable } from './EmployeeTable';
 import { ALL_COLUMNS, type ColKey } from '../lib/employeeColumns';
@@ -7,7 +7,7 @@ import type { Employee } from '../types/employee.types';
 import type { EmployeeTableContextValue } from '../context/EmployeeTableContext';
 
 vi.mock('@modules/employees/hooks/useActiveApps', () => ({
-  useActiveApps: () => ({ data: [{ id: 'app-1', name: 'Wasla' }] }),
+  useActiveApps: () => ({ data: [{ id: 'app-1', name: 'Wasla' }, { id: 'app-2', name: 'Hunger' }] }),
 }));
 
 vi.mock('@shared/hooks/useCommercialRecords', () => ({
@@ -76,6 +76,7 @@ function createTableProps(
     setStatusDateDialog: vi.fn(),
     setStatusDate: vi.fn(),
     permissions: { can_edit: canEdit, can_delete: false },
+    canEditPlatforms: true,
     uniqueVals: {
       city: ['jeddah'],
       nationality: ['Saudi'],
@@ -104,10 +105,16 @@ const press = (element: HTMLElement) => {
 
 describe('Employee table inline editing allowlist', () => {
   beforeEach(async () => {
+    vi.stubGlobal('ResizeObserver', class {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    });
     await i18n.changeLanguage('en');
   });
+  afterEach(() => vi.unstubAllGlobals());
 
-  it.each(['name_en', 'city', 'nationality'] as const)(
+  it.each(['name_en', 'city', 'nationality', 'platform_apps', 'sponsorship_status'] as const)(
     'keeps %s inline editable for users with edit permission',
     (key) => {
       const cell = renderColumn(key, true);
@@ -115,7 +122,7 @@ describe('Employee table inline editing allowlist', () => {
     },
   );
 
-  it.each(['name_en', 'city', 'nationality'] as const)(
+  it.each(['name_en', 'city', 'nationality', 'platform_apps', 'sponsorship_status'] as const)(
     'does not expose the %s inline editor without edit permission',
     (key) => {
       const cell = renderColumn(key, false);
@@ -126,7 +133,6 @@ describe('Employee table inline editing allowlist', () => {
   it.each([
     'job_title',
     'status',
-    'sponsorship_status',
     'phone',
     'residency_combined',
     'join_date',
@@ -135,7 +141,6 @@ describe('Employee table inline editing allowlist', () => {
     'health_insurance_expiry',
     'license_status',
     'license_expiry',
-    'platform_apps',
     'commercial_record',
     'national_id',
     'email',
@@ -148,6 +153,64 @@ describe('Employee table inline editing allowlist', () => {
       expect(cell.queryByTitle(i18n.t('clickToEdit'))).not.toBeInTheDocument();
     },
   );
+
+  it('saves the selected platforms from the employee cell', async () => {
+    const saveField = vi.fn(() => Promise.resolve());
+    const cell = renderColumn('platform_apps', true, { saveField });
+    fireEvent.click(cell.getByTitle(i18n.t('clickToEdit')));
+    fireEvent.click(await screen.findByRole('button', { name: 'Hunger' }));
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('save') }));
+    await waitFor(() => expect(saveField).toHaveBeenCalledWith(employee.id, {
+      field: 'platform_apps',
+      value: [{ id: 'app-1', name: 'Wasla' }, { id: 'app-2', name: 'Hunger' }],
+    }));
+  });
+
+  it('keeps platform assignments read-only without assignment permissions', () => {
+    const cell = renderColumn('platform_apps', true, { canEditPlatforms: false });
+    expect(cell.queryByTitle(i18n.t('clickToEdit'))).not.toBeInTheDocument();
+    expect(cell.getByText('Wasla')).toBeInTheDocument();
+  });
+
+  it('saves an ordinary sponsorship change directly', async () => {
+    const saveField = vi.fn(() => Promise.resolve());
+    const cell = renderColumn('sponsorship_status', true, { saveField });
+    fireEvent.click(cell.getByTitle(i18n.t('clickToEdit')));
+    fireEvent.click(await screen.findByRole('button', { name: i18n.t('notSponsored') }));
+    await waitFor(() => expect(saveField).toHaveBeenCalledWith(employee.id, {
+      field: 'sponsorship_status', value: 'not_sponsored',
+    }));
+  });
+
+  it('keeps the platform editor and selection available after a failed save', async () => {
+    const saveField = vi.fn(() => Promise.resolve()).mockRejectedValueOnce(new Error('Save failed'));
+    const cell = renderColumn('platform_apps', true, { saveField });
+    fireEvent.click(cell.getByTitle(i18n.t('clickToEdit')));
+    fireEvent.click(await screen.findByRole('button', { name: 'Hunger' }));
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('save') }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Save failed');
+    expect(screen.getByRole('button', { name: 'Hunger' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('save') }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: i18n.t('save') })).not.toBeInTheDocument());
+    expect(saveField).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['absconded', 'terminated'])('requests the effective date when changing sponsorship to %s', async (status) => {
+    const saveField = vi.fn();
+    const setStatusDateDialog = vi.fn();
+    const cell = renderColumn('sponsorship_status', true, { saveField, setStatusDateDialog });
+    fireEvent.click(cell.getByTitle(i18n.t('clickToEdit')));
+    fireEvent.click(await screen.findByRole('button', { name: i18n.t(status) }));
+    await waitFor(() => expect(setStatusDateDialog).toHaveBeenCalledWith({
+      emp: employee, newStatus: status, label: i18n.t(status),
+    }));
+    expect(saveField).not.toHaveBeenCalled();
+  });
+
+  it('displays existing employee contact values with the required formatting', () => {
+    const cell = renderColumn('email');
+    expect(cell.getByRole('link')).toHaveTextContent('AHMED@EXAMPLE.COM');
+  });
 
   it('keeps Actions → Edit wired to the existing full employee edit flow', async () => {
     const setEditEmployee = vi.fn();
