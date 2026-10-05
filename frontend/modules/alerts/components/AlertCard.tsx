@@ -60,7 +60,7 @@ export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Read
   const renewalDuration = getRenewalDurationLabel(alert.renewalDurationUnit, alert.renewalDurationCount);
   const entityHref = getAlertEntityHref(alert);
   const expiredResidency = alert.type === 'residency' && alert.daysLeft < 0;
-  const alertTextClass = expiredResidency ? 'text-destructive' : 'text-foreground';
+  const alertTextClass = expiredResidency ? 'text-[var(--ds-error)]' : 'text-foreground';
   return (
     <article className={`min-w-0 bg-card rounded-lg border shadow-card p-4 transition-shadow hover:shadow-card-hover ${severityBorderClass(alert.severity)}`}>
       <div className="flex items-start gap-3">
