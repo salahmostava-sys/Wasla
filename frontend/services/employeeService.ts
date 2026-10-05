@@ -511,6 +511,7 @@ export const employeeService = {
         .eq('id', employeeId);
       if (error) throw toServiceError(error, 'employeeService.updateInlineEmployeeField');
     }
+    return undefined;
   },
 
   async uploadEmployeeDocument(storagePath: string, file: File) {
