@@ -59,6 +59,8 @@ export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Read
   const alertCost = getAlertCost(alert);
   const renewalDuration = getRenewalDurationLabel(alert.renewalDurationUnit, alert.renewalDurationCount);
   const entityHref = getAlertEntityHref(alert);
+  const expiredResidency = alert.type === 'residency' && alert.daysLeft < 0;
+  const alertTextClass = expiredResidency ? 'text-destructive' : 'text-foreground';
   return (
     <article className={`min-w-0 bg-card rounded-lg border shadow-card p-4 transition-shadow hover:shadow-card-hover ${severityBorderClass(alert.severity)}`}>
       <div className="flex items-start gap-3">
@@ -69,13 +71,13 @@ export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Read
             <span className={severityStyles[alert.severity]}>{getSeverityLabel(alert.severity)}</span>
             <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${workflowStyles[workflowStatus]}`}>{getWorkflowLabel(workflowStatus)}</span>
           </div>
-          <h2 className="mt-1 break-words text-base font-bold text-foreground">{alert.entityName}</h2>
-          {alert.description ? <p className="mt-1 break-words text-sm text-foreground">{alert.description}</p> : null}
+          <h2 className={`mt-1 break-words text-base font-bold ${alertTextClass}`}>{alert.entityName}</h2>
+          {alert.description ? <p className={`mt-1 break-words text-sm ${alertTextClass}`}>{alert.description}</p> : null}
         </div>
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border/50 pt-3 text-xs sm:grid-cols-3 2xl:grid-cols-6 [&>div]:min-w-0 [&_dd]:break-words">
-        <div><dt className="text-muted-foreground">{t('alertColDueDate')}</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatAlertDate(alert.dueDate)}</dd></div>
-        <div><dt className="text-muted-foreground">{t('alertCardTiming')}</dt><dd className="mt-0.5 font-bold tabular-nums text-foreground">{getAlertDueLabel(alert.daysLeft)}</dd></div>
+        <div><dt className="text-muted-foreground">{t('alertColDueDate')}</dt><dd className={`mt-0.5 font-semibold tabular-nums ${alertTextClass}`}>{formatAlertDate(alert.dueDate)}</dd></div>
+        <div><dt className="text-muted-foreground">{t('alertCardTiming')}</dt><dd className={`mt-0.5 font-bold tabular-nums ${alertTextClass}`}>{getAlertDueLabel(alert.daysLeft)}</dd></div>
         {alert.commercialRecordName ? <div><dt className="text-muted-foreground">{t('alertCommercialRecordLabel')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.commercialRecordName}</dd></div> : null}
         {renewalDuration ? <div><dt className="text-muted-foreground">{t('alertCardRenewalDuration')}</dt><dd className="mt-0.5 font-semibold text-foreground">{renewalDuration}</dd></div> : null}
         {alertCost !== null ? <div><dt className="text-muted-foreground">{t('alertColEstimatedCost')}</dt><dd className="mt-0.5 font-bold tabular-nums text-foreground">{formatAlertCost(alertCost)}</dd></div> : null}
