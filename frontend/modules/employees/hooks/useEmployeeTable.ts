@@ -49,16 +49,20 @@ const normalizeInlineUpdate = (update: InlineEmployeeFieldUpdate): InlineEmploye
   return { field: update.field, value: normalizedValue };
 };
 
+/** Restore both city representations together during undo or failed saves. */
+const previousCityUpdate = (employee: Employee): InlineEmployeeFieldUpdate => ({
+  field: 'city',
+  value: employee.city ?? null,
+  cities: employee.cities ?? null,
+});
+
+/** Snapshot only the edited field so concurrent updates are preserved. */
 const previousInlineUpdate = (
   employee: Employee,
   field: InlineEmployeeFieldUpdate['field'],
 ): InlineEmployeeFieldUpdate => {
   if (field === 'city') {
-    return {
-      field,
-      value: employee.city ?? null,
-      cities: employee.cities ?? null,
-    };
+    return previousCityUpdate(employee);
   }
   if (field === 'platform_apps') return { field, value: employee.platform_apps ?? [] };
   return { field, value: employee[field] ?? null };

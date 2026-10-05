@@ -23,47 +23,51 @@ export function getResidencyStatus(expiry: string, onParseError: (error: unknown
   }
 }
 
+/** Store empty optional form text as SQL NULL. */
+const nullableText = (value: string | null | undefined): string | null => value || null;
+
+/** Preserve numeric zero while treating an unset Qiwa field as SQL NULL. */
+const nullableNumber = (value: string | undefined): number | null => (
+  value === undefined || value === '' ? null : Number(value)
+);
+
+/** Keep the employee's payroll configuration when editing personal details. */
+const existingSalary = (employee?: EmployeeData | null) => ({
+  salary_type: employee?.salary_type || 'orders',
+  base_salary: employee?.base_salary || 0,
+});
+
+/** Build the employee write payload without changing optional-field semantics. */
 export const buildEmployeePayload = (v: EmployeeFormValues, editEmployee?: EmployeeData | null) => ({
   name: v.name,
-  name_en: v.name_en || null,
-  job_title: v.job_title || null,
-  phone: v.phone || null,
-  email: normalizeEmployeeEmail(v.email ?? '') || null,
-  national_id: v.national_id || null,
-  nationality: v.nationality || null,
-  commercial_record: v.commercial_record || null,
-  bank_account_number: normalizeEmployeeBankAccount(v.bank_account_number ?? '') || null,
-  city: v.cities[0] || null,
+  name_en: nullableText(v.name_en),
+  job_title: nullableText(v.job_title),
+  phone: nullableText(v.phone),
+  email: nullableText(normalizeEmployeeEmail(v.email ?? '')),
+  national_id: nullableText(v.national_id),
+  nationality: nullableText(v.nationality),
+  commercial_record: nullableText(v.commercial_record),
+  bank_account_number: nullableText(normalizeEmployeeBankAccount(v.bank_account_number ?? '')),
+  city: nullableText(v.cities[0]),
   cities: normalizeEmployeeCities(v.cities),
-  join_date: v.join_date || null,
-  birth_date: v.birth_date || null,
-  residency_expiry: v.residency_expiry || null,
-  health_insurance_expiry: v.health_insurance_expiry || null,
-  license_expiry: v.license_expiry || null,
-  probation_end_date: v.probation_end_date || null,
+  join_date: nullableText(v.join_date),
+  birth_date: nullableText(v.birth_date),
+  residency_expiry: nullableText(v.residency_expiry),
+  health_insurance_expiry: nullableText(v.health_insurance_expiry),
+  license_expiry: nullableText(v.license_expiry),
+  probation_end_date: nullableText(v.probation_end_date),
   license_status: v.license_status,
   sponsorship_status: v.sponsorship_status,
   status: v.status,
-  salary_type: editEmployee?.salary_type || 'orders',
-  base_salary: editEmployee?.base_salary || 0,
-  qiwa_contract_value: v.qiwa_contract_value === undefined || v.qiwa_contract_value === ''
-    ? null
-    : Number(v.qiwa_contract_value),
-  qiwa_basic_salary: v.qiwa_basic_salary === undefined || v.qiwa_basic_salary === ''
-    ? null
-    : Number(v.qiwa_basic_salary),
-  qiwa_housing_allowance: v.qiwa_housing_allowance === undefined || v.qiwa_housing_allowance === ''
-    ? null
-    : Number(v.qiwa_housing_allowance),
-  qiwa_transport_allowance: v.qiwa_transport_allowance === undefined || v.qiwa_transport_allowance === ''
-    ? null
-    : Number(v.qiwa_transport_allowance),
-  qiwa_other_cash_allowances: v.qiwa_other_cash_allowances === undefined || v.qiwa_other_cash_allowances === ''
-    ? null
-    : Number(v.qiwa_other_cash_allowances),
+  ...existingSalary(editEmployee),
+  qiwa_contract_value: nullableNumber(v.qiwa_contract_value),
+  qiwa_basic_salary: nullableNumber(v.qiwa_basic_salary),
+  qiwa_housing_allowance: nullableNumber(v.qiwa_housing_allowance),
+  qiwa_transport_allowance: nullableNumber(v.qiwa_transport_allowance),
+  qiwa_other_cash_allowances: nullableNumber(v.qiwa_other_cash_allowances),
   preferred_language: v.preferred_language,
-  telegram_chat_id: v.telegram_chat_id ? Number(v.telegram_chat_id) : null,
-  telegram_username: v.telegram_username || null,
+  telegram_chat_id: nullableNumber(v.telegram_chat_id),
+  telegram_username: nullableText(v.telegram_username),
 });
 
 export const upsertEmployeeAndAudit = async (payload: ReturnType<typeof buildEmployeePayload>, isEdit: boolean, editEmployeeId?: string) => {

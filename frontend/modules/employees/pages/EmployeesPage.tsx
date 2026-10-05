@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, useCallback, useEffect, useRef } from 'react';
+import { Suspense, lazy, useState, useCallback, useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { BarChart2, Table2 } from 'lucide-react';
@@ -58,6 +58,60 @@ function renderPresenceActions(users: PresenceUser[], isAdmin: boolean, label: s
   );
 }
 
+/** Full platform replacement also affects assignments and shift/hybrid payroll. */
+function useEmployeePagePermissions() {
+  const { permissions } = usePermissions('employees');
+  const { permissions: appPermissions } = usePermissions('apps');
+  const { permissions: salarySchemePermissions } = usePermissions('salary_schemes');
+  const canEditPlatforms = appPermissions.can_edit && appPermissions.can_delete
+    && salarySchemePermissions.can_edit;
+  return { permissions, canEditPlatforms };
+}
+
+/** Resolve profiles in query, optimistic, then full-list order. */
+function findSelectedEmployee(id: string | null, lists: readonly Employee[][]): Employee | undefined {
+  if (!id) return undefined;
+  for (const list of lists) {
+    const employee = list.find(item => item.id === id);
+    if (employee) return employee;
+  }
+  return undefined;
+}
+
+/** KPI profiles use the full list; table profiles honor monthly visibility. */
+function getVisibleEmployeeProfile(
+  id: string | null,
+  lists: readonly Employee[][],
+  view: EmployeeView,
+  activeIds: ReadonlySet<string> | null | undefined,
+): Employee | undefined {
+  const employee = findSelectedEmployee(id, lists);
+  if (!employee) return undefined;
+  return view === 'kpi' || isEmployeeVisibleInMonth(employee, activeIds) ? employee : undefined;
+}
+
+/** Share the same lazy editor lifecycle in the table and profile views. */
+function EmployeeEditorDialog({ open, ...props }: Readonly<ComponentProps<typeof AddEmployeeModal> & { open: boolean }>) {
+  if (!open) return null;
+  return <Suspense fallback={<InlineLoader />}><AddEmployeeModal {...props} /></Suspense>;
+}
+
+/** Keep profile edit actions subject to the employee edit permission. */
+function EmployeeProfileView({ canEdit, editor, ...props }: Readonly<ComponentProps<typeof EmployeeProfile> & { canEdit: boolean; editor: ReactNode }>) {
+  return (
+    <Suspense fallback={<InlineLoader minHeightClassName="min-h-[420px]" />}>
+      <EmployeeProfile {...props} onEdit={canEdit ? props.onEdit : undefined} />
+      {editor}
+    </Suspense>
+  );
+}
+
+/** Apply the page reading direction consistently to loading and loaded views. */
+function EmployeePageFrame({ isRTL, ...props }: Readonly<ComponentProps<'div'> & { isRTL: boolean }>) {
+  return <div {...props} dir={isRTL ? 'rtl' : 'ltr'} />;
+}
+
+/** Coordinate employee data, table actions, and profile navigation. */
 const Employees = () => {
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
@@ -65,12 +119,7 @@ const Employees = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   useSystemSettings();
-  const { permissions } = usePermissions('employees');
-  const { permissions: appPermissions } = usePermissions('apps');
-  const { permissions: salarySchemePermissions } = usePermissions('salary_schemes');
-  // Full replacement can remove assignments and alter shift/hybrid payroll.
-  const canEditPlatforms = appPermissions.can_edit && appPermissions.can_delete
-    && salarySchemePermissions.can_edit;
+  const { permissions, canEditPlatforms } = useEmployeePagePermissions();
   const { role } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const presence = usePagePresence('employees');
@@ -182,13 +231,8 @@ const Employees = () => {
 
   // KPI lists include employees hidden from the monthly table, so their
   // profiles must resolve from the complete employee list.
-  const selectedEmp = selectedEmployee
-    ? (employeesData.find(e => e.id === selectedEmployee)
-      ?? data.find(e => e.id === selectedEmployee)
-      ?? allEmployees.find(e => e.id === selectedEmployee))
-    : undefined;
-  const canShowSelectedProfile = selectedEmp && (
-    activeView === 'kpi' || isEmployeeVisibleInMonth(selectedEmp, activeEmployeeIdsInMonth)
+  const selectedEmp = getVisibleEmployeeProfile(
+    selectedEmployee, [employeesData, data, allEmployees], activeView, activeEmployeeIdsInMonth,
   );
 
   const requestedEmployeeId = searchParams.get('employee');
@@ -215,34 +259,31 @@ const Employees = () => {
     setSearchParams(nextParams, { replace: true });
   }, [searchParams, setSearchParams]);
 
+  const employeeEditor = (
+    <EmployeeEditorDialog
+      open={showAddModal}
+      editEmployee={editEmployee}
+      onClose={() => { setShowAddModal(false); setEditEmployee(null); }}
+      onSuccess={() => { runSafe(refetchEmployees(), '[EmployeesPage] refetch after save failed'); setShowAddModal(false); setEditEmployee(null); }}
+    />
+  );
+
   // ── profile view ──
-  if (selectedEmployee && canShowSelectedProfile) {
+  if (selectedEmp) {
     return (
-      <Suspense fallback={<InlineLoader minHeightClassName="min-h-[420px]" />}>
-        <EmployeeProfile
-          employee={selectedEmp}
-          onBack={closeEmployeeProfile}
-          onEdit={permissions.can_edit ? (emp) => {
-            setEditEmployee(emp);
-            setShowAddModal(true);
-          } : undefined}
-        />
-        {showAddModal && (
-          <Suspense fallback={<InlineLoader />} >
-            <AddEmployeeModal
-              editEmployee={editEmployee}
-              onClose={() => { setShowAddModal(false); setEditEmployee(null); }}
-              onSuccess={() => { runSafe(refetchEmployees(), '[EmployeesPage] refetch after save failed'); setShowAddModal(false); setEditEmployee(null); }}
-            />
-          </Suspense>
-        )}
-      </Suspense>
+      <EmployeeProfileView
+        employee={selectedEmp}
+        onBack={closeEmployeeProfile}
+        canEdit={permissions.can_edit}
+        onEdit={(emp) => { setEditEmployee(emp); setShowAddModal(true); }}
+        editor={employeeEditor}
+      />
     );
   }
 
   if (employeesError && !loading) {
     return (
-      <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+      <EmployeePageFrame className="space-y-4" isRTL={isRTL}>
       <div>
         <nav className="page-breadcrumb"><span>{t('home')}</span><span className="page-breadcrumb-sep">/</span><span>{t('employees')}</span></nav>
       </div>
@@ -252,12 +293,12 @@ const Employees = () => {
           title={t('employeesLoadError')}
           hint={t('employeesLoadHint')}
         />
-      </div>
+      </EmployeePageFrame>
     );
   }
 
   return (
-    <div className="space-y-2" dir={isRTL ? 'rtl' : 'ltr'}>
+    <EmployeePageFrame className="space-y-2" isRTL={isRTL}>
       {/* ── Tab switcher ── */}
       <Tabs
         value={activeView}
@@ -351,15 +392,7 @@ const Employees = () => {
       />
 
       {/* Modals */}
-      {showAddModal && (
-        <Suspense fallback={<InlineLoader />} >
-          <AddEmployeeModal
-            editEmployee={editEmployee}
-            onClose={() => { setShowAddModal(false); setEditEmployee(null); }}
-            onSuccess={() => { runSafe(refetchEmployees(), '[EmployeesPage] refetch after save failed'); setShowAddModal(false); setEditEmployee(null); }}
-          />
-        </Suspense>
-      )}
+      {employeeEditor}
 
       <EmployeePageDialogs
         isRTL={isRTL}
@@ -379,7 +412,7 @@ const Employees = () => {
       </TabsContent>
       </Tabs>
 
-    </div>
+    </EmployeePageFrame>
   );
 };
 
