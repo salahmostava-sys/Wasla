@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-04T23:03:10.211Z",
+  "generatedAt": "2026-10-05T21:38:54.665Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261004114426",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 30,
-  "totalMigrationCount": 314,
+  "forwardAfterCutoffCount": 31,
+  "totalMigrationCount": 315,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261004114426",
+  "latestVersion": "20261005211219",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1904,6 +1904,12 @@
       "filename": "20261004114426_account_session_and_order_month_guards.sql",
       "relativePath": "supabase/migrations/20261004114426_account_session_and_order_month_guards.sql",
       "sha256": "6753eac6f68473a5984beec90fe7b0a0826e7c66bf2736631d7fce6b80380e48"
+    },
+    {
+      "version": "20261005211219",
+      "filename": "20261005211219_restore_business_activity_audit.sql",
+      "relativePath": "supabase/migrations/20261005211219_restore_business_activity_audit.sql",
+      "sha256": "f5b137b15cfa9332a7cae85084b5c5aa5bfccb92d7ec1c75f2c9884b70847d2e"
     }
   ]
 }

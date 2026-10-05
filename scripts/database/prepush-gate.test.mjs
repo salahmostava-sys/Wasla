@@ -345,6 +345,9 @@ test('resolvePendingMigrations rejects an unparseable empty dry-run when local m
 });
 
 test('selectSqlTestsForPending matches domain keywords inside snake_case filenames', () => {
+  const activity = selectSqlTestsForPending(['20261005211219_restore_business_activity_audit.sql']);
+  assert.ok(activity.includes('business_activity_audit.test.sql'));
+  assert.ok(activity.includes('reconciliation_baseline.test.sql'));
   // Regression: these rules previously used \b anchors, and because `_` is a
   // word character they never fired for real migration filenames — the
   // sensitive-domain suites were silently skipped on every push.
