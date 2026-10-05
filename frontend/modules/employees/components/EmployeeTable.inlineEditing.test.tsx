@@ -76,6 +76,7 @@ function createTableProps(
     setStatusDateDialog: vi.fn(),
     setStatusDate: vi.fn(),
     permissions: { can_edit: canEdit, can_delete: false },
+    canEditPlatforms: true,
     uniqueVals: {
       city: ['jeddah'],
       nationality: ['Saudi'],
@@ -163,6 +164,12 @@ describe('Employee table inline editing allowlist', () => {
       field: 'platform_apps',
       value: [{ id: 'app-1', name: 'Wasla' }, { id: 'app-2', name: 'Hunger' }],
     }));
+  });
+
+  it('keeps platform assignments read-only without assignment permissions', () => {
+    const cell = renderColumn('platform_apps', true, { canEditPlatforms: false });
+    expect(cell.queryByTitle(i18n.t('clickToEdit'))).not.toBeInTheDocument();
+    expect(cell.getByText('Wasla')).toBeInTheDocument();
   });
 
   it('saves an ordinary sponsorship change directly', async () => {

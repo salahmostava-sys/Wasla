@@ -44,6 +44,7 @@ export type CellContext = {
   res: { days: number | null };
   daysColor: string;
   permissions: { can_edit: boolean; can_delete: boolean };
+  canEditPlatforms: boolean;
   cityOptions: { value: string; label: string }[];
   uniqueVals: { job_title: string[]; nationality: string[]; sponsorship_status: string[]; license_status: string[]; status: string[]; city: string[] };
   emptyCell: React.ReactNode;
@@ -92,7 +93,7 @@ function renderNameCell(ctx: CellContext): React.ReactNode {
 }
 
 function renderPlatformAppsCell(ctx: CellContext): React.ReactNode {
-  const { emp, emptyCell, permissions, availableApps, saveField, t } = ctx;
+  const { emp, emptyCell, permissions, canEditPlatforms, availableApps, saveField, t } = ctx;
   const renderDisplay = () => (
       <div className="flex min-h-[22px] items-center justify-center gap-1 flex-wrap">
         {emp.platform_apps?.length
@@ -110,7 +111,7 @@ function renderPlatformAppsCell(ctx: CellContext): React.ReactNode {
   const apps = [...availableApps, ...(emp.platform_apps ?? []).filter(app => !availableApps.some(option => option.id === app.id))];
   return (
     <td key="platform_apps" className="ta-td !px-1">
-      {permissions.can_edit ? (
+      {permissions.can_edit && canEditPlatforms ? (
         <InlineMultiSelectEditor
           label={t('platform')}
           values={(emp.platform_apps ?? []).map(app => app.id)}

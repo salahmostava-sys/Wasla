@@ -66,6 +66,11 @@ const Employees = () => {
   const { toast } = useToast();
   useSystemSettings();
   const { permissions } = usePermissions('employees');
+  const { permissions: appPermissions } = usePermissions('apps');
+  const { permissions: salarySchemePermissions } = usePermissions('salary_schemes');
+  // Full replacement can remove assignments and alter shift/hybrid payroll.
+  const canEditPlatforms = appPermissions.can_edit && appPermissions.can_delete
+    && salarySchemePermissions.can_edit;
   const { role } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const presence = usePagePresence('employees');
@@ -314,6 +319,7 @@ const Employees = () => {
       />
 
       <EmployeeDetailedTable
+        canEditPlatforms={canEditPlatforms}
         activeCols={activeCols}
         colFilters={colFilters}
         sortField={sortField}
