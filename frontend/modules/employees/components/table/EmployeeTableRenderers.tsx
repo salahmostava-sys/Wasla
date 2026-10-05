@@ -22,7 +22,8 @@ import {
   InlineSelectEditor,
 } from "@modules/employees/components/EmployeeInlineEditors";
 import { getSaudiBankName, getSaudiBankColor } from "@shared/lib/banks";
-import { formatCurrency } from "@shared/lib/formatters";
+import { formatCurrency, todayISO } from "@shared/lib/formatters";
+import { normalizeEmployeeBankAccount, normalizeEmployeeEmail } from '@shared/lib/employeeContactFormatting';
 import {
   dayColorByThreshold,
   probationColor,
@@ -31,7 +32,8 @@ import { EMPTY_DATA_PLACEHOLDER } from "@modules/employees/lib/employeeColumns";
 import type { Employee, ColumnDef } from "@modules/employees/types/employee.types";
 import { getContrastTextColor } from "./EmployeeTableFilters";
 import type { TFunction } from "i18next";
-import type { InlineEmployeeFieldUpdate } from "@services/employeeService";
+import type { EmployeeAppOption, InlineEmployeeFieldUpdate } from "@services/employeeService";
+import type { EmployeeTableContextValue } from '@modules/employees/context/EmployeeTableContext';
 
 export type CellContext = {
   col: ColumnDef;
@@ -46,6 +48,9 @@ export type CellContext = {
   uniqueVals: { job_title: string[]; nationality: string[]; sponsorship_status: string[]; license_status: string[]; status: string[]; city: string[] };
   emptyCell: React.ReactNode;
   saveField: (id: string, update: InlineEmployeeFieldUpdate) => Promise<void>;
+  availableApps: EmployeeAppOption[];
+  setStatusDateDialog: EmployeeTableContextValue['setStatusDateDialog'];
+  setStatusDate: EmployeeTableContextValue['setStatusDate'];
   setSelectedEmployee: React.Dispatch<React.SetStateAction<string | null>>;
   setEditEmployee: React.Dispatch<React.SetStateAction<Employee | null>>;
   setShowAddModal: React.Dispatch<React.SetStateAction<boolean>>;
@@ -87,9 +92,8 @@ function renderNameCell(ctx: CellContext): React.ReactNode {
 }
 
 function renderPlatformAppsCell(ctx: CellContext): React.ReactNode {
-  const { emp, emptyCell } = ctx;
-  return (
-    <td key="platform_apps" className="ta-td !px-1">
+  const { emp, emptyCell, permissions, availableApps, saveField, t } = ctx;
+  const renderDisplay = () => (
       <div className="flex min-h-[22px] items-center justify-center gap-1 flex-wrap">
         {emp.platform_apps?.length
           ? emp.platform_apps.map((app) => (
@@ -101,6 +105,20 @@ function renderPlatformAppsCell(ctx: CellContext): React.ReactNode {
             ))
           : emptyCell}
       </div>
+  );
+  // Keep existing assignments selectable even when a platform is inactive.
+  const apps = [...availableApps, ...(emp.platform_apps ?? []).filter(app => !availableApps.some(option => option.id === app.id))];
+  return (
+    <td key="platform_apps" className="ta-td !px-1">
+      {permissions.can_edit ? (
+        <InlineMultiSelectEditor
+          label={t('platform')}
+          values={(emp.platform_apps ?? []).map(app => app.id)}
+          options={apps.map(app => ({ value: app.id, label: app.name }))}
+          onSave={ids => saveField(emp.id, { field: 'platform_apps', value: apps.filter(app => ids.includes(app.id)) })}
+          renderDisplay={renderDisplay}
+        />
+      ) : renderDisplay()}
     </td>
   );
 }
@@ -128,12 +146,32 @@ function renderResidencyCell(ctx: CellContext): React.ReactNode {
 }
 
 function renderSponsorshipCell(ctx: CellContext): React.ReactNode {
-  const { emp } = ctx;
+  const { emp, permissions, saveField, setStatusDateDialog, setStatusDate, t } = ctx;
+  const options = [
+    { value: 'sponsored', label: t('sponsored') },
+    { value: 'not_sponsored', label: t('notSponsored') },
+    { value: 'absconded', label: t('absconded') },
+    { value: 'terminated', label: t('terminated') },
+  ];
+  const renderDisplay = () => <SponsorBadge status={emp.sponsorship_status} />;
   return (
     <td key="sponsorship_status" className="ta-td !px-1">
-      <div className="flex min-h-[22px] items-center justify-center">
-        <SponsorBadge status={emp.sponsorship_status} />
-      </div>
+      {permissions.can_edit ? (
+        <InlineSelectEditor
+          value={emp.sponsorship_status ?? ''}
+          options={options}
+          onSave={async status => {
+            if (status === emp.sponsorship_status) return;
+            if (status === 'absconded' || status === 'terminated') {
+              setStatusDate(todayISO());
+              setStatusDateDialog({ emp, newStatus: status, label: t(status) });
+              return;
+            }
+            await saveField(emp.id, { field: 'sponsorship_status', value: status });
+          }}
+          renderDisplay={renderDisplay}
+        />
+      ) : <div className="flex min-h-[22px] items-center justify-center">{renderDisplay()}</div>}
     </td>
   );
 }
@@ -341,7 +379,7 @@ export function renderEmployeeCell(ctx: CellContext): React.ReactNode {
     case "phone": return <td key="phone" className="ta-td employee-ltr-cell !px-1" dir="ltr"><div className="flex min-h-[22px] items-center justify-center">{renderTextValue(emp.phone, { dir: "ltr", className: "employee-ltr-value" })}</div></td>;
     case "email": return (
       <td key="email" className="ta-td employee-ltr-cell !px-1" dir="ltr">
-        {emp.email ? <a href={`mailto:${emp.email}`} className="employee-ltr-value text-primary hover:underline text-sm">{emp.email}</a> : emptyCell}
+        {emp.email ? <a href={`mailto:${normalizeEmployeeEmail(emp.email)}`} className="employee-ltr-value text-primary hover:underline text-sm">{normalizeEmployeeEmail(emp.email)}</a> : emptyCell}
       </td>
     );
     case "job_title":
@@ -362,12 +400,13 @@ export function renderEmployeeCell(ctx: CellContext): React.ReactNode {
     case "license_expiry":
       return renderEmployeeDatesCell(ctx);
     case "bank_account_number": {
-      const bankName = getSaudiBankName(emp.bank_account_number);
-      const bankColor = getSaudiBankColor(emp.bank_account_number);
+      const accountNumber = normalizeEmployeeBankAccount(emp.bank_account_number ?? '');
+      const bankName = getSaudiBankName(accountNumber);
+      const bankColor = getSaudiBankColor(accountNumber);
       return (
         <td key="bank_account_number" className="ta-td employee-ltr-cell !px-1" dir="ltr">
           <div className="flex flex-col items-center justify-center text-center">
-            {renderTextValue(emp.bank_account_number, { dir: "ltr", className: "employee-ltr-value tabular-nums" })}
+            {renderTextValue(accountNumber, { dir: "ltr", className: "employee-ltr-value tabular-nums" })}
             {bankName && (
               <span className={`text-[11px] font-medium mt-0.5 ${bankColor}`}>
                 {bankName}

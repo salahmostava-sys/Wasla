@@ -160,6 +160,7 @@ const Employees = () => {
     setActionLoading,
     statusDateDialog, statusDate, setStatusDateSaving, setStatusDateDialog,
     tableRef, colFilters, setColFilters,
+    refreshDependentQueries,
   });
 
   // Wrappers: reset page when sort/filter changes (avoids double re-render from useEffect)

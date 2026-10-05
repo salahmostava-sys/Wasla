@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@shared/components/ui/p
 import { cn } from '@shared/lib/utils';
 import { normalizeArabicDigits } from '@shared/lib/formatters';
 import { useTranslation } from 'react-i18next';
+import { getErrorMessage } from '@services/serviceError';
 
 const InlineEditTrigger = forwardRef<HTMLButtonElement, Readonly<{
   children: React.ReactNode;
@@ -90,14 +91,19 @@ export function InlineSelectEditor({
   onSave,
   renderDisplay,
 }: Readonly<InlineSelectEditorProps>) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSelect = async (nextValue: string) => {
+    setError(null);
     setSaving(true);
     try {
       await onSave(nextValue);
       setOpen(false);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, t('saveEditFailed')));
     } finally {
       setSaving(false);
     }
@@ -106,6 +112,7 @@ export function InlineSelectEditor({
   return (
     <InlineEditorPopover open={open} setOpen={setOpen} saving={saving} renderDisplay={renderDisplay} widthClass="w-56 p-2">
       <div className="space-y-1">
+        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
         {options.map((option) => {
           const isSelected = option.value === value;
           return (
@@ -173,6 +180,8 @@ export function InlineInputEditor({
     try {
       await onSave(nextValue);
       setOpen(false);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, t('saveEditFailed')));
     } finally {
       setSaving(false);
     }
@@ -252,6 +261,7 @@ export type InlineMultiSelectEditorProps = Readonly<{
   options: Array<{ value: string; label: string }>;
   onSave: (values: string[]) => Promise<void>;
   renderDisplay: () => React.ReactNode;
+  label?: string;
 }>;
 
 export function InlineMultiSelectEditor({
@@ -259,11 +269,13 @@ export function InlineMultiSelectEditor({
   options,
   onSave,
   renderDisplay,
+  label,
 }: Readonly<InlineMultiSelectEditorProps>) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedValues, setSelectedValues] = useState<Set<string>>(new Set(values));
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -281,10 +293,13 @@ export function InlineMultiSelectEditor({
   };
 
   const handleSave = async () => {
+    setError(null);
     setSaving(true);
     try {
       await onSave(Array.from(selectedValues));
       setOpen(false);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, t('saveEditFailed')));
     } finally {
       setSaving(false);
     }
@@ -293,14 +308,16 @@ export function InlineMultiSelectEditor({
   return (
     <InlineEditorPopover open={open} setOpen={setOpen} saving={saving} renderDisplay={renderDisplay} widthClass="w-52 p-2">
       <div className="space-y-1.5">
+        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
         <div className="flex items-center justify-between px-1 pb-1 border-b border-border/40 text-[11px] font-medium text-muted-foreground">
-          <span>{t('cities')} ({selectedValues.size})</span>
+          <span>{label ?? t('cities')} ({selectedValues.size})</span>
           {selectedValues.size > 0 && (
             <Button
               variant="ghost"
               size="sm"
               type="button"
               onClick={() => setSelectedValues(new Set())}
+              disabled={saving}
               className="h-11 px-2 text-[11px] text-muted-foreground hover:text-destructive hover:bg-transparent sm:h-5"
             >
               {t('clear')}

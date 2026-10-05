@@ -188,6 +188,24 @@ describe('employeeService', () => {
   });
 
   describe('updateInlineEmployeeField', () => {
+    it('persists sponsorship changes through the allowlisted update', async () => {
+      const update = vi.fn();
+      const builder = { update, eq: vi.fn().mockResolvedValue({ error: null }) };
+      update.mockReturnValue(builder);
+      fromMock.mockImplementationOnce(() => builder as never);
+      await employeeService.updateInlineEmployeeField('e1', { field: 'sponsorship_status', value: 'not_sponsored' });
+      expect(update).toHaveBeenCalledWith({ sponsorship_status: 'not_sponsored' });
+    });
+
+    it('saves inline platform changes as assignments instead of an employee column', async () => {
+      const upsert = vi.fn().mockResolvedValue({ error: null });
+      const builder = { delete: vi.fn(() => builder), eq: vi.fn(() => builder), filter: vi.fn().mockResolvedValue({ error: null }), upsert };
+      fromMock.mockImplementationOnce(() => builder as never).mockImplementationOnce(() => builder as never);
+      await employeeService.updateInlineEmployeeField('e1', { field: 'platform_apps', value: [{ id: 'a1', name: 'App 1' }] });
+      expect(upsert).toHaveBeenCalledWith([{ employee_id: 'e1', app_id: 'a1', status: 'active' }], { onConflict: 'employee_id,app_id' });
+      expect(fromMock.mock.calls.every(([table]) => table === 'employee_apps')).toBe(true);
+    });
+
     it('updates an allowlisted lightweight field', async () => {
       const updateMock = vi.fn();
       const eqMock = vi.fn().mockResolvedValue({ data: null, error: null });
@@ -238,6 +256,23 @@ describe('employeeService', () => {
 
       expect(fromMock).not.toHaveBeenCalled();
     });
+  });
+
+  it.each(['createEmployee', 'updateEmployee'] as const)('normalizes employee contact fields before %s writes them', async (method) => {
+    const write = vi.fn();
+    const builder = {
+      insert: write, update: write,
+      select: vi.fn(() => builder),
+      single: vi.fn().mockResolvedValue({ data: { id: 'e1' }, error: null }),
+      eq: vi.fn().mockResolvedValue({ error: null }),
+    };
+    write.mockReturnValue(builder);
+    fromMock.mockImplementationOnce(() => builder as never);
+    const payload = { name: 'Ahmed', email: ' ahmed@example.com ', bank_account_number: 'sa03 8000\t0000 6080 1016 7519', iban: 'sa03\n80000000608010167519' };
+    if (method === 'createEmployee') await employeeService.createEmployee(payload);
+    else await employeeService.updateEmployee('e1', payload);
+    expect(write).toHaveBeenCalledWith({ name: 'Ahmed', email: 'AHMED@EXAMPLE.COM', bank_account_number: 'SA0380000000608010167519', iban: 'SA0380000000608010167519' });
+    expect(payload.email).toBe(' ahmed@example.com ');
   });
 
   describe('uploadEmployeeDocument', () => {

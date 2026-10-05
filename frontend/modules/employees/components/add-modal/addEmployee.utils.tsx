@@ -4,6 +4,7 @@ import { employeeService } from '@services/employeeService';
 import { auditService } from '@services/auditService';
 import { validateUploadFile } from '@shared/lib/validation';
 import { logError } from '@shared/lib/logger';
+import { normalizeEmployeeBankAccount, normalizeEmployeeEmail } from '@shared/lib/employeeContactFormatting';
 import { useToast } from '@shared/hooks/use-toast';
 import { normalizeEmployeeCities } from '@modules/employees/lib/employeeCity';
 import { EmployeeData, ResidencyStatus, STEPS, EMPLOYEE_DOCUMENT_ALLOWED_TYPES, EmployeeDocUploadState } from './addEmployee.types';
@@ -27,11 +28,11 @@ export const buildEmployeePayload = (v: EmployeeFormValues, editEmployee?: Emplo
   name_en: v.name_en || null,
   job_title: v.job_title || null,
   phone: v.phone || null,
-  email: v.email || null,
+  email: normalizeEmployeeEmail(v.email ?? '') || null,
   national_id: v.national_id || null,
   nationality: v.nationality || null,
   commercial_record: v.commercial_record || null,
-  bank_account_number: v.bank_account_number || null,
+  bank_account_number: normalizeEmployeeBankAccount(v.bank_account_number ?? '') || null,
   city: v.cities[0] || null,
   cities: normalizeEmployeeCities(v.cities),
   join_date: v.join_date || null,
@@ -206,7 +207,7 @@ export function buildEmployeeDefaultValues(editEmployee?: EmployeeData | null): 
     name_en: editEmployee?.name_en ?? '',
     job_title: editEmployee?.job_title ?? '',
     phone: editEmployee?.phone ?? '',
-    email: editEmployee?.email ?? '',
+    email: normalizeEmployeeEmail(editEmployee?.email ?? ''),
     national_id: editEmployee?.national_id ?? '',
     nationality: editEmployee?.nationality ?? '',
     commercial_record: editEmployee?.commercial_record ?? '',
@@ -215,7 +216,7 @@ export function buildEmployeeDefaultValues(editEmployee?: EmployeeData | null): 
     qiwa_housing_allowance: editEmployee?.qiwa_housing_allowance?.toString() ?? '',
     qiwa_transport_allowance: editEmployee?.qiwa_transport_allowance?.toString() ?? '',
     qiwa_other_cash_allowances: editEmployee?.qiwa_other_cash_allowances?.toString() ?? '',
-    bank_account_number: editEmployee?.bank_account_number ?? '',
+    bank_account_number: normalizeEmployeeBankAccount(editEmployee?.bank_account_number ?? ''),
     cities: normalizeEmployeeCities(editEmployee?.cities ?? [], editEmployee?.city),
     join_date: editEmployee?.join_date ?? '',
     birth_date: editEmployee?.birth_date ?? '',

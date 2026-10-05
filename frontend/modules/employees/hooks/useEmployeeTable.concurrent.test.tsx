@@ -3,19 +3,21 @@ import { createRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Employee } from '../types/employee.types';
 
-const { deleteById } = vi.hoisted(() => ({ deleteById: vi.fn() }));
+const { deleteById, updateInlineEmployeeField, registerAction } = vi.hoisted(() => ({
+  deleteById: vi.fn(), updateInlineEmployeeField: vi.fn(), registerAction: vi.fn(),
+}));
 
 vi.mock('@services/employeeService', () => ({
   EMPLOYEE_DELETE_BLOCKED_MESSAGE: 'blocked',
   employeeService: {
     deleteById,
-    updateInlineEmployeeField: vi.fn(),
+    updateInlineEmployeeField,
     updateEmployee: vi.fn(),
   },
 }));
 
 vi.mock('@shared/context/UndoContext', () => ({
-  useUndo: () => ({ registerAction: vi.fn() }),
+  useUndo: () => ({ registerAction }),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -93,5 +95,23 @@ describe('useEmployeeActions destructive-operation guard', () => {
     await act(async () => { await result.current.handleDelete(); });
 
     expect(deleteById).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes dependent data after saving and undoing platform assignments', async () => {
+    updateInlineEmployeeField.mockResolvedValue(undefined);
+    const refreshDependentQueries = vi.fn().mockResolvedValue(undefined);
+    const params = { ...buildParams(), refreshDependentQueries };
+    const { result } = renderHook(() => useEmployeeActions(params));
+    await act(async () => {
+      await result.current.saveField(employee.id, {
+        field: 'platform_apps', value: [{ id: 'app-1', name: 'Wasla' }],
+      });
+    });
+    expect(refreshDependentQueries).toHaveBeenCalledTimes(1);
+    await act(async () => { await registerAction.mock.calls[0][0].undoCommand(); });
+    expect(updateInlineEmployeeField).toHaveBeenLastCalledWith(employee.id, {
+      field: 'platform_apps', value: [],
+    });
+    expect(refreshDependentQueries).toHaveBeenCalledTimes(2);
   });
 });

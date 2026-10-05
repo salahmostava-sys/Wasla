@@ -107,6 +107,16 @@ describe('employee form steps', () => {
     expect(screen.getByRole('img', { name: i18n.t('ibanValid') })).toBeInTheDocument();
   });
 
+  it('uppercases email and removes bank-account whitespace while typing', () => {
+    render(<FormHarness><EmployeeBasicInfoStep /></FormHarness>);
+    const email = screen.getByLabelText(i18n.t('email'));
+    const bank = screen.getByLabelText(i18n.t('bankAccountIban'));
+    fireEvent.change(email, { target: { value: 'ahmed@example.com' } });
+    fireEvent.change(bank, { target: { value: 'sa03 8000\t0000 6080 1016 7519' } });
+    expect(email).toHaveValue('AHMED@EXAMPLE.COM');
+    expect(bank).toHaveValue('SA0380000000608010167519');
+  });
+
   it('marks an invalid IBAN with a labelled indicator', () => {
     render(
       <FormHarness values={{ bank_account_number: 'SA00' }}>

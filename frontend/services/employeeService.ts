@@ -16,6 +16,7 @@ import { sanitizeStoragePath } from '@shared/lib/storagePath';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { logError } from '@shared/lib/logger';
+import { normalizeEmployeeBankAccount, normalizeEmployeeEmail } from '@shared/lib/employeeContactFormatting';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
 import type { TablesInsert, TablesUpdate } from '@services/supabase/types';
 
@@ -35,6 +36,7 @@ const INLINE_EDITABLE_EMPLOYEE_FIELDS = [
   'name_en',
   'city',
   'nationality',
+  'sponsorship_status',
 ] as const;
 
 type InlineEditableEmployeeField = typeof INLINE_EDITABLE_EMPLOYEE_FIELDS[number];
@@ -49,6 +51,10 @@ export type InlineEmployeeFieldUpdate =
       field: 'city';
       value: string | null;
       cities: string[] | null;
+    }>
+  | Readonly<{
+      field: 'platform_apps';
+      value: EmployeeAppOption[];
     }>;
 
 const INLINE_EDITABLE_EMPLOYEE_FIELD_SET = new Set<string>(INLINE_EDITABLE_EMPLOYEE_FIELDS);
@@ -80,7 +86,7 @@ function rejectInlineEmployeeUpdate(
 
 function buildInlineEmployeePatch(
   employeeId: string,
-  update: InlineEmployeeFieldUpdate,
+  update: Exclude<InlineEmployeeFieldUpdate, { field: 'platform_apps' }>,
 ): Partial<TablesUpdate<'employees'>> {
   const candidate = update as Partial<InlineEmployeeFieldUpdate> & { field?: unknown; value?: unknown; cities?: unknown };
   if (typeof candidate.field !== 'string' || !isInlineEditableEmployeeField(candidate.field)) {
@@ -91,6 +97,10 @@ function buildInlineEmployeePatch(
   }
 
   const value = candidate.value === '' ? null : candidate.value;
+  if (candidate.field === 'sponsorship_status' && value !== null
+    && !['sponsored', 'not_sponsored', 'absconded', 'terminated'].includes(value)) {
+    return rejectInlineEmployeeUpdate(employeeId, candidate.field, 'invalid sponsorship status');
+  }
   if (candidate.field === 'city') {
     if (!isInlineCityList(candidate.cities)) {
       return rejectInlineEmployeeUpdate(employeeId, candidate.field, 'cities must be a string array or null');
@@ -124,11 +134,18 @@ const EMPLOYEE_DATE_FIELDS = [
 ] as const;
 
 /**
- * ينظّف حقول التواريخ في نموذج الموظف: يحوّل النص الفارغ '' إلى null حتى
- * لا ترفض قاعدة البيانات القيمة (تُستخدم في الإنشاء والتحديث معاً).
+ * يوحّد تنسيق البريد والحساب البنكي ويحوّل التواريخ الفارغة إلى null.
  */
-function sanitizeEmployeeDateFields(payload: Record<string, unknown>): Record<string, unknown> {
+function sanitizeEmployeePayload(payload: Record<string, unknown>): Record<string, unknown> {
   const safePayload = { ...payload };
+  if (typeof safePayload.email === 'string') {
+    safePayload.email = normalizeEmployeeEmail(safePayload.email);
+  }
+  for (const field of ['bank_account_number', 'iban']) {
+    if (typeof safePayload[field] === 'string') {
+      safePayload[field] = normalizeEmployeeBankAccount(safePayload[field]);
+    }
+  }
   for (const field of EMPLOYEE_DATE_FIELDS) {
     if (safePayload[field] === '') {
       safePayload[field] = null;
@@ -434,7 +451,7 @@ export const employeeService = {
   },
 
   async createEmployee(payload: Record<string, unknown>) {
-    const safePayload = sanitizeEmployeeDateFields(payload);
+    const safePayload = sanitizeEmployeePayload(payload);
 
     // Supabase generated types require exact shape — payload comes from dynamic forms
     // so we validate at the DB level (NOT NULL constraints + RLS) rather than compile-time.
@@ -448,7 +465,7 @@ export const employeeService = {
   },
 
   async updateEmployee(employeeId: string, payload: Record<string, unknown>) {
-    const safePayload = sanitizeEmployeeDateFields(payload);
+    const safePayload = sanitizeEmployeePayload(payload);
 
     const { error } = await supabase
       .from('employees')
@@ -458,6 +475,12 @@ export const employeeService = {
   },
 
   async updateInlineEmployeeField(employeeId: string, update: InlineEmployeeFieldUpdate) {
+    if (update.field === 'platform_apps') {
+      if (!Array.isArray(update.value) || !update.value.every(app => app && typeof app.id === 'string' && app.id.length > 0)) {
+        return rejectInlineEmployeeUpdate(employeeId, update.field, 'platforms must contain valid app IDs');
+      }
+      return employeeService.replaceEmployeeApps(employeeId, [...new Set(update.value.map(app => app.id))]);
+    }
     const patch = buildInlineEmployeePatch(employeeId, update);
     const { error } = await supabase
       .from('employees')
