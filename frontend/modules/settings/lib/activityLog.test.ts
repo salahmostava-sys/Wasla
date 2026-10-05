@@ -241,10 +241,37 @@ describe('payloadEntries', () => {
 });
 
 describe('buildChangeSummary', () => {
-  it('summarises the first 3 inserted fields', () => {
+  it('keeps long update values out of the compact summary', () => {
+    const entry = log({ action: 'UPDATE', old_value: { notes: 'a'.repeat(200) }, new_value: { notes: 'b'.repeat(200) } });
+    expect(buildChangeSummary(entry).length).toBeLessThan(160);
+  });
+
+  it('reports additional changes instead of silently dropping them', () => {
+    const entry = log({ action: 'UPDATE', old_value: {}, new_value: { name: 'أحمد', phone: '050', email: 'A@EXAMPLE.COM', city: 'jeddah' } });
+    expect(buildChangeSummary(entry)).toContain('وتغيير آخر');
+  });
+
+  it('redacts credentials in nested historical audit metadata', () => {
+    const entry = log({ action: 'permissions.update', new_value: { meta: { bot_token: 'private-token', config: { api_key: 'private-key', name: 'اختبار' } } } });
+    const values = payloadEntries(entry).map(item => item.value).join(' ');
+    expect(values).not.toContain('private-token');
+    expect(values).not.toContain('private-key');
+    expect(values).toContain('محمي');
+  });
+
+  it('describes protected field changes using captured field names', () => {
+    const entry = log({ action: 'UPDATE', old_value: { bot_token: '[REDACTED]' }, new_value: { bot_token: '[REDACTED]', __audit_changed_fields: ['bot_token'] } });
+    expect(changedEntries(entry)).toEqual([expect.objectContaining({ key: 'bot_token', before: 'محمي', after: 'محمي' })]);
+  });
+  it('redacts historical key/value settings in update details and summaries', () => {
+    const entry = log({ action: 'UPDATE', old_value: { key: 'telegram_bot_token', value: 'old-secret' }, new_value: { key: 'telegram_bot_token', value: 'new-secret' } });
+    expect(changedEntries(entry)).toEqual([expect.objectContaining({ key: 'value', before: 'محمي', after: 'محمي' })]);
+    expect(buildChangeSummary(entry)).not.toContain('secret');
+  });
+  it('summarises the first 3 inserted fields and indicates the remaining field', () => {
     const entry = log({ action: 'INSERT', new_value: { name: 'Ahmed', salary: 5000, phone: '0500000000', notes: 'x' } });
     const summary = buildChangeSummary(entry);
-    expect(summary.split(' | ')).toHaveLength(3);
+    expect(summary.split(' | ')).toHaveLength(4);
     expect(summary).toContain('الاسم: Ahmed');
   });
 

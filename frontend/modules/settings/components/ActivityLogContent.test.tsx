@@ -76,6 +76,16 @@ describe('ActivityLogContent', () => {
     });
   });
 
+  it('distinguishes a failed load from an empty activity history', async () => {
+    settingsHubServiceMock.getAuditLogs.mockRejectedValue(new Error('Network unavailable'));
+    renderActivityLog();
+    expect(await screen.findByRole('alert', {}, { timeout: 10000 })).toHaveTextContent('تعذر تحميل سجل النشاط');
+    expect(screen.queryByText('لا توجد سجلات')).not.toBeInTheDocument();
+    settingsHubServiceMock.getAuditLogs.mockResolvedValue({ rows: [customAuditLog], total: 1 });
+    fireEvent.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByRole('button', { name: /عرض الكل/ })).toBeInTheDocument();
+  });
+
   it('production regression: shows complete metadata for application-level audit actions', async () => {
     const { container } = renderActivityLog();
 

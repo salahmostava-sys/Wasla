@@ -57,7 +57,7 @@ function PageNumberInput({ page, totalPages, onPageChange }: Readonly<PageNumber
   };
 
   return (
-    <label className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
+    <label className="flex items-center gap-1.5 px-1 text-xs whitespace-nowrap text-muted-foreground">
       <span>صفحة</span>
       <Input
         type="number"
@@ -127,12 +127,12 @@ export function ActivityLogPagination({
           </Select>
         </label>
 
-        <div className="flex flex-wrap items-center justify-center gap-1" aria-label="التنقل بين صفحات سجل النشاطات">
-          <PageButton label="الصفحة الأولى" icon={directionIcons.first} disabled={page === 0} onClick={() => onPageChange(0)} />
+        <div className="flex flex-nowrap items-center justify-center gap-1" aria-label="التنقل بين صفحات سجل النشاطات">
+          <span className="hidden sm:contents"><PageButton label="الصفحة الأولى" icon={directionIcons.first} disabled={page === 0} onClick={() => onPageChange(0)} /></span>
           <PageButton label="الصفحة السابقة" icon={directionIcons.previous} disabled={page === 0} onClick={() => onPageChange(Math.max(0, page - 1))} />
           <PageNumberInput page={page} totalPages={totalPages} onPageChange={onPageChange} />
           <PageButton label="الصفحة التالية" icon={directionIcons.next} disabled={page >= totalPages - 1} onClick={() => onPageChange(Math.min(totalPages - 1, page + 1))} />
-          <PageButton label="الصفحة الأخيرة" icon={directionIcons.last} disabled={page >= totalPages - 1} onClick={() => onPageChange(totalPages - 1)} />
+          <span className="hidden sm:contents"><PageButton label="الصفحة الأخيرة" icon={directionIcons.last} disabled={page >= totalPages - 1} onClick={() => onPageChange(totalPages - 1)} /></span>
         </div>
       </div>
     </div>

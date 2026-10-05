@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { isProtectedAuditKey, redactAuditValue } from './activityLogPrivacy';
 
 export interface AuditLog {
   id: string;
@@ -120,6 +121,25 @@ export const tableLabels: Record<string, { ar: string; en: string }> = {
   scheme_month_snapshots: { ar: 'لقطات السكيم الشهرية', en: 'Scheme Month Snapshots' },
   pricing_rules:          { ar: 'قواعد التسعير', en: 'Pricing Rules' },
   locked_months:          { ar: 'الشهور المقفلة', en: 'Locked Months' },
+  app_hybrid_rules:       { ar: 'قواعد الرواتب المختلطة', en: 'Hybrid Rules' },
+  leave_ledger:           { ar: 'حركات رصيد الإجازات', en: 'Leave Ledger' },
+  leave_policies:         { ar: 'سياسات الإجازات', en: 'Leave Policies' },
+  leave_types:            { ar: 'أنواع الإجازات', en: 'Leave Types' },
+  public_holidays:        { ar: 'العطلات الرسمية', en: 'Public Holidays' },
+  maintenance_invoices:  { ar: 'فواتير الصيانة', en: 'Maintenance Invoices' },
+  maintenance_invoice_items: { ar: 'بنود فواتير الصيانة', en: 'Maintenance Invoice Items' },
+  vehicle_rental_assignments: { ar: 'عقود إيجار المركبات', en: 'Vehicle Rental Assignments' },
+  rental_violation_charges: { ar: 'رسوم مخالفات الإيجار', en: 'Rental Violation Charges' },
+  supervisor_employee_assignments: { ar: 'تعيينات المشرفين', en: 'Supervisor Assignments' },
+  violation_review_queue: { ar: 'مراجعات المخالفات', en: 'Violation Reviews' },
+  pl_records:            { ar: 'سجل الأرباح والخسائر', en: 'Profit and Loss' },
+  roles:                { ar: 'تعريف الأدوار', en: 'Roles' },
+  telegram_settings:    { ar: 'إعدادات تليجرام', en: 'Telegram Settings' },
+  telegram_actor_mappings: { ar: 'ربط مستخدمي تليجرام', en: 'Telegram Users' },
+  telegram_operations_alert_config: { ar: 'إعدادات تنبيهات تليجرام', en: 'Telegram Alert Settings' },
+  telegram_data_campaigns: { ar: 'حملات تليجرام', en: 'Telegram Campaigns' },
+  telegram_rider_requests: { ar: 'طلبات مندوبي تليجرام', en: 'Telegram Rider Requests' },
+  telegram_violation_acknowledgements: { ar: 'إقرارات المخالفات', en: 'Violation Acknowledgements' },
 };
 
 export const isAuditActionFilter = (value: unknown): value is string =>
@@ -180,6 +200,35 @@ export const FIELD_LABELS: Record<string, string> = {
   updated_at: 'تاريخ آخر تعديل',
   created_by: 'أُنشئ بواسطة',
   updated_by: 'عُدّل بواسطة',
+  bank_account_number: 'الحساب البنكي',
+  iban: 'الآيبان',
+  sponsorship_status: 'حالة الكفالة',
+  national_id: 'رقم الهوية',
+  nationality: 'الجنسية',
+  city: 'المدينة',
+  cities: 'المدن',
+  job_title: 'المسمى الوظيفي',
+  base_salary: 'الراتب الأساسي',
+  qiwa_contract_value: 'قيمة عقد قوى',
+  license_status: 'حالة الرخصة',
+  license_expiry: 'انتهاء الرخصة',
+  residency_expiry: 'انتهاء الإقامة',
+  health_insurance_expiry: 'انتهاء التأمين الصحي',
+  probation_end_date: 'انتهاء التجربة أو تاريخ الخروج',
+  join_date: 'تاريخ الانضمام',
+  birth_date: 'تاريخ الميلاد',
+  check_in: 'وقت الحضور',
+  check_out: 'وقت الانصراف',
+  shift_id: 'الدوام',
+  vehicle_id: 'المركبة',
+  scheme_id: 'سكيم الراتب',
+  price_per_order: 'سعر الطلب',
+  net_salary: 'صافي الراتب',
+  is_approved: 'اعتماد الراتب',
+  is_paid: 'صرف الراتب',
+  bot_token: 'رمز البوت',
+  key: 'الإعداد',
+  value: 'القيمة',
 };
 
 export const TECHNICAL_FIELDS = new Set([
@@ -189,6 +238,7 @@ export const TECHNICAL_FIELDS = new Set([
   'created_by',
   'updated_by',
   'import_batch_id',
+  '__audit_changed_fields',
 ]);
 
 export const toShortText = (value: unknown) => {
@@ -200,7 +250,12 @@ export const toShortText = (value: unknown) => {
 export const isRecordValue = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Database JSON may contain a scalar in older application-level events. */
+export const auditSnapshot = (value: unknown): Record<string, unknown> | null =>
+  isRecordValue(value) ? value : null;
+
 export const toReadableValue = (key: string, value: unknown, referenceLabels: ReferenceLabels = {}) => {
+  if (isProtectedAuditKey(key) || value === '[REDACTED]') return 'محمي';
   if (value === null || value === undefined || value === '') return 'غير محدد';
   if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
   if (typeof value === 'number') return value.toLocaleString('en-US');
@@ -209,7 +264,7 @@ export const toReadableValue = (key: string, value: unknown, referenceLabels: Re
     if (/^\d{4}-\d{2}-\d{2}T/.test(value)) return format(new Date(value), 'yyyy-MM-dd HH:mm');
     return value;
   }
-  return JSON.stringify(value, null, 2) ?? String(value);
+  return JSON.stringify(redactAuditValue(value), null, 2) ?? String(value);
 };
 
 export const visibleEntries = (value: Record<string, unknown>) =>
@@ -242,10 +297,10 @@ export const changedEntriesForKeys = (
   keys: string[],
   referenceLabels: ReferenceLabels,
 ) => {
-  const oldValue = log.old_value || {};
-  const newValue = log.new_value || {};
+  const oldValue = redactAuditValue(log.old_value ?? {}) as Record<string, unknown>;
+  const newValue = redactAuditValue(log.new_value ?? {}) as Record<string, unknown>;
   return keys
-    .filter((key) => JSON.stringify(oldValue[key]) !== JSON.stringify(newValue[key]))
+    .filter((key) => hasRecordedFieldChange(log, key))
     .map((key) => ({
       key,
       label: fieldLabel(key),
@@ -253,6 +308,13 @@ export const changedEntriesForKeys = (
       after: toReadableValue(key, newValue[key], referenceLabels),
     }));
 };
+
+/** The trigger keeps changed field names even when both values are redacted. */
+function hasRecordedFieldChange(log: AuditLog, key: string): boolean {
+  const recorded = log.new_value?.__audit_changed_fields;
+  if (Array.isArray(recorded) && recorded.includes(key)) return true;
+  return JSON.stringify(log.old_value?.[key]) !== JSON.stringify(log.new_value?.[key]);
+}
 
 export const auditPayloadKeys = (log: AuditLog) => Array.from(new Set([
   ...Object.keys(log.old_value ?? {}),
@@ -267,14 +329,15 @@ export const changedEntries = (log: AuditLog, referenceLabels: ReferenceLabels =
   );
 
 export const allChangedEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) =>
-  changedEntriesForKeys(log, auditPayloadKeys(log), referenceLabels);
+  changedEntriesForKeys(log, auditPayloadKeys(log).filter(key => key !== '__audit_changed_fields'), referenceLabels);
 
 export const payloadEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) => {
-  const payload = log.action === 'DELETE'
+  const rawPayload = log.action === 'DELETE'
     ? (log.old_value ?? {})
     : (log.new_value ?? log.old_value ?? {});
+  const payload = redactAuditValue(rawPayload) as Record<string, unknown>;
 
-  return Object.entries(payload).flatMap(([key, value]) => {
+  return Object.entries(payload).filter(([key]) => !TECHNICAL_FIELDS.has(key)).flatMap(([key, value]) => {
     // Application-level audit events are stored as { meta: {...} }. Flattening
     // that envelope makes every recorded field visible instead of printing one
     // clipped JSON blob (permissions.update and auth.login are common examples).
@@ -294,33 +357,38 @@ export const payloadEntries = (log: AuditLog, referenceLabels: ReferenceLabels =
   });
 };
 
+/** Keep each row brief while making omitted changes explicit. */
 export const buildChangeSummary = (log: AuditLog, referenceLabels: ReferenceLabels = {}) => {
-  const oldV = log.old_value || {};
-  const newV = log.new_value || {};
-
-  if (log.action === 'INSERT') {
-    return visibleEntries(newV)
-      .slice(0, 3)
-      .map(([key, value]) => `${fieldLabel(key)}: ${toShortText(toReadableValue(key, value, referenceLabels))}`)
-      .join(' | ');
-  }
-  if (log.action === 'DELETE') {
-    return visibleEntries(oldV)
-      .slice(0, 3)
-      .map(([key, value]) => `${fieldLabel(key)}: ${toShortText(toReadableValue(key, value, referenceLabels))}`)
-      .join(' | ');
-  }
   if (log.action === 'UPDATE') {
-    return changedEntries(log, referenceLabels)
-      .slice(0, 3)
-      .map((entry) => `${entry.label}: ${entry.before} ← ${entry.after}`)
-      .join(' | ');
+    const changes = changedEntries(log, referenceLabels);
+    const summaries = changes.map(entry => `${entry.label}: ${toShortText(entry.before)} ← ${toShortText(entry.after)}`);
+    return compactChangeSummary(summaries);
   }
-  return payloadEntries(log, referenceLabels)
-    .slice(0, 3)
-    .map((entry) => `${entry.label}: ${toShortText(entry.value)}`)
-    .join(' | ');
+  const summaries = payloadEntries(log, referenceLabels).map(entry => `${entry.label}: ${toShortText(entry.value)}`);
+  return compactChangeSummary(summaries);
 };
+
+/** Tell readers when the expanded view contains further fields. */
+function compactChangeSummary(summaries: string[]): string {
+  const visible = summaries.slice(0, 3).join(' | ');
+  const remaining = summaries.length - 3;
+  if (remaining <= 0) return visible;
+  const suffix = remaining === 1 ? 'وتغيير آخر' : `و${remaining} تغييرات أخرى`;
+  return `${visible} | ${suffix}`;
+}
+
+/** Identify the affected record before presenting the individual changes. */
+export function auditRecordLabel(log: AuditLog, referenceLabels: ReferenceLabels = {}): string {
+  const payload = log.new_value ?? log.old_value ?? {};
+  for (const key of ['name', 'employee_id', 'license_plate', 'app_id', 'key']) {
+    const value = payload[key];
+    if (typeof value !== 'string' || !value) continue;
+    if (referenceLabels[value]) return referenceLabels[value];
+    if (key === 'employee_id' || key === 'app_id') continue;
+    return value;
+  }
+  return tableLabels[log.table_name]?.ar ?? log.table_name;
+}
 
 export const hasPayload = (log: AuditLog) =>
   Boolean(
