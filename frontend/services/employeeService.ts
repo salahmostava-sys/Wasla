@@ -150,10 +150,20 @@ const EMPLOYEE_DATE_FIELDS = [
 ] as const;
 
 /**
- * يوحّد تنسيق البريد والحساب البنكي ويحوّل التواريخ الفارغة إلى null.
+ * يحوّل التواريخ الفارغة إلى null قبل إرسالها لقاعدة البيانات.
  */
-function sanitizeEmployeePayload(payload: Record<string, unknown>): Record<string, unknown> {
+function sanitizeEmployeeDateFields(payload: Record<string, unknown>): Record<string, unknown> {
   const safePayload = { ...payload };
+  for (const field of EMPLOYEE_DATE_FIELDS) {
+    if (safePayload[field] === '') {
+      safePayload[field] = null;
+    }
+  }
+  return safePayload;
+}
+
+function sanitizeEmployeePayload(payload: Record<string, unknown>): Record<string, unknown> {
+  const safePayload = sanitizeEmployeeDateFields(payload);
   const contactFormatters = {
     email: normalizeEmployeeEmail,
     bank_account_number: normalizeEmployeeBankAccount,
@@ -162,11 +172,6 @@ function sanitizeEmployeePayload(payload: Record<string, unknown>): Record<strin
   for (const [field, normalize] of Object.entries(contactFormatters)) {
     if (typeof safePayload[field] === 'string') {
       safePayload[field] = normalize(safePayload[field]);
-    }
-  }
-  for (const field of EMPLOYEE_DATE_FIELDS) {
-    if (safePayload[field] === '') {
-      safePayload[field] = null;
     }
   }
   return safePayload;
@@ -498,14 +503,14 @@ export const employeeService = {
         rejectInlineEmployeeUpdate(employeeId, update.field, 'platforms must contain valid app IDs');
       }
       await employeeService.replaceEmployeeApps(employeeId, [...new Set(update.value.map(app => app.id))]);
-      return;
+    } else {
+      const patch = buildInlineEmployeePatch(employeeId, update);
+      const { error } = await supabase
+        .from('employees')
+        .update(patch)
+        .eq('id', employeeId);
+      if (error) throw toServiceError(error, 'employeeService.updateInlineEmployeeField');
     }
-    const patch = buildInlineEmployeePatch(employeeId, update);
-    const { error } = await supabase
-      .from('employees')
-      .update(patch)
-      .eq('id', employeeId);
-    if (error) throw toServiceError(error, 'employeeService.updateInlineEmployeeField');
   },
 
   async uploadEmployeeDocument(storagePath: string, file: File) {

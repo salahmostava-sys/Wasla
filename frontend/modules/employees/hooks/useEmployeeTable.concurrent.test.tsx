@@ -98,8 +98,8 @@ describe('useEmployeeActions destructive-operation guard', () => {
   });
 
   it('refreshes dependent data after saving and undoing platform assignments', async () => {
-    updateInlineEmployeeField.mockImplementation(async () => {});
-    const refreshDependentQueries = vi.fn(async () => {});
+    updateInlineEmployeeField.mockImplementation(() => Promise.resolve());
+    const refreshDependentQueries = vi.fn(() => Promise.resolve());
     const params = { ...buildParams(), refreshDependentQueries };
     const { result } = renderHook(() => useEmployeeActions(params));
     await act(async () => {

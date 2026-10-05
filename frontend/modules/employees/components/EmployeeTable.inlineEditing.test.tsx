@@ -155,7 +155,7 @@ describe('Employee table inline editing allowlist', () => {
   );
 
   it('saves the selected platforms from the employee cell', async () => {
-    const saveField = vi.fn(async () => {});
+    const saveField = vi.fn(() => Promise.resolve());
     const cell = renderColumn('platform_apps', true, { saveField });
     fireEvent.click(cell.getByTitle(i18n.t('clickToEdit')));
     fireEvent.click(await screen.findByRole('button', { name: 'Hunger' }));
@@ -173,7 +173,7 @@ describe('Employee table inline editing allowlist', () => {
   });
 
   it('saves an ordinary sponsorship change directly', async () => {
-    const saveField = vi.fn(async () => {});
+    const saveField = vi.fn(() => Promise.resolve());
     const cell = renderColumn('sponsorship_status', true, { saveField });
     fireEvent.click(cell.getByTitle(i18n.t('clickToEdit')));
     fireEvent.click(await screen.findByRole('button', { name: i18n.t('notSponsored') }));
@@ -183,7 +183,7 @@ describe('Employee table inline editing allowlist', () => {
   });
 
   it('keeps the platform editor and selection available after a failed save', async () => {
-    const saveField = vi.fn(async () => {}).mockRejectedValueOnce(new Error('Save failed'));
+    const saveField = vi.fn(() => Promise.resolve()).mockRejectedValueOnce(new Error('Save failed'));
     const cell = renderColumn('platform_apps', true, { saveField });
     fireEvent.click(cell.getByTitle(i18n.t('clickToEdit')));
     fireEvent.click(await screen.findByRole('button', { name: 'Hunger' }));
