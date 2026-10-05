@@ -47,6 +47,11 @@ function getAlertEntityHref(alert: Alert): string | null {
   return null;
 }
 
+function getAlertTextClass(alert: Alert): string {
+  if (alert.type === 'residency' && alert.daysLeft < 0) return 'text-[var(--ds-error)]';
+  return 'text-foreground';
+}
+
 export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Readonly<{
   alert: Alert;
   canEdit: boolean;
@@ -59,8 +64,7 @@ export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Read
   const alertCost = getAlertCost(alert);
   const renewalDuration = getRenewalDurationLabel(alert.renewalDurationUnit, alert.renewalDurationCount);
   const entityHref = getAlertEntityHref(alert);
-  const expiredResidency = alert.type === 'residency' && alert.daysLeft < 0;
-  const alertTextClass = expiredResidency ? 'text-[var(--ds-error)]' : 'text-foreground';
+  const alertTextClass = getAlertTextClass(alert);
   return (
     <article className={`min-w-0 bg-card rounded-lg border shadow-card p-4 transition-shadow hover:shadow-card-hover ${severityBorderClass(alert.severity)}`}>
       <div className="flex items-start gap-3">
