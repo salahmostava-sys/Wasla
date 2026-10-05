@@ -143,6 +143,9 @@ jobs:
           retention-days: 1
 
       - name: Upload coverage
+        # Optional external reporting; bootstrap/TLS failures can occur before
+        # fail_ci_if_error is handled. Test, build and security gates still fail the job.
+        continue-on-error: true
         uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
