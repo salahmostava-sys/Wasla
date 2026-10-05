@@ -84,31 +84,47 @@ function rejectInlineEmployeeUpdate(
   throw error;
 }
 
+function assertInlineEmployeeField(employeeId: string, field: unknown): asserts field is InlineEditableEmployeeField {
+  if (typeof field !== 'string' || !isInlineEditableEmployeeField(field)) {
+    rejectInlineEmployeeUpdate(employeeId, field, 'field is not allowlisted');
+  }
+}
+
+function normalizeInlineEmployeeTextValue(employeeId: string, field: string, value: unknown): string | null {
+  if (value !== null && typeof value !== 'string') {
+    rejectInlineEmployeeUpdate(employeeId, field, 'value must be a string or null');
+  }
+  return value === '' ? null : value;
+}
+
+function assertInlineSponsorshipStatus(
+  employeeId: string,
+  value: string | null,
+): asserts value is NonNullable<TablesUpdate<'employees'>['sponsorship_status']> | null {
+  if (value !== null && !['sponsored', 'not_sponsored', 'absconded', 'terminated'].includes(value)) {
+    rejectInlineEmployeeUpdate(employeeId, 'sponsorship_status', 'invalid sponsorship status');
+  }
+}
+
 function buildInlineEmployeePatch(
   employeeId: string,
   update: Exclude<InlineEmployeeFieldUpdate, { field: 'platform_apps' }>,
 ): Partial<TablesUpdate<'employees'>> {
-  const candidate = update as Partial<InlineEmployeeFieldUpdate> & { field?: unknown; value?: unknown; cities?: unknown };
-  if (typeof candidate.field !== 'string' || !isInlineEditableEmployeeField(candidate.field)) {
-    return rejectInlineEmployeeUpdate(employeeId, candidate.field, 'field is not allowlisted');
+  const candidate = update as { field?: unknown; value?: unknown; cities?: unknown };
+  assertInlineEmployeeField(employeeId, candidate.field);
+  const value = normalizeInlineEmployeeTextValue(employeeId, candidate.field, candidate.value);
+  switch (candidate.field) {
+    case 'city':
+      if (!isInlineCityList(candidate.cities)) {
+        rejectInlineEmployeeUpdate(employeeId, candidate.field, 'cities must be a string array or null');
+      }
+      return { city: value, cities: candidate.cities };
+    case 'sponsorship_status':
+      assertInlineSponsorshipStatus(employeeId, value);
+      return { sponsorship_status: value };
+    default:
+      return { [candidate.field]: value };
   }
-  if (candidate.value !== null && typeof candidate.value !== 'string') {
-    return rejectInlineEmployeeUpdate(employeeId, candidate.field, 'value must be a string or null');
-  }
-
-  const value = candidate.value === '' ? null : candidate.value;
-  if (candidate.field === 'sponsorship_status' && value !== null
-    && !['sponsored', 'not_sponsored', 'absconded', 'terminated'].includes(value)) {
-    return rejectInlineEmployeeUpdate(employeeId, candidate.field, 'invalid sponsorship status');
-  }
-  if (candidate.field === 'city') {
-    if (!isInlineCityList(candidate.cities)) {
-      return rejectInlineEmployeeUpdate(employeeId, candidate.field, 'cities must be a string array or null');
-    }
-    return { city: value, cities: candidate.cities };
-  }
-
-  return { [candidate.field]: value };
 }
 
 /** رسالة موحّدة عند محاولة حذف مندوب له سجل طلبات/عمليات (تُعرض في الواجهة). */
@@ -138,12 +154,14 @@ const EMPLOYEE_DATE_FIELDS = [
  */
 function sanitizeEmployeePayload(payload: Record<string, unknown>): Record<string, unknown> {
   const safePayload = { ...payload };
-  if (typeof safePayload.email === 'string') {
-    safePayload.email = normalizeEmployeeEmail(safePayload.email);
-  }
-  for (const field of ['bank_account_number', 'iban']) {
+  const contactFormatters = {
+    email: normalizeEmployeeEmail,
+    bank_account_number: normalizeEmployeeBankAccount,
+    iban: normalizeEmployeeBankAccount,
+  };
+  for (const [field, normalize] of Object.entries(contactFormatters)) {
     if (typeof safePayload[field] === 'string') {
-      safePayload[field] = normalizeEmployeeBankAccount(safePayload[field]);
+      safePayload[field] = normalize(safePayload[field]);
     }
   }
   for (const field of EMPLOYEE_DATE_FIELDS) {
@@ -477,9 +495,10 @@ export const employeeService = {
   async updateInlineEmployeeField(employeeId: string, update: InlineEmployeeFieldUpdate) {
     if (update.field === 'platform_apps') {
       if (!Array.isArray(update.value) || !update.value.every(app => app && typeof app.id === 'string' && app.id.length > 0)) {
-        return rejectInlineEmployeeUpdate(employeeId, update.field, 'platforms must contain valid app IDs');
+        rejectInlineEmployeeUpdate(employeeId, update.field, 'platforms must contain valid app IDs');
       }
-      return employeeService.replaceEmployeeApps(employeeId, [...new Set(update.value.map(app => app.id))]);
+      await employeeService.replaceEmployeeApps(employeeId, [...new Set(update.value.map(app => app.id))]);
+      return;
     }
     const patch = buildInlineEmployeePatch(employeeId, update);
     const { error } = await supabase
