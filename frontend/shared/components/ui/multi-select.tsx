@@ -61,6 +61,11 @@ export function MultiSelect({
 
   const containerRef = React.useRef<HTMLDivElement>(null);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const listboxRef = React.useRef<HTMLDivElement>(null);
+  const controlId = React.useId();
+  const listboxId = `${controlId}-options`;
+  const fieldName = label || placeholder;
 
   // Single source of truth for selected values (primitive string matching to avoid object identity bugs)
   const selectedValueSet = React.useMemo(() => new Set(value), [value]);
@@ -71,6 +76,7 @@ export function MultiSelect({
     const q = searchQuery.toLowerCase().trim();
     return options.filter((opt) => opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q));
   }, [options, searchQuery]);
+  const activeDescendant = filteredOptions[focusedIndex] ? `${controlId}-option-${focusedIndex}` : undefined;
 
   // Selected options objects derived for rendering chips
   const selectedOptions = React.useMemo(() => {
@@ -90,13 +96,13 @@ export function MultiSelect({
 
   // Focus search input when opening
   React.useEffect(() => {
-    if (isOpen && searchable) {
-      setTimeout(() => searchInputRef.current?.focus(), 50);
-    }
+    if (!isOpen) return;
+    (searchable ? searchInputRef.current : listboxRef.current)?.focus();
   }, [isOpen, searchable]);
 
   // Toggle single option selection without closing popup
   const toggleOption = (optionValue: string, e?: React.SyntheticEvent) => {
+    if (disabled) return;
     if (e) {
       e.stopPropagation();
       e.preventDefault();
@@ -123,12 +129,14 @@ export function MultiSelect({
    * currently see" is the kind of control people undo rather than trust.
    */
   const selectAll = (e: React.SyntheticEvent) => {
+    if (disabled) return;
     e.stopPropagation();
     e.preventDefault();
     onChange(options.filter((opt) => !opt.disabled).map((opt) => opt.value));
   };
 
   const clearAll = (e: React.SyntheticEvent) => {
+    if (disabled) return;
     e.stopPropagation();
     e.preventDefault();
     onChange([]);
@@ -137,58 +145,77 @@ export function MultiSelect({
   // Past the chip limit the trigger states the count instead of listing it.
   const showSummary = summary !== undefined && maxChips !== undefined && selectedOptions.length > maxChips;
 
-  // Keyboard navigation inside listbox
+  const moveOptionFocus = (key: 'ArrowDown' | 'ArrowUp') => {
+    setIsOpen(true);
+    const enabled = filteredOptions.flatMap((option, index) => option.disabled ? [] : [index]);
+    const current = enabled.indexOf(focusedIndex);
+    const next = key === 'ArrowDown' ? current + 1 : current < 0 ? enabled.length - 1 : current - 1;
+    setFocusedIndex(enabled.length ? enabled[(next + enabled.length) % enabled.length] : -1);
+  };
+
+  const selectFocusedOption = () => {
+    const option = filteredOptions[focusedIndex];
+    if (option && !option.disabled) toggleOption(option.value);
+  };
+
+  // Editing text and activating sibling buttons must keep their native keys.
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!isOpen) {
-      if (e.key === "Enter" || e.key === "ArrowDown" || e.key === " ") {
-        e.preventDefault();
-        setIsOpen(true);
-      }
-      return;
-    }
-
-    if (e.key === "Escape") {
+    if (disabled || e.nativeEvent.isComposing) return;
+    if (isOpen && e.key === "Escape") {
+      e.preventDefault();
       setIsOpen(false);
+      triggerRef.current?.focus();
       return;
     }
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setFocusedIndex((prev) => (prev < filteredOptions.length - 1 ? prev + 1 : 0));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setFocusedIndex((prev) => (prev > 0 ? prev - 1 : filteredOptions.length - 1));
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      if (focusedIndex >= 0 && focusedIndex < filteredOptions.length) {
-        const targetOption = filteredOptions[focusedIndex];
-        if (targetOption && !targetOption.disabled) {
-          toggleOption(targetOption.value);
+    const isSearch = e.target === searchInputRef.current;
+    const isTrigger = e.target === triggerRef.current;
+    if (!isSearch && !isTrigger && e.target !== listboxRef.current) return;
+    switch (e.key) {
+      case 'ArrowDown':
+      case 'ArrowUp':
+        e.preventDefault();
+        moveOptionFocus(e.key);
+        break;
+      case 'Enter':
+      case ' ':
+        if (e.key === ' ' && isSearch) return;
+        e.preventDefault();
+        if (isTrigger) {
+          setFocusedIndex(-1);
+          setIsOpen(prev => !prev);
+        } else {
+          selectFocusedOption();
         }
-      }
+        break;
     }
   };
 
   return (
     <div ref={containerRef} className={cn("relative w-full font-sans text-sm", className)} onKeyDown={handleKeyDown}>
-      {label && <label className="block text-xs font-semibold mb-1.5 text-foreground">{label}</label>}
+      {label && <label id={`${controlId}-label`} htmlFor={controlId} className="block text-xs font-semibold mb-1.5 text-foreground">{label}</label>}
 
       {/* Main Trigger displaying selected count badge & chips */}
       <div
-        role="button"
-        aria-label="Multi-select trigger"
-        tabIndex={disabled ? -1 : 0}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        aria-disabled={disabled}
-        onClick={() => !disabled && setIsOpen((prev) => !prev)}
         className={cn(
-          "flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 py-2 text-foreground transition-all duration-200 cursor-pointer shadow-sm hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/30",
+          "relative flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 py-2 text-foreground transition-[border-color,background-color,box-shadow] duration-200 shadow-sm hover:border-primary/50",
           isOpen && "border-primary ring-2 ring-primary/20",
           disabled && "opacity-50 cursor-not-allowed bg-muted/30"
         )}
       >
-        <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+        <button
+          ref={triggerRef}
+          id={controlId}
+          type="button"
+          disabled={disabled}
+          aria-label={label ? undefined : fieldName}
+          aria-labelledby={label ? `${controlId}-label` : undefined}
+          aria-haspopup="listbox"
+          aria-controls={isOpen ? listboxId : undefined}
+          aria-expanded={isOpen && !disabled}
+          onClick={() => { setFocusedIndex(-1); setIsOpen(prev => !prev); }}
+          className="absolute inset-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed"
+        />
+        <div className="pointer-events-none relative flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
           {showSummary ? (
             <span className="truncate text-sm font-medium text-foreground">
               {summary(selectedOptions.length, options.length)}
@@ -203,8 +230,9 @@ export function MultiSelect({
                 <button
                   type="button"
                   aria-label={`Remove ${opt.label}`}
+                  disabled={disabled}
                   onClick={(e) => removeToken(opt.value, e)}
-                  className="rounded hover:bg-primary/20 p-0.5 transition-colors focus:outline-none"
+                  className="pointer-events-auto rounded hover:bg-primary/20 p-0.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -215,7 +243,7 @@ export function MultiSelect({
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 text-muted-foreground">
+        <div className="pointer-events-none relative flex items-center gap-2 shrink-0 text-muted-foreground" aria-hidden="true">
           {selectedOptions.length > 0 && (
             <span className="rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-[11px] font-bold">
               {selectedOptions.length}
@@ -226,10 +254,8 @@ export function MultiSelect({
       </div>
 
       {/* Listbox Dropdown Popup */}
-      {isOpen && (
+      {isOpen && !disabled && (
         <div
-          role="listbox"
-          aria-multiselectable="true"
           className="absolute z-50 mt-1.5 max-h-60 w-full overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg animate-in fade-in-50 zoom-in-95"
         >
           {searchable && (
@@ -239,9 +265,15 @@ export function MultiSelect({
                 <input
                   ref={searchInputRef}
                   type="text"
+                  role="combobox"
+                  aria-label={searchPlaceholder}
+                  aria-expanded={isOpen}
+                  aria-autocomplete="list"
+                  aria-controls={listboxId}
+                  aria-activedescendant={activeDescendant}
                   placeholder={searchPlaceholder}
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => { setSearchQuery(e.target.value); setFocusedIndex(-1); }}
                   onClick={(e) => e.stopPropagation()}
                   className="w-full rounded-lg border border-input bg-background pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 />
@@ -268,7 +300,7 @@ export function MultiSelect({
             </div>
           )}
 
-          <div className="max-h-48 overflow-y-auto p-1 space-y-0.5">
+          <div ref={listboxRef} id={listboxId} role="listbox" aria-label={fieldName} aria-multiselectable="true" tabIndex={searchable ? -1 : 0} aria-activedescendant={searchable ? undefined : activeDescendant} className="max-h-48 overflow-y-auto p-1 space-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             {filteredOptions.length > 0 ? (
               filteredOptions.map((opt, index) => {
                 const isSelected = selectedValueSet.has(opt.value);
@@ -277,6 +309,7 @@ export function MultiSelect({
                 return (
                   <div
                     key={opt.value}
+                    id={`${controlId}-option-${index}`}
                     role="option"
                     aria-selected={isSelected}
                     aria-disabled={opt.disabled}
