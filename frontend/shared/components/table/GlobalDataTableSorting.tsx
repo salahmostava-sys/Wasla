@@ -18,11 +18,20 @@ function comparableCellValue(cell: HTMLTableCellElement): string | number {
   return Number.isNaN(timestamp) ? text : timestamp;
 }
 
+function invalidateSort(table: HTMLTableElement) {
+  table.tHead?.querySelectorAll<HTMLTableCellElement>('th[data-global-sort-initialized]').forEach(header => {
+    delete header.dataset.globalSortDirection;
+    header.setAttribute('aria-sort', 'none');
+    header.title = 'اضغط للفرز';
+  });
+}
+
 /** Adds keyboard-accessible sorting to legacy `data-table` markup that has no page-owned sorter yet. */
 export function GlobalDataTableSorting() {
   useEffect(() => {
     const sort = (header: HTMLTableCellElement) => {
       if (!isSortableHeader(header)) return;
+      handleMutations(observer.takeRecords());
       const row = header.parentElement as HTMLTableRowElement | null;
       const table = header.closest<HTMLTableElement>('table.data-table');
       const body = table?.tBodies.item(0);
@@ -50,7 +59,13 @@ export function GlobalDataTableSorting() {
           : collator.compare(String(aValue), String(bValue));
         return nextDirection === 'asc' ? compare : -compare;
       });
-      rows.forEach((candidate) => body.append(candidate));
+      // Observe data updates, but do not invalidate the sort for our own row moves.
+      observer.disconnect();
+      try {
+        rows.forEach((candidate) => body.append(candidate));
+      } finally {
+        observe();
+      }
     };
 
     const initialize = () => {
@@ -74,9 +89,21 @@ export function GlobalDataTableSorting() {
       sort(header);
     };
 
+    const handleMutations = (records: MutationRecord[]) => {
+      if (!records.length) return;
+      const changedTables = new Set<HTMLTableElement>();
+      records.forEach(record => {
+        const element = record.target instanceof Element ? record.target : record.target.parentElement;
+        const table = element?.closest('tbody')?.closest<HTMLTableElement>('table.data-table');
+        if (table) changedTables.add(table);
+      });
+      changedTables.forEach(invalidateSort);
+      initialize();
+    };
+    const observer = new MutationObserver(handleMutations);
+    const observe = () => observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     initialize();
-    const observer = new MutationObserver(initialize);
-    observer.observe(document.body, { childList: true, subtree: true });
+    observe();
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKeyDown);
     return () => {

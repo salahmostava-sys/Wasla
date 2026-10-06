@@ -4,6 +4,22 @@ import { describe, expect, it } from 'vitest';
 import { GlobalDataTableSorting } from './GlobalDataTableSorting';
 
 describe('GlobalDataTableSorting audit regressions', () => {
+  it('invalidates the announced ordering when React replaces the dataset', async () => {
+    function RefreshableTable() {
+      const [values, setValues] = useState([20, 10]);
+      return <><button onClick={() => setValues([30, 20])}>Refresh rows</button><table className="data-table"><thead><tr><th>Amount</th></tr></thead><tbody>{values.map(value => <tr key={value}><td>{value}</td></tr>)}</tbody></table></>;
+    }
+    render(<><GlobalDataTableSorting /><RefreshableTable /></>);
+    const header = screen.getByRole('columnheader', { name: 'Amount' });
+    fireEvent.keyDown(header, { key: 'Enter' });
+    await act(async () => { await Promise.resolve(); });
+    expect(header).toHaveAttribute('aria-sort', 'ascending');
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh rows' }));
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['30', '20']);
+    expect(header).toHaveAttribute('aria-sort', 'none');
+  });
+
   it('leaves native activation keys on React-owned sort buttons uncancelled', () => {
     render(<><GlobalDataTableSorting /><table className="data-table" data-sort-managed><thead><tr><th><button>Amount</button></th></tr></thead><tbody><tr><td>20</td></tr></tbody></table></>);
     expect(fireEvent.keyDown(screen.getByRole('button', { name: 'Amount' }), { key: 'Enter' })).toBe(true);
