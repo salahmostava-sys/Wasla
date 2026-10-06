@@ -182,7 +182,7 @@ export function InvoiceUploadModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor={invoiceNumberId}>رقم الفاتورة <span className="text-destructive">*</span></Label>
-              <Input id={invoiceNumberId} name="invoice_number" spellCheck={false} required aria-label="رقم الفاتورة" placeholder="مثال: INV-2026-014" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} />
+              <Input id={invoiceNumberId} name="invoice_number" spellCheck="false" required aria-label="رقم الفاتورة" placeholder="مثال: INV-2026-014" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} />
             </div>
             <BaseInput label="تاريخ الفاتورة *" required type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} />
             <BaseInput label="المورد *" required placeholder="اسم المحل / الشركة" value={supplier} onChange={e => setSupplier(e.target.value)} />
@@ -198,7 +198,7 @@ export function InvoiceUploadModal({
                 </Button>
               </div>
               <div className="border border-border/60 rounded-lg overflow-hidden">
-                <table className="data-table data-table-compact w-full text-sm">
+                <table data-sort-managed className="data-table data-table-compact w-full text-sm">
                   <thead className="bg-muted/50">
                     <tr className="text-right">
                       <th className="p-2 font-semibold text-muted-foreground">اسم القطعة</th>
