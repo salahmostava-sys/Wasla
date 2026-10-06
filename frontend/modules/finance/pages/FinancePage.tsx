@@ -7,6 +7,7 @@ import { ar } from 'date-fns/locale';
 import { Plus, Trash2, RefreshCw, Calendar, Lock, TrendingUp, TrendingDown, Wallet, Copy, Lightbulb, BarChart3 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from '@shared/components/ui/alert-dialog';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { useFinance } from '@modules/finance/hooks/useFinance';
@@ -139,7 +140,7 @@ type TableProps = {
   setEditingId: (id: string | null) => void;
   startEdit: (id: string, field: 'description' | 'amount', value: string) => void;
   saveEdit: (id: string) => void;
-  deleteTransaction: (id: string) => void;
+  onRequestDelete: (transaction: FinanceTransaction) => void;
   isDeleting: boolean;
   isSaving: boolean;
   newItem: FinanceNewRowForm;
@@ -150,7 +151,7 @@ type TableProps = {
 type TransactionTableProps = TableProps & { type: 'revenue' | 'expense' };
 
 function TransactionTable(props: Readonly<TransactionTableProps>) {
-  const { type, loading, items, editingId, editField, editText, setEditText, setEditingId, startEdit, saveEdit, deleteTransaction, isDeleting, isSaving, newItem, setNewItem, onAddRow } = props;
+  const { type, loading, items, editingId, editField, editText, setEditText, setEditingId, startEdit, saveEdit, onRequestDelete, isDeleting, isSaving, newItem, setNewItem, onAddRow } = props;
   
   const isRev = type === 'revenue';
   const colorText = isRev ? 'text-emerald-600' : 'text-rose-500';
@@ -213,7 +214,7 @@ function TransactionTable(props: Readonly<TransactionTableProps>) {
                 </td>
                 <td className="ta-td">
                   {t.is_auto && isRev ? <Lock size={12} className="mx-auto text-muted-foreground/40" /> : (
-                    <Button variant="ghost" aria-label="حذف" type="button" onClick={() => { deleteTransaction(t.id); }} disabled={isDeleting} className="p-1 rounded hover:bg-destructive/10 text-destructive/60 hover:text-destructive"><Trash2 size={13} className="text-destructive" /></Button>
+                    <Button variant="ghost" aria-label="حذف" type="button" onClick={() => onRequestDelete(t)} disabled={isDeleting} className="p-1 rounded hover:bg-destructive/10 text-destructive/60 hover:text-destructive"><Trash2 size={13} className="text-destructive" /></Button>
                   )}
                 </td>
               </tr>
@@ -252,6 +253,17 @@ export default function FinancePage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editField, setEditField] = useState<'description' | 'amount'>('description');
   const [editText, setEditText] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<FinanceTransaction | null>(null);
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || isDeleting) return;
+    try {
+      await deleteTransaction(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch {
+      // useFinance displays the error; retain the target so the user can retry.
+    }
+  };
 
   const startEdit = (id: string, field: 'description' | 'amount', value: string) => {
     setEditingId(id);
@@ -395,7 +407,7 @@ export default function FinancePage() {
             type="revenue"
             loading={loading} items={revenueItems} editingId={editingId} editField={editField}
             editText={editText} setEditText={setEditText} setEditingId={setEditingId}
-            startEdit={startEdit} saveEdit={saveEdit} deleteTransaction={deleteTransaction}
+            startEdit={startEdit} saveEdit={saveEdit} onRequestDelete={setDeleteTarget}
             isDeleting={isDeleting} isSaving={isSaving} newItem={newRevenue}
             setNewItem={setNewRevenue} onAddRow={() => handleAddRow('revenue')}
           />
@@ -411,7 +423,7 @@ export default function FinancePage() {
             type="expense"
             loading={loading} items={expenseItems} editingId={editingId} editField={editField}
             editText={editText} setEditText={setEditText} setEditingId={setEditingId}
-            startEdit={startEdit} saveEdit={saveEdit} deleteTransaction={deleteTransaction}
+            startEdit={startEdit} saveEdit={saveEdit} onRequestDelete={setDeleteTarget}
             isDeleting={isDeleting} isSaving={isSaving} newItem={newExpense}
             setNewItem={setNewExpense} onAddRow={() => handleAddRow('expense')}
           />
@@ -440,6 +452,22 @@ export default function FinancePage() {
           </TabsContent>
         )}
       </Tabs>
+      <AlertDialog open={deleteTarget !== null} onOpenChange={open => { if (!open && !isDeleting) setDeleteTarget(null); }}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>حذف الحركة المالية؟</AlertDialogTitle>
+            <AlertDialogDescription>
+              سيتم حذف «{deleteTarget?.description || deleteTarget?.category}» بقيمة {formatCurrency(deleteTarget?.amount ?? 0)}. لا يمكن التراجع عن الحذف.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>إلغاء</AlertDialogCancel>
+            <Button variant="destructive" disabled={isDeleting} onClick={() => { void confirmDelete(); }}>
+              {isDeleting ? 'جارٍ الحذف…' : 'تأكيد الحذف'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
