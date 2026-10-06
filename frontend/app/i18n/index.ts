@@ -27,6 +27,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['appName', 'وصلة', 'Wasla'],
   ['appSubtitle', 'إدارة المناديب', 'Rider Management'],
   ['poweredBy', 'مدعوم بواسطة', 'Powered by'],
+  ['skipToContent', 'تخطي إلى المحتوى الرئيسي', 'Skip to main content'],
   ['systemAdmin', 'مدير النظام', 'System Admin'],
   ['dashboard', 'لوحة التحكم', 'Dashboard'],
   ['employees', 'الموظفون', 'Employees'],
