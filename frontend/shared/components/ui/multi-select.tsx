@@ -449,7 +449,7 @@ export function TransferList({
           disabled={isMoveRightDisabled}
           onClick={moveRight}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-primary/30",
+            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-[background-color,border-color,color,box-shadow] focus:outline-none focus:ring-2 focus:ring-primary/30",
             isMoveRightDisabled ? "opacity-40 cursor-not-allowed bg-muted/20" : "hover:bg-primary hover:text-primary-foreground hover:border-primary"
           )}
         >
@@ -461,7 +461,7 @@ export function TransferList({
           disabled={isMoveLeftDisabled}
           onClick={moveLeft}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-primary/30",
+            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-[background-color,border-color,color,box-shadow] focus:outline-none focus:ring-2 focus:ring-primary/30",
             isMoveLeftDisabled ? "opacity-40 cursor-not-allowed bg-muted/20" : "hover:bg-primary hover:text-primary-foreground hover:border-primary"
           )}
         >
