@@ -9,7 +9,7 @@ import { DateRangeField } from '@shared/components/DateRangeField';
 
 const SortIcon = ({ field, sortField, sortDir }: Readonly<{ field: AdvanceSortField; sortField: AdvanceSortField | null; sortDir: 'asc' | 'desc' }>) => {
   if (sortField !== field) return <span className="inline-block w-2.5 ms-0.5" aria-hidden />;
-  return <span className="text-[10px] ms-0.5">{sortDir === 'asc' ? '↑' : '↓'}</span>;
+  return <span className="text-[10px] ms-0.5" aria-hidden>{sortDir === 'asc' ? '↑' : '↓'}</span>;
 };
 
 export interface AdvanceTableProps {
@@ -68,28 +68,32 @@ export const AdvanceTable = ({
   }
   const colCount = permissions.can_edit ? 7 : 6;
   const dr = filters.date_range ?? ['', ''];
+  const openTransactions = (summary: EmployeeSummary) => setTransactionsEmployee({
+    id: summary.employeeId, name: summary.employeeName, nationalId: summary.nationalId,
+    totalDebt: summary.totalDebt, totalPaid: summary.totalPaid, remaining: summary.remaining,
+    isWrittenOff: summary.isWrittenOff, allAdvances: summary.allAdvances,
+  });
+  const columns: { field: AdvanceSortField; label: string; tone?: string }[] = [
+    { field: 'employeeName', label: 'اسم المندوب' },
+    { field: 'nationalId', label: 'رقم الإقامة' },
+    { field: 'totalDebt', label: 'المديونية', tone: 'text-info' },
+    { field: 'totalPaid', label: 'المسدّد', tone: 'text-success' },
+    { field: 'remaining', label: 'المتبقي', tone: 'text-destructive' },
+  ];
   return (
     <div className="bg-card shadow-card overflow-hidden rounded-2xl">
       <div className="overflow-x-auto">
-        <table ref={tableRef} className="data-table w-full text-sm">
+        <table ref={tableRef} data-sort-managed className="data-table w-full text-sm">
           <thead>
             <tr className="ta-thead">
               <th className="ta-th w-12">#</th>
-              <th className="ta-th cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('employeeName')}>
-                اسم المندوب <SortIcon field="employeeName" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className="ta-th cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('nationalId')}>
-                رقم الإقامة <SortIcon field="nationalId" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className="ta-th text-info cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('totalDebt')}>
-                المديونية <SortIcon field="totalDebt" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className="ta-th text-success cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('totalPaid')}>
-                المسدّد <SortIcon field="totalPaid" sortField={sortField} sortDir={sortDir} />
-              </th>
-              <th className="ta-th text-destructive cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('remaining')}>
-                المتبقي <SortIcon field="remaining" sortField={sortField} sortDir={sortDir} />
-              </th>
+              {columns.map(column => (
+                <th key={column.field} scope="col" aria-sort={sortField === column.field ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`ta-th select-none ${column.tone ?? ''}`}>
+                  <Button variant="ghost" type="button" onClick={() => handleSort(column.field)} className="h-auto min-h-0 gap-1 rounded bg-transparent p-0 text-xs text-inherit hover:bg-transparent hover:text-foreground">
+                    {column.label} <SortIcon field={column.field} sortField={sortField} sortDir={sortDir} />
+                  </Button>
+                </th>
+              ))}
               {permissions.can_edit && <th className="ta-th w-20">إجراء</th>}
             </tr>
             <tr className="no-print-table-export bg-muted/25 border-b border-border/50">
@@ -117,11 +121,11 @@ export const AdvanceTable = ({
             {filtered.map((s, idx) => (
               <React.Fragment key={s.employeeId}>
                 <tr className={`border-b border-border/30 hover:bg-muted/20 transition-colors cursor-pointer ${s.isWrittenOff ? 'opacity-60' : ''}`}
-                  onClick={() => setTransactionsEmployee({ id: s.employeeId, name: s.employeeName, nationalId: s.nationalId, totalDebt: s.totalDebt, totalPaid: s.totalPaid, remaining: s.remaining, isWrittenOff: s.isWrittenOff, allAdvances: s.allAdvances })}>
+                  onClick={() => openTransactions(s)}>
                   <td className="ta-td text-muted-foreground font-mono">{idx + 1}</td>
                   <td className="ta-td">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-primary text-sm">{s.employeeName}</span>
+                      <Button variant="ghost" type="button" aria-label={`عرض سلف ${s.employeeName}`} className="h-auto min-h-0 rounded bg-transparent p-0 font-semibold text-primary text-sm hover:bg-transparent hover:underline" onClick={event => { event.stopPropagation(); openTransactions(s); }}>{s.employeeName}</Button>
                       {s.isWrittenOff && <span className="text-[10px] bg-destructive/10 text-destructive px-1.5 py-0.5 rounded-full font-semibold">معدوم</span>}
                     </div>
                   </td>
@@ -139,7 +143,7 @@ export const AdvanceTable = ({
                     <td className="ta-td" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-1">
                         <Button variant="ghost" type="button"
-                          onClick={() => setTransactionsEmployee({ id: s.employeeId, name: s.employeeName, nationalId: s.nationalId, totalDebt: s.totalDebt, totalPaid: s.totalPaid, remaining: s.remaining, isWrittenOff: s.isWrittenOff, allAdvances: s.allAdvances })}
+                          onClick={() => openTransactions(s)}
                           className="p-1.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
                           title="عرض وتعديل السلف"
                         >

@@ -4,8 +4,10 @@ const ACTION_HEADER = /^(إجراءات|الاجراءات|actions?|select|اخ�
 const collator = new Intl.Collator('ar', { numeric: true, sensitivity: 'base' });
 
 function isSortableHeader(header: HTMLTableCellElement): boolean {
+  const table = header.closest('table');
+  if (table?.hasAttribute('data-sort-managed') || table?.querySelector('th[aria-sort]:not([data-global-sort-initialized])')) return false;
   const label = header.textContent?.trim() ?? '';
-  return !header.dataset.noSort && !ACTION_HEADER.test(label) && !header.querySelector('input, select, button');
+  return Boolean(label) && !header.hasAttribute('data-no-sort') && !ACTION_HEADER.test(label) && !header.querySelector('input, select, button');
 }
 
 function comparableCellValue(cell: HTMLTableCellElement): string | number {
@@ -29,9 +31,10 @@ export function GlobalDataTableSorting() {
       if (index < 0) return;
       const nextDirection = header.dataset.globalSortDirection === 'asc' ? 'desc' : 'asc';
       Array.from(row.cells).forEach((cell: HTMLTableCellElement) => {
-        if (cell !== header) {
+        if (cell !== header && cell.hasAttribute('data-global-sort-initialized')) {
           delete cell.dataset.globalSortDirection;
-          cell.removeAttribute('aria-sort');
+          cell.setAttribute('aria-sort', 'none');
+          cell.title = 'اضغط للفرز';
         }
       });
       header.dataset.globalSortDirection = nextDirection;
@@ -52,9 +55,9 @@ export function GlobalDataTableSorting() {
 
     const initialize = () => {
       document.querySelectorAll<HTMLTableCellElement>('table.data-table thead th').forEach((header) => {
-        if (!isSortableHeader(header)) return;
+        if (!isSortableHeader(header) || header.hasAttribute('data-global-sort-initialized')) return;
+        header.dataset.globalSortInitialized = 'true';
         header.tabIndex = 0;
-        header.setAttribute('role', 'button');
         header.setAttribute('aria-sort', 'none');
         header.title = 'اضغط للفرز';
       });
@@ -66,7 +69,7 @@ export function GlobalDataTableSorting() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       const header = (event.target as Element | null)?.closest<HTMLTableCellElement>('table.data-table thead th');
-      if (!header) return;
+      if (!header || !isSortableHeader(header)) return;
       event.preventDefault();
       sort(header);
     };

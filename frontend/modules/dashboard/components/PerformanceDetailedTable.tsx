@@ -174,7 +174,7 @@ export function PerformanceDetailedTable({
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="data-table w-full text-sm">
+        <table data-sort-managed className="data-table w-full text-sm">
           <thead>
             <tr className="border-t border-b border-border/50 bg-muted/20">
               {[
@@ -188,14 +188,15 @@ export function PerformanceDetailedTable({
               ].map((col) => (
                 <th
                   key={col.key}
-                  onClick={() => handleSort(col.key)}
+                  scope="col"
+                  aria-sort={sortKey === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   className="px-3 py-2.5 text-[11px] font-bold text-muted-foreground text-start
                              cursor-pointer hover:text-foreground select-none whitespace-nowrap"
                 >
-                  <span className="flex items-center gap-1">
+                  <Button variant="ghost" type="button" onClick={() => handleSort(col.key)} className="h-auto min-h-0 gap-1 rounded bg-transparent p-0 text-[11px] text-inherit hover:bg-transparent">
                     {col.label}
                     <SortIcon colKey={col.key} sortKey={sortKey} sortDir={sortDir} />
-                  </span>
+                  </Button>
                 </th>
               ))}
               <th className="px-3 py-2.5 text-[11px] font-bold text-muted-foreground text-center">إجراءات</th>
