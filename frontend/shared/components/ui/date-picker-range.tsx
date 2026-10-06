@@ -160,6 +160,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
 
   // Keyboard grid model (arrows move by day & week, PageUp/PageDown by month)
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.target instanceof Element && e.target.closest('button')) return;
     let nextDate: CivilDate = { ...focusedDate };
 
     if (e.key === "ArrowLeft") {
