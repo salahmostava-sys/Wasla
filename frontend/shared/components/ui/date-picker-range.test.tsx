@@ -3,6 +3,14 @@ import { describe, it, expect, vi } from 'vitest';
 import { DayPickerRange, DateRangePickerPopover, parseCivilDate, formatCivilDate, isCivilDateBetween } from './date-picker-range';
 
 describe('Date Picker Range Audit & Debugging Tests', () => {
+  it.each(['Enter', ' '])('does not treat %s on month navigation as a date selection', (key) => {
+    const onChange = vi.fn();
+    render(<DayPickerRange value={{ start: '2026-10-06', end: '2026-10-08' }} onChange={onChange} />);
+    const next = screen.getByRole('button', { name: 'Next month' });
+    expect(fireEvent.keyDown(next, { key })).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('commits a typed date on blur without changing the other bound or opening the calendar', () => {
     const onChange = vi.fn();
     render(<DateRangePickerPopover editable value={{ start: '2026-08-01', end: '2026-08-15' }} onChange={onChange} />);
