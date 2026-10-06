@@ -1,5 +1,5 @@
 import { BaseInput } from '@shared/components/ui/base-input';
-import { useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { FileText, Plus, Trash2, UploadCloud, Save } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -15,6 +15,7 @@ import { useToast } from '@shared/hooks/use-toast';
 import { storageService } from '@services/storageService';
 import * as maintenanceService from '@services/maintenanceService';
 import { getErrorMessage } from '@services/serviceError';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@shared/components/ui/alert-dialog';
 
 type DraftRow = { id: string; name: string; quantity: string; unitPrice: string };
 
@@ -36,6 +37,7 @@ export function InvoiceUploadModal({
 }>) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const invoiceNumberId = useId();
 
   const [file, setFile] = useState<File | null>(null);
   const [invoiceNumber, setInvoiceNumber] = useState('');
@@ -43,6 +45,18 @@ export function InvoiceUploadModal({
   const [supplier, setSupplier] = useState('');
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [saving, setSaving] = useState(false);
+  const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
+  const hasUnsavedChanges = Boolean(file || invoiceNumber || invoiceDate || supplier || rows.length);
+
+  useEffect(() => {
+    if (!open || !hasUnsavedChanges) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [open, hasUnsavedChanges]);
 
   const reset = () => {
     setFile(null);
@@ -54,7 +68,17 @@ export function InvoiceUploadModal({
 
   const close = () => {
     reset();
+    setDiscardDialogOpen(false);
     onOpenChange(false);
+  };
+
+  const requestClose = () => {
+    if (saving) return;
+    if (hasUnsavedChanges) {
+      setDiscardDialogOpen(true);
+      return;
+    }
+    close();
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -123,7 +147,8 @@ export function InvoiceUploadModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={v => (v ? onOpenChange(true) : close())}>
+    <>
+    <Dialog open={open} onOpenChange={v => (v ? onOpenChange(true) : requestClose())}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -156,8 +181,8 @@ export function InvoiceUploadModal({
           {/* Invoice meta */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label>رقم الفاتورة <span className="text-destructive">*</span></Label>
-              <Input required placeholder="مثال: INV-2026-014" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} />
+              <Label htmlFor={invoiceNumberId}>رقم الفاتورة <span className="text-destructive">*</span></Label>
+              <Input id={invoiceNumberId} name="invoice_number" spellCheck={false} required aria-label="رقم الفاتورة" placeholder="مثال: INV-2026-014" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} />
             </div>
             <BaseInput label="تاريخ الفاتورة *" required type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} />
             <BaseInput label="المورد *" required placeholder="اسم المحل / الشركة" value={supplier} onChange={e => setSupplier(e.target.value)} />
@@ -186,16 +211,16 @@ export function InvoiceUploadModal({
                     {rows.map((row, idx) => (
                       <tr key={row.id}>
                         <td className="p-1.5">
-                          <Input value={row.name} onChange={e => setRow(idx, 'name', e.target.value)} placeholder="اسم القطعة" />
+                          <Input aria-label={`اسم قطعة البند ${idx + 1}`} value={row.name} onChange={e => setRow(idx, 'name', e.target.value)} placeholder="اسم القطعة" />
                         </td>
                         <td className="p-1.5">
-                          <Input type="number" min="0" step="1" value={row.quantity} onChange={e => setRow(idx, 'quantity', e.target.value)} />
+                          <Input aria-label={`كمية البند ${idx + 1}`} type="number" min="0" step="1" value={row.quantity} onChange={e => setRow(idx, 'quantity', e.target.value)} />
                         </td>
                         <td className="p-1.5">
-                          <Input type="number" min="0" step="0.01" value={row.unitPrice} onChange={e => setRow(idx, 'unitPrice', e.target.value)} />
+                          <Input aria-label={`سعر البند ${idx + 1}`} type="number" min="0" step="0.01" value={row.unitPrice} onChange={e => setRow(idx, 'unitPrice', e.target.value)} />
                         </td>
                         <td className="p-1.5 text-center">
-                          <Button variant="ghost" type="button" onClick={() => removeRow(idx)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-muted">
+                          <Button variant="ghost" type="button" aria-label={`حذف البند ${idx + 1}`} onClick={() => removeRow(idx)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-muted">
                             <Trash2 size={13} className="text-destructive" />
                           </Button>
                         </td>
@@ -212,12 +237,25 @@ export function InvoiceUploadModal({
         </div>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={close}>إلغاء</Button>
+          <Button variant="outline" onClick={requestClose} disabled={saving}>إلغاء</Button>
           <Button onClick={handleSave} disabled={saving || rows.length === 0} className="flex items-center gap-1.5">
             {saving ? 'جاري الحفظ...' : <><Save size={14} aria-hidden /> إضافة الأصناف للمخزون</>}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    <AlertDialog open={discardDialogOpen} onOpenChange={setDiscardDialogOpen}>
+      <AlertDialogContent dir="rtl" className="max-w-sm">
+        <AlertDialogHeader>
+          <AlertDialogTitle>تجاهل تغييرات الفاتورة؟</AlertDialogTitle>
+          <AlertDialogDescription>لم تُحفظ هذه الفاتورة. إغلاقها الآن سيحذف المدخلات والبنود المضافة.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>متابعة التعديل</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={close}>تجاهل التغييرات</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
