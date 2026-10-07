@@ -143,49 +143,50 @@ function MultiSelectTrigger(props: Readonly<MultiSelectTriggerProps>) {
   );
 }
 
+const OPTION_PRESENTATION = {
+  selected: { row: 'bg-primary/10 text-primary font-semibold', mark: 'border-primary bg-primary text-primary-foreground' },
+  unselected: { row: 'hover:bg-accent hover:text-accent-foreground text-foreground', mark: 'border-input bg-background' },
+};
+
+function MultiSelectOptionLabel({ option, monoLabels }: Readonly<{ option: SelectOption; monoLabels: boolean | undefined }>) {
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      <span className={cn('truncate', monoLabels && 'font-mono')}>{option.label}</span>
+      {option.description && <span className="shrink-0 text-[11px] font-normal text-muted-foreground">{option.description}</span>}
+    </span>
+  );
+}
+
+function MultiSelectOption({ option, index, isSelected, isFocused, monoLabels, controlId, toggleOption, setFocusedIndex }: Readonly<Pick<MultiSelectPopupProps, 'monoLabels' | 'controlId' | 'toggleOption' | 'setFocusedIndex'> & { option: SelectOption; index: number; isSelected: boolean; isFocused: boolean }>) {
+  const presentation = isSelected ? OPTION_PRESENTATION.selected : OPTION_PRESENTATION.unselected;
+  return (
+    <div
+      id={`${controlId}-option-${index}`}
+      role="option"
+      aria-selected={isSelected}
+      aria-disabled={option.disabled}
+      onClick={event => !option.disabled && toggleOption(option.value, event)}
+      onMouseEnter={() => setFocusedIndex(index)}
+      className={cn(
+        'flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer transition-colors select-none',
+        presentation.row,
+        isFocused && 'bg-accent/80 text-accent-foreground',
+        option.disabled && 'opacity-40 cursor-not-allowed',
+      )}
+    >
+      <MultiSelectOptionLabel option={option} monoLabels={monoLabels} />
+      <div className={cn('ms-2 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors', presentation.mark)}>
+        {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+      </div>
+    </div>
+  );
+}
+
 function MultiSelectListbox({ searchable, monoLabels, emptyText, listboxRef, listboxId, fieldName, activeDescendant, filteredOptions, selectedValueSet, focusedIndex, controlId, toggleOption, setFocusedIndex }: Readonly<Pick<MultiSelectPopupProps, 'searchable' | 'monoLabels' | 'emptyText' | 'listboxRef' | 'listboxId' | 'fieldName' | 'activeDescendant' | 'filteredOptions' | 'selectedValueSet' | 'focusedIndex' | 'controlId' | 'toggleOption' | 'setFocusedIndex'>>) {
   return (
     <div ref={listboxRef} id={listboxId} role="listbox" aria-label={fieldName} aria-multiselectable="true" tabIndex={searchable ? -1 : 0} aria-activedescendant={searchable ? undefined : activeDescendant} className="max-h-48 overflow-y-auto p-1 space-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
       {filteredOptions.length > 0 ? (
-        filteredOptions.map((opt, index) => {
-          const isSelected = selectedValueSet.has(opt.value);
-          const isFocused = index === focusedIndex;
-
-          return (
-            <div
-              key={opt.value}
-              id={`${controlId}-option-${index}`}
-              role="option"
-              aria-selected={isSelected}
-              aria-disabled={opt.disabled}
-              onClick={(e) => !opt.disabled && toggleOption(opt.value, e)}
-              onMouseEnter={() => setFocusedIndex(index)}
-              className={cn(
-                "flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer transition-colors select-none",
-                isSelected ? "bg-primary/10 text-primary font-semibold" : "hover:bg-accent hover:text-accent-foreground text-foreground",
-                isFocused && "bg-accent/80 text-accent-foreground",
-                opt.disabled && "opacity-40 cursor-not-allowed"
-              )}
-            >
-              <span className="flex min-w-0 flex-1 items-center gap-2">
-                <span className={cn("truncate", monoLabels && "font-mono")}>{opt.label}</span>
-                {opt.description && (
-                  <span className="shrink-0 text-[11px] font-normal text-muted-foreground">{opt.description}</span>
-                )}
-              </span>
-              <div
-                className={cn(
-                  "ms-2 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
-                  isSelected
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input bg-background"
-                )}
-              >
-                {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
-              </div>
-            </div>
-          );
-        })
+        filteredOptions.map((option, index) => <MultiSelectOption key={option.value} option={option} index={index} isSelected={selectedValueSet.has(option.value)} isFocused={index === focusedIndex} monoLabels={monoLabels} controlId={controlId} toggleOption={toggleOption} setFocusedIndex={setFocusedIndex} />)
       ) : (
         <div className="p-3 text-center text-xs text-muted-foreground">{emptyText}</div>
       )}
@@ -208,7 +209,7 @@ function MultiSelectPopup(props: Readonly<MultiSelectPopupProps>) {
               type="text"
               role="combobox"
               aria-label={searchPlaceholder}
-              aria-expanded={true}
+              aria-expanded="true"
               aria-autocomplete="list"
               aria-controls={listboxId}
               aria-activedescendant={activeDescendant}
