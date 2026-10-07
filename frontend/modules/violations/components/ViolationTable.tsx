@@ -109,7 +109,7 @@ export default function ViolationTable({
       )}
 
       <div className="overflow-x-auto max-h-[65vh]">
-        <table className="data-table data-table-compact w-full min-w-[1500px]">
+        <table data-sort-managed className="data-table data-table-compact w-full min-w-[1500px]">
           <thead className="sticky top-0 z-20">
             <tr>
               <th className="w-10"><Checkbox checked={allVisibleSelected} onCheckedChange={(value) => {

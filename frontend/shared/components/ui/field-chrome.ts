@@ -28,7 +28,7 @@
 /** True of every field: surface, border, padding, no HeroUI shadow, disabled state. */
 const SHARED = [
   "w-full border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 shadow-none",
-  "transition-all duration-200",
+  "transition-[background-color,border-color,color,box-shadow] duration-200",
   "data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50",
 ].join(" ");
 

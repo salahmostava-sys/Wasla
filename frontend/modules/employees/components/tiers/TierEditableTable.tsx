@@ -107,7 +107,7 @@ export function TierEditableTable({
         <TierLoadingState />
       ) : (
         <TableScrollRegion ariaLabel={t('communicationsTable')} className="min-h-0 w-full flex-1">
-          <table className="data-table w-full min-w-[1040px] table-fixed text-sm">
+          <table data-sort-managed className="data-table w-full min-w-[1040px] table-fixed text-sm">
             <colgroup>
               <col className="w-[5%]" />
               <col className="w-[15%]" />

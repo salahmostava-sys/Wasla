@@ -1,24 +1,144 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import type { Session } from '@supabase/supabase-js';
+import { AuthProvider } from '@app/providers/AuthContext';
+import { TemporalProvider } from '@app/providers/TemporalContext';
+import { Toaster, toast } from '@shared/components/ui/sonner';
+import { financeService, type FinanceTransaction } from '@services/financeService';
+import { permissionsService } from '@services/permissionsService';
 import FinancePage from './FinancePage';
 
-const createTransaction = vi.hoisted(() => vi.fn().mockResolvedValue({}));
-vi.mock('@app/providers/TemporalContext', () => ({ useTemporalContext: () => ({ selectedMonth: '2026-10' }) }));
-vi.mock('@shared/hooks/usePermissions', () => ({ usePermissions: () => ({ permissions: { can_edit: true } }) }));
-vi.mock('@modules/finance/hooks/useFinance', () => ({ useFinance: () => ({ loading: false, error: null, revenue: 0, expenses: 0, balance: 0, revenueItems: [], expenseItems: [], createTransaction, isSaving: false, isDeleting: false, isSyncing: false, platformStats: null }) }));
-vi.mock('../components/TreasuryTab', () => ({ TreasuryTab: () => null }));
-vi.mock('../components/TreasurySettingsTab', () => ({ TreasurySettingsTab: () => null }));
-vi.mock('../components/TreasuryCategorySummaryTab', () => ({ TreasuryCategorySummaryTab: () => null }));
-
+const session: Session = {
+  access_token: 'fixture', refresh_token: 'fixture', token_type: 'bearer', expires_in: 3600,
+  user: { id: 'finance-user', aud: 'authenticated', created_at: '2026-10-01T00:00:00Z', app_metadata: {}, user_metadata: {} },
+};
+// Replace persistence/authentication services; keep the page, hooks, query cache and providers real.
+vi.mock('@services/authService', () => ({ authService: {
+  getSession: vi.fn(() => Promise.resolve(session)), fetchUserRole: vi.fn(() => Promise.resolve('finance')),
+  fetchIsActive: vi.fn(() => Promise.resolve(true)), fetchIsSuperAdmin: vi.fn(() => Promise.resolve(false)),
+  onAuthStateChange: vi.fn(() => ({ unsubscribe: vi.fn() })),
+  subscribeToProfileActiveChanges: vi.fn(() => ({ unsubscribe: vi.fn() })),
+  removeRealtimeChannel: vi.fn(), signOut: vi.fn(() => Promise.resolve()),
+} }));
+vi.mock('@services/permissionsService', () => ({ permissionsService: {
+  getUserPermissions: vi.fn(() => Promise.resolve({ treasury: { can_view: false, can_edit: true, can_delete: true } })),
+} }));
+vi.mock('@services/financeService', () => ({ financeService: {
+  getMonthlySummary: vi.fn(), getPlatformStats: vi.fn(() => Promise.resolve(null)),
+  create: vi.fn(), delete: vi.fn(),
+} }));
+const transaction: FinanceTransaction = {
+  id: 'tx-1', type: 'revenue', category: 'إيرادات', description: 'تسوية أكتوبر', amount: 125,
+  month_year: '2026-10', date: '2026-10-06', is_auto: false, reference_type: null,
+  reference_id: null, notes: null, created_at: '2026-10-06T00:00:00Z',
+};
+let storedTransactions: FinanceTransaction[];
+let queryClient: QueryClient;
+async function renderFinance() {
+  render(<QueryClientProvider client={queryClient}><MemoryRouter><AuthProvider><TemporalProvider>
+    <FinancePage /><Toaster />
+  </TemporalProvider></AuthProvider></MemoryRouter></QueryClientProvider>);
+  await screen.findByText('تسوية أكتوبر');
+}
+function requestDeletion() {
+  fireEvent.click(screen.getByRole('button', { name: 'حذف' }));
+  return screen.getByRole('dialog', { name: 'حذف الحركة المالية؟' });
+}
 describe('monthly finance actions', () => {
-  it('distinguishes revenue and expense add controls and submits the correct type', async () => {
-    render(<FinancePage />);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(permissionsService.getUserPermissions).mockResolvedValue({ treasury: { can_view: false, can_edit: true, can_delete: true } });
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      media, matches: false, onchange: null, addListener: vi.fn(), removeListener: vi.fn(),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(() => true),
+    }));
+    storedTransactions = [{ ...transaction }];
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    vi.mocked(financeService.getMonthlySummary).mockImplementation(() => {
+      const revenue = storedTransactions.reduce((total, item) => total + item.amount, 0);
+      return Promise.resolve({ revenue, expenses: 0, balance: revenue, transactions: [...storedTransactions] });
+    });
+    vi.mocked(financeService.delete).mockImplementation(id => {
+      storedTransactions = storedTransactions.filter(item => item.id !== id);
+      return Promise.resolve();
+    });
+    vi.mocked(financeService.create).mockImplementation(input => {
+      const created = { ...transaction, ...input, id: 'tx-2' };
+      storedTransactions.push(created);
+      return Promise.resolve({ ...created, created_by: session.user.id, updated_at: transaction.created_at });
+    });
+  });
+  afterEach(() => { queryClient.clear(); toast.dismiss(); vi.unstubAllGlobals(); });
+
+  it.each([false, true])('keeps treasury tabs aligned with view permission %s', async canView => {
+    vi.mocked(permissionsService.getUserPermissions).mockResolvedValue({ treasury: { can_view: canView, can_edit: true, can_delete: true } });
+    await renderFinance();
+    expect(screen.getByRole('tab', { name: 'ملخص البنود' })).toBeInTheDocument();
+    const treasury = screen.queryByRole('tab', { name: 'حركة الخزينة والعهد' });
+    const settings = screen.queryByRole('tab', { name: 'إعدادات الحسابات' });
+    if (canView) {
+      expect(treasury).toBeInTheDocument();
+      expect(settings).toBeInTheDocument();
+    } else {
+      expect(treasury).not.toBeInTheDocument();
+      expect(settings).not.toBeInTheDocument();
+    }
+  });
+
+  it('leaves the transaction intact when deletion is cancelled', async () => {
+    await renderFinance();
+    const confirmation = requestDeletion();
+    expect(confirmation).toHaveTextContent('تسوية أكتوبر');
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'إلغاء' }));
+    expect(screen.queryByRole('dialog', { name: 'حذف الحركة المالية؟' })).not.toBeInTheDocument();
+    expect(screen.getByText('تسوية أكتوبر')).toBeInTheDocument();
+    expect(storedTransactions).toEqual([transaction]);
+  });
+
+  it('locks the confirmation while deleting and removes the row after success', async () => {
+    let completeDeletion: (() => void) | undefined;
+    vi.mocked(financeService.delete).mockImplementation(id => new Promise<void>(resolve => {
+      completeDeletion = () => { storedTransactions = storedTransactions.filter(item => item.id !== id); resolve(); };
+    }));
+    await renderFinance();
+    const confirmation = requestDeletion();
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'تأكيد الحذف' }));
+    await waitFor(() => expect(within(confirmation).getByRole('button', { name: 'جارٍ الحذف…' })).toBeDisabled());
+    expect(within(confirmation).getByRole('button', { name: 'إلغاء' })).toBeDisabled();
+    fireEvent.keyDown(confirmation, { key: 'Escape' });
+    expect(confirmation).toBeInTheDocument();
+    expect(storedTransactions).toEqual([transaction]);
+    await act(() => { if (!completeDeletion) throw new Error('Deletion was not started'); completeDeletion(); });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'حذف الحركة المالية؟' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('تسوية أكتوبر')).not.toBeInTheDocument());
+    expect(await screen.findByText('تم الحذف')).toBeInTheDocument();
+  });
+
+  it('shows a deletion failure, retains the row and allows a successful retry', async () => {
+    vi.mocked(financeService.delete).mockRejectedValueOnce(new Error('تعذر الاتصال بالخادم'));
+    await renderFinance();
+    const confirmation = requestDeletion();
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'تأكيد الحذف' }));
+    expect(await screen.findByText(/تعذر الاتصال بالخادم/)).toBeInTheDocument();
+    await waitFor(() => expect(within(confirmation).getByRole('button', { name: 'تأكيد الحذف' })).toBeEnabled());
+    expect(confirmation).toHaveTextContent('تسوية أكتوبر');
+    expect(storedTransactions).toEqual([transaction]);
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'تأكيد الحذف' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'حذف الحركة المالية؟' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('تسوية أكتوبر')).not.toBeInTheDocument());
+  });
+
+  it('distinguishes revenue and expense add controls and displays the created revenue', async () => {
+    await renderFinance();
     const revenue = screen.getByRole('button', { name: 'إضافة إيراد' });
-    const expense = screen.getByRole('button', { name: 'إضافة مصروف' });
     expect(revenue).toBeDisabled();
-    expect(expense).toBeDisabled();
-    fireEvent.change(screen.getAllByPlaceholderText('0')[0], { target: { value: '125' } });
+    expect(screen.getByRole('button', { name: 'إضافة مصروف' })).toBeDisabled();
+    fireEvent.change(screen.getAllByPlaceholderText('0')[0], { target: { value: '175' } });
     fireEvent.click(revenue);
-    expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ type: 'revenue', amount: 125, month_year: '2026-10' }));
+    await waitFor(() => expect(storedTransactions).toHaveLength(2));
+    expect(storedTransactions[1]).toMatchObject({ type: 'revenue', amount: 175 });
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'حذف' })).toHaveLength(2));
   });
 });

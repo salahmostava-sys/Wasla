@@ -10,12 +10,56 @@ const sampleOptions: SelectOption[] = [
 ];
 
 describe('MultiSelect & TransferList Audit & Debugging Tests', () => {
+  it('leaves spaces in the editable search field to normal text input', () => {
+    const onChange = vi.fn();
+    render(<MultiSelect placeholder="اختر الموظفين" options={[{ value: 'm', label: 'محمد علي' }]} value={[]} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'اختر الموظفين' }));
+    const search = screen.getByPlaceholderText('Search options...');
+    fireEvent.change(search, { target: { value: 'محمد' } });
+    fireEvent.keyDown(search, { key: 'ArrowDown' });
+    expect(fireEvent.keyDown(search, { key: ' ' })).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('announces the field name and the enabled option reached by keyboard navigation', () => {
+    render(<MultiSelect label="الموظفون" options={[{ value: 'a', label: 'غير متاح', disabled: true }, { value: 'm', label: 'محمد علي' }]} value={[]} onChange={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: 'الموظفون' });
+    fireEvent.click(trigger);
+    const search = screen.getByRole('combobox');
+    fireEvent.keyDown(search, { key: 'ArrowDown' });
+    const activeOption = document.getElementById(search.getAttribute('aria-activedescendant') ?? '');
+    expect(activeOption).toHaveTextContent('محمد علي');
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('keeps chip removal separate from the trigger and prevents changing a disabled control', () => {
+    const onChange = vi.fn();
+    render(<MultiSelect disabled options={sampleOptions} value={['react']} onChange={onChange} />);
+    const remove = screen.getByRole('button', { name: 'Remove React.js' });
+    expect(remove.closest('[aria-haspopup="listbox"]')).toBeNull();
+    fireEvent.click(remove);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('lets a non-searchable selector focus, announce and select an enabled option with the keyboard', () => {
+    const onChange = vi.fn();
+    render(<MultiSelect label="الموظفون" searchable={false} options={[{ value: 'm', label: 'محمد علي' }]} value={[]} onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'الموظفون' }), { key: 'ArrowDown' });
+    const listbox = screen.getByRole('listbox');
+    expect(listbox).toHaveFocus();
+    expect(document.getElementById(listbox.getAttribute('aria-activedescendant') ?? '')).toHaveTextContent('محمد علي');
+    fireEvent.keyDown(listbox, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith(['m']);
+  });
+
   it('rule 1: popup stays OPEN after selecting an option in multi-select mode', () => {
     const handleChange = vi.fn();
     render(<MultiSelect options={sampleOptions} value={[]} onChange={handleChange} />);
 
     // Open dropdown
-    const trigger = screen.getByRole('button', { name: 'Multi-select trigger' });
+    const trigger = screen.getByRole('button', { name: 'Select options...' });
     fireEvent.click(trigger);
 
     expect(screen.getByRole('listbox')).toBeInTheDocument();
@@ -32,7 +76,7 @@ describe('MultiSelect & TransferList Audit & Debugging Tests', () => {
   it('rule 2: compares selection by primitive string values to avoid object identity loss', () => {
     render(<MultiSelect options={sampleOptions} value={['react', 'svelte']} onChange={() => {}} />);
 
-    const trigger = screen.getByRole('button', { name: 'Multi-select trigger' });
+    const trigger = screen.getByRole('button', { name: 'Select options...' });
     fireEvent.click(trigger);
 
     const options = screen.getAllByRole('option');
@@ -53,7 +97,7 @@ describe('MultiSelect & TransferList Audit & Debugging Tests', () => {
   it('rule 4: drawn checkmark icon and aria-selected state never drift apart', () => {
     render(<MultiSelect options={sampleOptions} value={['vue']} onChange={() => {}} />);
 
-    const trigger = screen.getByRole('button', { name: 'Multi-select trigger' });
+    const trigger = screen.getByRole('button', { name: 'Select options...' });
     fireEvent.click(trigger);
 
     const vueOption = screen.getByRole('option', { name: /Vue.js/ });
@@ -69,7 +113,7 @@ describe('MultiSelect & TransferList Audit & Debugging Tests', () => {
     const handleChange = vi.fn();
     render(<MultiSelect options={sampleOptions} value={['react']} onChange={handleChange} />);
 
-    const trigger = screen.getByRole('button', { name: 'Multi-select trigger' });
+    const trigger = screen.getByRole('button', { name: 'Select options...' });
     fireEvent.click(trigger);
 
     const searchInput = screen.getByPlaceholderText('Search options...');
@@ -181,7 +225,7 @@ describe('MultiSelect — filter affordances', () => {
         bulkActions={{ selectAll: 'Select all', clear: 'Clear' }}
       />
     );
-    fireEvent.click(screen.getByLabelText('Multi-select trigger'));
+    fireEvent.click(screen.getByLabelText('Select options...'));
     fireEvent.change(screen.getByPlaceholderText('Search options...'), { target: { value: 'A B C' } });
     fireEvent.click(screen.getByText('Select all'));
 
@@ -199,14 +243,14 @@ describe('MultiSelect — filter affordances', () => {
         bulkActions={{ selectAll: 'Select all', clear: 'Clear' }}
       />
     );
-    fireEvent.click(screen.getByLabelText('Multi-select trigger'));
+    fireEvent.click(screen.getByLabelText('Select options...'));
     fireEvent.click(screen.getByText('Clear'));
     expect(onChange).toHaveBeenCalledWith([]);
   });
 
   it('shows each option description, so a row keeps the detail it had before', () => {
     render(<MultiSelect options={plates} value={[]} onChange={vi.fn()} />);
-    fireEvent.click(screen.getByLabelText('Multi-select trigger'));
+    fireEvent.click(screen.getByLabelText('Select options...'));
     expect(screen.getByText('12 operations')).toBeInTheDocument();
     expect(screen.getByText('3 operations')).toBeInTheDocument();
   });
@@ -221,10 +265,9 @@ describe('MultiSelect — filter affordances', () => {
         emptyText="لا توجد نتائج"
       />
     );
-    fireEvent.click(screen.getByLabelText('Multi-select trigger'));
+    fireEvent.click(screen.getByLabelText('Select options...'));
     const search = screen.getByPlaceholderText('ابحث عن رقم لوحة…');
     fireEvent.change(search, { target: { value: 'zzz' } });
     expect(screen.getByText('لا توجد نتائج')).toBeInTheDocument();
   });
 });
-
