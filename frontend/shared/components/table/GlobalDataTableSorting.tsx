@@ -7,12 +7,16 @@ function hasPageSorter(table: HTMLTableElement | null): boolean {
   return Boolean(table?.hasAttribute('data-sort-managed') || table?.querySelector('th[aria-sort]:not([data-global-sort-initialized])'));
 }
 
+function hasSortableLabel(text: string | null): boolean {
+  const label = text?.trim() ?? '';
+  return Boolean(label) && !ACTION_HEADER.test(label);
+}
+
 function isSortableHeader(header: HTMLTableCellElement): boolean {
-  const table = header.closest('table');
-  if (hasPageSorter(table)) return false;
-  const label = header.textContent?.trim() ?? '';
-  if (!label) return false;
-  return !header.hasAttribute('data-no-sort') && !ACTION_HEADER.test(label) && !header.querySelector('input, select, button');
+  return !hasPageSorter(header.closest('table'))
+    && !header.hasAttribute('data-no-sort')
+    && !header.querySelector('input, select, button')
+    && hasSortableLabel(header.textContent);
 }
 
 function comparableCellValue(cell: HTMLTableCellElement): string | number {
