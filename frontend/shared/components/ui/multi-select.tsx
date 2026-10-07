@@ -44,7 +44,7 @@ type MultiSelectTriggerProps = Pick<MultiSelectProps, 'label' | 'disabled' | 'pl
   fieldName: string;
   listboxId: string;
   isOpen: boolean;
-  triggerRef: React.RefObject<HTMLButtonElement | null>;
+  triggerRef: React.RefObject<HTMLButtonElement>;
   selectedOptions: SelectOption[];
   summaryText: string | undefined;
   onToggle: () => void;
@@ -56,8 +56,8 @@ type MultiSelectPopupProps = Pick<MultiSelectProps, 'searchable' | 'searchPlaceh
   fieldName: string;
   listboxId: string;
   activeDescendant: string | undefined;
-  searchInputRef: React.RefObject<HTMLInputElement | null>;
-  listboxRef: React.RefObject<HTMLDivElement | null>;
+  searchInputRef: React.RefObject<HTMLInputElement>;
+  listboxRef: React.RefObject<HTMLDivElement>;
   searchQuery: string;
   onQueryChange: (query: string) => void;
   selectAll: (event: React.SyntheticEvent) => void;
