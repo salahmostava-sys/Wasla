@@ -462,7 +462,7 @@ export default function FinancePage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>إلغاء</AlertDialogCancel>
-            <Button variant="destructive" disabled={isDeleting} onClick={() => { void confirmDelete(); }}>
+            <Button variant="destructive" disabled={isDeleting} onClick={confirmDelete}>
               {isDeleting ? 'جارٍ الحذف…' : 'تأكيد الحذف'}
             </Button>
           </AlertDialogFooter>

@@ -43,7 +43,8 @@ describe('InvoiceUploadModal', () => {
     render(<InvoiceUploadModal open onOpenChange={vi.fn()} onSaved={vi.fn()} />);
     expect(screen.getByRole('textbox', { name: /رقم الفاتورة/ })).toBeInTheDocument();
     const fileInput = document.querySelector('input[type="file"]');
-    fireEvent.change(fileInput!, { target: { files: [new File(['fixture'], 'invoice.pdf', { type: 'application/pdf' })] } });
+    if (!fileInput) throw new Error('Invoice file input is missing');
+    fireEvent.change(fileInput, { target: { files: [new File(['fixture'], 'invoice.pdf', { type: 'application/pdf' })] } });
     expect(screen.getByRole('spinbutton', { name: 'كمية البند 1' })).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'سعر البند 1' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'حذف البند 1' })).toBeInTheDocument();

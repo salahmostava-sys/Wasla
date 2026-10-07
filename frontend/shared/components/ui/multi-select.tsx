@@ -158,18 +158,26 @@ export function MultiSelect({
     if (option && !option.disabled) toggleOption(option.value);
   };
 
-  // Editing text and activating sibling buttons must keep their native keys.
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (disabled || e.nativeEvent.isComposing) return;
-    if (isOpen && e.key === "Escape") {
-      e.preventDefault();
-      setIsOpen(false);
-      triggerRef.current?.focus();
-      return;
+  const closeOnEscape = (e: React.KeyboardEvent): boolean => {
+    if (!isOpen || e.key !== 'Escape') return false;
+    e.preventDefault();
+    setIsOpen(false);
+    triggerRef.current?.focus();
+    return true;
+  };
+
+  const activateControl = (e: React.KeyboardEvent) => {
+    if (e.key === ' ' && e.target === searchInputRef.current) return;
+    e.preventDefault();
+    if (e.target === triggerRef.current) {
+      setFocusedIndex(-1);
+      setIsOpen(prev => !prev);
+    } else {
+      selectFocusedOption();
     }
-    const isSearch = e.target === searchInputRef.current;
-    const isTrigger = e.target === triggerRef.current;
-    if (!isSearch && !isTrigger && e.target !== listboxRef.current) return;
+  };
+
+  const handleControlKey = (e: React.KeyboardEvent) => {
     switch (e.key) {
       case 'ArrowDown':
       case 'ArrowUp':
@@ -178,16 +186,20 @@ export function MultiSelect({
         break;
       case 'Enter':
       case ' ':
-        if (e.key === ' ' && isSearch) return;
-        e.preventDefault();
-        if (isTrigger) {
-          setFocusedIndex(-1);
-          setIsOpen(prev => !prev);
-        } else {
-          selectFocusedOption();
-        }
+        activateControl(e);
+        break;
+      default:
         break;
     }
+  };
+
+  // Editing text and activating sibling buttons must keep their native keys.
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (disabled || e.nativeEvent.isComposing) return;
+    if (closeOnEscape(e)) return;
+    const controls: EventTarget[] = [searchInputRef.current, triggerRef.current, listboxRef.current].filter(control => control !== null);
+    if (!controls.includes(e.target)) return;
+    handleControlKey(e);
   };
 
   return (

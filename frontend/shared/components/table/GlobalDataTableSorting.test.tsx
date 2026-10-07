@@ -1,13 +1,25 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { GlobalDataTableSorting } from './GlobalDataTableSorting';
+
+function AmountHeader({ direction, onSort, label = 'Amount' }: Readonly<{ direction?: 'ascending' | 'descending'; onSort?: () => void; label?: ReactNode }>) {
+  return <thead><tr><th scope="col" aria-sort={direction} onClick={onSort}>{label}</th></tr></thead>;
+}
+
+function AmountRows({ values }: Readonly<{ values: number[] }>) {
+  return <tbody>{values.map(value => <tr key={value}><td>{value}</td></tr>)}</tbody>;
+}
+
+function AmountTable({ values = [20, 10], direction, onSort, managed, label }: Readonly<{ values?: number[]; direction?: 'ascending' | 'descending'; onSort?: () => void; managed?: boolean; label?: ReactNode }>) {
+  return <table className="data-table" data-sort-managed={managed || undefined}><AmountHeader direction={direction} onSort={onSort} label={label} /><AmountRows values={values} /></table>;
+}
 
 describe('GlobalDataTableSorting audit regressions', () => {
   it('invalidates the announced ordering when React replaces the dataset', async () => {
     function RefreshableTable() {
       const [values, setValues] = useState([20, 10]);
-      return <><button onClick={() => setValues([30, 20])}>Refresh rows</button><table className="data-table"><thead><tr><th>Amount</th></tr></thead><tbody>{values.map(value => <tr key={value}><td>{value}</td></tr>)}</tbody></table></>;
+      return <><button onClick={() => setValues([30, 20])}>Refresh rows</button><AmountTable values={values} /></>;
     }
     render(<><GlobalDataTableSorting /><RefreshableTable /></>);
     const header = screen.getByRole('columnheader', { name: 'Amount' });
@@ -21,7 +33,7 @@ describe('GlobalDataTableSorting audit regressions', () => {
   });
 
   it('leaves native activation keys on React-owned sort buttons uncancelled', () => {
-    render(<><GlobalDataTableSorting /><table className="data-table" data-sort-managed><thead><tr><th><button>Amount</button></th></tr></thead><tbody><tr><td>20</td></tr></tbody></table></>);
+    render(<><GlobalDataTableSorting /><AmountTable values={[20]} managed label={<button>Amount</button>} /></>);
     expect(fireEvent.keyDown(screen.getByRole('button', { name: 'Amount' }), { key: 'Enter' })).toBe(true);
     expect(screen.getByRole('columnheader', { name: 'Amount' })).not.toHaveAttribute('tabindex');
   });
@@ -30,10 +42,7 @@ describe('GlobalDataTableSorting audit regressions', () => {
     render(
       <>
         <GlobalDataTableSorting />
-        <table className="data-table">
-          <thead><tr><th scope="col">Amount</th></tr></thead>
-          <tbody><tr><td>20</td></tr><tr><td>10</td></tr></tbody>
-        </table>
+        <AmountTable />
       </>,
     );
 
@@ -44,10 +53,7 @@ describe('GlobalDataTableSorting audit regressions', () => {
     render(
       <>
         <GlobalDataTableSorting />
-        <table className="data-table">
-          <thead><tr><th scope="col">Amount</th></tr></thead>
-          <tbody><tr><td>20</td></tr><tr><td>10</td></tr></tbody>
-        </table>
+        <AmountTable />
       </>,
     );
     const header = screen.getByText('Amount');
@@ -71,14 +77,7 @@ describe('GlobalDataTableSorting audit regressions', () => {
       const [descending, setDescending] = useState(true);
       const values = descending ? [20, 10] : [10, 20];
       return (
-        <table className="data-table">
-          <thead><tr>
-            <th scope="col" aria-sort={descending ? 'descending' : 'ascending'} onClick={() => setDescending(value => !value)}>
-              Amount
-            </th>
-          </tr></thead>
-          <tbody>{values.map(value => <tr key={value}><td>{value}</td></tr>)}</tbody>
-        </table>
+        <AmountTable values={values} direction={descending ? 'descending' : 'ascending'} onSort={() => setDescending(value => !value)} />
       );
     }
     render(<><GlobalDataTableSorting /><ReactSortedTable /></>);

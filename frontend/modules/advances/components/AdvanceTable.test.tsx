@@ -12,7 +12,7 @@ function ReadOnlyAdvances() {
   const summary: EmployeeSummary = { employeeId: 'demo-1', employeeName: 'محمد علي', nationalId: 'DEMO-001', totalDebt: 100, totalPaid: 20, remaining: 80, activeAdvances: [], allAdvances: [], isWrittenOff: false, latestDisbursementDate: '2026-10-01' };
   return <>
     <GlobalDataTableSorting />
-    <AdvanceTable loading={false} filtered={[summary]} grandTotals={{ count: 1, totalDebt: 100, totalPaid: 20, remaining: 80 }} permissions={{ can_edit: false }} sortField={sortField} sortDir="asc" handleSort={setSortField} tableRef={tableRef} filters={{}} setFilter={() => {}} resetFilters={() => {}} activeCount={0} setTransactionsEmployee={employee => setViewed(employee?.name ?? '')} setDeleteEmployeeAdvancesId={() => {}} />
+    <AdvanceTable loading={false} filtered={[summary]} grandTotals={{ count: 1, totalDebt: 100, totalPaid: 20, remaining: 80 }} permissions={{ can_edit: false }} sortField={sortField} sortDir="asc" handleSort={setSortField} tableRef={tableRef} filters={{}} setFilter={() => { /* This fixture has no active filters. */ }} resetFilters={() => { /* This fixture has no active filters. */ }} activeCount={0} setTransactionsEmployee={employee => setViewed(employee?.name ?? '')} setDeleteEmployeeAdvancesId={() => { /* Deletion is unavailable to the view-only user. */ }} />
     {viewed && <p>تفاصيل السلف: {viewed}</p>}
   </>;
 }
