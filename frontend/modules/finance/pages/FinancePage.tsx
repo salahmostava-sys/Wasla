@@ -240,6 +240,56 @@ function TransactionTable(props: Readonly<TransactionTableProps>) {
   );
 }
 
+const BALANCE_PRESENTATION = {
+  profit: { tone: 'success', ring: 'ring-emerald-300 dark:ring-emerald-700', background: 'bg-emerald-100 dark:bg-emerald-950/40', icon: 'text-emerald-600', prefix: '+', label: 'كسبان', description: 'ربح' },
+  loss: { tone: 'destructive', ring: 'ring-rose-300 dark:ring-rose-700', background: 'bg-rose-100 dark:bg-rose-950/40', icon: 'text-rose-500', prefix: '', label: 'خسران', description: 'خسارة' },
+};
+
+function deletionDescription(transaction: FinanceTransaction | null): string {
+  if (!transaction) return '';
+  const label = transaction.description || transaction.category;
+  return `سيتم حذف «${label}» بقيمة ${formatCurrency(transaction.amount)}. لا يمكن التراجع عن الحذف.`;
+}
+
+function FinanceDeleteConfirmation({ transaction, isDeleting, onCancel, onConfirm }: Readonly<{ transaction: FinanceTransaction | null; isDeleting: boolean; onCancel: () => void; onConfirm: () => Promise<void> }>) {
+  return (
+    <AlertDialog open={transaction !== null} onOpenChange={open => { if (!open && !isDeleting) onCancel(); }}>
+      <AlertDialogContent dir="rtl">
+        <AlertDialogHeader>
+          <AlertDialogTitle>حذف الحركة المالية؟</AlertDialogTitle>
+          <AlertDialogDescription>{deletionDescription(transaction)}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isDeleting}>إلغاء</AlertDialogCancel>
+          <Button variant="destructive" disabled={isDeleting} onClick={onConfirm}>
+            {isDeleting ? 'جارٍ الحذف…' : 'تأكيد الحذف'}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function hasRecommendationData(loading: boolean, revenue: number, expenses: number): boolean {
+  return !loading && (revenue > 0 || expenses > 0);
+}
+
+function FinancePageActions({ monthLabel, isSyncing, carryingOver, expenseCount, syncSalaries, handleCarryOver }: Readonly<{ monthLabel: string; isSyncing: boolean; carryingOver: boolean; expenseCount: number; syncSalaries: () => Promise<void>; handleCarryOver: () => Promise<void> }>) {
+  return (
+    <>
+      <div className="inline-flex items-center rounded-xl bg-muted/40 px-3 py-1.5 border border-border/50 text-[11px] font-bold text-muted-foreground">
+        <Calendar size={13} className="me-1.5 text-primary/70" />{monthLabel}
+      </div>
+      <Button variant="outline" size="sm" onClick={() => { syncSalaries(); }} disabled={isSyncing} className="gap-1.5 h-8 text-xs">
+        <RefreshCw size={13} className={isSyncing ? 'animate-spin' : ''} /> مزامنة الرواتب
+      </Button>
+      <Button variant="outline" size="sm" onClick={handleCarryOver} disabled={carryingOver || expenseCount === 0} className="gap-1.5 h-8 text-xs">
+        <Copy size={13} /> ترحيل المصاريف للشهر التالي
+      </Button>
+    </>
+  );
+}
+
 export default function FinancePage() {
   const { selectedMonth } = useTemporalContext();
   const {
@@ -324,6 +374,12 @@ export default function FinancePage() {
     }
   };
   const { permissions: treasuryPerms } = usePermissions('treasury');
+  const balancePresentation = balance >= 0 ? BALANCE_PRESENTATION.profit : BALANCE_PRESENTATION.loss;
+  const treasuryPanels = [
+    { value: 'treasury', label: 'حركة الخزينة والعهد', visible: treasuryPerms.can_view, content: <TreasuryTab /> },
+    { value: 'category-summary', label: 'ملخص البنود', visible: true, content: <TreasuryCategorySummaryTab /> },
+    { value: 'settings', label: 'إعدادات الحسابات', visible: treasuryPerms.can_view, content: <TreasurySettingsTab /> },
+  ].filter(panel => panel.visible);
 
   if (error && !loading) {
     return <div className="space-y-4" dir="rtl"><QueryErrorRetry error={error} onRetry={() => { refetch(); }} title="تعذر تحميل البيانات المالية" /></div>;
@@ -335,29 +391,15 @@ export default function FinancePage() {
         breadcrumbs={['الرئيسية', 'المصاريف والإيرادات']}
         breadcrumbLabel="مسار الصفحة"
         title="المصاريف والإيرادات"
-        description={`${monthLabel} — ${balance >= 0 ? 'ربح' : 'خسارة'}`}
-        actions={(
-          <>
-          <div className="inline-flex items-center rounded-xl bg-muted/40 px-3 py-1.5 border border-border/50 text-[11px] font-bold text-muted-foreground">
-            <Calendar size={13} className="me-1.5 text-primary/70" />{monthLabel}
-          </div>
-          <Button variant="outline" size="sm" onClick={() => { syncSalaries(); }} disabled={isSyncing} className="gap-1.5 h-8 text-xs">
-            <RefreshCw size={13} className={isSyncing ? 'animate-spin' : ''} /> مزامنة الرواتب
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleCarryOver} disabled={carryingOver || expenseItems.length === 0} className="gap-1.5 h-8 text-xs">
-            <Copy size={13} /> ترحيل المصاريف للشهر التالي
-          </Button>
-          </>
-        )}
+        description={`${monthLabel} — ${balancePresentation.description}`}
+        actions={<FinancePageActions monthLabel={monthLabel} isSyncing={isSyncing} carryingOver={carryingOver} expenseCount={expenseItems.length} syncSalaries={syncSalaries} handleCarryOver={handleCarryOver} />}
       />
 
       <Tabs defaultValue="monthly" className="w-full">
         <div className="w-full overflow-x-auto pb-2 scrollbar-hide">
           <TabsList className="bg-muted inline-flex min-w-max h-auto p-1">
             <TabsTrigger value="monthly">التحليلات الشهرية</TabsTrigger>
-            {treasuryPerms.can_view && <TabsTrigger value="treasury">حركة الخزينة والعهد</TabsTrigger>}
-            <TabsTrigger value="category-summary">ملخص البنود</TabsTrigger>
-            {treasuryPerms.can_view && <TabsTrigger value="settings">إعدادات الحسابات</TabsTrigger>}
+            {treasuryPanels.map(panel => <TabsTrigger key={panel.value} value={panel.value}>{panel.label}</TabsTrigger>)}
           </TabsList>
         </div>
 
@@ -380,16 +422,16 @@ export default function FinancePage() {
             <p className="text-[10px] text-muted-foreground">{expenseItems.length} عملية</p>
           </div>
         </div>
-        <div data-summary-tone={balance >= 0 ? 'success' : 'destructive'} className={`summary-tone-card flex items-center gap-4 rounded-lg bg-card p-5 shadow-card ring-2 ${balance >= 0 ? 'ring-emerald-300 dark:ring-emerald-700' : 'ring-rose-300 dark:ring-rose-700'}`}>
-          <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${balance >= 0 ? 'bg-emerald-100 dark:bg-emerald-950/40' : 'bg-rose-100 dark:bg-rose-950/40'}`}>
-            <Wallet size={22} className={balance >= 0 ? 'text-emerald-600' : 'text-rose-500'} />
+        <div data-summary-tone={balancePresentation.tone} className={`summary-tone-card flex items-center gap-4 rounded-lg bg-card p-5 shadow-card ring-2 ${balancePresentation.ring}`}>
+          <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${balancePresentation.background}`}>
+            <Wallet size={22} className={balancePresentation.icon} />
           </div>
           <div>
             <p className="text-[11px] text-muted-foreground">الرصيد الحالي</p>
             <p className="text-2xl font-black text-foreground">
-              {balance >= 0 ? '+' : ''}{formatCurrency(balance)}
+              {balancePresentation.prefix}{formatCurrency(balance)}
             </p>
-            <p className="text-[10px] font-semibold">{balance >= 0 ? 'كسبان' : 'خسران'}</p>
+            <p className="text-[10px] font-semibold">{balancePresentation.label}</p>
           </div>
         </div>
       </div>
@@ -431,43 +473,14 @@ export default function FinancePage() {
       </div>
 
       {/* ── Smart Recommendations ──────────────────────── */}
-      {!loading && (revenue > 0 || expenses > 0) && (
+      {hasRecommendationData(loading, revenue, expenses) && (
         <SmartRecommendations revenue={revenue} expenses={expenses} balance={balance} platformStats={platformStats} />
       )}
       </TabsContent>
 
-        {treasuryPerms.can_view && (
-          <TabsContent value="treasury">
-            <TreasuryTab />
-          </TabsContent>
-        )}
-
-        <TabsContent value="category-summary">
-          <TreasuryCategorySummaryTab />
-        </TabsContent>
-
-        {treasuryPerms.can_view && (
-          <TabsContent value="settings">
-            <TreasurySettingsTab />
-          </TabsContent>
-        )}
+        {treasuryPanels.map(panel => <TabsContent key={panel.value} value={panel.value}>{panel.content}</TabsContent>)}
       </Tabs>
-      <AlertDialog open={deleteTarget !== null} onOpenChange={open => { if (!open && !isDeleting) setDeleteTarget(null); }}>
-        <AlertDialogContent dir="rtl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>حذف الحركة المالية؟</AlertDialogTitle>
-            <AlertDialogDescription>
-              سيتم حذف «{deleteTarget?.description || deleteTarget?.category}» بقيمة {formatCurrency(deleteTarget?.amount ?? 0)}. لا يمكن التراجع عن الحذف.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>إلغاء</AlertDialogCancel>
-            <Button variant="destructive" disabled={isDeleting} onClick={confirmDelete}>
-              {isDeleting ? 'جارٍ الحذف…' : 'تأكيد الحذف'}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <FinanceDeleteConfirmation transaction={deleteTarget} isDeleting={isDeleting} onCancel={() => setDeleteTarget(null)} onConfirm={confirmDelete} />
     </div>
   );
 }

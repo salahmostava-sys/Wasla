@@ -46,7 +46,7 @@ export function InvoiceUploadModal({
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
-  const hasUnsavedChanges = Boolean(file || invoiceNumber || invoiceDate || supplier || rows.length);
+  const hasUnsavedChanges = [file, invoiceNumber, invoiceDate, supplier, rows.length].some(Boolean);
 
   useEffect(() => {
     if (!open || !hasUnsavedChanges) return undefined;
