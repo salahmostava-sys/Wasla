@@ -40,8 +40,8 @@ export function DestructiveConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2">
-          <AlertDialogCancel disabled={pending}>{t('cancel')}</AlertDialogCancel>
-          <Button variant="destructive" onClick={onConfirm} disabled={pending}>
+          <AlertDialogCancel className="min-h-11 sm:min-h-0" disabled={pending}>{t('cancel')}</AlertDialogCancel>
+          <Button className="min-h-11 sm:min-h-0" variant="destructive" onClick={onConfirm} disabled={pending}>
             {pending ? t('deleting') : confirmLabel}
           </Button>
         </AlertDialogFooter>

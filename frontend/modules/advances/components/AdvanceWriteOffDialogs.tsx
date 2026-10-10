@@ -34,7 +34,7 @@ export function WriteOffDialog({ employeeName, remaining, advanceIds, onClose, o
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md" dir={i18n.dir()}>
+      <DialogContent className="advances-dialog max-w-md" dir={i18n.dir()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive"><AlertTriangle size={18} /> {t('advanceWriteOff')}</DialogTitle>
         </DialogHeader>
@@ -83,7 +83,7 @@ export function RestoreWriteOffDialog({ employeeName, advanceIds, onClose, onDon
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md" dir={i18n.dir()}>
+      <DialogContent className="advances-dialog max-w-md" dir={i18n.dir()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-foreground"><RotateCcw size={18} className="text-warning" /> {t('advanceRestoreTitle')}</DialogTitle>
         </DialogHeader>

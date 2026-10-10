@@ -81,7 +81,7 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
   return (
     <>
       <Dialog open onOpenChange={v => !v && onClose()}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" dir={i18n.dir()}>
+        <DialogContent className="advances-dialog max-w-4xl max-h-[90vh] overflow-y-auto" dir={i18n.dir()}>
           <DialogHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <DialogTitle className="flex items-center gap-2">

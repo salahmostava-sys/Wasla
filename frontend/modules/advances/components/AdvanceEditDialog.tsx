@@ -82,7 +82,7 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg" dir={i18n.dir()}>
+      <DialogContent className="advances-dialog max-w-lg" dir={i18n.dir()}>
         <DialogHeader><DialogTitle className="flex items-center gap-1.5"><Edit size={15} aria-hidden /> {t('advanceEditTitle', { name: advance.employees?.name ?? '' })}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">

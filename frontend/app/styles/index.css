@@ -1334,6 +1334,21 @@
   line-height: 1.35rem;
 }
 
+/* Advance dialogs use portals, so they carry their own mobile scope. */
+@media (max-width: 639px) {
+  :is(.advances-page, .advances-dialog) :is(button, [role='button'], [data-slot='input-wrapper']) {
+    min-height: 44px;
+  }
+
+  :is(.advances-page, .advances-dialog) :is(button, [role='button']) {
+    min-width: 44px;
+  }
+
+  :is(.advances-page, .advances-dialog) :is(input, textarea, select, [role='combobox']) {
+    font-size: 16px;
+  }
+}
+
 /* ─── Reduced motion (WCAG 2.3.3) ────────────────────────────────────────────
  * DESIGN.md §7 mandates spring physics and staggered cascade reveals for tables
  * and stat cards. Users who set an OS-level reduced-motion preference — often

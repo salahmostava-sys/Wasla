@@ -40,7 +40,7 @@ export const AddEmployeeAdvanceDialog = ({
   const { t, i18n } = useTranslation();
   return (
   <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-w-sm" dir={i18n.dir()}>
+    <DialogContent className="advances-dialog max-w-sm" dir={i18n.dir()}>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <UserPlus size={16} /> {t('advanceAddRiderTitle')}

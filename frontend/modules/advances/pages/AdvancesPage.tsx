@@ -148,7 +148,7 @@ const Advances = () => {
 
   if (advancesPageError && !loading) {
     return (
-      <div className="space-y-4" dir={i18n.dir()}>
+      <div className="advances-page space-y-4" dir={i18n.dir()}>
         <QueryErrorRetry
           error={advancesPageError}
           onRetry={() => refetchAdvancesData()}
@@ -160,7 +160,7 @@ const Advances = () => {
   }
 
   return (
-    <div className="space-y-4" dir={i18n.dir()}>
+    <div className="advances-page space-y-4" dir={i18n.dir()}>
       <PageHeader
         breadcrumbs={[t('home'), t('advances')]}
         breadcrumbLabel={t('advanceBreadcrumb')}

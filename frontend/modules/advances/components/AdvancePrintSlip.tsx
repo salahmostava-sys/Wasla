@@ -40,7 +40,7 @@ export function PrintSlip({ employeeName, nationalId, totalDebt, totalPaid, rema
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto" dir={i18n.dir()}>
+      <DialogContent className="advances-dialog max-h-[90vh] max-w-3xl overflow-y-auto" dir={i18n.dir()}>
         <DialogHeader><DialogTitle className="flex items-center gap-2"><Printer size={18} /> {t('advancePrintTitle')}</DialogTitle></DialogHeader>
         <div ref={printRef}>
           <div className="header">
