@@ -25,6 +25,7 @@ const CLEAR_FILTERS_EN = 'Clear filters';
 const NO_MATCHING_RESULTS_AR = 'لا توجد نتائج مطابقة';
 const DAYS_COUNT_AR = '{{count}} يوم';
 const HOURS_COUNT_AR = '{{count}} ساعة';
+const ADVANCE_TOTAL_RIDERS_AR = 'الإجمالي ({{count}} مندوب)';
 
 const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['appName', 'وصلة', 'Wasla'],
@@ -628,6 +629,23 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['salaryNoMatchingRows', 'لا توجد نتائج تطابق البحث أو الفلتر', 'No results match the search or filter'],
   ['salaryDoubleClickToEdit', 'نقر مزدوج للتعديل', 'Double-click to edit'],
   ['advanceWrittenOff', 'معدوم', 'Written Off'],
+  ['advanceTable', 'جدول السلف', 'Advances table'],
+  ['advanceNoMatches', 'لا توجد سلف مطابقة', 'No matching advances'],
+  ['advanceRiderName', 'اسم المندوب', 'Rider name'],
+  ['advanceResidencyNumber', 'رقم الإقامة', 'Residency number'],
+  ['advanceDebt', 'المديونية', 'Debt'],
+  ['advancePaid', 'المسدّد', 'Paid'],
+  ['advanceRemaining', 'المتبقي', 'Remaining'],
+  ['advanceDisbursementDateFilter', 'فلتر تاريخ الصرف (آخر صرف للمندوب):', 'Disbursement date filter (latest per rider):'],
+  ['advanceClearFilter', 'مسح الفلتر', 'Clear filter'],
+  ['advanceViewNamed', 'عرض سلف {{name}}', 'View advances for {{name}}'],
+  ['advanceViewEdit', 'عرض وتعديل السلف', 'View and edit advances'],
+  ['advanceViewEditNamed', 'عرض وتعديل سلف {{name}}', 'View and edit advances for {{name}}'],
+  ['advanceDeleteAll', 'حذف جميع سلف هذا المندوب', 'Delete all advances for this rider'],
+  ['advanceDeleteAllNamed', 'حذف جميع سلف {{name}}', 'Delete all advances for {{name}}'],
+  ['advanceTotalRiders', ADVANCE_TOTAL_RIDERS_AR, 'Total ({{count}} riders)'],
+  ['advanceTotalRiders_one', ADVANCE_TOTAL_RIDERS_AR, 'Total ({{count}} rider)'],
+  ['advanceTotalRiders_other', ADVANCE_TOTAL_RIDERS_AR, 'Total ({{count}} riders)'],
   ['fuel', RIDER_CONSUMPTION_AR, 'Rider consumption'],
   ['fuelPageTitle', RIDER_CONSUMPTION_AR, 'Rider consumption'],
   [
