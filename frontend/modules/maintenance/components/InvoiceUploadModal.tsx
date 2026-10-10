@@ -46,10 +46,10 @@ export function InvoiceUploadModal({
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
-  const hasUnsavedChanges = Boolean(file || invoiceNumber || invoiceDate || supplier || rows.length);
+  const hasUnsavedChanges = [file, invoiceNumber, invoiceDate, supplier, rows.length].some(Boolean);
 
   useEffect(() => {
-    if (!open || !hasUnsavedChanges) return;
+    if (!open || !hasUnsavedChanges) return undefined;
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
@@ -146,104 +146,111 @@ export function InvoiceUploadModal({
     }
   };
 
-  return (
-    <>
-    <Dialog open={open} onOpenChange={v => (v ? onOpenChange(true) : requestClose())}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <FileText size={18} className="text-primary" />
-            رفع فاتورة صيانة وإضافة البنود يدوياً
-          </DialogTitle>
-        </DialogHeader>
+  const itemRows = rows.map((row, idx) => (
+    <tr key={row.id}>
+      <td className="p-1.5">
+        <Input aria-label={`اسم قطعة البند ${idx + 1}`} value={row.name} onChange={e => setRow(idx, 'name', e.target.value)} placeholder="اسم القطعة" />
+      </td>
+      <td className="p-1.5">
+        <Input aria-label={`كمية البند ${idx + 1}`} type="number" min="0" step="1" value={row.quantity} onChange={e => setRow(idx, 'quantity', e.target.value)} />
+      </td>
+      <td className="p-1.5">
+        <Input aria-label={`سعر البند ${idx + 1}`} type="number" min="0" step="0.01" value={row.unitPrice} onChange={e => setRow(idx, 'unitPrice', e.target.value)} />
+      </td>
+      <td className="p-1.5 text-center">
+        <Button variant="ghost" type="button" aria-label={`حذف البند ${idx + 1}`} onClick={() => removeRow(idx)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-muted">
+          <Trash2 size={13} className="text-destructive" />
+        </Button>
+      </td>
+    </tr>
+  ));
 
-        <div className="space-y-4 py-2">
-          {/* File picker */}
-          <div className="space-y-1.5">
-            <Label>ملف الفاتورة <span className="text-destructive">*</span></Label>
-            <Button variant="ghost"
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="w-full border-2 border-dashed border-border rounded-lg p-4 flex items-center justify-center gap-2 text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors"
-            >
-              <UploadCloud size={16} />
-              {file ? file.name : 'اضغط لاختيار ملف الفاتورة'}
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*,application/pdf"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-          </div>
+  const itemsHeader = (
+    <thead className="bg-muted/50">
+      <tr className="text-right">
+        <th className="p-2 font-semibold text-muted-foreground">اسم القطعة</th>
+        <th className="p-2 font-semibold text-muted-foreground w-20">الكمية</th>
+        <th className="p-2 font-semibold text-muted-foreground w-24">السعر</th>
+        <th className="p-2 w-8" />
+      </tr>
+    </thead>
+  );
 
-          {/* Invoice meta */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor={invoiceNumberId}>رقم الفاتورة <span className="text-destructive">*</span></Label>
-              <Input id={invoiceNumberId} name="invoice_number" spellCheck="false" required aria-label="رقم الفاتورة" placeholder="مثال: INV-2026-014" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} />
-            </div>
-            <BaseInput label="تاريخ الفاتورة *" required type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} />
-            <BaseInput label="المورد *" required placeholder="اسم المحل / الشركة" value={supplier} onChange={e => setSupplier(e.target.value)} />
-          </div>
-
-          {/* Line items table */}
-          {rows.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label>بنود الفاتورة (راجع وعدّل قبل الحفظ)</Label>
-                <Button type="button" variant="outline" size="sm" onClick={addRow} className="gap-1">
-                  <Plus size={13} /> إضافة صنف
-                </Button>
-              </div>
-              <div className="border border-border/60 rounded-lg overflow-hidden">
-                <table data-sort-managed className="data-table data-table-compact w-full text-sm">
-                  <thead className="bg-muted/50">
-                    <tr className="text-right">
-                      <th className="p-2 font-semibold text-muted-foreground">اسم القطعة</th>
-                      <th className="p-2 font-semibold text-muted-foreground w-20">الكمية</th>
-                      <th className="p-2 font-semibold text-muted-foreground w-24">السعر</th>
-                      <th className="p-2 w-8" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/50">
-                    {rows.map((row, idx) => (
-                      <tr key={row.id}>
-                        <td className="p-1.5">
-                          <Input aria-label={`اسم قطعة البند ${idx + 1}`} value={row.name} onChange={e => setRow(idx, 'name', e.target.value)} placeholder="اسم القطعة" />
-                        </td>
-                        <td className="p-1.5">
-                          <Input aria-label={`كمية البند ${idx + 1}`} type="number" min="0" step="1" value={row.quantity} onChange={e => setRow(idx, 'quantity', e.target.value)} />
-                        </td>
-                        <td className="p-1.5">
-                          <Input aria-label={`سعر البند ${idx + 1}`} type="number" min="0" step="0.01" value={row.unitPrice} onChange={e => setRow(idx, 'unitPrice', e.target.value)} />
-                        </td>
-                        <td className="p-1.5 text-center">
-                          <Button variant="ghost" type="button" aria-label={`حذف البند ${idx + 1}`} onClick={() => removeRow(idx)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-muted">
-                            <Trash2 size={13} className="text-destructive" />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="text-xs text-muted-foreground text-left">
-                إجمالي الفاتورة المدخل: <span className="font-semibold text-foreground">{totalAmount.toLocaleString('en-US')}</span> ر.س
-              </p>
-            </div>
-          )}
-        </div>
-
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={requestClose} disabled={saving}>إلغاء</Button>
-          <Button onClick={handleSave} disabled={saving || rows.length === 0} className="flex items-center gap-1.5">
-            {saving ? 'جاري الحفظ...' : <><Save size={14} aria-hidden /> إضافة الأصناف للمخزون</>}
+  const itemsSection = (
+    rows.length > 0 && (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label>بنود الفاتورة (راجع وعدّل قبل الحفظ)</Label>
+          <Button type="button" variant="outline" size="sm" onClick={addRow} className="gap-1">
+            <Plus size={13} /> إضافة صنف
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+        <div className="border border-border/60 rounded-lg overflow-hidden">
+          <table data-sort-managed className="data-table data-table-compact w-full text-sm">
+            {itemsHeader}
+            <tbody className="divide-y divide-border/50">
+              {itemRows}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-muted-foreground text-left">
+          إجمالي الفاتورة المدخل: <span className="font-semibold text-foreground">{totalAmount.toLocaleString('en-US')}</span> ر.س
+        </p>
+      </div>
+    )
+  );
+
+  const filePicker = (
+    <div className="space-y-1.5">
+      <Label>ملف الفاتورة <span className="text-destructive">*</span></Label>
+      <Button variant="ghost"
+        type="button"
+        onClick={() => fileInputRef.current?.click()}
+        className="w-full border-2 border-dashed border-border rounded-lg p-4 flex items-center justify-center gap-2 text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+      >
+        <UploadCloud size={16} />
+        {file ? file.name : 'اضغط لاختيار ملف الفاتورة'}
+      </Button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*,application/pdf"
+        className="hidden"
+        onChange={handleFileChange}
+      />
+    </div>
+  );
+
+  const invoiceMetadata = (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="space-y-1.5">
+        <Label htmlFor={invoiceNumberId}>رقم الفاتورة <span className="text-destructive">*</span></Label>
+        <Input id={invoiceNumberId} name="invoice_number" spellCheck="false" required aria-label="رقم الفاتورة" placeholder="مثال: INV-2026-014" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} />
+      </div>
+      <BaseInput label="تاريخ الفاتورة *" required type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} />
+      <BaseInput label="المورد *" required placeholder="اسم المحل / الشركة" value={supplier} onChange={e => setSupplier(e.target.value)} />
+    </div>
+  );
+
+  const invoiceHeader = (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <FileText size={18} className="text-primary" />
+        رفع فاتورة صيانة وإضافة البنود يدوياً
+      </DialogTitle>
+    </DialogHeader>
+  );
+
+  const invoiceFooter = (
+    <DialogFooter className="gap-2">
+      <Button variant="outline" onClick={requestClose} disabled={saving}>إلغاء</Button>
+      <Button onClick={handleSave} disabled={saving || rows.length === 0} className="flex items-center gap-1.5">
+        {saving ? 'جاري الحفظ...' : <><Save size={14} aria-hidden /> إضافة الأصناف للمخزون</>}
+      </Button>
+    </DialogFooter>
+  );
+
+  const discardDialog = (
     <AlertDialog open={discardDialogOpen} onOpenChange={setDiscardDialogOpen}>
       <AlertDialogContent dir="rtl" className="max-w-sm">
         <AlertDialogHeader>
@@ -256,6 +263,22 @@ export function InvoiceUploadModal({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={v => (v ? onOpenChange(true) : requestClose())}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
+          {invoiceHeader}
+          <div className="space-y-4 py-2">
+            {filePicker}
+            {invoiceMetadata}
+            {itemsSection}
+          </div>
+          {invoiceFooter}
+        </DialogContent>
+      </Dialog>
+      {discardDialog}
     </>
   );
 }

@@ -271,5 +271,3 @@ describe('MultiSelect — filter affordances', () => {
     expect(screen.getByText('لا توجد نتائج')).toBeInTheDocument();
   });
 });
-
-

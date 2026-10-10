@@ -90,6 +90,16 @@ function useWeekdayNames(locale: string): Array<{ short: string; long: string }>
 
 const DEFAULT_LOCALE = "en";
 
+function calendarDayOffset(key: string, isRTL: boolean): number | undefined {
+  const offsets: Record<string, number> = {
+    ArrowLeft: isRTL ? 1 : -1,
+    ArrowRight: isRTL ? -1 : 1,
+    ArrowUp: -7,
+    ArrowDown: 7,
+  };
+  return Object.hasOwn(offsets, key) ? offsets[key] : undefined;
+}
+
 // ─── Component: DayPickerRange (Calendar Grid with mode="range") ─────────────
 
 export interface DateRange {
@@ -158,42 +168,30 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
     }
   };
 
+  const handleGridCommand = (key: string): boolean => {
+    switch (key) {
+      case 'PageUp': prevMonth(); break;
+      case 'PageDown': nextMonth(); break;
+      case 'Enter':
+      case ' ': handleDayClick(focusedDate); break;
+      default: return false;
+    }
+    return true;
+  };
+
   // Keyboard grid model (arrows move by day & week, PageUp/PageDown by month)
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.target instanceof Element && e.target.closest('button')) return;
-    let nextDate: CivilDate = { ...focusedDate };
-
-    if (e.key === "ArrowLeft") {
+    const offset = calendarDayOffset(e.key, isRTL);
+    if (offset !== undefined) {
       e.preventDefault();
-      nextDate = addDays(focusedDate, isRTL ? 1 : -1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      nextDate = addDays(focusedDate, isRTL ? -1 : 1);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      nextDate = addDays(focusedDate, -7);
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      nextDate = addDays(focusedDate, 7);
-    } else if (e.key === "PageUp") {
-      e.preventDefault();
-      prevMonth();
-      return;
-    } else if (e.key === "PageDown") {
-      e.preventDefault();
-      nextMonth();
-      return;
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      handleDayClick(focusedDate);
-      return;
-    } else {
+      const nextDate = addDays(focusedDate, offset);
+      setFocusedDate(nextDate);
+      setViewYear(nextDate.year);
+      setViewMonth(nextDate.month);
       return;
     }
-
-    setFocusedDate(nextDate);
-    setViewYear(nextDate.year);
-    setViewMonth(nextDate.month);
+    if (handleGridCommand(e.key)) e.preventDefault();
   };
 
   const daysInMonth = getDaysInMonth(viewYear, viewMonth);

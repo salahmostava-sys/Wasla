@@ -3,11 +3,20 @@ import { useEffect } from 'react';
 const ACTION_HEADER = /^(إجراءات|الاجراءات|actions?|select|اختيار)$/i;
 const collator = new Intl.Collator('ar', { numeric: true, sensitivity: 'base' });
 
+function hasPageSorter(table: HTMLTableElement | null): boolean {
+  return Boolean(table?.hasAttribute('data-sort-managed') || table?.querySelector('th[aria-sort]:not([data-global-sort-initialized])'));
+}
+
+function hasSortableLabel(text: string | null): boolean {
+  const label = text?.trim() ?? '';
+  return Boolean(label) && !ACTION_HEADER.test(label);
+}
+
 function isSortableHeader(header: HTMLTableCellElement): boolean {
-  const table = header.closest('table');
-  if (table?.hasAttribute('data-sort-managed') || table?.querySelector('th[aria-sort]:not([data-global-sort-initialized])')) return false;
-  const label = header.textContent?.trim() ?? '';
-  return Boolean(label) && !header.hasAttribute('data-no-sort') && !ACTION_HEADER.test(label) && !header.querySelector('input, select, button');
+  return !hasPageSorter(header.closest('table'))
+    && !header.hasAttribute('data-no-sort')
+    && !header.querySelector('input, select, button')
+    && hasSortableLabel(header.textContent);
 }
 
 function comparableCellValue(cell: HTMLTableCellElement): string | number {
@@ -29,6 +38,28 @@ function invalidateSort(table: HTMLTableElement) {
 /** Adds keyboard-accessible sorting to legacy `data-table` markup that has no page-owned sorter yet. */
 export function GlobalDataTableSorting() {
   useEffect(() => {
+    const initialize = () => {
+      document.querySelectorAll<HTMLTableCellElement>('table.data-table thead th').forEach((header) => {
+        if (!isSortableHeader(header) || header.hasAttribute('data-global-sort-initialized')) return;
+        header.dataset.globalSortInitialized = 'true';
+        header.tabIndex = 0;
+        header.setAttribute('aria-sort', 'none');
+        header.title = 'اضغط للفرز';
+      });
+    };
+    const handleMutations = (records: MutationRecord[]) => {
+      if (!records.length) return;
+      const changedTables = new Set<HTMLTableElement>();
+      records.forEach(record => {
+        const element = record.target instanceof Element ? record.target : record.target.parentElement;
+        const table = element?.closest('tbody')?.closest<HTMLTableElement>('table.data-table');
+        if (table) changedTables.add(table);
+      });
+      changedTables.forEach(invalidateSort);
+      initialize();
+    };
+    const observer = new MutationObserver(handleMutations);
+    const observe = () => observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     const sort = (header: HTMLTableCellElement) => {
       if (!isSortableHeader(header)) return;
       handleMutations(observer.takeRecords());
@@ -68,15 +99,6 @@ export function GlobalDataTableSorting() {
       }
     };
 
-    const initialize = () => {
-      document.querySelectorAll<HTMLTableCellElement>('table.data-table thead th').forEach((header) => {
-        if (!isSortableHeader(header) || header.hasAttribute('data-global-sort-initialized')) return;
-        header.dataset.globalSortInitialized = 'true';
-        header.tabIndex = 0;
-        header.setAttribute('aria-sort', 'none');
-        header.title = 'اضغط للفرز';
-      });
-    };
     const onClick = (event: MouseEvent) => {
       const header = (event.target as Element | null)?.closest<HTMLTableCellElement>('table.data-table thead th');
       if (header) sort(header);
@@ -89,19 +111,6 @@ export function GlobalDataTableSorting() {
       sort(header);
     };
 
-    const handleMutations = (records: MutationRecord[]) => {
-      if (!records.length) return;
-      const changedTables = new Set<HTMLTableElement>();
-      records.forEach(record => {
-        const element = record.target instanceof Element ? record.target : record.target.parentElement;
-        const table = element?.closest('tbody')?.closest<HTMLTableElement>('table.data-table');
-        if (table) changedTables.add(table);
-      });
-      changedTables.forEach(invalidateSort);
-      initialize();
-    };
-    const observer = new MutationObserver(handleMutations);
-    const observe = () => observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     initialize();
     observe();
     document.addEventListener('click', onClick);

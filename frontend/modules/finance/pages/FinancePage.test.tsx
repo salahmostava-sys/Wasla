@@ -8,6 +8,7 @@ import { AuthProvider } from '@app/providers/AuthContext';
 import { TemporalProvider } from '@app/providers/TemporalContext';
 import { Toaster, toast } from '@shared/components/ui/sonner';
 import { financeService, type FinanceTransaction } from '@services/financeService';
+import { permissionsService } from '@services/permissionsService';
 import FinancePage from './FinancePage';
 
 const session: Session = {
@@ -50,6 +51,7 @@ describe('monthly finance actions', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('ar');
     vi.clearAllMocks();
+    vi.mocked(permissionsService.getUserPermissions).mockResolvedValue({ treasury: { can_view: false, can_edit: true, can_delete: true } });
     vi.stubGlobal('matchMedia', (media: string) => ({
       media, matches: false, onchange: null, addListener: vi.fn(), removeListener: vi.fn(),
       addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(() => true),
@@ -70,6 +72,21 @@ describe('monthly finance actions', () => {
     });
   });
   afterEach(() => { queryClient.clear(); toast.dismiss(); vi.unstubAllGlobals(); });
+
+  it.each([false, true])('keeps treasury tabs aligned with view permission %s', async canView => {
+    vi.mocked(permissionsService.getUserPermissions).mockResolvedValue({ treasury: { can_view: canView, can_edit: true, can_delete: true } });
+    await renderFinance();
+    expect(screen.getByRole('tab', { name: 'ملخص البنود' })).toBeInTheDocument();
+    const treasury = screen.queryByRole('tab', { name: 'حركة الخزينة والعهد' });
+    const settings = screen.queryByRole('tab', { name: 'إعدادات الحسابات' });
+    if (canView) {
+      expect(treasury).toBeInTheDocument();
+      expect(settings).toBeInTheDocument();
+    } else {
+      expect(treasury).not.toBeInTheDocument();
+      expect(settings).not.toBeInTheDocument();
+    }
+  });
 
   it('leaves the transaction intact when deletion is cancelled', async () => {
     await renderFinance();
