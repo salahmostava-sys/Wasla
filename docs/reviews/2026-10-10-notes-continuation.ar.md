@@ -69,3 +69,5 @@ Commits المحلية:
 الأدلة المحلية المستبعدة من Git تحت `D:/Wasla/.tmp/audit-2026-10-10/`: `advance-shell-red.log` و`advance-dialogs-red.log` و`advance-history-red.log` و`advance-touch-red.log`، و`advances-touch-continue.log` و`permissions-invoices-continue.log` و`frontend-verified-continue.log` و`typecheck-regressions-continue.log` و`lint-final-continue.log` و`lint-regressions-continue.log` و`build-final-continue.log` و`bundle-final-continue.log` و`migrations-final-continue.log`، وملفات `npm-audit-*-continue.json` و`runtime-dependencies-continue.json` و`advance-followup-browser.json` وصور `advance-*-390-*.png` و`advance-*-1280-*.png`.
 
 أُغلق خادم Vite التجريبي وأُزيلت صفحة العرض المؤقتة من جذر الواجهة.
+
+متابعة التنفيذ: [تأمين استيراد السلف واستكمال أدواتها](2026-10-10-advance-import-hardening.ar.md).
