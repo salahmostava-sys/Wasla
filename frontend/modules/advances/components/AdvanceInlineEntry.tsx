@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
 
 import { advanceService } from '@services/advanceService';
@@ -15,6 +16,7 @@ import { format } from 'date-fns';
 const QUICK_ADVANCE_INSTALLMENTS = 1;
 
 export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<InlineRowProps>) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -25,10 +27,10 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
 
   const saveAdvance = async () => {
     if (!form.amount || !form.disbursement_date || !form.first_deduction_month)
-      return toast({ title: 'أكمل الحقول المطلوبة', variant: 'destructive' });
+      return toast({ title: t('advanceRequiredFields'), variant: 'destructive' });
     const amount = Number.parseFloat(form.amount);
     if (!Number.isFinite(amount) || amount <= 0)
-      return toast({ title: 'أدخل مبلغاً صحيحاً', variant: 'destructive' });
+      return toast({ title: t('advanceInvalidAmount'), variant: 'destructive' });
     setSaving(true);
     try {
       let attachmentUrl = null;
@@ -46,7 +48,7 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
         attachment_url: attachmentUrl,
       };
       const createdAdvance = await advanceService.create(payload);
-      if (!createdAdvance) return toast({ title: 'حدث خطأ', description: 'لم يُرجع الخادم بيانات السلفة', variant: 'destructive' });
+      if (!createdAdvance) return toast({ title: t('advanceOperationError'), description: t('advanceMissingResponse'), variant: 'destructive' });
       const installments = buildInstallmentsPayload(
         createdAdvance.id,
         form.first_deduction_month,
@@ -54,12 +56,12 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
         QUICK_ADVANCE_INSTALLMENTS
       );
       if (installments.length > 0) await advanceService.createInstallments(installments);
-      toast({ title: 'تم إضافة السلفة' });
+      toast({ title: t('advanceAdded') });
       onSaved();
     } catch (e) {
       logError('[Advances] create advance failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, t('advanceUnexpectedError'));
+      toast({ title: t('advanceOperationError'), description: message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -67,35 +69,35 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
 
   return (
     <div className="border-b border-border/50 bg-primary/5 rounded-lg animate-in fade-in duration-150 px-3 py-3">
-      <p className="text-xs font-medium text-foreground mb-3">إضافة سلفة</p>
+      <p className="text-xs font-medium text-foreground mb-3">{t('advanceAdd')}</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         <div>
-          <label htmlFor="quick-advance-amount" className="text-[11px] text-muted-foreground mb-1 block">المبلغ (ر.س) *</label>
+          <label htmlFor="quick-advance-amount" className="text-xs text-muted-foreground mb-1 block">{t('advanceAmount', { currency: t('currencySar') })} *</label>
           <Input id="quick-advance-amount" type="number" className="h-7 text-xs" value={form.amount} onChange={e => setForm(p => ({ ...p, amount: e.target.value }))} placeholder="0" />
         </div>
         <div>
-          <label htmlFor="quick-advance-date" className="text-[11px] text-muted-foreground mb-1 block">تاريخ الصرف *</label>
+          <label htmlFor="quick-advance-date" className="text-xs text-muted-foreground mb-1 block">{t('advanceDisbursementDate')} *</label>
           <Input id="quick-advance-date" type="date" className="h-7 text-xs" value={form.disbursement_date} onChange={e => setForm(p => ({ ...p, disbursement_date: e.target.value }))} />
         </div>
         <div>
-          <label htmlFor="quick-advance-month" className="text-[11px] text-muted-foreground mb-1 block">أول شهر خصم *</label>
+          <label htmlFor="quick-advance-month" className="text-xs text-muted-foreground mb-1 block">{t('advanceFirstDeductionMonth')} *</label>
           <Input id="quick-advance-month" type="month" className="h-7 text-xs" value={form.first_deduction_month} onChange={e => setForm(p => ({ ...p, first_deduction_month: e.target.value }))} dir="ltr" />
         </div>
         <div className="sm:col-span-3">
-          <label htmlFor="quick-advance-note" className="text-[11px] text-muted-foreground mb-1 block">ملاحظات</label>
-          <Input id="quick-advance-note" className="h-7 text-xs" value={form.note} onChange={e => setForm(p => ({ ...p, note: e.target.value }))} placeholder="سبب السلفة..." />
+          <label htmlFor="quick-advance-note" className="text-xs text-muted-foreground mb-1 block">{t('notes')}</label>
+          <Input id="quick-advance-note" className="h-7 text-xs" value={form.note} onChange={e => setForm(p => ({ ...p, note: e.target.value }))} placeholder={t('advanceReasonPlaceholder')} />
         </div>
         <div className="sm:col-span-3">
-          <label htmlFor="quick-advance-file" className="text-[11px] text-muted-foreground mb-1 block">المرفق (اختياري)</label>
+          <label htmlFor="quick-advance-file" className="text-xs text-muted-foreground mb-1 block">{t('advanceAttachmentOptional')}</label>
           <Input id="quick-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-7 text-xs" inputClassName="file:h-full file:bg-transparent file:text-foreground file:text-xs file:font-medium file:border-0" onChange={e => setFile(e.target.files?.[0] || null)} />
         </div>
       </div>
       <div className="flex gap-2 mt-3 justify-end">
         <Button size="sm" className="h-7 text-xs gap-1" onClick={saveAdvance} disabled={saving}>
-          <Check size={12} /> {saving ? '...' : 'حفظ'}
+          <Check size={12} /> {saving ? t('saving') : t('save')}
         </Button>
         <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={onCancel}>
-          <X size={12} /> إلغاء
+          <X size={12} /> {t('cancel')}
         </Button>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import i18n from '@app/i18n';
 
 import { advanceService } from '@services/advanceService';
 import { AdvanceInlineEntry } from './AdvanceInlineEntry';
@@ -12,7 +13,11 @@ vi.mock('@services/advanceService', () => ({
 }));
 
 describe('AdvanceInlineEntry', () => {
-  it('creates one installment for the full quick-advance amount', async () => {
+  it.each([
+    ['ar', 'المبلغ (ر.س) *', 'حفظ'],
+    ['en', 'Amount (SAR) *', 'Save'],
+  ])('creates one installment for the full quick-advance amount in %s', async (lang, amountLabel, saveLabel) => {
+    await i18n.changeLanguage(lang);
     vi.mocked(advanceService.create).mockResolvedValue({
       id: 'advance-1',
       employee_id: 'employee-1',
@@ -37,8 +42,8 @@ describe('AdvanceInlineEntry', () => {
     const onSaved = vi.fn();
     render(<AdvanceInlineEntry employeeId="employee-1" onSaved={onSaved} onCancel={vi.fn()} />);
 
-    fireEvent.change(screen.getByLabelText('المبلغ (ر.س) *'), { target: { value: '1250' } });
-    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+    fireEvent.change(screen.getByLabelText(amountLabel), { target: { value: '1250' } });
+    fireEvent.click(screen.getByRole('button', { name: saveLabel }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
     expect(advanceService.create).toHaveBeenCalledWith(expect.objectContaining({

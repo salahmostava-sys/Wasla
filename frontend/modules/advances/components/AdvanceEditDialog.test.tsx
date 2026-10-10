@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import i18n from '@app/i18n';
 import type { Advance } from '../types/advance.types';
 import { EditAdvanceModal } from './AdvanceEditDialog';
 
@@ -11,14 +12,19 @@ const advance: Advance = {
 };
 
 describe('EditAdvanceModal', () => {
-  it('hydrates the editable fields from the selected advance and allows cancellation', () => {
+  it.each([
+    ['ar', 'المبلغ الإجمالي (ر.س)', 'تاريخ الصرف', 'ملاحظات', 'إلغاء', 'rtl'],
+    ['en', 'Total amount (SAR)', 'Disbursement date', 'Notes', 'Cancel', 'ltr'],
+  ])('hydrates the editable fields and allows cancellation in %s', async (lang, amountLabel, dateLabel, noteLabel, cancelLabel, dir) => {
+    await i18n.changeLanguage(lang);
     const onClose = vi.fn();
     render(<EditAdvanceModal advance={advance} onClose={onClose} onSaved={vi.fn()} />);
 
-    expect(screen.getByLabelText('المبلغ الإجمالي (ر.س)')).toHaveValue(4250);
-    expect(screen.getByLabelText('تاريخ الصرف')).toHaveValue('2026-08-01');
-    expect(screen.getByLabelText('ملاحظات')).toHaveValue('سلفة طارئة');
-    fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
+    expect(screen.getByLabelText(amountLabel)).toHaveValue(4250);
+    expect(screen.getByLabelText(dateLabel)).toHaveValue('2026-08-01');
+    expect(screen.getByLabelText(noteLabel)).toHaveValue('سلفة طارئة');
+    expect(screen.getByRole('dialog')).toHaveAttribute('dir', dir);
+    fireEvent.click(screen.getByRole('button', { name: cancelLabel }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 });

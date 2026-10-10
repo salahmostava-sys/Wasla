@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Edit, ExternalLink } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
@@ -13,6 +14,7 @@ import { storageService } from '@services/storageService';
 import { buildInstallmentsPayload, type AdvanceStatus, type EditAdvanceModalProps } from '../types/advance.types';
 
 export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdvanceModalProps>) {
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -57,12 +59,12 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
       const installments = buildInstallmentsPayload(advance.id, form.first_deduction_month, remainingAmount, remainingCount);
       if (installments.length > 0) await advanceService.createInstallments(installments);
 
-      toast({ title: 'تم تحديث السلفة' });
+      toast({ title: t('advanceUpdated') });
       onSaved();
       onClose();
     } catch (error) {
       logError('[Advances] save installments failed', error);
-      toast({ title: 'حدث خطأ', description: getErrorMessage(error, 'حدث خطأ غير متوقع'), variant: 'destructive' });
+      toast({ title: t('advanceOperationError'), description: getErrorMessage(error, t('advanceUnexpectedError')), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -74,37 +76,37 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
       const url = await storageService.createSignedUrl('advance-attachments', advance.attachment_url);
       window.open(url, '_blank');
     } catch {
-      toast({ title: 'فشل فتح المرفق', variant: 'destructive' });
+      toast({ title: t('advanceAttachmentFailed'), variant: 'destructive' });
     }
   };
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg" dir="rtl">
-        <DialogHeader><DialogTitle className="flex items-center gap-1.5"><Edit size={15} aria-hidden /> تعديل السلفة — {advance.employees?.name}</DialogTitle></DialogHeader>
+      <DialogContent className="max-w-lg" dir={i18n.dir()}>
+        <DialogHeader><DialogTitle className="flex items-center gap-1.5"><Edit size={15} aria-hidden /> {t('advanceEditTitle', { name: advance.employees?.name ?? '' })}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
-            <label htmlFor="edit-advance-amount" className="mb-1 block text-sm font-medium">المبلغ الإجمالي (ر.س)</label>
+            <label htmlFor="edit-advance-amount" className="mb-1 block text-sm font-medium">{t('advanceTotalAmount', { currency: t('currencySar') })}</label>
             <Input id="edit-advance-amount" type="number" value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} />
           </div>
           <div>
-            <label htmlFor="edit-advance-date" className="mb-1 block text-sm font-medium">تاريخ الصرف</label>
+            <label htmlFor="edit-advance-date" className="mb-1 block text-sm font-medium">{t('advanceDisbursementDate')}</label>
             <Input id="edit-advance-date" type="date" value={form.disbursement_date} onChange={(event) => setForm((current) => ({ ...current, disbursement_date: event.target.value }))} />
           </div>
           <div>
-            <label htmlFor="edit-advance-first-month" className="mb-1 block text-sm font-medium">أول شهر خصم</label>
+            <label htmlFor="edit-advance-first-month" className="mb-1 block text-sm font-medium">{t('advanceFirstDeductionMonth')}</label>
             <Input id="edit-advance-first-month" type="month" value={form.first_deduction_month} onChange={(event) => setForm((current) => ({ ...current, first_deduction_month: event.target.value }))} dir="ltr" />
           </div>
           <div>
-            <label htmlFor="edit-advance-status" className="mb-1 block text-sm font-medium">الحالة</label>
+            <label htmlFor="edit-advance-status" className="mb-1 block text-sm font-medium">{t('status')}</label>
             <Select value={form.status} onValueChange={(status) => setForm((current) => ({ ...current, status: status as AdvanceStatus }))}>
               <SelectTrigger id="edit-advance-status"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="active">نشطة</SelectItem><SelectItem value="completed">مكتملة</SelectItem></SelectContent>
+              <SelectContent><SelectItem value="active">{t('advanceStatusActive')}</SelectItem><SelectItem value="completed">{t('advanceStatusCompleted')}</SelectItem></SelectContent>
             </Select>
           </div>
           <div className="col-span-2">
             <ResizableTextarea
-              label="ملاحظات"
+              label={t('notes')}
               id="edit-advance-note"
               value={form.note}
               onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
@@ -113,16 +115,16 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
             />
           </div>
           <div className="col-span-2">
-            <label htmlFor="edit-advance-file" className="mb-1 block text-sm font-medium">المرفق الحالي / تعديل المرفق</label>
+            <label htmlFor="edit-advance-file" className="mb-1 block text-sm font-medium">{t('advanceEditAttachment')}</label>
             <div className="flex items-center gap-2">
               <Input id="edit-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-9 flex-1 text-xs" inputClassName="file:h-full file:border-0 file:bg-transparent file:text-xs file:font-medium file:text-foreground" onChange={(event) => setFile(event.target.files?.[0] || null)} />
-              {advance.attachment_url && !file ? <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" onClick={openAttachment}><ExternalLink size={14} /> عرض</Button> : null}
+              {advance.attachment_url && !file ? <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" onClick={openAttachment}><ExternalLink size={14} /> {t('view')}</Button> : null}
             </div>
           </div>
         </div>
         <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
-          <Button onClick={handleSave} disabled={saving}>{saving ? 'جاري الحفظ...' : 'حفظ التعديلات'}</Button>
+          <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
+          <Button onClick={handleSave} disabled={saving}>{saving ? t('saving') : t('saveChanges')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
