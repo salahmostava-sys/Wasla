@@ -21,7 +21,7 @@ select case when exists (
 
 \if :checkin_applied
 
-select plan(34);
+select plan(38);
 
 -- ── Fixtures ────────────────────────────────────────────────────────────────
 insert into auth.users (id, email) values

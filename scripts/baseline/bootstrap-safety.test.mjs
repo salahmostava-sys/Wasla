@@ -91,6 +91,20 @@ test('pgTAP output fails closed on psql-aligned not-ok assertions', () => {
   assert.equal(pgTapOutputFailed(' ok 8 - prior assertion\n not ok 9 - denied'), true);
 });
 
+test('pgTAP rejects missing plans, incomplete execution, duplicate numbering and bailouts', () => {
+  for (const output of [
+    'ok 1 - missing plan',
+    '1..2\nok 1 - stopped early',
+    '1..2\nok 1 - first\nok 1 - repeated',
+    '1..1\nok 1 - first\nok 2 - exceeds plan',
+    '1..1\n1..1\nok 1 - repeated plan',
+    '1..1\nok 1 - prior success\nBail out! setup failed',
+  ]) {
+    assert.equal(pgTapOutputFailed(output), true, output);
+  }
+  assert.equal(pgTapOutputFailed(' plan\n------\n 1..2\n\n ok 1 - first\n ok 2 - second\n'), false);
+});
+
 test('baseline index reconstruction only selects definitions for indexable final relations', () => {
   const registry = {
     employees_email_idx: {

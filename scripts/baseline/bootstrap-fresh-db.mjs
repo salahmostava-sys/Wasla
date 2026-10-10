@@ -365,11 +365,19 @@ export function runPgTapTests(containerId, testsDir = TESTS_DIR, filter = null) 
 }
 
 export function pgTapOutputFailed(output) {
-  return (
+  if (
     /(^|\n)\s*not ok /u.test(output) ||
     /# Looks like you failed/u.test(output) ||
-    /(^|\n)\s*ERROR:/u.test(output)
-  );
+    /(^|\n)\s*ERROR:/u.test(output) ||
+    /^[ \t]*Bail out!/imu.test(output)
+  ) return true;
+
+  const plans = [...output.matchAll(/^[ \t]*1\.\.(\d+)(?:[ \t]+#.*)?[ \t]*$/gmu)];
+  if (plans.length !== 1) return true;
+  const expectedCount = Number(plans[0][1]);
+  const assertions = [...output.matchAll(/^[ \t]*ok[ \t]+(\d+)\b/gmu)];
+  return assertions.length !== expectedCount ||
+    assertions.some((assertion, index) => Number(assertion[1]) !== index + 1);
 }
 
 export function captureCatalog(containerId, repoRoot = REPO_ROOT) {
@@ -517,7 +525,7 @@ async function main() {
       'Usage: node scripts/baseline/bootstrap-fresh-db.mjs [--keep] [--skip-docker]\n' +
       'Rebuild and validate the disposable local baseline; never connects to Production.\n' +
       '  --keep         Leave the disposable stack running after validation.\n' +
-      '  --skip-docker  Prepare the disposable workdir without starting or validating the database.\n',
+      '  --skip-docker  Recreate the workdir only; stops an existing disposable stack.\n',
     );
     return;
   }
