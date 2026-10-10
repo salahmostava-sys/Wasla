@@ -103,6 +103,7 @@ const Advances = () => {
     writtenOffTotals,
     fetchAll,
     handleImportAdvances,
+    isImporting,
     handleExport,
     handleTemplate,
     handlePrintTable,
@@ -168,12 +169,10 @@ const Advances = () => {
         actions={(
           <>
           <FileActionsMenu
+            loading={isImporting}
             onExport={handleExport}
             onDownloadTemplate={handleTemplate}
-            onImportFile={permissions.can_edit ? async (file) => {
-              const fakeEvent = { target: { files: [file], value: '' } } as unknown as React.ChangeEvent<HTMLInputElement>;
-              await handleImportAdvances(fakeEvent);
-            } : undefined}
+            onImportFile={permissions.can_edit ? handleImportAdvances : undefined}
             onPrint={handlePrintTable}
           />
           {permissions.can_edit && !showWrittenOff && (

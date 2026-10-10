@@ -28,6 +28,7 @@ const HOURS_COUNT_AR = '{{count}} ساعة';
 const ADVANCE_TOTAL_RIDERS_AR = 'الإجمالي ({{count}} مندوب)';
 const ADVANCE_WRITTEN_OFF_RIDERS_AR = 'الديون المعدومة: {{count}} مندوب';
 const ADVANCE_ABSCONDED_DEBT_AR = 'تنبيه: {{count}} مندوب هارب لديه ديون غير معدومة';
+const ADVANCE_IMPORTED_AR = 'تم استيراد {{count}} سلفة';
 const CONNECTION_PERMISSIONS_HINT_AR = 'تحقق من الاتصال وصلاحياتك ثم أعد المحاولة.';
 const CONNECTION_PERMISSIONS_HINT_EN = 'Check your connection and permissions, then try again.';
 
@@ -741,6 +742,26 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['advanceViewNamed', 'عرض سلف {{name}}', 'View advances for {{name}}'],
   ['advanceViewEdit', 'عرض وتعديل السلف', 'View and edit advances'],
   ['advanceViewEditNamed', 'عرض وتعديل سلف {{name}}', 'View and edit advances for {{name}}'],
+  ['advanceImportCancelled', 'تم إلغاء الاستيراد', 'Import cancelled'],
+  ['advanceImportHeadersInvalid', 'الأعمدة غير مطابقة للقالب. استخدم القالب الأصلي دون تغيير عناوينه.', 'Columns do not match the template. Use the original template without changing its headers.'],
+  ['advanceImportRiderInvalid', 'الصف {{row}}: تعذر تحديد مندوب واحد بالاسم ورقم الهوية. صحح بيانات المندوب.', 'Row {{row}}: the name and ID do not identify one rider. Correct the rider details.'],
+  ['advanceImportAmountInvalid', 'الصف {{row}}: أدخل مبلغًا وقسطًا أكبر من صفر بمنزلتين عشريتين كحد أقصى وضمن حدود القالب.', 'Row {{row}}: enter a positive amount and installment with at most two decimal places, within the template limits.'],
+  ['advanceImportDateInvalid', 'الصف {{row}}: استخدم تاريخًا صالحًا YYYY-MM-DD وشهر خصم YYYY-MM.', 'Row {{row}}: use a valid date YYYY-MM-DD and deduction month YYYY-MM.'],
+  ['advanceImportEmpty', 'الملف لا يحتوي على صفوف سلف للاستيراد.', 'The file contains no advance rows to import.'],
+  ['advanceImportSucceeded', ADVANCE_IMPORTED_AR, 'Imported {{count}} advances'],
+  ['advanceImportSucceeded_one', ADVANCE_IMPORTED_AR, 'Imported {{count}} advance'],
+  ['advanceImportSucceeded_other', ADVANCE_IMPORTED_AR, 'Imported {{count}} advances'],
+  ['advanceImportReadFailed', 'تعذر قراءة ملف السلف', 'Unable to read the spreadsheet'],
+  ['advanceImportReadHint', 'لم يتم إرسال بيانات للحفظ. تحقق من الملف واستخدم قالب السلف.', 'No data was submitted. Check the file and use the advances template.'],
+  ['advanceImportUnconfirmed', 'تعذر تأكيد نتيجة الاستيراد', 'Unable to confirm import'],
+  ['advanceImportAlreadySubmitted', 'سبق إرسال هذا الملف للاستيراد', 'This file has already been submitted'],
+  ['advanceImportReviewBeforeRetry', 'راجع قائمة السلف قبل أي محاولة أخرى؛ قد يكون الحفظ تم رغم انقطاع الاتصال. إعادة نفس محتوى الملف محظورة ما دامت هذه الصفحة مفتوحة، حتى بعد تغيير اسمه.', 'Check the advances list before trying again; the save may have completed despite a connection failure. The same file contents cannot be resubmitted while this page remains open, even if renamed.'],
+  ['advanceImportRefreshFailed', 'تعذر تحديث القائمة بعد محاولة الاستيراد', 'Unable to refresh the list after the import attempt'],
+  ['advanceTemplateSheet', 'قالب السلف', 'Advances template'],
+  ['advanceReportTitle', 'تقرير السلف', 'Advances report'],
+  ['advanceReportSubtitle', 'المجموع: {{count}} مندوب — {{date}}', 'Total: {{count}} riders — {{date}}'],
+  ['advanceDeleteAllSucceeded', 'تم حذف جميع سلف المندوب', 'All rider advances deleted'],
+  ['advanceDeleteAllFailed', 'خطأ في حذف السلف', 'Unable to delete advances'],
   ['advanceDeleteAll', 'حذف جميع سلف هذا المندوب', 'Delete all advances for this rider'],
   ['advanceDeleteAllNamed', 'حذف جميع سلف {{name}}', 'Delete all advances for {{name}}'],
   ['advanceTotalRiders', ADVANCE_TOTAL_RIDERS_AR, 'Total ({{count}} riders)'],

@@ -1,10 +1,11 @@
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
-import { useMemo, useRef, useState, useCallback, type ChangeEvent } from 'react';
+import { useMemo, useRef, useState, useCallback } from 'react';
 import { format } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 import { applyFilters } from '@shared/lib/filterUtils';
 import type { FilterState } from '@shared/hooks/useAdvancedFilter';
-import { useToast } from '@shared/hooks/use-toast';
+import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { ADVANCE_IO_COLUMNS } from '@shared/constants/excelSchemas';
@@ -12,28 +13,9 @@ import { advanceService } from '@services/advanceService';
 import type { Advance, AdvanceSortField, EmployeeSummary } from '@modules/advances/types/advance.types';
 import { calcPaid, calcPending } from '@modules/advances/types/advance.types';
 
-import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
+import { downloadAoaWorkbook } from '@shared/lib/xlsx';
 import { getErrorMessage } from '@services/serviceError';
-
-function mapRowToRecord(line: unknown, columns: typeof ADVANCE_IO_COLUMNS): Record<string, unknown> {
-  const values = Array.isArray(line) ? line : [];
-  const row: Record<string, unknown> = {};
-  columns.forEach((column, idx) => {
-    row[column.key] = values[idx];
-  });
-  return row;
-}
-
-function safeText(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return '';
-  }
-}
+import { useAdvanceImport } from './useAdvanceImport';
 
 function buildAdvanceIoRows(advances: Advance[], employeeIds: Set<string>) {
   return advances
@@ -55,7 +37,7 @@ export interface UseAdvanceTableProps {
   statusFilter: string;
   showWrittenOff: boolean;
   filters: FilterState;
-  refetchAdvancesData: () => void;
+  refetchAdvancesData: () => void | Promise<unknown>;
   deleteEmployeeAdvancesId: string | null;
   setDeleteEmployeeAdvancesId: (v: string | null) => void;
   setDeletingEmployeeAdvances: (v: boolean) => void;
@@ -73,8 +55,7 @@ export function useAdvanceTable({
   setDeleteEmployeeAdvancesId,
   setDeletingEmployeeAdvances
 }: UseAdvanceTableProps) {
-  const { toast } = useToast();
-  const importRef = useRef<HTMLInputElement>(null);
+  const { t, i18n } = useTranslation();
   const tableRef = useRef<HTMLTableElement>(null);
   const [sortField, setSortField] = useState<AdvanceSortField | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -165,73 +146,33 @@ export function useAdvanceTable({
     return { count: wo.length, remaining: wo.reduce((s, e) => s + e.remaining, 0) };
   }, [employeeSummaries]);
 
-  const fetchAll = useCallback(() => { refetchAdvancesData(); }, [refetchAdvancesData]);
+  const fetchAll = useCallback(() => refetchAdvancesData(), [refetchAdvancesData]);
 
-  const handleImportAdvances = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    (async () => {
-      const matrix = await readExcelMatrix(await file.arrayBuffer());
-      if (matrix.length < 2) return toast({ title: 'الملف فارغ', variant: 'destructive' });
-      const expectedHeaders = ADVANCE_IO_COLUMNS.map((c) => c.label);
-      const actualHeaders = (matrix[0] || []).map((h) => safeText(h).trim());
-      const headersMatch =
-        actualHeaders.length === expectedHeaders.length &&
-        actualHeaders.every((h, i) => h === expectedHeaders[i]);
-      if (!headersMatch) {
-        toast({
-          title: 'هيكل الأعمدة غير مطابق للقالب',
-          description: 'تأكد من استخدام القالب كما هو',
-          variant: 'destructive',
-        });
-        return;
-      }
-      const rows = matrix.slice(1).map((line) => mapRowToRecord(line, ADVANCE_IO_COLUMNS));
-      let success = 0;
-      for (const row of rows) {
-        const empName = row.name;
-        const nationalId = row.national_id;
-        if (!empName && !nationalId) continue;
-        const emp = employees.find(e => (nationalId && e.national_id === nationalId) || e.name === empName);
-        if (!emp) continue;
-        const amount = Number.parseFloat(safeText(row.amount)) || 0;
-        const monthly = Number.parseFloat(safeText(row.monthly_amount)) || amount;
-        const installments = monthly > 0 ? Math.ceil(amount / monthly) : 1;
-        await advanceService.create({
-          employee_id: emp.id, amount, monthly_amount: monthly, total_installments: installments,
-          disbursement_date: String(row.disbursement_date ?? '') || format(new Date(), 'yyyy-MM-dd'),
-          first_deduction_month: String(row.first_deduction_month ?? '') || format(new Date(), 'yyyy-MM'),
-          status: 'active',
-        });
-        success++;
-      }
-      toast({ title: `تم استيراد ${success} سلفة ✅` });
-      fetchAll();
-    })().catch(() => {});
-    e.target.value = '';
-  }, [employees, toast, fetchAll]);
+  const { handleImportAdvances, isImporting } = useAdvanceImport(employees, fetchAll);
 
   const handleExport = useCallback(async () => {
     const filteredEmployeeIds = new Set(filtered.map((s) => s.employeeId));
     const headerRow = ADVANCE_IO_COLUMNS.map((c) => c.label);
     const rows = buildAdvanceIoRows(advances, filteredEmployeeIds);
-    await downloadAoaWorkbook([headerRow, ...rows], { sheetName: 'السلف', fileName: `السلف_${format(new Date(), 'yyyy-MM-dd')}.xlsx` });
-  }, [filtered, advances]);
+    await downloadAoaWorkbook([headerRow, ...rows], { sheetName: t('advances'), fileName: `${t('advances')}_${format(new Date(), 'yyyy-MM-dd')}.xlsx` });
+  }, [filtered, advances, t]);
 
   const handleTemplate = useCallback(async () => {
     const filteredEmployeeIds = new Set(filtered.map((summary) => summary.employeeId));
     const rows = buildAdvanceIoRows(advances, filteredEmployeeIds);
-    await downloadAoaWorkbook([ADVANCE_IO_COLUMNS.map((c) => c.label), ...rows], { sheetName: 'قالب السلف', fileName: 'template_advances.xlsx' });
-  }, [filtered, advances]);
+    await downloadAoaWorkbook([ADVANCE_IO_COLUMNS.map((c) => c.label), ...rows], { sheetName: t('advanceTemplateSheet'), fileName: 'template_advances.xlsx' });
+  }, [filtered, advances, t]);
 
   const handlePrintTable = useCallback(() => {
     const table = tableRef.current;
     if (!table) return;
     printHtmlTable(table, {
-      title: 'تقرير السلف',
-      subtitle: `المجموع: ${filtered.length} مندوب — ${formatStandardDateTime()}`,
+      title: t('advanceReportTitle'),
+      subtitle: t('advanceReportSubtitle', { count: filtered.length, date: formatStandardDateTime() }),
+      lang: i18n.resolvedLanguage,
+      dir: i18n.dir(),
     });
-  }, [filtered]);
+  }, [filtered, t, i18n]);
 
   const handleDeleteEmployeeAllAdvances = useCallback(async () => {
     if (!deleteEmployeeAdvancesId) return;
@@ -241,20 +182,19 @@ export function useAdvanceTable({
       if (empAdvIds.length > 0) {
         await advanceService.deleteMany(empAdvIds);
       }
-      toast({ title: '✅ تم حذف جميع سلف المندوب' });
+      toast.success(t('advanceDeleteAllSucceeded'));
       setDeleteEmployeeAdvancesId(null);
       fetchAll();
     } catch (e) {
-      logError('[Advances] bulk add failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'خطأ في الحذف', description: message, variant: 'destructive' });
+      logError('[Advances] bulk delete failed', e);
+      const message = getErrorMessage(e, t('advanceUnexpectedError'));
+      toast.error(t('advanceDeleteAllFailed'), { description: message });
     } finally {
       setDeletingEmployeeAdvances(false);
     }
-  }, [deleteEmployeeAdvancesId, advances, toast, fetchAll, setDeleteEmployeeAdvancesId, setDeletingEmployeeAdvances]);
+  }, [deleteEmployeeAdvancesId, advances, t, fetchAll, setDeleteEmployeeAdvancesId, setDeletingEmployeeAdvances]);
 
   return {
-    importRef,
     tableRef,
     sortField,
     sortDir,
@@ -266,6 +206,7 @@ export function useAdvanceTable({
     writtenOffTotals,
     fetchAll,
     handleImportAdvances,
+    isImporting,
     handleExport,
     handleTemplate,
     handlePrintTable,
