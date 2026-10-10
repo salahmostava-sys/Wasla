@@ -3,6 +3,7 @@ import { readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 import {
   assertBootstrapSafety,
@@ -15,6 +16,20 @@ import {
 import { buildManifest } from './generate-legacy-manifest.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+test('bootstrap help and invalid arguments exit before touching Docker or the workdir', () => {
+  for (const argument of ['--help', '-h', '--unknown-option']) {
+    const execution = spawnSync(process.execPath, ['scripts/baseline/bootstrap-fresh-db.mjs', argument], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      // A remote reference must never reach bootstrap for these CLI-only paths.
+      env: { ...process.env, SUPABASE_DB_URL: 'https://plxpehtkabmfkdlgjyin.supabase.co' },
+    });
+    assert.equal(execution.status, argument === '--unknown-option' ? 1 : 0);
+    assert.match(`${execution.stdout}${execution.stderr}`, /Usage:|Unknown argument/u);
+    assert.doesNotMatch(execution.stderr, /Baseline bootstrap safety check failed/u);
+  }
+});
 
 test('assertBootstrapSafety rejects linked and remote production references', () => {
   assert.throws(

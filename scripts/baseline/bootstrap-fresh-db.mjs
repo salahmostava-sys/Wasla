@@ -508,8 +508,21 @@ export async function bootstrapFreshDatabase({
 }
 
 async function main() {
-  const keepRunning = process.argv.includes('--keep');
-  const skipDocker = process.argv.includes('--skip-docker');
+  const args = process.argv.slice(2);
+  const supported = new Set(['--help', '-h', '--keep', '--skip-docker']);
+  const unknown = args.find((argument) => !supported.has(argument));
+  if (unknown) throw new Error(`Unknown argument: ${unknown}`);
+  if (args.includes('--help') || args.includes('-h')) {
+    process.stdout.write(
+      'Usage: node scripts/baseline/bootstrap-fresh-db.mjs [--keep] [--skip-docker]\n' +
+      'Rebuild and validate the disposable local baseline; never connects to Production.\n' +
+      '  --keep         Leave the disposable stack running after validation.\n' +
+      '  --skip-docker  Prepare the disposable workdir without starting or validating the database.\n',
+    );
+    return;
+  }
+  const keepRunning = args.includes('--keep');
+  const skipDocker = args.includes('--skip-docker');
   const result = await bootstrapFreshDatabase({ keepRunning, skipDocker });
   if (result.skipped) {
     process.stdout.write(`Baseline bootstrap skipped (${result.reason}).\n`);
