@@ -17,6 +17,7 @@
  * - Ctrl+F browser search won't find off-screen rows (acceptable trade-off)
  */
 import type React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMemo, useRef, memo, useCallback } from 'react';
 import { isCustomColumnAddition, isCustomColumnDeduction } from '@shared/lib/customColumns';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -377,6 +378,7 @@ function computeSalaryNavTarget({
 
 // ── Main component ────────────────────────────────────────────────────────────
 export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTableProps>) {
+  const { t } = useTranslation();
   const {
     loadingData, rows, filtered, computeRow, platforms, platformColors,
     appCustomColumns, empPlatformScheme, sortField, sortDir, handleSort,
@@ -633,9 +635,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
       <div className="shadow-card bg-card h-48 flex flex-col items-center justify-center gap-2 text-muted-foreground rounded-2xl">
         {isEmpty ? <Inbox size={28} className="opacity-60" aria-hidden /> : <Search size={28} className="opacity-60" aria-hidden />}
         <p className="text-sm">
-          {isEmpty
-            ? 'لا يوجد موظفون نشطون أو بيانات لهذا الشهر'
-            : 'لا توجد نتائج تطابق البحث أو الفلتر'}
+          {t(isEmpty ? 'salaryNoActiveEmployees' : 'salaryNoMatchingRows')}
         </p>
       </div>
     );
@@ -654,7 +654,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
       {/* contain:layout paint — isolates repaints without breaking sticky positioning */}
       <div
         ref={scrollContainerRef}
-        className="overflow-auto custom-scrollbar"
+        className="salary-table-scroll-container overflow-auto custom-scrollbar"
         style={{
           maxHeight: `calc((100vh - 130px) / ${effectiveZoom})`,
           minHeight: '520px',
@@ -696,6 +696,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
                 <tr
                   key={r.id}
                   data-index={virtualRow.index}
+                  ref={rowVirtualizer.measureElement}
                   className="border-b border-border hover:bg-muted/25 transition-colors"
                   style={{ height: `${ROW_HEIGHT}px` }}
                 >

@@ -229,10 +229,10 @@ export const OrdersGridTable = React.memo(({
                               {activeApps.slice(0, 3).map(a => {
                                 const c = getAppColor(appColorsList, a.name);
                                 return (
-                                  <ColorBadge key={a.id} label={a.name.slice(0, 4)} bg={c.solid} fg={c.solidText} className="text-[9px] px-1 py-0 rounded flex-shrink-0" />
+                                  <ColorBadge key={a.id} label={a.name.slice(0, 4)} bg={c.solid} fg={c.solidText} className="text-xs px-1 py-0 rounded flex-shrink-0" />
                                 );
                               })}
-                              {activeApps.length > 3 && <span className="text-[9px] text-muted-foreground flex-shrink-0">+{activeApps.length - 3}</span>}
+                              {activeApps.length > 3 && <span className="text-xs text-muted-foreground flex-shrink-0">+{activeApps.length - 3}</span>}
                             </div>
                           )}
                         </div>

@@ -72,6 +72,7 @@
 
     --muted: 0 0% 100%;
     --muted-foreground: 0 0% 0%;
+    --placeholder-foreground: 215 16% 40%;
 
     --accent: 218 54% 95%;            /* very light navy tint */
     --accent-foreground: 218 70% 40%;
@@ -80,13 +81,13 @@
     --destructive-foreground: 0 0% 100%;
 
     --success: 151 65% 36%;
-    --success-foreground: 0 0% 100%;
+    --success-foreground: 0 0% 0%;
 
     --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning-foreground: 0 0% 0%;
 
     --info: 199 89% 48%;
-    --info-foreground: 0 0% 100%;
+    --info-foreground: 0 0% 0%;
 
     --border: 220 24% 89%;            /* #dce2eb outline */
     --input: 220 24% 89%;
@@ -183,16 +184,17 @@
     --secondary-foreground: 0 0% 100%;
     --muted: 216 18% 16%;
     --muted-foreground: 214 15% 78%;
+    --placeholder-foreground: 214 15% 70%;
     --accent: 215 22% 19%;
     --accent-foreground: 210 20% 96%;
     --destructive: 0 70% 55%;
     --destructive-foreground: 0 0% 100%;
     --success: 151 55% 46%;
-    --success-foreground: 0 0% 100%;
+    --success-foreground: 0 0% 0%;
     --warning: 38 88% 55%;
-    --warning-foreground: 0 0% 100%;
+    --warning-foreground: 0 0% 0%;
     --info: 199 80% 55%;
-    --info-foreground: 0 0% 100%;
+    --info-foreground: 0 0% 0%;
     --border: 215 20% 24%;
     --input: 215 20% 24%;
     --ring: 216 72% 62%;
@@ -286,7 +288,7 @@
 
   input::placeholder,
   textarea::placeholder {
-    color: hsl(var(--muted-foreground));
+    color: hsl(var(--placeholder-foreground));
     opacity: 1;
   }
 
@@ -615,6 +617,39 @@
 
   .app-content-shell .salary-table button:not([role='checkbox']) {
     min-height: 1.75rem;
+  }
+
+  @media (max-width: 767px) {
+    .app-content-shell .salary-table-surface {
+      zoom: 1 !important;
+    }
+
+    .app-content-shell .salary-table-scroll-container {
+      max-height: calc(100dvh - 130px) !important;
+      min-height: 0 !important;
+    }
+
+    .app-content-shell .salary-table td {
+      height: 3.25rem;
+    }
+
+    /* The four frozen identity columns exceed a phone viewport at full size. */
+    .app-content-shell .salary-table :is(th, td) {
+      position: static !important;
+    }
+
+    .app-content-shell .salary-table :is(.salary-table-select, input[type='number'], [data-slot='input-wrapper'], button:not([role='checkbox']), [role='button']) {
+      min-height: 2.75rem !important;
+      height: 2.75rem;
+    }
+
+    .app-content-shell .salary-table input[type='number'] {
+      font-size: 1rem;
+    }
+
+    .app-content-shell .salary-table :is(button:not([role='checkbox']), [role='button']) {
+      min-width: 2.75rem;
+    }
   }
 
   .ta-th-center {

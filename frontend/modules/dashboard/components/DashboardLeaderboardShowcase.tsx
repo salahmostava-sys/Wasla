@@ -76,14 +76,14 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, onRi
                     <span className="text-base font-black text-foreground font-mono block">
                       {leader.totalOrders.toLocaleString('en-US')}
                     </span>
-                    <span className="text-[9px] text-muted-foreground block">طلب منجز</span>
+                    <span className="text-xs text-muted-foreground block">طلب منجز</span>
                   </div>
                   <div className="w-[1px] h-6 bg-border/40" />
                   <div>
                     <span className="text-xs font-bold text-primary font-mono block">
                       {leader.avgOrdersPerDay.toFixed(1)}
                     </span>
-                    <span className="text-[9px] text-muted-foreground block">يومياً</span>
+                    <span className="text-xs text-muted-foreground block">يومياً</span>
                   </div>
                 </div>
               </div>
@@ -145,14 +145,14 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, onRi
                   <span className="text-base font-black text-foreground font-mono block">
                     {riser.totalOrders.toLocaleString('en-US')}
                   </span>
-                  <span className="text-[9px] text-muted-foreground block">طلب منجز</span>
+                  <span className="text-xs text-muted-foreground block">طلب منجز</span>
                 </div>
                 <div className="w-[1px] h-6 bg-border/40" />
                 <div>
                   <span className="text-xs font-bold text-emerald-600 font-mono block">
                     {riser.activeDays}
                   </span>
-                  <span className="text-[9px] text-muted-foreground block">أيام نشطة</span>
+                  <span className="text-xs text-muted-foreground block">أيام نشطة</span>
                 </div>
               </div>
             </div>

@@ -68,7 +68,7 @@ export function ActivityLogRow({ log, referenceLabels, expanded, onToggle }: Act
               </div>
               <div>
                 <p className="text-xs text-foreground" >مستخدم محذوف</p>
-                <p className="text-[9px] font-mono text-muted-foreground" >
+                <p className="text-xs font-mono text-muted-foreground" >
                   {log.user_id.slice(0, 8)}…
                 </p>
               </div>

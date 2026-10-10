@@ -5,6 +5,7 @@ import type { AppData, AppEmployee } from '@modules/apps/types';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
+import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 
 interface AppEmployeesPanelProps {
   app: AppData;
@@ -71,80 +72,82 @@ export const AppEmployeesPanel = ({
           </div>
         )}
         {!loading && employees.length > 0 && (
-          <table className="data-table w-full">
-            <thead className="ta-thead">
-              <tr>
-                <th className="ta-th text-start">{t('walletRider')}</th>
-                <th className="ta-th">{t('nationalId')}</th>
-                <th className="ta-th">{t('phone')}</th>
-                <th className="ta-th">{t('workStatus')}</th>
-                <th className="ta-th">{t('completedOrders')}</th>
-                <th className="ta-th">{t('targetShare')}</th>
-                <th className="ta-th">{t('projection')}</th>
-                <th className="ta-th">{t('status')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {employees.map((employee) => {
-                const statusLabel = getStatusLabel(employee.status);
-                const statusClass = getStatusClass(employee.status);
-                
-                return (
-                  <tr key={employee.id} className="ta-tr group">
-                    <td className="ta-td text-start">
-                      <div>
-                        <p className="font-bold text-foreground">{employee.name}</p>
-                        {employee.job_title && (
-                          <p className="text-[10px] text-muted-foreground">{employee.job_title}</p>
-                        )}
-                      </div>
-                    </td>
-                    <td className="ta-td">
-                      <span className="text-xs font-mono text-muted-foreground" dir="ltr">
-                        {employee.national_id || '—'}
-                      </span>
-                    </td>
-                    <td className="ta-td">
-                      <span className="text-xs font-mono text-muted-foreground" dir="ltr">
-                        {employee.phone || '—'}
-                      </span>
-                    </td>
-                    <td className="ta-td">
-                      <span className={`${statusClass} text-[10px]`}>{statusLabel}</span>
-                    </td>
-                    <td className="ta-td font-black" style={{ color: app.brand_color }}>
-                      {employee.monthOrders.toLocaleString('en-US')}
-                    </td>
-                    <td className="ta-td tabular-nums text-muted-foreground">
-                      {employee.targetShare == null ? '—' : Math.round(employee.targetShare).toLocaleString('en-US')}
-                    </td>
-                    <td className="ta-td font-semibold tabular-nums">
-                      {employee.projectedMonthEnd == null ? '—' : employee.projectedMonthEnd.toLocaleString('en-US')}
-                    </td>
-                    <td className="ta-td">
-                      {(() => {
-                        if (employee.onTrack === null) {
-                          return <span className="text-[10px] text-muted-foreground">{t('noTarget')}</span>;
-                        }
-                        if (employee.onTrack) {
+          <TableScrollRegion ariaLabel={t('platformPerformanceDetails', { name: app.name })}>
+            <table className="data-table w-full">
+              <thead className="ta-thead">
+                <tr>
+                  <th className="ta-th !text-start">{t('walletRider')}</th>
+                  <th className="ta-th">{t('nationalId')}</th>
+                  <th className="ta-th">{t('phone')}</th>
+                  <th className="ta-th">{t('workStatus')}</th>
+                  <th className="ta-th">{t('completedOrders')}</th>
+                  <th className="ta-th">{t('targetShare')}</th>
+                  <th className="ta-th">{t('projection')}</th>
+                  <th className="ta-th">{t('status')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {employees.map((employee) => {
+                  const statusLabel = getStatusLabel(employee.status);
+                  const statusClass = getStatusClass(employee.status);
+
+                  return (
+                    <tr key={employee.id} className="ta-tr group">
+                      <td className="ta-td !text-start">
+                        <div>
+                          <p className="font-bold text-foreground">{employee.name}</p>
+                          {employee.job_title && (
+                            <p className="text-[10px] text-muted-foreground">{employee.job_title}</p>
+                          )}
+                        </div>
+                      </td>
+                      <td className="ta-td">
+                        <span className="text-xs font-mono text-muted-foreground" dir="ltr">
+                          {employee.national_id || '—'}
+                        </span>
+                      </td>
+                      <td className="ta-td">
+                        <span className="text-xs font-mono text-muted-foreground" dir="ltr">
+                          {employee.phone || '—'}
+                        </span>
+                      </td>
+                      <td className="ta-td">
+                        <span className={`${statusClass} text-[10px]`}>{statusLabel}</span>
+                      </td>
+                      <td className="ta-td font-black" style={{ color: app.brand_color }}>
+                        {employee.monthOrders.toLocaleString('en-US')}
+                      </td>
+                      <td className="ta-td tabular-nums text-muted-foreground">
+                        {employee.targetShare == null ? '—' : Math.round(employee.targetShare).toLocaleString('en-US')}
+                      </td>
+                      <td className="ta-td font-semibold tabular-nums">
+                        {employee.projectedMonthEnd == null ? '—' : employee.projectedMonthEnd.toLocaleString('en-US')}
+                      </td>
+                      <td className="ta-td">
+                        {(() => {
+                          if (employee.onTrack === null) {
+                            return <span className="text-[10px] text-muted-foreground">{t('noTarget')}</span>;
+                          }
+                          if (employee.onTrack) {
+                            return (
+                              <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                <Check size={10} /> {t('onTrackTarget')}
+                              </div>
+                            );
+                          }
                           return (
-                            <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                              <Check size={10} /> {t('onTrackTarget')}
+                            <div className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                              <X size={10} /> {t('belowTarget')}
                             </div>
                           );
-                        }
-                        return (
-                          <div className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-                            <X size={10} /> {t('belowTarget')}
-                          </div>
-                        );
-                      })()}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        })()}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScrollRegion>
         )}
       </div>
     </div>

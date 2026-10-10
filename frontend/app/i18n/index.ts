@@ -22,6 +22,9 @@ const EXECUTIVE_SUMMARY_EN = 'Executive summary';
 const NO_RESULTS_AR = 'لا توجد نتائج';
 const CLEAR_FILTERS_AR = 'مسح الفلاتر';
 const CLEAR_FILTERS_EN = 'Clear filters';
+const NO_MATCHING_RESULTS_AR = 'لا توجد نتائج مطابقة';
+const DAYS_COUNT_AR = '{{count}} يوم';
+const HOURS_COUNT_AR = '{{count}} ساعة';
 
 const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['appName', 'وصلة', 'Wasla'],
@@ -367,7 +370,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['alertsClearFilters', CLEAR_FILTERS_AR, CLEAR_FILTERS_EN],
   ['alertsFilteredCount', '{{shown}} من {{total}} تنبيه نشط', '{{shown}} of {{total}} active alerts'],
   ['alertsHiddenSnoozed', '{{count}} مؤجل مخفي — عرضها', '{{count}} snoozed hidden — show them'],
-  ['alertsNoMatches', 'لا توجد نتائج مطابقة', 'No matching results'],
+  ['alertsNoMatches', NO_MATCHING_RESULTS_AR, 'No matching results'],
   ['alertsNoMatchesHint', 'غيّر الفلاتر أو امسحها لعرض التنبيهات.', 'Change or clear the filters to see alerts.'],
   ['alertsNoneActive', 'لا توجد تنبيهات مفعّلة', 'No active alerts'],
   ['alertsNoneActiveHint', 'لا توجد استحقاقات تحتاج متابعة حالياً.', 'Nothing is due for follow-up right now.'],
@@ -449,7 +452,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['alertsConfirmResolve', 'تأكيد الحسم', 'Confirm resolve'],
   ['alertsDeferTitle', 'تأجيل التنبيه', 'Defer alert'],
   ['alertsDeferDaysLabel', 'مدة التأجيل (أيام)', 'Defer duration (days)'],
-  ['alertsDaysShort', '{{count}} يوم', '{{count}}d'],
+  ['alertsDaysShort', DAYS_COUNT_AR, '{{count}}d'],
   ['alertsDeferInvalidTitle', 'مدة التأجيل غير صحيحة', 'Invalid defer duration'],
   ['alertsDeferInvalidBody', 'أدخل عدداً صحيحاً من {{min}} إلى {{max}} يوماً.', 'Enter a whole number from {{min}} to {{max}} days.'],
   ['alertsDeferReturnsHint', 'يُخفى التنبيه ويعود تلقائياً {{date}}', 'The alert is hidden and returns automatically on {{date}}'],
@@ -600,6 +603,31 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['vehicles', 'بيانات المركبات', 'Vehicle Data'],
   ['vehicleTracking', 'تتبع المركبات', 'Vehicle Tracking'],
   ['vehicleAssignment', 'سجل تسليم المركبات', 'Vehicle Assignment'],
+  ['assignmentVehicle', 'المركبة', 'Vehicle'],
+  ['assignmentStartDate', 'تاريخ الاستلام', 'Handover Date'],
+  ['assignmentReturnDate', 'تاريخ الإعادة', 'Return Date'],
+  ['assignmentDuration', 'مدة الاستخدام', 'Usage Duration'],
+  ['assignmentDurationDays', DAYS_COUNT_AR, '{{count}} days'],
+  ['assignmentDurationDays_one', DAYS_COUNT_AR, '{{count}} day'],
+  ['assignmentDurationDays_other', DAYS_COUNT_AR, '{{count}} days'],
+  ['assignmentDurationHours', HOURS_COUNT_AR, '{{count}} hours'],
+  ['assignmentDurationHours_one', HOURS_COUNT_AR, '{{count}} hour'],
+  ['assignmentDurationHours_other', HOURS_COUNT_AR, '{{count}} hours'],
+  ['assignmentNoMatches', NO_MATCHING_RESULTS_AR, 'No matching assignments'],
+  ['assignmentNoRecords', 'لا توجد سجلات', 'No assignments recorded'],
+  ['assignmentClearFilters', CLEAR_FILTERS_AR, 'Clear Filters'],
+  ['assignmentOngoing', 'جارٍ', 'Ongoing'],
+  ['assignmentInUse', 'قيد الاستخدام', 'In Use'],
+  ['assignmentReturned', 'تم الإعادة', 'Returned'],
+  ['assignmentRecordReturn', 'تسجيل إعادة', 'Record Return'],
+  ['assignmentEditStartDate', 'تعديل تاريخ الاستلام', 'Edit Handover Date'],
+  ['assignmentEditStartDateNamed', 'تعديل تاريخ استلام المركبة {{plate}}', 'Edit handover date for vehicle {{plate}}'],
+  ['assignmentDelete', 'حذف السجل', 'Delete Assignment'],
+  ['assignmentDeleteNamed', 'حذف سجل المركبة {{plate}}', 'Delete assignment for vehicle {{plate}}'],
+  ['salaryNoActiveEmployees', 'لا يوجد موظفون نشطون أو بيانات لهذا الشهر', 'No active employees or data for this month'],
+  ['salaryNoMatchingRows', 'لا توجد نتائج تطابق البحث أو الفلتر', 'No results match the search or filter'],
+  ['salaryDoubleClickToEdit', 'نقر مزدوج للتعديل', 'Double-click to edit'],
+  ['advanceWrittenOff', 'معدوم', 'Written Off'],
   ['fuel', RIDER_CONSUMPTION_AR, 'Rider consumption'],
   ['fuelPageTitle', RIDER_CONSUMPTION_AR, 'Rider consumption'],
   [
@@ -1000,6 +1028,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['walletClearing', 'جاري المسح...', 'Clearing...'],
   ['walletClearConfirmAction', 'نعم، امسح المحفظة', 'Yes, Clear Wallet'],
   ['walletDeleteConfirm', 'هل أنت متأكد من حذف هذه الحركة؟', 'Delete this transaction?'],
+  ['walletDeleteConfirmDescription', 'سيتم حذف الحركة المالية من محفظة {{name}} وتحديث الرصيد. لا يمكن التراجع عن هذا الإجراء.', 'The transaction will be deleted from {{name}}\'s wallet and the balance will be updated. This action cannot be undone.'],
   ['monthlyPayroll', 'الرواتب الشهرية', 'Monthly Payroll'],
   ['maintenanceInventory', 'الصيانة والمخزون', 'Maintenance and Inventory'],
   ['maintenanceDescription', 'سجّل عمليات صيانة المركبات وتابع مخزون قطع الغيار وتكاليف الشراء', 'Track vehicle maintenance, spare-parts inventory, and purchase costs'],
@@ -1075,7 +1104,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['communicationsSearchPlaceholder', 'بحث بالاسم أو رقم الشريحة...', 'Search by rider or SIM number...'],
   ['communicationsClearFilters', CLEAR_FILTERS_AR, CLEAR_FILTERS_EN],
   ['communicationsVisibleCount', '{{visible}} من {{total}} سجل', '{{visible}} of {{total}} records'],
-  ['communicationsNoMatches', 'لا توجد نتائج مطابقة', 'No matching results'],
+  ['communicationsNoMatches', NO_MATCHING_RESULTS_AR, 'No matching results'],
   ['communicationsNoMatchesHint', 'غيّر كلمات البحث أو امسح الفلاتر لعرض كل الاتصالات.', 'Change the search terms or clear filters to view all communications.'],
   ['communicationsEmpty', 'لا توجد اتصالات مسجلة', 'No communications recorded'],
   ['communicationsEmptyHint', 'أضف شريحة جديدة لبدء إدارة التوزيع والمنصات.', 'Add a SIM to start managing assignments and platforms.'],

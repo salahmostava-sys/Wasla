@@ -219,7 +219,7 @@ export default function NotificationCenter() {
       {unread > 0 && (
         <span
           className={cn(
-            'absolute -top-1 -end-1 h-4 min-w-4 px-1 flex items-center justify-center rounded-full text-white text-[9px] font-bold leading-none pointer-events-none z-10 shadow-sm ring-2 ring-background',
+            'absolute -top-1 -end-1 h-4 min-w-4 px-1 flex items-center justify-center rounded-full text-white text-xs font-bold leading-none pointer-events-none z-10 shadow-sm ring-2 ring-background',
             badgeBg,
             hasUrgent && 'animate-pulse',
           )}

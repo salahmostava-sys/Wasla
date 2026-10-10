@@ -1,4 +1,5 @@
 import React, { type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Edit, Trash2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import type { FilterState } from '@shared/hooks/useAdvancedFilter';
@@ -54,6 +55,7 @@ export const AdvanceTable = ({
   setTransactionsEmployee,
   setDeleteEmployeeAdvancesId,
 }: Readonly<AdvanceTableProps>) => {
+  const { t } = useTranslation();
   if (loading) {
     return (
       <div className="bg-card border border-border/50 p-8 rounded-2xl flex flex-col gap-4">
@@ -126,7 +128,7 @@ export const AdvanceTable = ({
                   <td className="ta-td">
                     <div className="flex items-center gap-2">
                       <Button variant="ghost" type="button" aria-label={`عرض سلف ${s.employeeName}`} className="h-auto min-h-0 rounded bg-transparent p-0 font-semibold text-primary text-sm hover:bg-transparent hover:underline" onClick={event => { event.stopPropagation(); openTransactions(s); }}>{s.employeeName}</Button>
-                      {s.isWrittenOff && <span className="text-[10px] bg-destructive/10 text-destructive px-1.5 py-0.5 rounded-full font-semibold">معدوم</span>}
+                      {s.isWrittenOff && <span className="text-[10px] bg-destructive/10 text-destructive px-1.5 py-0.5 rounded-full font-semibold">{t('advanceWrittenOff')}</span>}
                     </div>
                   </td>
                   <td className="ta-td font-mono text-foreground" dir="ltr">{s.nationalId}</td>

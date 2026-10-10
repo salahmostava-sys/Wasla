@@ -7,6 +7,7 @@ import { getPlatformActivitySummary, getPrimaryPlatformActivityCount } from '@mo
 import type { PlatformSalaryMetric, SalaryRow, SchemeData } from '@modules/salaries/types/salary.types';
 import { getTierSalaryExplanationLines } from '@services/salaryService';
 import { Input } from '@shared/components/ui/input';
+import { useTranslation } from 'react-i18next';
 import { getPayrollColumnTone, type PayrollColumnType } from './salaryTableLayout';
 
 export const EditableCell = ({
@@ -15,6 +16,7 @@ export const EditableCell = ({
   value: number; onChange: (v: number) => void;
   className?: string; min?: number; accentColor?: string;
 }) => {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [local, setLocal] = useState(String(value));
 
@@ -57,7 +59,7 @@ export const EditableCell = ({
       }}
       style={accentColor && value > 0 ? { color: accentColor } : undefined}
       className={`inline-flex h-7 w-16 box-border items-center justify-center cursor-pointer hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1 text-xs font-medium text-center ${className}`}
-      title="نقر مزدوج للتعديل"
+      title={t('salaryDoubleClickToEdit')}
     >
       {value === 0 ? <span className="text-muted-foreground/40">0</span> : value.toLocaleString('en-US')}
     </span>

@@ -51,7 +51,7 @@ export function SchemeCurveReview({ report }: Readonly<{ report: SchemeCurveRepo
                 : 'border-border/60 bg-background text-muted-foreground',
             )}
           >
-            <span className="text-[9px] opacity-70">{point.orders}</span>
+            <span className="text-xs opacity-70">{point.orders}</span>
             <span className="text-[10px] font-semibold">{point.salary}</span>
           </span>
         ))}

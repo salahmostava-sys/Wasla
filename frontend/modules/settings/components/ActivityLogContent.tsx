@@ -295,7 +295,7 @@ export default function ActivityLogContent() {
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
           >
             <X size={12} /> مسح
-            <Badge variant="secondary" className="h-4 w-4 p-0 flex items-center justify-center text-[9px]">
+            <Badge variant="secondary" className="h-4 w-4 p-0 flex items-center justify-center text-xs">
               {activeFilters}
             </Badge>
           </Button>

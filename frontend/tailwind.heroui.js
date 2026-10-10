@@ -130,9 +130,9 @@ const LIGHT_TOKENS = {
   // --secondary: 215 28% 17%  (#163b7a family)
   secondary: { hue: 215, saturation: 28, lightness: 17, foreground: WHITE },
   // --success: 151 65% 36%  (#16805d)
-  success: { hue: 151, saturation: 65, lightness: 36, foreground: WHITE },
+  success: { hue: 151, saturation: 65, lightness: 36, foreground: TEXT_ON_LIGHT },
   // --warning: 38 92% 50%  (#d98b00)
-  warning: { hue: 38, saturation: 92, lightness: 50, foreground: WHITE },
+  warning: { hue: 38, saturation: 92, lightness: 50, foreground: TEXT_ON_LIGHT },
   // HeroUI calls it `danger`; Wasla calls it `destructive`: 0 72% 41% (#ba1a1a).
   // Without this entry HeroUI's stock magenta would ship as the app's error red.
   danger: { hue: 0, saturation: 72, lightness: 41, foreground: WHITE },
@@ -151,8 +151,8 @@ const LIGHT_TOKENS = {
 const DARK_TOKENS = {
   primary: { hue: 216, saturation: 60, lightness: 48, foreground: WHITE },
   secondary: { hue: 215, saturation: 28, lightness: 17, foreground: WHITE },
-  success: { hue: 151, saturation: 55, lightness: 46, foreground: WHITE },
-  warning: { hue: 38, saturation: 88, lightness: 55, foreground: WHITE },
+  success: { hue: 151, saturation: 55, lightness: 46, foreground: TEXT_ON_LIGHT },
+  warning: { hue: 38, saturation: 88, lightness: 55, foreground: TEXT_ON_LIGHT },
   danger: { hue: 0, saturation: 70, lightness: 55, foreground: WHITE },
   default: { ...DARK_NEUTRAL, lightness: 24, foreground: TEXT_ON_DARK },
   foreground: { ...DARK_NEUTRAL, defaultColor: TEXT_ON_DARK },

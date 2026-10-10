@@ -1,4 +1,5 @@
 import type { Ref } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Calendar, ClipboardList, Clock, RotateCcw, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Button } from '@shared/components/ui/button';
@@ -40,19 +41,20 @@ export function VehicleAssignmentTable({
   onEditStartDate,
   onDelete,
 }: VehicleAssignmentTableProps) {
+  const { t } = useTranslation();
   return (
     <div className="ta-table-wrap">
       <div className="overflow-x-auto">
         <table ref={tableRef} className="data-table w-full min-w-[800px]">
           <thead className="ta-thead">
             <tr>
-              <th className="ta-th">المركبة</th>
-              <th className="ta-th">المندوب</th>
-              <th className="ta-th">تاريخ الاستلام</th>
-              <th className="ta-th">تاريخ الإعادة</th>
-              <th className="ta-th">مدة الاستخدام</th>
-              <th className="ta-th">الحالة</th>
-              <th className="ta-th">إجراءات</th>
+              <th className="ta-th">{t('assignmentVehicle')}</th>
+              <th className="ta-th">{t('rider')}</th>
+              <th className="ta-th">{t('assignmentStartDate')}</th>
+              <th className="ta-th">{t('assignmentReturnDate')}</th>
+              <th className="ta-th">{t('assignmentDuration')}</th>
+              <th className="ta-th">{t('status')}</th>
+              <th className="ta-th">{t('actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -97,13 +99,14 @@ function AssignmentRows(props: AssignmentRowsProps) {
 }
 
 function EmptyAssignmentsRow({ hasActiveFilters, onResetFilters }: Pick<AssignmentRowsProps, 'hasActiveFilters' | 'onResetFilters'>) {
+  const { t } = useTranslation();
   return (
     <tr>
       <td colSpan={7} className="ta-td">
         <div className="flex flex-col items-center gap-2 text-muted-foreground">
           <ClipboardList size={40} className="opacity-30" aria-hidden="true" />
-          <p className="font-medium">{hasActiveFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد سجلات'}</p>
-          {hasActiveFilters && <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>مسح الفلاتر</Button>}
+          <p className="font-medium">{t(hasActiveFilters ? 'assignmentNoMatches' : 'assignmentNoRecords')}</p>
+          {hasActiveFilters && <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>{t('assignmentClearFilters')}</Button>}
         </div>
       </td>
     </tr>
@@ -118,6 +121,7 @@ function AssignmentRow({ assignment, canEdit, canDelete, onReturn, onEditStartDa
   onEditStartDate: (assignment: Assignment) => void;
   onDelete: (assignment: Assignment) => void;
 }>) {
+  const { t } = useTranslation();
   const isActive = !assignment.returned_at;
   return (
     <tr className={`border-b border-border/30 hover:bg-muted/20 transition-colors ${isActive ? 'bg-primary/2' : ''}`}>
@@ -127,24 +131,26 @@ function AssignmentRow({ assignment, canEdit, canDelete, onReturn, onEditStartDa
           <td className="ta-td text-muted-foreground">
             {assignment.returned_at
               ? renderDate(assignment.returned_at)
-              : <span className="text-primary font-medium flex items-center gap-1"><Clock size={11} aria-hidden="true" /> جارٍ</span>}
+              : <span className="text-primary font-medium flex items-center gap-1"><Clock size={11} aria-hidden="true" /> {t('assignmentOngoing')}</span>}
           </td>
-          <td className="ta-td text-muted-foreground">{calcDuration(assignment.start_at, assignment.returned_at)}</td>
-          <td className="ta-td">{isActive ? <span className="badge-warning">قيد الاستخدام</span> : <span className="badge-success">تم الإعادة</span>}</td>
+          <td className="ta-td text-muted-foreground">{calcDuration(assignment.start_at, assignment.returned_at,
+            (count, unit) => t(unit === 'day' ? 'assignmentDurationDays' : 'assignmentDurationHours', { count }),
+          )}</td>
+          <td className="ta-td">{isActive ? <span className="badge-warning">{t('assignmentInUse')}</span> : <span className="badge-success">{t('assignmentReturned')}</span>}</td>
           <td className="ta-td">
             <div className="flex items-center gap-1.5">
               {isActive && canEdit && (
                 <Button size="sm" variant="outline" className="gap-1 h-7 text-xs" onClick={() => onReturn(assignment)}>
-                  <RotateCcw size={12} aria-hidden="true" /> تسجيل إعادة
+                  <RotateCcw size={12} aria-hidden="true" /> {t('assignmentRecordReturn')}
                 </Button>
               )}
               {canEdit && (
-                <Button size="sm" variant="outline" className="gap-1 h-7 w-7 p-0" onClick={() => onEditStartDate(assignment)} title="تعديل تاريخ الاستلام" aria-label={`تعديل تاريخ استلام المركبة ${assignment.vehicles?.plate_number ?? ''}`}>
+                <Button size="sm" variant="outline" className="gap-1 h-7 w-7 p-0" onClick={() => onEditStartDate(assignment)} title={t('assignmentEditStartDate')} aria-label={t('assignmentEditStartDateNamed', { plate: assignment.vehicles?.plate_number ?? '' })}>
                   <Calendar size={12} aria-hidden="true" />
                 </Button>
               )}
               {canDelete && (
-                <Button size="sm" variant="outline" className="gap-1 h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => onDelete(assignment)} title="حذف السجل">
+                <Button size="sm" variant="outline" className="gap-1 h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => onDelete(assignment)} title={t('assignmentDelete')} aria-label={t('assignmentDeleteNamed', { plate: assignment.vehicles?.plate_number ?? '' })}>
                   <Trash2 size={12} className="text-destructive" aria-hidden="true" />
                 </Button>
               )}
