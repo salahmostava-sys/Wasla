@@ -66,7 +66,8 @@ export function prepareAdvanceImport(matrix: unknown[][], employees: AdvanceImpo
     const employee = findEmployee(row, employees, rowNumber);
     const amount = positiveAmount(row[2], rowNumber);
     const monthly = cellText(row[3]) === '' ? amount : positiveAmount(row[3], rowNumber);
-    const installments = Math.ceil(amount / monthly);
+    // Both amounts have at most two decimals; integer cents avoid 0.07 / 0.01 rounding up to 8.
+    const installments = Math.ceil(Math.round(amount * 100) / Math.round(monthly * 100));
     if (!Number.isSafeInteger(installments) || installments < 1 || installments > 2147483647) throw new AdvanceImportError('advanceImportAmountInvalid', rowNumber);
     payloads.push({
       employee_id: employee.id, amount, monthly_amount: monthly, total_installments: installments,

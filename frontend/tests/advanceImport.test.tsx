@@ -151,6 +151,16 @@ describe('advance spreadsheet import safety', () => {
     expect(writes).toEqual([[expect.objectContaining({ disbursement_date: '2026-10-01', first_deduction_month: '2026-11' })]]);
   });
 
+  it.each([[0.07, 0.01, 7], [0.28, 0.01, 28], [0.29, 0.1, 3]])(
+    'imports %s SAR at %s per month as %i installments without a phantom extra installment',
+    async (amount, monthly, installments) => {
+      const file = await spreadsheet([['Fixture Rider', 'DEMO-001', amount, monthly, '', '']]);
+      const { result } = renderTable();
+      await act(() => result.current.handleImportAdvances(file));
+      expect(writes).toEqual([[expect.objectContaining({ amount, monthly_amount: monthly, total_installments: installments })]]);
+    },
+  );
+
   it('keeps an acknowledged save distinct from a failed list refresh and still blocks resubmission', async () => {
     const refresh = vi.fn<() => Promise<unknown>>().mockRejectedValue(new Error('fixture refresh failed'));
     const { result } = renderTable(refresh);
