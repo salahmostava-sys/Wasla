@@ -306,7 +306,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
                           <Badge variant="outline" className="text-muted-foreground">لم يستخدم بعد</Badge>
                         )}
                         {!row.eligible && (
-                          <Badge variant="outline" className="border-warning/35 bg-warning/10 text-warning-foreground">
+                          <Badge variant="outline" className="border-warning/35 bg-warning/10 text-foreground">
                             غير متاح للإرسال
                           </Badge>
                         )}
@@ -397,7 +397,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
             {sending ? 'جارٍ الإرسال...' : `مراجعة الإرسال إلى ${recipientRows.length.toLocaleString('en-US')}`}
           </Button>
           {!canSend && (
-            <p className="text-xs font-semibold text-warning-foreground">
+            <p className="text-xs font-semibold text-foreground">
               احفظ توكن البوت وفعّل الخدمة قبل الإرسال الجماعي.
             </p>
           )}

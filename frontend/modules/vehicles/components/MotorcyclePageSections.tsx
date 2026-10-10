@@ -143,7 +143,7 @@ export function MotorcycleFileFeedback({ hint }: Readonly<{ hint: MotorcycleFile
 export function VehicleQueryLimitNotice({ count, limit }: Readonly<{ count: number; limit: number }>) {
   if (count < limit) return null;
   return (
-    <p className="rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-xs text-warning-foreground" role="status">
+    <p className="rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-xs text-foreground" role="status">
       يُحمّل حتى <span className="font-mono tabular-nums">{limit.toLocaleString('en-US')}</span> مركبة في الصفحة. إذا كان لديك أكثر، قسّم الاستيراد أو راجع التقارير.
     </p>
   );
