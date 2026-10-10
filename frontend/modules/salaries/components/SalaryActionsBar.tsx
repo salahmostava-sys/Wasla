@@ -82,7 +82,7 @@ export function SalaryActionsBar({
 }: Readonly<SalaryActionsBarProps>) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card overflow-x-auto">
+    <div className="relative flex items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card overflow-x-auto">
       <input
         ref={salaryToolbarImportRef}
         type="file"
@@ -90,7 +90,7 @@ export function SalaryActionsBar({
         className="hidden"
         onChange={onSalaryToolbarImportChange}
       />
-      <div className="flex items-center gap-2 flex-1 min-w-0">
+      <div className="flex items-center gap-2 flex-1 min-w-[19rem]">
         <div className="relative flex-1 max-w-xs min-w-[160px]">
           <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
           <Input

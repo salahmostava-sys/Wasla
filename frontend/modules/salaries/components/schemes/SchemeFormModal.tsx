@@ -219,7 +219,7 @@ export function SchemeFormModal({
                       type="button"
                       size="sm"
                       variant="secondary"
-                      className="h-7 text-xs"
+                      className="h-auto min-h-7 max-w-full whitespace-normal text-start text-xs"
                       onClick={() => replace(EXAMPLE_BAND_TIERS)}
                     >
                       {tr("formUiExampleTiers")}

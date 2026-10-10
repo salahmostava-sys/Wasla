@@ -11,7 +11,7 @@ finance, alerts, and the integrated Telegram bot platform.
 
 | Item | Status |
 |------|--------|
-| Application | Existing deployment; this batch's frontend changes are local and tested, not released |
+| Application | Frontend release prepared and tested; Production release awaits the dedicated-account login/session check |
 | Supabase project | `plxpehtkabmfkdlgjyin` (identity verified by the read-only database gate) |
 | Database latest migration | `20261010095904_advance_atomic_workflows` |
 | Repository migration count | 316 |
@@ -26,6 +26,8 @@ The migration boundary and approved forward list are authoritative in
 cleanup candidates.
 
 The audit/advance database batch is applied; see the [deployment verification](./reviews/2026-10-10-production-advance-audit-deployment.ar.md). The seven-page localization batch and its test limits are described in the [UI verification](./reviews/2026-10-10-page-localization.ar.md). Five High dependency findings remain open under the [dependency triage](./reviews/2026-10-10-dependency-triage.ar.md).
+
+Vehicle/salary forms, archived scheme previews and salary filters were localized on October 11. The branch incorporates the reviewed `main` interface fixes. See [release preparation](./reviews/2026-10-11-release-preparation.ar.md) for verification and the outstanding authenticated release check.
 
 ## Backend deployment model
 
