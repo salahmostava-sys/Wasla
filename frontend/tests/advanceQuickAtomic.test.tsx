@@ -19,7 +19,7 @@ describe('atomic quick advance creation', () => {
     const onSaved = vi.fn();
     render(<AdvanceInlineEntry employeeId="employee-1" onSaved={onSaved} onCancel={vi.fn()} />);
     fireEvent.change(screen.getByLabelText(amountLabel), { target: { value: '1250' } });
-    fireEvent.click(screen.getByRole('button', { name: saveLabel, exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: saveLabel }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
     expect(requests).toEqual([{
       path: '/rest/v1/rpc/create_advance_with_installments',
@@ -42,7 +42,7 @@ describe('atomic quick advance creation', () => {
     const onSaved = vi.fn();
     render(<AdvanceInlineEntry employeeId="employee-1" onSaved={onSaved} onCancel={vi.fn()} />);
     fireEvent.change(screen.getByLabelText('Amount (SAR) *'), { target: { value: '1250' } });
-    const save = screen.getByRole('button', { name: 'Save', exact: true });
+    const save = screen.getByRole('button', { name: 'Save' });
     fireEvent.click(save);
     fireEvent.click(save);
     try {

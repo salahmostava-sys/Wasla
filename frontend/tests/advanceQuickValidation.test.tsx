@@ -19,7 +19,7 @@ describe('quick advance monetary validation', () => {
     const onSaved = vi.fn();
     render(<AdvanceInlineEntry employeeId="employee-1" onSaved={onSaved} onCancel={vi.fn()} />);
     fireEvent.change(screen.getByLabelText('Amount (SAR) *'), { target: { value: amount } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(notifyError).toHaveBeenCalled());
     expect(writes).toEqual([]);
     expect(onSaved).not.toHaveBeenCalled();
