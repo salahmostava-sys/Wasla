@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { Loader2, ArrowUpRight, ArrowDownRight, Trash2, Eraser } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@shared/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@shared/components/ui/alert-dialog';
 import { Button } from '@shared/components/ui/button';
 import { useToast } from '@shared/hooks/use-toast';
 import walletService from '@services/walletService';
@@ -28,12 +28,18 @@ interface WalletHistoryTx {
   amount: number;
 }
 
+type DeleteAction = { employeeId: string } & (
+  | { kind: 'transaction'; transactionId: string }
+  | { kind: 'wallet' }
+);
+
 function renderHistoryContent(
   isLoading: boolean,
   history: WalletHistoryTx[],
   onDelete: (id: string) => void,
   t: TFunction,
   locale: typeof ar,
+  pending: boolean,
 ) {
   if (isLoading) {
     return (
@@ -77,7 +83,8 @@ function renderHistoryContent(
               </div>
               <Button variant="ghost" type="button"
                 onClick={() => onDelete(tx.id)}
-                className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                disabled={pending}
+                className="text-muted-foreground hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 transition-opacity"
                 title={t('walletDeleteTransaction')}
                 aria-label={t('walletDeleteTransaction')}
               >
@@ -98,6 +105,9 @@ const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
   const uid = authQueryUserId(userId);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [confirmation, setConfirmation] = React.useState<DeleteAction | null>(null);
+  // Lock immediately; the mutation's pending state arrives on the next render.
+  const deleting = React.useRef(false);
 
   const { data: history = [], isLoading } = useQuery({
     queryKey: walletQueryKeys.history(uid, employee.id),
@@ -105,72 +115,76 @@ const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
     queryFn: () => walletService.getEmployeeHistory(employee.id),
   });
 
-  const deleteTx = useMutation({
-    mutationFn: (id: string) => walletService.deleteTransaction(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: walletQueryKeys.history(uid, employee.id) });
+  const deletion = useMutation({
+    mutationFn: (action: DeleteAction) => action.kind === 'wallet'
+      ? walletService.clearWallet(action.employeeId)
+      : walletService.deleteTransaction(action.transactionId),
+    onSuccess: (_, action) => {
+      queryClient.invalidateQueries({ queryKey: walletQueryKeys.history(uid, action.employeeId) });
       queryClient.invalidateQueries({ queryKey: walletQueryKeys.balances(uid) });
-      toast({ title: t('walletTransactionDeleted') });
+      toast({ title: t(action.kind === 'wallet' ? 'walletCleared' : 'walletTransactionDeleted') });
+      setConfirmation(null);
     },
-    onError: (err) => {
-      toast({ title: t('walletTransactionDeleteError'), description: (err).message, variant: 'destructive' });
-    }
+    onError: (err, action) => {
+      toast({ title: t(action.kind === 'wallet' ? 'walletClearError' : 'walletTransactionDeleteError'), description: err.message, variant: 'destructive' });
+    },
+    onSettled: () => { deleting.current = false; },
   });
 
-  const clearWallet = useMutation({
-    mutationFn: () => walletService.clearWallet(employee.id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: walletQueryKeys.history(uid, employee.id) });
-      queryClient.invalidateQueries({ queryKey: walletQueryKeys.balances(uid) });
-      toast({ title: t('walletCleared') });
-    },
-    onError: (err) => {
-      toast({ title: t('walletClearError'), description: (err).message, variant: 'destructive' });
-    }
-  });
+  const confirmDeletion = () => {
+    if (!confirmation || deleting.current) return;
+    deleting.current = true;
+    deletion.mutate(confirmation);
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]" dir={isRTL ? 'rtl' : 'ltr'}>
-        <DialogHeader className="flex flex-row items-center justify-between mt-2">
-          <DialogTitle className="text-start">{t('walletHistoryTitle', { name: employee.name })}</DialogTitle>
-          {history.length > 0 && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" size="sm" className="h-8 gap-1 ms-6 relative z-10">
-                  <Eraser size={14} /> {t('walletClearAll')}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'}>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t('walletClearConfirmTitle')}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t('walletClearConfirmDescription', { name: employee.name })}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter className="gap-2 sm:justify-start">
-                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-                  <AlertDialogAction 
-                    className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-                    onClick={(e) => { e.preventDefault(); clearWallet.mutate(); }}
-                  >
-                    {clearWallet.isPending ? t('walletClearing') : t('walletClearConfirmAction')}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
-        </DialogHeader>
-        
-        <div className="py-2 max-h-[60vh] overflow-y-auto custom-sidebar-scroll">
-          {renderHistoryContent(isLoading, history, (id) => {
-            if (window.confirm(t('walletDeleteConfirm'))) {
-              deleteTx.mutate(id);
-            }
-          }, t, lang === 'ar' ? ar : enUS)}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={open} onOpenChange={(next) => {
+        if (deleting.current) return;
+        if (!next) setConfirmation(null);
+        onOpenChange(next);
+      }}>
+        <DialogContent className="sm:max-w-[500px]" dir={isRTL ? 'rtl' : 'ltr'}>
+          <DialogHeader className="flex flex-row items-center justify-between mt-2">
+            <DialogTitle className="text-start">{t('walletHistoryTitle', { name: employee.name })}</DialogTitle>
+            {history.length > 0 && (
+              <Button variant="destructive" size="sm" className="h-8 gap-1 ms-6 relative z-10"
+                disabled={deletion.isPending}
+                onClick={() => setConfirmation({ kind: 'wallet', employeeId: employee.id })}>
+                <Eraser size={14} /> {t('walletClearAll')}
+              </Button>
+            )}
+          </DialogHeader>
+          <div className="py-2 max-h-[60vh] overflow-y-auto custom-sidebar-scroll">
+            {renderHistoryContent(isLoading, history, (id) => {
+              setConfirmation({ kind: 'transaction', transactionId: id, employeeId: employee.id });
+            }, t, lang === 'ar' ? ar : enUS, deletion.isPending)}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open={open && confirmation !== null} onOpenChange={(next) => {
+        if (!next && !deleting.current) setConfirmation(null);
+      }}>
+        <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} role="alertdialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t(confirmation?.kind === 'wallet' ? 'walletClearConfirmTitle' : 'walletDeleteConfirm')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t(confirmation?.kind === 'wallet' ? 'walletClearConfirmDescription' : 'walletDeleteConfirmDescription', { name: employee.name })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:justify-start">
+            <AlertDialogCancel disabled={deletion.isPending}>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+              disabled={deletion.isPending}
+              onClick={(e) => { e.preventDefault(); confirmDeletion(); }}
+            >
+              {deletion.isPending ? t('walletClearing') : t(confirmation?.kind === 'wallet' ? 'walletClearConfirmAction' : 'walletDeleteTransaction')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 };
 
