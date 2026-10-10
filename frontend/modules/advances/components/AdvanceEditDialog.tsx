@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Edit, ExternalLink } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
@@ -6,17 +6,20 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
-import { useToast } from '@shared/hooks/use-toast';
+import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
-import { advanceService, type AdvancePayload } from '@services/advanceService';
+import { advanceService, type AdvanceEditFields, type AdvanceEditSnapshot } from '@services/advanceService';
 import { getErrorMessage } from '@services/serviceError';
 import { storageService } from '@services/storageService';
-import { buildInstallmentsPayload, type AdvanceStatus, type EditAdvanceModalProps } from '../types/advance.types';
+import type { AdvanceStatus, EditAdvanceModalProps } from '../types/advance.types';
+
+const EDIT_TOAST_OPTIONS = { id: 'advance-edit', position: 'bottom-center', duration: 8000 } as const;
 
 export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdvanceModalProps>) {
   const { t, i18n } = useTranslation();
-  const { toast } = useToast();
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [needsReview, setNeedsReview] = useState(false);
   const [form, setForm] = useState({
     amount: advance.amount.toString(),
     disbursement_date: advance.disbursement_date,
@@ -26,12 +29,16 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
   });
   const [file, setFile] = useState<File | null>(null);
 
-  const amount = Number.parseFloat(form.amount) || 0;
-  const monthlyAmount = advance.monthly_amount > 0 ? advance.monthly_amount : 1;
-  const projectedInstallments = Math.ceil(amount / monthlyAmount);
-
   const handleSave = async () => {
+    if (savingRef.current || needsReview) return;
+    const amount = Number(form.amount);
+    if (!/^\d+(?:\.\d{1,2})?$/.test(form.amount) || amount <= 0 || amount > 99999999.99) {
+      toast.error(t('advanceInvalidAmount'), EDIT_TOAST_OPTIONS);
+      return;
+    }
+    savingRef.current = true;
     setSaving(true);
+    let submitted = false;
     try {
       let attachmentUrl = advance.attachment_url;
       if (file) {
@@ -39,34 +46,43 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
         attachmentUrl = await storageService.uploadFile('advance-attachments', `${advance.employee_id}-${Date.now()}.${extension}`, file);
       }
 
-      const payload: Partial<AdvancePayload> = {
+      const expected: AdvanceEditSnapshot = {
+        amount: advance.amount, monthly_amount: advance.monthly_amount,
+        total_installments: advance.total_installments, first_deduction_month: advance.first_deduction_month,
+        disbursement_date: advance.disbursement_date, status: advance.status,
+        note: advance.note, attachment_url: advance.attachment_url ?? null,
+      };
+      const payload: AdvanceEditFields = {
         amount,
         disbursement_date: form.disbursement_date,
-        monthly_amount: monthlyAmount,
-        total_installments: projectedInstallments,
+        monthly_amount: advance.monthly_amount,
         first_deduction_month: form.first_deduction_month,
         status: form.status,
         note: form.note || null,
-        attachment_url: attachmentUrl,
+        attachment_url: attachmentUrl ?? null,
       };
-      await advanceService.update(advance.id, payload);
-      await advanceService.deletePendingInstallments(advance.id);
-
-      const paidInstallments = (advance.advance_installments || []).filter((installment) => installment.status === 'deducted');
-      const paidAmount = paidInstallments.reduce((sum, installment) => sum + installment.amount, 0);
-      const remainingCount = Math.max(projectedInstallments - paidInstallments.length, 0);
-      const remainingAmount = Math.max(amount - paidAmount, 0);
-      const installments = buildInstallmentsPayload(advance.id, form.first_deduction_month, remainingAmount, remainingCount);
-      if (installments.length > 0) await advanceService.createInstallments(installments);
-
-      toast({ title: t('advanceUpdated') });
+      submitted = true;
+      await advanceService.editWithInstallments(advance.id, payload, expected);
+    } catch (error) {
+      logError('[Advances] save installments failed', error);
+      if (submitted) setNeedsReview(true);
+      toast.error(t(submitted ? 'advanceEditUnconfirmed' : 'advanceOperationError'), {
+        ...EDIT_TOAST_OPTIONS,
+        description: submitted ? t('advanceEditReviewRequired') : getErrorMessage(error, t('advanceUnexpectedError')),
+      });
+      return;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+    try {
+      toast.success(t('advanceUpdated'), EDIT_TOAST_OPTIONS);
       onSaved();
       onClose();
     } catch (error) {
-      logError('[Advances] save installments failed', error);
-      toast({ title: t('advanceOperationError'), description: getErrorMessage(error, t('advanceUnexpectedError')), variant: 'destructive' });
-    } finally {
-      setSaving(false);
+      logError('[Advances] refresh after edit failed', error);
+      setNeedsReview(true);
+      toast.success(t('advanceUpdated'), { ...EDIT_TOAST_OPTIONS, description: t('advanceEditReviewRequired') });
     }
   };
 
@@ -76,7 +92,7 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
       const url = await storageService.createSignedUrl('advance-attachments', advance.attachment_url);
       window.open(url, '_blank');
     } catch {
-      toast({ title: t('advanceAttachmentFailed'), variant: 'destructive' });
+      toast.error(t('advanceAttachmentFailed'), EDIT_TOAST_OPTIONS);
     }
   };
 
@@ -124,8 +140,9 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
         </div>
         <DialogFooter className="mt-4 gap-2">
           <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
-          <Button onClick={handleSave} disabled={saving}>{saving ? t('saving') : t('saveChanges')}</Button>
+          <Button onClick={handleSave} disabled={saving || needsReview}>{saving ? t('saving') : t('saveChanges')}</Button>
         </DialogFooter>
+        {needsReview ? <p role="alert" className="text-sm text-destructive">{t('advanceEditReviewRequired')}</p> : null}
       </DialogContent>
     </Dialog>
   );

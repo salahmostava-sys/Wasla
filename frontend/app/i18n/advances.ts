@@ -4,6 +4,9 @@ const ADVANCE_ABSCONDED_DEBT_AR = 'تنبيه: {{count}} مندوب هارب ل�
 const ADVANCE_IMPORTED_AR = 'تم استيراد {{count}} سلفة';
 
 export const ADVANCE_TRANSLATIONS = [
+  ['advanceQuickReviewRequired', 'أغلق النموذج وحدّث قائمة السلف قبل المحاولة مرة أخرى.', 'Close this form and refresh the advances list before trying again.'],
+  ['advanceEditUnconfirmed', 'تعذر تأكيد نتيجة الحفظ', 'Unable to confirm save'],
+  ['advanceEditReviewRequired', 'أغلق النافذة وحدّث قائمة السلف قبل المحاولة مرة أخرى.', 'Close this dialog and refresh the advances list before trying again.'],
   ['advances', 'السلف', 'Advances'],
   ['advanceWrittenOff', 'معدوم', 'Written Off'],
   ['advanceTable', 'جدول السلف', 'Advances table'],

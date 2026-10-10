@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { advanceService } from '@services/advanceService';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
@@ -7,6 +8,14 @@ import { readExcelMatrix } from '@shared/lib/xlsx';
 import { AdvanceImportError, prepareAdvanceImport, type AdvanceImportEmployee } from '../lib/advanceImport';
 
 const IMPORT_TOAST_OPTIONS = { id: 'advances-import', position: 'bottom-center', duration: 8000 } as const;
+
+function notifyImportResult(count: number, t: TFunction) {
+  if (count === 0) {
+    toast.error(t('advanceImportAlreadySubmitted'), { ...IMPORT_TOAST_OPTIONS, description: t('advanceImportReviewBeforeRetry') });
+  } else {
+    toast.success(t('advanceImportSucceeded', { count }), IMPORT_TOAST_OPTIONS);
+  }
+}
 
 export function useAdvanceImport(employees: AdvanceImportEmployee[], refresh: () => void | Promise<unknown>) {
   const { t } = useTranslation();
@@ -31,8 +40,8 @@ export function useAdvanceImport(employees: AdvanceImportEmployee[], refresh: ()
       const rows = prepareAdvanceImport(await readExcelMatrix(bytes), employees);
       submittedFiles.current.add(fingerprint);
       submitted = true;
-      await advanceService.insertMany(rows);
-      toast.success(t('advanceImportSucceeded', { count: rows.length }), IMPORT_TOAST_OPTIONS);
+      const importedCount = await advanceService.importWithInstallments(fingerprint, rows);
+      notifyImportResult(importedCount, t);
     } catch (error) {
       if (error instanceof AdvanceImportError) {
         toast.error(t('advanceImportCancelled'), { ...IMPORT_TOAST_OPTIONS, description: t(error.translationKey, { row: error.row }) });

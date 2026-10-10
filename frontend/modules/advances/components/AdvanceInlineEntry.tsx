@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
 
@@ -7,18 +7,21 @@ import type { AdvancePayload } from '@services/advanceService';
 import { storageService } from '@services/storageService';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
-import { useToast } from '@shared/hooks/use-toast';
+import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
-import { buildInstallmentsPayload, type InlineRowProps } from '@modules/advances/types/advance.types';
+import type { InlineRowProps } from '@modules/advances/types/advance.types';
 import { format } from 'date-fns';
 
 const QUICK_ADVANCE_INSTALLMENTS = 1;
+const QUICK_TOAST_OPTIONS = { id: 'advance-create', position: 'bottom-center', duration: 8000 } as const;
 
 export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<InlineRowProps>) => {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const requestId = useRef<string | null>(null);
+  const [needsReview, setNeedsReview] = useState(false);
   const [form, setForm] = useState({
     amount: '', disbursement_date: format(new Date(), 'yyyy-MM-dd'),
     first_deduction_month: format(new Date(), 'yyyy-MM'), note: '',
@@ -26,12 +29,15 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
   const [file, setFile] = useState<File | null>(null);
 
   const saveAdvance = async () => {
+    if (savingRef.current || needsReview) return;
     if (!form.amount || !form.disbursement_date || !form.first_deduction_month)
-      return toast({ title: t('advanceRequiredFields'), variant: 'destructive' });
+      return toast.error(t('advanceRequiredFields'), QUICK_TOAST_OPTIONS);
     const amount = Number.parseFloat(form.amount);
-    if (!Number.isFinite(amount) || amount <= 0)
-      return toast({ title: t('advanceInvalidAmount'), variant: 'destructive' });
+    if (!/^\d+(?:\.\d{1,2})?$/.test(form.amount) || !Number.isFinite(amount) || amount <= 0 || amount > 99999999.99)
+      return toast.error(t('advanceInvalidAmount'), QUICK_TOAST_OPTIONS);
+    savingRef.current = true;
     setSaving(true);
+    let submitted = false;
     try {
       let attachmentUrl = null;
       if (file) {
@@ -47,24 +53,23 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
         note: form.note || null, status: 'active',
         attachment_url: attachmentUrl,
       };
-      const createdAdvance = await advanceService.create(payload);
-      if (!createdAdvance) return toast({ title: t('advanceOperationError'), description: t('advanceMissingResponse'), variant: 'destructive' });
-      const installments = buildInstallmentsPayload(
-        createdAdvance.id,
-        form.first_deduction_month,
-        Number.parseFloat(form.amount),
-        QUICK_ADVANCE_INSTALLMENTS
-      );
-      if (installments.length > 0) await advanceService.createInstallments(installments);
-      toast({ title: t('advanceAdded') });
-      onSaved();
+      requestId.current ??= crypto.randomUUID();
+      submitted = true;
+      await advanceService.createWithInstallments(requestId.current, payload);
     } catch (e) {
       logError('[Advances] create advance failed', e);
-      const message = getErrorMessage(e, t('advanceUnexpectedError'));
-      toast({ title: t('advanceOperationError'), description: message, variant: 'destructive' });
+      if (submitted) setNeedsReview(true);
+      toast.error(t(submitted ? 'advanceEditUnconfirmed' : 'advanceOperationError'), {
+        ...QUICK_TOAST_OPTIONS,
+        description: submitted ? t('advanceQuickReviewRequired') : getErrorMessage(e, t('advanceUnexpectedError')),
+      });
+      return;
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
+    toast.success(t('advanceAdded'), QUICK_TOAST_OPTIONS);
+    onSaved();
   };
 
   return (
@@ -93,13 +98,14 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
         </div>
       </div>
       <div className="flex gap-2 mt-3 justify-end">
-        <Button size="sm" className="h-7 text-xs gap-1" onClick={saveAdvance} disabled={saving}>
+        <Button size="sm" className="h-7 text-xs gap-1" onClick={saveAdvance} disabled={saving || needsReview}>
           <Check size={12} /> {saving ? t('saving') : t('save')}
         </Button>
         <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={onCancel}>
           <X size={12} /> {t('cancel')}
         </Button>
       </div>
+      {needsReview ? <p role="alert" className="mt-2 text-sm text-destructive">{t('advanceQuickReviewRequired')}</p> : null}
     </div>
   );
 };

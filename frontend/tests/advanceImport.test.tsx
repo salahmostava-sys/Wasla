@@ -39,6 +39,15 @@ function renderTable(refresh = vi.fn<() => void | Promise<unknown>>()) {
 
 describe('advance spreadsheet import safety', () => {
   let writes: unknown[];
+  let resources: string[];
+
+  async function recordRequest(request: Request) {
+    resources.push(new URL(request.url).searchParams.get('path') ?? '');
+    const body = await request.json();
+    const rows = Array.isArray(body) ? body : body.p_rows;
+    writes.push(rows);
+    return rows.length;
+  }
 
   beforeEach(async () => {
     await i18n.changeLanguage('en');
@@ -46,9 +55,9 @@ describe('advance spreadsheet import safety', () => {
     vi.spyOn(toast, 'success').mockReturnValue('notification');
     vi.spyOn(toast, 'error').mockReturnValue('notification');
     writes = [];
+    resources = [];
     server.use(http.post('*/api/data', async ({ request }) => {
-      writes.push(await request.json());
-      return new HttpResponse(null, { status: 201 });
+      return HttpResponse.json(await recordRequest(request));
     }));
   });
 
@@ -64,6 +73,7 @@ describe('advance spreadsheet import safety', () => {
     ]]);
     expect(toast.success).toHaveBeenCalledWith(lang === 'en' ? 'Imported 2 advances' : 'تم استيراد 2 سلفة', expect.any(Object));
     expect(refresh).toHaveBeenCalledOnce();
+    expect(resources).toEqual(['/rest/v1/rpc/import_advances_with_installments']);
   });
 
   it.each([
@@ -89,9 +99,9 @@ describe('advance spreadsheet import safety', () => {
     let release!: () => void;
     const pending = new Promise<void>(resolve => { release = resolve; });
     server.use(http.post('*/api/data', async ({ request }) => {
-      writes.push(await request.json());
+      const count = await recordRequest(request);
       await pending;
-      return new HttpResponse(null, { status: 201 });
+      return HttpResponse.json(count);
     }));
     const file = await spreadsheet([validRow]);
     const { result } = renderTable();
@@ -113,8 +123,8 @@ describe('advance spreadsheet import safety', () => {
 
   it.each([201, 500])('blocks the same file contents after a save attempt (HTTP %i), even if renamed', async status => {
     server.use(http.post('*/api/data', async ({ request }) => {
-      writes.push(await request.json());
-      return status === 201 ? new HttpResponse(null, { status }) : HttpResponse.json({ message: 'fixture unavailable' }, { status });
+      const count = await recordRequest(request);
+      return status === 201 ? HttpResponse.json(count) : HttpResponse.json({ message: 'fixture unavailable' }, { status });
     }));
     const file = await spreadsheet([validRow]);
     const { result, refresh } = renderTable();
@@ -171,5 +181,25 @@ describe('advance spreadsheet import safety', () => {
     expect(result.current.isImporting).toBe(false);
     await act(() => result.current.handleImportAdvances(file));
     expect(writes).toHaveLength(1);
+  });
+
+  it('reports a database-confirmed duplicate after the page is remounted without claiming another import', async () => {
+    const fingerprints = new Set<string>();
+    server.use(http.post('*/api/data', async ({ request }) => {
+      const body = await request.json() as { p_fingerprint: string; p_rows: unknown[] };
+      if (fingerprints.has(body.p_fingerprint)) return HttpResponse.json(0);
+      fingerprints.add(body.p_fingerprint);
+      return HttpResponse.json(body.p_rows.length);
+    }));
+    const file = await spreadsheet([validRow]);
+    const first = renderTable();
+    await act(() => first.result.current.handleImportAdvances(file));
+    expect(toast.success).toHaveBeenCalledOnce();
+    first.unmount();
+    const second = renderTable();
+    await act(() => second.result.current.handleImportAdvances(file));
+    expect(toast.success).toHaveBeenCalledOnce();
+    expect(toast.error).toHaveBeenLastCalledWith('This file has already been submitted', expect.any(Object));
+    expect(second.refresh).toHaveBeenCalledOnce();
   });
 });
