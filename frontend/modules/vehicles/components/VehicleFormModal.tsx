@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,11 +12,11 @@ import { Switch } from '@shared/components/ui/switch';
 import { useToast } from '@shared/hooks/use-toast';
 import { vehicleService } from '@services/vehicleService';
 import { logError } from '@shared/lib/logger';
-import { ALL_STATUSES, statusLabels, type Vehicle, type VehicleStatus } from '@modules/vehicles/types';
+import { ALL_STATUSES, type Vehicle, type VehicleStatus } from '@modules/vehicles/types';
 import { getErrorMessage } from '@services/serviceError';
 import { format } from 'date-fns';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
-import { vehicleFormSchema, type VehicleFormValues } from './vehicleForm.schema';
+import { createVehicleFormSchema, type VehicleFormValues } from './vehicleForm.schema';
 
 type VehicleFormModalProps = {
   open: boolean;
@@ -69,9 +70,11 @@ const buildDefaultValues = (editVehicle?: Vehicle | null): VehicleFormValues => 
 
 export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readonly<VehicleFormModalProps>) {
   const { toast } = useToast();
+  const { t, i18n } = useTranslation();
+  const statusKeys: Record<VehicleStatus, string> = { active: "formUiAvailable", breakdown: "formUiBreakdown", maintenance: "formUiMaintenance", ended: "formUiScrapped", rental: "formUiRental", inactive: "formUiInactive" };
 
   const form = useForm<VehicleFormValues>({
-    resolver: zodResolver(vehicleFormSchema),
+    resolver: zodResolver(createVehicleFormSchema(t)),
     defaultValues: buildDefaultValues(editVehicle),
     mode: 'onBlur',
   });
@@ -90,11 +93,11 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
     ? getNextMonthlyRentalDueDate(values.rental_start_date)
     : null;
 
-  let saveButtonLabel = 'إضافة المركبة';
+  let saveButtonLabel = t("formUiAddVehicle");
   if (saving) {
-    saveButtonLabel = 'جاري الحفظ...';
+    saveButtonLabel = t("formUiSaving");
   } else if (editVehicle) {
-    saveButtonLabel = 'حفظ التعديلات';
+    saveButtonLabel = t("formUiSaveChanges");
   }
 
   const onSave = handleSubmit(async (submitted) => {
@@ -125,35 +128,35 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
         await vehicleService.create(payload);
       }
 
-      toast({ title: editVehicle ? 'تم تحديث المركبة' : 'تم إضافة المركبة بنجاح' });
+      toast({ title: editVehicle ? t("formUiVehicleUpdated") : t("formUiVehicleAdded") });
       onSaved();
       onClose();
     } catch (error) {
       logError('[Motorcycles] action failed', error);
-      const message = getErrorMessage(error, 'حدث خطأ غير متوقع');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(error, t("formUiUnexpectedError"));
+      toast({ title: t("formUiError"), description: message, variant: 'destructive' });
     }
   });
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-      <DialogContent className="max-w-lg" dir="rtl">
+      <DialogContent className="max-w-lg" dir={i18n.dir()}>
         <DialogHeader>
-          <DialogTitle>{editVehicle ? 'تعديل بيانات المركبة' : 'إضافة مركبة جديدة'}</DialogTitle>
+          <DialogTitle>{editVehicle ? t("formUiEditVehicle") : t("formUiNewVehicle")}</DialogTitle>
         </DialogHeader>
-        <div className="grid max-h-[70vh] grid-cols-2 gap-3 overflow-y-auto pr-1">
+        <div className="grid max-h-[70vh] grid-cols-2 gap-3 overflow-y-auto pe-1">
           <div>
-            <label htmlFor="vehicle-plate-ar" className="mb-1 block text-sm font-medium">رقم اللوحة (عربي) *</label>
+            <label htmlFor="vehicle-plate-ar" className="mb-1 block text-sm font-medium">{t("formUiPlateAr")}</label>
             <Input
               id="vehicle-plate-ar"
               value={values.plate_number ?? ''}
               onChange={(event) => setValue('plate_number', event.target.value, { shouldDirty: true, shouldValidate: true })}
-              placeholder="مثال: أ ب ج 1234"
+              placeholder={t("formUiPlateExample")}
             />
             {errors.plate_number?.message && <p className="text-xs text-destructive mt-1">{errors.plate_number.message}</p>}
           </div>
           <div>
-            <label htmlFor="vehicle-plate-en" className="mb-1 block text-sm font-medium">رقم اللوحة (إنجليزي)</label>
+            <label htmlFor="vehicle-plate-en" className="mb-1 block text-sm font-medium">{t("formUiPlateEn")}</label>
             <Input
               id="vehicle-plate-en"
               value={values.plate_number_en ?? ''}
@@ -163,22 +166,22 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-type" className="mb-1 block text-sm font-medium">النوع</label>
+            <label htmlFor="vehicle-type" className="mb-1 block text-sm font-medium">{t("formUiType")}</label>
             <Select value={values.type} onValueChange={(value) => setValue('type', value as 'motorcycle' | 'car', { shouldDirty: true })}>
               <SelectTrigger id="vehicle-type"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="motorcycle">دباب</SelectItem>
-                <SelectItem value="car">سيارة</SelectItem>
+                <SelectItem value="motorcycle">{t("formUiMotorcycle")}</SelectItem>
+                <SelectItem value="car">{t("formUiCar")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <label htmlFor="vehicle-status" className="mb-1 block text-sm font-medium">الحالة</label>
+            <label htmlFor="vehicle-status" className="mb-1 block text-sm font-medium">{t("formUiStatus")}</label>
             <Select value={values.status} onValueChange={(value) => setValue('status', value as VehicleStatus, { shouldDirty: true, shouldValidate: true })}>
               <SelectTrigger id="vehicle-status"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {ALL_STATUSES.map((status) => (
-                  <SelectItem key={status} value={status}>{statusLabels[status]}</SelectItem>
+                  <SelectItem key={status} value={status}>{t(statusKeys[status])}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -188,24 +191,24 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
           {isRental && (
             <div className="col-span-2 rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-800/50 dark:bg-blue-950/30">
               <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-blue-400">
-                <Car size={15} aria-hidden /> بيانات الإيجار
+                <Car size={15} aria-hidden /> {t("formUiRentalDetails")}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2">
                   <label htmlFor="vehicle-rental-lessor" className="mb-1 block text-sm font-medium">
-                    اسم الشخص أو الشركة المؤجّرة *
+                    {t("formUiLessor")}
                   </label>
                   <Input
                     id="vehicle-rental-lessor"
                     value={values.rental_lessor_name ?? ''}
                     onChange={(event) => setValue('rental_lessor_name', event.target.value, { shouldDirty: true, shouldValidate: true })}
-                    placeholder="مثال: شركة النقل السريع أو محمد أحمد"
+                    placeholder={t("formUiLessorExample")}
                   />
                   {errors.rental_lessor_name?.message && <p className="mt-1 text-xs text-destructive">{errors.rental_lessor_name.message}</p>}
                 </div>
                 <div>
                   <label htmlFor="vehicle-rental-start" className="mb-1 block text-sm font-medium">
-                    تاريخ بدء الإيجار *
+                    {t("formUiRentalStart")}
                   </label>
                   <Input
                     id="vehicle-rental-start"
@@ -217,7 +220,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                 </div>
                 <div>
                   <label htmlFor="vehicle-rental-amount" className="mb-1 block text-sm font-medium">
-                    المبلغ الشهري (ر.س) *
+                    {t("formUiMonthlyAmount")}
                   </label>
                   <Input
                     id="vehicle-rental-amount"
@@ -235,14 +238,14 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
               </div>
               {nextRentalDueDate && (
                 <p className="mt-2 text-xs font-medium text-blue-700 dark:text-blue-300">
-                  الاستحقاق الشهري القادم: {format(nextRentalDueDate, 'yyyy/MM/dd')}
+                  {t('formUiNextRentalDue', { date: format(nextRentalDueDate, 'yyyy/MM/dd') })}
                 </p>
               )}
             </div>
           )}
 
           <div>
-            <label htmlFor="vehicle-brand" className="mb-1 block text-sm font-medium">الماركة</label>
+            <label htmlFor="vehicle-brand" className="mb-1 block text-sm font-medium">{t("formUiBrand")}</label>
             <Input
               id="vehicle-brand"
               value={values.brand ?? ''}
@@ -251,7 +254,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-model" className="mb-1 block text-sm font-medium">الموديل</label>
+            <label htmlFor="vehicle-model" className="mb-1 block text-sm font-medium">{t("formUiModel")}</label>
             <Input
               id="vehicle-model"
               value={values.model ?? ''}
@@ -260,7 +263,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-year" className="mb-1 block text-sm font-medium">سنة الصنع</label>
+            <label htmlFor="vehicle-year" className="mb-1 block text-sm font-medium">{t("formUiYear")}</label>
             <Input
               id="vehicle-year"
               type="number"
@@ -271,7 +274,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             {errors.year?.message && <p className="text-xs text-destructive mt-1">{errors.year.message}</p>}
           </div>
           <div>
-            <label htmlFor="vehicle-serial" className="mb-1 block text-sm font-medium">الرقم التسلسلي</label>
+            <label htmlFor="vehicle-serial" className="mb-1 block text-sm font-medium">{t("formUiSerial")}</label>
             <Input
               id="vehicle-serial"
               value={values.serial_number ?? ''}
@@ -281,7 +284,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div className="col-span-2">
-            <label htmlFor="vehicle-chassis" className="mb-1 block text-sm font-medium">رقم الهيكل</label>
+            <label htmlFor="vehicle-chassis" className="mb-1 block text-sm font-medium">{t("formUiChassis")}</label>
             <Input
               id="vehicle-chassis"
               value={values.chassis_number ?? ''}
@@ -291,7 +294,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-insurance-expiry" className="mb-1 block text-sm font-medium">انتهاء التأمين</label>
+            <label htmlFor="vehicle-insurance-expiry" className="mb-1 block text-sm font-medium">{t("formUiInsuranceExpiry")}</label>
             <Input
               id="vehicle-insurance-expiry"
               type="date"
@@ -300,7 +303,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-registration-expiry" className="mb-1 block text-sm font-medium">انتهاء التسجيل</label>
+            <label htmlFor="vehicle-registration-expiry" className="mb-1 block text-sm font-medium">{t("formUiRegistrationExpiry")}</label>
             <Input
               id="vehicle-registration-expiry"
               type="date"
@@ -309,7 +312,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-authorization-expiry" className="mb-1 block text-sm font-medium">انتهاء التفويض</label>
+            <label htmlFor="vehicle-authorization-expiry" className="mb-1 block text-sm font-medium">{t("formUiAuthorizationExpiry")}</label>
             <Input
               id="vehicle-authorization-expiry"
               type="date"
@@ -319,30 +322,30 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
           </div>
           <div className="col-span-2 flex items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5">
             <Fuel size={18} className="text-muted-foreground" aria-hidden />
-            <span className="flex-1 text-sm font-medium">شريحة البنزين</span>
+            <span className="flex-1 text-sm font-medium">{t("formUiFuelChip")}</span>
             <Switch
               checked={values.has_fuel_chip ?? false}
               onCheckedChange={(checked) => setValue('has_fuel_chip', checked, { shouldDirty: true })}
-              aria-label="تبديل شريحة البنزين"
+              aria-label={t("formUiToggleFuelChip")}
             />
             <span className={`text-xs font-semibold ${values.has_fuel_chip ? 'text-primary' : 'text-muted-foreground'}`}>
-              {values.has_fuel_chip ? 'يوجد' : 'لا يوجد'}
+              {values.has_fuel_chip ? t("formUiPresent") : t("formUiAbsent")}
             </span>
           </div>
           <div className="col-span-2">
             <ResizableTextarea
-              label="ملاحظات"
+              label={t("formUiNotes")}
               id="vehicle-notes"
               value={values.notes ?? ''}
               onChange={(event) => setValue('notes', event.target.value, { shouldDirty: true })}
-              placeholder="أي ملاحظات إضافية..."
+              placeholder={t("formUiNotesPlaceholder")}
               resizeMode="vertical"
               minHeight={70}
             />
           </div>
         </div>
         <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
+          <Button variant="outline" onClick={onClose}>{t("formUiCancel")}</Button>
           <Button onClick={onSave} disabled={saving}>{saveButtonLabel}</Button>
         </DialogFooter>
       </DialogContent>

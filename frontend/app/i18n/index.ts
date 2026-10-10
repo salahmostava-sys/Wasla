@@ -1,3 +1,4 @@
+import { WORKFLOW_FORM_TRANSLATIONS } from '@app/i18n/workflowForms';
 import { PAGE_UI_TRANSLATIONS } from '@app/i18n/pageUi';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
@@ -34,6 +35,7 @@ const CONNECTION_PERMISSIONS_HINT_EN = 'Check your connection and permissions, t
 
 const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ...PAGE_UI_TRANSLATIONS,
+  ...WORKFLOW_FORM_TRANSLATIONS,
   ['noRecordsToDisplay', 'لا توجد سجلات لعرضها', 'No records to display'],
   ['appName', 'وصلة', 'Wasla'],
   ['appSubtitle', 'إدارة المناديب', 'Rider Management'],
