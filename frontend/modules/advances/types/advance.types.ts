@@ -116,22 +116,29 @@ export const buildInstallmentsPayload = (
   totalAmount: number,
   installmentCount: number
 ) => {
-  if (!Number.isFinite(totalAmount) || totalAmount <= 0 || installmentCount <= 0) return [];
+  if (!Number.isFinite(totalAmount) || totalAmount <= 0) return [];
+  const cents = Math.round(totalAmount * 100);
+  const [year, month] = firstMonthYear.split('-').map(Number);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(firstMonthYear) || year < 1 ||
+      !Number.isSafeInteger(installmentCount) || installmentCount < 1 || installmentCount > cents ||
+      installmentCount > (10000 - year) * 12 - month + 1) {
+    throw new RangeError('Invalid installment schedule');
+  }
   const list = [];
-  const baseAmount = Math.round(totalAmount / installmentCount);
-  let remaining = totalAmount;
-  let [yr, mo] = firstMonthYear.split('-').map(Number);
+  const baseCents = Math.floor(cents / installmentCount);
+  let remaining = cents;
+  let [yr, mo] = [year, month];
 
   for (let i = 0; i < installmentCount; i++) {
     const isLast = i === installmentCount - 1;
-    const amount = isLast ? remaining : baseAmount;
+    const installmentCents = isLast ? remaining : baseCents;
     list.push({
       advance_id: advanceId,
       month_year: `${yr}-${String(mo).padStart(2, '0')}`,
-      amount,
+      amount: installmentCents / 100,
       status: 'pending' as const,
     });
-    remaining -= amount;
+    remaining -= installmentCents;
     mo++;
     if (mo > 12) {
       mo = 1;
