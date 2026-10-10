@@ -143,6 +143,8 @@ export function printInIframe({
 export interface PrintHtmlTableOptions {
   title: string;
   subtitle?: string;
+  lang?: string;
+  dir?: 'rtl' | 'ltr';
   /** Overrides {@link BASE_PRINT_CSS} when a table needs its own look. */
   css?: string;
 }
@@ -152,12 +154,19 @@ export function printHtmlTable(table: HTMLTableElement, options: PrintHtmlTableO
   if (!table || !(table instanceof HTMLTableElement)) {
     throw new Error('Invalid table element');
   }
-  const { title, subtitle, css } = options;
+  const { title, subtitle, css, lang, dir } = options;
 
   printInIframe({
     title,
     css,
     render: (doc) => {
+      if (lang) doc.documentElement.lang = lang;
+      if (dir) {
+        doc.documentElement.dir = dir;
+        const directionStyle = doc.createElement('style');
+        directionStyle.textContent = `body { direction: ${dir}; } th, td { text-align: ${dir === 'rtl' ? 'right' : 'left'}; }`;
+        doc.head.appendChild(directionStyle);
+      }
       const h2 = doc.createElement('h2');
       h2.textContent = title;
       doc.body.appendChild(h2);
