@@ -1,6 +1,6 @@
 # Current System Status
 
-Living summary of the **Wasla** production system as of 2026-09-07.
+Database status verified on **2026-10-11**. The runtime, Telegram and permission summaries below retain their 2026-09-07 review context unless a newer report is linked; this database/UI batch did not revalidate every production subsystem.
 
 ## Product
 
@@ -11,11 +11,11 @@ finance, alerts, and the integrated Telegram bot platform.
 
 | Item | Status |
 |------|--------|
-| Application | Deployed |
-| Supabase project | `plxpehtkabmfkdlgjyin` (`ACTIVE_HEALTHY`) |
-| Database latest migration | `20260904162907_fix_service_role_apps_acl` |
-| Repository migration count | 306 |
-| Production migration count | 306 |
+| Application | Existing deployment; this batch's frontend changes are local and tested, not released |
+| Supabase project | `plxpehtkabmfkdlgjyin` (identity verified by the read-only database gate) |
+| Database latest migration | `20261010095904_advance_atomic_workflows` |
+| Repository migration count | 316 |
+| Production migration count | 316 |
 | Pending repository migrations | 0 |
 | Baseline history coverage cutoff | `20260812003000` |
 | Fresh database strategy | Validated baseline `001–008` + forward migrations |
@@ -24,6 +24,8 @@ finance, alerts, and the integrated Telegram bot platform.
 The migration boundary and approved forward list are authoritative in
 `supabase/migration-policy.json`. Database migrations and baseline governance files are not
 cleanup candidates.
+
+The audit/advance database batch is applied; see the [deployment verification](./reviews/2026-10-10-production-advance-audit-deployment.ar.md). The seven-page localization batch and its test limits are described in the [UI verification](./reviews/2026-10-10-page-localization.ar.md). Five High dependency findings remain open under the [dependency triage](./reviews/2026-10-10-dependency-triage.ar.md).
 
 ## Backend deployment model
 
