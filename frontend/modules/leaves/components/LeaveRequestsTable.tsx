@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, X, Ban, Plane } from 'lucide-react';
@@ -10,8 +11,6 @@ import { getErrorMessage } from '@services/serviceError';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { leaveService } from '@services/leaveService';
 import {
-  FLIGHT_TICKET_STATUS_LABEL,
-  LEAVE_STATUS_LABEL,
   type FlightTicketRequestStatus,
   type LeaveRequestRow,
   type LeaveRequestStatus,
@@ -39,6 +38,7 @@ const TICKET_STATUS_STYLE: Record<FlightTicketRequestStatus, string> = {
 };
 
 export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
+  const { t, i18n } = useTranslation();
   const [actingOn, setActingOn] = useState<string | null>(null);
 
   const {
@@ -66,7 +66,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
       onChanged();
     } catch (err) {
       logError('[Leaves] request action failed', err);
-      toast.error('تعذر تنفيذ الإجراء', { description: getErrorMessage(err), duration: 8000 });
+      toast.error(t('leaveActionFailed'), { description: getErrorMessage(err), duration: 8000 });
     } finally {
       setActingOn(null);
     }
@@ -75,29 +75,29 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
   const columns: TableColumn<LeaveRequestRow>[] = [
     {
       key: 'employee',
-      title: 'المندوب',
+      title: t('leaveRepresentative'),
       render: (row) => (
         <span className="font-semibold whitespace-nowrap">{row.employees?.name ?? '—'}</span>
       ),
     },
     {
       key: 'period',
-      title: 'الفترة',
+      title: t('leavePeriod'),
       render: (row) => (
         <span className="font-mono text-xs whitespace-nowrap">
-          {row.start_date} ← {row.end_date}
+          <bdi>{row.start_date}</bdi> {i18n.dir() === 'rtl' ? '←' : '→'} <bdi>{row.end_date}</bdi>
         </span>
       ),
     },
     {
       key: 'calendar_days',
-      title: 'أيام',
+      title: t('leaveDays'),
       numeric: true,
       render: (row) => <span className="font-mono">{row.calendar_days}</span>,
     },
     {
       key: 'deducted_days',
-      title: 'يُخصم',
+      title: t('leaveDeducted'),
       numeric: true,
       render: (row) => (
         <span className="font-mono font-semibold text-primary">{row.deducted_days}</span>
@@ -105,23 +105,23 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
     },
     {
       key: 'status',
-      title: 'الحالة',
+      title: t('leaveStatus'),
       render: (row) => (
         <Badge variant="outline" className={STATUS_VARIANT[row.status]}>
-          {LEAVE_STATUS_LABEL[row.status]}
+          {t(`leaveStatus${row.status}`)}
         </Badge>
       ),
     },
     {
       key: 'flight_ticket',
-      title: 'تذكرة السفر',
+      title: t('leaveFlightTicket'),
       render: (row) => {
         if (!row.includes_flight_ticket && (!row.flight_ticket_status || row.flight_ticket_status === 'none')) {
           return <span className="text-xs text-muted-foreground/60">—</span>;
         }
 
         const status = row.flight_ticket_status ?? 'requested';
-        const label = FLIGHT_TICKET_STATUS_LABEL[status] ?? 'تذكرة مطلوبة';
+        const label = t(`leaveTicketStatus${status}`, { defaultValue: t('leaveTicketRequested') });
         const style = TICKET_STATUS_STYLE[status] ?? TICKET_STATUS_STYLE.requested;
 
         return (
@@ -132,7 +132,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
             </span>
             {status === 'issued' && row.flight_ticket_issued_at && (
               <span className="text-[10px] text-muted-foreground font-mono">
-                صُرفت: {row.flight_ticket_issued_at.slice(0, 10)}
+                 {t('leaveTicketIssuedDate')} {row.flight_ticket_issued_at.slice(0, 10)}
               </span>
             )}
             {row.flight_ticket_notes && (
@@ -146,7 +146,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
     },
     {
       key: 'actions',
-      title: 'إجراء',
+      title: t('leaveAction'),
       render: (row) => {
         const busy = actingOn === row.id;
         const canIssueTicket =
@@ -165,21 +165,19 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
                     size="sm"
                     variant="outline"
                     disabled={busy}
-                    className="h-8 gap-1 text-xs text-success"
-                    onClick={() => runAction(row.id, () => leaveService.approveRequest(row.id), 'تم اعتماد الطلب')}
+                    className="h-11 sm:h-8 gap-1 text-xs text-success"
+                    onClick={() => runAction(row.id, () => leaveService.approveRequest(row.id), t('leaveRequestApproved'))}
                   >
-                    <Check size={14} /> اعتماد
-                  </Button>
+                    <Check size={14} /> {t('leaveApprove')} </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
                     disabled={busy}
-                    className="h-8 gap-1 text-xs text-destructive"
-                    onClick={() => runAction(row.id, () => leaveService.rejectRequest(row.id), 'تم رفض الطلب')}
+                    className="h-11 sm:h-8 gap-1 text-xs text-destructive"
+                    onClick={() => runAction(row.id, () => leaveService.rejectRequest(row.id), t('leaveRequestRejected'))}
                   >
-                    <X size={14} /> رفض
-                  </Button>
+                    <X size={14} /> {t('leaveReject')} </Button>
                 </>
               )}
               {!canApprove && <span className="text-xs text-muted-foreground">—</span>}
@@ -195,15 +193,14 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
                   size="sm"
                   variant="outline"
                   disabled={busy}
-                  className="h-8 gap-1 text-xs text-sky-600 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/10"
+                  className="h-11 sm:h-8 gap-1 text-xs text-sky-600 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/10"
                   onClick={() => runAction(
                     row.id,
                     () => leaveService.updateFlightTicketStatus(row.id, 'issued'),
-                    'تم تسجيل صرف تذكرة السفر بنجاح'
+                    t('leaveTicketRecorded')
                   )}
                 >
-                  <Plane size={14} /> صرف التذكرة
-                </Button>
+                  <Plane size={14} /> {t('leaveIssueTicket')} </Button>
               )}
               {canEdit && (
                 <Button
@@ -211,11 +208,10 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
                   size="sm"
                   variant="outline"
                   disabled={busy}
-                  className="h-8 gap-1 text-xs"
-                  onClick={() => runAction(row.id, () => leaveService.cancelRequest(row.id), 'تم إلغاء الإجازة وإعادة الرصيد')}
+                  className="h-11 sm:h-8 gap-1 text-xs"
+                  onClick={() => runAction(row.id, () => leaveService.cancelRequest(row.id), t('leaveRequestCancelled'))}
                 >
-                  <Ban size={14} /> إلغاء
-                </Button>
+                  <Ban size={14} /> {t('leaveCancel')} </Button>
               )}
               {!canIssueTicket && !canEdit && <span className="text-xs text-muted-foreground">—</span>}
             </div>
@@ -228,13 +224,13 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
 
   return (
     <BaseTable
-      ariaLabel="طلبات الإجازات"
+      ariaLabel={t('leaveRequestsTitle')}
       data={requests}
       columns={columns}
       isLoading={isLoading}
-      errorMessage={error ? 'تعذر تحميل طلبات الإجازات' : undefined}
+      errorMessage={error ? t('leaveRequestsError') : undefined}
       onRetry={() => { refetch().catch(() => {}); }}
-      emptyMessage="لا توجد طلبات إجازة"
+      emptyMessage={t('leaveRequestsEmpty')}
       rowKey={(row) => row.id}
     />
   );

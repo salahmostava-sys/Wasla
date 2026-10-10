@@ -25,7 +25,7 @@ export function useLeaveBalances() {
     staleTime: 5 * 60_000,
   });
 
-  const { data: policy = null } = useQuery({
+  const { data: policy = null, isLoading: policyLoading, error: policyError, refetch: refetchPolicy } = useQuery({
     queryKey: ['leaves', uid, 'active-policy'],
     enabled,
     queryFn: () => leaveService.getActivePolicy(),
@@ -58,11 +58,11 @@ export function useLeaveBalances() {
     balances: filtered,
     totals,
     policy,
-    loading: isLoading,
-    error,
+    loading: isLoading || policyLoading,
+    error: error || policyError,
     search,
     setSearch,
     permissions,
-    refetch,
+    refetch: () => Promise.all([refetch(), refetchPolicy()]),
   };
 }

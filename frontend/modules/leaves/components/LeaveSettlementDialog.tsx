@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Scale, TriangleAlert } from 'lucide-react';
 import {
@@ -32,6 +33,7 @@ type Props = Readonly<{
  * تلقائياً من `base_salary` كان سيجعل رقماً غير صحيح يبدو مؤكَّداً.
  */
 export function LeaveSettlementDialog({ balance, onClose, onSettled }: Props) {
+  const { t, i18n } = useTranslation();
   const [monthlySalary, setMonthlySalary] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -46,8 +48,8 @@ export function LeaveSettlementDialog({ balance, onClose, onSettled }: Props) {
     setBusy(true);
     try {
       const amount = await leaveService.settleBalance(balance.employee_id, settlement.dailyWage);
-      toast.success('تمت التصفية', {
-        description: `${amount.toLocaleString('en-US')} ر.س عن ${balance.settled_days} يوم`,
+      toast.success(t('leaveSettlementSaved'), {
+        description: t('leaveSettlementResult', { amount: amount.toLocaleString('en-US'), days: balance.settled_days }),
         duration: 8000,
       });
       onSettled();
@@ -55,7 +57,7 @@ export function LeaveSettlementDialog({ balance, onClose, onSettled }: Props) {
       setMonthlySalary('');
     } catch (error) {
       logError('[Leaves] settlement failed', error);
-      toast.error('تعذرت التصفية', { description: getErrorMessage(error), duration: 8000 });
+      toast.error(t('leaveSettlementFailed'), { description: getErrorMessage(error), duration: 8000 });
     } finally {
       setBusy(false);
     }
@@ -63,53 +65,51 @@ export function LeaveSettlementDialog({ balance, onClose, onSettled }: Props) {
 
   return (
     <Dialog open={Boolean(balance)} onOpenChange={(open) => { if (!open) { onClose(); setMonthlySalary(''); } }}>
-      <DialogContent className="sm:max-w-md" dir="rtl">
+      <DialogContent className="sm:max-w-md" dir={i18n.dir()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Scale size={18} /> تصفية رصيد الإجازات
-          </DialogTitle>
+            <Scale size={18} /> {t('leaveSettlementTitle')} </DialogTitle>
           <DialogDescription>
-            المادة 111: يستحق العامل أجرة عن أيام الإجازة المستحقة إذا ترك العمل قبل
-            استعمالها. الأجر اليومي = الراتب الشهري ÷ 30.
+            {t('leaveSettlementDescription')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-3 py-1">
           <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">المندوب</span>
+              <span className="text-muted-foreground">{t('leaveRepresentative')}</span>
               <span className="font-semibold">{balance?.employee_name}</span>
             </div>
             <div className="flex justify-between mt-1">
-              <span className="text-muted-foreground">الرصيد المستقر</span>
-              <span className="font-mono font-bold">{balance?.settled_days} يوم</span>
+              <span className="text-muted-foreground">{t('leaveSettledBalance')}</span>
+              <span className="font-mono font-bold">{balance?.settled_days} {t('leaveDayUnit')} </span>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="settlement-salary">آخر راتب شهري (ر.س)</Label>
+            <Label htmlFor="settlement-salary">{t('leaveLastSalary')}</Label>
             <Input
               id="settlement-salary"
+              aria-label={t('leaveLastSalary')}
               type="number"
               inputMode="decimal"
               min={0}
               value={monthlySalary}
               onChange={(e) => setMonthlySalary(e.target.value)}
-              placeholder="مثال: 9000"
+              placeholder={t('leaveSalaryPlaceholder')}
             />
           </div>
 
           {settlement && (
             <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm space-y-1">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">الأجر اليومي</span>
-                <span className="font-mono">{settlement.dailyWage.toLocaleString('en-US')} ر.س</span>
+                <span className="text-muted-foreground">{t('leaveDailyWage')}</span>
+                <span className="font-mono">{settlement.dailyWage.toLocaleString('en-US')} {t('leaveCurrency')} </span>
               </div>
               <div className="flex justify-between border-t border-primary/20 pt-1 mt-1">
-                <span className="font-medium">المستحق</span>
+                <span className="font-medium">{t('leaveAmountDue')}</span>
                 <span className="font-mono font-bold text-primary">
-                  {settlement.amount.toLocaleString('en-US')} ر.س
-                </span>
+                  {settlement.amount.toLocaleString('en-US')} {t('leaveCurrency')} </span>
               </div>
             </div>
           )}
@@ -119,25 +119,23 @@ export function LeaveSettlementDialog({ balance, onClose, onSettled }: Props) {
             <p className="flex items-start gap-2 text-xs text-warning">
               <TriangleAlert size={14} className="shrink-0 mt-0.5" />
               <span>
-                الرصيد سالب — المبلغ الناتج <span className="font-semibold">يُخصم</span> من
-                مستحقات الموظف ولا يُدفع له.
+                {t('leaveNegativeSettlement')}
               </span>
             </p>
           )}
 
           <p className="text-xs text-muted-foreground">
-            التصفية تُصفِّر الرصيد بقيد ظاهر في الكشف ولا تُحذف — إعادة التوظيف لاحقاً
-            تبدأ باستحقاق جديد.
+            {t('leaveSettlementHint')}
           </p>
         </div>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
+          <Button variant="outline" onClick={onClose}>{t('leaveCancel')}</Button>
           <Button
             disabled={!settlement || busy || balance?.settled_days === 0}
             onClick={() => { handleSettle().catch(() => {}); }}
           >
-            {busy ? 'جاري التصفية...' : 'تنفيذ التصفية'}
+            {busy ? t('leaveSettling') : t('leaveExecuteSettlement')}
           </Button>
         </DialogFooter>
       </DialogContent>

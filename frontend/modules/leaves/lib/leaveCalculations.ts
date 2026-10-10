@@ -1,3 +1,5 @@
+import type { LeaveTranslator } from '@modules/leaves/types/leave.types';
+
 /**
  * حسابات الإجازات وفق نظام العمل السعودي.
  *
@@ -83,6 +85,7 @@ export interface DetailedTenure {
   totalDays: number;
   totalMonths: number;
   formattedArabic: string;
+  formatted: string;
   isProbation: boolean;
 }
 
@@ -110,7 +113,16 @@ function formatDaysArabic(days: number): string {
   return `${days} يوماً`;
 }
 
-function formatArabicDuration(years: number, months: number, days: number): string {
+function formatArabicDuration(years: number, months: number, days: number, translate?: LeaveTranslator): string {
+  if (translate) {
+    const parts = [
+      years > 0 ? translate('leaveTenureYears', { count: years }) : '',
+      months > 0 ? translate('leaveTenureMonths', { count: months }) : '',
+    ].filter(Boolean);
+    return parts.length > 0
+      ? parts.join(translate('leaveDurationJoin'))
+      : translate(days === 0 ? 'leaveFirstDay' : 'leaveTenureDays', { count: days });
+  }
   const parts: string[] = [];
   const yearsStr = formatYearsArabic(years);
   if (yearsStr) parts.push(yearsStr);
@@ -131,6 +143,7 @@ function formatArabicDuration(years: number, months: number, days: number): stri
 export function calcDetailedTenure(
   joinDateIso: string | null | undefined,
   asOfIso: string = new Date().toISOString().slice(0, 10),
+  translate?: LeaveTranslator,
 ): DetailedTenure {
   if (!joinDateIso) {
     return {
@@ -140,6 +153,7 @@ export function calcDetailedTenure(
       totalDays: 0,
       totalMonths: 0,
       formattedArabic: 'تاريخ الانضمام غير مسجل',
+      formatted: translate?.('leaveMissingJoinDate') ?? 'تاريخ الانضمام غير مسجل',
       isProbation: false,
     };
   }
@@ -158,6 +172,7 @@ export function calcDetailedTenure(
       totalDays: 0,
       totalMonths: 0,
       formattedArabic: 'تاريخ التعيين في المستقبل',
+      formatted: translate?.('leaveFutureJoinDate') ?? 'تاريخ التعيين في المستقبل',
       isProbation: false,
     };
   }
@@ -194,6 +209,7 @@ export function calcDetailedTenure(
     totalDays,
     totalMonths,
     formattedArabic,
+    formatted: translate ? formatArabicDuration(years, months, days, translate) : formattedArabic,
     isProbation,
   };
 }
@@ -223,6 +239,7 @@ export function checkLeaveEligibility(params: {
   requestedDays?: number;
   asOfIso?: string;
   policy: LeavePolicy;
+  translate?: LeaveTranslator;
 }): LeaveEligibilityVerdict {
   const {
     joinDateIso,
@@ -232,9 +249,10 @@ export function checkLeaveEligibility(params: {
     requestedDays = 0,
     asOfIso = new Date().toISOString().slice(0, 10),
     policy,
+    translate,
   } = params;
 
-  const tenure = calcDetailedTenure(joinDateIso, asOfIso);
+  const tenure = calcDetailedTenure(joinDateIso, asOfIso, translate);
   const entitlement = joinDateIso ? annualEntitlement(joinDateIso, asOfIso, policy) : policy.days_before_threshold;
   const monthlyRate = round2(entitlement / 12);
 
@@ -248,13 +266,13 @@ export function checkLeaveEligibility(params: {
       return {
         isEligible: false,
         status: 'exhausted',
-        statusLabel: 'تمت تصفية الرصيد نقداً',
+        statusLabel: (translate?.('leaveEligibilityEncashed') ?? 'تمت تصفية الرصيد نقداً'),
         badgeClass: 'bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-500/30',
         annualEntitlementDays: entitlement,
         monthlyAccrualRate: monthlyRate,
         tenure,
         shortfallDays: targetDays,
-        message: `تمت تصفية رصيد الموظف وصرفه نقداً (${encashedDays} يوماً) وفق المادة 111.`,
+        message: (translate?.('leaveEligibilityEncashedMessage', { encashed: encashedDays }) ?? `تمت تصفية رصيد الموظف وصرفه نقداً (${encashedDays} يوماً) وفق المادة 111.`),
       };
     }
 
@@ -263,13 +281,13 @@ export function checkLeaveEligibility(params: {
       return {
         isEligible: false,
         status: 'exhausted',
-        statusLabel: 'استنفد رصيده السنوي',
+        statusLabel: (translate?.('leaveEligibilityUsed') ?? 'استنفد رصيده السنوي'),
         badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30',
         annualEntitlementDays: entitlement,
         monthlyAccrualRate: monthlyRate,
         tenure,
         shortfallDays: targetDays,
-        message: `الموظف استنفد رصيد إجازاته المتاح بعد استخدام ${usedDays} يوماً (المتاح: ${availableDays} يوم).`,
+        message: (translate?.('leaveEligibilityUsedMessage', { used: usedDays, available: availableDays }) ?? `الموظف استنفد رصيد إجازاته المتاح بعد استخدام ${usedDays} يوماً (المتاح: ${availableDays} يوم).`),
       };
     }
 
@@ -278,13 +296,13 @@ export function checkLeaveEligibility(params: {
       return {
         isEligible: true,
         status: 'eligible',
-        statusLabel: 'مستحق نظاماً (بانتظار قيد الرصيد)',
+        statusLabel: (translate?.('leaveEligibilityUnposted') ?? 'مستحق نظاماً (بانتظار قيد الرصيد)'),
         badgeClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30',
         annualEntitlementDays: entitlement,
         monthlyAccrualRate: monthlyRate,
         tenure,
         shortfallDays: 0,
-        message: `الموظف أمضى في الخدمة (${tenure.formattedArabic}) ومستحق نظاماً لـ ${entitlement} يوماً/سنة وفق المادة 109 ولم يستهلك أي إجازة. الرصيد الدفتري 0 بانتظار إدخال الرصيد الافتتاحي.`,
+        message: (translate?.('leaveEligibilityUnpostedMessage', { tenure: tenure.formatted, annual: entitlement }) ?? `الموظف أمضى في الخدمة (${tenure.formatted}) ومستحق نظاماً لـ ${entitlement} يوماً/سنة وفق المادة 109 ولم يستهلك أي إجازة. الرصيد الدفتري 0 بانتظار إدخال الرصيد الافتتاحي.`),
       };
     }
 
@@ -292,13 +310,13 @@ export function checkLeaveEligibility(params: {
     return {
       isEligible: false,
       status: 'exhausted',
-      statusLabel: 'لا يوجد رصيد متاح حالياً',
+      statusLabel: (translate?.('leaveEligibilityNone') ?? 'لا يوجد رصيد متاح حالياً'),
       badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30',
       annualEntitlementDays: entitlement,
       monthlyAccrualRate: monthlyRate,
       tenure,
       shortfallDays: targetDays,
-      message: `لا يوجد رصيد متاح للموظف في الدفتر حالياً (المتاح: ${availableDays} يوم).`,
+      message: (translate?.('leaveEligibilityNoneMessage', { available: availableDays }) ?? `لا يوجد رصيد متاح للموظف في الدفتر حالياً (المتاح: ${availableDays} يوم).`),
     };
   }
 
@@ -307,13 +325,13 @@ export function checkLeaveEligibility(params: {
     return {
       isEligible: false,
       status: 'insufficient',
-      statusLabel: 'الرصيد المتاح لا يكفي',
+      statusLabel: (translate?.('leaveEligibilityInsufficient') ?? 'الرصيد المتاح لا يكفي'),
       badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30',
       annualEntitlementDays: entitlement,
       monthlyAccrualRate: monthlyRate,
       tenure,
       shortfallDays: shortfall,
-      message: `الرصيد المتاح حالياً (${availableDays} يوم) لا يغطي المدة المطلوبة (${requestedDays} يوم). يوجد عجز قدره ${shortfall} يوم.`,
+      message: (translate?.('leaveEligibilityInsufficientMessage', { available: availableDays, requested: requestedDays, shortfall: shortfall }) ?? `الرصيد المتاح حالياً (${availableDays} يوم) لا يغطي المدة المطلوبة (${requestedDays} يوم). يوجد عجز قدره ${shortfall} يوم.`),
     };
   }
 
@@ -322,13 +340,13 @@ export function checkLeaveEligibility(params: {
     return {
       isEligible: true,
       status: 'eligible',
-      statusLabel: `مستحق جزئياً (${availableDays} يوم متاح)`,
+      statusLabel: (translate?.('leaveEligibilityPartial', { available: availableDays }) ?? `مستحق جزئياً (${availableDays} يوم متاح)`),
       badgeClass: 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30',
       annualEntitlementDays: entitlement,
       monthlyAccrualRate: monthlyRate,
       tenure,
       shortfallDays: 0,
-      message: `الموظف في عامه الأول (خدمة ${tenure.formattedArabic}) وتراكم له ${availableDays} يوم متاح بمعدل ${monthlyRate} يوم/شهر.`,
+      message: (translate?.('leaveEligibilityPartialMessage', { tenure: tenure.formatted, available: availableDays, monthly: monthlyRate }) ?? `الموظف في عامه الأول (خدمة ${tenure.formatted}) وتراكم له ${availableDays} يوم متاح بمعدل ${monthlyRate} يوم/شهر.`),
     };
   }
 
@@ -336,13 +354,13 @@ export function checkLeaveEligibility(params: {
   return {
     isEligible: true,
     status: 'eligible',
-    statusLabel: `مستحق نظاماً (${entitlement} يوم/سنة)`,
+    statusLabel: (translate?.('leaveEligibilityFull', { annual: entitlement }) ?? `مستحق نظاماً (${entitlement} يوم/سنة)`),
     badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
     annualEntitlementDays: entitlement,
     monthlyAccrualRate: monthlyRate,
     tenure,
     shortfallDays: 0,
-    message: `الموظف مستحق نظاماً لإجازته السنوية وفق المادة 109 (خدمة ${tenure.formattedArabic}، استحقاق سنوي ${entitlement} يوماً، رصيد متاح ${availableDays} يوم).`,
+    message: (translate?.('leaveEligibilityFullMessage', { tenure: tenure.formatted, annual: entitlement, available: availableDays }) ?? `الموظف مستحق نظاماً لإجازته السنوية وفق المادة 109 (خدمة ${tenure.formatted}، استحقاق سنوي ${entitlement} يوماً، رصيد متاح ${availableDays} يوم).`),
   };
 }
 
@@ -367,11 +385,13 @@ export function checkFlightTicketEligibility(params: {
   lastTicketDateIso?: string | null;
   cycleYears?: number;
   asOfIso?: string;
+  translate?: LeaveTranslator;
 }): FlightTicketEligibility {
   const {
     joinDateIso,
     lastTicketDateIso,
     cycleYears = 2,
+    translate,
     asOfIso = new Date().toISOString().slice(0, 10),
   } = params;
 
@@ -379,28 +399,28 @@ export function checkFlightTicketEligibility(params: {
     return {
       isEligible: false,
       status: 'not_eligible',
-      statusLabel: 'غير محدد',
+      statusLabel: (translate?.('leaveTicketUnknown') ?? 'غير محدد'),
       badgeClass: 'bg-muted text-muted-foreground border-border',
       cycleYears,
       lastTicketDate: null,
-      message: 'تاريخ انضمام الموظف غير مسجل.',
+      message: (translate?.('leaveTicketUnknownMessage') ?? 'تاريخ انضمام الموظف غير مسجل.'),
     };
   }
 
-  const tenure = calcDetailedTenure(joinDateIso, asOfIso);
+  const tenure = calcDetailedTenure(joinDateIso, asOfIso, translate);
 
   // إذا صُرفت له تذكرة سابقاً
   if (lastTicketDateIso) {
-    const elapsedSinceTicket = calcDetailedTenure(lastTicketDateIso, asOfIso);
+    const elapsedSinceTicket = calcDetailedTenure(lastTicketDateIso, asOfIso, translate);
     if (elapsedSinceTicket.years < cycleYears) {
       return {
         isEligible: false,
         status: 'issued',
-        statusLabel: 'صُرفت مؤخراً',
+        statusLabel: (translate?.('leaveTicketRecentlyIssued') ?? 'صُرفت مؤخراً'),
         badgeClass: 'bg-muted/80 text-muted-foreground border-border',
         cycleYears,
         lastTicketDate: lastTicketDateIso,
-        message: `تم صرف تذكرة سفر للموظف بتاريخ ${lastTicketDateIso}. الاستحقاق القادم بعد إكمال دورة ${cycleYears} سنة وفق سياسة المنشأة / العقد.`,
+        message: (translate?.('leaveTicketRecentlyIssuedMessage', { date: lastTicketDateIso, years: cycleYears }) ?? `تم صرف تذكرة سفر للموظف بتاريخ ${lastTicketDateIso}. الاستحقاق القادم بعد إكمال دورة ${cycleYears} سنة وفق سياسة المنشأة / العقد.`),
       };
     }
   }
@@ -410,22 +430,22 @@ export function checkFlightTicketEligibility(params: {
     return {
       isEligible: false,
       status: 'not_eligible',
-      statusLabel: 'غير مستحق بعد',
+      statusLabel: (translate?.('leaveTicketNotEligible') ?? 'غير مستحق بعد'),
       badgeClass: 'bg-muted/60 text-muted-foreground border-border',
       cycleYears,
       lastTicketDate: lastTicketDateIso ?? null,
-      message: `الموظف لم يكمل الدورة التعاقدية لاستحقاق التذكرة (${cycleYears} سنة وفق سياسة المنشأة / العقد). مدة خدمته الحالية: ${tenure.formattedArabic}.`,
+      message: (translate?.('leaveTicketNotEligibleMessage', { years: cycleYears, tenure: tenure.formatted }) ?? `الموظف لم يكمل الدورة التعاقدية لاستحقاق التذكرة (${cycleYears} سنة وفق سياسة المنشأة / العقد). مدة خدمته الحالية: ${tenure.formatted}.`),
     };
   }
 
   return {
     isEligible: true,
     status: 'eligible',
-    statusLabel: 'مستحق لتذكرة سفر',
+    statusLabel: (translate?.('leaveTicketEligible') ?? 'مستحق لتذكرة سفر'),
     badgeClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30',
     cycleYears,
     lastTicketDate: lastTicketDateIso ?? null,
-    message: `الموظف أتم دورة الاستحقاق التعاقدية (${tenure.formattedArabic}) ومستحق لتذكرة طيران وفق سياسة المنشأة / العقد (كل ${cycleYears} سنة).`,
+    message: (translate?.('leaveTicketEligibleMessage', { tenure: tenure.formatted, years: cycleYears }) ?? `الموظف أتم دورة الاستحقاق التعاقدية (${tenure.formatted}) ومستحق لتذكرة طيران وفق سياسة المنشأة / العقد (كل ${cycleYears} سنة).`),
   };
 }
 

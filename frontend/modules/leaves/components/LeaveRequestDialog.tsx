@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -7,6 +8,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Plane,
+  Loader2,
 } from 'lucide-react';
 import {
   Dialog,
@@ -23,6 +25,7 @@ import { Label } from '@shared/components/ui/label';
 import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Combobox } from '@shared/components/ui/combobox';
 import { DateField } from '@shared/components/ui/date-field';
+import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
@@ -56,9 +59,13 @@ type Props = Readonly<{
   onCreated: () => void;
   policy: LeavePolicy | null;
   balances: LeaveBalance[];
+  contextLoading?: boolean;
+  contextError?: unknown;
+  onRetryContext?: () => void;
 }>;
 
-export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, balances }: Props) {
+export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, balances, contextLoading = false, contextError, onRetryContext }: Props) {
+  const { t, i18n } = useTranslation();
   const formId = useId();
   const [employeeId, setEmployeeId] = useState('');
   const [leaveTypeId, setLeaveTypeId] = useState('');
@@ -71,13 +78,14 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
 
   const activePolicy = policy ?? DEFAULT_POLICY;
 
-  const { data: employees = [] } = useQuery({
+  const employeesQuery = useQuery({
     queryKey: ['leaves', 'employees-for-request'],
     enabled: open,
     queryFn: () => employeeService.getActiveEmployees(),
     retry: defaultQueryRetry,
     staleTime: 300_000,
   });
+  const employees = useMemo(() => employeesQuery.data ?? [], [employeesQuery.data]);
 
   const employeeOptions = useMemo(
     () => employees.map((emp) => ({ value: emp.id, label: emp.name })),
@@ -89,28 +97,33 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
     [employees, employeeId]
   );
 
-  const { data: leaveTypes = [] } = useQuery({
+  const leaveTypesQuery = useQuery({
     queryKey: ['leaves', 'types'],
     enabled: open,
     queryFn: () => leaveService.getLeaveTypes(),
     retry: defaultQueryRetry,
     staleTime: 300_000,
   });
+  const leaveTypes = leaveTypesQuery.data ?? [];
 
-  const { data: holidays = [] } = useQuery({
+  const holidaysQuery = useQuery({
     queryKey: ['leaves', 'holidays'],
     enabled: open,
     queryFn: () => leaveService.getHolidays(),
     retry: defaultQueryRetry,
     staleTime: 300_000,
   });
+  const requestQueries = [employeesQuery, leaveTypesQuery, holidaysQuery];
+  const requestDataError = requestQueries.find((query) => query.isError)?.error || contextError;
+  const requestDataReady = !contextLoading && !contextError && requestQueries.every((query) => query.data !== undefined && !query.isError);
+  const requestDataLoading = contextLoading || requestQueries.some((query) => query.isFetching);
 
   const selectedType = leaveTypes.find((type) => type.id === leaveTypeId);
 
   const breakdown = useMemo(() => {
-    if (!startDate || !endDate || !activePolicy || endDate < startDate) return null;
-    return calcLeaveDays(startDate, endDate, holidays, activePolicy);
-  }, [startDate, endDate, holidays, activePolicy]);
+    if (!requestDataReady || !startDate || !endDate || !activePolicy || endDate < startDate) return null;
+    return calcLeaveDays(startDate, endDate, holidaysQuery.data ?? [], activePolicy);
+  }, [startDate, endDate, holidaysQuery.data, activePolicy, requestDataReady]);
 
   const balance = balances.find((row) => row.employee_id === employeeId);
   const affectsBalance = selectedType?.affects_balance ?? false;
@@ -120,12 +133,13 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
   // Tenure & Eligibility Evaluation
   const employeeJoinDate = balance?.join_date ?? null;
   const tenure = useMemo(
-    () => calcDetailedTenure(employeeJoinDate, startDate || undefined),
-    [employeeJoinDate, startDate]
+    () => calcDetailedTenure(employeeJoinDate, startDate || undefined, t),
+    [employeeJoinDate, startDate, t]
   );
 
   const eligibility = useMemo(
     () => checkLeaveEligibility({
+      translate: t,
       joinDateIso: employeeJoinDate,
       availableDays: balance?.available_days ?? 0,
       usedDays: balance?.used_days ?? 0,
@@ -134,20 +148,22 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
       asOfIso: startDate || undefined,
       policy: activePolicy,
     }),
-    [employeeJoinDate, balance, deducted, startDate, activePolicy]
+    [employeeJoinDate, balance, deducted, startDate, activePolicy, t]
   );
 
   const ticketEligibility = useMemo(
     () => checkFlightTicketEligibility({
+      translate: t,
       joinDateIso: employeeJoinDate,
       lastTicketDateIso: balance?.last_ticket_date,
       asOfIso: startDate || undefined,
       cycleYears: activePolicy.flight_ticket_cycle_years,
     }),
-    [employeeJoinDate, balance, startDate, activePolicy]
+    [employeeJoinDate, balance, startDate, activePolicy, t]
   );
 
   const canSubmit =
+    requestDataReady &&
     Boolean(employeeId && leaveTypeId && startDate && endDate) &&
     endDate >= startDate &&
     (breakdown?.deductedDays ?? 0) > 0 &&
@@ -164,7 +180,7 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
   };
 
   const handleSubmit = async () => {
-    if (!breakdown) return;
+    if (!canSubmit || !breakdown) return;
     setBusy(true);
     try {
       await leaveService.createRequest({
@@ -179,13 +195,13 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
         includes_flight_ticket: includesFlightTicket,
         flight_ticket_notes: flightTicketNotes.trim() || null,
       });
-      toast.success('تم تسجيل الطلب', { description: 'بانتظار الاعتماد' });
+      toast.success(t('leaveRequestSaved'), { description: t('leaveAwaitingApproval') });
       onCreated();
       onOpenChange(false);
       reset();
     } catch (error) {
       logError('[Leaves] create request failed', error);
-      toast.error('تعذر تسجيل الطلب', { description: getErrorMessage(error), duration: 8000 });
+      toast.error(t('leaveRequestFailed'), { description: getErrorMessage(error), duration: 8000 });
     } finally {
       setBusy(false);
     }
@@ -193,25 +209,42 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" dir="rtl">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" dir={i18n.dir()} aria-busy={requestDataLoading}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <CalendarPlus size={18} /> طلب إجازة جديد
-          </DialogTitle>
+            <CalendarPlus size={18} /> {t('leaveNewRequest')} </DialogTitle>
           <DialogDescription>
-            احتساب مدة الخدمة وفق نظام العمل السعودي (المادة 109) وتذاكر الطيران السنوية.
+            {t('leaveRequestDescription')}
           </DialogDescription>
         </DialogHeader>
 
+        {Boolean(requestDataError) && (
+          <QueryErrorRetry
+            error={requestDataError}
+            title={t('leaveRequestDataError')}
+            isFetching={requestDataLoading}
+            onRetry={() => {
+              onRetryContext?.();
+              Promise.all(requestQueries.map((query) => query.refetch()))
+                .catch((error) => logError('[Leaves] request data retry failed', error));
+            }}
+          />
+        )}
+        {requestDataLoading && !requestDataError && (
+          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 size={16} className="animate-spin" aria-hidden /> {t('loading')}
+          </p>
+        )}
+
         <div className="flex flex-col gap-3 py-1">
           <div className="space-y-1.5">
-            <Label htmlFor={`${formId}-employee`}>المندوب</Label>
+            <Label htmlFor={`${formId}-employee`}>{t('leaveRepresentative')}</Label>
             <Combobox
               id={`${formId}-employee`}
               options={employeeOptions}
               value={employeeId}
               onChange={(val) => setEmployeeId(val)}
-              placeholder="ابحث عن اسم المندوب..."
+              placeholder={t('leaveRepresentativePlaceholder')}
             />
           </div>
 
@@ -221,7 +254,7 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
               <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
                 <span className="font-bold text-foreground flex items-center gap-1.5">
                   <Calendar size={13} className="text-primary" />
-                  الملف التعاقدي وأهلية الإجازة
+                  {t('leaveContractEligibility')}
                 </span>
                 <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border font-mono ${eligibility.badgeClass}`}>
                   {eligibility.isEligible ? <CheckCircle2 size={11} /> : <AlertTriangle size={11} />}
@@ -231,31 +264,28 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
 
               <div className="grid grid-cols-2 gap-2 text-[11px]">
                 <div className="p-2 rounded-lg bg-muted/30 border border-border/30">
-                  <span className="text-muted-foreground block text-[10px]">مدة الخدمة بالشركة:</span>
-                  <span className="font-bold text-foreground">{tenure.formattedArabic}</span>
+                  <span className="text-muted-foreground block text-[10px]">{t('leaveCompanyTenure')}</span>
+                  <span className="font-bold text-foreground">{tenure.formatted}</span>
                   {employeeJoinDate && (
                     <span className="text-[10px] text-muted-foreground block mt-0.5 font-mono">
-                      (تاريخ المباشرة: {employeeJoinDate})
+                       {t('leaveStartDateCaption')} {employeeJoinDate})
                     </span>
                   )}
                 </div>
 
                 <div className="p-2 rounded-lg bg-muted/30 border border-border/30">
-                  <span className="text-muted-foreground block text-[10px]">استحقاق نظام العمل (م109):</span>
+                  <span className="text-muted-foreground block text-[10px]">{t('leaveEntitlementCaption')}</span>
                   <span className="font-bold text-foreground font-mono">
-                    {eligibility.annualEntitlementDays} يوماً / سنة
-                  </span>
+                    {eligibility.annualEntitlementDays} {t('leaveAnnualDaysUnit')} </span>
                   <span className="text-[10px] text-muted-foreground block mt-0.5 font-mono">
-                    ({eligibility.monthlyAccrualRate} يوم/شهر)
-                  </span>
+                    ({eligibility.monthlyAccrualRate} {t('leaveMonthlyDaysUnit')} </span>
                 </div>
               </div>
 
               <div className="flex items-center justify-between text-[11px] pt-1">
-                <span className="text-muted-foreground">الرصيد المتاح حالياً:</span>
+                <span className="text-muted-foreground">{t('leaveAvailableNow')}</span>
                 <span className={`font-black font-mono ${balance && balance.available_days > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {balance ? balance.available_days.toFixed(2) : '0.00'} يوم
-                </span>
+                  {balance ? balance.available_days.toFixed(2) : '0.00'} {t('leaveDayUnit')} </span>
               </div>
 
               <p className={`text-[11px] p-2 rounded-lg border ${
@@ -269,20 +299,20 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
           )}
 
           <div className="space-y-1.5">
-            <Label id={`${formId}-type-label`}>نوع الإجازة</Label>
+            <Label id={`${formId}-type-label`}>{t('leaveType')}</Label>
             <Select value={leaveTypeId} onValueChange={setLeaveTypeId}>
-              <SelectTrigger aria-labelledby={`${formId}-type-label`}><SelectValue placeholder="اختر النوع" /></SelectTrigger>
+              <SelectTrigger aria-labelledby={`${formId}-type-label`}><SelectValue placeholder={t('leaveSelectType')} /></SelectTrigger>
               <SelectContent>
                 {leaveTypes.map((type) => (
-                  <SelectItem key={type.id} value={type.id}>{type.name_ar}</SelectItem>
+                  <SelectItem key={type.id} value={type.id}>{i18n.language.startsWith('en') ? type.name_en || type.name_ar : type.name_ar}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <DateField label="من" value={startDate} onChange={setStartDate} isRequired />
-            <DateField label="إلى" value={endDate} onChange={setEndDate} minValue={startDate || undefined} isRequired />
+            <DateField label={t('leaveFrom')} value={startDate} onChange={setStartDate} isRequired />
+            <DateField label={t('leaveTo')} value={endDate} onChange={setEndDate} minValue={startDate || undefined} isRequired />
           </div>
 
           {/* خيار تذكرة الطيران */}
@@ -295,7 +325,7 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
               >
                 <span className="flex items-center gap-1.5 ms-1">
                   <Plane size={14} className="text-primary" />
-                  طلب تذكرة طيران مع الإجازة
+                  {t('leaveRequestTicket')}
                 </span>
               </Checkbox>
 
@@ -310,9 +340,9 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
                   {ticketEligibility.message}
                 </p>
                 <Input
-                  aria-label="ملاحظات تذكرة الطيران"
+                  aria-label={t('leaveTicketNotes')}
                   type="text"
-                  placeholder="ملاحظات التذكرة (جهة السفر، المطار، رقم الحجز إن وجد)..."
+                  placeholder={t('leaveTicketNotesPlaceholder')}
                   value={flightTicketNotes}
                   onChange={(e) => setFlightTicketNotes(e.target.value)}
                   className="h-8 text-xs"
@@ -322,7 +352,7 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
           </div>
 
           <ResizableTextarea
-            label="السبب (اختياري)"
+            label={t('leaveReason')}
             id="leave-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -333,24 +363,24 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
           {breakdown && (
             <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm space-y-1">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">أيام الفترة</span>
+                <span className="text-muted-foreground">{t('leavePeriodDays')}</span>
                 <span className="font-mono font-semibold">{breakdown.calendarDays}</span>
               </div>
               {breakdown.holidayExtensionDays > 0 && (
                 <div className="flex justify-between text-success">
-                  <span>أيام أعياد لا تُخصم</span>
+                  <span>{t('leaveHolidayDays')}</span>
                   <span className="font-mono font-semibold">−{breakdown.holidayExtensionDays}</span>
                 </div>
               )}
               <div className="flex justify-between border-t border-border pt-1 mt-1">
-                <span className="font-medium">يُخصم من الرصيد</span>
+                <span className="font-medium">{t('leaveDeductedBalance')}</span>
                 <span className="font-mono font-bold text-primary">
                   {affectsBalance ? breakdown.deductedDays : 0}
                 </span>
               </div>
               {!affectsBalance && selectedType && (
                 <p className="text-xs text-muted-foreground">
-                  إجازة «{selectedType.name_ar}» لا تُخصم من رصيد الإجازة السنوية.
+                  {t('leaveNoBalanceDeduction', { type: i18n.language.startsWith('en') ? selectedType.name_en || selectedType.name_ar : selectedType.name_ar })}
                 </p>
               )}
             </div>
@@ -361,17 +391,16 @@ export function LeaveRequestDialog({ open, onOpenChange, onCreated, policy, bala
             <p className="flex items-start gap-2 text-xs text-warning">
               <TriangleAlert size={14} className="shrink-0 mt-0.5" />
               <span>
-                الرصيد بعد الاعتماد سيصبح {remainingAfter.toFixed(2)} يوم — إجازة مأخوذة سلفاً
-                تُقتطع من مستحقات نهاية الخدمة.
+                {t('leaveNegativeAfterApproval', { days: remainingAfter.toFixed(2) })}
               </span>
             </p>
           )}
         </div>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('leaveCancel')}</Button>
           <Button disabled={!canSubmit} onClick={() => { handleSubmit().catch(() => {}); }}>
-            {busy ? 'جاري الحفظ...' : 'تسجيل الطلب'}
+            {busy ? t('leaveSaving') : t('leaveRecordRequest')}
           </Button>
         </DialogFooter>
       </DialogContent>

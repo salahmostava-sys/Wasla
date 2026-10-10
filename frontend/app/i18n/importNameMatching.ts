@@ -1,0 +1,18 @@
+export const IMPORT_NAME_TRANSLATIONS: readonly (readonly [string, string, string])[] = [
+  ['importNamesReview', 'مراجعة الأسماء غير المؤكدة', 'Review uncertain names'],
+  ['importNamesDescription', 'تم العثور على {{count}} اسم يحتاج مراجعة قبل الاستيراد. لو نسبة التشابه ليست عالية سنعرض اقتراحات بدل المطابقة التلقائية.', '{{count}} name(s) need review before import. When similarity is low, suggestions are shown instead of automatic matching.'],
+  ['importNamesFileName', 'الاسم في الملف:', 'Name in file:'],
+  ['importNamesRows', 'الصفوف: {{rows}}', 'Rows: {{rows}}'],
+  ['importNamesLowConfidence', 'ثقة منخفضة ({{percent}}%)، يُرجى اختيار الموظف الصحيح', 'Low confidence ({{percent}}%). Choose the correct employee.'],
+  ['importNamesNoMatch', 'لم يتم العثور على مطابقة مؤكدة لهذا الاسم', 'No confirmed match found for this name'],
+  ['importNamesMatched', 'تم المطابقة', 'Matched'],
+  ['importNamesUnmatched', 'غير مطابق', 'Unmatched'],
+  ['importNamesChoose', 'اختر الموظف الصحيح:', 'Choose the correct employee:'],
+  ['importNamesChooseFor', 'اختر الموظف الصحيح للاسم {{name}}', 'Choose the correct employee for {{name}}'],
+  ['importNamesPlaceholder', 'اختر موظف أو تخطَّ', 'Choose an employee or skip'],
+  ['importNamesSkip', 'تخطي هذا الاسم', 'Skip this name'],
+  ['importNamesNoSuggestions', 'لا توجد اقتراحات', 'No suggestions'],
+  ['importNamesSuggestionsHint', 'الاقتراحات مرتبة حسب نسبة التشابه', 'Suggestions are sorted by similarity'],
+  ['importNamesCancel', 'إلغاء الاستيراد', 'Cancel import'],
+  ['importNamesContinue', 'متابعة ({{matched}} مطابقة، {{skipped}} متخطى)', 'Continue ({{matched}} matched, {{skipped}} skipped)'],
+];

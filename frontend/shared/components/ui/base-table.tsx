@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
@@ -68,13 +69,14 @@ export function BaseTable<T>({
   ariaLabel,
   data, 
   columns, 
-  emptyMessage = 'لا توجد سجلات لعرضها', 
+  emptyMessage,
   className = '', 
   isLoading = false,
   errorMessage,
   onRetry,
   rowKey
 }: Readonly<BaseTableProps<T>>) {
+  const { t } = useTranslation();
   if (isLoading) {
     return (
       <TableScrollRegion ariaLabel={ariaLabel} className={cn('data-table-wrapper', className)}>
@@ -100,9 +102,9 @@ export function BaseTable<T>({
     return (
       <TableStatusPanel
         status="error"
-        title="تعذر تحميل البيانات"
+        title={t('dataLoadError')}
         description={errorMessage}
-        actionLabel={onRetry ? 'إعادة المحاولة' : undefined}
+        actionLabel={onRetry ? t('retry') : undefined}
         onAction={onRetry}
         className={className}
       />
@@ -111,7 +113,7 @@ export function BaseTable<T>({
 
   if (!data || data.length === 0) {
     return (
-      <TableStatusPanel status="empty" title={emptyMessage} className={cn('ds-section', className)} />
+      <TableStatusPanel status="empty" title={emptyMessage ?? t('noRecordsToDisplay')} className={cn('ds-section', className)} />
     );
   }
 

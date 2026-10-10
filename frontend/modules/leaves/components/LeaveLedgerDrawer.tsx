@@ -1,9 +1,11 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { leaveService } from '@services/leaveService';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@shared/components/ui/sheet';
 import { BaseTable, type TableColumn } from '@shared/components/ui/base-table';
-import { LEAVE_SOURCE_LABEL, type LeaveLedgerEntry } from '@modules/leaves/types/leave.types';
+import { type LeaveLedgerEntry } from '@modules/leaves/types/leave.types';
 
 type Props = Readonly<{
   employeeId: string | null;
@@ -22,20 +24,20 @@ function formatSignedDays(days: number): string {
   return formatted;
 }
 
-const COLUMNS: TableColumn<LeaveLedgerEntry>[] = [
+const buildColumns = (t: TFunction): TableColumn<LeaveLedgerEntry>[] => [
   {
     key: 'entry_date',
-    title: 'التاريخ',
+    title: t('leaveDate'),
     render: (entry) => <span className="font-mono text-xs">{entry.entry_date}</span>,
   },
   {
     key: 'source',
-    title: 'النوع',
-    render: (entry) => LEAVE_SOURCE_LABEL[entry.source] ?? entry.source,
+    title: t('leaveEntryType'),
+    render: (entry) => t(`leaveSource${entry.source}`, { defaultValue: entry.source }),
   },
   {
     key: 'days',
-    title: 'الأيام',
+    title: t('leaveEntryDays'),
     numeric: true,
     render: (entry) => (
       <span
@@ -47,7 +49,7 @@ const COLUMNS: TableColumn<LeaveLedgerEntry>[] = [
   },
   {
     key: 'note',
-    title: 'ملاحظة',
+    title: t('leaveNote'),
     render: (entry) => <span className="text-muted-foreground text-xs">{entry.note ?? '—'}</span>,
   },
 ];
@@ -60,6 +62,7 @@ const COLUMNS: TableColumn<LeaveLedgerEntry>[] = [
  * أو عند تصفية المادة 111.
  */
 export function LeaveLedgerDrawer({ employeeId, employeeName, onClose }: Props) {
+  const { t, i18n } = useTranslation();
   const {
     data: entries = [],
     isLoading,
@@ -74,21 +77,21 @@ export function LeaveLedgerDrawer({ employeeId, employeeName, onClose }: Props) 
 
   return (
     <Sheet open={Boolean(employeeId)} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <SheetContent className="sm:max-w-lg" dir="rtl">
+      <SheetContent className="sm:max-w-lg" dir={i18n.dir()}>
         <SheetHeader>
-          <SheetTitle>كشف حركات الإجازات</SheetTitle>
+          <SheetTitle>{t('leaveLedgerTitle')}</SheetTitle>
           <SheetDescription>{employeeName}</SheetDescription>
         </SheetHeader>
 
         <div className="mt-4">
           <BaseTable
-            ariaLabel={`كشف حركات إجازات ${employeeName}`}
+            ariaLabel={t('leaveLedgerAria', { name: employeeName })}
             data={entries}
-            columns={COLUMNS}
+            columns={buildColumns(t)}
             isLoading={isLoading}
-            errorMessage={error ? 'تعذر تحميل كشف الحركات' : undefined}
+            errorMessage={error ? t('leaveLedgerError') : undefined}
             onRetry={() => { refetch().catch(() => {}); }}
-            emptyMessage="لا توجد حركات مسجّلة لهذا الموظف"
+            emptyMessage={t('leaveLedgerEmpty')}
             rowKey={(entry) => entry.id}
           />
         </div>

@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { Calendar, CheckCircle2, AlertTriangle, Plane, Clock } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { BaseTable, type TableColumn } from '@shared/components/ui/base-table';
@@ -36,39 +38,37 @@ function formatDays(days: number): string {
 }
 
 function buildColumns(
-  onOpenLedger: (row: LeaveBalance) => void,
-  policy: LeavePolicy,
-  asOfIso?: string,
-  onSettle?: (row: LeaveBalance) => void,
+  t: TFunction,
+  { onOpenLedger, policy, asOfIso, onSettle }: Pick<Props, 'onOpenLedger' | 'asOfIso' | 'onSettle'> & { policy: LeavePolicy },
 ): TableColumn<LeaveBalance>[] {
   return [
     {
       key: 'employee_name',
-      title: 'المندوب',
+      title: t('leaveRepresentative'),
       render: (row) => (
         <div className="flex flex-col">
           <span className="font-semibold whitespace-nowrap text-foreground">{row.employee_name}</span>
           {row.is_terminated && row.settled_days !== 0 && (
             <span className="mt-0.5 w-fit rounded-md border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
-              منتهي الخدمة (بانتظار التصفية)
+              {t('leaveTerminated')}
             </span>
           )}
           {row.join_date ? (
             <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1 mt-0.5">
               <Calendar size={10} className="text-muted-foreground/70" />
-              منضم: {row.join_date}
+               {t('leaveJoined')} {row.join_date}
             </span>
           ) : (
-            <span className="text-[10px] text-muted-foreground/60">تاريخ الانضمام غير مسجل</span>
+            <span className="text-[10px] text-muted-foreground/60">{t('leaveMissingJoinDate')}</span>
           )}
         </div>
       ),
     },
     {
       key: 'tenure',
-      title: 'مدة الخدمة (نظام العمل)',
+      title: t('leaveTenure'),
       render: (row) => {
-        const tenure = calcDetailedTenure(row.join_date, asOfIso);
+        const tenure = calcDetailedTenure(row.join_date, asOfIso, t);
         const annualDays = tenure.years >= policy.seniority_threshold_years
           ? policy.days_after_threshold
           : policy.days_before_threshold;
@@ -76,20 +76,20 @@ function buildColumns(
         return (
           <div className="flex flex-col">
             <span className="text-xs font-bold text-foreground whitespace-nowrap">
-              {tenure.formattedArabic}
+              {tenure.formatted}
             </span>
             <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
-              المادة 109: {annualDays} يوم/سنة
-            </span>
+               {t('leaveArticle109')} {annualDays} {t('leaveDaysPerYear')} </span>
           </div>
         );
       },
     },
     {
       key: 'eligibility',
-      title: 'حالة الاستحقاق',
+      title: t('leaveEligibility'),
       render: (row) => {
         const verdict = checkLeaveEligibility({
+          translate: t,
           joinDateIso: row.join_date,
           availableDays: row.available_days,
           usedDays: row.used_days,
@@ -111,7 +111,7 @@ function buildColumns(
             {row.last_leave_end_date && (
               <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1">
                 <Clock size={10} />
-                آخر إجازة: {row.last_leave_end_date}
+                 {t('leaveLastLeave')} {row.last_leave_end_date}
               </span>
             )}
           </div>
@@ -120,9 +120,10 @@ function buildColumns(
     },
     {
       key: 'flight_ticket',
-      title: 'تذكرة السفر',
+      title: t('leaveFlightTicket'),
       render: (row) => {
         const ticketInfo = checkFlightTicketEligibility({
+          translate: t,
           joinDateIso: row.join_date,
           lastTicketDateIso: row.last_ticket_date,
           asOfIso,
@@ -137,7 +138,7 @@ function buildColumns(
             </span>
             {ticketInfo.lastTicketDate && (
               <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
-                صُرفت: {ticketInfo.lastTicketDate}
+                 {t('leaveTicketIssuedDate')} {ticketInfo.lastTicketDate}
               </span>
             )}
           </div>
@@ -146,7 +147,7 @@ function buildColumns(
     },
     {
       key: 'opening_days',
-      title: 'افتتاحي',
+      title: t('leaveOpening'),
       numeric: true,
       render: (row) => (
         <span className="font-mono text-xs text-muted-foreground">{formatDays(row.opening_days)}</span>
@@ -154,13 +155,13 @@ function buildColumns(
     },
     {
       key: 'accrued_days',
-      title: 'مستحق',
+      title: t('leaveAccrued'),
       numeric: true,
       render: (row) => <span className="font-mono text-xs">{formatDays(row.accrued_days)}</span>,
     },
     {
       key: 'carryover_days',
-      title: 'مرحّل',
+      title: t('leaveCarryover'),
       numeric: true,
       render: (row) => (
         <span className="font-mono text-xs text-muted-foreground">{formatDays(row.carryover_days)}</span>
@@ -168,7 +169,7 @@ function buildColumns(
     },
     {
       key: 'used_days',
-      title: 'مستخدم',
+      title: t('leaveUsed'),
       numeric: true,
       render: (row) => (
         <span className="font-mono text-xs text-muted-foreground">{formatDays(row.used_days)}</span>
@@ -176,7 +177,7 @@ function buildColumns(
     },
     {
       key: 'pending_days',
-      title: 'محجوز',
+      title: t('leaveReserved'),
       numeric: true,
       render: (row) => (
         <span className={`font-mono text-xs ${row.pending_days > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-muted-foreground'}`}>
@@ -186,39 +187,38 @@ function buildColumns(
     },
     {
       key: 'available_days',
-      title: 'المتاح للطلب',
+      title: t('leaveAvailableRequest'),
       numeric: true,
       render: (row) => (
         <span
           className={`font-mono text-xs font-black ${row.available_days <= 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}
         >
-          {formatDays(row.available_days)} يوم
-        </span>
+          {formatDays(row.available_days)} {t('leaveDayUnit')} </span>
       ),
     },
     {
       key: 'actions',
-      title: 'إجراءات',
+      title: t('leaveActions'),
       render: (row) => (
         <div className="flex items-center gap-1.5">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-7 text-xs px-2.5"
+            className="h-11 sm:h-7 text-xs px-2.5"
             onClick={() => onOpenLedger(row)}
           >
-            الحركات
+            {t('leaveLedger')}
           </Button>
           {onSettle && row.settled_days !== 0 && (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 text-xs px-2.5"
+              className="h-11 sm:h-7 text-xs px-2.5"
               onClick={() => onSettle(row)}
             >
-              تصفية
+              {t('leaveSettle')}
             </Button>
           )}
         </div>
@@ -237,18 +237,19 @@ export function LeaveBalanceTable({
   policy,
   asOfIso,
 }: Props) {
+  const { t } = useTranslation();
   const activePolicy = policy ?? DEFAULT_POLICY;
-  const columns = buildColumns(onOpenLedger, activePolicy, asOfIso, onSettle);
+  const columns = buildColumns(t, { onOpenLedger, policy: activePolicy, asOfIso, onSettle });
 
   return (
     <BaseTable
-      ariaLabel="أرصدة إجازات المناديب"
+      ariaLabel={t('leaveBalancesAria')}
       data={balances}
       columns={columns}
       isLoading={loading}
-      errorMessage={hasError ? 'تعذر تحميل أرصدة الإجازات' : undefined}
+      errorMessage={hasError ? t('leaveBalancesError') : undefined}
       onRetry={onRetry}
-      emptyMessage="لا توجد أرصدة — شغّل الاستحقاق الشهري أو أدخل الأرصدة الافتتاحية"
+      emptyMessage={t('leaveBalancesEmpty')}
       rowKey={(row) => row.employee_id}
     />
   );

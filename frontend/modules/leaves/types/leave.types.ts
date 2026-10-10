@@ -174,3 +174,6 @@ export const FLIGHT_TICKET_STATUS_LABEL: Record<FlightTicketRequestStatus, strin
   rejected: 'تذكرة مرفوضة',
   cancelled: 'ملغاة',
 };
+
+/** Pure presentation callback; calculations do not depend on the active UI language. */
+export type LeaveTranslator = (key: string, values?: Record<string, string | number>) => string;

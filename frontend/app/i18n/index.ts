@@ -1,6 +1,8 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getInitialLanguage } from '@app/i18n/language';
+import { LEAVE_TRANSLATIONS } from '@app/i18n/leaves';
+import { IMPORT_NAME_TRANSLATIONS } from '@app/i18n/importNameMatching';
 import { ADVANCE_TRANSLATIONS } from '@app/i18n/advances';
 
 type Locale = 'ar' | 'en';
@@ -30,6 +32,7 @@ const CONNECTION_PERMISSIONS_HINT_AR = 'تحقق من الاتصال وصلاح�
 const CONNECTION_PERMISSIONS_HINT_EN = 'Check your connection and permissions, then try again.';
 
 const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
+  ['noRecordsToDisplay', 'لا توجد سجلات لعرضها', 'No records to display'],
   ['appName', 'وصلة', 'Wasla'],
   ['appSubtitle', 'إدارة المناديب', 'Rider Management'],
   ['poweredBy', 'مدعوم بواسطة', 'Powered by'],
@@ -600,6 +603,8 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['alerts', 'التنبيهات', 'Alerts'],
   ['payroll', 'الرواتب', 'Payroll'],
   ...ADVANCE_TRANSLATIONS,
+  ...LEAVE_TRANSLATIONS,
+  ...IMPORT_NAME_TRANSLATIONS,
   ['deductions', 'الخصومات', 'Deductions'],
   ['pl', 'الأرباح والخسائر', 'P&L'],
   ['orders', DAILY_ORDERS_AR, DAILY_ORDERS_EN],
@@ -1036,6 +1041,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['maintenanceDescription', 'سجّل عمليات صيانة المركبات وتابع مخزون قطع الغيار وتكاليف الشراء', 'Track vehicle maintenance, spare-parts inventory, and purchase costs'],
   ['maintenanceAccessDenied', 'ليس لديك صلاحية الوصول لصفحة الصيانة', 'You do not have permission to access the maintenance page'],
   ['maintenanceLog', 'سجل الصيانة', 'Maintenance Log'],
+  ['maintenanceInvoicesAndPrices', 'الفواتير والأسعار', 'Invoices and prices'],
   ['inventorySpareParts', 'المخزون وقطع الغيار', 'Inventory and Spare Parts'],
   ['vehicleReports', 'تقارير المركبات', 'Vehicle Reports'],
   ['deleteInvoice', 'حذف الفاتورة', 'Delete invoice'],
