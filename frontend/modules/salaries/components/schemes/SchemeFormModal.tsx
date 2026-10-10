@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next';
 import { BaseInput } from '@shared/components/ui/base-input';
 import { useEffect, useMemo } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
@@ -15,7 +16,7 @@ import { appService } from '@services/appService';
 import { getErrorMessage } from '@services/serviceError';
 import { Scheme, Tier, SchemeType, AppItem } from '@modules/salaries/types/scheme.ui.types';
 import { checkSchemeCurve, toSchemeTierDrafts } from '@modules/salaries/lib/schemeCurveCheck';
-import { schemeFormSchema, type SchemeFormValues } from './schemeForm.schema';
+import { createSchemeFormSchema, type SchemeFormValues } from './schemeForm.schema';
 import { EXAMPLE_BAND_TIERS } from './SchemeSnapshotPinPanel';
 import { SchemeCurveReview } from './SchemeCurveReview';
 
@@ -64,9 +65,10 @@ export function SchemeFormModal({
   onSuccess,
 }: Readonly<SchemeFormModalProps>) {
   const { toast } = useToast();
+  const { t: tr, i18n } = useTranslation();
 
   const form = useForm<SchemeFormValues>({
-    resolver: zodResolver(schemeFormSchema),
+    resolver: zodResolver(createSchemeFormSchema(tr)),
     defaultValues: buildDefaultValues(editing, initialTiers),
     mode: 'onBlur',
   });
@@ -104,8 +106,8 @@ export function SchemeFormModal({
 
   // نفس التحويل الذي يُحفظ به، حتى لا تعرض المراجعة منحنى يخالف ما سيُخزَّن.
   const curveReport = useMemo(
-    () => checkSchemeCurve(watchedTiers, hasTarget ? targetOrders ?? null : null, hasTarget ? targetBonus ?? null : null),
-    [watchedTiers, hasTarget, targetOrders, targetBonus],
+    () => checkSchemeCurve(watchedTiers, hasTarget ? targetOrders ?? null : null, hasTarget ? targetBonus ?? null : null, tr),
+    [watchedTiers, hasTarget, targetOrders, targetBonus, tr],
   );
 
   const onSave = handleSubmit(async (values) => {
@@ -140,49 +142,49 @@ export function SchemeFormModal({
         await appService.assignScheme(values.assignAppId, schemeId);
       }
 
-      toast({ title: editing ? 'تم التعديل' : 'تمت الإضافة', description: editing ? 'تم تعديل السكيمة بنجاح' : 'تمت إضافة السكيمة بنجاح' });
+      toast({ title: editing ? tr("formUiSchemeUpdatedTitle") : tr("formUiSchemeAddedTitle"), description: editing ? tr("formUiSchemeUpdated") : tr("formUiSchemeAdded") });
       onSuccess();
     } catch (err: unknown) {
-      const message = getErrorMessage(err, 'حدث خطأ غير متوقع');
-      toast({ title: 'خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(err, tr("formUiUnexpectedError"));
+      toast({ title: tr("formUiSchemeError"), description: message, variant: 'destructive' });
     }
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent dir={i18n.dir()} className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{editing ? 'تعديل السكيمة' : 'إضافة سكيمة جديدة'}</DialogTitle>
+          <DialogTitle>{editing ? tr("formUiEditScheme") : tr("formUiNewScheme")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <BaseInput
-            label="اسم السكيمة *"
+            label={tr("formUiSchemeName")}
             value={name}
             onChange={e => setValue('name', e.target.value, { shouldDirty: true, shouldValidate: true })}
-            placeholder="سكيمة هنقر Q2 2025"
+            placeholder={tr("formUiSchemeExample")}
             error={errors.name?.message}
           />
 
           <div className="space-y-2">
-            <Label>نوع السكيمة</Label>
+            <Label>{tr("formUiSchemeType")}</Label>
             <Select value={schemeType} onValueChange={v => setValue('schemeType', v as SchemeType, { shouldDirty: true, shouldValidate: true })}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="order_based" className="flex items-center gap-1.5"><Package size={12} aria-hidden /> بالطلبات (Order-Based)</SelectItem>
-                <SelectItem value="fixed_monthly" className="flex items-center gap-1.5"><Calendar size={12} aria-hidden /> راتب ثابت شهري (Fixed Monthly)</SelectItem>
+                <SelectItem value="order_based" className="flex items-center gap-1.5"><Package size={12} aria-hidden /> {tr("formUiOrderBased")}</SelectItem>
+                <SelectItem value="fixed_monthly" className="flex items-center gap-1.5"><Calendar size={12} aria-hidden /> {tr("formUiFixedMonthly")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {!editing && (
             <div className="space-y-2">
-              <Label>ربط بمنصة (اختياري)</Label>
+              <Label>{tr("formUiLinkPlatform")}</Label>
               <Select value={assignAppId || "none"} onValueChange={v => setValue('assignAppId', v === "none" ? "" : v, { shouldDirty: true })}>
-                <SelectTrigger><SelectValue placeholder="اختر المنصة (يمكنك الربط لاحقاً)" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder={tr("formUiChoosePlatform")} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">-- بدون ربط --</SelectItem>
+                  <SelectItem value="none">{tr("formUiNoLink")}</SelectItem>
                   {apps.map(a => (
                     <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                   ))}
@@ -193,7 +195,7 @@ export function SchemeFormModal({
 
           {schemeType === 'fixed_monthly' && (
             <div className="space-y-2 border border-border rounded-lg p-3 bg-muted/30">
-              <Label>الراتب الشهري الكامل (ر.س)</Label>
+              <Label>{tr("formUiFullMonthlySalary")}</Label>
               <Input
                 type="number"
                 value={monthlyAmount ?? ''}
@@ -202,7 +204,7 @@ export function SchemeFormModal({
               />
               {errors.monthlyAmount?.message && <p className="text-[13px] text-destructive">{errors.monthlyAmount.message}</p>}
               <p className="text-xs text-muted-foreground">
-                سيُحسب الراتب الفعلي: (الراتب ÷ 30) × أيام الحضور (present أو late)
+                {tr("formUiSalaryFormula")}
               </p>
             </div>
           )}
@@ -211,7 +213,7 @@ export function SchemeFormModal({
             <>
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Label>شرائح الأسعار</Label>
+                  <Label>{tr("formUiPriceTiers")}</Label>
                   <div className="flex flex-wrap gap-1.5">
                     <Button
                       type="button"
@@ -220,15 +222,15 @@ export function SchemeFormModal({
                       className="h-7 text-xs"
                       onClick={() => replace(EXAMPLE_BAND_TIERS)}
                     >
-                      مثال: 300×3 / 400×4 / 449×5 / ثابت 2500 / +زيادة
+                      {tr("formUiExampleTiers")}
                     </Button>
                     <Button size="sm" variant="default" onClick={addTier} className="gap-1 h-7 text-xs">
-                      <Plus size={12} /> إضافة شريحة
+                      <Plus size={12} /> {tr("formUiAddTier")}
                     </Button>
                   </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  للنموذج الذي وصفته (كل النطاق يُضرب ككتلة واحدة) استخدم «شريحة واحدة» وليس «تراكمي». النطاق 401–449 ثم 450–470 ثابت ثم فوق 470 بسعر زيادي كما في الزر «مثال».
+                  {tr("formUiTierHint")}
                 </p>
                 {errors.tiers?.message && <p className="text-[13px] text-destructive">{errors.tiers.message}</p>}
                 {fields.map((t, i) => {
@@ -254,25 +256,25 @@ export function SchemeFormModal({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="per_order_band">شريحة واحدة (الطلبات كلها × السعر)</SelectItem>
-                            <SelectItem value="total_multiplier">تراكمي (مجموع نطاقات)</SelectItem>
-                            <SelectItem value="fixed_amount">مبلغ ثابت للنطاق</SelectItem>
-                            <SelectItem value="base_plus_incremental">أساس + زيادي</SelectItem>
+                            <SelectItem value="per_order_band">{tr("formUiSingleBand")}</SelectItem>
+                            <SelectItem value="total_multiplier">{tr("formUiCumulative")}</SelectItem>
+                            <SelectItem value="fixed_amount">{tr("formUiFixedBand")}</SelectItem>
+                            <SelectItem value="base_plus_incremental">{tr("formUiBaseIncremental")}</SelectItem>
                           </SelectContent>
                         </Select>
                         {fields.length > 1 && (
-                          <Button variant="ghost" type="button" aria-label="إزالة الشريحة" onClick={() => remove(i)} className="text-destructive hover:text-destructive/80 p-1"><X size={14} /></Button>
+                          <Button variant="ghost" type="button" aria-label={tr("formUiRemoveTier")} onClick={() => remove(i)} className="text-destructive hover:text-destructive/80 p-1"><X size={14} /></Button>
                         )}
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <p className="text-xs text-muted-foreground mb-1">من (طلب)</p>
+                          <p className="text-xs text-muted-foreground mb-1">{tr("formUiFromOrders")}</p>
                           <Input type="number" value={tier.from} onChange={e => updateTier(i, 'from', +e.target.value)} className="h-8 text-sm" />
                           {tierErrors?.from?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.from.message}</p>}
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground mb-1">إلى (طلب)</p>
+                          <p className="text-xs text-muted-foreground mb-1">{tr("formUiToOrders")}</p>
                           <Input type="number" value={tier.to} onChange={e => updateTier(i, 'to', +e.target.value)} className="h-8 text-sm" />
                           {tierErrors?.to?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.to.message}</p>}
                         </div>
@@ -280,16 +282,16 @@ export function SchemeFormModal({
 
                       {(tier.tierType === 'per_order_band' || tier.tierType === 'total_multiplier') && (
                         <div>
-                          <p className="text-xs text-muted-foreground mb-1">السعر لكل طلب (ر.س)</p>
+                          <p className="text-xs text-muted-foreground mb-1">{tr("formUiRatePerOrder")}</p>
                           <Input type="number" step="0.5" value={tier.pricePerOrder} onChange={e => updateTier(i, 'pricePerOrder', +e.target.value)} className="h-8 text-sm" />
                           {tierErrors?.pricePerOrder?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.pricePerOrder.message}</p>}
                           {tier.tierType === 'per_order_band' ? (
                             <p className="text-xs text-muted-foreground mt-1">
-                              يُحسب: <strong className="text-foreground">عدد الطلبات الكلي × هذا السعر</strong> إذا وقع العدد داخل «من–إلى».
+                              <Trans i18nKey="formUiSingleBandFormula" components={{ strong: <strong className="text-foreground" /> }} />
                             </p>
                           ) : (
                             <p className="text-xs text-muted-foreground mt-1">
-                              <strong className="text-foreground">تراكمي:</strong> يُحسب لكل نطاق على حدة ثم يُجمع.
+                              <Trans i18nKey="formUiCumulativeFormula" components={{ strong: <strong className="text-foreground" /> }} />
                             </p>
                           )}
                         </div>
@@ -297,7 +299,7 @@ export function SchemeFormModal({
 
                       {tier.tierType === 'fixed_amount' && (
                         <div>
-                          <p className="text-xs text-muted-foreground mb-1">المبلغ الثابت (ر.س)</p>
+                          <p className="text-xs text-muted-foreground mb-1">{tr("formUiFixedAmount")}</p>
                           <Input type="number" value={tier.pricePerOrder} onChange={e => updateTier(i, 'pricePerOrder', +e.target.value)} className="h-8 text-sm" />
                           {tierErrors?.pricePerOrder?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.pricePerOrder.message}</p>}
                         </div>
@@ -306,17 +308,17 @@ export function SchemeFormModal({
                       {tier.tierType === 'base_plus_incremental' && (
                         <div className="grid grid-cols-3 gap-2">
                           <div>
-                            <p className="text-xs text-muted-foreground mb-1">المبلغ الأساسي (ر.س)</p>
+                            <p className="text-xs text-muted-foreground mb-1">{tr("formUiBaseAmount")}</p>
                             <Input type="number" value={tier.pricePerOrder} onChange={e => updateTier(i, 'pricePerOrder', +e.target.value)} className="h-8 text-sm" />
                             {tierErrors?.pricePerOrder?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.pricePerOrder.message}</p>}
                           </div>
                           <div>
-                            <p className="text-xs text-muted-foreground mb-1">حد البداية الزيادي</p>
+                            <p className="text-xs text-muted-foreground mb-1">{tr("formUiIncrementalThreshold")}</p>
                             <Input type="number" value={tier.incrementalThreshold ?? tier.from} onChange={e => updateTier(i, 'incrementalThreshold', +e.target.value)} className="h-8 text-sm" />
                             {tierErrors?.incrementalThreshold?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.incrementalThreshold.message}</p>}
                           </div>
                           <div>
-                            <p className="text-xs text-muted-foreground mb-1">سعر الطلب الزيادي (ر.س)</p>
+                            <p className="text-xs text-muted-foreground mb-1">{tr("formUiIncrementalRate")}</p>
                             <Input type="number" step="0.5" value={tier.incrementalPrice ?? 0} onChange={e => updateTier(i, 'incrementalPrice', +e.target.value)} className="h-8 text-sm" />
                             {tierErrors?.incrementalPrice?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.incrementalPrice.message}</p>}
                           </div>
@@ -331,20 +333,20 @@ export function SchemeFormModal({
 
               <div className="space-y-3 border border-border/50 rounded-lg p-3">
                 <div className="flex items-center justify-between">
-                  <Label>مكافأة الهدف (Target Bonus)</Label>
-                  <Switch checked={hasTarget} onCheckedChange={(checked) => setValue('hasTarget', checked, { shouldDirty: true, shouldValidate: true })} />
+                  <Label>{tr("formUiTargetBonus")}</Label>
+                  <Switch aria-label={tr("formUiTargetBonus")} checked={hasTarget} onCheckedChange={(checked) => setValue('hasTarget', checked, { shouldDirty: true, shouldValidate: true })} />
                 </div>
                 {hasTarget && (
                   <div className="grid grid-cols-2 gap-3">
                     <BaseInput
-                      label="عدد الطلبات المستهدف"
+                      label={tr("formUiTargetOrders")}
                       type="number"
                       value={targetOrders ?? ''}
                       onChange={e => setValue('targetOrders', +e.target.value, { shouldDirty: true, shouldValidate: true })}
                       error={errors.targetOrders?.message}
                     />
                     <BaseInput
-                      label="قيمة المكافأة (ر.س)"
+                      label={tr("formUiBonusAmount")}
                       type="number"
                       value={targetBonus ?? ''}
                       onChange={e => setValue('targetBonus', +e.target.value, { shouldDirty: true, shouldValidate: true })}
@@ -357,10 +359,10 @@ export function SchemeFormModal({
           )}
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("formUiCancel")}</Button>
           <Button onClick={onSave} disabled={saving}>
             {saving && <Loader2 size={14} className="animate-spin me-1" />}
-            {editing ? 'حفظ التعديلات' : 'إضافة السكيمة'}
+            {editing ? tr("formUiSaveChanges") : tr("formUiAddScheme")}
           </Button>
         </DialogFooter>
       </DialogContent>

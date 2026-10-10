@@ -96,20 +96,20 @@ export function SalaryActionsBar({
           <Input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="بحث باسم المندوب أو الوظيفة..."
+            placeholder={t("formUiSalarySearch")}
             className="ps-9 h-9 text-xs bg-muted/30 focus-within:bg-background border-border/60"
           />
         </div>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-9 w-32 shrink-0 text-xs bg-muted/30 border-border/60 rounded-xl">
-            <SelectValue placeholder="كل الحالات" />
+          <SelectTrigger aria-label={t("formUiSalaryStatusFilter")} className="h-9 w-32 shrink-0 text-xs bg-muted/30 border-border/60 rounded-xl">
+            <SelectValue placeholder={t("formUiAllStatuses")} />
           </SelectTrigger>
-          <SelectContent dir="rtl">
-            <SelectItem value="all">كل الحالات</SelectItem>
-            <SelectItem value="draft">مسودة</SelectItem>
-            <SelectItem value="approved">معتمد</SelectItem>
-            <SelectItem value="paid">مدفوع</SelectItem>
+          <SelectContent dir={isRTL ? "rtl" : "ltr"}>
+            <SelectItem value="all">{t("formUiAllStatuses")}</SelectItem>
+            <SelectItem value="draft">{t("formUiDraft")}</SelectItem>
+            <SelectItem value="approved">{t("formUiApproved")}</SelectItem>
+            <SelectItem value="paid">{t("formUiPaid")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -132,7 +132,7 @@ export function SalaryActionsBar({
             className="gap-1.5 h-9 text-xs border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
           >
             {approveAllPending ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
-            {approveAllPending ? 'جارٍ الاعتماد...' : `اعتماد الكل (${pendingCount})`}
+            {approveAllPending ? t("formUiApproving") : t('formUiApproveAll', { pending: pendingCount })}
           </Button>
         )}
         <FileActionsMenu
@@ -150,16 +150,16 @@ export function SalaryActionsBar({
               <DropdownMenuItem
                 onClick={startBatchZipExport}
                 disabled={batchQueue.length > 0}
-                className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer"
+                className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer"
               >
                 <Archive size={14} className="text-muted-foreground shrink-0" />
-                <span>{batchQueue.length > 0 ? `جارٍ التصدير ${batchIndex}/${batchQueue.length}...` : 'تحميل ZIP كل الكشوف'}</span>
+                <span>{batchQueue.length > 0 ? t('formUiExportProgress', { index: batchIndex, total: batchQueue.length }) : t("formUiDownloadAllZip")}</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={openWpsDialog} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+              <DropdownMenuItem onClick={openWpsDialog} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                 <Building2 size={14} className="text-muted-foreground shrink-0" />
-                <span>حماية الأجور (WPS / مُدد)</span>
+                <span>{t("formUiWps")}</span>
               </DropdownMenuItem>
-              <DropdownMenuItem disabled={telegramSlipSendDisabled} onClick={onOpenTelegramSlipSend} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+              <DropdownMenuItem disabled={telegramSlipSendDisabled} onClick={onOpenTelegramSlipSend} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                 <Send size={14} className="text-muted-foreground shrink-0" />
                 <span>{t('salarySlipBulkTelegramAction')}</span>
               </DropdownMenuItem>
@@ -176,8 +176,8 @@ export function SalaryActionsBar({
               className="h-8 w-8 p-0 rounded-lg text-xs"
               onClick={() => onZoomChange(Math.max(65, (zoomLevel ?? 80) - 5))}
               disabled={(zoomLevel ?? 80) <= 65}
-              title="تصغير العرض لعرض أعمدة أكثر (Zoom Out)"
-              aria-label="تصغير العرض"
+              title={t("formUiZoomOutHint")}
+              aria-label={t("formUiZoomOut")}
             >
               <ZoomOut size={13} />
             </Button>
@@ -187,7 +187,7 @@ export function SalaryActionsBar({
               size="sm"
               onClick={() => onZoomChange((zoomLevel ?? 80) === 80 ? 100 : 80)}
               className="h-8 px-2 text-xs font-mono font-bold text-foreground hover:bg-muted/60 rounded-lg transition-colors"
-              title="انقر للتبديل بين 80% و 100%"
+              title={t("formUiZoomToggle")}
             >
               {zoomLevel ?? 80}%
             </Button>
@@ -198,8 +198,8 @@ export function SalaryActionsBar({
               className="h-8 w-8 p-0 rounded-lg text-xs"
               onClick={() => onZoomChange(Math.min(125, (zoomLevel ?? 80) + 5))}
               disabled={(zoomLevel ?? 80) >= 125}
-              title="تكبير العرض (Zoom In)"
-              aria-label="تكبير العرض"
+              title={t("formUiZoomInHint")}
+              aria-label={t("formUiZoomIn")}
             >
               <ZoomIn size={13} />
             </Button>
@@ -212,7 +212,7 @@ export function SalaryActionsBar({
             variant={viewMode === 'table' ? 'secondary' : 'ghost'}
             className="h-8 px-2.5 rounded-lg text-xs"
             onClick={() => setViewMode('table')}
-            aria-label={isRTL ? 'عرض الجدول' : 'Table view'}
+            aria-label={t("formUiTableView")}
             aria-pressed={viewMode === 'table'}
           >
             <Table2 size={14} />
@@ -222,7 +222,7 @@ export function SalaryActionsBar({
             variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
             className="h-8 px-2.5 rounded-lg text-xs"
             onClick={() => setViewMode('cards')}
-            aria-label={isRTL ? 'عرض البطاقات' : 'Card view'}
+            aria-label={t("formUiCardsView")}
             aria-pressed={viewMode === 'cards'}
           >
             <LayoutGrid size={14} />
@@ -241,6 +241,7 @@ interface BatchProgressBarProps {
 
 export function BatchProgressBar(props: Readonly<BatchProgressBarProps>) {
   const { batchQueue, batchIndex, batchMonth } = props;
+  const { t } = useTranslation();
 
   if (batchQueue.length === 0) return null;
 
@@ -249,7 +250,7 @@ export function BatchProgressBar(props: Readonly<BatchProgressBarProps>) {
       <Archive size={14} className="text-primary flex-shrink-0 animate-pulse" />
       <div className="flex-1">
         <div className="flex justify-between text-xs mb-1">
-          <span className="text-primary font-medium">جارٍ تجهيز كشوف الرواتب ({batchMonth})</span>
+          <span className="text-primary font-medium">{t('formUiPreparingSlips', { month: batchMonth })}</span>
           <span className="text-muted-foreground">{batchIndex} / {batchQueue.length}</span>
         </div>
         <div className="h-1.5 bg-muted rounded-full overflow-hidden">

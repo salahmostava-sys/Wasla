@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import i18n from '@app/i18n';
 import { salaryService } from '@services/salaryService';
 import type { Tier, TierType } from '@modules/salaries/types/scheme.ui.types';
 
@@ -83,7 +85,7 @@ const buildSamplePoints = (tiers: Tier[]): number[] => {
 };
 
 /** تداخل أو فجوة بين شريحتين متتاليتين — كلاهما يجعل المحرك يختار شريحة غير المقصودة. */
-const buildStructureIssues = (tiers: Tier[]): SchemeCurveIssue[] => {
+const buildStructureIssues = (tiers: Tier[], t: TFunction): SchemeCurveIssue[] => {
   const issues: SchemeCurveIssue[] = [];
 
   for (let i = 1; i < tiers.length; i += 1) {
@@ -96,13 +98,13 @@ const buildStructureIssues = (tiers: Tier[]): SchemeCurveIssue[] => {
       issues.push({
         kind: 'overlap',
         orders: current.from,
-        message: `تداخل: الشريحة رقم ${i + 1} تبدأ عند ${current.from} بينما سابقتها تنتهي عند ${previous.to}. اجعل بدايتها ${previous.to + 1}.`,
+        message: t('formUiCurveOverlap', { tier: i + 1, from: current.from, previousTo: previous.to, suggestedFrom: previous.to + 1 }),
       });
     } else if (current.from > previous.to + 1) {
       issues.push({
         kind: 'gap',
         orders: previous.to + 1,
-        message: `فجوة: الطلبات من ${previous.to + 1} إلى ${current.from - 1} لا تقع في أي شريحة، وسيُطبَّق عليها آخر شريحة بالخطأ.`,
+        message: t('formUiCurveGap', { from: previous.to + 1, to: current.from - 1 }),
       });
     }
   }
@@ -119,10 +121,11 @@ export const checkSchemeCurve = (
   tiers: Tier[],
   targetOrders: number | null,
   targetBonus: number | null,
+  t: TFunction = i18n.getFixedT('ar'),
 ): SchemeCurveReport => {
   if (!tiers.length) return { points: [], issues: [] };
 
-  const issues = buildStructureIssues(tiers);
+  const issues = buildStructureIssues(tiers, t);
   const rows = toSchemeTierDrafts(tiers);
   const points: SchemeCurvePoint[] = [];
 
@@ -137,7 +140,7 @@ export const checkSchemeCurve = (
       issues.push({
         kind: 'drop',
         orders,
-        message: `هبوط عند ${orders} طلب: راتبها ${salary} ر.س، بينما ${previousOrders} طلب راتبها ${previousSalary} ر.س — طلبات أكثر براتب أقل.`,
+        message: t('formUiCurveDrop', { orders, salary, previousOrders, previousSalary }),
       });
     }
 
