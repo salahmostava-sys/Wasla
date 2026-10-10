@@ -26,6 +26,10 @@ const NO_MATCHING_RESULTS_AR = 'لا توجد نتائج مطابقة';
 const DAYS_COUNT_AR = '{{count}} يوم';
 const HOURS_COUNT_AR = '{{count}} ساعة';
 const ADVANCE_TOTAL_RIDERS_AR = 'الإجمالي ({{count}} مندوب)';
+const ADVANCE_WRITTEN_OFF_RIDERS_AR = 'الديون المعدومة: {{count}} مندوب';
+const ADVANCE_ABSCONDED_DEBT_AR = 'تنبيه: {{count}} مندوب هارب لديه ديون غير معدومة';
+const CONNECTION_PERMISSIONS_HINT_AR = 'تحقق من الاتصال وصلاحياتك ثم أعد المحاولة.';
+const CONNECTION_PERMISSIONS_HINT_EN = 'Check your connection and permissions, then try again.';
 
 const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['appName', 'وصلة', 'Wasla'],
@@ -121,7 +125,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['employeesUnexpectedLoadError', 'حدث خطأ غير متوقع أثناء تحميل الموظفين', 'An unexpected error occurred while loading employees'],
   ['employeesDataLoadError', 'خطأ في تحميل البيانات', 'Unable to Load Data'],
   ['employeesLoadError', 'تعذر تحميل بيانات الموظفين', 'Unable to load employee data'],
-  ['employeesLoadHint', 'تحقق من الاتصال وصلاحياتك ثم أعد المحاولة.', 'Check your connection and permissions, then try again.'],
+  ['employeesLoadHint', CONNECTION_PERMISSIONS_HINT_AR, CONNECTION_PERMISSIONS_HINT_EN],
   ['deleteEmployeeNamedConfirm', 'هل أنت متأكد من حذف الموظف {{name}}؟ لا يمكن التراجع عن هذا الإجراء.', 'Delete employee {{name}}? This action cannot be undone.'],
   ['selectStatusDate', 'تحديد تاريخ - {{status}}', 'Select Date - {{status}}'],
   ['enterStatusDateForRider', 'أدخل تاريخ {{status}} للمندوب {{name}}', 'Enter the {{status}} date for rider {{name}}'],
@@ -630,6 +634,39 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['salaryDoubleClickToEdit', 'نقر مزدوج للتعديل', 'Double-click to edit'],
   ['advanceWrittenOff', 'معدوم', 'Written Off'],
   ['advanceTable', 'جدول السلف', 'Advances table'],
+  ['advanceWrittenOffRiders', ADVANCE_WRITTEN_OFF_RIDERS_AR, 'Written-off debts: {{count}} riders'],
+  ['advanceWrittenOffRiders_one', ADVANCE_WRITTEN_OFF_RIDERS_AR, 'Written-off debts: {{count}} rider'],
+  ['advanceWrittenOffRiders_other', ADVANCE_WRITTEN_OFF_RIDERS_AR, 'Written-off debts: {{count}} riders'],
+  ['advanceHideWrittenOff', 'إخفاء ←', 'Hide →'],
+  ['advanceShowWrittenOff', 'عرض ←', 'Show →'],
+  ['advanceSearch', 'بحث بالاسم أو رقم الإقامة', 'Search by name or residency number'],
+  ['advanceSearchPlaceholder', 'بحث بالاسم أو رقم الإقامة...', 'Search by name or residency number...'],
+  ['advanceStatusFilter', 'تصفية حالة السلف', 'Filter advances by status'],
+  ['advanceHasDebt', 'عليه متبقي', 'Has remaining debt'],
+  ['advanceCompleted', 'منتهي', 'Completed'],
+  ['advanceAddRiderTitle', 'إضافة مندوب جديد للسلف', 'Add a new rider for advances'],
+  ['advanceAddRiderHint', 'اختر مندوباً من القائمة لإضافة سلفة له مباشرة.', 'Select a rider to add an advance directly.'],
+  ['advanceSelectRider', 'اختر المندوب', 'Select rider'],
+  ['advanceSearchRider', 'ابحث باسم المندوب...', 'Search by rider name...'],
+  ['advanceNoMatchingRider', 'لا يوجد مندوب مطابق', 'No matching rider'],
+  ['advanceDeleteAllTitle', 'تأكيد حذف جميع السلف', 'Confirm deletion of all advances'],
+  ['advanceDeleteAllDescription', 'سيتم حذف جميع سلف هذا المندوب وكافة أقساطها نهائياً. هل تريد المتابعة؟', 'All advances and installments for this rider will be permanently deleted. Continue?'],
+  ['advanceDeletePermanently', 'حذف نهائياً', 'Delete permanently'],
+  ['advanceLoadFailed', 'تعذر تحميل بيانات السلف', 'Unable to load advances'],
+  ['advanceLoadError', 'خطأ في التحميل', 'Loading error'],
+  ['advanceLoadHint', CONNECTION_PERMISSIONS_HINT_AR, CONNECTION_PERMISSIONS_HINT_EN],
+  ['advanceBreadcrumb', 'مسار الصفحة', 'Page breadcrumb'],
+  ['advanceNewRider', 'مندوب جديد', 'New rider'],
+  ['advanceRiderCount', 'عدد المندوبين', 'Rider count'],
+  ['advanceTotalDebt', 'إجمالي المديونية', 'Total debt'],
+  ['advanceTotalPaid', 'إجمالي المسدّد', 'Total paid'],
+  ['advanceTotalRemaining', 'إجمالي المتبقي', 'Total remaining'],
+  ['advanceAbscondedDebtWarning', ADVANCE_ABSCONDED_DEBT_AR, 'Warning: {{count}} absconded riders have debts that have not been written off'],
+  ['advanceAbscondedDebtWarning_one', ADVANCE_ABSCONDED_DEBT_AR, 'Warning: {{count}} absconded rider has debts that have not been written off'],
+  ['advanceAbscondedDebtWarning_other', ADVANCE_ABSCONDED_DEBT_AR, 'Warning: {{count}} absconded riders have debts that have not been written off'],
+  ['advanceAbsconded', 'هارب', 'Absconded'],
+  ['advanceWriteOffNamed', 'إعدام ديون {{name}}', 'Write off debts for {{name}}'],
+  ['advanceWriteOff', 'إعدام الديون', 'Write off debts'],
   ['advanceNoMatches', 'لا توجد سلف مطابقة', 'No matching advances'],
   ['advanceRiderName', 'اسم المندوب', 'Rider name'],
   ['advanceResidencyNumber', 'رقم الإقامة', 'Residency number'],

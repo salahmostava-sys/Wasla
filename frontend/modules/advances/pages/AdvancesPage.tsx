@@ -1,6 +1,7 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { CreditCard, UserPlus, AlertTriangle } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
@@ -50,6 +51,7 @@ const prefetchAdvanceDialogs = () => {
   loadEditAdvanceDialog();
 };
 const Advances = () => {
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
@@ -140,29 +142,29 @@ const Advances = () => {
     const message =
       advancesPageError instanceof Error
         ? advancesPageError.message
-        : 'تعذر تحميل بيانات السلف';
-    toast({ title: 'خطأ في التحميل', description: message, variant: 'destructive' });
-  }, [advancesPageError, toast]);
+        : t('advanceLoadFailed');
+    toast({ title: t('advanceLoadError'), description: message, variant: 'destructive' });
+  }, [advancesPageError, toast, t]);
 
   if (advancesPageError && !loading) {
     return (
-      <div className="space-y-4" dir="rtl">
+      <div className="space-y-4" dir={i18n.dir()}>
         <QueryErrorRetry
           error={advancesPageError}
           onRetry={() => refetchAdvancesData()}
-          title="تعذر تحميل بيانات السلف"
-          hint="تحقق من الاتصال وصلاحياتك ثم أعد المحاولة."
+          title={t('advanceLoadFailed')}
+          hint={t('advanceLoadHint')}
         />
       </div>
     );
   }
 
   return (
-    <div className="space-y-4" dir="rtl">
+    <div className="space-y-4" dir={i18n.dir()}>
       <PageHeader
-        breadcrumbs={['الرئيسية', 'السلف']}
-        breadcrumbLabel="مسار الصفحة"
-        title={<><CreditCard size={20} aria-hidden /> السلف</>}
+        breadcrumbs={[t('home'), t('advances')]}
+        breadcrumbLabel={t('advanceBreadcrumb')}
+        title={<><CreditCard size={20} aria-hidden /> {t('advances')}</>}
         actions={(
           <>
           <FileActionsMenu
@@ -185,7 +187,7 @@ const Advances = () => {
               onFocus={prefetchAdvanceDialogs}
               onMouseEnter={prefetchAdvanceDialogs}
             >
-              <UserPlus size={14} /> مندوب جديد
+              <UserPlus size={14} /> {t('advanceNewRider')}
             </Button>
           )}
           </>
@@ -194,10 +196,10 @@ const Advances = () => {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: 'عدد المندوبين', value: grandTotals.count, color: 'text-primary' },
-          { label: 'إجمالي المديونية', value: `${formatCurrency(grandTotals.totalDebt)}`, color: 'text-info' },
-          { label: 'إجمالي المسدّد', value: `${formatCurrency(grandTotals.totalPaid)}`, color: 'text-success' },
-          { label: 'إجمالي المتبقي', value: `${formatCurrency(grandTotals.remaining)}`, color: 'text-destructive' },
+          { label: t('advanceRiderCount'), value: grandTotals.count, color: 'text-primary' },
+          { label: t('advanceTotalDebt'), value: formatCurrency(grandTotals.totalDebt, t('currencySar')), color: 'text-info' },
+          { label: t('advanceTotalPaid'), value: formatCurrency(grandTotals.totalPaid, t('currencySar')), color: 'text-success' },
+          { label: t('advanceTotalRemaining'), value: formatCurrency(grandTotals.remaining, t('currencySar')), color: 'text-destructive' },
         ].map(s => (
           <div key={s.label} className="bg-card border border-border/50 p-4 rounded-2xl">
             <p className="text-xs text-muted-foreground">{s.label}</p>
@@ -221,20 +223,21 @@ const Advances = () => {
           <div className="flex items-center gap-2 mb-1">
             <AlertTriangle size={16} className="text-destructive flex-shrink-0" />
             <span className="text-sm font-semibold text-destructive">
-              تنبيه: {abscondedWithDebt.length} مندوب هارب لديه ديون غير معدومة
+              {t('advanceAbscondedDebtWarning', { count: abscondedWithDebt.length })}
             </span>
           </div>
           <div className="space-y-2">
             {abscondedWithDebt.map(emp => (
               <div key={emp.id} className="flex items-center justify-between gap-3 bg-card px-3 py-2 border border-border/50 rounded-2xl">
                 <div className="flex items-center gap-2">
-                  <span className="badge-urgent text-xs">هارب</span>
+                  <span className="badge-urgent text-xs">{t('advanceAbsconded')}</span>
                   <span className="text-sm font-medium text-foreground">{emp.name}</span>
-                  <span className="text-xs text-destructive font-bold">{formatCurrency(emp.remaining)}</span>
+                  <span className="text-xs text-destructive font-bold">{formatCurrency(emp.remaining, t('currencySar'))}</span>
                 </div>
-                <Button
+                {permissions.can_edit && <Button
                   size="sm"
                   variant="destructive"
+                  aria-label={t('advanceWriteOffNamed', { name: emp.name })}
                   className="h-7 text-xs gap-1"
                   onClick={() => {
                     prefetchAdvanceDialogs();
@@ -245,8 +248,8 @@ const Advances = () => {
                     });
                   }}
                 >
-                  <AlertTriangle size={12} /> إعدام الديون
-                </Button>
+                  <AlertTriangle size={12} /> {t('advanceWriteOff')}
+                </Button>}
               </div>
             ))}
           </div>
