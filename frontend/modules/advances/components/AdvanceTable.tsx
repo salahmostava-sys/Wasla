@@ -134,13 +134,13 @@ export const AdvanceTable = ({
                   </td>
                   <td className="ta-td font-mono text-foreground" dir="ltr">{s.nationalId}</td>
                   <td className="ta-td">
-                    <span className="font-bold text-info text-sm">{formatCurrency(s.totalDebt)}</span>
+                    <span className="font-bold text-info text-sm">{formatCurrency(s.totalDebt, t('currencySar'))}</span>
                   </td>
                   <td className="ta-td">
-                    <span className="font-bold text-success text-sm">{formatCurrency(s.totalPaid)}</span>
+                    <span className="font-bold text-success text-sm">{formatCurrency(s.totalPaid, t('currencySar'))}</span>
                   </td>
                   <td className="ta-td">
-                    <span className={`font-bold text-sm ${s.remaining > 0 ? 'text-destructive' : 'text-success'}`}>{formatCurrency(s.remaining)}</span>
+                    <span className={`font-bold text-sm ${s.remaining > 0 ? 'text-destructive' : 'text-success'}`}>{formatCurrency(s.remaining, t('currencySar'))}</span>
                   </td>
                   {permissions.can_edit && (
                     <td className="ta-td" onClick={e => e.stopPropagation()}>
@@ -175,13 +175,13 @@ export const AdvanceTable = ({
               </td>
               <td className="ta-td text-muted-foreground">—</td>
               <td className="ta-td">
-                <span className="font-bold text-info text-sm">{formatCurrency(grandTotals.totalDebt)}</span>
+                <span className="font-bold text-info text-sm">{formatCurrency(grandTotals.totalDebt, t('currencySar'))}</span>
               </td>
               <td className="ta-td">
-                <span className="font-bold text-success text-sm">{formatCurrency(grandTotals.totalPaid)}</span>
+                <span className="font-bold text-success text-sm">{formatCurrency(grandTotals.totalPaid, t('currencySar'))}</span>
               </td>
               <td className="ta-td">
-                <span className="font-bold text-destructive text-sm">{formatCurrency(grandTotals.remaining)}</span>
+                <span className="font-bold text-destructive text-sm">{formatCurrency(grandTotals.remaining, t('currencySar'))}</span>
               </td>
               {permissions.can_edit && <td />}
             </tr>

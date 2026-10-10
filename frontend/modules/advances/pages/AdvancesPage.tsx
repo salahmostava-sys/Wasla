@@ -170,10 +170,10 @@ const Advances = () => {
           <FileActionsMenu
             onExport={handleExport}
             onDownloadTemplate={handleTemplate}
-            onImportFile={async (file) => {
+            onImportFile={permissions.can_edit ? async (file) => {
               const fakeEvent = { target: { files: [file], value: '' } } as unknown as React.ChangeEvent<HTMLInputElement>;
               await handleImportAdvances(fakeEvent);
-            }}
+            } : undefined}
             onPrint={handlePrintTable}
           />
           {permissions.can_edit && !showWrittenOff && (

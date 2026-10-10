@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
@@ -29,6 +29,9 @@ describe('advances page language and permissions', () => {
     expect(screen.queryByRole('button', { name: /إعدام ديون|إعدام الديون/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'مندوب جديد' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'عرض سلف محمد علي' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إجراءات الملفات والبيانات' }));
+    await screen.findByRole('menuitem', { name: 'تصدير Excel (القائمة المفلترة)' });
+    expect(screen.queryByRole('menuitem', { name: 'استيراد Excel' })).not.toBeInTheDocument();
   });
 
   it('localizes the English page, uses LTR and names the permitted write-off target', async () => {
