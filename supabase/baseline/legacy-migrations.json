@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-10-05T21:38:54.665Z",
+  "generatedAt": "2026-10-10T13:01:21.371Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20261004114426",
+  "immutableThrough": "20261010095904",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 31,
-  "totalMigrationCount": 315,
+  "forwardAfterCutoffCount": 32,
+  "totalMigrationCount": 316,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261005211219",
+  "latestVersion": "20261010095904",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1910,6 +1910,12 @@
       "filename": "20261005211219_restore_business_activity_audit.sql",
       "relativePath": "supabase/migrations/20261005211219_restore_business_activity_audit.sql",
       "sha256": "f5b137b15cfa9332a7cae85084b5c5aa5bfccb92d7ec1c75f2c9884b70847d2e"
+    },
+    {
+      "version": "20261010095904",
+      "filename": "20261010095904_advance_atomic_workflows.sql",
+      "relativePath": "supabase/migrations/20261010095904_advance_atomic_workflows.sql",
+      "sha256": "0e50e6df9a3448c2f8d8c4874cddeb22072db2c0dfe3df6921f9dfd519a48bb3"
     }
   ]
 }

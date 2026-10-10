@@ -1,5 +1,5 @@
 {
-  "immutableThrough": "20261004114426",
+  "immutableThrough": "20261010095904",
   "baselineHistoryCoverageCutoff": "20260812003000",
   "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261005-postdeploy.json",
   "migrationsDirectory": "supabase/migrations",
@@ -59,7 +59,9 @@
     "20260914140000_leave_flight_ticket_and_policy_cycle.sql",
     "20260919235019_restore_salary_daily_shifts_service_role_read.sql",
     "20261003205350_protect_data_api_gateway.sql",
-    "20261004114426_account_session_and_order_month_guards.sql"
+    "20261004114426_account_session_and_order_month_guards.sql",
+    "20261005211219_restore_business_activity_audit.sql",
+    "20261010095904_advance_atomic_workflows.sql"
   ],
   "appliedStateExceptions": [
     {
