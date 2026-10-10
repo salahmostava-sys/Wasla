@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
@@ -17,8 +18,6 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import { useMotorcyclesData } from '@shared/hooks/useMotorcyclesData';
 import {
   ALL_STATUSES,
-  statusLabels,
-  typeLabels,
   type VehicleStatus,
 } from '@modules/vehicles/types';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
@@ -67,12 +66,12 @@ const VEHICLE_STATUS_BADGE_CLASSES: Record<VehicleStatus, string> = {
 };
 
 const vehicleStatusLabel = (status: VehicleStatus) => ({
-  active: 'متاح',
-  breakdown: 'عاطل',
-  maintenance: 'صيانة',
-  ended: 'تشليح',
-  rental: 'إيجار',
-  inactive: 'غير نشط',
+  active: 'pageUiAvailable',
+  breakdown: 'pageUiOutOfService',
+  maintenance: 'pageUiMaintenance',
+  ended: 'pageUiScrapped',
+  rental: 'pageUiRental',
+  inactive: 'pageUiInactive',
 }[status]);
 
 const VEHICLE_STATUS_ICONS: Record<VehicleStatus, LucideIcon> = {
@@ -89,19 +88,19 @@ const VEHICLE_TABLE_COLUMNS: Array<{
   label: string;
   className?: string;
 }> = [
-  { key: 'plate', label: 'رقم اللوحة' },
-  { key: 'chip', label: 'حالة الشريحة', className: 'w-32' },
-  { key: 'rider', label: 'المندوب' },
-  { key: 'status', label: 'حالة الدباب', className: 'w-36' },
-  { key: 'brandModel', label: 'الماركة والموديل' },
-  { key: 'year', label: 'سنة الصنع' },
-  { key: 'serialNumber', label: 'الرقم التسلسلي' },
-  { key: 'chassisNumber', label: 'رقم الهيكل' },
-  { key: 'insuranceExpiry', label: 'التأمين' },
-  { key: 'registrationExpiry', label: 'التسجيل (الاستمارة)' },
-  { key: 'authorizationExpiry', label: 'التفويض' },
-  { key: 'minimumMaintenanceCost', label: 'تكلفة الصيانة' },
-  { key: 'rental', label: 'الإيجار' },
+  { key: 'plate', label: 'pageUiPlateNumber' },
+  { key: 'chip', label: 'pageUiFuelChipStatus', className: 'w-32' },
+  { key: 'rider', label: 'pageUiRider' },
+  { key: 'status', label: 'pageUiMotorcycleStatus', className: 'w-36' },
+  { key: 'brandModel', label: 'pageUiBrandModel' },
+  { key: 'year', label: 'pageUiYear' },
+  { key: 'serialNumber', label: 'pageUiSerialNumber' },
+  { key: 'chassisNumber', label: 'pageUiChassisNumber' },
+  { key: 'insuranceExpiry', label: 'pageUiInsuranceColumn' },
+  { key: 'registrationExpiry', label: 'pageUiRegistrationColumn' },
+  { key: 'authorizationExpiry', label: 'pageUiAuthorizationColumn' },
+  { key: 'minimumMaintenanceCost', label: 'pageUiMaintenanceCost' },
+  { key: 'rental', label: 'pageUiRentalColumn' },
 ];
 
 const VEHICLE_DATE_FILTER_KEYS = new Set<keyof VehicleColumnFilters>([
@@ -112,18 +111,18 @@ const VEHICLE_DATE_FILTER_KEYS = new Set<keyof VehicleColumnFilters>([
 
 const VEHICLE_SELECT_FILTER_OPTIONS: Partial<Record<keyof VehicleColumnFilters, Array<{ value: string; label: string }>>> = {
   chip: [
-    { value: 'all', label: 'الكل' },
-    { value: 'present', label: 'موجودة' },
-    { value: 'absent', label: 'غير موجودة' },
+    { value: 'all', label: 'pageUiAll' },
+    { value: 'present', label: 'pageUiPresent' },
+    { value: 'absent', label: 'pageUiAbsent' },
   ],
   status: [
-    { value: 'all', label: 'الكل' },
-    ...ALL_STATUSES.map((status) => ({ value: status, label: statusLabels[status] })),
+    { value: 'all', label: 'pageUiAll' },
+    ...ALL_STATUSES.map((status) => ({ value: status, label: vehicleStatusLabel(status) })),
   ],
   rental: [
-    { value: 'all', label: 'الكل' },
-    { value: 'with_rental', label: 'إيجار' },
-    { value: 'without_rental', label: 'بدون إيجار' },
+    { value: 'all', label: 'pageUiAll' },
+    { value: 'with_rental', label: 'pageUiRental' },
+    { value: 'without_rental', label: 'pageUiWithoutRental' },
   ],
 };
 
@@ -131,6 +130,7 @@ function VehicleDateColumnFilter({
   value,
   onChange,
 }: Readonly<{ value: string; onChange: (value: string) => void }>) {
+  const { t: tr } = useTranslation();
   const [from = '', to = ''] = value.includes('..') ? value.split('..') : [value, ''];
   const updateRange = (nextFrom: string, nextTo: string) => {
     if (!nextFrom && !nextTo) onChange('');
@@ -139,7 +139,7 @@ function VehicleDateColumnFilter({
   };
 
   return (
-    <fieldset className="space-y-1.5" aria-label="نطاق التاريخ">
+    <fieldset className="space-y-1.5" aria-label={tr('pageUiDateRange')}>
       <DateRangeField
         from={from}
         to={to}
@@ -158,6 +158,7 @@ function VehicleColumnFilterControl({
   filters: VehicleColumnFilters;
   onChange: (key: keyof VehicleColumnFilters, value: string) => void;
 }>) {
+  const { t: tr } = useTranslation();
   const value = filters[filterKey];
   const selectOptions = VEHICLE_SELECT_FILTER_OPTIONS[filterKey];
   if (selectOptions) {
@@ -165,7 +166,7 @@ function VehicleColumnFilterControl({
       <Select value={value} onValueChange={(nextValue) => onChange(filterKey, nextValue)}>
         <SelectTrigger className="h-7 w-full text-xs"><SelectValue /></SelectTrigger>
         <SelectContent>
-          {selectOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+          {selectOptions.map((option) => <SelectItem key={option.value} value={option.value}>{tr(option.label)}</SelectItem>)}
         </SelectContent>
       </Select>
     );
@@ -174,7 +175,7 @@ function VehicleColumnFilterControl({
     return <VehicleDateColumnFilter value={value} onChange={(nextValue) => onChange(filterKey, nextValue)} />;
   }
   if (filterKey === 'minimumMaintenanceCost') {
-    return <Input type="number" min="0" value={value} onChange={(event) => onChange(filterKey, event.target.value)} placeholder="الحد الأدنى" className="h-7 text-xs" dir="ltr" autoFocus />;
+    return <Input type="number" min="0" value={value} onChange={(event) => onChange(filterKey, event.target.value)} placeholder={tr('pageUiMinimum')} className="h-7 text-xs" dir="ltr" autoFocus />;
   }
   return <ColumnTextFilter value={value} onChange={(nextValue) => onChange(filterKey, nextValue)} />;
 }
@@ -194,6 +195,7 @@ const formatNextRentalDueDate = (rentalStartDate: string | null | undefined) => 
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const Motorcycles = () => {
+  const { t: tr, i18n } = useTranslation();
   const { toast } = useToast();
   const { permissions } = usePermissions('vehicles');
   const {
@@ -244,9 +246,9 @@ const Motorcycles = () => {
     const message =
       vehiclesError instanceof Error
         ? vehiclesError.message
-        : 'حدث خطأ غير متوقع أثناء تحميل المركبات';
-    toast({ title: 'خطأ في التحميل', description: message, variant: 'destructive' });
-  }, [vehiclesError, toast]);
+        : tr('pageUiVehicleUnexpectedError');
+    toast({ title: tr('pageUiLoadError'), description: message, variant: 'destructive' });
+  }, [vehiclesError, toast, tr]);
 
   const {
     hint: fileIoHint,
@@ -261,7 +263,7 @@ const Motorcycles = () => {
   });
 
   return (
-    <div className="ds-page vehicles-page space-y-4" dir="rtl">
+    <div className="ds-page vehicles-page space-y-4" dir={i18n.dir()}>
       <MotorcyclePageHeader
         canEdit={permissions.can_edit}
         onExport={handleExport}
@@ -305,20 +307,20 @@ const Motorcycles = () => {
             return (
               <div className="text-center py-16 text-muted-foreground bg-card border border-border/60 rounded-xl">
                 <Bike size={40} className="mx-auto mb-3 opacity-30" />
-                <p className="font-semibold">{hasActiveFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد مركبات'}</p>
+                <p className="font-semibold">{hasActiveFilters ? tr('pageUiNoMatching') : tr('pageUiNoVehicles')}</p>
                 <p className="text-xs">
-                  {hasActiveFilters ? 'غيّر الفلاتر أو امسحها لعرض المركبات' : 'أضف مركبة جديدة للبدء'}
+                  {hasActiveFilters ? tr('pageUiChangeVehicleFilters') : tr('pageUiAddVehicleHint')}
                 </p>
                 {hasActiveFilters && (
                   <Button type="button" variant="outline" size="sm" className="mt-3" onClick={resetTableFilters}>
-                    مسح الفلاتر
+                    {tr('pageUiClearFilters')}
                   </Button>
                 )}
               </div>
             );
           }
           return (
-            <div className="overflow-x-auto bg-card">
+            <div className="relative overflow-x-auto bg-card">
               <table className="vehicles-table w-full min-w-[1820px] table-fixed text-sm">
                 <colgroup>
                   {VEHICLE_TABLE_COLUMNS.map((column) => <col key={column.key} />)}
@@ -331,9 +333,9 @@ const Motorcycles = () => {
                       return (
                         <th key={column.key} className={`ta-th text-center ${column.className ?? ''}`}>
                           <div className="flex min-h-11 min-w-max items-center justify-center gap-1 px-2">
-                            <span className="whitespace-nowrap text-xs">{column.label}</span>
+                            <span className="whitespace-nowrap text-xs">{tr(column.label)}</span>
                             <ColumnFilterPopover
-                              label={column.label}
+                              label={tr(column.label)}
                               active={isActiveVehicleColumnFilter(filterValue)}
                               onClear={() => updateColumnFilter(column.key, column.key === 'chip' || column.key === 'status' || column.key === 'rental' ? 'all' : '')}
                             >
@@ -348,7 +350,7 @@ const Motorcycles = () => {
                       );
                     })}
                     <th className="ta-th w-14 text-center">
-                      <span className="sr-only">الإجراءات</span>
+                      <span className="sr-only">{tr('pageUiActions')}</span>
                     </th>
                   </tr>
                 </thead>
@@ -384,11 +386,11 @@ const Motorcycles = () => {
                                 handleQuickVehicleUpdate(
                                   v,
                                   { has_fuel_chip: hasFuelChip },
-                                  hasFuelChip ? 'تم تسجيل وجود الشريحة' : 'تم تسجيل عدم وجود الشريحة',
+                                  hasFuelChip ? tr('pageUiChipPresentSaved') : tr('pageUiChipAbsentSaved'),
                                 );
                               }}
                               disabled={!permissions.can_edit || updatingVehicleId !== null}
-                              aria-label={`تغيير حالة شريحة المركبة ${v.plate_number}`}
+                              aria-label={tr('pageUiChangeChip', { plate: v.plate_number })}
                               size="sm"
                               color="success"
                             />
@@ -405,7 +407,7 @@ const Motorcycles = () => {
                               {v.rental_lessor_name}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground">بدون مندوب</span>
+                            <span className="text-muted-foreground">{tr('pageUiNoRider')}</span>
                           )}
                         </td>
                         <td className="ta-td text-center">
@@ -420,23 +422,23 @@ const Motorcycles = () => {
                               handleQuickVehicleUpdate(
                                 v,
                                 { status: nextStatus },
-                                `تم تغيير حالة الدباب إلى ${vehicleStatusLabel(nextStatus)}`,
+                                tr('pageUiChangedVehicleStatus', { status: tr(vehicleStatusLabel(nextStatus)) }),
                               );
                             }}
                             disabled={!permissions.can_edit || updatingVehicleId !== null}
                           >
                             <SelectTrigger
                               className={`relative mx-auto h-10 w-32 min-w-32 justify-center rounded-lg px-8 text-center text-xs font-bold shadow-none disabled:opacity-100 [&>svg]:absolute [&>svg]:left-2 [&>svg]:h-3 [&>svg]:w-3 ${VEHICLE_STATUS_BADGE_CLASSES[v.status]}`}
-                              aria-label={`تغيير حالة الدباب ${v.plate_number}`}
+                              aria-label={tr('pageUiChangeStatus', { plate: v.plate_number })}
                             >
                               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                                 <StatusIcon size={13} aria-hidden="true" />
-                                {vehicleStatusLabel(v.status)}
+                                {tr(vehicleStatusLabel(v.status))}
                               </span>
                             </SelectTrigger>
                             <SelectContent>
                               {ALL_STATUSES.map((status) => (
-                                <SelectItem key={status} value={status}>{vehicleStatusLabel(status)}</SelectItem>
+                                <SelectItem key={status} value={status}>{tr(vehicleStatusLabel(status))}</SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
@@ -451,7 +453,7 @@ const Motorcycles = () => {
                         <td className="ta-td whitespace-nowrap">{formatDateCell(v.registration_expiry)}</td>
                         <td className="ta-td whitespace-nowrap">{formatDateCell(v.authorization_expiry)}</td>
                         <td className="ta-td font-bold text-rose-600 dark:text-rose-400">
-                          {formatCurrency(totalCost)}
+                          {formatCurrency(totalCost, tr('pageUiSar'))}
                         </td>
                         <td className="ta-td whitespace-nowrap">
                           {v.status === 'rental' && (v.rental_start_date || v.rental_monthly_amount) ? (
@@ -463,12 +465,12 @@ const Motorcycles = () => {
                               )}
                               {v.rental_monthly_amount != null && (
                                 <p className="flex items-center gap-1 text-blue-600 dark:text-blue-300">
-                                  <Wallet size={11} aria-hidden /> {formatCurrency(v.rental_monthly_amount)}/شهر
+                                  <Wallet size={11} aria-hidden /> {formatCurrency(v.rental_monthly_amount, tr('pageUiSar'))}{tr('pageUiPerMonth')}
                                 </p>
                               )}
                               {nextRentalDueDate && (
                                 <p className="text-muted-foreground">
-                                  الاستحقاق: {nextRentalDueDate}
+                                  {tr('pageUiDueDate')} {nextRentalDueDate}
                                 </p>
                               )}
                             </div>
@@ -483,7 +485,7 @@ const Motorcycles = () => {
                                 variant="ghost"
                                 size="icon"
                                 className="mx-auto h-8 w-8"
-                                aria-label={`إجراءات المركبة ${v.plate_number}`}
+                                aria-label={tr('pageUiVehicleActions', { plate: v.plate_number })}
                               >
                                 <MoreVertical size={17} aria-hidden />
                               </Button>
@@ -491,18 +493,18 @@ const Motorcycles = () => {
                             <DropdownMenuContent align="end" className="min-w-44">
                               <DropdownMenuItem onClick={() => setDetailsVehicle(v)}>
                                 <FileText size={15} aria-hidden />
-                                البيانات والمستندات
+                                {tr('pageUiVehicleDocuments')}
                               </DropdownMenuItem>
                               {permissions.can_edit && (
                                 <DropdownMenuItem onClick={() => openEditForm(v)}>
                                   <Edit size={15} aria-hidden />
-                                  تعديل بيانات المركبة
+                                  {tr('pageUiEditVehicle')}
                                 </DropdownMenuItem>
                               )}
                               {permissions.can_delete && (
                                 <DropdownMenuItem className="text-destructive" onClick={() => setDeleteVehicle(v)}>
                                   <Trash2 size={15} aria-hidden />
-                                  حذف المركبة
+                                  {tr('pageUiDeleteVehicle')}
                                 </DropdownMenuItem>
                               )}
                             </DropdownMenuContent>
@@ -542,22 +544,22 @@ const Motorcycles = () => {
             <thead className="ta-thead">
               <tr>
                 <th className="ta-th">#</th>
-                <th className="ta-th">رقم اللوحة ar</th>
-                <th className="ta-th">رقم اللوحة en</th>
-                <th className="ta-th">النوع</th>
-                <th className="ta-th">الماركة</th>
-                <th className="ta-th">الموديل</th>
-                <th className="ta-th">سنة الصنع</th>
-                <th className="ta-th">الرقم التسلسلي</th>
-                <th className="ta-th">رقم الهيكل</th>
-                <th className="ta-th min-w-[18rem]">ملاحظات</th>
-                <th className="ta-th min-w-[14rem]">المندوب الحالي</th>
-                <th className="ta-th">الحالة</th>
-                <th className="ta-th"><span className="inline-flex items-center gap-1"><Fuel size={12} aria-hidden /> شريحة البنزين</span></th>
-                <th className="ta-th">انتهاء التأمين</th>
-                <th className="ta-th">انتهاء التسجيل</th>
-                <th className="ta-th">انتهاء التفويض</th>
-                <th className="ta-th">إجراءات</th>
+                <th className="ta-th">{tr('pageUiPlateArabic')}</th>
+                <th className="ta-th">{tr('pageUiPlateEnglish')}</th>
+                <th className="ta-th">{tr('pageUiType')}</th>
+                <th className="ta-th">{tr('pageUiBrand')}</th>
+                <th className="ta-th">{tr('pageUiModel')}</th>
+                <th className="ta-th">{tr('pageUiYear')}</th>
+                <th className="ta-th">{tr('pageUiSerialNumber')}</th>
+                <th className="ta-th">{tr('pageUiChassisNumber')}</th>
+                <th className="ta-th min-w-[18rem]">{tr('pageUiNotes')}</th>
+                <th className="ta-th min-w-[14rem]">{tr('pageUiCurrentRider')}</th>
+                <th className="ta-th">{tr('pageUiStatus')}</th>
+                <th className="ta-th"><span className="inline-flex items-center gap-1"><Fuel size={12} aria-hidden /> {tr('pageUiFuelChip')}</span></th>
+                <th className="ta-th">{tr('pageUiInsuranceExpiry')}</th>
+                <th className="ta-th">{tr('pageUiRegistrationExpiry')}</th>
+                <th className="ta-th">{tr('pageUiAuthorizationExpiry')}</th>
+                <th className="ta-th">{tr('pageUiActionsPlural')}</th>
               </tr>
             </thead>
             <tbody>
@@ -567,7 +569,7 @@ const Motorcycles = () => {
                     <td>{idx + 1}</td>
                     <td>{v.plate_number}</td>
                     <td>{v.plate_number_en || '—'}</td>
-                    <td>{typeLabels[v.type]}</td>
+                    <td>{tr(v.type === 'motorcycle' ? 'pageUiMotorcycle' : 'pageUiCar')}</td>
                     <td>{v.brand || '—'}</td>
                     <td>{v.model || '—'}</td>
                     <td>{v.year ?? '—'}</td>
@@ -575,8 +577,8 @@ const Motorcycles = () => {
                     <td>{v.chassis_number || '—'}</td>
                     <td>{v.notes || '—'}</td>
                     <td>{v.current_rider || '—'}</td>
-                    <td>{statusLabels[v.status]}</td>
-                    <td>{v.has_fuel_chip ? 'نعم' : 'لا'}</td>
+                    <td>{tr(vehicleStatusLabel(v.status))}</td>
+                    <td>{v.has_fuel_chip ? tr('pageUiYes') : tr('pageUiNo')}</td>
                     <td>{v.insurance_expiry || '—'}</td>
                     <td>{v.registration_expiry || '—'}</td>
                     <td>{v.authorization_expiry || '—'}</td>
@@ -612,22 +614,22 @@ const Motorcycles = () => {
       )}
 
       <AlertDialog open={!!deleteVehicle} onOpenChange={(open) => { if (!open) setDeleteVehicle(null); }}>
-        <AlertDialogContent dir="rtl">
+        <AlertDialogContent dir={i18n.dir()}>
           <AlertDialogHeader>
-            <AlertDialogTitle>تأكيد الحذف</AlertDialogTitle>
+            <AlertDialogTitle>{tr('pageUiConfirmDelete')}</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف المركبة <span className="font-semibold text-foreground font-mono">{deleteVehicle?.plate_number}</span>؟
-              {' '}لا يمكن التراجع عن هذا الإجراء.
+              {tr('pageUiDeleteVehicleQuestion', { plate: deleteVehicle?.plate_number })}
+              {' '}{tr('pageUiIrreversible')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogCancel>{tr('pageUiCancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDeleteVehicle}
               disabled={deletingVehicle}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deletingVehicle ? 'جاري الحذف…' : 'حذف'}
+              {deletingVehicle ? tr('pageUiDeletingVehicle') : tr('pageUiDelete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,4 +1,5 @@
 import { CircleCheck, Plus, Search, TriangleAlert, X } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
@@ -10,7 +11,7 @@ import {
   TableToolbarSummary,
 } from '@shared/components/table/TableToolbar';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
-import { ALL_STATUSES, statusLabels } from '@modules/vehicles/types';
+import { ALL_STATUSES } from '@modules/vehicles/types';
 import type { MotorcycleFileHint } from '@modules/vehicles/hooks/useMotorcycleFileActions';
 
 interface MotorcyclePageHeaderProps {
@@ -32,6 +33,7 @@ export function MotorcyclePageHeader({
   onAdd,
   onWarmForm,
 }: Readonly<MotorcyclePageHeaderProps>) {
+  const { t } = useTranslation();
   const actions = (
     <>
       <FileActionsMenu
@@ -43,17 +45,17 @@ export function MotorcyclePageHeader({
       />
       {canEdit && (
         <Button className="gap-2" onClick={onAdd} onMouseEnter={onWarmForm} onFocus={onWarmForm}>
-          <Plus size={16} aria-hidden="true" /> إضافة مركبة
+          <Plus size={16} aria-hidden="true" /> {t('pageUiAddVehicle')}
         </Button>
       )}
     </>
   );
   return (
     <PageHeader
-      title="بيانات الدبابات"
-      breadcrumbs={['العمليات', 'بيانات الدبابات']}
-      breadcrumbLabel="مسار صفحة المركبات"
-      description="إدارة المخزون والحالة التشغيلية والوثائق المرتبطة بكل مركبة."
+      title={t('pageUiVehicleInventory')}
+      breadcrumbs={[t('pageUiOperations'), t('pageUiVehicleInventory')]}
+      breadcrumbLabel={t('pageUiVehicleBreadcrumb')}
+      description={t('pageUiVehicleInventoryDescription')}
       actions={actions}
     />
   );
@@ -84,39 +86,44 @@ export function MotorcycleFiltersToolbar({
   visibleCount,
   totalCount,
 }: Readonly<MotorcycleFiltersToolbarProps>) {
+  const { t } = useTranslation();
+  const statusKeys = {
+    active: 'pageUiAvailable', maintenance: 'pageUiMaintenance', breakdown: 'pageUiOutOfService',
+    rental: 'pageUiRental', ended: 'pageUiScrapped', inactive: 'pageUiInactive',
+  };
   return (
-    <TableToolbar ariaLabel="أدوات جدول المركبات">
+    <TableToolbar ariaLabel={t('pageUiVehicleToolbar')}>
       <TableToolbarPrimary className="relative w-full sm:w-72 md:w-80">
         <Search size={15} className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input aria-label="البحث في المركبات" placeholder="بحث برقم اللوحة، الماركة…" className="h-9 w-full ps-9" value={search} onChange={(event) => onSearchChange(event.target.value)} />
+        <Input aria-label={t('pageUiSearchVehicles')} placeholder={t('pageUiInventorySearch')} className="h-9 w-full ps-9" value={search} onChange={(event) => onSearchChange(event.target.value)} />
       </TableToolbarPrimary>
       <TableToolbarGroup>
         <Select value={status} onValueChange={onStatusChange}>
-          <SelectTrigger aria-label="تصفية حسب حالة المركبة" className="h-9 w-full sm:w-36"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t('pageUiFilterVehicleStatus')} className="h-9 w-full sm:w-36"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">جميع الحالات</SelectItem>
-            {ALL_STATUSES.map((value) => <SelectItem key={value} value={value}>{statusLabels[value]}</SelectItem>)}
+            <SelectItem value="all">{t('pageUiAllStatuses')}</SelectItem>
+            {ALL_STATUSES.map((value) => <SelectItem key={value} value={value}>{t(statusKeys[value])}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={type} onValueChange={onTypeChange}>
-          <SelectTrigger aria-label="تصفية حسب نوع المركبة" className="h-9 w-full sm:w-32"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t('pageUiFilterVehicleType')} className="h-9 w-full sm:w-32"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">كل الأنواع</SelectItem>
-            <SelectItem value="motorcycle">دباب</SelectItem>
-            <SelectItem value="car">سيارة</SelectItem>
+            <SelectItem value="all">{t('pageUiAllTypes')}</SelectItem>
+            <SelectItem value="motorcycle">{t('pageUiMotorcycle')}</SelectItem>
+            <SelectItem value="car">{t('pageUiCar')}</SelectItem>
           </SelectContent>
         </Select>
         {hasActiveFilters && (
           <Button type="button" variant="ghost" size="sm" className="h-9 gap-1.5 whitespace-nowrap" onClick={onReset}>
-            <X size={14} aria-hidden="true" /> مسح الفلاتر
+            <X size={14} aria-hidden="true" /> {t('pageUiClearFilters')}
           </Button>
         )}
       </TableToolbarGroup>
       <TableToolbarSummary>
-        <span className="font-mono tabular-nums">{visibleCount.toLocaleString('en-US')}</span>
-        {' من '}
-        <span className="font-mono tabular-nums">{totalCount.toLocaleString('en-US')}</span>
-        {' مركبة'}
+        <Trans i18nKey="pageUiVehicleCount"
+          values={{ visible: visibleCount.toLocaleString('en-US'), total: totalCount.toLocaleString('en-US') }}
+          components={{ visible: <span className="font-mono tabular-nums" />, total: <span className="font-mono tabular-nums" /> }}
+        />
       </TableToolbarSummary>
     </TableToolbar>
   );
@@ -141,10 +148,11 @@ export function MotorcycleFileFeedback({ hint }: Readonly<{ hint: MotorcycleFile
 }
 
 export function VehicleQueryLimitNotice({ count, limit }: Readonly<{ count: number; limit: number }>) {
+  const { t } = useTranslation();
   if (count < limit) return null;
   return (
     <p className="rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-xs text-foreground" role="status">
-      يُحمّل حتى <span className="font-mono tabular-nums">{limit.toLocaleString('en-US')}</span> مركبة في الصفحة. إذا كان لديك أكثر، قسّم الاستيراد أو راجع التقارير.
+      {t('pageUiVehicleLimit', { limit: limit.toLocaleString('en-US') })}
     </p>
   );
 }

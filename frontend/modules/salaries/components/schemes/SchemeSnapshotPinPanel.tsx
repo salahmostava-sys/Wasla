@@ -2,6 +2,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@shared/components/ui/button';
 import { Pin, Lock, Loader2 } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
+import { useTranslation } from 'react-i18next';
 import { TierType, Tier } from '@modules/salaries/types/scheme.ui.types';
 
 export const arabicMonths: Record<string, string> = {
@@ -86,6 +87,7 @@ export function SchemeSnapshotPinPanel({
   onClearSelection,
   totalPinnedLabelCount,
 }: SchemeSnapshotPinPanelProps) {
+  const { t, i18n } = useTranslation();
   const pinnedSet = new Set(pinnedMonthYears);
   const sel = selectedMonths;
   const busy = snapshotBusy;
@@ -94,12 +96,12 @@ export function SchemeSnapshotPinPanel({
     <div className="border-t border-border/30 pt-3 mt-2 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-medium text-muted-foreground">
-          تثبيت شرائح الراتب للشهور (للرواتب حسب الطلبات)
+          {t('pageUiPinSalaryMonths')}
         </p>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs text-muted-foreground whitespace-nowrap">السنة</span>
+          <span className="text-xs text-muted-foreground whitespace-nowrap">{t('pageUiYear')}</span>
           <Select value={String(year)} onValueChange={(v) => onYearChange(Number.parseInt(v, 10))}>
-            <SelectTrigger className="h-8 w-[88px] text-xs">
+            <SelectTrigger aria-label={t('pageUiYear')} className="h-8 w-[88px] text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -122,7 +124,7 @@ export function SchemeSnapshotPinPanel({
               key={my}
               type="button"
               disabled={busy}
-              title={schemeSnapshotMonthTitle(pinned, selected)}
+              title={t(pinned ? 'pageUiUnpinMonthHint' : selected ? 'pageUiDeselectMonthHint' : 'pageUiSelectMonthHint')}
               onClick={() => onMonthActivate(my, pinned)}
               className={cn(
                 'inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium border transition-colors min-w-[4.25rem]',
@@ -133,7 +135,9 @@ export function SchemeSnapshotPinPanel({
             >
               {pinned && <Lock size={11} className="shrink-0" />}
               {!pinned && selected && <Pin size={11} className="shrink-0" />}
-              <span className="whitespace-nowrap">{monthNameOnly(my)}</span>
+              <span className="whitespace-nowrap">{i18n.resolvedLanguage === 'en'
+                ? new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(`${my}-01T12:00:00`))
+                : monthNameOnly(my)}</span>
             </Button>
           );
         })}
@@ -142,7 +146,7 @@ export function SchemeSnapshotPinPanel({
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" className="gap-1 h-8 text-xs" onClick={onPinSelected} disabled={busy || sel.length === 0}>
           {busy ? <Loader2 size={12} className="animate-spin" /> : <Pin size={12} />}
-          تثبيت المحدد{sel.length > 0 ? ` (${sel.length})` : ''}
+          {t('pageUiPinSelected')}{sel.length > 0 ? ` (${sel.length})` : ''}
         </Button>
         {sel.length > 0 && (
           <Button variant="ghost"
@@ -151,12 +155,12 @@ export function SchemeSnapshotPinPanel({
             disabled={busy}
             onClick={onClearSelection}
           >
-            مسح التحديد
+            {t('pageUiClearSelection')}
           </Button>
         )}
         {totalPinnedLabelCount > 0 && (
           <span className="text-[10px] text-muted-foreground ms-auto">
-            إجمالي {totalPinnedLabelCount} شهر مثبت عبر السنوات
+            {t('pageUiPinnedTotal', { months: totalPinnedLabelCount })}
           </span>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { PAGE_UI_TRANSLATIONS } from '@app/i18n/pageUi';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getInitialLanguage } from '@app/i18n/language';
@@ -32,6 +33,7 @@ const CONNECTION_PERMISSIONS_HINT_AR = 'تحقق من الاتصال وصلاح�
 const CONNECTION_PERMISSIONS_HINT_EN = 'Check your connection and permissions, then try again.';
 
 const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
+  ...PAGE_UI_TRANSLATIONS,
   ['noRecordsToDisplay', 'لا توجد سجلات لعرضها', 'No records to display'],
   ['appName', 'وصلة', 'Wasla'],
   ['appSubtitle', 'إدارة المناديب', 'Rider Management'],

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useState, useEffect, useRef } from 'react';
@@ -36,6 +37,7 @@ import {
 import { getAvailableVehicles } from '@modules/vehicles/lib/vehicleAvailability';
 
 const VehicleAssignment = () => {
+  const { t: tr, i18n } = useTranslation();
   const { toast } = useToast();
   const { permissions } = usePermissions('vehicle_assignment');
   const [assignments, setAssignments] = useState<Assignment[]>([]);
@@ -73,9 +75,9 @@ const VehicleAssignment = () => {
     const message =
       assignmentError instanceof Error
         ? assignmentError.message
-        : 'حدث خطأ غير متوقع أثناء تحميل البيانات';
-    toast({ title: 'خطأ في تحميل البيانات', description: message, variant: 'destructive' });
-  }, [assignmentError, toast]);
+        : tr('pageUiDataUnexpectedError');
+    toast({ title: tr('pageUiDataLoadingError'), description: message, variant: 'destructive' });
+  }, [assignmentError, toast, tr]);
 
   // Vehicles that are TRULY free:
   // 1. Status must be 'active'
@@ -115,8 +117,8 @@ const VehicleAssignment = () => {
     // Use printHtmlTable utility for safe printing instead of writing raw HTML to a new window
     // This avoids XSS potential from string-interpolating data into document.write
     printHtmlTable(table, {
-      title: 'سجل تسليم المركبات',
-      subtitle: `المجموع: ${filtered.length} سجل — ${formatStandardDateTime()}`,
+      title: tr('pageUiAssignmentLog'),
+      subtitle: tr('pageUiAssignmentPrintSubtitle', { count: filtered.length, date: formatStandardDateTime() }),
     });
   };
 
@@ -135,24 +137,24 @@ const VehicleAssignment = () => {
   };
 
   return (
-    <div className="space-y-4" dir="rtl">
+    <div className="space-y-4" dir={i18n.dir()}>
       <PageHeader
-        breadcrumbs={['العمليات', 'سجل تسليم المركبات']}
-        breadcrumbLabel="مسار الصفحة"
-        title="سجل تسليم المركبات"
+        breadcrumbs={[tr('pageUiOperations'), tr('pageUiAssignmentLog')]}
+        breadcrumbLabel={tr('pageUiBreadcrumb')}
+        title={tr('pageUiAssignmentLog')}
         actions={(
           <>
           {permissions.can_edit && (
-            <><Button className="gap-2" onClick={() => setShowAssignModal(true)}><Plus size={16} aria-hidden="true" /> تسجيل تسليم جديد</Button><Button variant="outline" className="gap-2" onClick={() => setShowRentalModal(true)}><KeyRound size={16} aria-hidden="true" /> تسجيل إيجار</Button></>
+            <><Button className="gap-2" onClick={() => setShowAssignModal(true)}><Plus size={16} aria-hidden="true" /> {tr('pageUiNewAssignment')}</Button><Button variant="outline" className="gap-2" onClick={() => setShowRentalModal(true)}><KeyRound size={16} aria-hidden="true" /> {tr('pageUiNewRental')}</Button></>
           )}
           {permissions.can_edit && filtered.length > 0 && (
             <Button
               variant="outline"
               className="gap-2"
               onClick={() => setBulkStartDateOpen(true)}
-              title="تعديل تاريخ الاستلام لكل السجلات الظاهرة"
+              title={tr('pageUiBulkStartDateHint')}
             >
-              <Calendar size={16} aria-hidden="true" /> تعديل تاريخ الاستلام ({filtered.length})
+              <Calendar size={16} aria-hidden="true" /> {tr('pageUiBulkStartDate', { count: filtered.length })}
             </Button>
           )}
           <FileActionsMenu
@@ -179,10 +181,10 @@ const VehicleAssignment = () => {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {([
-          { label: 'إجمالي السجلات',    value: stats.total,    icon: ClipboardList, cls: 'text-foreground' },
-          { label: 'قيد الاستخدام',     value: stats.active,   icon: KeyRound,      cls: 'text-primary'    },
-          { label: 'تم الإعادة',        value: stats.returned, icon: CheckCircle,   cls: 'text-success'    },
-          { label: 'مركبات فاضية',      value: stats.free,     icon: Bike,          cls: 'text-success'    },
+          { label: tr('pageUiTotalRecords'),    value: stats.total,    icon: ClipboardList, cls: 'text-foreground' },
+          { label: tr('pageUiInUse'),     value: stats.active,   icon: KeyRound,      cls: 'text-primary'    },
+          { label: tr('pageUiReturned'),        value: stats.returned, icon: CheckCircle,   cls: 'text-success'    },
+          { label: tr('pageUiFreeVehicles'),      value: stats.free,     icon: Bike,          cls: 'text-success'    },
         ] as { label: string; value: number; icon: LucideIcon; cls: string }[]).map(s => (
           <div key={s.label} className="bg-card border border-border p-4 rounded-2xl">
             <div className="flex items-center gap-2 mb-1">
@@ -196,7 +198,7 @@ const VehicleAssignment = () => {
 
       {(assignments.length >= VEHICLES_QUERY_MAX_ROWS || vehicles.length >= VEHICLES_QUERY_MAX_ROWS) && (
         <p className="text-xs text-amber-800 dark:text-amber-300/95 bg-amber-500/12 border border-amber-500/30 rounded-lg px-3 py-2">
-          يُعرض حتى {VEHICLES_QUERY_MAX_ROWS.toLocaleString('en-US')} سجلّ تسليم و{VEHICLES_QUERY_MAX_ROWS.toLocaleString('en-US')} مركبة كحد أقصى في الصفحة. إذا كان العدد أكبر في النظام قد لا تظهر كل المركبات أو السجلات — راجع تقارير أخرى أو زد الحد من إعدادات الخادم لاحقاً.
+          {tr('pageUiAssignmentLimit', { limit: VEHICLES_QUERY_MAX_ROWS.toLocaleString('en-US') })}
         </p>
       )}
 
@@ -204,22 +206,21 @@ const VehicleAssignment = () => {
       <div className="flex items-center gap-2 p-3 bg-primary/5 border border-primary/20 rounded-xl text-sm">
         <CheckCircle size={16} className="text-primary flex-shrink-0" />
         <span className="text-muted-foreground">
-          يُسمح بالتسليم فقط للمركبات <span className="font-bold text-success">الفاضية</span> — 
-          المركبات في صيانة أو إيجار أو خربان أو مع مندوب آخر <span className="font-bold text-destructive">لا تظهر</span>. يجب تسجيل الإعادة أولاً لتصبح متاحة.
+          {tr('pageUiAssignmentAvailability')}
         </span>
       </div>
 
       {/* Filters */}
-      <TableToolbar ariaLabel="أدوات جدول تسليم المركبات">
+      <TableToolbar ariaLabel={tr('pageUiAssignmentToolbar')}>
         <TableToolbarPrimary className="relative w-full sm:w-72 md:w-80">
           <Search size={15} className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input aria-label="البحث في سجلات التسليم" placeholder="بحث برقم اللوحة أو اسم المندوب..." className="h-9 ps-9" value={search} onChange={e => setSearch(e.target.value)} />
+          <Input aria-label={tr('pageUiSearchAssignments')} placeholder={tr('pageUiAssignmentSearchPlaceholder')} className="h-9 ps-9" value={search} onChange={e => setSearch(e.target.value)} />
         </TableToolbarPrimary>
         <TableToolbarGroup className="gap-1 rounded-lg bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] p-1">
           {[
-            { key: 'all',      label: 'الكل' },
-            { key: 'active',   label: 'قيد الاستخدام' },
-            { key: 'returned', label: 'تم الإعادة' },
+            { key: 'all',      label: tr('pageUiAll') },
+            { key: 'active',   label: tr('pageUiInUse') },
+            { key: 'returned', label: tr('pageUiReturned') },
           ].map(opt => (
             <Button variant="ghost" type="button"
               key={opt.key}
@@ -232,11 +233,11 @@ const VehicleAssignment = () => {
         </TableToolbarGroup>
         {hasActiveFilters && (
           <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={resetFilters}>
-            <RotateCcw size={14} /> مسح الفلاتر
+            <RotateCcw size={14} /> {tr('pageUiClearFilters')}
           </Button>
         )}
         <TableToolbarSummary>
-          {filtered.length.toLocaleString('en-US')} من {assignments.length.toLocaleString('en-US')} سجل
+          {tr('pageUiRecordCount', { visible: filtered.length.toLocaleString('en-US'), total: assignments.length.toLocaleString('en-US') })}
         </TableToolbarSummary>
       </TableToolbar>
 
@@ -261,9 +262,9 @@ const VehicleAssignment = () => {
         employees={employees}
       />
 
-      <section className="rounded-lg border bg-card p-4" aria-label="سجل إيجارات المركبات">
-        <h2 className="mb-3 font-semibold">سجل إيجارات المركبات</h2>
-        {(assignmentData?.rentalAssignments ?? []).length === 0 ? <p className="text-sm text-muted-foreground">لا توجد فترات إيجار مسجلة.</p> : <div className="space-y-2">{assignmentData!.rentalAssignments.map((rental) => <div key={rental.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm"><span className="font-mono font-semibold">{rental.vehicles?.plate_number ?? '—'}</span><span>{rental.lessor_name}</span><span className="text-muted-foreground">{rental.start_date} — {rental.end_date ?? 'جارٍ'}</span>{!rental.end_date && permissions.can_edit && <Button size="sm" variant="outline" onClick={() => setReturnRental(rental)}>إعادة الدباب</Button>}</div>)}</div>}
+      <section className="rounded-lg border bg-card p-4" aria-label={tr('pageUiRentalLog')}>
+        <h2 className="mb-3 font-semibold">{tr('pageUiRentalLog')}</h2>
+        {(assignmentData?.rentalAssignments ?? []).length === 0 ? <p className="text-sm text-muted-foreground">{tr('pageUiNoRentals')}</p> : <div className="space-y-2">{assignmentData!.rentalAssignments.map((rental) => <div key={rental.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm"><span className="font-mono font-semibold">{rental.vehicles?.plate_number ?? '—'}</span><span>{rental.lessor_name}</span><span className="text-muted-foreground">{rental.start_date} — {rental.end_date ?? tr('pageUiOngoing')}</span>{!rental.end_date && permissions.can_edit && <Button size="sm" variant="outline" onClick={() => setReturnRental(rental)}>{tr('pageUiReturnMotorcycle')}</Button>}</div>)}</div>}
       </section>
       <RentalAssignmentDialog open={showRentalModal} onClose={() => setShowRentalModal(false)} onSaved={() => refetchAssignmentData().catch(() => {})} vehicles={freeVehicles} />
       <ReturnRentalAssignmentDialog rental={returnRental} onClose={() => setReturnRental(null)} onSaved={() => refetchAssignmentData().catch(() => {})} />

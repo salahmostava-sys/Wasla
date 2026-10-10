@@ -1,3 +1,4 @@
+import i18n from '@app/i18n';
 import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -46,7 +47,8 @@ function requestDeletion() {
   return screen.getByRole('dialog', { name: 'حذف الحركة المالية؟' });
 }
 describe('monthly finance actions', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('ar');
     vi.clearAllMocks();
     vi.stubGlobal('matchMedia', (media: string) => ({
       media, matches: false, onchange: null, addListener: vi.fn(), removeListener: vi.fn(),
@@ -122,5 +124,45 @@ describe('monthly finance actions', () => {
     await waitFor(() => expect(storedTransactions).toHaveLength(2));
     expect(storedTransactions[1]).toMatchObject({ type: 'revenue', amount: 175 });
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'حذف' })).toHaveLength(2));
+  });
+
+  it('uses English confirmation and direction while preserving cancellation and stored descriptions', async () => {
+    await i18n.changeLanguage('en');
+    await renderFinance();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete this transaction?' });
+    expect(dialog).toHaveAttribute('dir', 'ltr');
+    expect(dialog).toHaveTextContent('تسوية أكتوبر');
+    expect(dialog).toHaveTextContent('This cannot be undone.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(storedTransactions).toEqual([transaction]);
+    expect(financeService.delete).not.toHaveBeenCalled();
+  });
+
+  it('creates the same financial payload in English, including cents and the persisted category', async () => {
+    await i18n.changeLanguage('en');
+    await renderFinance();
+    fireEvent.change(screen.getAllByPlaceholderText('0')[0], { target: { value: '123.45' } });
+    fireEvent.change(screen.getByPlaceholderText('Revenue description...'), { target: { value: 'October adjustment' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add revenue' }));
+    await waitFor(() => expect(financeService.create).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'revenue', category: 'إيرادات', amount: 123.45, description: 'October adjustment',
+    })));
+    expect(await screen.findByText('October adjustment')).toBeInTheDocument();
+    expect(await screen.findByText('Transaction added successfully')).toBeInTheDocument();
+  });
+
+  it('translates dynamically named platform recommendations without changing profit calculations', async () => {
+    await i18n.changeLanguage('en');
+    vi.mocked(financeService.getPlatformStats).mockResolvedValue({ platforms: [
+      { appId: 'alpha', name: 'Alpha', revenue: 1000, salary: 750, orders: 100 },
+      { appId: 'beta', name: 'Beta', revenue: 300, salary: 350, orders: 50 },
+    ], totalSalaries: 1100 });
+    await renderFinance();
+    expect(await screen.findByText('Profit 25%')).toBeInTheDocument();
+    expect(screen.getByText('Focus on Alpha and review costs for Beta')).toBeInTheDocument();
+    expect(screen.getByText(/Average revenue\/order: 10\.00/)).toHaveTextContent('Salary cost/order: 7.50');
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(storedTransactions).toEqual([transaction]);
   });
 });

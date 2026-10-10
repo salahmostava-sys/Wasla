@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Edit, Archive, ArchiveRestore, X, Loader2, Link2, Settings, Calendar, Package, Target, TriangleAlert, FolderArchive, Eye } from 'lucide-react';
@@ -28,7 +29,6 @@ import {
   SchemeSnapshotPinPanel,
   buildMonthsOfYear,
   clampSnapshotYear,
-  tierTypeLabels,
   monthLabel,
 } from '@modules/salaries/components/schemes/SchemeSnapshotPinPanel';
 import { SchemeFormModal } from '@modules/salaries/components/schemes/SchemeFormModal';
@@ -38,13 +38,14 @@ import { ArchivedSchemePreviewDialog } from '@modules/salaries/components/scheme
 
 const currentMonth = format(new Date(), 'yyyy-MM');
 
-function getAppAssignmentLabel(schemeId: string | null | undefined, assignSchemeId: string) {
-  if (schemeId === assignSchemeId) return '(مرتبطة حالياً)';
-  if (schemeId) return '(مرتبطة بسكيمة أخرى)';
+function getAppAssignmentLabel(schemeId: string | null | undefined, assignSchemeId: string, tr: (key: string) => string) {
+  if (schemeId === assignSchemeId) return tr('pageUiCurrentlyLinked');
+  if (schemeId) return tr('pageUiLinkedElsewhere');
   return '';
 }
 
 const SalarySchemes = () => {
+  const { t: tr, i18n } = useTranslation();
   const { toast } = useToast();
   const { enabled, userId } = useAuthQueryGate();
   const { permissions: perms } = usePermissions('salary_schemes');
@@ -130,9 +131,9 @@ const SalarySchemes = () => {
 
   useEffect(() => {
     if (!schemeDataError) return;
-    const message = getErrorMessage(schemeDataError, 'تعذر تحميل بيانات السكيّمات');
-    toast({ title: 'خطأ في التحميل', description: message, variant: 'destructive' });
-  }, [schemeDataError, toast]);
+    const message = getErrorMessage(schemeDataError, tr('pageUiSchemesLoadError'));
+    toast({ title: tr('pageUiLoadError'), description: message, variant: 'destructive' });
+  }, [schemeDataError, toast, tr]);
 
   const invalidateRelatedQueries = async () => {
     await Promise.all([
@@ -181,17 +182,17 @@ const SalarySchemes = () => {
   };
 
   const handleAssign = async () => {
-    if (!assignAppId) { toast({ title: 'خطأ', description: 'اختر منصة أولاً', variant: 'destructive' }); return; }
+    if (!assignAppId) { toast({ title: tr('pageUiError'), description: tr('pageUiSelectPlatformFirst'), variant: 'destructive' }); return; }
     setAssigning(true);
     try {
       await appService.assignScheme(assignAppId, assignSchemeId);
-      toast({ title: 'تم الربط', description: `تم ربط السكيمة بالمنصة بنجاح` });
+      toast({ title: tr('pageUiLinked'), description: tr('pageUiSchemeLinked') });
       setShowAssignModal(false);
       await invalidateRelatedQueries();
       refetchSchemeData().catch(() => {});
     } catch (err: unknown) {
-      const message = getErrorMessage(err, 'حدث خطأ غير متوقع');
-      toast({ title: 'خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(err, tr('pageUiUnexpectedError'));
+      toast({ title: tr('pageUiError'), description: message, variant: 'destructive' });
     }
     setAssigning(false);
   };
@@ -199,12 +200,12 @@ const SalarySchemes = () => {
   const handleUnassignApp = async (appId: string) => {
     try {
       await appService.assignScheme(appId, null);
-      toast({ title: 'تم إلغاء الربط' });
+      toast({ title: tr('pageUiUnlinked') });
       await invalidateRelatedQueries();
       refetchSchemeData().catch(() => {});
     } catch (err: unknown) {
-      const message = getErrorMessage(err, 'حدث خطأ غير متوقع');
-      toast({ title: 'خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(err, tr('pageUiUnexpectedError'));
+      toast({ title: tr('pageUiError'), description: message, variant: 'destructive' });
     }
   };
 
@@ -214,15 +215,15 @@ const SalarySchemes = () => {
       await salarySchemeService.updateSchemeStatus(id, newStatus);
       setSchemes(prev => prev.map(s => s.id === id ? { ...s, status: newStatus } : s));
       toast({
-        title: newStatus === 'archived' ? 'تم نقل المخطط إلى الأرشيف' : 'تمت استعادة المخطط',
+        title: newStatus === 'archived' ? tr('pageUiSchemeArchived') : tr('pageUiSchemeRestored'),
         description: newStatus === 'archived'
-          ? 'يمكنك استعادته في أي وقت من تبويب الأرشيف.'
-          : 'عاد المخطط إلى قائمة المخططات النشطة.',
+          ? tr('pageUiArchiveRestoreHint')
+          : tr('pageUiSchemeRestoredHint'),
       });
       await invalidateRelatedQueries();
     } catch (err: unknown) {
-      const message = getErrorMessage(err, 'حدث خطأ غير متوقع');
-      toast({ title: 'خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(err, tr('pageUiUnexpectedError'));
+      toast({ title: tr('pageUiError'), description: message, variant: 'destructive' });
     }
   };
 
@@ -240,7 +241,7 @@ const SalarySchemes = () => {
           tiersJson
         );
       }
-      toast({ title: 'تم التثبيت', description: `تم تثبيت السكيمة لعدد ${months.length} شهر` });
+      toast({ title: tr('pageUiPinned'), description: tr('pageUiSchemePinnedMonths', { months: months.length }) });
       setSnapshots(prev => ({
         ...prev,
         [schemeId]: [
@@ -254,8 +255,8 @@ const SalarySchemes = () => {
       }));
       await invalidateRelatedQueries();
     } catch (err: unknown) {
-      const message = getErrorMessage(err, 'حدث خطأ غير متوقع');
-      toast({ title: 'خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(err, tr('pageUiUnexpectedError'));
+      toast({ title: tr('pageUiError'), description: message, variant: 'destructive' });
     }
     setSnapshotLoading(null);
   };
@@ -268,11 +269,11 @@ const SalarySchemes = () => {
         ...prev,
         [schemeId]: (prev[schemeId] || []).filter(s => s.month_year !== monthYear),
       }));
-      toast({ title: 'تم إلغاء التثبيت', description: monthLabel(monthYear) });
+      toast({ title: tr('pageUiUnpinned'), description: monthLabel(monthYear) });
       await invalidateRelatedQueries();
     } catch (err: unknown) {
-      const message = getErrorMessage(err, 'حدث خطأ غير متوقع');
-      toast({ title: 'خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(err, tr('pageUiUnexpectedError'));
+      toast({ title: tr('pageUiError'), description: message, variant: 'destructive' });
     }
     setSnapshotLoading(null);
   };
@@ -300,39 +301,39 @@ const SalarySchemes = () => {
 
   const renderTierDescription = (t: Tier) => {
     if (t.tierType === 'fixed_amount') {
-      return <span className="ms-auto font-semibold text-primary">{t.pricePerOrder} ر.س ثابت</span>;
+      return <span className="ms-auto font-semibold text-primary">{tr('pageUiTierFixed', { amount: t.pricePerOrder })}</span>;
     }
     if (t.tierType === 'base_plus_incremental') {
       return (
         <span className="ms-auto font-semibold text-primary">
-          {t.pricePerOrder} + (فوق {t.incrementalThreshold ?? t.from}) × {t.incrementalPrice ?? 0} ر.س
+          {tr('pageUiTierIncremental', { amount: t.pricePerOrder, threshold: t.incrementalThreshold ?? t.from, price: t.incrementalPrice ?? 0 })}
         </span>
       );
     }
     if (t.tierType === 'per_order_band') {
-      return <span className="ms-auto font-semibold text-primary">كل الطلبات × {t.pricePerOrder} ر.س</span>;
+      return <span className="ms-auto font-semibold text-primary">{tr('pageUiTierAllOrders', { price: t.pricePerOrder })}</span>;
     }
-    return <span className="ms-auto font-semibold text-primary">الطلبات × {t.pricePerOrder} ر.س</span>;
+    return <span className="ms-auto font-semibold text-primary">{tr('pageUiTierOrders', { price: t.pricePerOrder })}</span>;
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">مخططات الرواتب</h2>
-          <p className="text-xs text-muted-foreground mt-1">إدارة الشرائح وربطها بالمنصات</p>
+          <h2 className="text-lg font-semibold text-foreground">{tr('pageUiSalarySchemes')}</h2>
+          <p className="text-xs text-muted-foreground mt-1">{tr('pageUiSchemesDescription')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="tablist" aria-label="عرض مخططات الرواتب">
+          <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="tablist" aria-label={tr('pageUiSchemeView')}>
             <Button type="button" variant="ghost" role="tab" aria-selected={schemeView === 'active'} onClick={() => setSchemeView('active')} className={schemeView === 'active' ? 'bg-card shadow-sm' : 'text-muted-foreground'}>
-              النشطة ({partitionedSchemes.active.length})
+              {tr('pageUiActiveTab')}{partitionedSchemes.active.length})
             </Button>
             <Button type="button" variant="ghost" role="tab" aria-selected={schemeView === 'archived'} onClick={() => setSchemeView('archived')} className={`gap-1.5 ${schemeView === 'archived' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>
-              <FolderArchive size={15} aria-hidden /> الأرشيف ({partitionedSchemes.archived.length})
+              <FolderArchive size={15} aria-hidden /> {tr('pageUiArchiveTab')}{partitionedSchemes.archived.length})
             </Button>
           </div>
           {perms.can_edit && schemeView === 'active' && (
-            <Button className="gap-2" onClick={openAdd}><Plus size={16} /> إضافة سكيمة</Button>
+            <Button className="gap-2" onClick={openAdd}><Plus size={16} /> {tr('pageUiAddScheme')}</Button>
           )}
         </div>
       </div>
@@ -345,12 +346,12 @@ const SalarySchemes = () => {
       {!loading && Boolean(schemeDataError) && (
         <div className="bg-card border border-destructive/30 p-8 text-center rounded-2xl">
           <Settings size={40} className="mx-auto text-destructive mb-3" />
-          <p className="text-destructive font-medium">تعذر تحميل البيانات</p>
+          <p className="text-destructive font-medium">{tr('pageUiDataLoadError')}</p>
           <p className="text-muted-foreground text-sm mt-1">
-            {getErrorMessage(schemeDataError, 'حدث خطأ أثناء تحميل السكيمات')}
+            {getErrorMessage(schemeDataError, tr('pageUiSchemesUnexpectedError'))}
           </p>
           <Button variant="outline" className="mt-4" onClick={() => refetchSchemeData()}>
-            إعادة المحاولة
+            {tr('pageUiRetry')}
           </Button>
         </div>
       )}
@@ -359,8 +360,8 @@ const SalarySchemes = () => {
           {schemeView === 'archived' ? <FolderArchive size={40} className="mx-auto text-muted-foreground mb-3" /> : <Settings size={40} className="mx-auto text-muted-foreground mb-3" />}
           <p className="text-muted-foreground">
             {schemeView === 'archived'
-              ? 'الأرشيف فارغ — المخططات المؤرشفة ستظهر هنا ويمكن استعادتها.'
-              : (perms.can_edit ? 'لا توجد سكيمات نشطة — أضف سكيمة جديدة' : 'لا توجد سكيمات متاحة')}
+              ? tr('pageUiEmptyArchive')
+              : (perms.can_edit ? tr('pageUiNoActiveSchemes') : tr('pageUiNoSchemes'))}
           </p>
         </div>
       )}
@@ -378,19 +379,19 @@ const SalarySchemes = () => {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold text-foreground">{s.name}</h3>
-                        <span className="badge-warning">مؤرشفة</span>
+                        <span className="badge-warning">{tr('pageUiArchived')}</span>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {isFixed ? 'راتب شهري ثابت' : `${(tiers[s.id] || []).length} شرائح`} · {assignedApps.length} منصات مرتبطة
+                        {isFixed ? tr('pageUiFixedMonthly') : tr('pageUiSchemeTierCount', { tiers: (tiers[s.id] || []).length })} · {assignedApps.length} {tr('pageUiLinkedPlatformsCount')}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button type="button" variant="ghost" className="gap-2" onClick={() => setPreviewScheme(s)}>
-                        <Eye size={16} aria-hidden /> معاينة المخطط
+                        <Eye size={16} aria-hidden /> {tr('pageUiPreviewScheme')}
                       </Button>
                       {perms.can_edit && (
                         <Button type="button" variant="outline" className="gap-2" onClick={() => handleArchive(s.id, s.status)}>
-                          <ArchiveRestore size={16} aria-hidden /> استعادة إلى المخططات النشطة
+                          <ArchiveRestore size={16} aria-hidden /> {tr('pageUiRestoreScheme')}
                         </Button>
                       )}
                     </div>
@@ -405,16 +406,16 @@ const SalarySchemes = () => {
                     <h3 className="font-semibold text-foreground">{s.name}</h3>
                     <span className={`flex w-fit items-center gap-1 text-xs px-2 py-0.5 rounded-full ${isFixed ? 'bg-accent text-accent-foreground' : 'bg-primary/10 text-primary'}`}>
                       {isFixed ? <Calendar size={11} aria-hidden /> : <Package size={11} aria-hidden />}
-                      {isFixed ? 'راتب شهري ثابت' : 'بالطلبات'}
+                      {isFixed ? tr('pageUiFixedMonthly') : tr('pageUiPerOrder')}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="badge-success">نشطة</span>
+                    <span className="badge-success">{tr('pageUiActiveFeminine')}</span>
                     {perms.can_edit && (
                       <>
-                        <Button variant="ghost" type="button" aria-label="تعديل" onClick={() => openEdit(s)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors"><Edit size={14} /></Button>
-                        <Button variant="ghost" type="button" aria-label={`أرشفة ${s.name}`} onClick={() => handleArchive(s.id, s.status)} className="gap-1.5 rounded-lg px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" title="نقل إلى الأرشيف">
-                          <Archive size={14} aria-hidden /> <span className="text-xs">أرشفة</span>
+                        <Button variant="ghost" type="button" aria-label={tr('pageUiEdit')} onClick={() => openEdit(s)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors"><Edit size={14} /></Button>
+                        <Button variant="ghost" type="button" aria-label={tr('pageUiArchiveSchemeName', { name: s.name })} onClick={() => handleArchive(s.id, s.status)} className="gap-1.5 rounded-lg px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" title={tr('pageUiMoveToArchive')}>
+                          <Archive size={14} aria-hidden /> <span className="text-xs">{tr('pageUiArchive')}</span>
                         </Button>
                       </>
                     )}
@@ -424,16 +425,16 @@ const SalarySchemes = () => {
                 {/* Assigned Apps */}
                 <div className="mb-3">
                   <div className="flex items-center justify-between mb-1.5">
-                    <p className="text-xs font-medium text-muted-foreground">المنصات المرتبطة:</p>
+                    <p className="text-xs font-medium text-muted-foreground">{tr('pageUiLinkedPlatforms')}</p>
                     {perms.can_edit && (
                       <Button variant="ghost" type="button" onClick={() => openAssign(s.id)} className="text-xs text-primary hover:underline flex items-center gap-1">
-                        <Link2 size={11} /> ربط منصة
+                        <Link2 size={11} /> {tr('pageUiLinkPlatform')}
                       </Button>
                     )}
                   </div>
                   {assignedApps.length === 0 ? (
                     <p className="flex items-center gap-1.5 text-xs text-warning bg-warning/10 rounded-lg px-3 py-1.5">
-                      <TriangleAlert size={12} className="flex-shrink-0" aria-hidden /> لا توجد منصة مرتبطة — الرواتب ستكون صفر
+                      <TriangleAlert size={12} className="flex-shrink-0" aria-hidden /> {tr('pageUiNoPlatformSalaryWarning')}
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
@@ -441,7 +442,7 @@ const SalarySchemes = () => {
                         <span key={a.id} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary rounded-full px-2.5 py-1">
                           {a.name}
                           {perms.can_edit && (
-                            <Button variant="ghost" type="button" aria-label="إزالة التطبيق" onClick={() => handleUnassignApp(a.id)} className="hover:text-destructive me-0.5"><X size={10} /></Button>
+                            <Button variant="ghost" type="button" aria-label={tr('pageUiRemoveApp')} onClick={() => handleUnassignApp(a.id)} className="hover:text-destructive me-0.5"><X size={10} /></Button>
                           )}
                         </span>
                       ))}
@@ -452,19 +453,19 @@ const SalarySchemes = () => {
                 {/* Fixed Monthly */}
                 {isFixed ? (
                   <div className="bg-accent rounded-lg px-3 py-2 text-sm mb-3">
-                    <span className="inline-flex items-center gap-1 text-accent-foreground font-medium"><Calendar size={12} aria-hidden /> الراتب الشهري الكامل:</span>
-                    <span className="font-bold ms-2">{(s.monthly_amount || 0).toLocaleString('en-US')} ر.س</span>
-                    <p className="text-xs text-muted-foreground mt-0.5">(monthly_amount ÷ 30) × أيام الحضور</p>
+                    <span className="inline-flex items-center gap-1 text-accent-foreground font-medium"><Calendar size={12} aria-hidden /> {tr('pageUiFullMonthlySalary')}</span>
+                    <span className="font-bold ms-2">{(s.monthly_amount || 0).toLocaleString('en-US')} {tr('pageUiSar')}</span>
+                    <p className="text-xs text-muted-foreground mt-0.5">{tr('pageUiMonthlyFormula')}</p>
                   </div>
                 ) : (
                   <>
                     {/* Tiers */}
                     <div className="space-y-1.5 mb-3">
-                      <p className="text-xs font-medium text-muted-foreground">الشرائح:</p>
+                      <p className="text-xs font-medium text-muted-foreground">{tr('pageUiTiers')}</p>
                       {(tiers[s.id] || []).filter((tier): tier is Tier => Boolean(tier)).map((t) => (
                         <div key={`${s.id}-tier-${t.tierType}-${t.from}-${t.to}`} className="flex items-center gap-2 text-sm bg-muted/50 rounded-lg px-3 py-1.5">
-                          <span className="text-xs bg-muted rounded px-1.5 py-0.5 text-muted-foreground">{tierTypeLabels[t.tierType] || t.tierType}</span>
-                          <span className="text-muted-foreground">من {t.from} إلى {t.to >= 9999 ? '∞' : t.to}</span>
+                          <span className="text-xs bg-muted rounded px-1.5 py-0.5 text-muted-foreground">{tr(({ total_multiplier: 'pageUiTierTotalMultiplier', per_order_band: 'pageUiTierPerOrderBand', fixed_amount: 'pageUiTierFixedAmount', base_plus_incremental: 'pageUiTierBaseIncremental' })[t.tierType])}</span>
+                          <span className="text-muted-foreground">{tr('pageUiTierRange', { from: t.from, to: t.to >= 9999 ? '∞' : t.to })}</span>
                           {renderTierDescription(t)}
                         </div>
                       ))}
@@ -472,7 +473,7 @@ const SalarySchemes = () => {
 
                     {s.target_bonus && s.target_orders && (
                       <div className="bg-success/10 rounded-lg px-3 py-2 text-sm mb-3">
-                        <span className="inline-flex items-center gap-1 text-success font-medium"><Target size={12} aria-hidden /> Target Bonus:</span> عند {s.target_orders} طلب → +{s.target_bonus} ر.س
+                        <span className="inline-flex items-center gap-1 text-success font-medium"><Target size={12} aria-hidden /> Target Bonus:</span> {tr('pageUiTargetBonus', { orders: s.target_orders, bonus: s.target_bonus })}
                       </div>
                     )}
                   </>
@@ -529,20 +530,20 @@ const SalarySchemes = () => {
 
       {/* Assign App Modal */}
       <Dialog open={showAssignModal} onOpenChange={setShowAssignModal}>
-        <DialogContent dir="rtl" className="max-w-sm">
+        <DialogContent dir={i18n.dir()} className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>ربط السكيمة بمنصة</DialogTitle>
+            <DialogTitle>{tr('pageUiLinkSchemePlatform')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">اختر المنصة التي ستستخدم هذه السكيمة لحساب رواتب جميع مناديبها</p>
+            <p className="text-sm text-muted-foreground">{tr('pageUiSelectSchemePlatformHint')}</p>
             <div className="space-y-2">
-              <Label>المنصة *</Label>
+              <Label>{tr('pageUiPlatformRequired')}</Label>
               <Select value={assignAppId} onValueChange={setAssignAppId}>
-                <SelectTrigger><SelectValue placeholder="اختر المنصة" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder={tr('pageUiSelectPlatform')} /></SelectTrigger>
                 <SelectContent>
                   {availableApps(assignSchemeId).map(a => (
                     <SelectItem key={a.id} value={a.id}>
-                      {a.name} {getAppAssignmentLabel(a.scheme_id, assignSchemeId)}
+                      {a.name} {getAppAssignmentLabel(a.scheme_id, assignSchemeId, tr)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -550,10 +551,10 @@ const SalarySchemes = () => {
             </div>
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setShowAssignModal(false)}>إلغاء</Button>
+            <Button variant="outline" onClick={() => setShowAssignModal(false)}>{tr('pageUiCancel')}</Button>
             <Button onClick={handleAssign} disabled={assigning || !assignAppId}>
               {assigning && <Loader2 size={14} className="animate-spin me-1" />}
-              ربط المنصة
+              {tr('pageUiLinkThePlatform')}
             </Button>
           </DialogFooter>
         </DialogContent>

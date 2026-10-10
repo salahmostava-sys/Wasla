@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import {
   Car, Bike, Wrench, Fuel, Route, TrendingUp, AlertTriangle, FileText,
@@ -28,17 +29,17 @@ import { DateRangeField } from '@shared/components/DateRangeField';
 
 /* ─────────────── helpers ─────────────── */
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  active:      { label: 'نشط',       color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' },
-  inactive:    { label: 'متوقف',     color: 'bg-slate-100 text-foreground dark:bg-slate-800' },
-  maintenance: { label: 'صيانة',     color: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
-  breakdown:   { label: 'معطّل',     color: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' },
-  rental:      { label: 'إيجار',     color: 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' },
-  ended:       { label: 'منتهي',     color: 'bg-muted text-muted-foreground' },
+  active:      { label: 'pageUiActive',       color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' },
+  inactive:    { label: 'pageUiStopped',     color: 'bg-slate-100 text-foreground dark:bg-slate-800' },
+  maintenance: { label: 'pageUiMaintenance',     color: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
+  breakdown:   { label: 'pageUiBroken',     color: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' },
+  rental:      { label: 'pageUiRental',     color: 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' },
+  ended:       { label: 'pageUiEnded',     color: 'bg-muted text-muted-foreground' },
 };
 
 const DOC_LABELS: Record<string, string> = {
-  license: 'رخصة', insurance: 'تأمين', registration: 'تسجيل',
-  authorization: 'تفويض', other: 'أخرى',
+  license: 'pageUiLicense', insurance: 'pageUiInsurance', registration: 'pageUiRegistration',
+  authorization: 'pageUiAuthorization', other: 'pageUiOther',
 };
 
 const TYPE_COLORS: Record<string, string> = {
@@ -67,12 +68,13 @@ function getExpiryBadgeStyle(s: 'ok' | 'soon' | 'expired') {
 }
 
 function ExpiryBadge({ date, label }: Readonly<{ date: string | null; label: string }>) {
+  const { i18n } = useTranslation();
   if (!date) return null;
   const s = docExpiryStatus(date);
   const cls = getExpiryBadgeStyle(s);
   return (
     <span className={`inline-flex items-center gap-1 text-[10px] border px-1.5 py-0.5 rounded-full font-medium ${cls}`}>
-      {label}: {new Date(date).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })}
+      {label}: {new Date(date).toLocaleDateString(i18n.resolvedLanguage === 'en' ? 'en-US' : 'ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })}
       {s === 'expired' && <AlertTriangle size={10} aria-hidden />}
       {s === 'soon' && <Bell size={10} aria-hidden />}
     </span>
@@ -85,6 +87,7 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
   expanded: boolean;
   onToggle: () => void;
 }>) {
+  const { t: tr, i18n } = useTranslation();
   const status = STATUS_LABELS[v.status] ?? { label: v.status, color: 'bg-muted text-muted-foreground' };
   const insStatus = docExpiryStatus(v.insurance_expiry);
   const regStatus = docExpiryStatus(v.registration_expiry);
@@ -97,7 +100,8 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
       <Button variant="ghost"
         type="button"
         onClick={onToggle}
-        className="w-full text-right px-5 py-4 flex items-center gap-4 hover:bg-muted/30 transition-colors"
+        aria-expanded={expanded}
+        className="h-auto w-full whitespace-normal text-start px-5 py-4 flex items-center gap-4 hover:bg-muted/30 transition-colors"
       >
         {/* Vehicle icon */}
         <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
@@ -109,13 +113,13 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
         </div>
 
         {/* Info */}
-        <div className="flex-1 min-w-0 text-right">
+        <div className="flex-1 min-w-0 text-start">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-bold text-base leading-tight" dir="ltr">{v.plate_number}</span>
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${status.color}`}>{status.label}</span>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${status.color}`}>{tr(status.label)}</span>
             {hasDocAlert && (
               <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 flex items-center gap-0.5">
-                <AlertTriangle size={9} /> وثيقة منتهية/قاربت
+                <AlertTriangle size={9} /> {tr('pageUiDocumentAlert')}
               </span>
             )}
           </div>
@@ -130,26 +134,26 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
         </div>
 
         {/* Stats */}
-        <div className="hidden sm:flex items-center gap-6 shrink-0 text-right">
+        <div className="hidden sm:flex items-center gap-6 shrink-0 text-start">
           <div>
-            <p className="text-[10px] text-muted-foreground">صيانة</p>
-            <p className="text-sm font-bold text-rose-600 dark:text-rose-400">{formatCurrency(v.total_maintenance_cost)}</p>
+            <p className="text-[10px] text-muted-foreground">{tr('pageUiMaintenance')}</p>
+            <p className="text-sm font-bold text-rose-600 dark:text-rose-400">{formatCurrency(v.total_maintenance_cost, tr('pageUiSar'))}</p>
           </div>
           {v.total_km > 0 && (
             <div>
-              <p className="text-[10px] text-muted-foreground">كم</p>
+              <p className="text-[10px] text-muted-foreground">{tr('pageUiKm')}</p>
               <p className="text-sm font-bold">{v.total_km.toLocaleString('en-US')}</p>
             </div>
           )}
           {v.total_fuel_cost > 0 && (
             <div>
-              <p className="text-[10px] text-muted-foreground">وقود</p>
-              <p className="text-sm font-bold text-amber-600 dark:text-amber-400">{formatCurrency(v.total_fuel_cost)}</p>
+              <p className="text-[10px] text-muted-foreground">{tr('pageUiFuel')}</p>
+              <p className="text-sm font-bold text-amber-600 dark:text-amber-400">{formatCurrency(v.total_fuel_cost, tr('pageUiSar'))}</p>
             </div>
           )}
         </div>
 
-        <div className="shrink-0 text-muted-foreground ml-1">
+        <div className="shrink-0 text-muted-foreground ms-1">
           {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
       </Button>
@@ -159,21 +163,21 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
         <div className="border-t border-border/40 bg-muted/10 px-5 py-4 space-y-5">
           {/* Mobile stats */}
           <div className="flex sm:hidden gap-4 text-sm">
-            <div><p className="text-xs text-muted-foreground">صيانة</p><p className="font-bold text-rose-600">{formatCurrency(v.total_maintenance_cost)}</p></div>
-            {v.total_km > 0 && <div><p className="text-xs text-muted-foreground">كم</p><p className="font-bold">{v.total_km.toLocaleString('en-US')}</p></div>}
-            {v.total_fuel_cost > 0 && <div><p className="text-xs text-muted-foreground">وقود</p><p className="font-bold text-amber-600">{formatCurrency(v.total_fuel_cost)}</p></div>}
+            <div><p className="text-xs text-muted-foreground">{tr('pageUiMaintenance')}</p><p className="font-bold text-rose-600">{formatCurrency(v.total_maintenance_cost, tr('pageUiSar'))}</p></div>
+            {v.total_km > 0 && <div><p className="text-xs text-muted-foreground">{tr('pageUiKm')}</p><p className="font-bold">{v.total_km.toLocaleString('en-US')}</p></div>}
+            {v.total_fuel_cost > 0 && <div><p className="text-xs text-muted-foreground">{tr('pageUiFuel')}</p><p className="font-bold text-amber-600">{formatCurrency(v.total_fuel_cost, tr('pageUiSar'))}</p></div>}
           </div>
 
           {/* Documents expiry */}
           {(v.insurance_expiry || v.registration_expiry || v.authorization_expiry) && (
             <div>
               <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                <Shield size={12} /> صلاحية الوثائق
+                <Shield size={12} /> {tr('pageUiDocumentValidity')}
               </p>
               <div className="flex flex-wrap gap-2">
-                <ExpiryBadge date={v.insurance_expiry} label="تأمين" />
-                <ExpiryBadge date={v.registration_expiry} label="تسجيل" />
-                <ExpiryBadge date={v.authorization_expiry} label="تفويض" />
+                <ExpiryBadge date={v.insurance_expiry} label={tr('pageUiInsurance')} />
+                <ExpiryBadge date={v.registration_expiry} label={tr('pageUiRegistration')} />
+                <ExpiryBadge date={v.authorization_expiry} label={tr('pageUiAuthorization')} />
               </div>
             </div>
           )}
@@ -182,7 +186,7 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
           {v.documents.length > 0 && (
             <div>
               <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                <FileText size={12} /> الملفات المرفوعة ({v.documents.length})
+                <FileText size={12} /> {tr('pageUiUploadedFiles')}{v.documents.length})
               </p>
               <div className="flex flex-wrap gap-2">
                 {v.documents.map((doc) => (
@@ -193,7 +197,7 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
                     rel="noopener noreferrer"
                     className="text-[11px] px-2.5 py-1 bg-background border border-border/60 rounded-lg hover:border-primary transition-colors text-foreground"
                   >
-                    {DOC_LABELS[doc.doc_type] ?? doc.doc_type}: {doc.title ?? doc.file_name}
+                    {tr(DOC_LABELS[doc.doc_type] ?? doc.doc_type)}: {doc.title ?? doc.file_name}
                   </a>
                 ))}
               </div>
@@ -203,12 +207,12 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
           {/* Maintenance logs */}
           <div>
             <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-              <Wrench size={12} /> سجل الصيانة ({v.maintenance_count})
+              <Wrench size={12} /> {tr('pageUiMaintenanceHistory')}{v.maintenance_count})
             </p>
             {v.maintenance_logs.length === 0 ? (
-              <p className="text-xs text-muted-foreground">لا توجد صيانات مسجلة في هذه الفترة</p>
+              <p className="text-xs text-muted-foreground">{tr('pageUiNoMaintenancePeriod')}</p>
             ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto pl-1">
+              <div className="space-y-2 max-h-72 overflow-y-auto ps-1">
                 {v.maintenance_logs.map((log) => {
                   const colorClass = TYPE_COLORS[log.type] ?? TYPE_COLORS['أخرى'];
                   return (
@@ -218,14 +222,14 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
                           <span className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${colorClass}`}>{log.type}</span>
                           <span className="text-muted-foreground">
                             {log.maintenance_date
-                              ? new Date(log.maintenance_date).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })
+                              ? new Date(log.maintenance_date).toLocaleDateString(i18n.resolvedLanguage === 'en' ? 'en-US' : 'ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })
                               : '—'}
                           </span>
                           {log.odometer_reading && (
-                            <span className="text-muted-foreground">{log.odometer_reading.toLocaleString()} كم</span>
+                            <span className="text-muted-foreground">{log.odometer_reading.toLocaleString()} {tr('pageUiKm')}</span>
                           )}
                         </div>
-                        <span className="font-bold text-foreground">{formatCurrency(log.total_cost)}</span>
+                        <span className="font-bold text-foreground">{formatCurrency(log.total_cost, tr('pageUiSar'))}</span>
                       </div>
                       {log.notes && <p className="text-muted-foreground leading-relaxed mb-1">{log.notes}</p>}
                       {log.parts.length > 0 && (
@@ -248,21 +252,21 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
           {(v.total_km > 0 || v.total_fuel_cost > 0) && (
             <div>
               <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                <Fuel size={12} /> الكيلومترات والوقود (الفترة المحددة)
+                <Fuel size={12} /> {tr('pageUiDistanceFuelPeriod')}
               </p>
               <div className="flex gap-4 text-xs">
                 <div className="bg-background border border-border/60 rounded-xl px-3 py-2">
-                  <p className="text-muted-foreground">إجمالي الكيلومترات</p>
-                  <p className="font-bold text-foreground">{v.total_km.toLocaleString('en-US')} كم</p>
+                  <p className="text-muted-foreground">{tr('pageUiTotalDistance')}</p>
+                  <p className="font-bold text-foreground">{v.total_km.toLocaleString('en-US')} {tr('pageUiKm')}</p>
                 </div>
                 <div className="bg-background border border-border/60 rounded-xl px-3 py-2">
-                  <p className="text-muted-foreground">تكلفة الوقود</p>
-                  <p className="font-bold text-amber-600">{formatCurrency(v.total_fuel_cost)}</p>
+                  <p className="text-muted-foreground">{tr('pageUiFuelCost')}</p>
+                  <p className="font-bold text-amber-600">{formatCurrency(v.total_fuel_cost, tr('pageUiSar'))}</p>
                 </div>
                 {v.total_km > 0 && v.total_fuel_cost > 0 && (
                   <div className="bg-background border border-border/60 rounded-xl px-3 py-2">
-                    <p className="text-muted-foreground">تكلفة الكم الواحد</p>
-                    <p className="font-bold">{(v.total_fuel_cost / v.total_km).toFixed(2)} ر.س</p>
+                    <p className="text-muted-foreground">{tr('pageUiCostPerKm')}</p>
+                    <p className="font-bold">{(v.total_fuel_cost / v.total_km).toFixed(2)} {tr('pageUiSar')}</p>
                   </div>
                 )}
               </div>
@@ -276,14 +280,15 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
 
 /* ─────────────── Main Page ─────────────── */
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'maintenance_cost', label: 'أعلى تكلفة صيانة' },
-  { value: 'maintenance_count', label: 'أكثر صيانات' },
-  { value: 'fuel_cost', label: 'أعلى تكلفة وقود' },
-  { value: 'km', label: 'أعلى كيلومترات' },
-  { value: 'plate', label: 'رقم اللوحة' },
+  { value: 'maintenance_cost', label: 'pageUiHighestMaintenanceCost' },
+  { value: 'maintenance_count', label: 'pageUiMostMaintenance' },
+  { value: 'fuel_cost', label: 'pageUiHighestFuelCost' },
+  { value: 'km', label: 'pageUiHighestDistance' },
+  { value: 'plate', label: 'pageUiPlateNumber' },
 ];
  
 const VehicleReportPage = () => {
+  const { t: tr, i18n } = useTranslation();
   const { authLoading } = useAuthQueryGate();
   const { permissions, loading: permsLoading } = usePermissions('maintenance');
   const { branding } = useCompanyBranding();
@@ -301,11 +306,11 @@ const VehicleReportPage = () => {
 
   const [showFilters, setShowFilters] = useState(false);
 
-  let alertDocsValue = 'لا تنبيهات';
+  let alertDocsValue = tr('pageUiNoAlerts');
   if (kpis.expiredDocs > 0) {
-    alertDocsValue = `${kpis.expiredDocs} منتهية`;
+    alertDocsValue = tr('pageUiExpiredDocuments', { number: kpis.expiredDocs });
   } else if (kpis.expiringDocs > 0) {
-    alertDocsValue = `${kpis.expiringDocs} قريباً`;
+    alertDocsValue = tr('pageUiExpiringDocuments', { number: kpis.expiringDocs });
   }
 
   let alertDocsTone: SummaryMetricTone = 'success';
@@ -329,8 +334,8 @@ const VehicleReportPage = () => {
           <div className="mx-auto w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
             <Activity className="text-muted-foreground" size={28} />
           </div>
-          <h3 className="text-sm font-semibold mb-1">لا توجد مركبات</h3>
-          <p className="text-xs text-muted-foreground">جرّب تغيير الفلاتر أو مسح نص البحث.</p>
+          <h3 className="text-sm font-semibold mb-1">{tr('pageUiNoVehicles')}</h3>
+          <p className="text-xs text-muted-foreground">{tr('pageUiTryFilters')}</p>
         </div>
       );
     }
@@ -356,7 +361,7 @@ const VehicleReportPage = () => {
         if (v.maintenance_logs.length === 0) {
           rows.push({
             'رقم اللوحة': v.plate_number, 'النوع': v.type === 'motorcycle' ? 'دباب' : 'سيارة',
-            'الماركة': v.brand ?? '', 'الموديل': v.model ?? '', 'الحالة': STATUS_LABELS[v.status]?.label ?? v.status,
+            'الماركة': v.brand ?? '', 'الموديل': v.model ?? '', 'الحالة': i18n.getFixedT('ar')(STATUS_LABELS[v.status]?.label ?? v.status),
             'السائق الحالي': v.current_rider ?? '',
             'تاريخ الصيانة': '', 'نوع الصيانة': '', 'تكلفة الصيانة': 0,
             'إجمالي الكيلومترات': v.total_km, 'تكلفة الوقود': v.total_fuel_cost,
@@ -366,7 +371,7 @@ const VehicleReportPage = () => {
           for (const log of v.maintenance_logs) {
             rows.push({
               'رقم اللوحة': v.plate_number, 'النوع': v.type === 'motorcycle' ? 'دباب' : 'سيارة',
-              'الماركة': v.brand ?? '', 'الموديل': v.model ?? '', 'الحالة': STATUS_LABELS[v.status]?.label ?? v.status,
+              'الماركة': v.brand ?? '', 'الموديل': v.model ?? '', 'الحالة': i18n.getFixedT('ar')(STATUS_LABELS[v.status]?.label ?? v.status),
               'السائق الحالي': v.current_rider ?? '',
               'تاريخ الصيانة': log.maintenance_date
                 ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : '',
@@ -393,7 +398,7 @@ const VehicleReportPage = () => {
   };
 
   const generateRowHtml = (v: VehicleReportRow) => {
-    const statusLabel = STATUS_LABELS[v.status]?.label ?? v.status;
+    const statusLabel = i18n.getFixedT('ar')(STATUS_LABELS[v.status]?.label ?? v.status);
     const logsHtml = v.maintenance_logs.length === 0
       ? `<tr><td colspan="4" style="text-align:center;color:#061735;">لا توجد صيانات</td></tr>`
       : v.maintenance_logs.map((l) => `
@@ -471,7 +476,7 @@ const VehicleReportPage = () => {
 `;
 
     printHtmlDocument({
-      title: 'تقرير المركبات الشامل',
+      title: tr('pageUiFullVehicleReport'),
       css,
       bodyHtml,
       printDelayMs: 600,
@@ -479,26 +484,26 @@ const VehicleReportPage = () => {
   };
 
   if (authLoading || permsLoading) return <PageLoadingState />;
-  if (!permissions.can_view) return <PageAccessDeniedState message="ليس لديك صلاحية الوصول لهذا التقرير" />;
+  if (!permissions.can_view) return <PageAccessDeniedState message={tr('pageUiReportDenied')} />;
 
   return (
-    <div className="flex flex-col gap-5 w-full max-w-[1600px]" dir="rtl">
+    <div className="flex flex-col gap-5 w-full max-w-[1600px]" dir={i18n.dir()}>
       {/* Breadcrumb & Title */}
       <div className="flex-shrink-0 space-y-1">
         <nav className="page-breadcrumb">
-          <span>الرئيسية</span>
+          <span>{tr('pageUiHome')}</span>
           <span className="page-breadcrumb-sep">/</span>
-          <span>إدارة الحركة</span>
+          <span>{tr('pageUiFleetManagement')}</span>
           <span className="page-breadcrumb-sep">/</span>
-          <span>تقرير المركبات</span>
+          <span>{tr('pageUiVehicleReport')}</span>
         </nav>
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h1 className="page-title flex items-center gap-2">
-              <ClipboardList size={18} /> تقرير المركبات الشامل
+              <ClipboardList size={18} /> {tr('pageUiFullVehicleReport')}
             </h1>
             <p className="text-sm text-muted-foreground">
-              صيانة · وقود · كيلومترات · حالة المركبات · وثائق — كل شيء في مكان واحد
+              {tr('pageUiVehicleReportDescription')}
             </p>
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -508,7 +513,7 @@ const VehicleReportPage = () => {
               className="h-9 rounded-xl gap-1.5"
               onClick={() => setShowFilters(!showFilters)}
             >
-              <Filter size={14} /> فلاتر {showFilters ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+              <Filter size={14} /> {tr('pageUiFilters')} {showFilters ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
             </Button>
             <Button
               variant="outline"
@@ -525,7 +530,7 @@ const VehicleReportPage = () => {
               onClick={printReport}
               disabled={query.isLoading || sorted.length === 0}
             >
-              <Printer size={14} /> طباعة / PDF
+              <Printer size={14} /> {tr('pageUiPrintPdf')}
             </Button>
           </div>
         </div>
@@ -536,7 +541,7 @@ const VehicleReportPage = () => {
         <div className="bg-card border border-border/60 rounded-2xl p-4 shadow-sm">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <div className="col-span-2">
-              <span className="text-xs text-muted-foreground mb-1 block">الفترة</span>
+              <span className="text-xs text-muted-foreground mb-1 block">{tr('pageUiPeriod')}</span>
               <DateRangeField
                 from={fromDate}
                 to={toDate}
@@ -544,35 +549,35 @@ const VehicleReportPage = () => {
               />
             </div>
             <div>
-              <label htmlFor="filter-type" className="text-xs text-muted-foreground mb-1 block">نوع المركبة</label>
+              <label htmlFor="filter-type" className="text-xs text-muted-foreground mb-1 block">{tr('pageUiVehicleType')}</label>
               <Select value={vehicleType} onValueChange={(v) => setVehicleType(v as 'all' | 'motorcycle' | 'car')}>
-                <SelectTrigger id="filter-type" className="h-9 text-xs rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="filter-type" aria-label={tr('pageUiVehicleType')} className="h-9 text-xs rounded-xl"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">الكل</SelectItem>
-                  <SelectItem value="motorcycle">دباب</SelectItem>
-                  <SelectItem value="car">سيارة</SelectItem>
+                  <SelectItem value="all">{tr('pageUiAll')}</SelectItem>
+                  <SelectItem value="motorcycle">{tr('pageUiMotorcycle')}</SelectItem>
+                  <SelectItem value="car">{tr('pageUiCar')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <label htmlFor="filter-status" className="text-xs text-muted-foreground mb-1 block">الحالة</label>
+              <label htmlFor="filter-status" className="text-xs text-muted-foreground mb-1 block">{tr('pageUiStatus')}</label>
               <Select value={status} onValueChange={(value) => setStatus(value as NonNullable<VehicleReportFilters['status']>)}>
-                <SelectTrigger id="filter-status" className="h-9 text-xs rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="filter-status" aria-label={tr('pageUiStatus')} className="h-9 text-xs rounded-xl"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">الكل</SelectItem>
+                  <SelectItem value="all">{tr('pageUiAll')}</SelectItem>
                   {Object.entries(STATUS_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                    <SelectItem key={k} value={k}>{tr(v.label)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <label htmlFor="filter-sort" className="text-xs text-muted-foreground mb-1 block">ترتيب حسب</label>
+              <label htmlFor="filter-sort" className="text-xs text-muted-foreground mb-1 block">{tr('pageUiSortBy')}</label>
               <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
-                <SelectTrigger id="filter-sort" className="h-9 text-xs rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="filter-sort" aria-label={tr('pageUiSortBy')} className="h-9 text-xs rounded-xl"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {SORT_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    <SelectItem key={o.value} value={o.value}>{tr(o.label)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -588,18 +593,18 @@ const VehicleReportPage = () => {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <SummaryMetricCard icon={Car} label="إجمالي المركبات" value={kpis.totalVehicles}
-            description={`${kpis.activeCount} نشط · ${kpis.motorcycleCount} دباب · ${kpis.carCount} سيارة`} />
-          <SummaryMetricCard icon={Wrench} label="تكاليف الصيانة" value={formatCurrency(kpis.totalMaintenanceCost)}
-            description={kpis.highestMaintVehicle ? `الأعلى: ${kpis.highestMaintVehicle.plate_number}` : undefined}
+          <SummaryMetricCard icon={Car} label={tr('pageUiTotalVehicles')} value={kpis.totalVehicles}
+            description={tr('pageUiVehicleCounts', { active: kpis.activeCount, motorcycles: kpis.motorcycleCount, cars: kpis.carCount })} />
+          <SummaryMetricCard icon={Wrench} label={tr('pageUiMaintenanceCosts')} value={formatCurrency(kpis.totalMaintenanceCost, tr('pageUiSar'))}
+            description={kpis.highestMaintVehicle ? tr('pageUiHighestVehicle', { plate: kpis.highestMaintVehicle.plate_number }) : undefined}
             tone="neutral" />
-          <SummaryMetricCard icon={Fuel} label="تكاليف الوقود" value={formatCurrency(kpis.totalFuelCost)} tone="neutral" />
-          <SummaryMetricCard icon={Route} label="إجمالي الكيلومترات" value={`${kpis.totalKm.toLocaleString('en-US')} كم`} tone="neutral" />
-          <SummaryMetricCard icon={TrendingUp} label="إجمالي التشغيل" value={formatCurrency(kpis.totalOperatingCost)}
-            description={kpis.totalVehicles > 0 ? `متوسط ${formatCurrency(kpis.avgCostPerVehicle)} / مركبة` : undefined} />
-          <SummaryMetricCard icon={AlertTriangle} label="وثائق تنبيه"
+          <SummaryMetricCard icon={Fuel} label={tr('pageUiFuelCosts')} value={formatCurrency(kpis.totalFuelCost, tr('pageUiSar'))} tone="neutral" />
+          <SummaryMetricCard icon={Route} label={tr('pageUiTotalDistance')} value={tr('pageUiDistanceValue', { distance: kpis.totalKm.toLocaleString('en-US') })} tone="neutral" />
+          <SummaryMetricCard icon={TrendingUp} label={tr('pageUiOperatingTotal')} value={formatCurrency(kpis.totalOperatingCost, tr('pageUiSar'))}
+            description={kpis.totalVehicles > 0 ? tr('pageUiAverageVehicleCost', { amount: formatCurrency(kpis.avgCostPerVehicle, tr('pageUiSar')) }) : undefined} />
+          <SummaryMetricCard icon={AlertTriangle} label={tr('pageUiDocumentAlerts')}
             value={alertDocsValue}
-            description={kpis.expiringDocs > 0 ? `${kpis.expiringDocs} تنتهي خلال 30 يوم` : undefined}
+            description={kpis.expiringDocs > 0 ? tr('pageUiDocumentsExpire30Days', { number: kpis.expiringDocs }) : undefined}
             tone={alertDocsTone} />
         </div>
       )}
@@ -607,26 +612,26 @@ const VehicleReportPage = () => {
       {/* Search + count */}
       <div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[200px] max-w-xs">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={15} />
+          <Search className="absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={15} />
           <Input
-            placeholder="بحث بالمركبة أو السائق..."
+            placeholder={tr('pageUiVehicleSearch')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pr-9 h-9 rounded-xl bg-card border-border/60 text-sm"
+            className="ps-9 h-9 rounded-xl bg-card border-border/60 text-sm"
           />
         </div>
         {!query.isLoading && (
           <span className="text-xs text-muted-foreground">
-            {sorted.length} مركبة
+            {sorted.length} {tr('pageUiVehicleUnit')}
           </span>
         )}
         {!showFilters && (
-          <div className="flex items-center gap-2 mr-auto">
-            <span className="text-xs text-muted-foreground shrink-0">ترتيب:</span>
+          <div className="flex items-center gap-2 ms-auto">
+            <span className="text-xs text-muted-foreground shrink-0">{tr('pageUiSortLabel')}</span>
             <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
               <SelectTrigger className="h-9 w-44 text-xs rounded-xl"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                {SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{tr(o.label)}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -639,8 +644,8 @@ const VehicleReportPage = () => {
           error={query.error}
           isFetching={query.isFetching}
           onRetry={() => query.refetch().catch(() => {})}
-          title="تعذر تحميل بيانات المركبات"
-          hint="تحقق من الاتصال بالإنترنت."
+          title={tr('pageUiVehicleLoadError')}
+          hint={tr('pageUiInternetHint')}
         />
       )}
 
