@@ -4,7 +4,16 @@ import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { Loader2, ArrowUpRight, ArrowDownRight, Trash2, Eraser } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@shared/components/ui/alert-dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@shared/components/ui/alert-dialog';
 import { Button } from '@shared/components/ui/button';
 import { useToast } from '@shared/hooks/use-toast';
 import walletService from '@services/walletService';
@@ -62,9 +71,14 @@ function renderHistoryContent(
       {history.map((tx) => {
         const isCollection = tx.transaction_type === 'collection';
         return (
-          <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-card group">
+          <div
+            key={tx.id}
+            className="flex items-center justify-between p-3 rounded-lg border border-border bg-card group"
+          >
             <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-full ${isCollection ? 'bg-orange-100 text-orange-600 dark:bg-orange-900/30' : 'bg-green-100 text-green-600 dark:bg-green-900/30'}`}>
+              <div
+                className={`p-2 rounded-full ${isCollection ? 'bg-orange-100 text-orange-600 dark:bg-orange-900/30' : 'bg-green-100 text-green-600 dark:bg-green-900/30'}`}
+              >
                 {isCollection ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
               </div>
               <div>
@@ -78,10 +92,16 @@ function renderHistoryContent(
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <div className={`font-bold ${isCollection ? 'text-orange-600' : 'text-green-600'}`} dir="ltr">
-                {isCollection ? '+' : '-'}{tx.amount}
+              <div
+                className={`font-bold ${isCollection ? 'text-orange-600' : 'text-green-600'}`}
+                dir="ltr"
+              >
+                {isCollection ? '+' : '-'}
+                {tx.amount}
               </div>
-              <Button variant="ghost" type="button"
+              <Button
+                variant="ghost"
+                type="button"
                 onClick={() => onDelete(tx.id)}
                 disabled={pending}
                 className="text-muted-foreground hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 transition-opacity"
@@ -116,9 +136,10 @@ const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
   });
 
   const deletion = useMutation({
-    mutationFn: (action: DeleteAction) => action.kind === 'wallet'
-      ? walletService.clearWallet(action.employeeId)
-      : walletService.deleteTransaction(action.transactionId),
+    mutationFn: (action: DeleteAction) =>
+      action.kind === 'wallet'
+        ? walletService.clearWallet(action.employeeId)
+        : walletService.deleteTransaction(action.transactionId),
     onSuccess: (_, action) => {
       queryClient.invalidateQueries({ queryKey: walletQueryKeys.history(uid, action.employeeId) });
       queryClient.invalidateQueries({ queryKey: walletQueryKeys.balances(uid) });
@@ -126,9 +147,15 @@ const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
       setConfirmation(null);
     },
     onError: (err, action) => {
-      toast({ title: t(action.kind === 'wallet' ? 'walletClearError' : 'walletTransactionDeleteError'), description: err.message, variant: 'destructive' });
+      toast({
+        title: t(action.kind === 'wallet' ? 'walletClearError' : 'walletTransactionDeleteError'),
+        description: err.message,
+        variant: 'destructive',
+      });
     },
-    onSettled: () => { deleting.current = false; },
+    onSettled: () => {
+      deleting.current = false;
+    },
   });
 
   const confirmDeletion = () => {
@@ -139,53 +166,126 @@ const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
 
   return (
     <>
-      <Dialog open={open} onOpenChange={(next) => {
-        if (deleting.current) return;
-        if (!next) setConfirmation(null);
-        onOpenChange(next);
-      }}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (deleting.current) return;
+          if (!next) setConfirmation(null);
+          onOpenChange(next);
+        }}
+      >
         <DialogContent className="sm:max-w-[500px]" dir={isRTL ? 'rtl' : 'ltr'}>
           <DialogHeader className="flex flex-row items-center justify-between mt-2">
-            <DialogTitle className="text-start">{t('walletHistoryTitle', { name: employee.name })}</DialogTitle>
+            <DialogTitle className="text-start">
+              {t('walletHistoryTitle', { name: employee.name })}
+            </DialogTitle>
             {history.length > 0 && (
-              <Button variant="destructive" size="sm" className="h-8 gap-1 ms-6 relative z-10"
+              <Button
+                variant="destructive"
+                size="sm"
+                className="h-8 gap-1 ms-6 relative z-10"
                 disabled={deletion.isPending}
-                onClick={() => setConfirmation({ kind: 'wallet', employeeId: employee.id })}>
+                onClick={() => setConfirmation({ kind: 'wallet', employeeId: employee.id })}
+              >
                 <Eraser size={14} /> {t('walletClearAll')}
               </Button>
             )}
           </DialogHeader>
           <div className="py-2 max-h-[60vh] overflow-y-auto custom-sidebar-scroll">
-            {renderHistoryContent(isLoading, history, (id) => {
-              setConfirmation({ kind: 'transaction', transactionId: id, employeeId: employee.id });
-            }, t, lang === 'ar' ? ar : enUS, deletion.isPending)}
+            {renderHistoryContent(
+              isLoading,
+              history,
+              (id) => {
+                setConfirmation({
+                  kind: 'transaction',
+                  transactionId: id,
+                  employeeId: employee.id,
+                });
+              },
+              t,
+              lang === 'ar' ? ar : enUS,
+              deletion.isPending,
+            )}
           </div>
         </DialogContent>
       </Dialog>
-      <AlertDialog open={open && confirmation !== null} onOpenChange={(next) => {
-        if (!next && !deleting.current) setConfirmation(null);
-      }}>
-        <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} role="alertdialog">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t(confirmation?.kind === 'wallet' ? 'walletClearConfirmTitle' : 'walletDeleteConfirm')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t(confirmation?.kind === 'wallet' ? 'walletClearConfirmDescription' : 'walletDeleteConfirmDescription', { name: employee.name })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2 sm:justify-start">
-            <AlertDialogCancel disabled={deletion.isPending}>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-              disabled={deletion.isPending}
-              onClick={(e) => { e.preventDefault(); confirmDeletion(); }}
-            >
-              {deletion.isPending ? t('walletClearing') : t(confirmation?.kind === 'wallet' ? 'walletClearConfirmAction' : 'walletDeleteTransaction')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <WalletDeletionConfirmation
+        open={open}
+        action={confirmation}
+        pending={deletion.isPending}
+        isDeleting={() => deleting.current}
+        isRTL={isRTL}
+        employeeName={employee.name}
+        onCancel={() => setConfirmation(null)}
+        onConfirm={confirmDeletion}
+      />
     </>
   );
 };
 
 export default WalletHistoryModal;
+
+function WalletDeletionConfirmation({
+  open,
+  action,
+  pending,
+  isDeleting,
+  isRTL,
+  employeeName,
+  onCancel,
+  onConfirm,
+}: Readonly<{
+  open: boolean;
+  action: DeleteAction | null;
+  pending: boolean;
+  isDeleting: () => boolean;
+  isRTL: boolean;
+  employeeName: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <AlertDialog
+      open={open && action !== null}
+      onOpenChange={(next) => {
+        if (!next && !isDeleting()) onCancel();
+      }}
+    >
+      <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} role="alertdialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t(action?.kind === 'wallet' ? 'walletClearConfirmTitle' : 'walletDeleteConfirm')}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {t(
+              action?.kind === 'wallet'
+                ? 'walletClearConfirmDescription'
+                : 'walletDeleteConfirmDescription',
+              { name: employeeName },
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2 sm:justify-start">
+          <AlertDialogCancel disabled={pending}>{t('cancel')}</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+            disabled={pending}
+            onClick={(e) => {
+              e.preventDefault();
+              onConfirm();
+            }}
+          >
+            {pending
+              ? t('walletClearing')
+              : t(
+                  action?.kind === 'wallet'
+                    ? 'walletClearConfirmAction'
+                    : 'walletDeleteTransaction',
+                )}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
