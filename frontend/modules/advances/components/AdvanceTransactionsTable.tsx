@@ -5,6 +5,7 @@ import { Paperclip, Trash2 } from 'lucide-react';
 import { advanceService } from '@services/advanceService';
 import { storageService } from '@services/storageService';
 import { Button } from '@shared/components/ui/button';
+import { focusInlineEditor } from '@shared/lib/focusInlineEditor';
 import { Input } from '@shared/components/ui/input';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 import { useToast } from '@shared/hooks/use-toast';
@@ -27,6 +28,25 @@ export function AdvanceTransactionsTable({
   onRefresh: () => void;
   onRequestDelete: (installmentId: string) => void;
 }>) {
+  function renderTransactionTotals() {
+    return (
+      <tfoot>
+        <tr className="border-t-2 border-border/60 bg-muted/60">
+          <td colSpan={3} className="ta-td font-bold text-muted-foreground">
+            {t('total')}
+          </td>
+          <td className="ta-td font-mono font-bold tabular-nums text-info">
+            {formatCurrency(totalDebt, t('currencySar'))}
+          </td>
+          <td className="ta-td font-mono font-bold tabular-nums text-success">
+            {formatCurrency(totalPaid, t('currencySar'))}
+          </td>
+          <td colSpan={3} />
+        </tr>
+      </tfoot>
+    );
+  }
+
   const { t } = useTranslation();
   const { toast } = useToast();
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -96,20 +116,7 @@ export function AdvanceTransactionsTable({
             />
           ))}
         </tbody>
-        <tfoot>
-          <tr className="border-t-2 border-border/60 bg-muted/60">
-            <td colSpan={3} className="ta-td font-bold text-muted-foreground">
-              {t('total')}
-            </td>
-            <td className="ta-td font-mono font-bold tabular-nums text-info">
-              {formatCurrency(totalDebt, t('currencySar'))}
-            </td>
-            <td className="ta-td font-mono font-bold tabular-nums text-success">
-              {formatCurrency(totalPaid, t('currencySar'))}
-            </td>
-            <td colSpan={3} />
-          </tr>
-        </tfoot>
+        {renderTransactionTotals()}
       </table>
     </TableScrollRegion>
   );
@@ -147,7 +154,7 @@ function AdvanceNoteEditor({
   return (
     <div className="flex items-center gap-2">
       <Input
-        autoFocus
+        ref={focusInlineEditor}
         value={noteValue}
         onChange={(event) => onChange(event.target.value)}
         className="h-7 text-xs"
@@ -182,34 +189,27 @@ function AdvanceNoteCell({
 }: NoteCellProps) {
   const { t } = useTranslation();
   if (!canEdit) return <span className="text-xs text-muted-foreground">{row.notes || '—'}</span>;
-  return (
-    <>
-      {' '}
-      {editingNoteId === row.id ? (
-        <AdvanceNoteEditor
-          row={row}
-          index={index}
-          noteValue={noteValue}
-          savingNote={savingNote}
-          onChange={setNoteValue}
-          onSave={() => saveNote(row.id)}
-          onCancel={() => setEditingNoteId(null)}
-        />
-      ) : (
-        <Button
-          variant="ghost"
-          type="button"
-          className="w-full text-start text-xs text-muted-foreground transition-colors hover:text-foreground"
-          onClick={() => startEditingNote(row)}
-          title={t('advanceClickToEdit')}
-          aria-label={t('advanceEditNoteNamed', { row: index + 1, month: row.month_year })}
-        >
-          {row.notes || (
-            <span className="italic text-muted-foreground">{t('advanceClickToAdd')}</span>
-          )}
-        </Button>
-      )}
-    </>
+  return editingNoteId === row.id ? (
+    <AdvanceNoteEditor
+      row={row}
+      index={index}
+      noteValue={noteValue}
+      savingNote={savingNote}
+      onChange={setNoteValue}
+      onSave={() => saveNote(row.id)}
+      onCancel={() => setEditingNoteId(null)}
+    />
+  ) : (
+    <Button
+      variant="ghost"
+      type="button"
+      className="w-full text-start text-xs text-muted-foreground transition-colors hover:text-foreground"
+      onClick={() => startEditingNote(row)}
+      title={t('advanceClickToEdit')}
+      aria-label={t('advanceEditNoteNamed', { row: index + 1, month: row.month_year })}
+    >
+      {row.notes || <span className="italic text-muted-foreground">{t('advanceClickToAdd')}</span>}
+    </Button>
   );
 }
 

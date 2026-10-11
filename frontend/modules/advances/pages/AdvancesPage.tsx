@@ -314,7 +314,12 @@ type AdvanceDialogsProps = Readonly<{
   fetchAll: ReturnType<typeof useAdvanceTable>['fetchAll'];
   advances: Advance[];
   filtered: ReturnType<typeof useAdvanceTable>['filtered'];
-  employees: { id: string; name: string; national_id?: string | null; sponsorship_status?: string | null }[];
+  employees: {
+    id: string;
+    name: string;
+    national_id?: string | null;
+    sponsorship_status?: string | null;
+  }[];
   employeeSummaries: ReturnType<typeof useAdvanceTable>['employeeSummaries'];
   canEdit: boolean;
 }>;
@@ -408,48 +413,49 @@ function AdvanceEmployeeTransactions({
   | 'setRestoreWriteOffEmployee'
 >) {
   return (
-    <>
-      {' '}
-      {transactionsEmployee && (
-        <TransactionsModal
-          employeeId={transactionsEmployee.id}
-          employeeName={transactionsEmployee.name}
-          nationalId={transactionsEmployee.nationalId}
-          totalDebt={transactionsEmployee.totalDebt}
-          totalPaid={transactionsEmployee.totalPaid}
-          remaining={transactionsEmployee.remaining}
-          advances={advances}
-          allAdvances={advances}
-          isWrittenOff={transactionsEmployee.isWrittenOff}
-          canEdit={canEdit}
-          onClose={() => setTransactionsEmployee(null)}
-          onRefresh={fetchAll}
-          onEditAdvance={(adv) => {
-            setTransactionsEmployee(null);
-            setEditAdvance(adv);
-          }}
-          onWriteOff={() => {
-            const s = filtered.find((x) => x.employeeId === transactionsEmployee.id);
-            if (s)
-              setWriteOffEmployee({
-                name: s.employeeName,
-                remaining: s.remaining,
-                advanceIds: s.allAdvances.map((a) => a.id),
-              });
-            setTransactionsEmployee(null);
-          }}
-          onRestore={() => {
-            const s = filtered.find((x) => x.employeeId === transactionsEmployee.id);
-            if (s)
-              setRestoreWriteOffEmployee({
-                name: s.employeeName,
-                advanceIds: s.allAdvances.map((a) => a.id),
-              });
-            setTransactionsEmployee(null);
-          }}
-        />
-      )}
-    </>
+    transactionsEmployee && (
+      <TransactionsModal
+        employeeId={transactionsEmployee.id}
+        employeeName={transactionsEmployee.name}
+        nationalId={transactionsEmployee.nationalId}
+        totalDebt={transactionsEmployee.totalDebt}
+        totalPaid={transactionsEmployee.totalPaid}
+        remaining={transactionsEmployee.remaining}
+        advances={advances}
+        allAdvances={advances}
+        isWrittenOff={transactionsEmployee.isWrittenOff}
+        canEdit={canEdit}
+        onClose={() => setTransactionsEmployee(null)}
+        onRefresh={fetchAll}
+        onEditAdvance={(adv) => {
+          setTransactionsEmployee(null);
+          setEditAdvance(adv);
+        }}
+        onWriteOff={() => {
+          const summary = filtered.find(
+            (employee) => employee.employeeId === transactionsEmployee.id,
+          );
+          if (summary)
+            setWriteOffEmployee({
+              name: summary.employeeName,
+              remaining: summary.remaining,
+              advanceIds: summary.allAdvances.map((a) => a.id),
+            });
+          setTransactionsEmployee(null);
+        }}
+        onRestore={() => {
+          const summary = filtered.find(
+            (employee) => employee.employeeId === transactionsEmployee.id,
+          );
+          if (summary)
+            setRestoreWriteOffEmployee({
+              name: summary.employeeName,
+              advanceIds: summary.allAdvances.map((a) => a.id),
+            });
+          setTransactionsEmployee(null);
+        }}
+      />
+    )
   );
 }
 
@@ -469,7 +475,6 @@ function AdvanceDebtDialogs({
 >) {
   return (
     <>
-      {' '}
       {writeOffEmployee && (
         <WriteOffDialog
           employeeName={writeOffEmployee.name}
@@ -515,7 +520,6 @@ function AdvanceEmployeeManagement({
 >) {
   return (
     <>
-      {' '}
       {showAddEmployee && (
         <AddEmployeeAdvanceDialog
           open={showAddEmployee}
@@ -538,9 +542,9 @@ function AdvanceEmployeeManagement({
           }}
         />
       )}
-      {!!deleteEmployeeAdvancesId && (
+      {Boolean(deleteEmployeeAdvancesId) && (
         <DeleteAllEmployeeAdvancesDialog
-          open={!!deleteEmployeeAdvancesId}
+          open={Boolean(deleteEmployeeAdvancesId)}
           onOpenChange={(v) => {
             if (!v) setDeleteEmployeeAdvancesId(null);
           }}
@@ -609,52 +613,50 @@ function AdvanceAbscondedDebtWarning({
 >) {
   const { t } = useTranslation();
   return (
-    <>
-      {' '}
-      {!showWrittenOff && abscondedWithDebt.length > 0 && (
-        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 space-y-2">
-          <div className="flex items-center gap-2 mb-1">
-            <AlertTriangle size={16} className="text-destructive flex-shrink-0" />
-            <span className="text-sm font-semibold text-destructive">
-              {t('advanceAbscondedDebtWarning', { count: abscondedWithDebt.length })}
-            </span>
-          </div>
-          <div className="space-y-2">
-            {abscondedWithDebt.map((emp) => (
-              <div
-                key={emp.id}
-                className="flex items-center justify-between gap-3 bg-card px-3 py-2 border border-border/50 rounded-2xl"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="badge-urgent text-xs">{t('advanceAbsconded')}</span>
-                  <span className="text-sm font-medium text-foreground">{emp.name}</span>
-                  <span className="text-xs text-destructive font-bold">
-                    {formatCurrency(emp.remaining, t('currencySar'))}
-                  </span>
-                </div>
-                {canEdit && (
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    aria-label={t('advanceWriteOffNamed', { name: emp.name })}
-                    className="h-7 text-xs gap-1"
-                    onClick={() => {
-                      prefetchAdvanceDialogs();
-                      setWriteOffEmployee({
-                        name: emp.name,
-                        remaining: emp.remaining,
-                        advanceIds: emp.activeIds,
-                      });
-                    }}
-                  >
-                    <AlertTriangle size={12} /> {t('advanceWriteOff')}
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
+    !showWrittenOff &&
+    abscondedWithDebt.length > 0 && (
+      <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 space-y-2">
+        <div className="flex items-center gap-2 mb-1">
+          <AlertTriangle size={16} className="text-destructive flex-shrink-0" />
+          <span className="text-sm font-semibold text-destructive">
+            {t('advanceAbscondedDebtWarning', { count: abscondedWithDebt.length })}
+          </span>
         </div>
-      )}
-    </>
+        <div className="space-y-2">
+          {abscondedWithDebt.map((emp) => (
+            <div
+              key={emp.id}
+              className="flex items-center justify-between gap-3 bg-card px-3 py-2 border border-border/50 rounded-2xl"
+            >
+              <div className="flex items-center gap-2">
+                <span className="badge-urgent text-xs">{t('advanceAbsconded')}</span>
+                <span className="text-sm font-medium text-foreground">{emp.name}</span>
+                <span className="text-xs text-destructive font-bold">
+                  {formatCurrency(emp.remaining, t('currencySar'))}
+                </span>
+              </div>
+              {canEdit && (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  aria-label={t('advanceWriteOffNamed', { name: emp.name })}
+                  className="h-7 text-xs gap-1"
+                  onClick={() => {
+                    prefetchAdvanceDialogs();
+                    setWriteOffEmployee({
+                      name: emp.name,
+                      remaining: emp.remaining,
+                      advanceIds: emp.activeIds,
+                    });
+                  }}
+                >
+                  <AlertTriangle size={12} /> {t('advanceWriteOff')}
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
   );
 }

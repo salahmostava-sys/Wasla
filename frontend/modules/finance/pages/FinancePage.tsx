@@ -19,6 +19,7 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
+import { focusInlineEditor } from '@shared/lib/focusInlineEditor';
 import { Input } from '@shared/components/ui/input';
 import {
   AlertDialog,
@@ -118,6 +119,32 @@ function SmartRecommendations({
     platforms: { name: string; revenue: number; salary: number; orders: number }[];
   } | null;
 }>) {
+  function renderRecommendationsTitle() {
+    return (
+      <p className="mb-3 text-base font-bold text-foreground flex items-center gap-2">
+        <BarChart3 size={16} className="text-primary" />
+        <span>{tr('pageUiPlatformAnalysis')}</span>
+      </p>
+    );
+  }
+
+  function renderPlatformAdvice() {
+    return (
+      <p className="flex items-start gap-1.5 text-xs text-muted-foreground mt-3 bg-muted/30 rounded-lg px-3 py-2">
+        <Lightbulb size={13} className="mt-0.5 flex-shrink-0 text-amber-500" aria-hidden />
+        <span>
+          <strong>{tr('pageUiAdvice')}</strong>{' '}
+          {losing.length > 0
+            ? tr('pageUiPlatformAdvice', {
+                platform: profitable[0]?.name ?? tr('pageUiProfitablePlatforms'),
+                losing: losing.map((l) => l.name).join(tr('pageUiAndSeparator')),
+              })
+            : tr('pageUiAllProfitable')}
+        </span>
+      </p>
+    );
+  }
+
   const { t: tr } = useTranslation();
   const profitable = platformStats?.platforms.filter((p) => p.revenue > p.salary) ?? [];
   const losing =
@@ -133,29 +160,13 @@ function SmartRecommendations({
       <div className="space-y-2.5">
         {platformStats && platformStats.platforms.length > 0 && (
           <div className="bg-primary/5 rounded-lg px-4 py-3">
-            <p className="mb-3 text-base font-bold text-foreground flex items-center gap-2">
-              <BarChart3 size={16} className="text-primary" />
-              <span>{tr('pageUiPlatformAnalysis')}</span>
-            </p>
+            {renderRecommendationsTitle()}
             <div className="space-y-3">
               {platformStats.platforms.map((p) => (
                 <PlatformProfitCard key={p.name} p={p} />
               ))}
             </div>
-            {platformStats.platforms.some((p) => p.revenue > 0) && (
-              <p className="flex items-start gap-1.5 text-xs text-muted-foreground mt-3 bg-muted/30 rounded-lg px-3 py-2">
-                <Lightbulb size={13} className="mt-0.5 flex-shrink-0 text-amber-500" aria-hidden />
-                <span>
-                  <strong>{tr('pageUiAdvice')}</strong>{' '}
-                  {losing.length > 0
-                    ? tr('pageUiPlatformAdvice', {
-                        platform: profitable[0]?.name ?? tr('pageUiProfitablePlatforms'),
-                        losing: losing.map((l) => l.name).join(tr('pageUiAndSeparator')),
-                      })
-                    : tr('pageUiAllProfitable')}
-                </span>
-              </p>
-            )}
+            {platformStats.platforms.some((p) => p.revenue > 0) && renderPlatformAdvice()}
           </div>
         )}
         {balance < 0 && (
@@ -218,186 +229,98 @@ type TableProps = {
 type TransactionTableProps = TableProps & { type: 'revenue' | 'expense' };
 
 function TransactionTable(props: Readonly<TransactionTableProps>) {
+  function renderLoadingTransactions() {
+    return (
+      <tr>
+        <td colSpan={3} className="ta-td text-muted-foreground">
+          {tr('pageUiLoading')}
+        </td>
+      </tr>
+    );
+  }
+
+  function renderFinanceTableHeader() {
+    return (
+      <thead>
+        <tr className="bg-muted/30">
+          <th className="ta-th text-[11px] w-36">{tr('pageUiAmountSar')}</th>
+          <th className="ta-th text-start text-[11px]">{tr('pageUiDescription')}</th>
+          <th className="ta-th w-10"></th>
+        </tr>
+      </thead>
+    );
+  }
+
+  function renderNewTransactionRow() {
+    return (
+      <tr className={`border-t-2 ${rowBorder}`}>
+        <td className="ta-td">
+          <Input
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0"
+            value={newItem.amount}
+            onChange={(e) => setNewItem((r) => ({ ...r, amount: e.target.value }))}
+            className="h-9 text-sm text-center font-bold w-full"
+          />
+        </td>
+        <td className="ta-td">
+          <Input
+            placeholder={descPlaceholder}
+            value={newItem.description}
+            onChange={(e) => setNewItem((r) => ({ ...r, description: e.target.value }))}
+            className="h-9 text-sm w-full"
+            dir={i18n.dir()}
+          />
+        </td>
+        <td className="ta-td">
+          <Button
+            size="sm"
+            aria-label={isRev ? tr('pageUiAddRevenue') : tr('pageUiAddExpense')}
+            onClick={onAddRow}
+            disabled={isSaving || !newItem.amount}
+            className={`h-9 w-9 p-0 text-white ${colorBg}`}
+          >
+            <Plus size={16} />
+          </Button>
+        </td>
+      </tr>
+    );
+  }
+
   const { t: tr, i18n } = useTranslation();
-  const {
-    type,
-    loading,
-    items,
-    editingId,
-    editField,
-    editText,
-    setEditText,
-    setEditingId,
-    startEdit,
-    saveEdit,
-    onRequestDelete,
-    isDeleting,
-    isSaving,
-    newItem,
-    setNewItem,
-    onAddRow,
-  } = props;
+  const { type, loading, items, isSaving, newItem, setNewItem, onAddRow } = props;
 
   const isRev = type === 'revenue';
-  const colorText = isRev ? 'text-emerald-600' : 'text-rose-500';
-  const colorBg = isRev ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-500 hover:bg-rose-600';
-  const rowBorder = isRev
-    ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/30 dark:bg-emerald-950/10'
-    : 'border-rose-200 dark:border-rose-900 bg-rose-50/30 dark:bg-rose-950/10';
-  const emptyText = isRev ? tr('pageUiEmptyRevenue') : tr('pageUiEmptyExpenses');
-  const descPlaceholder = isRev ? tr('pageUiRevenueDescription') : tr('pageUiExpenseDescription');
+  const { colorBg, rowBorder, emptyLabel, descriptionLabel } = transactionTableAppearance(type);
+  const emptyText = tr(emptyLabel);
+  const descPlaceholder = tr(descriptionLabel);
+
+  function renderStoredTransactions() {
+    if (loading) return renderLoadingTransactions();
+    if (items.length === 0)
+      return (
+        <tr>
+          <td colSpan={3} className="ta-td text-muted-foreground">
+            {emptyText}
+          </td>
+        </tr>
+      );
+    return [...items]
+      .sort((left, right) => right.date.localeCompare(left.date))
+      .map((transaction) => (
+        <FinanceTransactionRow key={transaction.id} transaction={transaction} {...props} />
+      ));
+  }
 
   return (
     <div className="w-full overflow-x-auto">
       <table className="data-table w-full min-w-[300px] text-sm">
-        <thead>
-          <tr className="bg-muted/30">
-            <th className="ta-th text-[11px] w-36">{tr('pageUiAmountSar')}</th>
-            <th className="ta-th text-start text-[11px]">{tr('pageUiDescription')}</th>
-            <th className="ta-th w-10"></th>
-          </tr>
-        </thead>
+        {renderFinanceTableHeader()}
         <tbody>
-          {loading && (
-            <tr>
-              <td colSpan={3} className="ta-td text-muted-foreground">
-                {tr('pageUiLoading')}
-              </td>
-            </tr>
-          )}
-          {!loading && items.length === 0 && (
-            <tr>
-              <td colSpan={3} className="ta-td text-muted-foreground">
-                {emptyText}
-              </td>
-            </tr>
-          )}
-          {!loading &&
-            items.length > 0 &&
-            [...items]
-              .sort((a, b) => b.date.localeCompare(a.date))
-              .map((t) => {
-                const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-                  if (e.key === 'Enter') {
-                    (e.target as HTMLInputElement).blur();
-                  } else if (e.key === 'Escape') {
-                    setEditingId(null);
-                  }
-                };
-                return (
-                  <tr key={t.id} className="border-t border-border/20 hover:bg-muted/10">
-                    <td className={`px-3 py-2.5 text-center font-bold ${colorText}`}>
-                      {editingId === t.id && editField === 'amount' ? (
-                        <Input
-                          autoFocus
-                          type="number"
-                          min="0"
-                          value={editText}
-                          onChange={(e) => setEditText(e.target.value)}
-                          onBlur={() => {
-                            saveEdit(t.id);
-                          }}
-                          onKeyDown={handleKeyDown}
-                          className="h-7 text-sm text-center font-bold"
-                        />
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          type="button"
-                          className="cursor-pointer hover:opacity-70"
-                          onClick={() => startEdit(t.id, 'amount', String(t.amount))}
-                        >
-                          {formatCurrency(t.amount, tr('pageUiSar'))}
-                        </Button>
-                      )}
-                    </td>
-                    <td className="ta-td text-foreground">
-                      {editingId === t.id && editField === 'description' ? (
-                        <Input
-                          autoFocus
-                          value={editText}
-                          onChange={(e) => setEditText(e.target.value)}
-                          onBlur={() => {
-                            saveEdit(t.id);
-                          }}
-                          onKeyDown={handleKeyDown}
-                          className="h-7 text-sm"
-                          dir={i18n.dir()}
-                        />
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          type="button"
-                          className="cursor-pointer hover:text-primary"
-                          onClick={() =>
-                            startEdit(t.id, 'description', t.description || t.category)
-                          }
-                        >
-                          {t.description || t.category}
-                          {t.is_auto && !isRev && (
-                            <span title={tr('pageUiAutoSyncHint')}>
-                              <RefreshCw
-                                size={11}
-                                className="inline text-muted-foreground ms-1.5"
-                                aria-hidden
-                              />
-                            </span>
-                          )}
-                        </Button>
-                      )}
-                    </td>
-                    <td className="ta-td">
-                      {t.is_auto && isRev ? (
-                        <Lock size={12} className="mx-auto text-muted-foreground/40" />
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          aria-label={tr('pageUiDelete')}
-                          type="button"
-                          onClick={() => onRequestDelete(t)}
-                          disabled={isDeleting}
-                          className="p-1 rounded hover:bg-destructive/10 text-destructive/60 hover:text-destructive"
-                        >
-                          <Trash2 size={13} className="text-destructive" />
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-          <tr className={`border-t-2 ${rowBorder}`}>
-            <td className="ta-td">
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="0"
-                value={newItem.amount}
-                onChange={(e) => setNewItem((r) => ({ ...r, amount: e.target.value }))}
-                className="h-9 text-sm text-center font-bold w-full"
-              />
-            </td>
-            <td className="ta-td">
-              <Input
-                placeholder={descPlaceholder}
-                value={newItem.description}
-                onChange={(e) => setNewItem((r) => ({ ...r, description: e.target.value }))}
-                className="h-9 text-sm w-full"
-                dir={i18n.dir()}
-              />
-            </td>
-            <td className="ta-td">
-              <Button
-                size="sm"
-                aria-label={isRev ? tr('pageUiAddRevenue') : tr('pageUiAddExpense')}
-                onClick={onAddRow}
-                disabled={isSaving || !newItem.amount}
-                className={`h-9 w-9 p-0 text-white ${colorBg}`}
-              >
-                <Plus size={16} />
-              </Button>
-            </td>
-          </tr>
+          {renderStoredTransactions()}
+          {renderNewTransactionRow()}
         </tbody>
       </table>
     </div>
@@ -405,6 +328,52 @@ function TransactionTable(props: Readonly<TransactionTableProps>) {
 }
 
 export default function FinancePage() {
+  function renderMonthlyTransactions() {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* ── REVENUES ─────────────────────────────────── */}
+        <FinanceTransactionSection
+          type="revenue"
+          total={revenue}
+          loading={loading}
+          items={revenueItems}
+          editingId={editingId}
+          editField={editField}
+          editText={editText}
+          setEditText={setEditText}
+          setEditingId={setEditingId}
+          startEdit={startEdit}
+          saveEdit={saveEdit}
+          onRequestDelete={setDeleteTarget}
+          isDeleting={isDeleting}
+          isSaving={isSaving}
+          newItem={newRevenue}
+          setNewItem={setNewRevenue}
+          onAddRow={() => handleAddRow('revenue')}
+        />
+        <FinanceTransactionSection
+          type="expense"
+          total={expenses}
+          loading={loading}
+          items={expenseItems}
+          editingId={editingId}
+          editField={editField}
+          editText={editText}
+          setEditText={setEditText}
+          setEditingId={setEditingId}
+          startEdit={startEdit}
+          saveEdit={saveEdit}
+          onRequestDelete={setDeleteTarget}
+          isDeleting={isDeleting}
+          isSaving={isSaving}
+          newItem={newExpense}
+          setNewItem={setNewExpense}
+          onAddRow={() => handleAddRow('expense')}
+        />
+      </div>
+    );
+  }
+
   const { t: tr, i18n } = useTranslation();
   const { selectedMonth } = useTemporalContext();
   const {
@@ -549,45 +518,7 @@ export default function FinancePage() {
           />
 
           {/* ── Two Columns ────────────────────────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* ── REVENUES ─────────────────────────────────── */}
-            <FinanceTransactionSection
-                type="revenue" total={revenue}
-                loading={loading}
-                items={revenueItems}
-                editingId={editingId}
-                editField={editField}
-                editText={editText}
-                setEditText={setEditText}
-                setEditingId={setEditingId}
-                startEdit={startEdit}
-                saveEdit={saveEdit}
-                onRequestDelete={setDeleteTarget}
-                isDeleting={isDeleting}
-                isSaving={isSaving}
-                newItem={newRevenue}
-                setNewItem={setNewRevenue}
-                onAddRow={() => handleAddRow('revenue')}
-              />
-<FinanceTransactionSection
-                type="expense" total={expenses}
-                loading={loading}
-                items={expenseItems}
-                editingId={editingId}
-                editField={editField}
-                editText={editText}
-                setEditText={setEditText}
-                setEditingId={setEditingId}
-                startEdit={startEdit}
-                saveEdit={saveEdit}
-                onRequestDelete={setDeleteTarget}
-                isDeleting={isDeleting}
-                isSaving={isSaving}
-                newItem={newExpense}
-                setNewItem={setNewExpense}
-                onAddRow={() => handleAddRow('expense')}
-              />
-          </div>
+          {renderMonthlyTransactions()}
 
           {/* ── Smart Recommendations ──────────────────────── */}
           <FinanceRecommendations
@@ -724,6 +655,17 @@ function FinanceDeleteConfirmation({
   setDeleteTarget: (value: FinanceTransaction | null) => void;
   confirmDelete: () => Promise<void>;
 }>) {
+  function renderFinanceDeleteHeader() {
+    return (
+      <AlertDialogHeader>
+        <AlertDialogTitle>{tr('pageUiDeleteTransaction')}</AlertDialogTitle>
+        <AlertDialogDescription>
+          <FinanceDeleteDescription deleteTarget={deleteTarget} />
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+    );
+  }
+
   const { t: tr, i18n } = useTranslation();
   return (
     <AlertDialog
@@ -733,12 +675,7 @@ function FinanceDeleteConfirmation({
       }}
     >
       <AlertDialogContent dir={i18n.dir()}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{tr('pageUiDeleteTransaction')}</AlertDialogTitle>
-          <AlertDialogDescription>
-            <FinanceDeleteDescription deleteTarget={deleteTarget} />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+        {renderFinanceDeleteHeader()}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>{tr('pageUiCancel')}</AlertDialogCancel>
           <Button
@@ -760,14 +697,10 @@ function FinanceDeleteDescription({
   deleteTarget,
 }: Readonly<{ deleteTarget: FinanceTransaction | null }>) {
   const { t: tr } = useTranslation();
-  return (
-    <>
-      {tr('pageUiDeleteTransactionDescription', {
-        description: financeDeleteDescription(deleteTarget),
-        amount: formatCurrency(deleteTarget?.amount ?? 0, tr('pageUiSar')),
-      })}
-    </>
-  );
+  return tr('pageUiDeleteTransactionDescription', {
+    description: financeDeleteDescription(deleteTarget),
+    amount: formatCurrency(deleteTarget?.amount ?? 0, tr('pageUiSar')),
+  });
 }
 
 function FinancePageActions({
@@ -866,37 +799,215 @@ function FinanceRecommendations({
   >
 >) {
   return (
-    <>
-      {!loading && (revenue > 0 || expenses > 0) && (
-        <SmartRecommendations
-          revenue={revenue}
-          expenses={expenses}
-          balance={balance}
-          platformStats={platformStats}
-        />
-      )}
-    </>
+    !loading &&
+    (revenue > 0 || expenses > 0) && (
+      <SmartRecommendations
+        revenue={revenue}
+        expenses={expenses}
+        balance={balance}
+        platformStats={platformStats}
+      />
+    )
   );
 }
 
-function FinanceTransactionSection({ total, ...tableProps }: Readonly<TransactionTableProps & { total: number }>) {
+function FinanceTransactionSection({
+  total,
+  ...tableProps
+}: Readonly<TransactionTableProps & { total: number }>) {
   const { t: tr } = useTranslation();
   const isRevenue = tableProps.type === 'revenue';
-  const appearance = isRevenue ? {
-    border: 'border-emerald-200/50 dark:border-emerald-800/30', header: 'bg-emerald-50/50 dark:bg-emerald-950/20', heading: 'text-emerald-700 dark:text-emerald-400', amount: 'text-emerald-600', title: 'pageUiRevenue', icon: Wallet,
-  } : {
-    border: 'border-rose-200/50 dark:border-rose-800/30', header: 'bg-rose-50/50 dark:bg-rose-950/20', heading: 'text-rose-600 dark:text-rose-400', amount: 'text-rose-500', title: 'pageUiExpenses', icon: TrendingDown,
-  };
+  const appearance = isRevenue
+    ? {
+        border: 'border-emerald-200/50 dark:border-emerald-800/30',
+        header: 'bg-emerald-50/50 dark:bg-emerald-950/20',
+        heading: 'text-emerald-700 dark:text-emerald-400',
+        amount: 'text-emerald-600',
+        title: 'pageUiRevenue',
+        icon: Wallet,
+      }
+    : {
+        border: 'border-rose-200/50 dark:border-rose-800/30',
+        header: 'bg-rose-50/50 dark:bg-rose-950/20',
+        heading: 'text-rose-600 dark:text-rose-400',
+        amount: 'text-rose-500',
+        title: 'pageUiExpenses',
+        icon: TrendingDown,
+      };
   const Icon = appearance.icon;
-  return <div className={`overflow-hidden rounded-lg border bg-card shadow-card ${appearance.border}`}>
-    <div className={`px-4 py-3 border-b border-border/50 flex items-center justify-between ${appearance.header}`}>
-      <h3 className={`flex items-center gap-1.5 text-sm font-bold ${appearance.heading}`}><Icon size={14} aria-hidden /> {tr(appearance.title)}</h3>
-      <span className={`text-xs font-bold ${appearance.amount}`}>{formatCurrency(total, tr('pageUiSar'))}</span>
+  return (
+    <div className={`overflow-hidden rounded-lg border bg-card shadow-card ${appearance.border}`}>
+      <div
+        className={`px-4 py-3 border-b border-border/50 flex items-center justify-between ${appearance.header}`}
+      >
+        <h3 className={`flex items-center gap-1.5 text-sm font-bold ${appearance.heading}`}>
+          <Icon size={14} aria-hidden /> {tr(appearance.title)}
+        </h3>
+        <span className={`text-xs font-bold ${appearance.amount}`}>
+          {formatCurrency(total, tr('pageUiSar'))}
+        </span>
+      </div>
+      <TransactionTable {...tableProps} />
     </div>
-    <TransactionTable {...tableProps} />
-  </div>;
+  );
 }
 
 function financeDeleteDescription(transaction: FinanceTransaction | null): string | undefined {
   return transaction?.description || transaction?.category;
+}
+
+function transactionTableAppearance(type: TransactionType) {
+  if (type === 'revenue')
+    return {
+      colorBg: 'bg-emerald-600 hover:bg-emerald-700',
+      rowBorder:
+        'border-emerald-200 dark:border-emerald-900 bg-emerald-50/30 dark:bg-emerald-950/10',
+      emptyLabel: 'pageUiEmptyRevenue',
+      descriptionLabel: 'pageUiRevenueDescription',
+    };
+  return {
+    colorBg: 'bg-rose-500 hover:bg-rose-600',
+    rowBorder: 'border-rose-200 dark:border-rose-900 bg-rose-50/30 dark:bg-rose-950/10',
+    emptyLabel: 'pageUiEmptyExpenses',
+    descriptionLabel: 'pageUiExpenseDescription',
+  };
+}
+
+function FinanceTransactionRow(
+  props: Readonly<
+    Pick<
+      TableProps,
+      | 'editingId'
+      | 'editField'
+      | 'editText'
+      | 'setEditText'
+      | 'setEditingId'
+      | 'startEdit'
+      | 'saveEdit'
+      | 'onRequestDelete'
+      | 'isDeleting'
+    > & { type: TransactionType; transaction: FinanceTransaction }
+  >,
+) {
+  function renderTransactionActions() {
+    return (
+      <td className="ta-td">
+        {transaction.is_auto && isRev ? (
+          <Lock size={12} className="mx-auto text-muted-foreground/40" />
+        ) : (
+          <Button
+            variant="ghost"
+            aria-label={tr('pageUiDelete')}
+            type="button"
+            onClick={() => onRequestDelete(transaction)}
+            disabled={isDeleting}
+            className="p-1 rounded hover:bg-destructive/10 text-destructive/60 hover:text-destructive"
+          >
+            <Trash2 size={13} className="text-destructive" />
+          </Button>
+        )}
+      </td>
+    );
+  }
+
+  function renderTransactionAmount() {
+    return (
+      <td className={`px-3 py-2.5 text-center font-bold ${colorText}`}>
+        {editingId === transaction.id && editField === 'amount' ? (
+          <Input
+            ref={focusInlineEditor}
+            type="number"
+            min="0"
+            value={editText}
+            onChange={(e) => setEditText(e.target.value)}
+            onBlur={() => {
+              saveEdit(transaction.id);
+            }}
+            onKeyDown={handleKeyDown}
+            className="h-7 text-sm text-center font-bold"
+          />
+        ) : (
+          <Button
+            variant="ghost"
+            type="button"
+            className="cursor-pointer hover:opacity-70"
+            onClick={() => startEdit(transaction.id, 'amount', String(transaction.amount))}
+          >
+            {formatCurrency(transaction.amount, tr('pageUiSar'))}
+          </Button>
+        )}
+      </td>
+    );
+  }
+
+  function renderTransactionDescription() {
+    function renderAutomaticTransactionHint() {
+      return (
+        <span title={tr('pageUiAutoSyncHint')}>
+          <RefreshCw size={11} className="inline text-muted-foreground ms-1.5" aria-hidden />
+        </span>
+      );
+    }
+
+    return (
+      <td className="ta-td text-foreground">
+        {editingId === transaction.id && editField === 'description' ? (
+          <Input
+            ref={focusInlineEditor}
+            value={editText}
+            onChange={(e) => setEditText(e.target.value)}
+            onBlur={() => {
+              saveEdit(transaction.id);
+            }}
+            onKeyDown={handleKeyDown}
+            className="h-7 text-sm"
+            dir={i18n.dir()}
+          />
+        ) : (
+          <Button
+            variant="ghost"
+            type="button"
+            className="cursor-pointer hover:text-primary"
+            onClick={() => startEdit(transaction.id, 'description', descriptionLabel)}
+          >
+            {descriptionLabel}
+            {transaction.is_auto && !isRev && renderAutomaticTransactionHint()}
+          </Button>
+        )}
+      </td>
+    );
+  }
+
+  const { t: tr, i18n } = useTranslation();
+  const {
+    transaction,
+    type,
+    editingId,
+    editField,
+    editText,
+    setEditText,
+    setEditingId,
+    startEdit,
+    saveEdit,
+    onRequestDelete,
+    isDeleting,
+  } = props;
+  const isRev = type === 'revenue';
+  const colorText = isRev ? 'text-emerald-600' : 'text-rose-500';
+  const descriptionLabel = transaction.description || transaction.category;
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      (e.target as HTMLInputElement).blur();
+    } else if (e.key === 'Escape') {
+      setEditingId(null);
+    }
+  };
+  return (
+    <tr key={transaction.id} className="border-t border-border/20 hover:bg-muted/10">
+      {renderTransactionAmount()}
+      {renderTransactionDescription()}
+      {renderTransactionActions()}
+    </tr>
+  );
 }
