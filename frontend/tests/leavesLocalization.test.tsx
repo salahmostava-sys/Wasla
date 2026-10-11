@@ -42,7 +42,7 @@ describe('leave balances follow the selected application language', () => {
     expect(row).toHaveTextContent('22.25');
     expect(row).toHaveTextContent('2026-03-15');
     expect(row).toHaveTextContent(/30/);
-    expect(row.textContent).not.toMatch(/[\u0600-\u06ff]/);
+    expect(row.textContent).not.toMatch(/[\u0600-\u06ff]/u);
   });
 
   it('keeps English throughout missing-date, future-date, zero-balance and first-year rows', () => {
@@ -60,7 +60,7 @@ describe('leave balances follow the selected application language', () => {
 
     for (const employee of variants) {
       const row = screen.getByRole('row', { name: new RegExp(employee.employee_name) });
-      expect(row.textContent, employee.employee_name).not.toMatch(/[\u0600-\u06ff]/);
+      expect(row.textContent, employee.employee_name).not.toMatch(/[\u0600-\u06ff]/u);
     }
   });
 
@@ -94,7 +94,7 @@ describe('leave balances follow the selected application language', () => {
     render(<LeaveBalanceTable {...props} balances={[]} hasError />);
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('Unable to load leave balances');
-    expect(alert.textContent).not.toMatch(/[\u0600-\u06ff]/);
+    expect(alert.textContent).not.toMatch(/[\u0600-\u06ff]/u);
     fireEvent.click(within(alert).getByRole('button', { name: /retry/i }));
     expect(props.onRetry).toHaveBeenCalledOnce();
   });

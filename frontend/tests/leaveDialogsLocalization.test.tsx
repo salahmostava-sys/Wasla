@@ -86,7 +86,11 @@ function enterDate(label: string, iso: string) {
 describe('localized leave dialogs preserve financial HTTP contracts', () => {
   beforeEach(() => {
     savedLanguage = localStorage.getItem(APP_LANGUAGE_STORAGE_KEY);
-    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    vi.stubGlobal('ResizeObserver', class {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 10, 12, 0, 0));
     installReadResponses();
@@ -128,7 +132,7 @@ describe('localized leave dialogs preserve financial HTTP contracts', () => {
     const dialog = await screen.findByRole('dialog', { name: title });
     expect(dialog).toHaveAttribute('dir', direction);
     await chooseEmployeeAndType(language);
-    if (language === 'en') expect(dialog.textContent).not.toMatch(/[\u0600-\u06ff]/);
+    if (language === 'en') expect(dialog.textContent).not.toMatch(/[\u0600-\u06ff]/u);
     fireEvent.click(within(dialog).getByRole('button', { name: cancel }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -271,7 +275,7 @@ describe('localized leave dialogs preserve financial HTTP contracts', () => {
     expect(dialog).toHaveAttribute('dir', direction);
     if (language === 'en') {
       expect(dialog).toHaveTextContent('The balance is negative. The resulting amount is deducted from the employee’s entitlements and is not paid to them.');
-      expect(dialog.textContent).not.toMatch(/[\u0600-\u06ff]/);
+      expect(dialog.textContent).not.toMatch(/[\u0600-\u06ff]/u);
     }
     fireEvent.change(screen.getByRole('spinbutton', { name: salary }), { target: { value: '3000' } });
     fireEvent.click(screen.getByRole('button', { name: submit }));

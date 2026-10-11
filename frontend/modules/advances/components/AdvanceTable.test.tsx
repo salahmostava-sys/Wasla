@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
 import { AdvanceTable } from './AdvanceTable';
 import { LanguageProvider } from '@app/providers/LanguageContext';
@@ -16,7 +16,7 @@ function ReadOnlyAdvances({ canEdit = false, empty = false } = {}) {
   const summary: EmployeeSummary = { employeeId: 'demo-1', employeeName: 'محمد علي', nationalId: 'DEMO-001', totalDebt: 100, totalPaid: 20, remaining: 80, activeAdvances: [], allAdvances: [], isWrittenOff: false, latestDisbursementDate: '2026-10-01' };
   return <>
     <GlobalDataTableSorting />
-    <AdvanceTable loading={false} filtered={empty ? [] : [summary]} grandTotals={{ count: 1, totalDebt: 100, totalPaid: 20, remaining: 80 }} permissions={{ can_edit: canEdit }} sortField={sortField} sortDir="asc" handleSort={setSortField} tableRef={tableRef} filters={{}} setFilter={() => {}} resetFilters={() => {}} activeCount={0} setTransactionsEmployee={employee => setViewed(employee?.name ?? '')} setDeleteEmployeeAdvancesId={setDeleted} />
+    <AdvanceTable loading={false} filtered={empty ? [] : [summary]} grandTotals={{ count: 1, totalDebt: 100, totalPaid: 20, remaining: 80 }} permissions={{ can_edit: canEdit }} sortField={sortField} sortDir="asc" handleSort={setSortField} tableRef={tableRef} filters={{}} setFilter={vi.fn()} resetFilters={vi.fn()} activeCount={0} setTransactionsEmployee={employee => setViewed(employee?.name ?? '')} setDeleteEmployeeAdvancesId={setDeleted} />
     {viewed && <p>تفاصيل السلف: {viewed}</p>}
     {deleted && <p>Delete confirmation: {deleted}</p>}
   </>;

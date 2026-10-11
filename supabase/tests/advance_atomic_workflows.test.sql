@@ -70,7 +70,8 @@ jsonb_build_object(
 ) AS payload
 FROM public.advances WHERE id = 'ad710000-0000-4000-8000-000000000201';
 CREATE TEMP TABLE advance_children_before AS
-SELECT * FROM public.advance_installments WHERE advance_id = 'ad710000-0000-4000-8000-000000000201';
+SELECT id, month_year, amount, status, deducted_at, notes
+FROM public.advance_installments WHERE advance_id = 'ad710000-0000-4000-8000-000000000201';
 CREATE TEMP TABLE advance_import_fixture AS
 SELECT jsonb_build_array(jsonb_build_object(
   'employee_id', 'ad710000-0000-4000-8000-000000000102',
@@ -249,5 +250,5 @@ SELECT results_eq(
   $$VALUES (1.01::numeric)$$, 'quick creation includes exactly one full pending installment');
 RESET ROLE;
 
-SELECT * FROM finish();
+SELECT finish();
 ROLLBACK;

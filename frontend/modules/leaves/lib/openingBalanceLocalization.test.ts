@@ -4,12 +4,12 @@ import { buildOpeningBalanceTemplateRows, parseOpeningBalanceMatrix } from './op
 
 describe('opening balances retain their meaning across file languages', () => {
   it.each(['ar', 'en'] as const)('imports the %s template with negative and fractional balances intact', (language) => {
-    const t = i18n.getFixedT(language);
-    const template = buildOpeningBalanceTemplateRows([{ name: 'Sam' }, { name: 'Lee' }], t);
+    const translate = i18n.getFixedT(language);
+    const template = buildOpeningBalanceTemplateRows([{ name: 'Sam' }, { name: 'Lee' }], translate);
     template[1][1] = -2.5;
     template[2][1] = 21.75;
 
-    expect(parseOpeningBalanceMatrix(template, t)).toEqual({
+    expect(parseOpeningBalanceMatrix(template, translate)).toEqual({
       rows: [{ name: 'Sam', days: -2.5, row: 2 }, { name: 'Lee', days: 21.75, row: 3 }], errors: [],
     });
   });
@@ -26,6 +26,6 @@ describe('opening balances retain their meaning across file languages', () => {
     expect(parsed.errors.join(' ')).toMatch(/Row 4: non-numeric value/);
     expect(parsed.errors.join(' ')).toMatch(/Row 5: balance 401/);
     expect(parsed.errors.join(' ')).toMatch(/Row 6: balance is empty/);
-    expect(parsed.errors.join(' ')).not.toMatch(/[\u0600-\u06ff]/);
+    expect(parsed.errors.join(' ')).not.toMatch(/[\u0600-\u06ff]/u);
   });
 });

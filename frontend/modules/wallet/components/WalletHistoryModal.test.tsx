@@ -45,8 +45,8 @@ describe('wallet history deletion confirmations', () => {
     vi.resetAllMocks();
     localStorage.setItem(APP_LANGUAGE_STORAGE_KEY, 'en');
     mocks.getEmployeeHistory.mockResolvedValue([transaction]);
-    mocks.deleteTransaction.mockResolvedValue(undefined);
-    mocks.clearWallet.mockResolvedValue(undefined);
+    mocks.deleteTransaction.mockImplementation(() => Promise.resolve());
+    mocks.clearWallet.mockImplementation(() => Promise.resolve());
   });
 
   it.each(['transaction', 'wallet'] as const)('cancels %s deletion without changing data', async (kind) => {
@@ -75,7 +75,7 @@ describe('wallet history deletion confirmations', () => {
     expect(service).toHaveBeenCalledOnce();
     expect(service).toHaveBeenCalledWith(kind === 'wallet' ? employee.id : transaction.id);
     mocks.getEmployeeHistory.mockResolvedValue([]);
-    await act(async () => finish());
+    await act(() => Promise.resolve(finish()));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(await screen.findByText('No transactions recorded for this rider')).toBeInTheDocument();
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: kind === 'wallet' ? 'Wallet cleared successfully' : 'Transaction deleted successfully' }));

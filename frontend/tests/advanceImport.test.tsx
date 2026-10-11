@@ -25,7 +25,7 @@ async function spreadsheet(rows: unknown[][], headers: unknown[] = ADVANCE_IO_CO
 function fileFromBytes(bytes: ArrayBuffer, name = 'advances.xlsx') {
   const file = new File([bytes], name);
   // jsdom's File lacks arrayBuffer; keep the real workbook bytes at this I/O boundary.
-  Object.defineProperty(file, 'arrayBuffer', { value: async () => bytes });
+  Object.defineProperty(file, 'arrayBuffer', { value: () => Promise.resolve(bytes) });
   return file;
 }
 

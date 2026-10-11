@@ -11,13 +11,13 @@ import Advances from './AdvancesPage';
 
 const mocks = vi.hoisted(() => ({ canEdit: false, getAll: vi.fn(), getEmployees: vi.fn() }));
 vi.mock('@services/advanceService', () => ({ advanceService: { getAll: mocks.getAll, getEmployees: mocks.getEmployees } }));
-vi.mock('@services/permissionsService', () => ({ permissionsService: { getUserPermissions: vi.fn(async () => ({ advances: { can_view: true, can_edit: mocks.canEdit, can_delete: false } })) } }));
+vi.mock('@services/permissionsService', () => ({ permissionsService: { getUserPermissions: vi.fn(() => Promise.resolve({ advances: { can_view: true, can_edit: mocks.canEdit, can_delete: false } })) } }));
 vi.mock('@services/authService', () => ({
   authService: {
     getSession: vi.fn(),
-    fetchIsActive: vi.fn(async () => true),
-    fetchUserRole: vi.fn(async () => 'viewer'),
-    fetchIsSuperAdmin: vi.fn(async () => false),
+    fetchIsActive: vi.fn().mockResolvedValue(true),
+    fetchUserRole: vi.fn().mockResolvedValue('viewer'),
+    fetchIsSuperAdmin: vi.fn().mockResolvedValue(false),
     onAuthStateChange: vi.fn(() => ({ unsubscribe: vi.fn() })),
     subscribeToProfileActiveChanges: vi.fn(() => ({})),
     removeRealtimeChannel: vi.fn(),

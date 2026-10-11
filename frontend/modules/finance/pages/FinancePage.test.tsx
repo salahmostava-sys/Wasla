@@ -17,17 +17,17 @@ const session: Session = {
 };
 // Replace persistence/authentication services; keep the page, hooks, query cache and providers real.
 vi.mock('@services/authService', () => ({ authService: {
-  getSession: vi.fn(async () => session), fetchUserRole: vi.fn(async () => 'finance'),
-  fetchIsActive: vi.fn(async () => true), fetchIsSuperAdmin: vi.fn(async () => false),
+  getSession: vi.fn(() => Promise.resolve(session)), fetchUserRole: vi.fn().mockResolvedValue('finance'),
+  fetchIsActive: vi.fn().mockResolvedValue(true), fetchIsSuperAdmin: vi.fn().mockResolvedValue(false),
   onAuthStateChange: vi.fn(() => ({ unsubscribe: vi.fn() })),
   subscribeToProfileActiveChanges: vi.fn(() => ({ unsubscribe: vi.fn() })),
-  removeRealtimeChannel: vi.fn(), signOut: vi.fn(async () => {}),
+  removeRealtimeChannel: vi.fn(), signOut: vi.fn(() => Promise.resolve()),
 } }));
 vi.mock('@services/permissionsService', () => ({ permissionsService: {
-  getUserPermissions: vi.fn(async () => ({ treasury: { can_view: false, can_edit: true, can_delete: true } })),
+  getUserPermissions: vi.fn(() => Promise.resolve({ treasury: { can_view: false, can_edit: true, can_delete: true } })),
 } }));
 vi.mock('@services/financeService', () => ({ financeService: {
-  getMonthlySummary: vi.fn(), getPlatformStats: vi.fn(async () => null),
+  getMonthlySummary: vi.fn(), getPlatformStats: vi.fn().mockResolvedValue(null),
   create: vi.fn(), delete: vi.fn(),
 } }));
 const transaction: FinanceTransaction = {
@@ -58,17 +58,18 @@ describe('monthly finance actions', () => {
     }));
     storedTransactions = [{ ...transaction }];
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-    vi.mocked(financeService.getMonthlySummary).mockImplementation(async () => {
+    vi.mocked(financeService.getMonthlySummary).mockImplementation(() => {
       const revenue = storedTransactions.reduce((total, item) => total + item.amount, 0);
-      return { revenue, expenses: 0, balance: revenue, transactions: [...storedTransactions] };
+      return Promise.resolve({ revenue, expenses: 0, balance: revenue, transactions: [...storedTransactions] });
     });
-    vi.mocked(financeService.delete).mockImplementation(async id => {
+    vi.mocked(financeService.delete).mockImplementation(id => {
       storedTransactions = storedTransactions.filter(item => item.id !== id);
+      return Promise.resolve();
     });
-    vi.mocked(financeService.create).mockImplementation(async input => {
+    vi.mocked(financeService.create).mockImplementation(input => {
       const created = { ...transaction, ...input, id: 'tx-2' };
       storedTransactions.push(created);
-      return { ...created, created_by: session.user.id, updated_at: transaction.created_at };
+      return Promise.resolve({ ...created, created_by: session.user.id, updated_at: transaction.created_at });
     });
   });
   afterEach(() => { queryClient.clear(); toast.dismiss(); vi.unstubAllGlobals(); });
@@ -111,7 +112,7 @@ describe('monthly finance actions', () => {
     fireEvent.keyDown(confirmation, { key: 'Escape' });
     expect(confirmation).toBeInTheDocument();
     expect(storedTransactions).toEqual([transaction]);
-    await act(async () => { if (!completeDeletion) throw new Error('Deletion was not started'); completeDeletion(); });
+    await act(() => { if (!completeDeletion) throw new Error('Deletion was not started'); completeDeletion(); return Promise.resolve(); });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'حذف الحركة المالية؟' })).not.toBeInTheDocument());
     await waitFor(() => expect(screen.queryByText('تسوية أكتوبر')).not.toBeInTheDocument());
     expect(await screen.findByText('تم الحذف')).toBeInTheDocument();

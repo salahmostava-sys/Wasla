@@ -15,7 +15,7 @@ describe('name review follows the current language without changing mappings', (
     render(<NameMappingDialog open unmatched={unmatched} onConfirm={onConfirm} onCancel={vi.fn()} />);
     const dialog = screen.getByRole('dialog', { name: 'Review uncertain names' });
     expect(dialog).toHaveAttribute('dir', 'ltr');
-    expect(dialog.textContent).not.toMatch(/[\u0600-\u06ff]/);
+    expect(dialog.textContent).not.toMatch(/[\u0600-\u06ff]/u);
     fireEvent.click(screen.getByRole('button', { name: /Choose the correct employee for Sam R/ }));
     fireEvent.click(await screen.findByRole('option', { name: /Sam Rider/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Continue (1 matched, 0 skipped)' }));
