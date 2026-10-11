@@ -55,7 +55,11 @@ function TableHeader<T>({ columns }: Readonly<Pick<BaseTableProps<T>, 'columns'>
           <th
             key={String(column.key)}
             scope="col"
-            className={cn('min-w-28 whitespace-normal', column.numeric && 'data-table-numeric', column.className)}
+            className={cn(
+              'min-w-28 whitespace-normal',
+              column.numeric && 'data-table-numeric',
+              column.className,
+            )}
           >
             {column.title}
           </th>
@@ -65,16 +69,16 @@ function TableHeader<T>({ columns }: Readonly<Pick<BaseTableProps<T>, 'columns'>
   );
 }
 
-export function BaseTable<T>({ 
+export function BaseTable<T>({
   ariaLabel,
-  data, 
-  columns, 
+  data,
+  columns,
   emptyMessage,
-  className = '', 
+  className = '',
   isLoading = false,
   errorMessage,
   onRetry,
-  rowKey
+  rowKey,
 }: Readonly<BaseTableProps<T>>) {
   const { t } = useTranslation();
   if (isLoading) {
@@ -86,7 +90,10 @@ export function BaseTable<T>({
             {SKELETON_ROW_KEYS.map((key) => (
               <tr key={key}>
                 {columns.map((col, colIndex) => (
-                  <td key={String(col.key) + colIndex} className={cn(col.numeric && 'data-table-numeric', col.className)}>
+                  <td
+                    key={String(col.key) + colIndex}
+                    className={cn(col.numeric && 'data-table-numeric', col.className)}
+                  >
                     <Skeleton className="h-4 w-full max-w-24 mx-auto rounded" />
                   </td>
                 ))}
@@ -113,7 +120,11 @@ export function BaseTable<T>({
 
   if (!data || data.length === 0) {
     return (
-      <TableStatusPanel status="empty" title={emptyMessage ?? t('noRecordsToDisplay')} className={cn('ds-section', className)} />
+      <TableStatusPanel
+        status="empty"
+        title={emptyMessage ?? t('noRecordsToDisplay')}
+        className={cn('ds-section', className)}
+      />
     );
   }
 
@@ -121,18 +132,42 @@ export function BaseTable<T>({
     <TableScrollRegion ariaLabel={ariaLabel} className={cn('data-table-wrapper', className)}>
       <table className="data-table" aria-label={ariaLabel} aria-busy="false">
         <TableHeader columns={columns} />
-        <tbody className="divide-y divide-border">
-          {data.map((row, rowIndex) => (
-            <tr key={rowKey ? rowKey(row, rowIndex) : String(((row as Record<string, unknown>).id as string | number | undefined) ?? rowIndex)} className="hover:bg-muted/30 transition-colors">
-              {columns.map((col, colIndex) => (
-                <td key={String(col.key) + colIndex} className={cn(col.numeric && 'data-table-numeric', col.className)}>
-                  {col.render ? col.render(row, rowIndex) : String((row as Record<keyof T, unknown>)[col.key as keyof T] ?? '')}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
+        <TableBody data={data} columns={columns} rowKey={rowKey} />
       </table>
     </TableScrollRegion>
+  );
+}
+
+function TableBody<T>({
+  data,
+  columns,
+  rowKey,
+}: Readonly<Pick<BaseTableProps<T>, 'data' | 'columns' | 'rowKey'>>) {
+  return (
+    <tbody className="divide-y divide-border">
+      {data.map((row, rowIndex) => (
+        <tr
+          key={
+            rowKey
+              ? rowKey(row, rowIndex)
+              : String(
+                  ((row as Record<string, unknown>).id as string | number | undefined) ?? rowIndex,
+                )
+          }
+          className="hover:bg-muted/30 transition-colors"
+        >
+          {columns.map((col, colIndex) => (
+            <td
+              key={String(col.key) + colIndex}
+              className={cn(col.numeric && 'data-table-numeric', col.className)}
+            >
+              {col.render
+                ? col.render(row, rowIndex)
+                : String((row as Record<keyof T, unknown>)[col.key as keyof T] ?? '')}
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
   );
 }
