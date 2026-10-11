@@ -8,10 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
-import { advanceService, type AdvanceEditFields, type AdvanceEditSnapshot } from '@services/advanceService';
+import { advanceService } from '@services/advanceService';
 import { getErrorMessage } from '@services/serviceError';
 import { storageService } from '@services/storageService';
 import type { AdvanceStatus, EditAdvanceModalProps } from '../types/advance.types';
+import { advanceEditPayload, advanceEditSnapshot, initialAdvanceEditForm, isValidAdvanceAmount, uploadAdvanceAttachment } from '../lib/advanceForms';
 
 const EDIT_TOAST_OPTIONS = { id: 'advance-edit', position: 'bottom-center', duration: 8000 } as const;
 
@@ -20,61 +21,19 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [needsReview, setNeedsReview] = useState(false);
-  const [form, setForm] = useState({
-    amount: advance.amount.toString(),
-    disbursement_date: advance.disbursement_date,
-    first_deduction_month: advance.first_deduction_month,
-    status: advance.status,
-    note: advance.note ?? '',
-  });
+  const [form, setForm] = useState(() => initialAdvanceEditForm(advance));
   const [file, setFile] = useState<File | null>(null);
 
-  const handleSave = async () => {
-    if (savingRef.current || needsReview) return;
-    const amount = Number(form.amount);
-    if (!/^\d+(?:\.\d{1,2})?$/.test(form.amount) || amount <= 0 || amount > 99999999.99) {
-      toast.error(t('advanceInvalidAmount'), EDIT_TOAST_OPTIONS);
-      return;
-    }
-    savingRef.current = true;
-    setSaving(true);
-    let submitted = false;
-    try {
-      let attachmentUrl = advance.attachment_url;
-      if (file) {
-        const extension = file.name.split('.').pop();
-        attachmentUrl = await storageService.uploadFile('advance-attachments', `${advance.employee_id}-${Date.now()}.${extension}`, file);
-      }
+  const reportSaveFailure = (error: unknown, submitted: boolean) => {
+    logError('[Advances] save installments failed', error);
+    if (submitted) setNeedsReview(true);
+    toast.error(t(submitted ? 'advanceEditUnconfirmed' : 'advanceOperationError'), {
+      ...EDIT_TOAST_OPTIONS,
+      description: submitted ? t('advanceEditReviewRequired') : getErrorMessage(error, t('advanceUnexpectedError')),
+    });
+  };
 
-      const expected: AdvanceEditSnapshot = {
-        amount: advance.amount, monthly_amount: advance.monthly_amount,
-        total_installments: advance.total_installments, first_deduction_month: advance.first_deduction_month,
-        disbursement_date: advance.disbursement_date, status: advance.status,
-        note: advance.note, attachment_url: advance.attachment_url ?? null,
-      };
-      const payload: AdvanceEditFields = {
-        amount,
-        disbursement_date: form.disbursement_date,
-        monthly_amount: advance.monthly_amount,
-        first_deduction_month: form.first_deduction_month,
-        status: form.status,
-        note: form.note || null,
-        attachment_url: attachmentUrl ?? null,
-      };
-      submitted = true;
-      await advanceService.editWithInstallments(advance.id, payload, expected);
-    } catch (error) {
-      logError('[Advances] save installments failed', error);
-      if (submitted) setNeedsReview(true);
-      toast.error(t(submitted ? 'advanceEditUnconfirmed' : 'advanceOperationError'), {
-        ...EDIT_TOAST_OPTIONS,
-        description: submitted ? t('advanceEditReviewRequired') : getErrorMessage(error, t('advanceUnexpectedError')),
-      });
-      return;
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
+  const finishSave = () => {
     try {
       toast.success(t('advanceUpdated'), EDIT_TOAST_OPTIONS);
       onSaved();
@@ -84,6 +43,32 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
       setNeedsReview(true);
       toast.success(t('advanceUpdated'), { ...EDIT_TOAST_OPTIONS, description: t('advanceEditReviewRequired') });
     }
+  };
+
+  const handleSave = async () => {
+    if (savingRef.current || needsReview) return;
+    const amount = Number(form.amount);
+    if (!isValidAdvanceAmount(form.amount, amount)) {
+      toast.error(t('advanceInvalidAmount'), EDIT_TOAST_OPTIONS);
+      return;
+    }
+    savingRef.current = true;
+    setSaving(true);
+    let submitted = false;
+    try {
+      const attachmentUrl = await uploadAdvanceAttachment(advance.employee_id, file, advance.attachment_url);
+      const expected = advanceEditSnapshot(advance);
+      const payload = advanceEditPayload(advance, form, amount, attachmentUrl);
+      submitted = true;
+      await advanceService.editWithInstallments(advance.id, payload, expected);
+    } catch (error) {
+      reportSaveFailure(error, submitted);
+      return;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+    finishSave();
   };
 
   const openAttachment = async () => {
@@ -99,7 +84,7 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="advances-dialog max-w-lg" dir={i18n.dir()}>
-        <DialogHeader><DialogTitle className="flex items-center gap-1.5"><Edit size={15} aria-hidden /> {t('advanceEditTitle', { name: advance.employees?.name ?? '' })}</DialogTitle></DialogHeader>
+        <AdvanceEditHeading advance={advance} />
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
             <label htmlFor="edit-advance-amount" className="mb-1 block text-sm font-medium">{t('advanceTotalAmount', { currency: t('currencySar') })}</label>
@@ -130,13 +115,7 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
               minHeight={70}
             />
           </div>
-          <div className="col-span-2">
-            <label htmlFor="edit-advance-file" className="mb-1 block text-sm font-medium">{t('advanceEditAttachment')}</label>
-            <div className="flex items-center gap-2">
-              <Input id="edit-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-9 flex-1 text-xs" inputClassName="file:h-full file:border-0 file:bg-transparent file:text-xs file:font-medium file:text-foreground" onChange={(event) => setFile(event.target.files?.[0] || null)} />
-              {advance.attachment_url && !file ? <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" onClick={openAttachment}><ExternalLink size={14} /> {t('view')}</Button> : null}
-            </div>
-          </div>
+          <AdvanceEditAttachment attachmentUrl={advance.attachment_url} file={file} onFileChange={setFile} onOpen={openAttachment} />
         </div>
         <DialogFooter className="mt-4 gap-2">
           <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
@@ -146,4 +125,25 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
       </DialogContent>
     </Dialog>
   );
+}
+
+function AdvanceEditHeading({ advance }: Readonly<Pick<EditAdvanceModalProps, 'advance'>>) {
+  const { t } = useTranslation();
+  return <DialogHeader><DialogTitle className="flex items-center gap-1.5"><Edit size={15} aria-hidden /> {t('advanceEditTitle', { name: advance.employees?.name ?? '' })}</DialogTitle></DialogHeader>;
+}
+
+function AdvanceEditAttachment({ attachmentUrl, file, onFileChange, onOpen }: Readonly<{
+  attachmentUrl: string | null | undefined;
+  file: File | null;
+  onFileChange: (file: File | null) => void;
+  onOpen: () => Promise<void>;
+}>) {
+  const { t } = useTranslation();
+  return <div className="col-span-2">
+    <label htmlFor="edit-advance-file" className="mb-1 block text-sm font-medium">{t('advanceEditAttachment')}</label>
+    <div className="flex items-center gap-2">
+      <Input id="edit-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-9 flex-1 text-xs" inputClassName="file:h-full file:border-0 file:bg-transparent file:text-xs file:font-medium file:text-foreground" onChange={(event) => onFileChange(event.target.files?.[0] || null)} />
+      {attachmentUrl && !file ? <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" onClick={onOpen}><ExternalLink size={14} /> {t('view')}</Button> : null}
+    </div>
+  </div>;
 }

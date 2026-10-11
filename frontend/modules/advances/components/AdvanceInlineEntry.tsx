@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
 
 import { advanceService } from '@services/advanceService';
-import type { AdvancePayload } from '@services/advanceService';
-import { storageService } from '@services/storageService';
+import { quickAdvancePayload, quickAdvanceValidationError, uploadAdvanceAttachment } from '../lib/advanceForms';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { toast } from '@shared/components/ui/sonner';
@@ -13,7 +12,6 @@ import { getErrorMessage } from '@services/serviceError';
 import type { InlineRowProps } from '@modules/advances/types/advance.types';
 import { format } from 'date-fns';
 
-const QUICK_ADVANCE_INSTALLMENTS = 1;
 const QUICK_TOAST_OPTIONS = { id: 'advance-create', position: 'bottom-center', duration: 8000 } as const;
 
 export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<InlineRowProps>) => {
@@ -28,41 +26,36 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
   });
   const [file, setFile] = useState<File | null>(null);
 
+  const reportSaveFailure = (error: unknown, submitted: boolean) => {
+    logError('[Advances] create advance failed', error);
+    if (submitted) setNeedsReview(true);
+    toast.error(t(submitted ? 'advanceEditUnconfirmed' : 'advanceOperationError'), {
+      ...QUICK_TOAST_OPTIONS,
+      description: submitted ? t('advanceQuickReviewRequired') : getErrorMessage(error, t('advanceUnexpectedError')),
+    });
+  };
+
+  const getRequestId = () => requestId.current ??= crypto.randomUUID();
+
   const saveAdvance = async () => {
     if (savingRef.current || needsReview) return;
-    if (!form.amount || !form.disbursement_date || !form.first_deduction_month)
-      return toast.error(t('advanceRequiredFields'), QUICK_TOAST_OPTIONS);
+    const validationError = quickAdvanceValidationError(form);
+    if (validationError) {
+      toast.error(t(validationError), QUICK_TOAST_OPTIONS);
+      return;
+    }
     const amount = Number.parseFloat(form.amount);
-    if (!/^\d+(?:\.\d{1,2})?$/.test(form.amount) || !Number.isFinite(amount) || amount <= 0 || amount > 99999999.99)
-      return toast.error(t('advanceInvalidAmount'), QUICK_TOAST_OPTIONS);
     savingRef.current = true;
     setSaving(true);
     let submitted = false;
     try {
-      let attachmentUrl = null;
-      if (file) {
-        const ext = file.name.split('.').pop();
-        const fileName = `${employeeId}-${Date.now()}.${ext}`;
-        attachmentUrl = await storageService.uploadFile('advance-attachments', fileName, file);
-      }
-
-      const payload: AdvancePayload = {
-        employee_id: employeeId, amount,
-        monthly_amount: amount, total_installments: QUICK_ADVANCE_INSTALLMENTS,
-        disbursement_date: form.disbursement_date, first_deduction_month: form.first_deduction_month,
-        note: form.note || null, status: 'active',
-        attachment_url: attachmentUrl,
-      };
-      requestId.current ??= crypto.randomUUID();
+      const attachmentUrl = await uploadAdvanceAttachment(employeeId, file, null);
+      const payload = quickAdvancePayload(employeeId, form, amount, attachmentUrl);
+      const id = getRequestId();
       submitted = true;
-      await advanceService.createWithInstallments(requestId.current, payload);
+      await advanceService.createWithInstallments(id, payload);
     } catch (e) {
-      logError('[Advances] create advance failed', e);
-      if (submitted) setNeedsReview(true);
-      toast.error(t(submitted ? 'advanceEditUnconfirmed' : 'advanceOperationError'), {
-        ...QUICK_TOAST_OPTIONS,
-        description: submitted ? t('advanceQuickReviewRequired') : getErrorMessage(e, t('advanceUnexpectedError')),
-      });
+      reportSaveFailure(e, submitted);
       return;
     } finally {
       savingRef.current = false;
