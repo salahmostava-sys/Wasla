@@ -227,7 +227,7 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
           label="المعدل اليومي للطلبات"
           value={fleetSummary.dailyRunRate.toFixed(1)}
           delta={fleetSummary.dailyRunRateDelta}
-          sub={`${dashboard.comparison.month.currentActiveDays || 0} يوم تشغيل نشط`}
+          sub={`${dashboard.comparison.month.currentActiveDays || 0} يوم عمل مجمّع للمناديب`}
           icon={Activity}
         />
 
@@ -272,7 +272,6 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
         riders={allProfiles}
         totalRegisteredEmployees={summary.activeEmployees}
         activeRidersCount={summary.activeRiders}
-        currentActiveDays={dashboard.comparison.month.currentActiveDays}
         onRiderClick={onRiderClick}
       />
 

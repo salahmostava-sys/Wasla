@@ -20,7 +20,6 @@ interface Props {
   readonly riders: RiderPerformanceProfile[];
   readonly totalRegisteredEmployees: number;
   readonly activeRidersCount: number;
-  readonly currentActiveDays?: number;
   readonly onRiderClick?: (riderId: string) => void;
 }
 
@@ -42,12 +41,11 @@ export function DashboardFleetCommitmentCard({
   riders,
   totalRegisteredEmployees,
   activeRidersCount,
-  currentActiveDays,
   onRiderClick,
 }: Props) {
   const [selectedTier, setSelectedTier] = useState<CommitmentTierKey | null>(null);
 
-  // Compute calendar and operational elapsed days
+  // Rider-days are summed across riders; only calendar days belong in this denominator.
   const { elapsedDays, totalDays } = useMemo(() => {
     const parts = monthYear ? monthYear.split('-') : [];
     const year = parts.length === 2 ? Number.parseInt(parts[0], 10) : new Date().getFullYear();
@@ -60,16 +58,11 @@ export function DashboardFleetCommitmentCard({
       ? Math.min(daysInMonth, Math.max(1, now.getDate()))
       : daysInMonth;
 
-    // Use currentActiveDays if provided and valid, otherwise calendar elapsed days
-    const operationalDays = currentActiveDays && currentActiveDays > 0
-      ? currentActiveDays
-      : calendarElapsed;
-
     return {
-      elapsedDays: operationalDays,
+      elapsedDays: calendarElapsed,
       totalDays: daysInMonth,
     };
-  }, [monthYear, currentActiveDays]);
+  }, [monthYear]);
 
   // Aggregate fleet commitment stats
   const metrics = useMemo(() => {
@@ -98,6 +91,8 @@ export function DashboardFleetCommitmentCard({
     const highTier: RiderPerformanceProfile[] = [];
     const moderateTier: RiderPerformanceProfile[] = [];
     const lowTier: RiderPerformanceProfile[] = [];
+    const highMinDays = Math.ceil(elapsedDays * 0.75);
+    const moderateMinDays = Math.ceil(elapsedDays * 0.4);
 
     for (const rider of workingRiders) {
       const commitmentRatio = elapsedDays > 0 ? rider.activeDays / elapsedDays : 0;
@@ -119,7 +114,7 @@ export function DashboardFleetCommitmentCard({
       high: {
         key: 'high',
         label: 'ملتزمون بدوام كامل',
-        subLabel: `حضور 75% فأكثر (${Math.round(elapsedDays * 0.75)} يوم فأكثر)`,
+        subLabel: `حضور 75% فأكثر (${highMinDays} يوم فأكثر)`,
         colorClass: 'text-emerald-600 dark:text-emerald-400',
         bgClass: 'bg-emerald-500/10 border-emerald-500/20',
         badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
@@ -129,7 +124,9 @@ export function DashboardFleetCommitmentCard({
       moderate: {
         key: 'moderate',
         label: 'دوام متوسط / متذبذب',
-        subLabel: `حضور 40% - 74% (${Math.round(elapsedDays * 0.4)} - ${Math.round(elapsedDays * 0.74)} يوم)`,
+        subLabel: highMinDays > moderateMinDays
+          ? `حضور 40% إلى أقل من 75% (${moderateMinDays} - ${highMinDays - 1} يوم)`
+          : 'حضور 40% إلى أقل من 75%',
         colorClass: 'text-amber-600 dark:text-amber-400',
         bgClass: 'bg-amber-500/10 border-amber-500/20',
         badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
@@ -139,7 +136,7 @@ export function DashboardFleetCommitmentCard({
       low: {
         key: 'low',
         label: 'حضور متقطع / ضعيف',
-        subLabel: `أقل من 40% (أقل من ${Math.round(elapsedDays * 0.4)} يوم)`,
+        subLabel: `أقل من 40% (أقل من ${moderateMinDays} يوم)`,
         colorClass: 'text-rose-600 dark:text-rose-400',
         bgClass: 'bg-rose-500/10 border-rose-500/20',
         badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',

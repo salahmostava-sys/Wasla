@@ -29,6 +29,8 @@ The audit/advance database batch is applied; see the [deployment verification](.
 
 Vehicle/salary forms, archived scheme previews and salary filters were localized on October 11. The branch incorporates the reviewed `main` interface fixes. See [release preparation](./reviews/2026-10-11-release-preparation.ar.md) for verification and the outstanding authenticated release check.
 
+An October 11 read-only production check confirmed the current administrator session loads core pages and survives a reload. It exposed a fleet-commitment display bug: aggregated rider-days were used as elapsed calendar days. The candidate branch corrects that denominator and attendance threshold labels, with regression tests and a synthetic browser check. Production has not received this correction; authenticated candidate testing and outstanding release checks remain open.
+
 ## Backend deployment model
 
 The current application runtime uses:
