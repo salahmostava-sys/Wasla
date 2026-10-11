@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isAnalyze = process.env.ANALYZE === 'true';
+const isBundleAudit = process.env.BUNDLE_AUDIT === 'true';
 
 /**
  * Maps node_modules paths to explicit vendor chunk names.
@@ -75,13 +76,14 @@ export default defineConfig({
         ]
       : []),
     // Upload source maps to Sentry during production builds.
-    // Requires SENTRY_AUTH_TOKEN env var (set in Vercel, never committed).
-    ...(process.env.SENTRY_AUTH_TOKEN
+    // The audit keeps release/debug-ID instrumentation but never uploads maps.
+    ...(process.env.SENTRY_AUTH_TOKEN || isBundleAudit
       ? [
           sentryVitePlugin({
             org: '6d5207f52c66',
             project: 'javascript-react',
-            release: { inject: true },
+            ...(isBundleAudit ? { authToken: '', telemetry: false } : {}),
+            release: { inject: true, ...(isBundleAudit ? { create: false } : {}) },
             bundleSizeOptimizations: { excludeDebugStatements: true },
           }),
         ]
@@ -109,6 +111,9 @@ export default defineConfig({
         // Assign only matched modules; shared clients/utilities must not drag
         // salary/PDF chunks into the initial graph through hoisted dependencies.
         onlyExplicitManualChunks: true,
+        // Merge tiny automatic chunks to reduce per-file Sentry/runtime overhead.
+        // Explicit PDF/Excel chunks stay separate; Rollup preserves side effects.
+        experimentalMinChunkSize: 20_000,
       },
     },
   },

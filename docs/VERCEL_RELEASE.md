@@ -9,6 +9,10 @@ provide previews. Do not leave `git.deploymentEnabled.main: false` in
 ## Before merging a release
 
 1. Wait for the relevant GitHub build, test and security checks to pass.
+   Check the instrumented frontend locally with
+   `npm run build:instrumented -w frontend` followed by `npm run audit:bundle`.
+   This includes the monitoring SDK and Sentry release/debug IDs without an
+   upload token or external source-map upload, using the existing size limits.
 2. If the release needs database changes, apply them through
    `npm run db:deploy:production` with the real approvals and evidence required
    by [DATABASE_CHANGE_POLICY.md](../DATABASE_CHANGE_POLICY.md). Verify the
@@ -26,8 +30,8 @@ provide previews. Do not leave `git.deploymentEnabled.main: false` in
 Use the authenticated Vercel CLI with `--scope salahmostava-sys-projects`:
 
 ```powershell
-vercel ls muhimmataltawseel --prod --format json --scope salahmostava-sys-projects
-vercel inspect <deployment-url> --scope salahmostava-sys-projects
+vercel ls muhimmataltawseel --environment production --json --limit 1 --scope salahmostava-sys-projects
+vercel inspect <deployment-url> --json --scope salahmostava-sys-projects
 ```
 
 Confirm `READY`, the Production target, and the Git commit matching the merged

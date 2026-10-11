@@ -152,10 +152,8 @@ jobs:
           directory: ./frontend/coverage
           fail_ci_if_error: false
 
-      - name: Build
-        env:
-          VITE_SENTRY_DSN: https://public@example.invalid/1
-        run: npm run build -w frontend
+      - name: Build with production monitoring instrumentation (no upload)
+        run: npm run build:instrumented -w frontend
 
       - name: Check frontend bundle budget
         run: npm run audit:bundle

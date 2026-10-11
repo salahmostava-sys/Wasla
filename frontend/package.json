@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
+    "build:instrumented": "cross-env BUNDLE_AUDIT=true VITE_SENTRY_DSN=https://public@example.invalid/1 vite build",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc -b --force",
     "lint": "eslint .",

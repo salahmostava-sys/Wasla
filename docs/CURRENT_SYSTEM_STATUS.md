@@ -11,7 +11,7 @@ finance, alerts, and the integrated Telegram bot platform.
 
 | Item | Status |
 |------|--------|
-| Application | Frontend release prepared and tested; Production release awaits the dedicated-account login/session check |
+| Application | Frontend changes tested; release awaits a successful instrumented preview, outstanding quality checks and the dedicated-account login/session check |
 | Supabase project | `plxpehtkabmfkdlgjyin` (identity verified by the read-only database gate) |
 | Database latest migration | `20261010095904_advance_atomic_workflows` |
 | Repository migration count | 316 |
