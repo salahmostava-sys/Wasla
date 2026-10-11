@@ -38,43 +38,70 @@ function positiveAmount(cell: unknown, rowNumber: number) {
   return amount;
 }
 
-function importDate(cell: unknown, fallback: string, rowNumber: number, precision: 'day' | 'month' = 'day') {
+type DatePrecision = 'day' | 'month';
+const DATE_PATTERNS = { day: /^\d{4}-\d{2}-\d{2}$/, month: /^\d{4}-\d{2}$/ };
+
+function dateCellText(cell: unknown, rowNumber: number): string {
   if (cell instanceof Date && !isValid(cell)) throw new AdvanceImportError('advanceImportDateInvalid', rowNumber);
-  const text = cell instanceof Date ? formatDate(cell) : normalizeArabicDigits(cellText(cell));
+  return cell instanceof Date ? formatDate(cell) : normalizeArabicDigits(cellText(cell));
+}
+
+function dateAtPrecision(cell: unknown, text: string, precision: DatePrecision): string {
+  return precision === 'month' && cell instanceof Date ? text.slice(0, 7) : text;
+}
+
+function isValidImportDate(text: string, precision: DatePrecision): boolean {
+  return DATE_PATTERNS[precision].test(text) && !text.startsWith('0000')
+    && isValid(parseISO(precision === 'month' ? `${text}-01` : text));
+}
+
+function importDate(cell: unknown, fallback: string, rowNumber: number, precision: DatePrecision = 'day') {
+  const text = dateCellText(cell, rowNumber);
   if (!text) return fallback;
-  const monthOnly = precision === 'month';
-  const dateText = monthOnly && cell instanceof Date ? text.slice(0, 7) : text;
-  const pattern = monthOnly ? /^\d{4}-\d{2}$/ : /^\d{4}-\d{2}-\d{2}$/;
-  if (!pattern.test(dateText) || dateText.startsWith('0000') || !isValid(parseISO(monthOnly ? `${dateText}-01` : dateText))) {
+  const dateText = dateAtPrecision(cell, text, precision);
+  if (!isValidImportDate(dateText, precision)) {
     throw new AdvanceImportError('advanceImportDateInvalid', rowNumber);
   }
   return dateText;
 }
 
-/** Validate the entire spreadsheet before dispatching any financial writes. */
-export function prepareAdvanceImport(matrix: unknown[][], employees: AdvanceImportEmployee[], today = new Date()): AdvancePayload[] {
-  const headers = [...(matrix[0] ?? [])].map(cellText);
+function validateHeaders(row: unknown[]) {
+  const headers = [...row].map(cellText);
   while (headers.at(-1) === '') headers.pop();
   if (headers.length !== ADVANCE_IO_COLUMNS.length || headers.some((header, index) => header !== ADVANCE_IO_COLUMNS[index].label)) {
     throw new AdvanceImportError('advanceImportHeadersInvalid');
   }
+}
+
+function installmentCount(amount: number, monthly: number, rowNumber: number): number {
+  // Both amounts have at most two decimals; integer cents avoid 0.07 / 0.01 rounding up to 8.
+  const installments = Math.ceil(Math.round(amount * 100) / Math.round(monthly * 100));
+  if (!Number.isSafeInteger(installments) || installments < 1 || installments > 2147483647) throw new AdvanceImportError('advanceImportAmountInvalid', rowNumber);
+  return installments;
+}
+
+function prepareAdvanceRow(row: unknown[], employees: AdvanceImportEmployee[], rowNumber: number, today: Date): AdvancePayload {
+  const employee = findEmployee(row, employees, rowNumber);
+  const amount = positiveAmount(row[2], rowNumber);
+  const monthly = cellText(row[3]) === '' ? amount : positiveAmount(row[3], rowNumber);
+  const installments = installmentCount(amount, monthly, rowNumber);
+  return {
+    employee_id: employee.id, amount, monthly_amount: monthly, total_installments: installments,
+    disbursement_date: importDate(row[4], format(today, 'yyyy-MM-dd'), rowNumber),
+    first_deduction_month: importDate(row[5], format(today, 'yyyy-MM'), rowNumber, 'month'),
+    status: 'active',
+  };
+}
+
+/** Validate the entire spreadsheet before dispatching any financial writes. */
+export function prepareAdvanceImport(matrix: unknown[][], employees: AdvanceImportEmployee[], today = new Date()): AdvancePayload[] {
+  validateHeaders(matrix[0] ?? []);
   const payloads: AdvancePayload[] = [];
   for (let index = 1; index < matrix.length; index++) {
     const row = matrix[index];
     if (row.every(cell => cellText(cell) === '')) continue;
     const rowNumber = index + 1;
-    const employee = findEmployee(row, employees, rowNumber);
-    const amount = positiveAmount(row[2], rowNumber);
-    const monthly = cellText(row[3]) === '' ? amount : positiveAmount(row[3], rowNumber);
-    // Both amounts have at most two decimals; integer cents avoid 0.07 / 0.01 rounding up to 8.
-    const installments = Math.ceil(Math.round(amount * 100) / Math.round(monthly * 100));
-    if (!Number.isSafeInteger(installments) || installments < 1 || installments > 2147483647) throw new AdvanceImportError('advanceImportAmountInvalid', rowNumber);
-    payloads.push({
-      employee_id: employee.id, amount, monthly_amount: monthly, total_installments: installments,
-      disbursement_date: importDate(row[4], format(today, 'yyyy-MM-dd'), rowNumber),
-      first_deduction_month: importDate(row[5], format(today, 'yyyy-MM'), rowNumber, 'month'),
-      status: 'active',
-    });
+    payloads.push(prepareAdvanceRow(row, employees, rowNumber, today));
   }
   if (payloads.length === 0) throw new AdvanceImportError('advanceImportEmpty');
   return payloads;

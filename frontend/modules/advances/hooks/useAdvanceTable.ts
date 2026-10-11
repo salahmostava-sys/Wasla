@@ -37,7 +37,7 @@ export interface UseAdvanceTableProps {
   statusFilter: string;
   showWrittenOff: boolean;
   filters: FilterState;
-  refetchAdvancesData: () => void | Promise<unknown>;
+  refetchAdvancesData: () => unknown;
   deleteEmployeeAdvancesId: string | null;
   setDeleteEmployeeAdvancesId: (v: string | null) => void;
   setDeletingEmployeeAdvances: (v: boolean) => void;

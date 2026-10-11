@@ -17,7 +17,27 @@ function notifyImportResult(count: number, t: TFunction) {
   }
 }
 
-export function useAdvanceImport(employees: AdvanceImportEmployee[], refresh: () => void | Promise<unknown>) {
+function notifyImportError(error: unknown, submitted: boolean, t: TFunction) {
+  if (error instanceof AdvanceImportError) {
+    toast.error(t('advanceImportCancelled'), { ...IMPORT_TOAST_OPTIONS, description: t(error.translationKey, { row: error.row }) });
+    return;
+  }
+  logError('[Advances] import failed', error);
+  toast.error(t(submitted ? 'advanceImportUnconfirmed' : 'advanceImportReadFailed'), {
+    ...IMPORT_TOAST_OPTIONS,
+    description: t(submitted ? 'advanceImportReviewBeforeRetry' : 'advanceImportReadHint'),
+  });
+}
+
+async function refreshAfterImport(refresh: () => unknown, t: TFunction) {
+  try { await refresh(); }
+  catch (error) {
+    logError('[Advances] import refresh failed', error);
+    toast.error(t('advanceImportRefreshFailed'), { ...IMPORT_TOAST_OPTIONS, description: t('advanceImportReviewBeforeRetry') });
+  }
+}
+
+export function useAdvanceImport(employees: AdvanceImportEmployee[], refresh: () => unknown) {
   const { t } = useTranslation();
   const importing = useRef(false);
   // A rejected response may follow a committed write. Never retry it automatically.
@@ -43,22 +63,10 @@ export function useAdvanceImport(employees: AdvanceImportEmployee[], refresh: ()
       const importedCount = await advanceService.importWithInstallments(fingerprint, rows);
       notifyImportResult(importedCount, t);
     } catch (error) {
-      if (error instanceof AdvanceImportError) {
-        toast.error(t('advanceImportCancelled'), { ...IMPORT_TOAST_OPTIONS, description: t(error.translationKey, { row: error.row }) });
-      } else {
-        logError('[Advances] import failed', error);
-        toast.error(t(submitted ? 'advanceImportUnconfirmed' : 'advanceImportReadFailed'), {
-          ...IMPORT_TOAST_OPTIONS,
-          description: t(submitted ? 'advanceImportReviewBeforeRetry' : 'advanceImportReadHint'),
-        });
-      }
+      notifyImportError(error, submitted, t);
     } finally {
       if (submitted) {
-        try { await refresh(); }
-        catch (error) {
-          logError('[Advances] import refresh failed', error);
-          toast.error(t('advanceImportRefreshFailed'), { ...IMPORT_TOAST_OPTIONS, description: t('advanceImportReviewBeforeRetry') });
-        }
+        await refreshAfterImport(refresh, t);
       }
       importing.current = false;
       setIsImporting(false);

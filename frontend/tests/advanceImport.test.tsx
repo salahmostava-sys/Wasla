@@ -29,7 +29,7 @@ function fileFromBytes(bytes: ArrayBuffer, name = 'advances.xlsx') {
   return file;
 }
 
-function renderTable(refresh = vi.fn<() => void | Promise<unknown>>()) {
+function renderTable(refresh = vi.fn<() => unknown>()) {
   return { refresh, ...renderHook(() => useAdvanceTable({
     advances: [], employees, search: '', statusFilter: 'all', showWrittenOff: false,
     filters: {}, refetchAdvancesData: refresh, deleteEmployeeAdvancesId: null,
