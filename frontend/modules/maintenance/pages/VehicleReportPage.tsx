@@ -1,9 +1,25 @@
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import {
-  Car, Bike, Wrench, Fuel, Route, TrendingUp, AlertTriangle, FileText,
-  Search, Download, Printer, ChevronDown, ChevronUp, User,
-  Shield, ClipboardList, Activity, Filter, Bell,
+  Car,
+  Bike,
+  Wrench,
+  Fuel,
+  Route,
+  TrendingUp,
+  AlertTriangle,
+  FileText,
+  Search,
+  Download,
+  Printer,
+  ChevronDown,
+  ChevronUp,
+  User,
+  Shield,
+  ClipboardList,
+  Activity,
+  Filter,
+  Bell,
 } from 'lucide-react';
 import { SummaryMetricCard, type SummaryMetricTone } from '@shared/components/SummaryMetricCard';
 import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
@@ -11,9 +27,18 @@ import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import {
-  useVehicleReport, useVehicleReportFilters, useSortedVehicles, useVehicleReportKPIs,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@shared/components/ui/select';
+import {
+  useVehicleReport,
+  useVehicleReportFilters,
+  useSortedVehicles,
+  useVehicleReportKPIs,
   type SortKey,
 } from '@modules/maintenance/hooks/useVehicleReport';
 import type { VehicleReportFilters, VehicleReportRow } from '@services/vehicleReportService';
@@ -29,27 +54,42 @@ import { DateRangeField } from '@shared/components/DateRangeField';
 
 /* ─────────────── helpers ─────────────── */
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  active:      { label: 'pageUiActive',       color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' },
-  inactive:    { label: 'pageUiStopped',     color: 'bg-slate-100 text-foreground dark:bg-slate-800' },
-  maintenance: { label: 'pageUiMaintenance',     color: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
-  breakdown:   { label: 'pageUiBroken',     color: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' },
-  rental:      { label: 'pageUiRental',     color: 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' },
-  ended:       { label: 'pageUiEnded',     color: 'bg-muted text-muted-foreground' },
+  active: {
+    label: 'pageUiActive',
+    color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+  },
+  inactive: { label: 'pageUiStopped', color: 'bg-slate-100 text-foreground dark:bg-slate-800' },
+  maintenance: {
+    label: 'pageUiMaintenance',
+    color: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
+  },
+  breakdown: {
+    label: 'pageUiBroken',
+    color: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
+  },
+  rental: {
+    label: 'pageUiRental',
+    color: 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300',
+  },
+  ended: { label: 'pageUiEnded', color: 'bg-muted text-muted-foreground' },
 };
 
 const DOC_LABELS: Record<string, string> = {
-  license: 'pageUiLicense', insurance: 'pageUiInsurance', registration: 'pageUiRegistration',
-  authorization: 'pageUiAuthorization', other: 'pageUiOther',
+  license: 'pageUiLicense',
+  insurance: 'pageUiInsurance',
+  registration: 'pageUiRegistration',
+  authorization: 'pageUiAuthorization',
+  other: 'pageUiOther',
 };
 
 const TYPE_COLORS: Record<string, string> = {
-  'غيار زيت':    'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
+  'غيار زيت': 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
   'صيانة دورية': 'bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
-  'إطارات':      'bg-slate-100 text-foreground dark:bg-slate-800',
-  'بطارية':      'bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300',
-  'فرامل':       'bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300',
-  'أعطال':       'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
-  'أخرى':        'bg-muted text-muted-foreground',
+  إطارات: 'bg-slate-100 text-foreground dark:bg-slate-800',
+  بطارية: 'bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300',
+  فرامل: 'bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300',
+  أعطال: 'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
+  أخرى: 'bg-muted text-muted-foreground',
 };
 
 function docExpiryStatus(expiry: string | null): 'ok' | 'soon' | 'expired' {
@@ -62,8 +102,10 @@ function docExpiryStatus(expiry: string | null): 'ok' | 'soon' | 'expired' {
 }
 
 function getExpiryBadgeStyle(s: 'ok' | 'soon' | 'expired') {
-  if (s === 'expired') return 'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300';
-  if (s === 'soon') return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300';
+  if (s === 'expired')
+    return 'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300';
+  if (s === 'soon')
+    return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300';
   return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300';
 }
 
@@ -73,8 +115,15 @@ function ExpiryBadge({ date, label }: Readonly<{ date: string | null; label: str
   const s = docExpiryStatus(date);
   const cls = getExpiryBadgeStyle(s);
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] border px-1.5 py-0.5 rounded-full font-medium ${cls}`}>
-      {label}: {new Date(date).toLocaleDateString(i18n.resolvedLanguage === 'en' ? 'en-US' : 'ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })}
+    <span
+      className={`inline-flex items-center gap-1 text-[10px] border px-1.5 py-0.5 rounded-full font-medium ${cls}`}
+    >
+      {label}:{' '}
+      {new Date(date).toLocaleDateString(i18n.resolvedLanguage === 'en' ? 'en-US' : 'ar-SA', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      })}
       {s === 'expired' && <AlertTriangle size={10} aria-hidden />}
       {s === 'soon' && <Bell size={10} aria-hidden />}
     </span>
@@ -82,13 +131,20 @@ function ExpiryBadge({ date, label }: Readonly<{ date: string | null; label: str
 }
 
 /* ─────────────── Vehicle Card ─────────────── */
-function VehicleCard({ v, expanded, onToggle }: Readonly<{
+function VehicleCard({
+  v,
+  expanded,
+  onToggle,
+}: Readonly<{
   v: VehicleReportRow;
   expanded: boolean;
   onToggle: () => void;
 }>) {
-  const { t: tr, i18n } = useTranslation();
-  const status = STATUS_LABELS[v.status] ?? { label: v.status, color: 'bg-muted text-muted-foreground' };
+  const { t: tr } = useTranslation();
+  const status = STATUS_LABELS[v.status] ?? {
+    label: v.status,
+    color: 'bg-muted text-muted-foreground',
+  };
   const insStatus = docExpiryStatus(v.insurance_expiry);
   const regStatus = docExpiryStatus(v.registration_expiry);
   const authStatus = docExpiryStatus(v.authorization_expiry);
@@ -97,26 +153,33 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
   return (
     <div className="bg-card border border-border/60 rounded-2xl overflow-hidden shadow-sm hover:border-border transition-colors">
       {/* Summary row */}
-      <Button variant="ghost"
+      <Button
+        variant="ghost"
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
         className="h-auto w-full whitespace-normal text-start px-5 py-4 flex items-center gap-4 hover:bg-muted/30 transition-colors"
       >
         {/* Vehicle icon */}
-        <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-          v.type === 'motorcycle'
-            ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-            : 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400'
-        }`}>
+        <div
+          className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+            v.type === 'motorcycle'
+              ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+              : 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400'
+          }`}
+        >
           {v.type === 'motorcycle' ? <Bike size={20} /> : <Car size={20} />}
         </div>
 
         {/* Info */}
         <div className="flex-1 min-w-0 text-start">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-bold text-base leading-tight" dir="ltr">{v.plate_number}</span>
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${status.color}`}>{tr(status.label)}</span>
+            <span className="font-bold text-base leading-tight" dir="ltr">
+              {v.plate_number}
+            </span>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${status.color}`}>
+              {tr(status.label)}
+            </span>
             {hasDocAlert && (
               <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 flex items-center gap-0.5">
                 <AlertTriangle size={9} /> {tr('pageUiDocumentAlert')}
@@ -124,7 +187,11 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
             )}
           </div>
           <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
-            {v.brand && <span>{v.brand} {v.model ?? ''} {v.year ? `(${v.year})` : ''}</span>}
+            {v.brand && (
+              <span>
+                {v.brand} {v.model ?? ''} {v.year ? `(${v.year})` : ''}
+              </span>
+            )}
             {v.current_rider && (
               <span className="flex items-center gap-1">
                 <User size={10} /> {v.current_rider}
@@ -137,7 +204,9 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
         <div className="hidden sm:flex items-center gap-6 shrink-0 text-start">
           <div>
             <p className="text-[10px] text-muted-foreground">{tr('pageUiMaintenance')}</p>
-            <p className="text-sm font-bold text-rose-600 dark:text-rose-400">{formatCurrency(v.total_maintenance_cost, tr('pageUiSar'))}</p>
+            <p className="text-sm font-bold text-rose-600 dark:text-rose-400">
+              {formatCurrency(v.total_maintenance_cost, tr('pageUiSar'))}
+            </p>
           </div>
           {v.total_km > 0 && (
             <div>
@@ -148,7 +217,9 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
           {v.total_fuel_cost > 0 && (
             <div>
               <p className="text-[10px] text-muted-foreground">{tr('pageUiFuel')}</p>
-              <p className="text-sm font-bold text-amber-600 dark:text-amber-400">{formatCurrency(v.total_fuel_cost, tr('pageUiSar'))}</p>
+              <p className="text-sm font-bold text-amber-600 dark:text-amber-400">
+                {formatCurrency(v.total_fuel_cost, tr('pageUiSar'))}
+              </p>
             </div>
           )}
         </div>
@@ -163,9 +234,26 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
         <div className="border-t border-border/40 bg-muted/10 px-5 py-4 space-y-5">
           {/* Mobile stats */}
           <div className="flex sm:hidden gap-4 text-sm">
-            <div><p className="text-xs text-muted-foreground">{tr('pageUiMaintenance')}</p><p className="font-bold text-rose-600">{formatCurrency(v.total_maintenance_cost, tr('pageUiSar'))}</p></div>
-            {v.total_km > 0 && <div><p className="text-xs text-muted-foreground">{tr('pageUiKm')}</p><p className="font-bold">{v.total_km.toLocaleString('en-US')}</p></div>}
-            {v.total_fuel_cost > 0 && <div><p className="text-xs text-muted-foreground">{tr('pageUiFuel')}</p><p className="font-bold text-amber-600">{formatCurrency(v.total_fuel_cost, tr('pageUiSar'))}</p></div>}
+            <div>
+              <p className="text-xs text-muted-foreground">{tr('pageUiMaintenance')}</p>
+              <p className="font-bold text-rose-600">
+                {formatCurrency(v.total_maintenance_cost, tr('pageUiSar'))}
+              </p>
+            </div>
+            {v.total_km > 0 && (
+              <div>
+                <p className="text-xs text-muted-foreground">{tr('pageUiKm')}</p>
+                <p className="font-bold">{v.total_km.toLocaleString('en-US')}</p>
+              </div>
+            )}
+            {v.total_fuel_cost > 0 && (
+              <div>
+                <p className="text-xs text-muted-foreground">{tr('pageUiFuel')}</p>
+                <p className="font-bold text-amber-600">
+                  {formatCurrency(v.total_fuel_cost, tr('pageUiSar'))}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Documents expiry */}
@@ -186,7 +274,8 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
           {v.documents.length > 0 && (
             <div>
               <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                <FileText size={12} /> {tr('pageUiUploadedFiles')}{v.documents.length})
+                <FileText size={12} /> {tr('pageUiUploadedFiles')}
+                {v.documents.length})
               </p>
               <div className="flex flex-wrap gap-2">
                 {v.documents.map((doc) => (
@@ -207,43 +296,16 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
           {/* Maintenance logs */}
           <div>
             <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-              <Wrench size={12} /> {tr('pageUiMaintenanceHistory')}{v.maintenance_count})
+              <Wrench size={12} /> {tr('pageUiMaintenanceHistory')}
+              {v.maintenance_count})
             </p>
             {v.maintenance_logs.length === 0 ? (
               <p className="text-xs text-muted-foreground">{tr('pageUiNoMaintenancePeriod')}</p>
             ) : (
               <div className="space-y-2 max-h-72 overflow-y-auto ps-1">
-                {v.maintenance_logs.map((log) => {
-                  const colorClass = TYPE_COLORS[log.type] ?? TYPE_COLORS['أخرى'];
-                  return (
-                    <div key={log.id} className="bg-background border border-border/60 rounded-xl p-3 text-xs">
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <div className="flex items-center gap-2">
-                          <span className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${colorClass}`}>{log.type}</span>
-                          <span className="text-muted-foreground">
-                            {log.maintenance_date
-                              ? new Date(log.maintenance_date).toLocaleDateString(i18n.resolvedLanguage === 'en' ? 'en-US' : 'ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })
-                              : '—'}
-                          </span>
-                          {log.odometer_reading && (
-                            <span className="text-muted-foreground">{log.odometer_reading.toLocaleString()} {tr('pageUiKm')}</span>
-                          )}
-                        </div>
-                        <span className="font-bold text-foreground">{formatCurrency(log.total_cost, tr('pageUiSar'))}</span>
-                      </div>
-                      {log.notes && <p className="text-muted-foreground leading-relaxed mb-1">{log.notes}</p>}
-                      {log.parts.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-1 border-t border-border/40 mt-1">
-                          {log.parts.map((p) => (
-                            <span key={p.name_ar} className="bg-muted/60 px-2 py-0.5 rounded text-[10px] text-muted-foreground">
-                              {p.name_ar} ×{p.quantity_used}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                {v.maintenance_logs.map((log) => (
+                  <VehicleMaintenanceLog key={log.id} log={log} />
+                ))}
               </div>
             )}
           </div>
@@ -257,16 +319,22 @@ function VehicleCard({ v, expanded, onToggle }: Readonly<{
               <div className="flex gap-4 text-xs">
                 <div className="bg-background border border-border/60 rounded-xl px-3 py-2">
                   <p className="text-muted-foreground">{tr('pageUiTotalDistance')}</p>
-                  <p className="font-bold text-foreground">{v.total_km.toLocaleString('en-US')} {tr('pageUiKm')}</p>
+                  <p className="font-bold text-foreground">
+                    {v.total_km.toLocaleString('en-US')} {tr('pageUiKm')}
+                  </p>
                 </div>
                 <div className="bg-background border border-border/60 rounded-xl px-3 py-2">
                   <p className="text-muted-foreground">{tr('pageUiFuelCost')}</p>
-                  <p className="font-bold text-amber-600">{formatCurrency(v.total_fuel_cost, tr('pageUiSar'))}</p>
+                  <p className="font-bold text-amber-600">
+                    {formatCurrency(v.total_fuel_cost, tr('pageUiSar'))}
+                  </p>
                 </div>
                 {v.total_km > 0 && v.total_fuel_cost > 0 && (
                   <div className="bg-background border border-border/60 rounded-xl px-3 py-2">
                     <p className="text-muted-foreground">{tr('pageUiCostPerKm')}</p>
-                    <p className="font-bold">{(v.total_fuel_cost / v.total_km).toFixed(2)} {tr('pageUiSar')}</p>
+                    <p className="font-bold">
+                      {(v.total_fuel_cost / v.total_km).toFixed(2)} {tr('pageUiSar')}
+                    </p>
                   </div>
                 )}
               </div>
@@ -286,7 +354,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'km', label: 'pageUiHighestDistance' },
   { value: 'plate', label: 'pageUiPlateNumber' },
 ];
- 
+
 const VehicleReportPage = () => {
   const { t: tr, i18n } = useTranslation();
   const { authLoading } = useAuthQueryGate();
@@ -294,10 +362,21 @@ const VehicleReportPage = () => {
   const { branding } = useCompanyBranding();
 
   const {
-    fromDate, setFromDate, toDate, setToDate,
-    vehicleType, setVehicleType, status, setStatus,
-    search, setSearch, sortKey, setSortKey,
-    expandedId, toggleExpand, filters,
+    fromDate,
+    setFromDate,
+    toDate,
+    setToDate,
+    vehicleType,
+    setVehicleType,
+    status,
+    setStatus,
+    search,
+    setSearch,
+    sortKey,
+    setSortKey,
+    expandedId,
+    toggleExpand,
+    filters,
   } = useVehicleReportFilters();
 
   const query = useVehicleReport(filters);
@@ -324,7 +403,9 @@ const VehicleReportPage = () => {
     if (query.isLoading) {
       return (
         <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-2xl" />)}
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-2xl" />
+          ))}
         </div>
       );
     }
@@ -360,31 +441,47 @@ const VehicleReportPage = () => {
       for (const v of sorted) {
         if (v.maintenance_logs.length === 0) {
           rows.push({
-            'رقم اللوحة': v.plate_number, 'النوع': v.type === 'motorcycle' ? 'دباب' : 'سيارة',
-            'الماركة': v.brand ?? '', 'الموديل': v.model ?? '', 'الحالة': i18n.getFixedT('ar')(STATUS_LABELS[v.status]?.label ?? v.status),
+            'رقم اللوحة': v.plate_number,
+            النوع: v.type === 'motorcycle' ? 'دباب' : 'سيارة',
+            الماركة: v.brand ?? '',
+            الموديل: v.model ?? '',
+            الحالة: i18n.getFixedT('ar')(STATUS_LABELS[v.status]?.label ?? v.status),
             'السائق الحالي': v.current_rider ?? '',
-            'تاريخ الصيانة': '', 'نوع الصيانة': '', 'تكلفة الصيانة': 0,
-            'إجمالي الكيلومترات': v.total_km, 'تكلفة الوقود': v.total_fuel_cost,
+            'تاريخ الصيانة': '',
+            'نوع الصيانة': '',
+            'تكلفة الصيانة': 0,
+            'إجمالي الكيلومترات': v.total_km,
+            'تكلفة الوقود': v.total_fuel_cost,
             'إجمالي تكلفة الصيانة': v.total_maintenance_cost,
           });
         } else {
           for (const log of v.maintenance_logs) {
             rows.push({
-              'رقم اللوحة': v.plate_number, 'النوع': v.type === 'motorcycle' ? 'دباب' : 'سيارة',
-              'الماركة': v.brand ?? '', 'الموديل': v.model ?? '', 'الحالة': i18n.getFixedT('ar')(STATUS_LABELS[v.status]?.label ?? v.status),
+              'رقم اللوحة': v.plate_number,
+              النوع: v.type === 'motorcycle' ? 'دباب' : 'سيارة',
+              الماركة: v.brand ?? '',
+              الموديل: v.model ?? '',
+              الحالة: i18n.getFixedT('ar')(STATUS_LABELS[v.status]?.label ?? v.status),
               'السائق الحالي': v.current_rider ?? '',
               'تاريخ الصيانة': log.maintenance_date
-                ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : '',
+                ? new Date(log.maintenance_date).toLocaleDateString('ar-SA')
+                : '',
               'نوع الصيانة': log.type,
               'تكلفة الصيانة': log.total_cost,
-              'إجمالي الكيلومترات': v.total_km, 'تكلفة الوقود': v.total_fuel_cost,
+              'إجمالي الكيلومترات': v.total_km,
+              'تكلفة الوقود': v.total_fuel_cost,
               'إجمالي تكلفة الصيانة': v.total_maintenance_cost,
             });
           }
         }
       }
-      await downloadJsonWorkbook(rows, { sheetName: 'تقرير المركبات', fileName: 'vehicle_report.xlsx' });
-    } catch (e) { console.error(e); }
+      await downloadJsonWorkbook(rows, {
+        sheetName: 'تقرير المركبات',
+        fileName: 'vehicle_report.xlsx',
+      });
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const generateDocsRow = (v: VehicleReportRow) => {
@@ -399,15 +496,20 @@ const VehicleReportPage = () => {
 
   const generateRowHtml = (v: VehicleReportRow) => {
     const statusLabel = i18n.getFixedT('ar')(STATUS_LABELS[v.status]?.label ?? v.status);
-    const logsHtml = v.maintenance_logs.length === 0
-      ? `<tr><td colspan="4" style="text-align:center;color:#061735;">لا توجد صيانات</td></tr>`
-      : v.maintenance_logs.map((l) => `
+    const logsHtml =
+      v.maintenance_logs.length === 0
+        ? `<tr><td colspan="4" style="text-align:center;color:#061735;">لا توجد صيانات</td></tr>`
+        : v.maintenance_logs
+            .map(
+              (l) => `
         <tr>
           <td>${l.maintenance_date ? new Date(l.maintenance_date).toLocaleDateString('ar-SA') : ''}</td>
           <td>${escapeHtml(l.type)}</td>
           <td>${l.parts.map((p) => `${escapeHtml(p.name_ar)} ×${p.quantity_used}`).join('، ') || '—'}</td>
           <td>${formatCurrency(l.total_cost)}</td>
-        </tr>`).join('');
+        </tr>`,
+            )
+            .join('');
 
     return `
       <div class="vehicle-block">
@@ -488,53 +590,13 @@ const VehicleReportPage = () => {
 
   return (
     <div className="flex flex-col gap-5 w-full max-w-[1600px]" dir={i18n.dir()}>
-      {/* Breadcrumb & Title */}
-      <div className="flex-shrink-0 space-y-1">
-        <nav className="page-breadcrumb">
-          <span>{tr('pageUiHome')}</span>
-          <span className="page-breadcrumb-sep">/</span>
-          <span>{tr('pageUiFleetManagement')}</span>
-          <span className="page-breadcrumb-sep">/</span>
-          <span>{tr('pageUiVehicleReport')}</span>
-        </nav>
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="page-title flex items-center gap-2">
-              <ClipboardList size={18} /> {tr('pageUiFullVehicleReport')}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {tr('pageUiVehicleReportDescription')}
-            </p>
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 rounded-xl gap-1.5"
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <Filter size={14} /> {tr('pageUiFilters')} {showFilters ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 rounded-xl gap-1.5"
-              onClick={exportToExcel}
-              disabled={query.isLoading || sorted.length === 0}
-            >
-              <Download size={14} /> Excel
-            </Button>
-            <Button
-              size="sm"
-              className="h-9 rounded-xl gap-1.5"
-              onClick={printReport}
-              disabled={query.isLoading || sorted.length === 0}
-            >
-              <Printer size={14} /> {tr('pageUiPrintPdf')}
-            </Button>
-          </div>
-        </div>
-      </div>
+      <VehicleReportHeader
+        showFilters={showFilters}
+        setShowFilters={setShowFilters}
+        exportToExcel={exportToExcel}
+        printReport={printReport}
+        exportDisabled={query.isLoading || sorted.length === 0}
+      />
 
       {/* Filters panel */}
       {showFilters && (
@@ -545,13 +607,27 @@ const VehicleReportPage = () => {
               <DateRangeField
                 from={fromDate}
                 to={toDate}
-                onChange={({ from, to }) => { setFromDate(from); setToDate(to); }}
+                onChange={({ from, to }) => {
+                  setFromDate(from);
+                  setToDate(to);
+                }}
               />
             </div>
             <div>
-              <label htmlFor="filter-type" className="text-xs text-muted-foreground mb-1 block">{tr('pageUiVehicleType')}</label>
-              <Select value={vehicleType} onValueChange={(v) => setVehicleType(v as 'all' | 'motorcycle' | 'car')}>
-                <SelectTrigger id="filter-type" aria-label={tr('pageUiVehicleType')} className="h-9 text-xs rounded-xl"><SelectValue /></SelectTrigger>
+              <label htmlFor="filter-type" className="text-xs text-muted-foreground mb-1 block">
+                {tr('pageUiVehicleType')}
+              </label>
+              <Select
+                value={vehicleType}
+                onValueChange={(v) => setVehicleType(v as 'all' | 'motorcycle' | 'car')}
+              >
+                <SelectTrigger
+                  id="filter-type"
+                  aria-label={tr('pageUiVehicleType')}
+                  className="h-9 text-xs rounded-xl"
+                >
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{tr('pageUiAll')}</SelectItem>
                   <SelectItem value="motorcycle">{tr('pageUiMotorcycle')}</SelectItem>
@@ -560,24 +636,49 @@ const VehicleReportPage = () => {
               </Select>
             </div>
             <div>
-              <label htmlFor="filter-status" className="text-xs text-muted-foreground mb-1 block">{tr('pageUiStatus')}</label>
-              <Select value={status} onValueChange={(value) => setStatus(value as NonNullable<VehicleReportFilters['status']>)}>
-                <SelectTrigger id="filter-status" aria-label={tr('pageUiStatus')} className="h-9 text-xs rounded-xl"><SelectValue /></SelectTrigger>
+              <label htmlFor="filter-status" className="text-xs text-muted-foreground mb-1 block">
+                {tr('pageUiStatus')}
+              </label>
+              <Select
+                value={status}
+                onValueChange={(value) =>
+                  setStatus(value as NonNullable<VehicleReportFilters['status']>)
+                }
+              >
+                <SelectTrigger
+                  id="filter-status"
+                  aria-label={tr('pageUiStatus')}
+                  className="h-9 text-xs rounded-xl"
+                >
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{tr('pageUiAll')}</SelectItem>
                   {Object.entries(STATUS_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{tr(v.label)}</SelectItem>
+                    <SelectItem key={k} value={k}>
+                      {tr(v.label)}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <label htmlFor="filter-sort" className="text-xs text-muted-foreground mb-1 block">{tr('pageUiSortBy')}</label>
+              <label htmlFor="filter-sort" className="text-xs text-muted-foreground mb-1 block">
+                {tr('pageUiSortBy')}
+              </label>
               <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
-                <SelectTrigger id="filter-sort" aria-label={tr('pageUiSortBy')} className="h-9 text-xs rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectTrigger
+                  id="filter-sort"
+                  aria-label={tr('pageUiSortBy')}
+                  className="h-9 text-xs rounded-xl"
+                >
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {SORT_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>{tr(o.label)}</SelectItem>
+                    <SelectItem key={o.value} value={o.value}>
+                      {tr(o.label)}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -589,30 +690,78 @@ const VehicleReportPage = () => {
       {/* KPI Cards */}
       {query.isLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-20 rounded-2xl" />
+          ))}
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <SummaryMetricCard icon={Car} label={tr('pageUiTotalVehicles')} value={kpis.totalVehicles}
-            description={tr('pageUiVehicleCounts', { active: kpis.activeCount, motorcycles: kpis.motorcycleCount, cars: kpis.carCount })} />
-          <SummaryMetricCard icon={Wrench} label={tr('pageUiMaintenanceCosts')} value={formatCurrency(kpis.totalMaintenanceCost, tr('pageUiSar'))}
-            description={kpis.highestMaintVehicle ? tr('pageUiHighestVehicle', { plate: kpis.highestMaintVehicle.plate_number }) : undefined}
-            tone="neutral" />
-          <SummaryMetricCard icon={Fuel} label={tr('pageUiFuelCosts')} value={formatCurrency(kpis.totalFuelCost, tr('pageUiSar'))} tone="neutral" />
-          <SummaryMetricCard icon={Route} label={tr('pageUiTotalDistance')} value={tr('pageUiDistanceValue', { distance: kpis.totalKm.toLocaleString('en-US') })} tone="neutral" />
-          <SummaryMetricCard icon={TrendingUp} label={tr('pageUiOperatingTotal')} value={formatCurrency(kpis.totalOperatingCost, tr('pageUiSar'))}
-            description={kpis.totalVehicles > 0 ? tr('pageUiAverageVehicleCost', { amount: formatCurrency(kpis.avgCostPerVehicle, tr('pageUiSar')) }) : undefined} />
-          <SummaryMetricCard icon={AlertTriangle} label={tr('pageUiDocumentAlerts')}
+          <SummaryMetricCard
+            icon={Car}
+            label={tr('pageUiTotalVehicles')}
+            value={kpis.totalVehicles}
+            description={tr('pageUiVehicleCounts', {
+              active: kpis.activeCount,
+              motorcycles: kpis.motorcycleCount,
+              cars: kpis.carCount,
+            })}
+          />
+          <SummaryMetricCard
+            icon={Wrench}
+            label={tr('pageUiMaintenanceCosts')}
+            value={formatCurrency(kpis.totalMaintenanceCost, tr('pageUiSar'))}
+            description={
+              kpis.highestMaintVehicle
+                ? tr('pageUiHighestVehicle', { plate: kpis.highestMaintVehicle.plate_number })
+                : undefined
+            }
+            tone="neutral"
+          />
+          <SummaryMetricCard
+            icon={Fuel}
+            label={tr('pageUiFuelCosts')}
+            value={formatCurrency(kpis.totalFuelCost, tr('pageUiSar'))}
+            tone="neutral"
+          />
+          <SummaryMetricCard
+            icon={Route}
+            label={tr('pageUiTotalDistance')}
+            value={tr('pageUiDistanceValue', { distance: kpis.totalKm.toLocaleString('en-US') })}
+            tone="neutral"
+          />
+          <SummaryMetricCard
+            icon={TrendingUp}
+            label={tr('pageUiOperatingTotal')}
+            value={formatCurrency(kpis.totalOperatingCost, tr('pageUiSar'))}
+            description={
+              kpis.totalVehicles > 0
+                ? tr('pageUiAverageVehicleCost', {
+                    amount: formatCurrency(kpis.avgCostPerVehicle, tr('pageUiSar')),
+                  })
+                : undefined
+            }
+          />
+          <SummaryMetricCard
+            icon={AlertTriangle}
+            label={tr('pageUiDocumentAlerts')}
             value={alertDocsValue}
-            description={kpis.expiringDocs > 0 ? tr('pageUiDocumentsExpire30Days', { number: kpis.expiringDocs }) : undefined}
-            tone={alertDocsTone} />
+            description={
+              kpis.expiringDocs > 0
+                ? tr('pageUiDocumentsExpire30Days', { number: kpis.expiringDocs })
+                : undefined
+            }
+            tone={alertDocsTone}
+          />
         </div>
       )}
 
       {/* Search + count */}
       <div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[200px] max-w-xs">
-          <Search className="absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={15} />
+          <Search
+            className="absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            size={15}
+          />
           <Input
             placeholder={tr('pageUiVehicleSearch')}
             value={search}
@@ -629,9 +778,15 @@ const VehicleReportPage = () => {
           <div className="flex items-center gap-2 ms-auto">
             <span className="text-xs text-muted-foreground shrink-0">{tr('pageUiSortLabel')}</span>
             <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
-              <SelectTrigger className="h-9 w-44 text-xs rounded-xl"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-9 w-44 text-xs rounded-xl">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
-                {SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{tr(o.label)}</SelectItem>)}
+                {SORT_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {tr(o.label)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -656,3 +811,120 @@ const VehicleReportPage = () => {
 };
 
 export default VehicleReportPage;
+
+function maintenanceDateLabel(date: string | null, language: string | undefined): string {
+  if (!date) return '—';
+  return new Date(date).toLocaleDateString(language === 'en' ? 'en-US' : 'ar-SA', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function VehicleMaintenanceLog({
+  log,
+}: Readonly<{ log: VehicleReportRow['maintenance_logs'][number] }>) {
+  const { t: tr, i18n } = useTranslation();
+  const colorClass = TYPE_COLORS[log.type] ?? TYPE_COLORS['أخرى'];
+  return (
+    <div className="bg-background border border-border/60 rounded-xl p-3 text-xs">
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="flex items-center gap-2">
+          <span className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${colorClass}`}>
+            {log.type}
+          </span>
+          <span className="text-muted-foreground">
+            {maintenanceDateLabel(log.maintenance_date, i18n.resolvedLanguage)}
+          </span>
+          {log.odometer_reading && (
+            <span className="text-muted-foreground">
+              {log.odometer_reading.toLocaleString()} {tr('pageUiKm')}
+            </span>
+          )}
+        </div>
+        <span className="font-bold text-foreground">
+          {formatCurrency(log.total_cost, tr('pageUiSar'))}
+        </span>
+      </div>
+      {log.notes && <p className="text-muted-foreground leading-relaxed mb-1">{log.notes}</p>}
+      {log.parts.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-1 border-t border-border/40 mt-1">
+          {log.parts.map((p) => (
+            <span
+              key={p.name_ar}
+              className="bg-muted/60 px-2 py-0.5 rounded text-[10px] text-muted-foreground"
+            >
+              {p.name_ar} ×{p.quantity_used}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VehicleReportHeader({
+  showFilters,
+  setShowFilters,
+  exportToExcel,
+  printReport,
+  exportDisabled,
+}: Readonly<{
+  showFilters: boolean;
+  setShowFilters: (value: boolean) => void;
+  exportToExcel: () => Promise<void>;
+  printReport: () => void;
+  exportDisabled: boolean;
+}>) {
+  const { t: tr } = useTranslation();
+  return (
+    <>
+      {/* Breadcrumb & Title */}
+      <div className="flex-shrink-0 space-y-1">
+        <nav className="page-breadcrumb">
+          <span>{tr('pageUiHome')}</span>
+          <span className="page-breadcrumb-sep">/</span>
+          <span>{tr('pageUiFleetManagement')}</span>
+          <span className="page-breadcrumb-sep">/</span>
+          <span>{tr('pageUiVehicleReport')}</span>
+        </nav>
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h1 className="page-title flex items-center gap-2">
+              <ClipboardList size={18} /> {tr('pageUiFullVehicleReport')}
+            </h1>
+            <p className="text-sm text-muted-foreground">{tr('pageUiVehicleReportDescription')}</p>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 rounded-xl gap-1.5"
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              <Filter size={14} /> {tr('pageUiFilters')}{' '}
+              {showFilters ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 rounded-xl gap-1.5"
+              onClick={exportToExcel}
+              disabled={exportDisabled}
+            >
+              <Download size={14} /> Excel
+            </Button>
+            <Button
+              size="sm"
+              className="h-9 rounded-xl gap-1.5"
+              onClick={printReport}
+              disabled={exportDisabled}
+            >
+              <Printer size={14} /> {tr('pageUiPrintPdf')}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

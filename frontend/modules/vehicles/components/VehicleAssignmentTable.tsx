@@ -24,7 +24,9 @@ type AssignmentRowsProps = Omit<VehicleAssignmentTableProps, 'tableRef'>;
 const SkeletonRow = () => (
   <tr className="border-b border-border/30">
     {Array.from({ length: 7 }, (_, index) => `assignment-skeleton-cell-${index}`).map((cellKey) => (
-      <td key={cellKey} className="ta-td"><Skeleton className="h-4 w-full" /></td>
+      <td key={cellKey} className="ta-td">
+        <Skeleton className="h-4 w-full" />
+      </td>
     ))}
   </tr>
 );
@@ -74,16 +76,21 @@ export function VehicleAssignmentTable({
       </div>
     </div>
   );
-
 }
 
 function AssignmentRows(props: AssignmentRowsProps) {
   if (props.loading) {
-    return Array.from({ length: 5 }, (_, index) => `assignment-skeleton-row-${index}`)
-      .map((rowKey) => <SkeletonRow key={rowKey} />);
+    return Array.from({ length: 5 }, (_, index) => `assignment-skeleton-row-${index}`).map(
+      (rowKey) => <SkeletonRow key={rowKey} />,
+    );
   }
   if (props.assignments.length === 0) {
-    return <EmptyAssignmentsRow hasActiveFilters={props.hasActiveFilters} onResetFilters={props.onResetFilters} />;
+    return (
+      <EmptyAssignmentsRow
+        hasActiveFilters={props.hasActiveFilters}
+        onResetFilters={props.onResetFilters}
+      />
+    );
   }
   return props.assignments.map((assignment) => (
     <AssignmentRow
@@ -98,22 +105,38 @@ function AssignmentRows(props: AssignmentRowsProps) {
   ));
 }
 
-function EmptyAssignmentsRow({ hasActiveFilters, onResetFilters }: Pick<AssignmentRowsProps, 'hasActiveFilters' | 'onResetFilters'>) {
+function EmptyAssignmentsRow({
+  hasActiveFilters,
+  onResetFilters,
+}: Pick<AssignmentRowsProps, 'hasActiveFilters' | 'onResetFilters'>) {
   const { t } = useTranslation();
   return (
     <tr>
       <td colSpan={7} className="ta-td">
         <div className="flex flex-col items-center gap-2 text-muted-foreground">
           <ClipboardList size={40} className="opacity-30" aria-hidden="true" />
-          <p className="font-medium">{t(hasActiveFilters ? 'assignmentNoMatches' : 'assignmentNoRecords')}</p>
-          {hasActiveFilters && <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>{t('assignmentClearFilters')}</Button>}
+          <p className="font-medium">
+            {t(hasActiveFilters ? 'assignmentNoMatches' : 'assignmentNoRecords')}
+          </p>
+          {hasActiveFilters && (
+            <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>
+              {t('assignmentClearFilters')}
+            </Button>
+          )}
         </div>
       </td>
     </tr>
   );
 }
 
-function AssignmentRow({ assignment, canEdit, canDelete, onReturn, onEditStartDate, onDelete }: Readonly<{
+function AssignmentRow({
+  assignment,
+  canEdit,
+  canDelete,
+  onReturn,
+  onEditStartDate,
+  onDelete,
+}: Readonly<{
   assignment: Assignment;
   canEdit: boolean;
   canDelete: boolean;
@@ -124,38 +147,51 @@ function AssignmentRow({ assignment, canEdit, canDelete, onReturn, onEditStartDa
   const { t } = useTranslation();
   const isActive = !assignment.returned_at;
   return (
-    <tr className={`border-b border-border/30 hover:bg-muted/20 transition-colors ${isActive ? 'bg-primary/2' : ''}`}>
-          <td className="ta-td"><span className="font-bold font-mono text-foreground whitespace-nowrap">{assignment.vehicles?.plate_number || '—'}</span></td>
-          <td className="ta-td"><span className="text-sm font-medium text-foreground whitespace-nowrap">{assignment.employees?.name || '—'}</span></td>
-          <td className="ta-td text-muted-foreground">{renderDate(assignment.start_at, assignment.start_date)}</td>
-          <td className="ta-td text-muted-foreground">
-            {assignment.returned_at
-              ? renderDate(assignment.returned_at)
-              : <span className="text-primary font-medium flex items-center gap-1"><Clock size={11} aria-hidden="true" /> {t('assignmentOngoing')}</span>}
-          </td>
-          <td className="ta-td text-muted-foreground">{calcDuration(assignment.start_at, assignment.returned_at,
-            (count, unit) => t(unit === 'day' ? 'assignmentDurationDays' : 'assignmentDurationHours', { count }),
-          )}</td>
-          <td className="ta-td">{isActive ? <span className="badge-warning">{t('assignmentInUse')}</span> : <span className="badge-success">{t('assignmentReturned')}</span>}</td>
-          <td className="ta-td">
-            <div className="flex items-center gap-1.5">
-              {isActive && canEdit && (
-                <Button size="sm" variant="outline" className="gap-1 h-7 text-xs" onClick={() => onReturn(assignment)}>
-                  <RotateCcw size={12} aria-hidden="true" /> {t('assignmentRecordReturn')}
-                </Button>
-              )}
-              {canEdit && (
-                <Button size="sm" variant="outline" className="gap-1 h-7 w-7 p-0" onClick={() => onEditStartDate(assignment)} title={t('assignmentEditStartDate')} aria-label={t('assignmentEditStartDateNamed', { plate: assignment.vehicles?.plate_number ?? '' })}>
-                  <Calendar size={12} aria-hidden="true" />
-                </Button>
-              )}
-              {canDelete && (
-                <Button size="sm" variant="outline" className="gap-1 h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => onDelete(assignment)} title={t('assignmentDelete')} aria-label={t('assignmentDeleteNamed', { plate: assignment.vehicles?.plate_number ?? '' })}>
-                  <Trash2 size={12} className="text-destructive" aria-hidden="true" />
-                </Button>
-              )}
-            </div>
-          </td>
+    <tr
+      className={`border-b border-border/30 hover:bg-muted/20 transition-colors ${isActive ? 'bg-primary/2' : ''}`}
+    >
+      <td className="ta-td">
+        <span className="font-bold font-mono text-foreground whitespace-nowrap">
+          {assignmentVehicleLabel(assignment)}
+        </span>
+      </td>
+      <td className="ta-td">
+        <span className="text-sm font-medium text-foreground whitespace-nowrap">
+          {assignmentEmployeeLabel(assignment)}
+        </span>
+      </td>
+      <td className="ta-td text-muted-foreground">
+        {renderDate(assignment.start_at, assignment.start_date)}
+      </td>
+      <td className="ta-td text-muted-foreground">
+        {assignment.returned_at ? (
+          renderDate(assignment.returned_at)
+        ) : (
+          <span className="text-primary font-medium flex items-center gap-1">
+            <Clock size={11} aria-hidden="true" /> {t('assignmentOngoing')}
+          </span>
+        )}
+      </td>
+      <td className="ta-td text-muted-foreground">
+        {calcDuration(assignment.start_at, assignment.returned_at, (count, unit) =>
+          t(unit === 'day' ? 'assignmentDurationDays' : 'assignmentDurationHours', { count }),
+        )}
+      </td>
+      <td className="ta-td">
+        {isActive ? (
+          <span className="badge-warning">{t('assignmentInUse')}</span>
+        ) : (
+          <span className="badge-success">{t('assignmentReturned')}</span>
+        )}
+      </td>
+      <AssignmentActions
+        assignment={assignment}
+        canEdit={canEdit}
+        canDelete={canDelete}
+        onReturn={onReturn}
+        onEditStartDate={onEditStartDate}
+        onDelete={onDelete}
+      />
     </tr>
   );
 }
@@ -169,4 +205,72 @@ function renderDate(value: string | null, fallback = '—') {
       <div className="text-muted-foreground/60">{format(date, 'HH:mm')}</div>
     </div>
   );
+}
+
+function AssignmentActions({
+  assignment,
+  canEdit,
+  canDelete,
+  onReturn,
+  onEditStartDate,
+  onDelete,
+}: Readonly<{
+  assignment: Assignment;
+  canEdit: boolean;
+  canDelete: boolean;
+  onReturn: (assignment: Assignment) => void;
+  onEditStartDate: (assignment: Assignment) => void;
+  onDelete: (assignment: Assignment) => void;
+}>) {
+  const { t } = useTranslation();
+  const isActive = !assignment.returned_at;
+  const plate = assignment.vehicles?.plate_number ?? '';
+  return (
+    <td className="ta-td">
+      <div className="flex items-center gap-1.5">
+        {isActive && canEdit && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1 h-7 text-xs"
+            onClick={() => onReturn(assignment)}
+          >
+            <RotateCcw size={12} aria-hidden="true" /> {t('assignmentRecordReturn')}
+          </Button>
+        )}
+        {canEdit && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1 h-7 w-7 p-0"
+            onClick={() => onEditStartDate(assignment)}
+            title={t('assignmentEditStartDate')}
+            aria-label={t('assignmentEditStartDateNamed', { plate: plate })}
+          >
+            <Calendar size={12} aria-hidden="true" />
+          </Button>
+        )}
+        {canDelete && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1 h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => onDelete(assignment)}
+            title={t('assignmentDelete')}
+            aria-label={t('assignmentDeleteNamed', { plate: plate })}
+          >
+            <Trash2 size={12} className="text-destructive" aria-hidden="true" />
+          </Button>
+        )}
+      </div>
+    </td>
+  );
+}
+
+function assignmentVehicleLabel(assignment: Assignment): string {
+  return assignment.vehicles?.plate_number || '—';
+}
+
+function assignmentEmployeeLabel(assignment: Assignment): string {
+  return assignment.employees?.name || '—';
 }

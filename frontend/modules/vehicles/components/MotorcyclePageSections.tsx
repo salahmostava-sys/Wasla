@@ -2,7 +2,13 @@ import { CircleCheck, Plus, Search, TriangleAlert, X } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@shared/components/ui/select';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import {
   TableToolbar,
@@ -87,26 +93,29 @@ export function MotorcycleFiltersToolbar({
   totalCount,
 }: Readonly<MotorcycleFiltersToolbarProps>) {
   const { t } = useTranslation();
-  const statusKeys = {
-    active: 'pageUiAvailable', maintenance: 'pageUiMaintenance', breakdown: 'pageUiOutOfService',
-    rental: 'pageUiRental', ended: 'pageUiScrapped', inactive: 'pageUiInactive',
-  };
+
   return (
     <TableToolbar ariaLabel={t('pageUiVehicleToolbar')}>
       <TableToolbarPrimary className="relative w-full sm:w-72 md:w-80">
-        <Search size={15} className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input aria-label={t('pageUiSearchVehicles')} placeholder={t('pageUiInventorySearch')} className="h-9 w-full ps-9" value={search} onChange={(event) => onSearchChange(event.target.value)} />
+        <Search
+          size={15}
+          className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <Input
+          aria-label={t('pageUiSearchVehicles')}
+          placeholder={t('pageUiInventorySearch')}
+          className="h-9 w-full ps-9"
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+        />
       </TableToolbarPrimary>
       <TableToolbarGroup>
-        <Select value={status} onValueChange={onStatusChange}>
-          <SelectTrigger aria-label={t('pageUiFilterVehicleStatus')} className="h-9 w-full sm:w-36"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('pageUiAllStatuses')}</SelectItem>
-            {ALL_STATUSES.map((value) => <SelectItem key={value} value={value}>{t(statusKeys[value])}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <MotorcycleStatusFilter status={status} onStatusChange={onStatusChange} />
         <Select value={type} onValueChange={onTypeChange}>
-          <SelectTrigger aria-label={t('pageUiFilterVehicleType')} className="h-9 w-full sm:w-32"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t('pageUiFilterVehicleType')} className="h-9 w-full sm:w-32">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('pageUiAllTypes')}</SelectItem>
             <SelectItem value="motorcycle">{t('pageUiMotorcycle')}</SelectItem>
@@ -114,15 +123,28 @@ export function MotorcycleFiltersToolbar({
           </SelectContent>
         </Select>
         {hasActiveFilters && (
-          <Button type="button" variant="ghost" size="sm" className="h-9 gap-1.5 whitespace-nowrap" onClick={onReset}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-9 gap-1.5 whitespace-nowrap"
+            onClick={onReset}
+          >
             <X size={14} aria-hidden="true" /> {t('pageUiClearFilters')}
           </Button>
         )}
       </TableToolbarGroup>
       <TableToolbarSummary>
-        <Trans i18nKey="pageUiVehicleCount"
-          values={{ visible: visibleCount.toLocaleString('en-US'), total: totalCount.toLocaleString('en-US') }}
-          components={{ visible: <span className="font-mono tabular-nums" />, total: <span className="font-mono tabular-nums" /> }}
+        <Trans
+          i18nKey="pageUiVehicleCount"
+          values={{
+            visible: visibleCount.toLocaleString('en-US'),
+            total: totalCount.toLocaleString('en-US'),
+          }}
+          components={{
+            visible: <span className="font-mono tabular-nums" />,
+            total: <span className="font-mono tabular-nums" />,
+          }}
         />
       </TableToolbarSummary>
     </TableToolbar>
@@ -147,12 +169,48 @@ export function MotorcycleFileFeedback({ hint }: Readonly<{ hint: MotorcycleFile
   );
 }
 
-export function VehicleQueryLimitNotice({ count, limit }: Readonly<{ count: number; limit: number }>) {
+export function VehicleQueryLimitNotice({
+  count,
+  limit,
+}: Readonly<{ count: number; limit: number }>) {
   const { t } = useTranslation();
   if (count < limit) return null;
   return (
-    <p className="rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-xs text-foreground" role="status">
+    <p
+      className="rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-xs text-foreground"
+      role="status"
+    >
       {t('pageUiVehicleLimit', { limit: limit.toLocaleString('en-US') })}
     </p>
+  );
+}
+
+function MotorcycleStatusFilter({
+  status,
+  onStatusChange,
+}: Readonly<Pick<MotorcycleFiltersToolbarProps, 'status' | 'onStatusChange'>>) {
+  const { t } = useTranslation();
+  const statusKeys = {
+    active: 'pageUiAvailable',
+    maintenance: 'pageUiMaintenance',
+    breakdown: 'pageUiOutOfService',
+    rental: 'pageUiRental',
+    ended: 'pageUiScrapped',
+    inactive: 'pageUiInactive',
+  };
+  return (
+    <Select value={status} onValueChange={onStatusChange}>
+      <SelectTrigger aria-label={t('pageUiFilterVehicleStatus')} className="h-9 w-full sm:w-36">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">{t('pageUiAllStatuses')}</SelectItem>
+        {ALL_STATUSES.map((value) => (
+          <SelectItem key={value} value={value}>
+            {t(statusKeys[value])}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
