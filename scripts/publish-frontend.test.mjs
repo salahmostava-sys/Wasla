@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import fs, { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -42,8 +41,9 @@ test('restores previous output and retains staging when the replacement rename f
   await mkdir(path.join(root, 'frontend', 'dist'), { recursive: true });
   await writeFile(path.join(root, 'frontend', 'dist', 'index.html'), 'new build');
   const rename = fs.rename;
-  t.mock.method(fs, 'rename', async (source, destination) => {
-    if (path.basename(source) === 'next') throw new Error('Simulated replacement failure');
+  t.mock.method(fs, 'rename', (source, destination) => {
+    if (path.basename(source) === 'next')
+      return Promise.reject(new Error('Simulated replacement failure'));
     return rename(source, destination);
   });
 
