@@ -98,6 +98,52 @@ export function SalaryActionsBar({
   zoomLevel = 80,
   onZoomChange,
 }: Readonly<SalaryActionsBarProps>) {
+  function renderSalaryViewModes() {
+    return (
+      <div className="flex items-center bg-[var(--ds-field-bg)] p-0.5 rounded-xl border border-[var(--ds-field-border)]">
+        <Button
+          size="sm"
+          variant={viewMode === 'table' ? 'secondary' : 'ghost'}
+          className="h-8 px-2.5 rounded-lg text-xs"
+          onClick={() => setViewMode('table')}
+          aria-label={t('formUiTableView')}
+          aria-pressed={viewMode === 'table'}
+        >
+          <Table2 size={14} />
+        </Button>
+        <Button
+          size="sm"
+          variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
+          className="h-8 px-2.5 rounded-lg text-xs"
+          onClick={() => setViewMode('cards')}
+          aria-label={t('formUiCardsView')}
+          aria-pressed={viewMode === 'cards'}
+        >
+          <LayoutGrid size={14} />
+        </Button>
+      </div>
+    );
+  }
+
+  function renderSalaryStatusFilter() {
+    return (
+      <Select value={statusFilter} onValueChange={setStatusFilter}>
+        <SelectTrigger
+          aria-label={t('formUiSalaryStatusFilter')}
+          className="h-9 w-32 shrink-0 text-xs bg-muted/30 border-border/60 rounded-xl"
+        >
+          <SelectValue placeholder={t('formUiAllStatuses')} />
+        </SelectTrigger>
+        <SelectContent dir={isRTL ? 'rtl' : 'ltr'}>
+          <SelectItem value="all">{t('formUiAllStatuses')}</SelectItem>
+          <SelectItem value="draft">{t('formUiDraft')}</SelectItem>
+          <SelectItem value="approved">{t('formUiApproved')}</SelectItem>
+          <SelectItem value="paid">{t('formUiPaid')}</SelectItem>
+        </SelectContent>
+      </Select>
+    );
+  }
+
   const { t } = useTranslation();
   return (
     <div className="relative flex items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card overflow-x-auto">
@@ -119,20 +165,7 @@ export function SalaryActionsBar({
           />
         </div>
 
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger
-            aria-label={t('formUiSalaryStatusFilter')}
-            className="h-9 w-32 shrink-0 text-xs bg-muted/30 border-border/60 rounded-xl"
-          >
-            <SelectValue placeholder={t('formUiAllStatuses')} />
-          </SelectTrigger>
-          <SelectContent dir={isRTL ? 'rtl' : 'ltr'}>
-            <SelectItem value="all">{t('formUiAllStatuses')}</SelectItem>
-            <SelectItem value="draft">{t('formUiDraft')}</SelectItem>
-            <SelectItem value="approved">{t('formUiApproved')}</SelectItem>
-            <SelectItem value="paid">{t('formUiPaid')}</SelectItem>
-          </SelectContent>
-        </Select>
+        {renderSalaryStatusFilter()}
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
@@ -182,28 +215,7 @@ export function SalaryActionsBar({
 
         <SalaryTableZoom viewMode={viewMode} onZoomChange={onZoomChange} zoomLevel={zoomLevel} />
 
-        <div className="flex items-center bg-[var(--ds-field-bg)] p-0.5 rounded-xl border border-[var(--ds-field-border)]">
-          <Button
-            size="sm"
-            variant={viewMode === 'table' ? 'secondary' : 'ghost'}
-            className="h-8 px-2.5 rounded-lg text-xs"
-            onClick={() => setViewMode('table')}
-            aria-label={t('formUiTableView')}
-            aria-pressed={viewMode === 'table'}
-          >
-            <Table2 size={14} />
-          </Button>
-          <Button
-            size="sm"
-            variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
-            className="h-8 px-2.5 rounded-lg text-xs"
-            onClick={() => setViewMode('cards')}
-            aria-label={t('formUiCardsView')}
-            aria-pressed={viewMode === 'cards'}
-          >
-            <LayoutGrid size={14} />
-          </Button>
-        </div>
+        {renderSalaryViewModes()}
       </div>
     </div>
   );
@@ -257,29 +269,28 @@ function SalaryApproveAll({
   >
 >) {
   const { t } = useTranslation();
+  const canApprovePending = pendingCount > 0 && canApprove;
+  const label = approveAllPending
+    ? t('formUiApproving')
+    : t('formUiApproveAll', { pending: pendingCount });
   return (
-    <>
-      {' '}
-      {pendingCount > 0 && canApprove && (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={approveAll}
-          disabled={salaryActionLoading || approveAllPending}
-          className="gap-1.5 h-9 text-xs border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
-        >
-          {approveAllPending ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : (
-            <CheckCircle size={14} />
-          )}
-          {approveAllPending
-            ? t('formUiApproving')
-            : t('formUiApproveAll', { pending: pendingCount })}
-        </Button>
-      )}
-    </>
+    canApprovePending && (
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={approveAll}
+        disabled={salaryActionLoading || approveAllPending}
+        className="gap-1.5 h-9 text-xs border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+      >
+        <SalaryApprovalIcon pending={approveAllPending} />
+        {label}
+      </Button>
+    )
   );
+}
+
+function SalaryApprovalIcon({ pending }: Readonly<{ pending: boolean }>) {
+  return pending ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />;
 }
 
 function SalaryTableZoom({
@@ -290,47 +301,45 @@ function SalaryTableZoom({
   const { t } = useTranslation();
   const zoom = zoomLevel ?? 80;
   return (
-    <>
-      {' '}
-      {viewMode === 'table' && onZoomChange && (
-        <div className="flex items-center bg-[var(--ds-field-bg)] p-0.5 rounded-xl border border-[var(--ds-field-border)]">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="h-8 w-8 p-0 rounded-lg text-xs"
-            onClick={() => onZoomChange(Math.max(65, zoom - 5))}
-            disabled={zoom <= 65}
-            title={t('formUiZoomOutHint')}
-            aria-label={t('formUiZoomOut')}
-          >
-            <ZoomOut size={13} />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onZoomChange(zoom === 80 ? 100 : 80)}
-            className="h-8 px-2 text-xs font-mono font-bold text-foreground hover:bg-muted/60 rounded-lg transition-colors"
-            title={t('formUiZoomToggle')}
-          >
-            {zoom}%
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="h-8 w-8 p-0 rounded-lg text-xs"
-            onClick={() => onZoomChange(Math.min(125, zoom + 5))}
-            disabled={zoom >= 125}
-            title={t('formUiZoomInHint')}
-            aria-label={t('formUiZoomIn')}
-          >
-            <ZoomIn size={13} />
-          </Button>
-        </div>
-      )}
-    </>
+    viewMode === 'table' &&
+    onZoomChange && (
+      <div className="flex items-center bg-[var(--ds-field-bg)] p-0.5 rounded-xl border border-[var(--ds-field-border)]">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-8 w-8 p-0 rounded-lg text-xs"
+          onClick={() => onZoomChange(Math.max(65, zoom - 5))}
+          disabled={zoom <= 65}
+          title={t('formUiZoomOutHint')}
+          aria-label={t('formUiZoomOut')}
+        >
+          <ZoomOut size={13} />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => onZoomChange(zoom === 80 ? 100 : 80)}
+          className="h-8 px-2 text-xs font-mono font-bold text-foreground hover:bg-muted/60 rounded-lg transition-colors"
+          title={t('formUiZoomToggle')}
+        >
+          {zoom}%
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-8 w-8 p-0 rounded-lg text-xs"
+          onClick={() => onZoomChange(Math.min(125, zoom + 5))}
+          disabled={zoom >= 125}
+          title={t('formUiZoomInHint')}
+          aria-label={t('formUiZoomIn')}
+        >
+          <ZoomIn size={13} />
+        </Button>
+      </div>
+    )
   );
 }
 

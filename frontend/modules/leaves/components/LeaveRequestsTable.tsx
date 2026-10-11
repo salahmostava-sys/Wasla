@@ -225,7 +225,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
       isLoading={isLoading}
       errorMessage={error ? t('leaveRequestsError') : undefined}
       onRetry={() => {
-        refetch().catch(() => {});
+        refetch().catch((error) => logError('[Data] refresh failed', error));
       }}
       emptyMessage={t('leaveRequestsEmpty')}
       rowKey={(row) => row.id}
@@ -259,11 +259,7 @@ function LeaveFlightTicketCell({ row }: Readonly<{ row: LeaveRequestRow }>) {
         <Plane size={12} className="shrink-0" />
         {label}
       </span>
-      {status === 'issued' && row.flight_ticket_issued_at && (
-        <span className="text-[10px] text-muted-foreground font-mono">
-          {t('leaveTicketIssuedDate')} {row.flight_ticket_issued_at.slice(0, 10)}
-        </span>
-      )}
+      <LeaveTicketIssuedDate status={status} issuedAt={row.flight_ticket_issued_at} />
       {row.flight_ticket_notes && (
         <span
           className="text-[10px] text-muted-foreground/80 truncate max-w-[140px]"
@@ -273,5 +269,18 @@ function LeaveFlightTicketCell({ row }: Readonly<{ row: LeaveRequestRow }>) {
         </span>
       )}
     </div>
+  );
+}
+
+function LeaveTicketIssuedDate({
+  status,
+  issuedAt,
+}: Readonly<{ status: string; issuedAt: string | null | undefined }>) {
+  const { t } = useTranslation();
+  if (status !== 'issued' || !issuedAt) return null;
+  return (
+    <span className="text-[10px] text-muted-foreground font-mono">
+      {t('leaveTicketIssuedDate')} {issuedAt.slice(0, 10)}
+    </span>
   );
 }

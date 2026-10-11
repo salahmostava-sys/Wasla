@@ -36,6 +36,71 @@ export function ArchivedSchemePreviewDialog({
   apps,
   snapshotCount,
 }: ArchivedSchemePreviewDialogProps) {
+  function renderArchivedSchemeDetails(scheme: Scheme) {
+    return (
+      <div className="space-y-4">
+        <ArchivedSchemeSummary isFixed={isFixed} apps={apps} />
+
+        {isFixed ? (
+          <section
+            className="rounded-lg border border-border/60 p-4"
+            aria-label={t('formUiMonthlySalaryValue')}
+          >
+            <p className="text-xs text-muted-foreground">{t('formUiFullMonthlySalaryPlain')}</p>
+            <p className="mt-1 text-xl font-bold text-primary">
+              {t('formUiCurrencyAmount', {
+                amount: (scheme.monthly_amount ?? 0).toLocaleString('en-US'),
+              })}
+            </p>
+          </section>
+        ) : (
+          <section className="space-y-2" aria-label={t('formUiSchemeTiers')}>
+            <h3 className="text-sm font-semibold">{t('formUiTiers')}</h3>
+            {tiers.length ? (
+              tiers.map((tier) => (
+                <div
+                  key={`${tier.tierType}-${tier.from}-${tier.to}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 px-3 py-2 text-sm"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                      {t(tierKeys[tier.tierType])}
+                    </span>
+                    <span>
+                      {t('formUiTierRange', {
+                        from: tier.from,
+                        to: tier.to >= 9999 ? '∞' : tier.to,
+                      })}
+                    </span>
+                  </div>
+                  <span className="font-semibold text-primary">{tierValue(tier, t)}</span>
+                </div>
+              ))
+            ) : (
+              <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                {t('formUiNoTiers')}
+              </p>
+            )}
+          </section>
+        )}
+
+        <ArchivedSchemeTarget scheme={scheme} />
+      </div>
+    );
+  }
+
+  function renderArchiveHeader(scheme: Scheme) {
+    return (
+      <DialogHeader>
+        <DialogTitle>{t('formUiPreviewScheme', { name: scheme.name })}</DialogTitle>
+        <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-muted-foreground">
+          <span className="badge-warning">{t('formUiArchivedReadOnly')}</span>
+          <span>{t('formUiSnapshotMonths', { months: snapshotCount })}</span>
+        </div>
+      </DialogHeader>
+    );
+  }
+
   const { t, i18n } = useTranslation();
   const tierKeys: Record<Tier['tierType'], string> = {
     per_order_band: 'formUiArchivedSingleBand',
@@ -49,62 +114,9 @@ export function ArchivedSchemePreviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir={i18n.dir()} className="max-h-[85vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t('formUiPreviewScheme', { name: scheme.name })}</DialogTitle>
-          <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-muted-foreground">
-            <span className="badge-warning">{t('formUiArchivedReadOnly')}</span>
-            <span>{t('formUiSnapshotMonths', { months: snapshotCount })}</span>
-          </div>
-        </DialogHeader>
+        {renderArchiveHeader(scheme)}
 
-        <div className="space-y-4">
-          <ArchivedSchemeSummary isFixed={isFixed} apps={apps} />
-
-          {isFixed ? (
-            <section
-              className="rounded-lg border border-border/60 p-4"
-              aria-label={t('formUiMonthlySalaryValue')}
-            >
-              <p className="text-xs text-muted-foreground">{t('formUiFullMonthlySalaryPlain')}</p>
-              <p className="mt-1 text-xl font-bold text-primary">
-                {t('formUiCurrencyAmount', {
-                  amount: (scheme.monthly_amount ?? 0).toLocaleString('en-US'),
-                })}
-              </p>
-            </section>
-          ) : (
-            <section className="space-y-2" aria-label={t('formUiSchemeTiers')}>
-              <h3 className="text-sm font-semibold">{t('formUiTiers')}</h3>
-              {tiers.length ? (
-                tiers.map((tier) => (
-                  <div
-                    key={`${tier.tierType}-${tier.from}-${tier.to}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 px-3 py-2 text-sm"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                        {t(tierKeys[tier.tierType])}
-                      </span>
-                      <span>
-                        {t('formUiTierRange', {
-                          from: tier.from,
-                          to: tier.to >= 9999 ? '∞' : tier.to,
-                        })}
-                      </span>
-                    </div>
-                    <span className="font-semibold text-primary">{tierValue(tier, t)}</span>
-                  </div>
-                ))
-              ) : (
-                <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                  {t('formUiNoTiers')}
-                </p>
-              )}
-            </section>
-          )}
-
-          <ArchivedSchemeTarget scheme={scheme} />
-        </div>
+        {renderArchivedSchemeDetails(scheme)}
       </DialogContent>
     </Dialog>
   );
@@ -140,18 +152,13 @@ function ArchivedSchemeSummary({ isFixed, apps }: Readonly<{ isFixed: boolean; a
 
 function ArchivedSchemeTarget({ scheme }: Readonly<{ scheme: Scheme }>) {
   const { t } = useTranslation();
-  return (
-    <>
-      {' '}
-      {scheme.target_orders && scheme.target_bonus ? (
-        <div className="flex items-center gap-2 rounded-lg bg-success/10 px-3 py-2 text-sm text-success">
-          <Target size={15} aria-hidden />{' '}
-          {t('formUiTargetBonusValue', {
-            orders: scheme.target_orders,
-            bonus: scheme.target_bonus,
-          })}
-        </div>
-      ) : null}
-    </>
-  );
+  return scheme.target_orders && scheme.target_bonus ? (
+    <div className="flex items-center gap-2 rounded-lg bg-success/10 px-3 py-2 text-sm text-success">
+      <Target size={15} aria-hidden />{' '}
+      {t('formUiTargetBonusValue', {
+        orders: scheme.target_orders,
+        bonus: scheme.target_bonus,
+      })}
+    </div>
+  ) : null;
 }

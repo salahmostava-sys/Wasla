@@ -70,6 +70,101 @@ export function LeaveRequestDialog({
   contextError,
   onRetryContext,
 }: Props) {
+  function renderRequestHeader() {
+    return (
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <CalendarPlus size={18} /> {t('leaveNewRequest')}{' '}
+        </DialogTitle>
+        <DialogDescription>{t('leaveRequestDescription')}</DialogDescription>
+      </DialogHeader>
+    );
+  }
+
+  function renderRequestFields() {
+    function renderLeaveTypeSelector() {
+      return (
+        <Select value={leaveTypeId} onValueChange={setLeaveTypeId}>
+          <SelectTrigger aria-labelledby={`${formId}-type-label`}>
+            <SelectValue placeholder={t('leaveSelectType')} />
+          </SelectTrigger>
+          <SelectContent>
+            {leaveTypes.map((type) => (
+              <SelectItem key={type.id} value={type.id}>
+                {leaveTypeName(type, i18n.language)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      );
+    }
+
+    return (
+      <div className="flex flex-col gap-3 py-1">
+        <div className="space-y-1.5">
+          <Label htmlFor={`${formId}-employee`}>{t('leaveRepresentative')}</Label>
+          <Combobox
+            id={`${formId}-employee`}
+            options={employeeOptions}
+            value={employeeId}
+            onChange={(val) => setEmployeeId(val)}
+            placeholder={t('leaveRepresentativePlaceholder')}
+          />
+        </div>
+
+        {/* بطاقة مدة الخدمة والاستحقاق النظامي وفق المادة 109 */}
+        <LeaveContractSummary
+          selectedEmployee={Boolean(selectedEmployee)}
+          eligibility={eligibility}
+          tenure={tenure}
+          employeeJoinDate={employeeJoinDate}
+          balance={balance}
+        />
+
+        <div className="space-y-1.5">
+          <Label id={`${formId}-type-label`}>{t('leaveType')}</Label>
+          {renderLeaveTypeSelector()}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <DateField label={t('leaveFrom')} value={startDate} onChange={setStartDate} isRequired />
+          <DateField
+            label={t('leaveTo')}
+            value={endDate}
+            onChange={setEndDate}
+            minValue={startDate || undefined}
+            isRequired
+          />
+        </div>
+
+        {/* خيار تذكرة الطيران */}
+        <LeaveTicketFields
+          includesFlightTicket={includesFlightTicket}
+          setIncludesFlightTicket={setIncludesFlightTicket}
+          ticketEligibility={ticketEligibility}
+          flightTicketNotes={flightTicketNotes}
+          setFlightTicketNotes={setFlightTicketNotes}
+        />
+
+        <ResizableTextarea
+          label={t('leaveReason')}
+          id="leave-reason"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          resizeMode="vertical"
+          minHeight={70}
+        />
+
+        <LeaveRequestBalanceSummary
+          breakdown={breakdown}
+          affectsBalance={affectsBalance}
+          selectedType={selectedType}
+          remainingAfter={remainingAfter}
+        />
+      </div>
+    );
+  }
+
   const { t, i18n } = useTranslation();
   const formId = useId();
   const [employeeId, setEmployeeId] = useState('');
@@ -171,12 +266,7 @@ export function LeaveRequestDialog({
         dir={i18n.dir()}
         aria-busy={requestDataLoading}
       >
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CalendarPlus size={18} /> {t('leaveNewRequest')}{' '}
-          </DialogTitle>
-          <DialogDescription>{t('leaveRequestDescription')}</DialogDescription>
-        </DialogHeader>
+        {renderRequestHeader()}
 
         <LeaveRequestDataStatus
           requestDataError={requestDataError}
@@ -185,84 +275,7 @@ export function LeaveRequestDialog({
           onRetryContext={onRetryContext}
         />
 
-        <div className="flex flex-col gap-3 py-1">
-          <div className="space-y-1.5">
-            <Label htmlFor={`${formId}-employee`}>{t('leaveRepresentative')}</Label>
-            <Combobox
-              id={`${formId}-employee`}
-              options={employeeOptions}
-              value={employeeId}
-              onChange={(val) => setEmployeeId(val)}
-              placeholder={t('leaveRepresentativePlaceholder')}
-            />
-          </div>
-
-          {/* بطاقة مدة الخدمة والاستحقاق النظامي وفق المادة 109 */}
-          <LeaveContractSummary
-            selectedEmployee={Boolean(selectedEmployee)}
-            eligibility={eligibility}
-            tenure={tenure}
-            employeeJoinDate={employeeJoinDate}
-            balance={balance}
-          />
-
-          <div className="space-y-1.5">
-            <Label id={`${formId}-type-label`}>{t('leaveType')}</Label>
-            <Select value={leaveTypeId} onValueChange={setLeaveTypeId}>
-              <SelectTrigger aria-labelledby={`${formId}-type-label`}>
-                <SelectValue placeholder={t('leaveSelectType')} />
-              </SelectTrigger>
-              <SelectContent>
-                {leaveTypes.map((type) => (
-                  <SelectItem key={type.id} value={type.id}>
-                    {leaveTypeName(type, i18n.language)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <DateField
-              label={t('leaveFrom')}
-              value={startDate}
-              onChange={setStartDate}
-              isRequired
-            />
-            <DateField
-              label={t('leaveTo')}
-              value={endDate}
-              onChange={setEndDate}
-              minValue={startDate || undefined}
-              isRequired
-            />
-          </div>
-
-          {/* خيار تذكرة الطيران */}
-          <LeaveTicketFields
-            includesFlightTicket={includesFlightTicket}
-            setIncludesFlightTicket={setIncludesFlightTicket}
-            ticketEligibility={ticketEligibility}
-            flightTicketNotes={flightTicketNotes}
-            setFlightTicketNotes={setFlightTicketNotes}
-          />
-
-          <ResizableTextarea
-            label={t('leaveReason')}
-            id="leave-reason"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            resizeMode="vertical"
-            minHeight={70}
-          />
-
-          <LeaveRequestBalanceSummary
-            breakdown={breakdown}
-            affectsBalance={affectsBalance}
-            selectedType={selectedType}
-            remainingAfter={remainingAfter}
-          />
-        </div>
+        {renderRequestFields()}
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -74,6 +74,46 @@ function SummaryCard({
 }
 
 export default function LeavesPage() {
+  function renderBalancesTab() {
+    return (
+      <TabsContent value="balances">
+        <Card className="border-border/60 shadow-sm overflow-hidden">
+          <CardContent className="p-0">
+            <LeaveBalanceTable
+              balances={balances}
+              loading={loading}
+              hasError={Boolean(error)}
+              onRetry={() => {
+                refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+              }}
+              onOpenLedger={setLedgerFor}
+              onSettle={permissions.can_approve ? setSettleFor : undefined}
+              policy={policy}
+            />
+          </CardContent>
+        </Card>
+      </TabsContent>
+    );
+  }
+
+  function renderRequestsTab() {
+    return (
+      <TabsContent value="requests">
+        <Card className="border-border/60 shadow-sm overflow-hidden">
+          <CardContent className="p-0">
+            <LeaveRequestsTable
+              canApprove={Boolean(permissions.can_approve)}
+              canEdit={permissions.can_edit}
+              onChanged={() => {
+                refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+              }}
+            />
+          </CardContent>
+        </Card>
+      </TabsContent>
+    );
+  }
+
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const { authLoading } = useAuthQueryGate();
@@ -155,37 +195,9 @@ export default function LeavesPage() {
           <TabsTrigger value="requests">{t('leaveRequestsTab')}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="requests">
-          <Card className="border-border/60 shadow-sm overflow-hidden">
-            <CardContent className="p-0">
-              <LeaveRequestsTable
-                canApprove={Boolean(permissions.can_approve)}
-                canEdit={permissions.can_edit}
-                onChanged={() => {
-                  refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
-                }}
-              />
-            </CardContent>
-          </Card>
-        </TabsContent>
+        {renderRequestsTab()}
 
-        <TabsContent value="balances">
-          <Card className="border-border/60 shadow-sm overflow-hidden">
-            <CardContent className="p-0">
-              <LeaveBalanceTable
-                balances={balances}
-                loading={loading}
-                hasError={Boolean(error)}
-                onRetry={() => {
-                  refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
-                }}
-                onOpenLedger={setLedgerFor}
-                onSettle={permissions.can_approve ? setSettleFor : undefined}
-                policy={policy}
-              />
-            </CardContent>
-          </Card>
-        </TabsContent>
+        {renderBalancesTab()}
       </Tabs>
 
       <LeavePageLedger ledgerFor={ledgerFor} setLedgerFor={setLedgerFor} />
@@ -225,8 +237,9 @@ export default function LeavesPage() {
   );
 }
 
-const formatDays = (days: number) =>
-  days.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+function formatDays(days: number) {
+  return days.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
 
 function LeavePageHeader({
   policy,
@@ -248,34 +261,8 @@ function LeavePageHeader({
     handleExport: () => Promise<void>;
   }
 >) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex items-center justify-between flex-wrap gap-3">
-      <div>
-        <nav className="page-breadcrumb">
-          <span>{t('leaveHome')}</span>
-          <span className="page-breadcrumb-sep">/</span>
-          <span>{t('leaveTitle')}</span>
-        </nav>
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-            <CalendarDays size={20} />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-foreground">{t('leaveBalancesTitle')}</h1>
-            <p className="text-sm text-muted-foreground">
-              {policy
-                ? t('leavePolicySummary', {
-                    before: formatDays(policy.days_before_threshold),
-                    after: formatDays(policy.days_after_threshold),
-                    years: policy.seniority_threshold_years,
-                  })
-                : t('leavePolicyDefault')}
-            </p>
-          </div>
-        </div>
-      </div>
-
+  function renderLeavePageActions() {
+    return (
       <div className="flex items-center gap-2 flex-wrap">
         <div className="relative w-[260px] min-w-[200px]">
           <Search
@@ -329,6 +316,44 @@ function LeavePageHeader({
 
         <FileActionsMenu onExport={handleExport} labels={{ export: t('leaveExportBalances') }} />
       </div>
+    );
+  }
+
+  function renderLeavePageHeading() {
+    return (
+      <div className="flex items-center gap-3">
+        <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+          <CalendarDays size={20} />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold text-foreground">{t('leaveBalancesTitle')}</h1>
+          <p className="text-sm text-muted-foreground">
+            {policy
+              ? t('leavePolicySummary', {
+                  before: formatDays(policy.days_before_threshold),
+                  after: formatDays(policy.days_after_threshold),
+                  years: policy.seniority_threshold_years,
+                })
+              : t('leavePolicyDefault')}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <nav className="page-breadcrumb">
+          <span>{t('leaveHome')}</span>
+          <span className="page-breadcrumb-sep">/</span>
+          <span>{t('leaveTitle')}</span>
+        </nav>
+        {renderLeavePageHeading()}
+      </div>
+
+      {renderLeavePageActions()}
     </div>
   );
 }

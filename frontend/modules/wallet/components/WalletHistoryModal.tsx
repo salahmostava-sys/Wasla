@@ -69,6 +69,15 @@ function renderHistoryContent(
   return (
     <div className="space-y-3">
       {history.map((tx) => {
+        function renderWalletTransactionDate() {
+          return (
+            <div className="text-xs text-muted-foreground flex gap-2">
+              <span>{format(new Date(tx.transaction_date), 'dd MMMM yyyy', { locale })}</span>
+              {tx.notes && <span>• {tx.notes}</span>}
+            </div>
+          );
+        }
+
         const isCollection = tx.transaction_type === 'collection';
         return (
           <div
@@ -85,10 +94,7 @@ function renderHistoryContent(
                 <div className="font-medium text-sm">
                   {isCollection ? t('walletCashCollection') : t('walletDepositPaid')}
                 </div>
-                <div className="text-xs text-muted-foreground flex gap-2">
-                  <span>{format(new Date(tx.transaction_date), 'dd MMMM yyyy', { locale })}</span>
-                  {tx.notes && <span>• {tx.notes}</span>}
-                </div>
+                {renderWalletTransactionDate()}
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -119,6 +125,27 @@ function renderHistoryContent(
 }
 
 const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
+  function renderWalletHistoryHeader() {
+    return (
+      <DialogHeader className="flex flex-row items-center justify-between mt-2">
+        <DialogTitle className="text-start">
+          {t('walletHistoryTitle', { name: employee.name })}
+        </DialogTitle>
+        {history.length > 0 && (
+          <Button
+            variant="destructive"
+            size="sm"
+            className="h-8 gap-1 ms-6 relative z-10"
+            disabled={deletion.isPending}
+            onClick={() => setConfirmation({ kind: 'wallet', employeeId: employee.id })}
+          >
+            <Eraser size={14} /> {t('walletClearAll')}
+          </Button>
+        )}
+      </DialogHeader>
+    );
+  }
+
   const { t } = useTranslation();
   const { lang, isRTL } = useLanguage();
   const { enabled, userId } = useAuthQueryGate();
@@ -175,22 +202,7 @@ const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
         }}
       >
         <DialogContent className="sm:max-w-[500px]" dir={isRTL ? 'rtl' : 'ltr'}>
-          <DialogHeader className="flex flex-row items-center justify-between mt-2">
-            <DialogTitle className="text-start">
-              {t('walletHistoryTitle', { name: employee.name })}
-            </DialogTitle>
-            {history.length > 0 && (
-              <Button
-                variant="destructive"
-                size="sm"
-                className="h-8 gap-1 ms-6 relative z-10"
-                disabled={deletion.isPending}
-                onClick={() => setConfirmation({ kind: 'wallet', employeeId: employee.id })}
-              >
-                <Eraser size={14} /> {t('walletClearAll')}
-              </Button>
-            )}
-          </DialogHeader>
+          {renderWalletHistoryHeader()}
           <div className="py-2 max-h-[60vh] overflow-y-auto custom-sidebar-scroll">
             {renderHistoryContent(
               isLoading,
@@ -245,6 +257,7 @@ function WalletDeletionConfirmation({
   onConfirm: () => void;
 }>) {
   const { t } = useTranslation();
+  const copy = walletDeletionCopy(action?.kind);
   return (
     <AlertDialog
       open={open && action !== null}
@@ -254,16 +267,9 @@ function WalletDeletionConfirmation({
     >
       <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} role="alertdialog">
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            {t(action?.kind === 'wallet' ? 'walletClearConfirmTitle' : 'walletDeleteConfirm')}
-          </AlertDialogTitle>
+          <AlertDialogTitle>{t(copy.title)}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t(
-              action?.kind === 'wallet'
-                ? 'walletClearConfirmDescription'
-                : 'walletDeleteConfirmDescription',
-              { name: employeeName },
-            )}
+            {t(copy.description, { name: employeeName })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2 sm:justify-start">
@@ -276,16 +282,24 @@ function WalletDeletionConfirmation({
               onConfirm();
             }}
           >
-            {pending
-              ? t('walletClearing')
-              : t(
-                  action?.kind === 'wallet'
-                    ? 'walletClearConfirmAction'
-                    : 'walletDeleteTransaction',
-                )}
+            {pending ? t('walletClearing') : t(copy.action)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
+}
+
+function walletDeletionCopy(kind: DeleteAction['kind'] | undefined) {
+  if (kind === 'wallet')
+    return {
+      title: 'walletClearConfirmTitle',
+      description: 'walletClearConfirmDescription',
+      action: 'walletClearConfirmAction',
+    };
+  return {
+    title: 'walletDeleteConfirm',
+    description: 'walletDeleteConfirmDescription',
+    action: 'walletDeleteTransaction',
+  };
 }
