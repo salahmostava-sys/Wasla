@@ -106,16 +106,7 @@ export function BaseTable<T>({
   }
 
   if (errorMessage) {
-    return (
-      <TableStatusPanel
-        status="error"
-        title={t('dataLoadError')}
-        description={errorMessage}
-        actionLabel={onRetry ? t('retry') : undefined}
-        onAction={onRetry}
-        className={className}
-      />
-    );
+    return <BaseTableError errorMessage={errorMessage} onRetry={onRetry} className={className} />;
   }
 
   if (!data || data.length === 0) {
@@ -170,4 +161,16 @@ function TableBody<T>({
       ))}
     </tbody>
   );
+}
+
+function BaseTableError({ errorMessage, onRetry, className }: Readonly<{ errorMessage: string; onRetry: (() => void) | undefined; className: string }>) {
+  const { t } = useTranslation();
+  return (      <TableStatusPanel
+        status="error"
+        title={t('dataLoadError')}
+        description={errorMessage}
+        actionLabel={onRetry ? t('retry') : undefined}
+        onAction={onRetry}
+        className={className}
+      />);
 }
