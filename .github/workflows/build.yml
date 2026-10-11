@@ -115,7 +115,7 @@ jobs:
 
       # Runs before every other gate: verifies the gates themselves still gate.
       - name: Verify quality gates are wired up
-        run: node --test scripts/gates.test.mjs scripts/npm-audit-retry.test.mjs
+        run: node --test scripts/gates.test.mjs scripts/npm-audit-retry.test.mjs scripts/publish-frontend.test.mjs
 
       - name: Dependency audit (production dependencies)
         run: node scripts/npm-audit-retry.mjs

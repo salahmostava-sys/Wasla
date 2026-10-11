@@ -34,7 +34,7 @@ export const GATES = [
     command: 'npm ci --dry-run',
     workflowCommand: 'npm ci',
   },
-  { name: 'Verify quality gates are wired up', command: 'node --test scripts/gates.test.mjs scripts/npm-audit-retry.test.mjs' },
+  { name: 'Verify quality gates are wired up', command: 'node --test scripts/gates.test.mjs scripts/npm-audit-retry.test.mjs scripts/publish-frontend.test.mjs' },
   { name: 'Dependency audit (production)', command: 'node scripts/npm-audit-retry.mjs' },
   { name: 'TypeScript check', command: 'npm run typecheck -w frontend' },
   { name: 'Lint (strict – zero warnings)', command: 'npm run lint:strict -w frontend' },
