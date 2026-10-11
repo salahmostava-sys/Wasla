@@ -89,9 +89,9 @@ export function BaseTable<T>({
           <tbody className="divide-y divide-border">
             {SKELETON_ROW_KEYS.map((key) => (
               <tr key={key}>
-                {columns.map((col, colIndex) => (
+                {columns.map((col) => (
                   <td
-                    key={String(col.key) + colIndex}
+                    key={String(col.key)}
                     className={cn(col.numeric && 'data-table-numeric', col.className)}
                   >
                     <Skeleton className="h-4 w-full max-w-24 mx-auto rounded" />
@@ -147,9 +147,9 @@ function TableBody<T>({
           }
           className="hover:bg-muted/30 transition-colors"
         >
-          {columns.map((col, colIndex) => (
+          {columns.map((col) => (
             <td
-              key={String(col.key) + colIndex}
+              key={String(col.key)}
               className={cn(col.numeric && 'data-table-numeric', col.className)}
             >
               {col.render
@@ -163,14 +163,20 @@ function TableBody<T>({
   );
 }
 
-function BaseTableError({ errorMessage, onRetry, className }: Readonly<{ errorMessage: string; onRetry: (() => void) | undefined; className: string }>) {
+function BaseTableError({
+  errorMessage,
+  onRetry,
+  className,
+}: Readonly<{ errorMessage: string; onRetry: (() => void) | undefined; className: string }>) {
   const { t } = useTranslation();
-  return (      <TableStatusPanel
-        status="error"
-        title={t('dataLoadError')}
-        description={errorMessage}
-        actionLabel={onRetry ? t('retry') : undefined}
-        onAction={onRetry}
-        className={className}
-      />);
+  return (
+    <TableStatusPanel
+      status="error"
+      title={t('dataLoadError')}
+      description={errorMessage}
+      actionLabel={onRetry ? t('retry') : undefined}
+      onAction={onRetry}
+      className={className}
+    />
+  );
 }

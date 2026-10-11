@@ -460,8 +460,9 @@ function auditRecordFieldLabel(
   value: unknown,
   referenceLabels: ReferenceLabels,
 ): string | undefined {
-  if (typeof value !== 'string' || !value) return undefined;
+  if (typeof value !== 'string') return undefined;
+  if (!value) return undefined;
   if (referenceLabels[value]) return referenceLabels[value];
-  if (key === 'employee_id' || key === 'app_id') return undefined;
+  if (['employee_id', 'app_id'].includes(key)) return undefined;
   return value;
 }

@@ -81,50 +81,50 @@ export function ActivityLogRow({ log, referenceLabels, expanded, onToggle }: Act
   );
 }
 
-const getActionLabel = (action: string) => actionLabels[action]?.ar || action;
-const getTableLabel = (table: string) => tableLabels[table]?.ar || table;
+function getActionLabel(action: string) {
+  return actionLabels[action]?.ar || action;
+}
+function getTableLabel(table: string) {
+  return tableLabels[table]?.ar || table;
+}
 
 function ActivityLogUser({ log }: Pick<ActivityLogRowProps, 'log'>) {
-  return (
-    <>
-      {log.profile ? (
-        /* Known user with profile */
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-primary/10 text-primary">
-            {avatarChar(log.profile)}
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold truncate max-w-[120px] text-foreground">
-              {displayName(log.profile)}
-            </p>
-            {log.profile.email && (
-              <p className="text-[10px] truncate max-w-[120px] text-muted-foreground" dir="ltr">
-                {log.profile.email}
-              </p>
-            )}
-          </div>
-        </div>
-      ) : log.user_id ? ( // NOSONAR
-        /* user_id exists but no matching profile (deleted user) */
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-muted text-muted-foreground">
-            <User size={12} />
-          </div>
-          <div>
-            <p className="text-xs text-foreground">مستخدم محذوف</p>
-            <p className="text-xs font-mono text-muted-foreground">{log.user_id.slice(0, 8)}…</p>
-          </div>
-        </div>
-      ) : (
-        /* No user_id at all — system trigger */
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-muted/60 text-muted-foreground">
-            <Settings size={12} aria-hidden />
-          </div>
-          <span className="text-xs text-muted-foreground">النظام</span>
-        </div>
-      )}
-    </>
+  return log.profile ? (
+    /* Known user with profile */
+    <div className="flex items-center gap-2">
+      <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-primary/10 text-primary">
+        {avatarChar(log.profile)}
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold truncate max-w-[120px] text-foreground">
+          {displayName(log.profile)}
+        </p>
+        {log.profile.email && (
+          <p className="text-[10px] truncate max-w-[120px] text-muted-foreground" dir="ltr">
+            {log.profile.email}
+          </p>
+        )}
+      </div>
+    </div>
+  ) : log.user_id ? ( // NOSONAR
+    /* user_id exists but no matching profile (deleted user) */
+    <div className="flex items-center gap-2">
+      <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-muted text-muted-foreground">
+        <User size={12} />
+      </div>
+      <div>
+        <p className="text-xs text-foreground">مستخدم محذوف</p>
+        <p className="text-xs font-mono text-muted-foreground">{log.user_id.slice(0, 8)}…</p>
+      </div>
+    </div>
+  ) : (
+    /* No user_id at all — system trigger */
+    <div className="flex items-center gap-2">
+      <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-muted/60 text-muted-foreground">
+        <Settings size={12} aria-hidden />
+      </div>
+      <span className="text-xs text-muted-foreground">النظام</span>
+    </div>
   );
 }
 
@@ -153,41 +153,47 @@ function ActivityLogDetails({
   log,
   referenceLabels,
 }: Pick<ActivityLogRowProps, 'log' | 'referenceLabels'>) {
+  function renderActivityDetails() {
+    return (
+      <div className="p-4 border-t border-border">
+        {/* Header: who did what */}
+        <div className="flex flex-wrap items-center gap-2 mb-3 text-xs text-muted-foreground">
+          <span className="font-semibold text-foreground">
+            {resolveUserLabel(log.profile, log.user_id)}
+          </span>
+          <span>قام بـ</span>
+          <span
+            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getActionColor(log.action)}`}
+          >
+            {getActionLabel(log.action)}
+          </span>
+          <span>في</span>
+          <span className="font-semibold text-foreground">{getTableLabel(log.table_name)}</span>
+          <span className="opacity-50 ms-1" dir="ltr">
+            — {format(new Date(log.created_at), 'yyyy-MM-dd HH:mm:ss')}
+          </span>
+        </div>
+
+        <ActivityLogChanges log={log} referenceLabels={referenceLabels} />
+
+        <ActivityLogPayload log={log} referenceLabels={referenceLabels} />
+
+        {log.record_id && (
+          <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3">
+            <p className="text-[10px] text-muted-foreground">معرّف السجل الكامل</p>
+            <p className="mt-1 text-xs font-mono text-foreground break-all" dir="ltr">
+              {log.record_id}
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <tr id={`activity-log-details-${log.id}`} className="block border-b border-border md:table-row">
       <td colSpan={5} className="block p-0 bg-background md:table-cell">
-        <div className="p-4 border-t border-border">
-          {/* Header: who did what */}
-          <div className="flex flex-wrap items-center gap-2 mb-3 text-xs text-muted-foreground">
-            <span className="font-semibold text-foreground">
-              {resolveUserLabel(log.profile, log.user_id)}
-            </span>
-            <span>قام بـ</span>
-            <span
-              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getActionColor(log.action)}`}
-            >
-              {getActionLabel(log.action)}
-            </span>
-            <span>في</span>
-            <span className="font-semibold text-foreground">{getTableLabel(log.table_name)}</span>
-            <span className="opacity-50 ms-1" dir="ltr">
-              — {format(new Date(log.created_at), 'yyyy-MM-dd HH:mm:ss')}
-            </span>
-          </div>
-
-          <ActivityLogChanges log={log} referenceLabels={referenceLabels} />
-
-          <ActivityLogPayload log={log} referenceLabels={referenceLabels} />
-
-          {log.record_id && (
-            <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3">
-              <p className="text-[10px] text-muted-foreground">معرّف السجل الكامل</p>
-              <p className="mt-1 text-xs font-mono text-foreground break-all" dir="ltr">
-                {log.record_id}
-              </p>
-            </div>
-          )}
-        </div>
+        {renderActivityDetails()}
       </td>
     </tr>
   );
@@ -197,45 +203,52 @@ function ActivityLogChanges({
   log,
   referenceLabels,
 }: Pick<ActivityLogRowProps, 'log' | 'referenceLabels'>) {
+  function renderChangedEntries() {
+    return (
+      <tbody>
+        {changedEntries(log, referenceLabels).map((entry) => (
+          <tr key={entry.key} className="border-t border-border">
+            <td className="p-2 font-medium text-foreground">{entry.label}</td>
+            <td className="p-2 text-muted-foreground whitespace-pre-wrap break-all" dir="auto">
+              {entry.before}
+            </td>
+            <td className="p-2 text-foreground whitespace-pre-wrap break-all" dir="auto">
+              {entry.after}
+            </td>
+          </tr>
+        ))}
+        {changedEntries(log, referenceLabels).length === 0 && (
+          <tr>
+            <td colSpan={3} className="p-4 text-center text-muted-foreground">
+              لا توجد تغييرات واضحة للعرض.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    );
+  }
+
+  function renderChangesHeader() {
+    return (
+      <thead className="bg-muted">
+        <tr>
+          <th className="p-2 text-start font-semibold">البيان</th>
+          <th className="p-2 text-start font-semibold">قبل التعديل</th>
+          <th className="p-2 text-start font-semibold">بعد التعديل</th>
+        </tr>
+      </thead>
+    );
+  }
+
   return (
-    <>
-      {log.action === 'UPDATE' && (
-        <div className="rounded-lg border border-border overflow-hidden">
-          <table className="data-table data-table-compact w-full text-xs">
-            <thead className="bg-muted">
-              <tr>
-                <th className="p-2 text-start font-semibold">البيان</th>
-                <th className="p-2 text-start font-semibold">قبل التعديل</th>
-                <th className="p-2 text-start font-semibold">بعد التعديل</th>
-              </tr>
-            </thead>
-            <tbody>
-              {changedEntries(log, referenceLabels).map((entry) => (
-                <tr key={entry.key} className="border-t border-border">
-                  <td className="p-2 font-medium text-foreground">{entry.label}</td>
-                  <td
-                    className="p-2 text-muted-foreground whitespace-pre-wrap break-all"
-                    dir="auto"
-                  >
-                    {entry.before}
-                  </td>
-                  <td className="p-2 text-foreground whitespace-pre-wrap break-all" dir="auto">
-                    {entry.after}
-                  </td>
-                </tr>
-              ))}
-              {changedEntries(log, referenceLabels).length === 0 && (
-                <tr>
-                  <td colSpan={3} className="p-4 text-center text-muted-foreground">
-                    لا توجد تغييرات واضحة للعرض.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </>
+    log.action === 'UPDATE' && (
+      <div className="rounded-lg border border-border overflow-hidden">
+        <table className="data-table data-table-compact w-full text-xs">
+          {renderChangesHeader()}
+          {renderChangedEntries()}
+        </table>
+      </div>
+    )
   );
 }
 
@@ -244,37 +257,35 @@ function ActivityLogPayload({
   referenceLabels,
 }: Pick<ActivityLogRowProps, 'log' | 'referenceLabels'>) {
   return (
-    <>
-      {log.action !== 'UPDATE' && (
-        <div>
-          <p className="text-[10px] font-semibold mb-1.5 flex items-center gap-1 text-foreground">
-            <span className={log.action === 'DELETE' ? 'text-destructive' : 'text-primary'}>●</span>
-            {log.action === 'DELETE' ? 'البيانات التي تم حذفها' : 'تفاصيل العملية كاملة'}
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {payloadEntries(log, referenceLabels).map((entry) => (
-              <div
-                key={entry.key}
-                className="min-w-0 rounded-lg border border-border bg-muted/40 p-3"
+    log.action !== 'UPDATE' && (
+      <div>
+        <p className="text-[10px] font-semibold mb-1.5 flex items-center gap-1 text-foreground">
+          <span className={log.action === 'DELETE' ? 'text-destructive' : 'text-primary'}>●</span>
+          {log.action === 'DELETE' ? 'البيانات التي تم حذفها' : 'تفاصيل العملية كاملة'}
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          {payloadEntries(log, referenceLabels).map((entry) => (
+            <div
+              key={entry.key}
+              className="min-w-0 rounded-lg border border-border bg-muted/40 p-3"
+            >
+              <p className="text-[10px] text-muted-foreground">{entry.label}</p>
+              <p
+                className="mt-1 text-xs font-medium text-foreground whitespace-pre-wrap break-all"
+                dir="auto"
               >
-                <p className="text-[10px] text-muted-foreground">{entry.label}</p>
-                <p
-                  className="mt-1 text-xs font-medium text-foreground whitespace-pre-wrap break-all"
-                  dir="auto"
-                >
-                  {entry.value}
-                </p>
-              </div>
-            ))}
-            {payloadEntries(log, referenceLabels).length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                لا توجد بيانات إضافية مسجلة لهذه العملية.
+                {entry.value}
               </p>
-            )}
-          </div>
+            </div>
+          ))}
+          {payloadEntries(log, referenceLabels).length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              لا توجد بيانات إضافية مسجلة لهذه العملية.
+            </p>
+          )}
         </div>
-      )}
-    </>
+      </div>
+    )
   );
 }
 
@@ -284,22 +295,20 @@ function ActivityLogToggle({
   onToggle,
 }: Pick<ActivityLogRowProps, 'log' | 'expanded' | 'onToggle'>) {
   return (
-    <>
-      {hasPayload(log) && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-11 flex-shrink-0 gap-1 px-3 text-xs"
-          onClick={onToggle}
-          aria-expanded={expanded}
-          aria-controls={`activity-log-details-${log.id}`}
-        >
-          <Eye size={13} />
-          {expanded ? 'إخفاء' : 'عرض الكل'}
-          {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-        </Button>
-      )}
-    </>
+    hasPayload(log) && (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-11 flex-shrink-0 gap-1 px-3 text-xs"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        aria-controls={`activity-log-details-${log.id}`}
+      >
+        <Eye size={13} />
+        {expanded ? 'إخفاء' : 'عرض الكل'}
+        {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+      </Button>
+    )
   );
 }

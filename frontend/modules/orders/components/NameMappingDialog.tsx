@@ -115,6 +115,33 @@ function NameMappingRow({
   selectedEmployeeId: string | undefined;
   onSelect: (name: string, id: string) => void;
 }>) {
+  function renderEmployeeSelector() {
+    function renderSkipOption() {
+      return (
+        <SelectItem value="skip">
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <SkipForward size={13} aria-hidden /> {t('importNamesSkip')}
+          </span>
+        </SelectItem>
+      );
+    }
+
+    return (
+      <Select
+        value={selectedEmployeeId || 'skip'}
+        onValueChange={(value) => onSelect(item.name, value)}
+      >
+        <SelectTrigger aria-label={t('importNamesChooseFor', { name: item.name })}>
+          <SelectValue placeholder={t('importNamesPlaceholder')} />
+        </SelectTrigger>
+        <SelectContent>
+          {renderSkipOption()}
+          {nameSuggestions(item, t)}
+        </SelectContent>
+      </Select>
+    );
+  }
+
   const { t } = useTranslation();
   return (
     <div className="border rounded-lg p-4 space-y-3">
@@ -135,22 +162,7 @@ function NameMappingRow({
 
       <div className="space-y-2">
         <p className="text-xs text-muted-foreground">{t('importNamesChoose')}</p>
-        <Select
-          value={selectedEmployeeId || 'skip'}
-          onValueChange={(value) => onSelect(item.name, value)}
-        >
-          <SelectTrigger aria-label={t('importNamesChooseFor', { name: item.name })}>
-            <SelectValue placeholder={t('importNamesPlaceholder')} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="skip">
-              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                <SkipForward size={13} aria-hidden /> {t('importNamesSkip')}
-              </span>
-            </SelectItem>
-            {nameSuggestions(item, t)}
-          </SelectContent>
-        </Select>
+        {renderEmployeeSelector()}
       </div>
 
       {item.suggestions.length > 0 && (
@@ -181,30 +193,23 @@ function ImportedNameDetails({ item }: Readonly<{ item: UnmatchedEmployeeName }>
 }
 
 function nameSuggestions(item: UnmatchedEmployeeName, t: TFunction) {
-  return (
-    <>
-      {' '}
-      {item.suggestions.length > 0 ? (
-        item.suggestions.map((suggestion) => (
-          <SelectItem key={suggestion.id} value={suggestion.id}>
-            <div className="flex items-center gap-2 w-full">
-              <span>{suggestion.name}</span>
-              <div className="flex items-center gap-1 ms-auto">
-                <div
-                  className={`h-2 w-2 rounded-full ${getSimilarityColor(suggestion.similarity)}`}
-                />
-                <span className="text-xs text-muted-foreground">
-                  {Math.round(suggestion.similarity)}%
-                </span>
-              </div>
-            </div>
-          </SelectItem>
-        ))
-      ) : (
-        <SelectItem value="no-suggestions" disabled>
-          <span className="text-muted-foreground">{t('importNamesNoSuggestions')}</span>
-        </SelectItem>
-      )}
-    </>
+  return item.suggestions.length > 0 ? (
+    item.suggestions.map((suggestion) => (
+      <SelectItem key={suggestion.id} value={suggestion.id}>
+        <div className="flex items-center gap-2 w-full">
+          <span>{suggestion.name}</span>
+          <div className="flex items-center gap-1 ms-auto">
+            <div className={`h-2 w-2 rounded-full ${getSimilarityColor(suggestion.similarity)}`} />
+            <span className="text-xs text-muted-foreground">
+              {Math.round(suggestion.similarity)}%
+            </span>
+          </div>
+        </div>
+      </SelectItem>
+    ))
+  ) : (
+    <SelectItem value="no-suggestions" disabled>
+      <span className="text-muted-foreground">{t('importNamesNoSuggestions')}</span>
+    </SelectItem>
   );
 }

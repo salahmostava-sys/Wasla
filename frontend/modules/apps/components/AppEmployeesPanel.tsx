@@ -163,22 +163,28 @@ function AppEmployeeTable({
   app,
   employees,
 }: Readonly<Pick<AppEmployeesPanelProps, 'app' | 'employees'>>) {
+  function renderEmployeeTableHeader() {
+    return (
+      <thead className="ta-thead">
+        <tr>
+          <th className="ta-th !text-start">{t('walletRider')}</th>
+          <th className="ta-th">{t('nationalId')}</th>
+          <th className="ta-th">{t('phone')}</th>
+          <th className="ta-th">{t('workStatus')}</th>
+          <th className="ta-th">{t('completedOrders')}</th>
+          <th className="ta-th">{t('targetShare')}</th>
+          <th className="ta-th">{t('projection')}</th>
+          <th className="ta-th">{t('status')}</th>
+        </tr>
+      </thead>
+    );
+  }
+
   const { t } = useTranslation();
   return (
     <TableScrollRegion ariaLabel={t('platformPerformanceDetails', { name: app.name })}>
       <table className="data-table w-full">
-        <thead className="ta-thead">
-          <tr>
-            <th className="ta-th !text-start">{t('walletRider')}</th>
-            <th className="ta-th">{t('nationalId')}</th>
-            <th className="ta-th">{t('phone')}</th>
-            <th className="ta-th">{t('workStatus')}</th>
-            <th className="ta-th">{t('completedOrders')}</th>
-            <th className="ta-th">{t('targetShare')}</th>
-            <th className="ta-th">{t('projection')}</th>
-            <th className="ta-th">{t('status')}</th>
-          </tr>
-        </thead>
+        {renderEmployeeTableHeader()}
         <tbody>
           {employees.map((employee) => (
             <AppEmployeeRow key={employee.id} employee={employee} brandColor={app.brand_color} />

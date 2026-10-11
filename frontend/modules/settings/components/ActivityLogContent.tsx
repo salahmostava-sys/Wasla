@@ -357,92 +357,93 @@ function ActivityLogFilters({
   activeFilters: number;
   resetFilters: () => void;
 }>) {
+  function renderAuditUserFilter() {
+    return (
+      <Select value={filterUserId} onValueChange={handleSetFilterUserId}>
+        <SelectTrigger aria-label="المستخدم" className="h-8 text-xs w-44">
+          <User size={11} className="me-1 text-muted-foreground flex-shrink-0" />
+          <SelectValue placeholder="كل المستخدمين" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">كل المستخدمين</SelectItem>
+          {auditUsers.map((u) => (
+            <SelectItem key={u.id} value={u.id}>
+              {u.name || u.email?.split('@')[0] || u.id.slice(0, 8)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+
   return (
-    <>
-      {/* Filters */}
-      <div className="rounded-xl p-3 flex flex-wrap items-center gap-3 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)]">
-        {/* Search */}
-        <div className="relative flex-1 min-w-[180px]">
-          <Search
-            size={13}
-            className={`absolute top-1/2 -translate-y-1/2 text-muted-foreground ${isRTL ? 'right-3' : 'left-3'}`}
-          />
-          <Input
-            value={search}
-            onChange={(e) => handleSetSearch(e.target.value)}
-            aria-label="البحث في سجل النشاط"
-            placeholder="بحث بالاسم أو رقم السجل..."
-            className={`h-8 text-sm ${isRTL ? 'pr-8' : 'pl-8'}`}
-          />
-        </div>
-
-        {/* User filter */}
-        {auditUsers.length > 0 && (
-          <Select value={filterUserId} onValueChange={handleSetFilterUserId}>
-            <SelectTrigger aria-label="المستخدم" className="h-8 text-xs w-44">
-              <User size={11} className="me-1 text-muted-foreground flex-shrink-0" />
-              <SelectValue placeholder="كل المستخدمين" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كل المستخدمين</SelectItem>
-              {auditUsers.map((u) => (
-                <SelectItem key={u.id} value={u.id}>
-                  {u.name || u.email?.split('@')[0] || u.id.slice(0, 8)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-
-        {/* Action filter */}
-        <Select value={filterAction} onValueChange={handleSetFilterAction}>
-          <SelectTrigger aria-label="العملية" className="h-8 text-xs w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">كل العمليات</SelectItem>
-            {Object.entries(actionLabels).map(([action, label]) => (
-              <SelectItem key={action} value={action}>
-                {label.ar}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Table filter */}
-        <Select value={filterTable} onValueChange={handleSetFilterTable}>
-          <SelectTrigger aria-label="الوحدة" className="h-8 text-xs w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">كل الوحدات</SelectItem>
-            {Object.entries(tableLabels).map(([key, label]) => (
-              <SelectItem key={key} value={key}>
-                {label.ar}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Clear filters */}
-        {activeFilters > 0 && (
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={resetFilters}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
-          >
-            <X size={12} /> مسح
-            <Badge
-              variant="secondary"
-              className="h-4 w-4 p-0 flex items-center justify-center text-xs"
-            >
-              {activeFilters}
-            </Badge>
-          </Button>
-        )}
+    <div className="rounded-xl p-3 flex flex-wrap items-center gap-3 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)]">
+      {/* Search */}
+      <div className="relative flex-1 min-w-[180px]">
+        <Search
+          size={13}
+          className={`absolute top-1/2 -translate-y-1/2 text-muted-foreground ${isRTL ? 'right-3' : 'left-3'}`}
+        />
+        <Input
+          value={search}
+          onChange={(e) => handleSetSearch(e.target.value)}
+          aria-label="البحث في سجل النشاط"
+          placeholder="بحث بالاسم أو رقم السجل..."
+          className={`h-8 text-sm ${isRTL ? 'pr-8' : 'pl-8'}`}
+        />
       </div>
-    </>
+
+      {/* User filter */}
+      {auditUsers.length > 0 && renderAuditUserFilter()}
+
+      {/* Action filter */}
+      <Select value={filterAction} onValueChange={handleSetFilterAction}>
+        <SelectTrigger aria-label="العملية" className="h-8 text-xs w-44">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">كل العمليات</SelectItem>
+          {Object.entries(actionLabels).map(([action, label]) => (
+            <SelectItem key={action} value={action}>
+              {label.ar}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {/* Table filter */}
+      <Select value={filterTable} onValueChange={handleSetFilterTable}>
+        <SelectTrigger aria-label="الوحدة" className="h-8 text-xs w-44">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">كل الوحدات</SelectItem>
+          {Object.entries(tableLabels).map(([key, label]) => (
+            <SelectItem key={key} value={key}>
+              {label.ar}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {/* Clear filters */}
+      {activeFilters > 0 && (
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={resetFilters}
+          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
+        >
+          <X size={12} /> مسح
+          <Badge
+            variant="secondary"
+            className="h-4 w-4 p-0 flex items-center justify-center text-xs"
+          >
+            {activeFilters}
+          </Badge>
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -518,29 +519,26 @@ function ActivityLogTable({
 }
 function ActivityLogSkeletonRows({ loading }: Pick<ActivityLogTableProps, 'loading'>) {
   return (
-    <>
-      {/* Loading skeletons */}
-      {loading &&
-        SKELETON_ROWS.map((k) => (
-          <tr className="border-b border-border" key={k}>
-            <td className="p-3">
-              <Skeleton className="h-4 w-28" />
-            </td>
-            <td className="p-3">
-              <Skeleton className="h-4 w-32" />
-            </td>
-            <td className="p-3">
-              <Skeleton className="h-5 w-14 rounded-full" />
-            </td>
-            <td className="p-3">
-              <Skeleton className="h-4 w-20" />
-            </td>
-            <td className="p-3">
-              <Skeleton className="h-4 w-40" />
-            </td>
-          </tr>
-        ))}
-    </>
+    loading &&
+    SKELETON_ROWS.map((k) => (
+      <tr className="border-b border-border" key={k}>
+        <td className="p-3">
+          <Skeleton className="h-4 w-28" />
+        </td>
+        <td className="p-3">
+          <Skeleton className="h-4 w-32" />
+        </td>
+        <td className="p-3">
+          <Skeleton className="h-5 w-14 rounded-full" />
+        </td>
+        <td className="p-3">
+          <Skeleton className="h-4 w-20" />
+        </td>
+        <td className="p-3">
+          <Skeleton className="h-4 w-40" />
+        </td>
+      </tr>
+    ))
   );
 }
 
@@ -550,30 +548,28 @@ function ActivityLogErrorRows({
   refetchLogs,
 }: Pick<ActivityLogTableProps, 'isError' | 'isFetching' | 'refetchLogs'>) {
   return (
-    <>
-      {isError && (
-        <tr>
-          <td colSpan={5} className="p-6">
-            <div
-              role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+    isError && (
+      <tr>
+        <td colSpan={5} className="p-6">
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+          >
+            <span>تعذر تحميل سجل النشاط. أعد المحاولة لعرض أحدث التغييرات.</span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isFetching}
+              onClick={() =>
+                refetchLogs().catch((error) => logError('[ActivityLog] refresh failed', error))
+              }
             >
-              <span>تعذر تحميل سجل النشاط. أعد المحاولة لعرض أحدث التغييرات.</span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={isFetching}
-                onClick={() =>
-                  refetchLogs().catch((error) => logError('[ActivityLog] refresh failed', error))
-                }
-              >
-                إعادة المحاولة
-              </Button>
-            </div>
-          </td>
-        </tr>
-      )}
-    </>
+              إعادة المحاولة
+            </Button>
+          </div>
+        </td>
+      </tr>
+    )
   );
 }
 
@@ -583,29 +579,27 @@ function ActivityLogEmptyRows({
   resetFilters,
 }: Pick<ActivityLogTableProps, 'activeFilters' | 'resetFilters'> & { visible: boolean }) {
   return (
-    <>
-      {visible && (
-        <tr>
-          <td colSpan={5} className="ta-td p-12">
-            <Activity size={32} className="mx-auto mb-3 opacity-20 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">
-              {activeFilters > 0 ? 'لا توجد نتائج مطابقة' : 'لا توجد سجلات'}
-            </p>
-            {activeFilters > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-3"
-                onClick={resetFilters}
-              >
-                مسح الفلاتر
-              </Button>
-            )}
-          </td>
-        </tr>
-      )}
-    </>
+    visible && (
+      <tr>
+        <td colSpan={5} className="ta-td p-12">
+          <Activity size={32} className="mx-auto mb-3 opacity-20 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">
+            {activeFilters > 0 ? 'لا توجد نتائج مطابقة' : 'لا توجد سجلات'}
+          </p>
+          {activeFilters > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={resetFilters}
+            >
+              مسح الفلاتر
+            </Button>
+          )}
+        </td>
+      </tr>
+    )
   );
 }
 
@@ -623,39 +617,36 @@ function ActivityLogHeader({
   handleExport: () => Promise<void>;
 }>) {
   return (
-    <>
-      {/* Section header */}
-      <div className="flex flex-wrap items-center gap-3 pb-4 border-b border-border">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-primary/10 text-primary">
-          <Activity size={20} />
-        </div>
-        <div className="min-w-0 flex-1 basis-36">
-          <h2 className="text-lg font-bold text-foreground">سجل النشاط</h2>
-          <p className="text-xs text-muted-foreground">
-            {activeFilters > 0
-              ? `${totalCount.toLocaleString('en-US')} نتيجة مطابقة`
-              : `${totalCount.toLocaleString('en-US')} سجل محفوظ`}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            من قام بالتغيير، وماذا تغيّر • آخر شهرين
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 ms-auto">
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2 h-8"
-            disabled={isFetching}
-            onClick={() =>
-              refetchLogs().catch((error) => logError('[ActivityLog] refresh failed', error))
-            }
-          >
-            <RefreshCw size={13} /> تحديث
-          </Button>
-          <FileActionsMenu onExport={handleExport} />
-        </div>
+    <div className="flex flex-wrap items-center gap-3 pb-4 border-b border-border">
+      <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-primary/10 text-primary">
+        <Activity size={20} />
       </div>
-    </>
+      <div className="min-w-0 flex-1 basis-36">
+        <h2 className="text-lg font-bold text-foreground">سجل النشاط</h2>
+        <p className="text-xs text-muted-foreground">
+          {activeFilters > 0
+            ? `${totalCount.toLocaleString('en-US')} نتيجة مطابقة`
+            : `${totalCount.toLocaleString('en-US')} سجل محفوظ`}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          من قام بالتغيير، وماذا تغيّر • آخر شهرين
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center gap-2 ms-auto">
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-2 h-8"
+          disabled={isFetching}
+          onClick={() =>
+            refetchLogs().catch((error) => logError('[ActivityLog] refresh failed', error))
+          }
+        >
+          <RefreshCw size={13} /> تحديث
+        </Button>
+        <FileActionsMenu onExport={handleExport} />
+      </div>
+    </div>
   );
 }
 
