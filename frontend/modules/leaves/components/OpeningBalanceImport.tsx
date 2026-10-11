@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, TriangleAlert, UploadCloud } from 'lucide-react';
 import {
@@ -89,7 +89,9 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
     setBusy(true);
     try {
       await leaveService.insertOpeningBalances(payload);
-      toast.success(t('leaveOpeningSaved'), { description: t('leaveEmployeeCount', { count: payload.length }) });
+      toast.success(t('leaveOpeningSaved'), {
+        description: t('leaveEmployeeCount', { count: payload.length }),
+      });
       onImported();
       onOpenChange(false);
       reset();
@@ -163,58 +165,53 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
     <>
       <Dialog
         open={open && !issues && !unmatchedOpen}
-        onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}
+        onOpenChange={(next) => {
+          if (!next) reset();
+          onOpenChange(next);
+        }}
       >
         <DialogContent className="sm:max-w-md" dir={i18n.dir()}>
           <DialogHeader>
             <DialogTitle>{t('leaveImportOpening')}</DialogTitle>
-            <DialogDescription>
-              {t('leaveOpeningDescription')}
-            </DialogDescription>
+            <DialogDescription>{t('leaveOpeningDescription')}</DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-3 py-2">
-            <Button variant="outline" className="gap-2 justify-start" onClick={handleDownloadTemplate}>
-              <Download size={16} /> {t('leaveTemplateCount', { count: employees.length })}
-            </Button>
-            <Button
-              className="gap-2 justify-start"
-              disabled={busy}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <UploadCloud size={16} /> {busy ? t('leaveProcessing') : t('leaveUploadFile')}
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              className="hidden"
-              onClick={(e) => { (e.target as HTMLInputElement).value = ''; }}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFile(file);
-              }}
-            />
-          </div>
+          <OpeningBalanceFilePicker
+            employeeCount={employees.length}
+            busy={busy}
+            fileInputRef={fileInputRef}
+            handleFile={handleFile}
+            handleDownloadTemplate={handleDownloadTemplate}
+          />
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>{t('leaveClose')}</Button>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              {t('leaveClose')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(issues)} onOpenChange={(next) => { if (!next) reset(); }}>
+      <Dialog
+        open={Boolean(issues)}
+        onOpenChange={(next) => {
+          if (!next) reset();
+        }}
+      >
         <DialogContent className="sm:max-w-xl" dir={i18n.dir()}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-warning">
-              <TriangleAlert size={18} /> {t('leaveImportIssues')} </DialogTitle>
-            <DialogDescription>
-              {t('leaveImportIssuesDescription')}
-            </DialogDescription>
+              <TriangleAlert size={18} /> {t('leaveImportIssues')}{' '}
+            </DialogTitle>
+            <DialogDescription>{t('leaveImportIssuesDescription')}</DialogDescription>
           </DialogHeader>
 
           <ul className="max-h-56 overflow-y-auto space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
-            {issues?.map((issue) => <li key={issue} className="text-foreground">{issue}</li>)}
+            {issues?.map((issue) => (
+              <li key={issue} className="text-foreground">
+                {issue}
+              </li>
+            ))}
           </ul>
 
           <p className="text-xs text-muted-foreground">
@@ -222,14 +219,18 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
           </p>
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={reset}>{t('leaveCancel')}</Button>
+            <Button variant="outline" onClick={reset}>
+              {t('leaveCancel')}
+            </Button>
             <Button
               disabled={busy}
               onClick={() => {
                 if (!pending) return;
                 const state = pending;
                 setIssues(null);
-                proceed(state).catch(() => {});
+                proceed(state).catch((error) =>
+                  logError('[Leaves] opening import handler failed', error),
+                );
               }}
             >
               {t('leaveContinueImport')}
@@ -247,10 +248,55 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
           pending.matched.forEach((match, name) => nameToId.set(name, match.id));
           mapping.forEach((id, name) => nameToId.set(name, id));
           setUnmatchedOpen(false);
-          commit(pending.rows, nameToId).catch(() => {});
+          commit(pending.rows, nameToId).catch((error) =>
+            logError('[Leaves] opening import handler failed', error),
+          );
         }}
         onCancel={reset}
       />
     </>
+  );
+}
+
+function OpeningBalanceFilePicker({
+  employeeCount,
+  busy,
+  fileInputRef,
+  handleFile,
+  handleDownloadTemplate,
+}: Readonly<{
+  employeeCount: number;
+  busy: boolean;
+  fileInputRef: RefObject<HTMLInputElement>;
+  handleFile: (file: File) => Promise<void>;
+  handleDownloadTemplate: () => Promise<void>;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-3 py-2">
+      <Button variant="outline" className="gap-2 justify-start" onClick={handleDownloadTemplate}>
+        <Download size={16} /> {t('leaveTemplateCount', { count: employeeCount })}
+      </Button>
+      <Button
+        className="gap-2 justify-start"
+        disabled={busy}
+        onClick={() => fileInputRef.current?.click()}
+      >
+        <UploadCloud size={16} /> {busy ? t('leaveProcessing') : t('leaveUploadFile')}
+      </Button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".xlsx,.xls,.csv"
+        className="hidden"
+        onClick={(e) => {
+          (e.target as HTMLInputElement).value = '';
+        }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleFile(file);
+        }}
+      />
+    </div>
   );
 }

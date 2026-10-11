@@ -26,7 +26,16 @@ import type { SummaryMetricTone } from '@shared/components/SummaryMetricCard';
 type PageTab = 'balances' | 'requests';
 
 const exportHeaders = (t: TFunction) => [
-  t('leaveRepresentative'), t('leaveOpening'), t('leaveAccrued'), t('leaveCarryover'), t('leaveAdjustments'), t('leaveUsed'), t('leaveEncashed'), t('leaveSettled'), t('leaveReserved'), t('leaveAvailable'),
+  t('leaveRepresentative'),
+  t('leaveOpening'),
+  t('leaveAccrued'),
+  t('leaveCarryover'),
+  t('leaveAdjustments'),
+  t('leaveUsed'),
+  t('leaveEncashed'),
+  t('leaveSettled'),
+  t('leaveReserved'),
+  t('leaveAvailable'),
 ];
 
 function buildExportRows(balances: LeaveBalance[], t: TFunction): Array<Array<string | number>> {
@@ -57,9 +66,7 @@ function SummaryCard({
     <Card className="summary-tone-card border-border/60" data-summary-tone={tone}>
       <CardContent className="p-4">
         <p className="text-xs text-muted-foreground font-medium">{label}</p>
-        <p className="text-2xl font-bold font-mono mt-1 text-foreground">
-          {value}
-        </p>
+        <p className="text-2xl font-bold font-mono mt-1 text-foreground">{value}</p>
         {hint ? <p className="text-[11px] text-muted-foreground mt-0.5">{hint}</p> : null}
       </CardContent>
     </Card>
@@ -70,17 +77,8 @@ export default function LeavesPage() {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const { authLoading } = useAuthQueryGate();
-  const {
-    balances,
-    totals,
-    policy,
-    loading,
-    error,
-    search,
-    setSearch,
-    permissions,
-    refetch,
-  } = useLeaveBalances();
+  const { balances, totals, policy, loading, error, search, setSearch, permissions, refetch } =
+    useLeaveBalances();
   const [ledgerFor, setLedgerFor] = useState<LeaveBalance | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
@@ -102,7 +100,11 @@ export default function LeavesPage() {
 
   if (authLoading) {
     return (
-      <div role="status" aria-label={t('loading')} className="flex items-center justify-center py-20">
+      <div
+        role="status"
+        aria-label={t('loading')}
+        className="flex items-center justify-center py-20"
+      >
         <Loader2 size={28} className="animate-spin text-primary" aria-hidden />
       </div>
     );
@@ -112,90 +114,19 @@ export default function LeavesPage() {
     return <PageAccessDeniedState message={t('leaveAccessDenied')} />;
   }
 
-  const formatDays = (days: number) =>
-    days.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-
   return (
     <div className="flex flex-col gap-4 w-full max-w-[1400px]" dir={isRTL ? 'rtl' : 'ltr'}>
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <nav className="page-breadcrumb">
-            <span>{t('leaveHome')}</span>
-            <span className="page-breadcrumb-sep">/</span>
-            <span>{t('leaveTitle')}</span>
-          </nav>
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-              <CalendarDays size={20} />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-foreground">{t('leaveBalancesTitle')}</h1>
-              <p className="text-sm text-muted-foreground">
-                {policy
-                  ? t('leavePolicySummary', { before: formatDays(policy.days_before_threshold), after: formatDays(policy.days_after_threshold), years: policy.seniority_threshold_years })
-                  : t('leavePolicyDefault')}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-        <div className="relative w-[260px] min-w-[200px]">
-          <Search
-            size={14}
-            className="absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-          />
-          <Input
-            aria-label={t('leaveSearchLabel')}
-            placeholder={t('leaveSearchPlaceholder')}
-            className={`h-9 ps-8 text-xs ${search.trim() ? 'pe-[3.5rem]' : 'pe-3'}`}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {search.trim() ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="absolute inset-inline-end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-[10px] text-muted-foreground"
-              onClick={() => setSearch('')}
-            >
-              {t('leaveClear')}
-            </Button>
-          ) : null}
-        </div>
-
-          {permissions.can_edit && (
-            <>
-              <Button
-                type="button"
-                onClick={() => setRequestOpen(true)}
-                disabled={loading || Boolean(error)}
-                className="gap-2 font-bold shadow-sm h-9"
-                size="sm"
-              >
-                <CalendarPlus size={16} />
-                {t('leaveRequest')}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setImportOpen(true)}
-                className="gap-2 h-9"
-                size="sm"
-              >
-                <UploadCloud size={16} />
-                {t('leaveOpeningBalances')}
-              </Button>
-            </>
-          )}
-
-          <FileActionsMenu
-            onExport={handleExport}
-            labels={{ export: t('leaveExportBalances') }}
-          />
-        </div>
-      </div>
+      <LeavePageHeader
+        policy={policy}
+        search={search}
+        setSearch={setSearch}
+        permissions={permissions}
+        loading={loading}
+        error={error}
+        setRequestOpen={setRequestOpen}
+        setImportOpen={setImportOpen}
+        handleExport={handleExport}
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <SummaryCard
@@ -230,7 +161,9 @@ export default function LeavesPage() {
               <LeaveRequestsTable
                 canApprove={Boolean(permissions.can_approve)}
                 canEdit={permissions.can_edit}
-                onChanged={() => { refetch().catch(() => {}); }}
+                onChanged={() => {
+                  refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+                }}
               />
             </CardContent>
           </Card>
@@ -243,7 +176,9 @@ export default function LeavesPage() {
                 balances={balances}
                 loading={loading}
                 hasError={Boolean(error)}
-                onRetry={() => { refetch().catch(() => {}); }}
+                onRetry={() => {
+                  refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+                }}
                 onOpenLedger={setLedgerFor}
                 onSettle={permissions.can_approve ? setSettleFor : undefined}
                 policy={policy}
@@ -253,34 +188,163 @@ export default function LeavesPage() {
         </TabsContent>
       </Tabs>
 
-      <LeaveLedgerDrawer
-        employeeId={ledgerFor?.employee_id ?? null}
-        employeeName={ledgerFor?.employee_name ?? ''}
-        onClose={() => setLedgerFor(null)}
-      />
+      <LeavePageLedger ledgerFor={ledgerFor} setLedgerFor={setLedgerFor} />
 
       <LeaveSettlementDialog
         balance={settleFor}
         onClose={() => setSettleFor(null)}
-        onSettled={() => { refetch().catch(() => {}); }}
+        onSettled={() => {
+          refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+        }}
       />
 
       <LeaveRequestDialog
         open={requestOpen}
         onOpenChange={setRequestOpen}
-        onCreated={() => { refetch().catch(() => {}); setTab('requests'); }}
+        onCreated={() => {
+          refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+          setTab('requests');
+        }}
         policy={policy}
         balances={balances}
         contextLoading={loading}
         contextError={error}
-        onRetryContext={() => { refetch().catch(() => {}); }}
+        onRetryContext={() => {
+          refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+        }}
       />
 
       <OpeningBalanceImport
         open={importOpen}
         onOpenChange={setImportOpen}
-        onImported={() => { refetch().catch(() => {}); }}
+        onImported={() => {
+          refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+        }}
       />
     </div>
+  );
+}
+
+const formatDays = (days: number) =>
+  days.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+function LeavePageHeader({
+  policy,
+  search,
+  setSearch,
+  permissions,
+  loading,
+  error,
+  setRequestOpen,
+  setImportOpen,
+  handleExport,
+}: Readonly<
+  Pick<
+    ReturnType<typeof useLeaveBalances>,
+    'policy' | 'search' | 'setSearch' | 'permissions' | 'loading' | 'error'
+  > & {
+    setRequestOpen: (value: boolean) => void;
+    setImportOpen: (value: boolean) => void;
+    handleExport: () => Promise<void>;
+  }
+>) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <nav className="page-breadcrumb">
+          <span>{t('leaveHome')}</span>
+          <span className="page-breadcrumb-sep">/</span>
+          <span>{t('leaveTitle')}</span>
+        </nav>
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+            <CalendarDays size={20} />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-foreground">{t('leaveBalancesTitle')}</h1>
+            <p className="text-sm text-muted-foreground">
+              {policy
+                ? t('leavePolicySummary', {
+                    before: formatDays(policy.days_before_threshold),
+                    after: formatDays(policy.days_after_threshold),
+                    years: policy.seniority_threshold_years,
+                  })
+                : t('leavePolicyDefault')}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="relative w-[260px] min-w-[200px]">
+          <Search
+            size={14}
+            className="absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+          />
+          <Input
+            aria-label={t('leaveSearchLabel')}
+            placeholder={t('leaveSearchPlaceholder')}
+            className={`h-9 ps-8 text-xs ${search.trim() ? 'pe-[3.5rem]' : 'pe-3'}`}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search.trim() ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="absolute inset-inline-end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-[10px] text-muted-foreground"
+              onClick={() => setSearch('')}
+            >
+              {t('leaveClear')}
+            </Button>
+          ) : null}
+        </div>
+
+        {permissions.can_edit && (
+          <>
+            <Button
+              type="button"
+              onClick={() => setRequestOpen(true)}
+              disabled={loading || Boolean(error)}
+              className="gap-2 font-bold shadow-sm h-9"
+              size="sm"
+            >
+              <CalendarPlus size={16} />
+              {t('leaveRequest')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setImportOpen(true)}
+              className="gap-2 h-9"
+              size="sm"
+            >
+              <UploadCloud size={16} />
+              {t('leaveOpeningBalances')}
+            </Button>
+          </>
+        )}
+
+        <FileActionsMenu onExport={handleExport} labels={{ export: t('leaveExportBalances') }} />
+      </div>
+    </div>
+  );
+}
+
+function LeavePageLedger({
+  ledgerFor,
+  setLedgerFor,
+}: Readonly<{
+  ledgerFor: LeaveBalance | null;
+  setLedgerFor: (value: LeaveBalance | null) => void;
+}>) {
+  return (
+    <LeaveLedgerDrawer
+      employeeId={ledgerFor?.employee_id ?? null}
+      employeeName={ledgerFor?.employee_name ?? ''}
+      onClose={() => setLedgerFor(null)}
+    />
   );
 }

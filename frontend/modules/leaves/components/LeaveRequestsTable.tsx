@@ -53,11 +53,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
     staleTime: 5 * 60_000,
   });
 
-  const runAction = async (
-    id: string,
-    action: () => Promise<void>,
-    successMessage: string,
-  ) => {
+  const runAction = async (id: string, action: () => Promise<void>, successMessage: string) => {
     setActingOn(id);
     try {
       await action();
@@ -115,34 +111,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
     {
       key: 'flight_ticket',
       title: t('leaveFlightTicket'),
-      render: (row) => {
-        if (!row.includes_flight_ticket && (!row.flight_ticket_status || row.flight_ticket_status === 'none')) {
-          return <span className="text-xs text-muted-foreground/60">—</span>;
-        }
-
-        const status = row.flight_ticket_status ?? 'requested';
-        const label = t(`leaveTicketStatus${status}`, { defaultValue: t('leaveTicketRequested') });
-        const style = TICKET_STATUS_STYLE[status] ?? TICKET_STATUS_STYLE.requested;
-
-        return (
-          <div className="flex flex-col gap-0.5">
-            <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border font-mono ${style}`}>
-              <Plane size={12} className="shrink-0" />
-              {label}
-            </span>
-            {status === 'issued' && row.flight_ticket_issued_at && (
-              <span className="text-[10px] text-muted-foreground font-mono">
-                 {t('leaveTicketIssuedDate')} {row.flight_ticket_issued_at.slice(0, 10)}
-              </span>
-            )}
-            {row.flight_ticket_notes && (
-              <span className="text-[10px] text-muted-foreground/80 truncate max-w-[140px]" title={row.flight_ticket_notes}>
-                {row.flight_ticket_notes}
-              </span>
-            )}
-          </div>
-        );
-      },
+      render: (row) => <LeaveFlightTicketCell row={row} />,
     },
     {
       key: 'actions',
@@ -166,18 +135,32 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
                     variant="outline"
                     disabled={busy}
                     className="h-11 sm:h-8 gap-1 text-xs text-success"
-                    onClick={() => runAction(row.id, () => leaveService.approveRequest(row.id), t('leaveRequestApproved'))}
+                    onClick={() =>
+                      runAction(
+                        row.id,
+                        () => leaveService.approveRequest(row.id),
+                        t('leaveRequestApproved'),
+                      )
+                    }
                   >
-                    <Check size={14} /> {t('leaveApprove')} </Button>
+                    <Check size={14} /> {t('leaveApprove')}{' '}
+                  </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
                     disabled={busy}
                     className="h-11 sm:h-8 gap-1 text-xs text-destructive"
-                    onClick={() => runAction(row.id, () => leaveService.rejectRequest(row.id), t('leaveRequestRejected'))}
+                    onClick={() =>
+                      runAction(
+                        row.id,
+                        () => leaveService.rejectRequest(row.id),
+                        t('leaveRequestRejected'),
+                      )
+                    }
                   >
-                    <X size={14} /> {t('leaveReject')} </Button>
+                    <X size={14} /> {t('leaveReject')}{' '}
+                  </Button>
                 </>
               )}
               {!canApprove && <span className="text-xs text-muted-foreground">—</span>}
@@ -194,13 +177,16 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
                   variant="outline"
                   disabled={busy}
                   className="h-11 sm:h-8 gap-1 text-xs text-sky-600 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/10"
-                  onClick={() => runAction(
-                    row.id,
-                    () => leaveService.updateFlightTicketStatus(row.id, 'issued'),
-                    t('leaveTicketRecorded')
-                  )}
+                  onClick={() =>
+                    runAction(
+                      row.id,
+                      () => leaveService.updateFlightTicketStatus(row.id, 'issued'),
+                      t('leaveTicketRecorded'),
+                    )
+                  }
                 >
-                  <Plane size={14} /> {t('leaveIssueTicket')} </Button>
+                  <Plane size={14} /> {t('leaveIssueTicket')}{' '}
+                </Button>
               )}
               {canEdit && (
                 <Button
@@ -209,11 +195,20 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
                   variant="outline"
                   disabled={busy}
                   className="h-11 sm:h-8 gap-1 text-xs"
-                  onClick={() => runAction(row.id, () => leaveService.cancelRequest(row.id), t('leaveRequestCancelled'))}
+                  onClick={() =>
+                    runAction(
+                      row.id,
+                      () => leaveService.cancelRequest(row.id),
+                      t('leaveRequestCancelled'),
+                    )
+                  }
                 >
-                  <Ban size={14} /> {t('leaveCancel')} </Button>
+                  <Ban size={14} /> {t('leaveCancel')}{' '}
+                </Button>
               )}
-              {!canIssueTicket && !canEdit && <span className="text-xs text-muted-foreground">—</span>}
+              {!canIssueTicket && !canEdit && (
+                <span className="text-xs text-muted-foreground">—</span>
+              )}
             </div>
           );
         }
@@ -229,9 +224,54 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
       columns={columns}
       isLoading={isLoading}
       errorMessage={error ? t('leaveRequestsError') : undefined}
-      onRetry={() => { refetch().catch(() => {}); }}
+      onRetry={() => {
+        refetch().catch(() => {});
+      }}
       emptyMessage={t('leaveRequestsEmpty')}
       rowKey={(row) => row.id}
     />
+  );
+}
+
+function hasNoFlightTicket(row: LeaveRequestRow): boolean {
+  return (
+    !row.includes_flight_ticket &&
+    (!row.flight_ticket_status || row.flight_ticket_status === 'none')
+  );
+}
+
+function LeaveFlightTicketCell({ row }: Readonly<{ row: LeaveRequestRow }>) {
+  const { t } = useTranslation();
+
+  if (hasNoFlightTicket(row)) {
+    return <span className="text-xs text-muted-foreground/60">—</span>;
+  }
+
+  const status = row.flight_ticket_status ?? 'requested';
+  const label = t(`leaveTicketStatus${status}`, { defaultValue: t('leaveTicketRequested') });
+  const style = TICKET_STATUS_STYLE[status] ?? TICKET_STATUS_STYLE.requested;
+
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span
+        className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border font-mono ${style}`}
+      >
+        <Plane size={12} className="shrink-0" />
+        {label}
+      </span>
+      {status === 'issued' && row.flight_ticket_issued_at && (
+        <span className="text-[10px] text-muted-foreground font-mono">
+          {t('leaveTicketIssuedDate')} {row.flight_ticket_issued_at.slice(0, 10)}
+        </span>
+      )}
+      {row.flight_ticket_notes && (
+        <span
+          className="text-[10px] text-muted-foreground/80 truncate max-w-[140px]"
+          title={row.flight_ticket_notes}
+        >
+          {row.flight_ticket_notes}
+        </span>
+      )}
+    </div>
   );
 }
