@@ -8,6 +8,7 @@
  */
 
 import type { LeaveTranslator } from '@modules/leaves/types/leave.types';
+import { leaveText } from './leaveMessages';
 
 export type ParsedOpeningBalanceRow = {
   name: string;
@@ -73,18 +74,17 @@ function locateHeaders(matrix: unknown[][]): HeaderLocation | null {
 function readDaysCell(raw: unknown, rowNumber: number, errors: string[], translate?: LeaveTranslator): number | null {
   const text = cleanCell(raw);
   if (text === '') {
-    errors.push(translate?.('leaveImportEmptyBalance', { row: rowNumber }) ?? `صف ${rowNumber}: الرصيد فارغ`);
+    errors.push(leaveText(translate, 'leaveImportEmptyBalance', `صف ${rowNumber}: الرصيد فارغ`, { row: rowNumber }));
     return null;
   }
   const value = Number(text);
   if (Number.isNaN(value)) {
-    errors.push(translate?.('leaveImportNonNumeric', { row: rowNumber, value: text }) ?? `صف ${rowNumber}: قيمة غير رقمية "${text}"`);
+    errors.push(leaveText(translate, 'leaveImportNonNumeric', `صف ${rowNumber}: قيمة غير رقمية "${text}"`, { row: rowNumber, value: text }));
     return null;
   }
   if (Math.abs(value) > MAX_PLAUSIBLE_DAYS) {
     errors.push(
-      translate?.('leaveImportOutOfRange', { row: rowNumber, value, max: MAX_PLAUSIBLE_DAYS })
-        ?? `صف ${rowNumber}: الرصيد ${value} يوماً يتجاوز الحد المعقول (${MAX_PLAUSIBLE_DAYS}) — راجع الخانة`,
+      leaveText(translate, 'leaveImportOutOfRange', `صف ${rowNumber}: الرصيد ${value} يوماً يتجاوز الحد المعقول (${MAX_PLAUSIBLE_DAYS}) — راجع الخانة`, { row: rowNumber, value, max: MAX_PLAUSIBLE_DAYS }),
     );
     return null;
   }
@@ -99,7 +99,7 @@ function readDaysCell(raw: unknown, rowNumber: number, errors: string[], transla
  */
 export function parseOpeningBalanceMatrix(matrix: unknown[][], translate?: LeaveTranslator): ParsedOpeningBalances {
   if (!matrix || matrix.length < 2) {
-    return { rows: [], errors: [translate?.('leaveImportEmptyFile') ?? 'الملف فارغ أو لا يحتوي على صف بيانات واحد على الأقل'] };
+    return { rows: [], errors: [leaveText(translate, 'leaveImportEmptyFile', 'الملف فارغ أو لا يحتوي على صف بيانات واحد على الأقل')] };
   }
 
   const location = locateHeaders(matrix);
@@ -107,8 +107,7 @@ export function parseOpeningBalanceMatrix(matrix: unknown[][], translate?: Leave
     return {
       rows: [],
       errors: [
-        translate?.('leaveImportMissingColumns')
-          ?? `تعذّر التعرف على الأعمدة. يجب أن يحتوي الملف على عمودي "${OPENING_BALANCE_HEADERS[0]}" و"${OPENING_BALANCE_HEADERS[1]}"`,
+        leaveText(translate, 'leaveImportMissingColumns', `تعذّر التعرف على الأعمدة. يجب أن يحتوي الملف على عمودي "${OPENING_BALANCE_HEADERS[0]}" و"${OPENING_BALANCE_HEADERS[1]}"`),
       ],
     };
   }
@@ -129,7 +128,7 @@ export function parseOpeningBalanceMatrix(matrix: unknown[][], translate?: Leave
     // يرفض الدفعة كاملة. الإمساك به هنا يوضّح أي صف يجب حذفه.
     const firstSeenAt = seenNames.get(name);
     if (firstSeenAt !== undefined) {
-      errors.push(translate?.('leaveImportDuplicateName', { row: rowNumber, name, first: firstSeenAt }) ?? `صف ${rowNumber}: الاسم "${name}" مكرر — ورد سابقاً في صف ${firstSeenAt}`);
+      errors.push(leaveText(translate, 'leaveImportDuplicateName', `صف ${rowNumber}: الاسم "${name}" مكرر — ورد سابقاً في صف ${firstSeenAt}`, { row: rowNumber, name, first: firstSeenAt }));
       return;
     }
 
@@ -140,11 +139,15 @@ export function parseOpeningBalanceMatrix(matrix: unknown[][], translate?: Leave
     rows.push({ name, days, row: rowNumber });
   });
 
-  if (rows.length === 0 && errors.length === 0) {
-    errors.push(translate?.('leaveImportNoNames') ?? 'لا توجد صفوف تحتوي على أسماء موظفين');
-  }
+  reportMissingOpeningRows(rows, errors, translate);
 
   return { rows, errors };
+}
+
+function reportMissingOpeningRows(rows: ParsedOpeningBalanceRow[], errors: string[], translate?: LeaveTranslator) {
+  if (rows.length === 0 && errors.length === 0) {
+    errors.push(leaveText(translate, 'leaveImportNoNames', 'لا توجد صفوف تحتوي على أسماء موظفين'));
+  }
 }
 
 /** صفوف قالب الاستيراد: العناوين ثم اسم كل موظف بخانة رصيد فارغة. */
