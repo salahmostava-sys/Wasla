@@ -224,11 +224,12 @@ function AssignmentActions({
 }>) {
   const { t } = useTranslation();
   const isActive = !assignment.returned_at;
-  const plate = assignment.vehicles?.plate_number ?? '';
+  const plate = assignmentPlate(assignment);
+  const canReturn = isActive && canEdit;
   return (
     <td className="ta-td">
       <div className="flex items-center gap-1.5">
-        {isActive && canEdit && (
+        {canReturn && (
           <Button
             size="sm"
             variant="outline"
@@ -245,7 +246,7 @@ function AssignmentActions({
             className="gap-1 h-7 w-7 p-0"
             onClick={() => onEditStartDate(assignment)}
             title={t('assignmentEditStartDate')}
-            aria-label={t('assignmentEditStartDateNamed', { plate: plate })}
+            aria-label={t('assignmentEditStartDateNamed', { plate })}
           >
             <Calendar size={12} aria-hidden="true" />
           </Button>
@@ -257,7 +258,7 @@ function AssignmentActions({
             className="gap-1 h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
             onClick={() => onDelete(assignment)}
             title={t('assignmentDelete')}
-            aria-label={t('assignmentDeleteNamed', { plate: plate })}
+            aria-label={t('assignmentDeleteNamed', { plate })}
           >
             <Trash2 size={12} className="text-destructive" aria-hidden="true" />
           </Button>
@@ -265,6 +266,10 @@ function AssignmentActions({
       </div>
     </td>
   );
+}
+
+function assignmentPlate(assignment: Assignment): string {
+  return assignment.vehicles?.plate_number ?? '';
 }
 
 function assignmentVehicleLabel(assignment: Assignment): string {

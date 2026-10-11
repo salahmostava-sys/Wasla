@@ -92,6 +92,21 @@ export function MotorcycleFiltersToolbar({
   visibleCount,
   totalCount,
 }: Readonly<MotorcycleFiltersToolbarProps>) {
+  function renderVehicleTypeSelector() {
+    return (
+      <Select value={type} onValueChange={onTypeChange}>
+        <SelectTrigger aria-label={t('pageUiFilterVehicleType')} className="h-9 w-full sm:w-32">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{t('pageUiAllTypes')}</SelectItem>
+          <SelectItem value="motorcycle">{t('pageUiMotorcycle')}</SelectItem>
+          <SelectItem value="car">{t('pageUiCar')}</SelectItem>
+        </SelectContent>
+      </Select>
+    );
+  }
+
   const { t } = useTranslation();
 
   return (
@@ -112,16 +127,7 @@ export function MotorcycleFiltersToolbar({
       </TableToolbarPrimary>
       <TableToolbarGroup>
         <MotorcycleStatusFilter status={status} onStatusChange={onStatusChange} />
-        <Select value={type} onValueChange={onTypeChange}>
-          <SelectTrigger aria-label={t('pageUiFilterVehicleType')} className="h-9 w-full sm:w-32">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('pageUiAllTypes')}</SelectItem>
-            <SelectItem value="motorcycle">{t('pageUiMotorcycle')}</SelectItem>
-            <SelectItem value="car">{t('pageUiCar')}</SelectItem>
-          </SelectContent>
-        </Select>
+        {renderVehicleTypeSelector()}
         {hasActiveFilters && (
           <Button
             type="button"

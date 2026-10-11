@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { logError } from '@shared/lib/logger';
 import { useState } from 'react';
 import {
   Car,
@@ -356,6 +358,281 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 const VehicleReportPage = () => {
+  function renderVehicleReportContent() {
+    return (
+      <div className="flex flex-col gap-5 w-full max-w-[1600px]" dir={i18n.dir()}>
+        <VehicleReportHeader
+          showFilters={showFilters}
+          setShowFilters={setShowFilters}
+          exportToExcel={exportToExcel}
+          printReport={printReport}
+          exportDisabled={query.isLoading || sorted.length === 0}
+        />
+
+        {/* Filters panel */}
+        {showFilters && renderReportFilters()}
+
+        {/* KPI Cards */}
+        {query.isLoading ? renderReportLoadingMetrics() : renderReportMetrics()}
+
+        {/* Search + count */}
+        {renderReportSearchToolbar()}
+
+        {/* Error */}
+        {query.isError && renderReportError()}
+
+        {/* Vehicle list */}
+        {renderList()}
+      </div>
+    );
+  }
+
+  function renderReportError() {
+    return (
+      <QueryErrorRetry
+        error={query.error}
+        isFetching={query.isFetching}
+        onRetry={() => query.refetch().catch((error) => logError('Vehicle report refresh', error))}
+        title={tr('pageUiVehicleLoadError')}
+        hint={tr('pageUiInternetHint')}
+      />
+    );
+  }
+
+  function renderReportLoadingMetrics() {
+    return (
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {['vehicles', 'motorcycles', 'cars', 'maintenance', 'fuel', 'documents'].map((key) => (
+          <Skeleton key={key} className="h-20 rounded-2xl" />
+        ))}
+      </div>
+    );
+  }
+
+  function renderReportSearchToolbar() {
+    return (
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="relative flex-1 min-w-[200px] max-w-xs">
+          <Search
+            className="absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            size={15}
+          />
+          <Input
+            placeholder={tr('pageUiVehicleSearch')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="ps-9 h-9 rounded-xl bg-card border-border/60 text-sm"
+          />
+        </div>
+        {!query.isLoading && (
+          <span className="text-xs text-muted-foreground">
+            {sorted.length} {tr('pageUiVehicleUnit')}
+          </span>
+        )}
+        {!showFilters && (
+          <div className="flex items-center gap-2 ms-auto">
+            <span className="text-xs text-muted-foreground shrink-0">{tr('pageUiSortLabel')}</span>
+            {renderCompactReportSort()}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  function renderCompactReportSort() {
+    return (
+      <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
+        <SelectTrigger className="h-9 w-44 text-xs rounded-xl">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {SORT_OPTIONS.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {tr(o.label)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+
+  function renderReportMetrics() {
+    return (
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <SummaryMetricCard
+          icon={Car}
+          label={tr('pageUiTotalVehicles')}
+          value={kpis.totalVehicles}
+          description={tr('pageUiVehicleCounts', {
+            active: kpis.activeCount,
+            motorcycles: kpis.motorcycleCount,
+            cars: kpis.carCount,
+          })}
+        />
+        <SummaryMetricCard
+          icon={Wrench}
+          label={tr('pageUiMaintenanceCosts')}
+          value={formatCurrency(kpis.totalMaintenanceCost, tr('pageUiSar'))}
+          description={
+            kpis.highestMaintVehicle
+              ? tr('pageUiHighestVehicle', { plate: kpis.highestMaintVehicle.plate_number })
+              : undefined
+          }
+          tone="neutral"
+        />
+        <SummaryMetricCard
+          icon={Fuel}
+          label={tr('pageUiFuelCosts')}
+          value={formatCurrency(kpis.totalFuelCost, tr('pageUiSar'))}
+          tone="neutral"
+        />
+        <SummaryMetricCard
+          icon={Route}
+          label={tr('pageUiTotalDistance')}
+          value={tr('pageUiDistanceValue', { distance: kpis.totalKm.toLocaleString('en-US') })}
+          tone="neutral"
+        />
+        <SummaryMetricCard
+          icon={TrendingUp}
+          label={tr('pageUiOperatingTotal')}
+          value={formatCurrency(kpis.totalOperatingCost, tr('pageUiSar'))}
+          description={
+            kpis.totalVehicles > 0
+              ? tr('pageUiAverageVehicleCost', {
+                  amount: formatCurrency(kpis.avgCostPerVehicle, tr('pageUiSar')),
+                })
+              : undefined
+          }
+        />
+        <SummaryMetricCard
+          icon={AlertTriangle}
+          label={tr('pageUiDocumentAlerts')}
+          value={alertDocsValue}
+          description={
+            kpis.expiringDocs > 0
+              ? tr('pageUiDocumentsExpire30Days', { number: kpis.expiringDocs })
+              : undefined
+          }
+          tone={alertDocsTone}
+        />
+      </div>
+    );
+  }
+
+  function renderReportFilters() {
+    function renderReportFilterFields() {
+      function renderReportSort() {
+        return (
+          <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
+            <SelectTrigger
+              id="filter-sort"
+              aria-label={tr('pageUiSortBy')}
+              className="h-9 text-xs rounded-xl"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {tr(o.label)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        );
+      }
+
+      function renderReportStatus() {
+        return (
+          <Select
+            value={status}
+            onValueChange={(value) =>
+              setStatus(value as NonNullable<VehicleReportFilters['status']>)
+            }
+          >
+            <SelectTrigger
+              id="filter-status"
+              aria-label={tr('pageUiStatus')}
+              className="h-9 text-xs rounded-xl"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{tr('pageUiAll')}</SelectItem>
+              {Object.entries(STATUS_LABELS).map(([k, v]) => (
+                <SelectItem key={k} value={k}>
+                  {tr(v.label)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        );
+      }
+
+      function renderReportVehicleType() {
+        return (
+          <Select
+            value={vehicleType}
+            onValueChange={(v) => setVehicleType(v as 'all' | 'motorcycle' | 'car')}
+          >
+            <SelectTrigger
+              id="filter-type"
+              aria-label={tr('pageUiVehicleType')}
+              className="h-9 text-xs rounded-xl"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{tr('pageUiAll')}</SelectItem>
+              <SelectItem value="motorcycle">{tr('pageUiMotorcycle')}</SelectItem>
+              <SelectItem value="car">{tr('pageUiCar')}</SelectItem>
+            </SelectContent>
+          </Select>
+        );
+      }
+
+      return (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="col-span-2">
+            <span className="text-xs text-muted-foreground mb-1 block">{tr('pageUiPeriod')}</span>
+            <DateRangeField
+              from={fromDate}
+              to={toDate}
+              onChange={({ from, to }) => {
+                setFromDate(from);
+                setToDate(to);
+              }}
+            />
+          </div>
+          <div>
+            <label htmlFor="filter-type" className="text-xs text-muted-foreground mb-1 block">
+              {tr('pageUiVehicleType')}
+            </label>
+            {renderReportVehicleType()}
+          </div>
+          <div>
+            <label htmlFor="filter-status" className="text-xs text-muted-foreground mb-1 block">
+              {tr('pageUiStatus')}
+            </label>
+            {renderReportStatus()}
+          </div>
+          <div>
+            <label htmlFor="filter-sort" className="text-xs text-muted-foreground mb-1 block">
+              {tr('pageUiSortBy')}
+            </label>
+            {renderReportSort()}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="bg-card border border-border/60 rounded-2xl p-4 shadow-sm">
+        {renderReportFilterFields()}
+      </div>
+    );
+  }
+
   const { t: tr, i18n } = useTranslation();
   const { authLoading } = useAuthQueryGate();
   const { permissions, loading: permsLoading } = usePermissions('maintenance');
@@ -385,26 +662,14 @@ const VehicleReportPage = () => {
 
   const [showFilters, setShowFilters] = useState(false);
 
-  let alertDocsValue = tr('pageUiNoAlerts');
-  if (kpis.expiredDocs > 0) {
-    alertDocsValue = tr('pageUiExpiredDocuments', { number: kpis.expiredDocs });
-  } else if (kpis.expiringDocs > 0) {
-    alertDocsValue = tr('pageUiExpiringDocuments', { number: kpis.expiringDocs });
-  }
-
-  let alertDocsTone: SummaryMetricTone = 'success';
-  if (kpis.expiredDocs > 0) {
-    alertDocsTone = 'destructive';
-  } else if (kpis.expiringDocs > 0) {
-    alertDocsTone = 'warning';
-  }
+  const { value: alertDocsValue, tone: alertDocsTone } = documentAlertSummary(kpis, tr);
 
   const renderList = () => {
     if (query.isLoading) {
       return (
         <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 w-full rounded-2xl" />
+          {['loading-1', 'loading-2', 'loading-3', 'loading-4'].map((key) => (
+            <Skeleton key={key} className="h-20 w-full rounded-2xl" />
           ))}
         </div>
       );
@@ -498,7 +763,7 @@ const VehicleReportPage = () => {
     const statusLabel = i18n.getFixedT('ar')(STATUS_LABELS[v.status]?.label ?? v.status);
     const logsHtml =
       v.maintenance_logs.length === 0
-        ? `<tr><td colspan="4" style="text-align:center;color:#061735;">لا توجد صيانات</td></tr>`
+        ? '<tr><td colspan="4" style="text-align:center;color:#061735;">لا توجد صيانات</td></tr>'
         : v.maintenance_logs
             .map(
               (l) => `
@@ -588,229 +853,27 @@ const VehicleReportPage = () => {
   if (authLoading || permsLoading) return <PageLoadingState />;
   if (!permissions.can_view) return <PageAccessDeniedState message={tr('pageUiReportDenied')} />;
 
-  return (
-    <div className="flex flex-col gap-5 w-full max-w-[1600px]" dir={i18n.dir()}>
-      <VehicleReportHeader
-        showFilters={showFilters}
-        setShowFilters={setShowFilters}
-        exportToExcel={exportToExcel}
-        printReport={printReport}
-        exportDisabled={query.isLoading || sorted.length === 0}
-      />
-
-      {/* Filters panel */}
-      {showFilters && (
-        <div className="bg-card border border-border/60 rounded-2xl p-4 shadow-sm">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div className="col-span-2">
-              <span className="text-xs text-muted-foreground mb-1 block">{tr('pageUiPeriod')}</span>
-              <DateRangeField
-                from={fromDate}
-                to={toDate}
-                onChange={({ from, to }) => {
-                  setFromDate(from);
-                  setToDate(to);
-                }}
-              />
-            </div>
-            <div>
-              <label htmlFor="filter-type" className="text-xs text-muted-foreground mb-1 block">
-                {tr('pageUiVehicleType')}
-              </label>
-              <Select
-                value={vehicleType}
-                onValueChange={(v) => setVehicleType(v as 'all' | 'motorcycle' | 'car')}
-              >
-                <SelectTrigger
-                  id="filter-type"
-                  aria-label={tr('pageUiVehicleType')}
-                  className="h-9 text-xs rounded-xl"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{tr('pageUiAll')}</SelectItem>
-                  <SelectItem value="motorcycle">{tr('pageUiMotorcycle')}</SelectItem>
-                  <SelectItem value="car">{tr('pageUiCar')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label htmlFor="filter-status" className="text-xs text-muted-foreground mb-1 block">
-                {tr('pageUiStatus')}
-              </label>
-              <Select
-                value={status}
-                onValueChange={(value) =>
-                  setStatus(value as NonNullable<VehicleReportFilters['status']>)
-                }
-              >
-                <SelectTrigger
-                  id="filter-status"
-                  aria-label={tr('pageUiStatus')}
-                  className="h-9 text-xs rounded-xl"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{tr('pageUiAll')}</SelectItem>
-                  {Object.entries(STATUS_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>
-                      {tr(v.label)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label htmlFor="filter-sort" className="text-xs text-muted-foreground mb-1 block">
-                {tr('pageUiSortBy')}
-              </label>
-              <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
-                <SelectTrigger
-                  id="filter-sort"
-                  aria-label={tr('pageUiSortBy')}
-                  className="h-9 text-xs rounded-xl"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SORT_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {tr(o.label)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* KPI Cards */}
-      {query.isLoading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-2xl" />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <SummaryMetricCard
-            icon={Car}
-            label={tr('pageUiTotalVehicles')}
-            value={kpis.totalVehicles}
-            description={tr('pageUiVehicleCounts', {
-              active: kpis.activeCount,
-              motorcycles: kpis.motorcycleCount,
-              cars: kpis.carCount,
-            })}
-          />
-          <SummaryMetricCard
-            icon={Wrench}
-            label={tr('pageUiMaintenanceCosts')}
-            value={formatCurrency(kpis.totalMaintenanceCost, tr('pageUiSar'))}
-            description={
-              kpis.highestMaintVehicle
-                ? tr('pageUiHighestVehicle', { plate: kpis.highestMaintVehicle.plate_number })
-                : undefined
-            }
-            tone="neutral"
-          />
-          <SummaryMetricCard
-            icon={Fuel}
-            label={tr('pageUiFuelCosts')}
-            value={formatCurrency(kpis.totalFuelCost, tr('pageUiSar'))}
-            tone="neutral"
-          />
-          <SummaryMetricCard
-            icon={Route}
-            label={tr('pageUiTotalDistance')}
-            value={tr('pageUiDistanceValue', { distance: kpis.totalKm.toLocaleString('en-US') })}
-            tone="neutral"
-          />
-          <SummaryMetricCard
-            icon={TrendingUp}
-            label={tr('pageUiOperatingTotal')}
-            value={formatCurrency(kpis.totalOperatingCost, tr('pageUiSar'))}
-            description={
-              kpis.totalVehicles > 0
-                ? tr('pageUiAverageVehicleCost', {
-                    amount: formatCurrency(kpis.avgCostPerVehicle, tr('pageUiSar')),
-                  })
-                : undefined
-            }
-          />
-          <SummaryMetricCard
-            icon={AlertTriangle}
-            label={tr('pageUiDocumentAlerts')}
-            value={alertDocsValue}
-            description={
-              kpis.expiringDocs > 0
-                ? tr('pageUiDocumentsExpire30Days', { number: kpis.expiringDocs })
-                : undefined
-            }
-            tone={alertDocsTone}
-          />
-        </div>
-      )}
-
-      {/* Search + count */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-[200px] max-w-xs">
-          <Search
-            className="absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-            size={15}
-          />
-          <Input
-            placeholder={tr('pageUiVehicleSearch')}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="ps-9 h-9 rounded-xl bg-card border-border/60 text-sm"
-          />
-        </div>
-        {!query.isLoading && (
-          <span className="text-xs text-muted-foreground">
-            {sorted.length} {tr('pageUiVehicleUnit')}
-          </span>
-        )}
-        {!showFilters && (
-          <div className="flex items-center gap-2 ms-auto">
-            <span className="text-xs text-muted-foreground shrink-0">{tr('pageUiSortLabel')}</span>
-            <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
-              <SelectTrigger className="h-9 w-44 text-xs rounded-xl">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SORT_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {tr(o.label)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-      </div>
-
-      {/* Error */}
-      {query.isError && (
-        <QueryErrorRetry
-          error={query.error}
-          isFetching={query.isFetching}
-          onRetry={() => query.refetch().catch(() => {})}
-          title={tr('pageUiVehicleLoadError')}
-          hint={tr('pageUiInternetHint')}
-        />
-      )}
-
-      {/* Vehicle list */}
-      {renderList()}
-    </div>
-  );
+  return renderVehicleReportContent();
 };
 
 export default VehicleReportPage;
+
+function documentAlertSummary(
+  kpis: Pick<ReturnType<typeof useVehicleReportKPIs>, 'expiredDocs' | 'expiringDocs'>,
+  translate: TFunction,
+): { value: string; tone: SummaryMetricTone } {
+  if (kpis.expiredDocs > 0)
+    return {
+      value: translate('pageUiExpiredDocuments', { number: kpis.expiredDocs }),
+      tone: 'destructive',
+    };
+  if (kpis.expiringDocs > 0)
+    return {
+      value: translate('pageUiExpiringDocuments', { number: kpis.expiringDocs }),
+      tone: 'warning',
+    };
+  return { value: translate('pageUiNoAlerts'), tone: 'success' };
+}
 
 function maintenanceDateLabel(date: string | null, language: string | undefined): string {
   if (!date) return '—';
@@ -876,55 +939,64 @@ function VehicleReportHeader({
   printReport: () => void;
   exportDisabled: boolean;
 }>) {
+  function renderReportTitle() {
+    return (
+      <h1 className="page-title flex items-center gap-2">
+        <ClipboardList size={18} /> {tr('pageUiFullVehicleReport')}
+      </h1>
+    );
+  }
+
+  function renderVehicleReportActions() {
+    return (
+      <div className="flex gap-2 flex-wrap">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 rounded-xl gap-1.5"
+          onClick={() => setShowFilters(!showFilters)}
+        >
+          <Filter size={14} /> {tr('pageUiFilters')}{' '}
+          {showFilters ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 rounded-xl gap-1.5"
+          onClick={exportToExcel}
+          disabled={exportDisabled}
+        >
+          <Download size={14} /> Excel
+        </Button>
+        <Button
+          size="sm"
+          className="h-9 rounded-xl gap-1.5"
+          onClick={printReport}
+          disabled={exportDisabled}
+        >
+          <Printer size={14} /> {tr('pageUiPrintPdf')}
+        </Button>
+      </div>
+    );
+  }
+
   const { t: tr } = useTranslation();
   return (
-    <>
-      {/* Breadcrumb & Title */}
-      <div className="flex-shrink-0 space-y-1">
-        <nav className="page-breadcrumb">
-          <span>{tr('pageUiHome')}</span>
-          <span className="page-breadcrumb-sep">/</span>
-          <span>{tr('pageUiFleetManagement')}</span>
-          <span className="page-breadcrumb-sep">/</span>
-          <span>{tr('pageUiVehicleReport')}</span>
-        </nav>
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="page-title flex items-center gap-2">
-              <ClipboardList size={18} /> {tr('pageUiFullVehicleReport')}
-            </h1>
-            <p className="text-sm text-muted-foreground">{tr('pageUiVehicleReportDescription')}</p>
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 rounded-xl gap-1.5"
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <Filter size={14} /> {tr('pageUiFilters')}{' '}
-              {showFilters ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 rounded-xl gap-1.5"
-              onClick={exportToExcel}
-              disabled={exportDisabled}
-            >
-              <Download size={14} /> Excel
-            </Button>
-            <Button
-              size="sm"
-              className="h-9 rounded-xl gap-1.5"
-              onClick={printReport}
-              disabled={exportDisabled}
-            >
-              <Printer size={14} /> {tr('pageUiPrintPdf')}
-            </Button>
-          </div>
+    <div className="flex-shrink-0 space-y-1">
+      <nav className="page-breadcrumb">
+        <span>{tr('pageUiHome')}</span>
+        <span className="page-breadcrumb-sep">/</span>
+        <span>{tr('pageUiFleetManagement')}</span>
+        <span className="page-breadcrumb-sep">/</span>
+        <span>{tr('pageUiVehicleReport')}</span>
+      </nav>
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          {renderReportTitle()}
+          <p className="text-sm text-muted-foreground">{tr('pageUiVehicleReportDescription')}</p>
         </div>
+        {renderVehicleReportActions()}
       </div>
-    </>
+    </div>
   );
 }

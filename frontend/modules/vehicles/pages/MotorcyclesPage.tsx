@@ -259,6 +259,30 @@ const formatNextRentalDueDate = (rentalStartDate: string | null | undefined) => 
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const Motorcycles = () => {
+  function renderVehicleDeletion() {
+    return (
+      <AlertDialogContent dir={i18n.dir()}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{tr('pageUiConfirmDelete')}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {tr('pageUiDeleteVehicleQuestion', { plate: deleteVehicle?.plate_number })}{' '}
+            {tr('pageUiIrreversible')}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{tr('pageUiCancel')}</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={confirmDeleteVehicle}
+            disabled={deletingVehicle}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            {deletingVehicle ? tr('pageUiDeletingVehicle') : tr('pageUiDelete')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    );
+  }
+
   const { t: tr, i18n } = useTranslation();
   const { toast } = useToast();
   const { permissions } = usePermissions('vehicles');
@@ -397,30 +421,12 @@ const Motorcycles = () => {
       )}
 
       <AlertDialog
-        open={!!deleteVehicle}
+        open={Boolean(deleteVehicle)}
         onOpenChange={(open) => {
           if (!open) setDeleteVehicle(null);
         }}
       >
-        <AlertDialogContent dir={i18n.dir()}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{tr('pageUiConfirmDelete')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {tr('pageUiDeleteVehicleQuestion', { plate: deleteVehicle?.plate_number })}{' '}
-              {tr('pageUiIrreversible')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{tr('pageUiCancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDeleteVehicle}
-              disabled={deletingVehicle}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deletingVehicle ? tr('pageUiDeletingVehicle') : tr('pageUiDelete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        {renderVehicleDeletion()}
       </AlertDialog>
     </div>
   );
@@ -799,8 +805,8 @@ function MotorcycleInventoryContent({
   if (loading) {
     return (
       <div className="space-y-3">
-        {Array.from({ length: 5 }).map((_, idx) => (
-          <Skeleton key={idx} className="h-10 w-full rounded-lg" />
+        {['loading-1', 'loading-2', 'loading-3', 'loading-4', 'loading-5'].map((key) => (
+          <Skeleton key={key} className="h-10 w-full rounded-lg" />
         ))}
       </div>
     );

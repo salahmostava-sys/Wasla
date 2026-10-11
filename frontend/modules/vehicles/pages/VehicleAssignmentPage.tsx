@@ -1,3 +1,4 @@
+import { logError } from '@shared/lib/logger';
 import { useTranslation } from 'react-i18next';
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
@@ -69,9 +70,7 @@ const VehicleAssignment = () => {
   } = useVehicleAssignmentData();
   const [search, setSearch] = useUrlParamState('search');
   const [statusParam, setStatusParam] = useUrlParamState('status', 'all');
-  const showActive: AssignmentStatusFilter = isAssignmentStatusFilter(statusParam)
-    ? statusParam
-    : 'all';
+  const showActive = assignmentStatusFilter(statusParam);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showRentalModal, setShowRentalModal] = useState(false);
   const [returnRental, setReturnRental] = useState<RentalAssignment | null>(null);
@@ -97,7 +96,7 @@ const VehicleAssignment = () => {
     toast({ title: tr('pageUiDataLoadingError'), description: message, variant: 'destructive' });
   }, [assignmentError, toast, tr]);
 
-  const rentalAssignments = assignmentData?.rentalAssignments ?? [];
+  const rentalAssignments = currentRentalAssignments(assignmentData);
 
   // Vehicles that are TRULY free:
   // 1. Status must be 'active'
@@ -108,7 +107,7 @@ const VehicleAssignment = () => {
   const stats = {
     total: assignments.length,
     active: assignments.filter((a) => !a.returned_at).length,
-    returned: assignments.filter((a) => !!a.returned_at).length,
+    returned: assignments.filter((a) => Boolean(a.returned_at)).length,
     free: freeVehicles.length,
   };
 
@@ -118,7 +117,7 @@ const VehicleAssignment = () => {
       !q ||
       (a.vehicles?.plate_number ?? '').toLowerCase().includes(q) ||
       (a.employees?.name ?? '').toLowerCase().includes(q);
-    const isReturned = !!a.returned_at;
+    const isReturned = Boolean(a.returned_at);
     const matchStatus =
       showActive === 'all' ||
       (showActive === 'active' && !isReturned) ||
@@ -300,7 +299,9 @@ const VehicleAssignment = () => {
       <AssignmentFormModal
         open={showAssignModal}
         onClose={() => setShowAssignModal(false)}
-        onSaved={() => refetchAssignmentData().catch(() => {})}
+        onSaved={() =>
+          refetchAssignmentData().catch((error) => logError('[Data] refresh failed', error))
+        }
         freeVehicles={freeVehicles}
         employees={employees}
       />
@@ -313,36 +314,48 @@ const VehicleAssignment = () => {
       <RentalAssignmentDialog
         open={showRentalModal}
         onClose={() => setShowRentalModal(false)}
-        onSaved={() => refetchAssignmentData().catch(() => {})}
+        onSaved={() =>
+          refetchAssignmentData().catch((error) => logError('[Data] refresh failed', error))
+        }
         vehicles={freeVehicles}
       />
       <ReturnRentalAssignmentDialog
         rental={returnRental}
         onClose={() => setReturnRental(null)}
-        onSaved={() => refetchAssignmentData().catch(() => {})}
+        onSaved={() =>
+          refetchAssignmentData().catch((error) => logError('[Data] refresh failed', error))
+        }
       />
       <ReturnModal
         open={!!returnAssignment}
         onClose={() => setReturnAssignment(null)}
-        onSaved={() => refetchAssignmentData().catch(() => {})}
+        onSaved={() =>
+          refetchAssignmentData().catch((error) => logError('[Data] refresh failed', error))
+        }
         assignment={returnAssignment}
       />
       <DeleteAssignmentModal
         open={!!deleteAssignmentTarget}
         onClose={() => setDeleteAssignmentTarget(null)}
-        onSaved={() => refetchAssignmentData().catch(() => {})}
+        onSaved={() =>
+          refetchAssignmentData().catch((error) => logError('[Data] refresh failed', error))
+        }
         assignment={deleteAssignmentTarget}
       />
       <EditStartDateModal
         open={!!editStartDateTarget}
         onClose={() => setEditStartDateTarget(null)}
-        onSaved={() => refetchAssignmentData().catch(() => {})}
+        onSaved={() =>
+          refetchAssignmentData().catch((error) => logError('[Data] refresh failed', error))
+        }
         assignment={editStartDateTarget}
       />
       <BulkStartDateModal
         open={bulkStartDateOpen}
         onClose={() => setBulkStartDateOpen(false)}
-        onSaved={() => refetchAssignmentData().catch(() => {})}
+        onSaved={() =>
+          refetchAssignmentData().catch((error) => logError('[Data] refresh failed', error))
+        }
         assignments={filtered}
       />
     </div>
@@ -436,18 +449,7 @@ function VehicleAssignmentActions({
       )}
       <FileActionsMenu
         onExport={async () => {
-          const rows = filtered.map((a) => ({
-            المركبة: a.vehicles?.plate_number ?? '',
-            النوع: a.vehicles?.type === 'motorcycle' ? 'دباب' : 'سيارة',
-            المندوب: a.employees?.name ?? '',
-            'تاريخ الاستلام': a.start_at ? format(new Date(a.start_at), 'yyyy-MM-dd HH:mm') : '',
-            'تاريخ الإعادة': a.returned_at
-              ? format(new Date(a.returned_at), 'yyyy-MM-dd HH:mm')
-              : '',
-            الحالة: a.returned_at ? 'تم الإعادة' : 'قيد الاستخدام',
-            السبب: a.reason ?? '',
-            ملاحظات: a.notes ?? '',
-          }));
+          const rows = filtered.map(assignmentExportRow);
           await downloadJsonWorkbook(rows, {
             sheetName: 'سجل تسليم المركبات',
             fileName: `سجل_تسليم_المركبات_${format(new Date(), 'yyyy-MM-dd')}.xlsx`,
@@ -458,4 +460,41 @@ function VehicleAssignmentActions({
       />
     </>
   );
+}
+
+function assignmentStatusFilter(value: string): AssignmentStatusFilter {
+  return isAssignmentStatusFilter(value) ? value : 'all';
+}
+
+function currentRentalAssignments(
+  data: ReturnType<typeof useVehicleAssignmentData>['data'],
+): RentalAssignment[] {
+  return data?.rentalAssignments ?? [];
+}
+
+function assignmentExportDate(value: string | null): string {
+  return value ? format(new Date(value), 'yyyy-MM-dd HH:mm') : '';
+}
+
+function assignmentExportVehicle(vehicle: Assignment['vehicles']) {
+  return {
+    المركبة: vehicle?.plate_number ?? '',
+    النوع: vehicle?.type === 'motorcycle' ? 'دباب' : 'سيارة',
+  };
+}
+
+function assignmentExportRow(assignment: Assignment) {
+  return {
+    ...assignmentExportVehicle(assignment.vehicles),
+    المندوب: assignmentExportEmployee(assignment.employees),
+    'تاريخ الاستلام': assignmentExportDate(assignment.start_at),
+    'تاريخ الإعادة': assignmentExportDate(assignment.returned_at),
+    الحالة: assignment.returned_at ? 'تم الإعادة' : 'قيد الاستخدام',
+    السبب: assignment.reason ?? '',
+    ملاحظات: assignment.notes ?? '',
+  };
+}
+
+function assignmentExportEmployee(employee: Assignment['employees']): string {
+  return employee?.name ?? '';
 }
