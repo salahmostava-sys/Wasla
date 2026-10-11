@@ -92,6 +92,8 @@ export function MotorcycleFiltersToolbar({
   visibleCount,
   totalCount,
 }: Readonly<MotorcycleFiltersToolbarProps>) {
+  const { t } = useTranslation();
+
   function renderVehicleTypeSelector() {
     return (
       <Select value={type} onValueChange={onTypeChange}>
@@ -106,8 +108,6 @@ export function MotorcycleFiltersToolbar({
       </Select>
     );
   }
-
-  const { t } = useTranslation();
 
   return (
     <TableToolbar ariaLabel={t('pageUiVehicleToolbar')}>

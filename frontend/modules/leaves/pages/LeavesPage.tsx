@@ -74,46 +74,6 @@ function SummaryCard({
 }
 
 export default function LeavesPage() {
-  function renderBalancesTab() {
-    return (
-      <TabsContent value="balances">
-        <Card className="border-border/60 shadow-sm overflow-hidden">
-          <CardContent className="p-0">
-            <LeaveBalanceTable
-              balances={balances}
-              loading={loading}
-              hasError={Boolean(error)}
-              onRetry={() => {
-                refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
-              }}
-              onOpenLedger={setLedgerFor}
-              onSettle={permissions.can_approve ? setSettleFor : undefined}
-              policy={policy}
-            />
-          </CardContent>
-        </Card>
-      </TabsContent>
-    );
-  }
-
-  function renderRequestsTab() {
-    return (
-      <TabsContent value="requests">
-        <Card className="border-border/60 shadow-sm overflow-hidden">
-          <CardContent className="p-0">
-            <LeaveRequestsTable
-              canApprove={Boolean(permissions.can_approve)}
-              canEdit={permissions.can_edit}
-              onChanged={() => {
-                refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
-              }}
-            />
-          </CardContent>
-        </Card>
-      </TabsContent>
-    );
-  }
-
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const { authLoading } = useAuthQueryGate();
@@ -152,6 +112,46 @@ export default function LeavesPage() {
 
   if (!permissions.can_view) {
     return <PageAccessDeniedState message={t('leaveAccessDenied')} />;
+  }
+
+  function renderBalancesTab() {
+    return (
+      <TabsContent value="balances">
+        <Card className="border-border/60 shadow-sm overflow-hidden">
+          <CardContent className="p-0">
+            <LeaveBalanceTable
+              balances={balances}
+              loading={loading}
+              hasError={Boolean(error)}
+              onRetry={() => {
+                refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+              }}
+              onOpenLedger={setLedgerFor}
+              onSettle={permissions.can_approve ? setSettleFor : undefined}
+              policy={policy}
+            />
+          </CardContent>
+        </Card>
+      </TabsContent>
+    );
+  }
+
+  function renderRequestsTab() {
+    return (
+      <TabsContent value="requests">
+        <Card className="border-border/60 shadow-sm overflow-hidden">
+          <CardContent className="p-0">
+            <LeaveRequestsTable
+              canApprove={Boolean(permissions.can_approve)}
+              canEdit={permissions.can_edit}
+              onChanged={() => {
+                refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+              }}
+            />
+          </CardContent>
+        </Card>
+      </TabsContent>
+    );
   }
 
   return (
@@ -261,6 +261,7 @@ function LeavePageHeader({
     handleExport: () => Promise<void>;
   }
 >) {
+  const { t } = useTranslation();
   function renderLeavePageActions() {
     return (
       <div className="flex items-center gap-2 flex-wrap">
@@ -341,7 +342,6 @@ function LeavePageHeader({
     );
   }
 
-  const { t } = useTranslation();
   return (
     <div className="flex items-center justify-between flex-wrap gap-3">
       <div>

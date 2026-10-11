@@ -163,6 +163,7 @@ function AppEmployeeTable({
   app,
   employees,
 }: Readonly<Pick<AppEmployeesPanelProps, 'app' | 'employees'>>) {
+  const { t } = useTranslation();
   function renderEmployeeTableHeader() {
     return (
       <thead className="ta-thead">
@@ -180,7 +181,6 @@ function AppEmployeeTable({
     );
   }
 
-  const { t } = useTranslation();
   return (
     <TableScrollRegion ariaLabel={t('platformPerformanceDetails', { name: app.name })}>
       <table className="data-table w-full">

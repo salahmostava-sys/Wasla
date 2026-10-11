@@ -36,6 +36,16 @@ export function ArchivedSchemePreviewDialog({
   apps,
   snapshotCount,
 }: ArchivedSchemePreviewDialogProps) {
+  const { t, i18n } = useTranslation();
+  const tierKeys: Record<Tier['tierType'], string> = {
+    per_order_band: 'formUiArchivedSingleBand',
+    total_multiplier: 'formUiArchivedCumulative',
+    fixed_amount: 'formUiArchivedFixed',
+    base_plus_incremental: 'formUiBaseIncremental',
+  };
+  if (!scheme) return null;
+  const isFixed = scheme.scheme_type === 'fixed_monthly';
+
   function renderArchivedSchemeDetails(scheme: Scheme) {
     return (
       <div className="space-y-4">
@@ -100,16 +110,6 @@ export function ArchivedSchemePreviewDialog({
       </DialogHeader>
     );
   }
-
-  const { t, i18n } = useTranslation();
-  const tierKeys: Record<Tier['tierType'], string> = {
-    per_order_band: 'formUiArchivedSingleBand',
-    total_multiplier: 'formUiArchivedCumulative',
-    fixed_amount: 'formUiArchivedFixed',
-    base_plus_incremental: 'formUiBaseIncremental',
-  };
-  if (!scheme) return null;
-  const isFixed = scheme.scheme_type === 'fixed_monthly';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

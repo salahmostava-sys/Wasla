@@ -98,6 +98,7 @@ export function SalaryActionsBar({
   zoomLevel = 80,
   onZoomChange,
 }: Readonly<SalaryActionsBarProps>) {
+  const { t } = useTranslation();
   function renderSalaryViewModes() {
     return (
       <div className="flex items-center bg-[var(--ds-field-bg)] p-0.5 rounded-xl border border-[var(--ds-field-border)]">
@@ -144,7 +145,6 @@ export function SalaryActionsBar({
     );
   }
 
-  const { t } = useTranslation();
   return (
     <div className="relative flex items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card overflow-x-auto">
       <input

@@ -98,6 +98,7 @@ export function LeaveTicketFields({
   flightTicketNotes: string;
   setFlightTicketNotes: (value: string) => void;
 }>) {
+  const { t } = useTranslation();
   function renderFlightTicketCheckbox() {
     return (
       <Checkbox
@@ -113,7 +114,6 @@ export function LeaveTicketFields({
     );
   }
 
-  const { t } = useTranslation();
   return (
     <div className="rounded-xl border border-border/70 bg-card p-3 space-y-2">
       <div className="flex items-center justify-between">

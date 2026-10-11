@@ -1,13 +1,14 @@
 import { act, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Input } from '@shared/components/ui/input';
 import { focusInlineEditor } from './focusInlineEditor';
 
 describe('inline editor focus', () => {
   it('focuses a newly opened editor without reclaiming focus on a rerender', () => {
+    const onChange = vi.fn();
     const { rerender } = render(
       <>
-        <Input aria-label="Edit amount" ref={focusInlineEditor} value="12" onChange={() => {}} />
+        <Input aria-label="Edit amount" ref={focusInlineEditor} value="12" onChange={onChange} />
         <button type="button">Save</button>
       </>,
     );
@@ -17,7 +18,7 @@ describe('inline editor focus', () => {
     act(() => saveButton.focus());
     rerender(
       <>
-        <Input aria-label="Edit amount" ref={focusInlineEditor} value="123" onChange={() => {}} />
+        <Input aria-label="Edit amount" ref={focusInlineEditor} value="123" onChange={onChange} />
         <button type="button">Save</button>
       </>,
     );

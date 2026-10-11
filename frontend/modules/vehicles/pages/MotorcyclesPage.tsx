@@ -259,30 +259,6 @@ const formatNextRentalDueDate = (rentalStartDate: string | null | undefined) => 
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const Motorcycles = () => {
-  function renderVehicleDeletion() {
-    return (
-      <AlertDialogContent dir={i18n.dir()}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{tr('pageUiConfirmDelete')}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {tr('pageUiDeleteVehicleQuestion', { plate: deleteVehicle?.plate_number })}{' '}
-            {tr('pageUiIrreversible')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{tr('pageUiCancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={confirmDeleteVehicle}
-            disabled={deletingVehicle}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            {deletingVehicle ? tr('pageUiDeletingVehicle') : tr('pageUiDelete')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    );
-  }
-
   const { t: tr, i18n } = useTranslation();
   const { toast } = useToast();
   const { permissions } = usePermissions('vehicles');
@@ -347,6 +323,30 @@ const Motorcycles = () => {
     rows: filtered,
     refetch: refetchVehicles,
   });
+
+  function renderVehicleDeletion() {
+    return (
+      <AlertDialogContent dir={i18n.dir()}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{tr('pageUiConfirmDelete')}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {tr('pageUiDeleteVehicleQuestion', { plate: deleteVehicle?.plate_number })}{' '}
+            {tr('pageUiIrreversible')}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{tr('pageUiCancel')}</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={confirmDeleteVehicle}
+            disabled={deletingVehicle}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            {deletingVehicle ? tr('pageUiDeletingVehicle') : tr('pageUiDelete')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    );
+  }
 
   return (
     <div className="ds-page vehicles-page space-y-4" dir={i18n.dir()}>

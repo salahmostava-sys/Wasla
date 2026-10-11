@@ -70,6 +70,94 @@ export function LeaveRequestDialog({
   contextError,
   onRetryContext,
 }: Props) {
+  const { t, i18n } = useTranslation();
+  const formId = useId();
+  const [employeeId, setEmployeeId] = useState('');
+  const [leaveTypeId, setLeaveTypeId] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [reason, setReason] = useState('');
+  const [includesFlightTicket, setIncludesFlightTicket] = useState(false);
+  const [flightTicketNotes, setFlightTicketNotes] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const activePolicy = policy ?? DEFAULT_POLICY;
+
+  const {
+    employeeOptions,
+    selectedEmployee,
+    selectedType,
+    leaveTypes,
+    holidaysQuery,
+    requestQueries,
+    requestDataError,
+    requestDataReady,
+    requestDataLoading,
+  } = useLeaveRequestData({ open, employeeId, leaveTypeId, contextLoading, contextError });
+
+  const {
+    breakdown,
+    balance,
+    affectsBalance,
+    remainingAfter,
+    employeeJoinDate,
+    tenure,
+    eligibility,
+    ticketEligibility,
+    canSubmit,
+  } = useLeaveRequestCalculation({
+    requestDataReady,
+    startDate,
+    endDate,
+    activePolicy,
+    holidays: holidaysQuery.data,
+    balances,
+    employeeId,
+    selectedType,
+    leaveTypeId,
+    busy,
+    t,
+  });
+
+  const reset = () => {
+    setEmployeeId('');
+    setLeaveTypeId('');
+    setStartDate('');
+    setEndDate('');
+    setReason('');
+    setIncludesFlightTicket(false);
+    setFlightTicketNotes('');
+  };
+
+  const handleSubmit = async () => {
+    if (!canSubmit || !breakdown) return;
+    setBusy(true);
+    try {
+      await leaveService.createRequest(
+        leaveRequestPayload({
+          employeeId,
+          leaveTypeId,
+          startDate,
+          endDate,
+          breakdown,
+          affectsBalance,
+          reason,
+          includesFlightTicket,
+          flightTicketNotes,
+        }),
+      );
+      toast.success(t('leaveRequestSaved'), { description: t('leaveAwaitingApproval') });
+      onCreated();
+      onOpenChange(false);
+      reset();
+    } catch (error) {
+      logError('[Leaves] create request failed', error);
+      toast.error(t('leaveRequestFailed'), { description: getErrorMessage(error), duration: 8000 });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   function renderRequestHeader() {
     return (
       <DialogHeader>
@@ -164,94 +252,6 @@ export function LeaveRequestDialog({
       </div>
     );
   }
-
-  const { t, i18n } = useTranslation();
-  const formId = useId();
-  const [employeeId, setEmployeeId] = useState('');
-  const [leaveTypeId, setLeaveTypeId] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [reason, setReason] = useState('');
-  const [includesFlightTicket, setIncludesFlightTicket] = useState(false);
-  const [flightTicketNotes, setFlightTicketNotes] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const activePolicy = policy ?? DEFAULT_POLICY;
-
-  const {
-    employeeOptions,
-    selectedEmployee,
-    selectedType,
-    leaveTypes,
-    holidaysQuery,
-    requestQueries,
-    requestDataError,
-    requestDataReady,
-    requestDataLoading,
-  } = useLeaveRequestData({ open, employeeId, leaveTypeId, contextLoading, contextError });
-
-  const {
-    breakdown,
-    balance,
-    affectsBalance,
-    remainingAfter,
-    employeeJoinDate,
-    tenure,
-    eligibility,
-    ticketEligibility,
-    canSubmit,
-  } = useLeaveRequestCalculation({
-    requestDataReady,
-    startDate,
-    endDate,
-    activePolicy,
-    holidays: holidaysQuery.data,
-    balances,
-    employeeId,
-    selectedType,
-    leaveTypeId,
-    busy,
-    t,
-  });
-
-  const reset = () => {
-    setEmployeeId('');
-    setLeaveTypeId('');
-    setStartDate('');
-    setEndDate('');
-    setReason('');
-    setIncludesFlightTicket(false);
-    setFlightTicketNotes('');
-  };
-
-  const handleSubmit = async () => {
-    if (!canSubmit || !breakdown) return;
-    setBusy(true);
-    try {
-      await leaveService.createRequest(
-        leaveRequestPayload({
-          employeeId,
-          leaveTypeId,
-          startDate,
-          endDate,
-          breakdown,
-          affectsBalance,
-          reason,
-          includesFlightTicket,
-          flightTicketNotes,
-        }),
-      );
-      toast.success(t('leaveRequestSaved'), { description: t('leaveAwaitingApproval') });
-      onCreated();
-      onOpenChange(false);
-      reset();
-    } catch (error) {
-      logError('[Leaves] create request failed', error);
-      toast.error(t('leaveRequestFailed'), { description: getErrorMessage(error), duration: 8000 });
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <Dialog

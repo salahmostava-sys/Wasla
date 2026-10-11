@@ -69,6 +69,7 @@ function renderHistoryContent(
   return (
     <div className="space-y-3">
       {history.map((tx) => {
+        const appearance = walletTransactionAppearance(tx.transaction_type === 'collection');
         function renderWalletTransactionDate() {
           return (
             <div className="text-xs text-muted-foreground flex gap-2">
@@ -78,31 +79,23 @@ function renderHistoryContent(
           );
         }
 
-        const isCollection = tx.transaction_type === 'collection';
         return (
           <div
             key={tx.id}
             className="flex items-center justify-between p-3 rounded-lg border border-border bg-card group"
           >
             <div className="flex items-center gap-3">
-              <div
-                className={`p-2 rounded-full ${isCollection ? 'bg-orange-100 text-orange-600 dark:bg-orange-900/30' : 'bg-green-100 text-green-600 dark:bg-green-900/30'}`}
-              >
-                {isCollection ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
+              <div className={`p-2 rounded-full ${appearance.iconColor}`}>
+                <appearance.Icon size={16} />
               </div>
               <div>
-                <div className="font-medium text-sm">
-                  {isCollection ? t('walletCashCollection') : t('walletDepositPaid')}
-                </div>
+                <div className="font-medium text-sm">{t(appearance.label)}</div>
                 {renderWalletTransactionDate()}
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <div
-                className={`font-bold ${isCollection ? 'text-orange-600' : 'text-green-600'}`}
-                dir="ltr"
-              >
-                {isCollection ? '+' : '-'}
+              <div className={`font-bold ${appearance.amountColor}`} dir="ltr">
+                {appearance.sign}
                 {tx.amount}
               </div>
               <Button
@@ -125,27 +118,6 @@ function renderHistoryContent(
 }
 
 const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
-  function renderWalletHistoryHeader() {
-    return (
-      <DialogHeader className="flex flex-row items-center justify-between mt-2">
-        <DialogTitle className="text-start">
-          {t('walletHistoryTitle', { name: employee.name })}
-        </DialogTitle>
-        {history.length > 0 && (
-          <Button
-            variant="destructive"
-            size="sm"
-            className="h-8 gap-1 ms-6 relative z-10"
-            disabled={deletion.isPending}
-            onClick={() => setConfirmation({ kind: 'wallet', employeeId: employee.id })}
-          >
-            <Eraser size={14} /> {t('walletClearAll')}
-          </Button>
-        )}
-      </DialogHeader>
-    );
-  }
-
   const { t } = useTranslation();
   const { lang, isRTL } = useLanguage();
   const { enabled, userId } = useAuthQueryGate();
@@ -190,6 +162,27 @@ const WalletHistoryModal = ({ open, onOpenChange, employee }: Props) => {
     deleting.current = true;
     deletion.mutate(confirmation);
   };
+
+  function renderWalletHistoryHeader() {
+    return (
+      <DialogHeader className="flex flex-row items-center justify-between mt-2">
+        <DialogTitle className="text-start">
+          {t('walletHistoryTitle', { name: employee.name })}
+        </DialogTitle>
+        {history.length > 0 && (
+          <Button
+            variant="destructive"
+            size="sm"
+            className="h-8 gap-1 ms-6 relative z-10"
+            disabled={deletion.isPending}
+            onClick={() => setConfirmation({ kind: 'wallet', employeeId: employee.id })}
+          >
+            <Eraser size={14} /> {t('walletClearAll')}
+          </Button>
+        )}
+      </DialogHeader>
+    );
+  }
 
   return (
     <>
@@ -301,5 +294,23 @@ function walletDeletionCopy(kind: DeleteAction['kind'] | undefined) {
     title: 'walletDeleteConfirm',
     description: 'walletDeleteConfirmDescription',
     action: 'walletDeleteTransaction',
+  };
+}
+
+function walletTransactionAppearance(isCollection: boolean) {
+  if (isCollection)
+    return {
+      Icon: ArrowUpRight,
+      iconColor: 'bg-orange-100 text-orange-600 dark:bg-orange-900/30',
+      amountColor: 'text-orange-600',
+      label: 'walletCashCollection',
+      sign: '+',
+    };
+  return {
+    Icon: ArrowDownRight,
+    iconColor: 'bg-green-100 text-green-600 dark:bg-green-900/30',
+    amountColor: 'text-green-600',
+    label: 'walletDepositPaid',
+    sign: '-',
   };
 }

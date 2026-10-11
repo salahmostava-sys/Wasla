@@ -28,25 +28,6 @@ export function AdvanceTransactionsTable({
   onRefresh: () => void;
   onRequestDelete: (installmentId: string) => void;
 }>) {
-  function renderTransactionTotals() {
-    return (
-      <tfoot>
-        <tr className="border-t-2 border-border/60 bg-muted/60">
-          <td colSpan={3} className="ta-td font-bold text-muted-foreground">
-            {t('total')}
-          </td>
-          <td className="ta-td font-mono font-bold tabular-nums text-info">
-            {formatCurrency(totalDebt, t('currencySar'))}
-          </td>
-          <td className="ta-td font-mono font-bold tabular-nums text-success">
-            {formatCurrency(totalPaid, t('currencySar'))}
-          </td>
-          <td colSpan={3} />
-        </tr>
-      </tfoot>
-    );
-  }
-
   const { t } = useTranslation();
   const { toast } = useToast();
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -85,6 +66,25 @@ export function AdvanceTransactionsTable({
 
   if (rows.length === 0) {
     return <p className="py-8 text-center text-muted-foreground">{t('advanceNoTransactions')}</p>;
+  }
+
+  function renderTransactionTotals() {
+    return (
+      <tfoot>
+        <tr className="border-t-2 border-border/60 bg-muted/60">
+          <td colSpan={3} className="ta-td font-bold text-muted-foreground">
+            {t('total')}
+          </td>
+          <td className="ta-td font-mono font-bold tabular-nums text-info">
+            {formatCurrency(totalDebt, t('currencySar'))}
+          </td>
+          <td className="ta-td font-mono font-bold tabular-nums text-success">
+            {formatCurrency(totalPaid, t('currencySar'))}
+          </td>
+          <td colSpan={3} />
+        </tr>
+      </tfoot>
+    );
   }
 
   return (

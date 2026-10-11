@@ -115,6 +115,7 @@ function NameMappingRow({
   selectedEmployeeId: string | undefined;
   onSelect: (name: string, id: string) => void;
 }>) {
+  const { t } = useTranslation();
   function renderEmployeeSelector() {
     function renderSkipOption() {
       return (
@@ -142,7 +143,6 @@ function NameMappingRow({
     );
   }
 
-  const { t } = useTranslation();
   return (
     <div className="border rounded-lg p-4 space-y-3">
       <div className="flex items-center justify-between">

@@ -42,59 +42,6 @@ type PendingImport = {
 };
 
 export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) {
-  function renderOpeningImportActions() {
-    return (
-      <DialogFooter className="gap-2">
-        <Button variant="outline" onClick={reset}>
-          {t('leaveCancel')}
-        </Button>
-        <Button
-          disabled={busy}
-          onClick={() => {
-            if (!pending) return;
-            const state = pending;
-            setIssues(null);
-            proceed(state).catch((error) =>
-              logError('[Leaves] opening import handler failed', error),
-            );
-          }}
-        >
-          {t('leaveContinueImport')}
-        </Button>
-      </DialogFooter>
-    );
-  }
-
-  function renderOpeningImportFooter() {
-    return (
-      <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>
-          {t('leaveClose')}
-        </Button>
-      </DialogFooter>
-    );
-  }
-
-  function renderOpeningImportHeader() {
-    return (
-      <DialogHeader>
-        <DialogTitle>{t('leaveImportOpening')}</DialogTitle>
-        <DialogDescription>{t('leaveOpeningDescription')}</DialogDescription>
-      </DialogHeader>
-    );
-  }
-
-  function renderImportIssuesHeader() {
-    return (
-      <DialogHeader>
-        <DialogTitle className="flex items-center gap-2 text-warning">
-          <TriangleAlert size={18} /> {t('leaveImportIssues')}{' '}
-        </DialogTitle>
-        <DialogDescription>{t('leaveImportIssuesDescription')}</DialogDescription>
-      </DialogHeader>
-    );
-  }
-
   const { t, i18n } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -213,6 +160,59 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
       if (!leftPending) reset();
     }
   };
+
+  function renderOpeningImportActions() {
+    return (
+      <DialogFooter className="gap-2">
+        <Button variant="outline" onClick={reset}>
+          {t('leaveCancel')}
+        </Button>
+        <Button
+          disabled={busy}
+          onClick={() => {
+            if (!pending) return;
+            const state = pending;
+            setIssues(null);
+            proceed(state).catch((error) =>
+              logError('[Leaves] opening import handler failed', error),
+            );
+          }}
+        >
+          {t('leaveContinueImport')}
+        </Button>
+      </DialogFooter>
+    );
+  }
+
+  function renderOpeningImportFooter() {
+    return (
+      <DialogFooter>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>
+          {t('leaveClose')}
+        </Button>
+      </DialogFooter>
+    );
+  }
+
+  function renderOpeningImportHeader() {
+    return (
+      <DialogHeader>
+        <DialogTitle>{t('leaveImportOpening')}</DialogTitle>
+        <DialogDescription>{t('leaveOpeningDescription')}</DialogDescription>
+      </DialogHeader>
+    );
+  }
+
+  function renderImportIssuesHeader() {
+    return (
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2 text-warning">
+          <TriangleAlert size={18} /> {t('leaveImportIssues')}{' '}
+        </DialogTitle>
+        <DialogDescription>{t('leaveImportIssuesDescription')}</DialogDescription>
+      </DialogHeader>
+    );
+  }
 
   return (
     <>

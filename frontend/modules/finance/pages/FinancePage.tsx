@@ -119,6 +119,70 @@ function SmartRecommendations({
     platforms: { name: string; revenue: number; salary: number; orders: number }[];
   } | null;
 }>) {
+  const { t: tr } = useTranslation();
+  const platforms = platformStats?.platforms ?? [];
+
+  function renderFinanceRecommendations() {
+    return (
+      <div className="space-y-2.5">
+        {platforms.length > 0 && renderPlatformRecommendations()}
+        {balance < 0 && renderMonthlyLossAdvice()}
+        {balance >= 0 && balance >= expenses * 0.3 && renderExcellentMarginAdvice()}
+      </div>
+    );
+  }
+
+  function renderPlatformRecommendations() {
+    return (
+      <div className="bg-primary/5 rounded-lg px-4 py-3">
+        {renderRecommendationsTitle()}
+        <div className="space-y-3">
+          {platforms.map((p) => (
+            <PlatformProfitCard key={p.name} p={p} />
+          ))}
+        </div>
+        {platforms.some((p) => p.revenue > 0) && renderPlatformAdvice()}
+      </div>
+    );
+  }
+
+  function renderExcellentMarginAdvice() {
+    const profitMargin = revenue > 0 ? ((balance / revenue) * 100).toFixed(0) : '0';
+    return (
+      <div className="flex items-start gap-2 bg-emerald-50 dark:bg-emerald-950/20 rounded-lg px-3 py-2.5">
+        <TrendingUp size={18} className="text-emerald-500 flex-shrink-0 mt-0.5" aria-hidden />
+        <div>
+          <p className="text-sm font-semibold text-emerald-600">
+            {tr('pageUiExcellentMargin', { percent: profitMargin })}
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">{tr('pageUiKeepPerformance')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  function renderMonthlyLossAdvice() {
+    return (
+      <div className="flex items-start gap-2 bg-rose-50 dark:bg-rose-950/20 rounded-lg px-3 py-2.5">
+        <TrendingDown size={18} className="text-rose-500 flex-shrink-0 mt-0.5" aria-hidden />
+        <div>
+          <p className="text-sm font-semibold text-rose-600">
+            {tr('pageUiMonthlyLoss', {
+              amount: formatCurrency(Math.abs(balance), tr('pageUiSar')),
+            })}
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {platforms.length > 0
+              ? tr('pageUiIncreasePlatformOrders', {
+                  platform: platforms[0].name,
+                })
+              : tr('pageUiIncreaseRevenue')}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   function renderRecommendationsTitle() {
     return (
       <p className="mb-3 text-base font-bold text-foreground flex items-center gap-2">
@@ -129,6 +193,10 @@ function SmartRecommendations({
   }
 
   function renderPlatformAdvice() {
+    const profitable = platforms.filter((platform) => platform.revenue > platform.salary);
+    const losing = platforms.filter(
+      (platform) => platform.revenue > 0 && platform.revenue <= platform.salary,
+    );
     return (
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground mt-3 bg-muted/30 rounded-lg px-3 py-2">
         <Lightbulb size={13} className="mt-0.5 flex-shrink-0 text-amber-500" aria-hidden />
@@ -145,61 +213,13 @@ function SmartRecommendations({
     );
   }
 
-  const { t: tr } = useTranslation();
-  const profitable = platformStats?.platforms.filter((p) => p.revenue > p.salary) ?? [];
-  const losing =
-    platformStats?.platforms.filter((p) => p.revenue > 0 && p.revenue <= p.salary) ?? [];
-  const profitMargin = revenue > 0 ? ((balance / revenue) * 100).toFixed(0) : '0';
-
   return (
     <div className="rounded-lg border border-primary/20 bg-card p-5 shadow-card">
       <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
         <Lightbulb size={18} className="text-amber-500" />
         <span>{tr('pageUiSmartRecommendations')}</span>
       </h3>
-      <div className="space-y-2.5">
-        {platformStats && platformStats.platforms.length > 0 && (
-          <div className="bg-primary/5 rounded-lg px-4 py-3">
-            {renderRecommendationsTitle()}
-            <div className="space-y-3">
-              {platformStats.platforms.map((p) => (
-                <PlatformProfitCard key={p.name} p={p} />
-              ))}
-            </div>
-            {platformStats.platforms.some((p) => p.revenue > 0) && renderPlatformAdvice()}
-          </div>
-        )}
-        {balance < 0 && (
-          <div className="flex items-start gap-2 bg-rose-50 dark:bg-rose-950/20 rounded-lg px-3 py-2.5">
-            <TrendingDown size={18} className="text-rose-500 flex-shrink-0 mt-0.5" aria-hidden />
-            <div>
-              <p className="text-sm font-semibold text-rose-600">
-                {tr('pageUiMonthlyLoss', {
-                  amount: formatCurrency(Math.abs(balance), tr('pageUiSar')),
-                })}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {platformStats && platformStats.platforms.length > 0
-                  ? tr('pageUiIncreasePlatformOrders', {
-                      platform: platformStats.platforms[0].name,
-                    })
-                  : tr('pageUiIncreaseRevenue')}
-              </p>
-            </div>
-          </div>
-        )}
-        {balance >= 0 && balance >= expenses * 0.3 && (
-          <div className="flex items-start gap-2 bg-emerald-50 dark:bg-emerald-950/20 rounded-lg px-3 py-2.5">
-            <TrendingUp size={18} className="text-emerald-500 flex-shrink-0 mt-0.5" aria-hidden />
-            <div>
-              <p className="text-sm font-semibold text-emerald-600">
-                {tr('pageUiExcellentMargin', { percent: profitMargin })}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">{tr('pageUiKeepPerformance')}</p>
-            </div>
-          </div>
-        )}
-      </div>
+      {renderFinanceRecommendations()}
     </div>
   );
 }
@@ -229,6 +249,14 @@ type TableProps = {
 type TransactionTableProps = TableProps & { type: 'revenue' | 'expense' };
 
 function TransactionTable(props: Readonly<TransactionTableProps>) {
+  const { t: tr, i18n } = useTranslation();
+  const { type, loading, items, isSaving, newItem, setNewItem, onAddRow } = props;
+
+  const isRev = type === 'revenue';
+  const { colorBg, rowBorder, emptyLabel, descriptionLabel } = transactionTableAppearance(type);
+  const emptyText = tr(emptyLabel);
+  const descPlaceholder = tr(descriptionLabel);
+
   function renderLoadingTransactions() {
     return (
       <tr>
@@ -289,14 +317,6 @@ function TransactionTable(props: Readonly<TransactionTableProps>) {
     );
   }
 
-  const { t: tr, i18n } = useTranslation();
-  const { type, loading, items, isSaving, newItem, setNewItem, onAddRow } = props;
-
-  const isRev = type === 'revenue';
-  const { colorBg, rowBorder, emptyLabel, descriptionLabel } = transactionTableAppearance(type);
-  const emptyText = tr(emptyLabel);
-  const descPlaceholder = tr(descriptionLabel);
-
   function renderStoredTransactions() {
     if (loading) return renderLoadingTransactions();
     if (items.length === 0)
@@ -328,52 +348,6 @@ function TransactionTable(props: Readonly<TransactionTableProps>) {
 }
 
 export default function FinancePage() {
-  function renderMonthlyTransactions() {
-    return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* ── REVENUES ─────────────────────────────────── */}
-        <FinanceTransactionSection
-          type="revenue"
-          total={revenue}
-          loading={loading}
-          items={revenueItems}
-          editingId={editingId}
-          editField={editField}
-          editText={editText}
-          setEditText={setEditText}
-          setEditingId={setEditingId}
-          startEdit={startEdit}
-          saveEdit={saveEdit}
-          onRequestDelete={setDeleteTarget}
-          isDeleting={isDeleting}
-          isSaving={isSaving}
-          newItem={newRevenue}
-          setNewItem={setNewRevenue}
-          onAddRow={() => handleAddRow('revenue')}
-        />
-        <FinanceTransactionSection
-          type="expense"
-          total={expenses}
-          loading={loading}
-          items={expenseItems}
-          editingId={editingId}
-          editField={editField}
-          editText={editText}
-          setEditText={setEditText}
-          setEditingId={setEditingId}
-          startEdit={startEdit}
-          saveEdit={saveEdit}
-          onRequestDelete={setDeleteTarget}
-          isDeleting={isDeleting}
-          isSaving={isSaving}
-          newItem={newExpense}
-          setNewItem={setNewExpense}
-          onAddRow={() => handleAddRow('expense')}
-        />
-      </div>
-    );
-  }
-
   const { t: tr, i18n } = useTranslation();
   const { selectedMonth } = useTemporalContext();
   const {
@@ -480,6 +454,52 @@ export default function FinancePage() {
             refetch();
           }}
           title={tr('pageUiFinanceLoadError')}
+        />
+      </div>
+    );
+  }
+
+  function renderMonthlyTransactions() {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* ── REVENUES ─────────────────────────────────── */}
+        <FinanceTransactionSection
+          type="revenue"
+          total={revenue}
+          loading={loading}
+          items={revenueItems}
+          editingId={editingId}
+          editField={editField}
+          editText={editText}
+          setEditText={setEditText}
+          setEditingId={setEditingId}
+          startEdit={startEdit}
+          saveEdit={saveEdit}
+          onRequestDelete={setDeleteTarget}
+          isDeleting={isDeleting}
+          isSaving={isSaving}
+          newItem={newRevenue}
+          setNewItem={setNewRevenue}
+          onAddRow={() => handleAddRow('revenue')}
+        />
+        <FinanceTransactionSection
+          type="expense"
+          total={expenses}
+          loading={loading}
+          items={expenseItems}
+          editingId={editingId}
+          editField={editField}
+          editText={editText}
+          setEditText={setEditText}
+          setEditingId={setEditingId}
+          startEdit={startEdit}
+          saveEdit={saveEdit}
+          onRequestDelete={setDeleteTarget}
+          isDeleting={isDeleting}
+          isSaving={isSaving}
+          newItem={newExpense}
+          setNewItem={setNewExpense}
+          onAddRow={() => handleAddRow('expense')}
         />
       </div>
     );
@@ -655,6 +675,7 @@ function FinanceDeleteConfirmation({
   setDeleteTarget: (value: FinanceTransaction | null) => void;
   confirmDelete: () => Promise<void>;
 }>) {
+  const { t: tr, i18n } = useTranslation();
   function renderFinanceDeleteHeader() {
     return (
       <AlertDialogHeader>
@@ -666,7 +687,6 @@ function FinanceDeleteConfirmation({
     );
   }
 
-  const { t: tr, i18n } = useTranslation();
   return (
     <AlertDialog
       open={deleteTarget !== null}
@@ -889,6 +909,31 @@ function FinanceTransactionRow(
     > & { type: TransactionType; transaction: FinanceTransaction }
   >,
 ) {
+  const { t: tr, i18n } = useTranslation();
+  const {
+    transaction,
+    type,
+    editingId,
+    editField,
+    editText,
+    setEditText,
+    setEditingId,
+    startEdit,
+    saveEdit,
+    onRequestDelete,
+    isDeleting,
+  } = props;
+  const isRev = type === 'revenue';
+  const colorText = isRev ? 'text-emerald-600' : 'text-rose-500';
+  const descriptionLabel = transaction.description || transaction.category;
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      (e.target as HTMLInputElement).blur();
+    } else if (e.key === 'Escape') {
+      setEditingId(null);
+    }
+  };
   function renderTransactionActions() {
     return (
       <td className="ta-td">
@@ -978,31 +1023,6 @@ function FinanceTransactionRow(
     );
   }
 
-  const { t: tr, i18n } = useTranslation();
-  const {
-    transaction,
-    type,
-    editingId,
-    editField,
-    editText,
-    setEditText,
-    setEditingId,
-    startEdit,
-    saveEdit,
-    onRequestDelete,
-    isDeleting,
-  } = props;
-  const isRev = type === 'revenue';
-  const colorText = isRev ? 'text-emerald-600' : 'text-rose-500';
-  const descriptionLabel = transaction.description || transaction.category;
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      (e.target as HTMLInputElement).blur();
-    } else if (e.key === 'Escape') {
-      setEditingId(null);
-    }
-  };
   return (
     <tr key={transaction.id} className="border-t border-border/20 hover:bg-muted/10">
       {renderTransactionAmount()}
