@@ -13,28 +13,43 @@ let requests: { method: string; path: URL; body: unknown }[];
 beforeEach(() => {
   requests = [];
   // Exercise the actual service, Supabase SDK and data gateway; intercept HTTP only.
-  server.use(http.all('*/api/data', async ({ request }) => {
-    const path = new URL(new URL(request.url).searchParams.get('path') ?? '/', 'http://fixture');
-    const body: unknown = request.method === 'DELETE' ? null : await request.json();
-    requests.push({ method: request.method, path, body });
-    if (path.pathname === '/rest/v1/salary_schemes' && request.method === 'POST') {
-      return HttpResponse.json({ id: 'new-scheme' });
-    }
-    if (['/rest/v1/salary_schemes', '/rest/v1/salary_scheme_tiers'].includes(path.pathname)) {
-      return new HttpResponse(null, { status: 204 });
-    }
-    return HttpResponse.json({ message: 'Unexpected fixture write' }, { status: 400 });
-  }));
+  server.use(
+    http.all('*/api/data', async ({ request }) => {
+      const path = new URL(new URL(request.url).searchParams.get('path') ?? '/', 'http://fixture');
+      const body: unknown = request.method === 'DELETE' ? null : await request.json();
+      requests.push({ method: request.method, path, body });
+      return schemeFixtureResponse(path, request.method);
+    }),
+  );
 });
-afterEach(async () => { await i18n.changeLanguage('ar'); });
+afterEach(async () => {
+  await i18n.changeLanguage('ar');
+});
 
 describe('Scheme form language and save compatibility', () => {
   it('validates an English fixed salary form and preserves the name, amount and scheme code', async () => {
     await i18n.changeLanguage('en');
     const onSuccess = vi.fn();
-    render(<MemoryRouter><HeroUiRootProvider><SchemeFormModal open onOpenChange={vi.fn()}
-      editing={{ id: 'scheme-1', name: 'نظام شهري', scheme_type: 'fixed_monthly', monthly_amount: 2100, status: 'active' }}
-      initialTiers={[]} apps={[]} onSuccess={onSuccess} /></HeroUiRootProvider></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <HeroUiRootProvider>
+          <SchemeFormModal
+            open
+            onOpenChange={vi.fn()}
+            editing={{
+              id: 'scheme-1',
+              name: 'نظام شهري',
+              scheme_type: 'fixed_monthly',
+              monthly_amount: 2100,
+              status: 'active',
+            }}
+            initialTiers={[]}
+            apps={[]}
+            onSuccess={onSuccess}
+          />
+        </HeroUiRootProvider>
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('dialog')).toHaveAttribute('dir', 'ltr');
     const amount = screen.getByRole('spinbutton');
     fireEvent.change(amount, { target: { value: '0' } });
@@ -48,7 +63,11 @@ describe('Scheme form language and save compatibility', () => {
     expect(requests[0].method).toBe('PATCH');
     expect(requests[0].path.searchParams.get('id')).toBe('eq.scheme-1');
     expect(requests[0].body).toEqual({
-      name: 'نظام شهري', scheme_type: 'fixed_monthly', monthly_amount: 2300.5, target_orders: null, target_bonus: null,
+      name: 'نظام شهري',
+      scheme_type: 'fixed_monthly',
+      monthly_amount: 2300.5,
+      target_orders: null,
+      target_bonus: null,
     });
     expect(requests[1].method).toBe('DELETE');
     expect(requests[1].path.searchParams.get('scheme_id')).toBe('eq.scheme-1');
@@ -58,21 +77,57 @@ describe('Scheme form language and save compatibility', () => {
   it('creates an English order scheme with unchanged tier boundaries and type', async () => {
     await i18n.changeLanguage('en');
     const onSuccess = vi.fn();
-    render(<MemoryRouter><HeroUiRootProvider><SchemeFormModal open onOpenChange={vi.fn()}
-      editing={null} initialTiers={[]} apps={[]} onSuccess={onSuccess} /></HeroUiRootProvider></MemoryRouter>);
-    fireEvent.change(screen.getByPlaceholderText('Example: Hunger Q2 2025'), { target: { value: 'سكيمة تجريبية' } });
+    render(
+      <MemoryRouter>
+        <HeroUiRootProvider>
+          <SchemeFormModal
+            open
+            onOpenChange={vi.fn()}
+            editing={null}
+            initialTiers={[]}
+            apps={[]}
+            onSuccess={onSuccess}
+          />
+        </HeroUiRootProvider>
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByPlaceholderText('Example: Hunger Q2 2025'), {
+      target: { value: 'سكيمة تجريبية' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Add scheme' }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
     expect(requests[0].method).toBe('POST');
     expect(requests[0].path.pathname).toBe('/rest/v1/salary_schemes');
     expect(requests[0].body).toEqual({
-      name: 'سكيمة تجريبية', scheme_type: 'order_based', monthly_amount: null, target_orders: null, target_bonus: null,
+      name: 'سكيمة تجريبية',
+      scheme_type: 'order_based',
+      monthly_amount: null,
+      target_orders: null,
+      target_bonus: null,
     });
     expect(requests[1].method).toBe('POST');
     expect(requests[1].path.pathname).toBe('/rest/v1/salary_scheme_tiers');
-    expect(requests[1].body).toEqual([{
-      scheme_id: 'new-scheme', from_orders: 1, to_orders: 500, price_per_order: 5,
-      tier_order: 1, tier_type: 'total_multiplier', incremental_threshold: null, incremental_price: null,
-    }]);
+    expect(requests[1].body).toEqual([
+      {
+        scheme_id: 'new-scheme',
+        from_orders: 1,
+        to_orders: 500,
+        price_per_order: 5,
+        tier_order: 1,
+        tier_type: 'total_multiplier',
+        incremental_threshold: null,
+        incremental_price: null,
+      },
+    ]);
   });
 });
+
+function schemeFixtureResponse(path: URL, method: string) {
+  if (path.pathname === '/rest/v1/salary_schemes' && method === 'POST') {
+    return HttpResponse.json({ id: 'new-scheme' });
+  }
+  if (['/rest/v1/salary_schemes', '/rest/v1/salary_scheme_tiers'].includes(path.pathname)) {
+    return new HttpResponse(null, { status: 204 });
+  }
+  return HttpResponse.json({ message: 'Unexpected fixture write' }, { status: 400 });
+}

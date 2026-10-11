@@ -365,12 +365,13 @@ export function runPgTapTests(containerId, testsDir = TESTS_DIR, filter = null) 
 }
 
 export function pgTapOutputFailed(output) {
-  if (
-    /(^|\n)\s*not ok /u.test(output) ||
-    /# Looks like you failed/u.test(output) ||
-    /(^|\n)\s*ERROR:/u.test(output) ||
-    /^[ \t]*Bail out!/imu.test(output)
-  ) return true;
+  const failurePatterns = [
+    /(^|\n)\s*not ok /u,
+    /# Looks like you failed/u,
+    /(^|\n)\s*ERROR:/u,
+    /^[ \t]*Bail out!/imu,
+  ];
+  if (failurePatterns.some((pattern) => pattern.test(output))) return true;
 
   const plans = [...output.matchAll(/^[ \t]*1\.\.(\d+)(?:[ \t]+#.*)?[ \t]*$/gmu)];
   if (plans.length !== 1) return true;
@@ -517,9 +518,7 @@ export async function bootstrapFreshDatabase({
 
 async function main() {
   const args = process.argv.slice(2);
-  const supported = new Set(['--help', '-h', '--keep', '--skip-docker']);
-  const unknown = args.find((argument) => !supported.has(argument));
-  if (unknown) throw new Error(`Unknown argument: ${unknown}`);
+  validateBootstrapArguments(args);
   if (args.includes('--help') || args.includes('-h')) {
     process.stdout.write(
       'Usage: node scripts/baseline/bootstrap-fresh-db.mjs [--keep] [--skip-docker]\n' +
@@ -553,4 +552,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.stderr.write(`${error.stack ?? error.message}\n`);
     process.exitCode = 1;
   });
+}
+
+function validateBootstrapArguments(args) {
+  const supported = new Set(['--help', '-h', '--keep', '--skip-docker']);
+  const unknown = args.find((argument) => !supported.has(argument));
+  if (unknown) throw new Error(`Unknown argument: ${unknown}`);
+
 }
