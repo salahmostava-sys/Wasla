@@ -47,7 +47,7 @@ type Align = "start" | "center" | "end";
 const DEFAULT_ALIGN: Align = "start";
 
 export interface DropdownMenuItemProps {
-  /** Called when the item is activated. Takes no event: HeroUI reports activation as a press. */
+  /** Called once when HeroUI reports the menu action for this item. */
   onClick?: () => void;
   disabled?: boolean;
   className?: string;
@@ -240,7 +240,6 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
             wrapper: "flex flex-row items-center gap-2 text-right justify-start",
             title: "flex flex-row items-center gap-2 text-right justify-start",
           }}
-          onPress={entry.props.onClick}
         >
           {entry.props.children}
         </HeroDropdownItem>
@@ -261,6 +260,12 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
       <HeroDropdownTrigger>{trigger}</HeroDropdownTrigger>
       <HeroDropdownMenu
         classNames={{ base: content?.menuClassName }}
+        // Dispatch from the menu action only. Item onPress also participates in
+        // selection, which invokes actions twice in HeroUI 2.8 mixed menus.
+        onAction={(key) => {
+          const action = entries.find((entry) => entry.kind === "item" && entry.key === String(key));
+          if (action?.kind === "item" && !action.props.disabled) action.props.onClick?.();
+        }}
         selectionMode={hasCheckboxes ? "multiple" : "none"}
         selectedKeys={hasCheckboxes ? checkboxes.filter((entry) => entry.props.checked).map((entry) => entry.key) : undefined}
         // The columns menu is toggled several times in a row; closing on each pick would
