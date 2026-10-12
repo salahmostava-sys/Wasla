@@ -36,6 +36,9 @@ function resolveVendorChunk(id: string): string | undefined {
     return 'salary-slip';
   }
   if (!id.includes('node_modules')) return undefined;
+  // Navigation progress and the preload helper are both small, self-contained
+  // runtime utilities. Sharing their existing chunk keeps per-chunk overhead low.
+  if (normalizedId.includes('/node_modules/nprogress/')) return 'vendor-runtime';
   if (id.includes('@sentry')) return 'vendor-monitoring';
   if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf-runtime';
   if (id.includes('exceljs')) return 'vendor-excel';

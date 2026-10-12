@@ -9,8 +9,10 @@ import baseConfig from './tailwind.config.js';
 import { heroUIContentGlob, heroUIPlugin } from './tailwind.heroui.js';
 
 const projectDirectory = path.dirname(fileURLToPath(import.meta.url));
+
 const probeClasses =
   'bg-danger bg-default-100 bg-primary bg-secondary bg-background bg-foreground bg-success bg-warning text-foreground-400 text-foreground-500 rounded-sm rounded-md rounded-lg rounded-xl rounded-2xl rounded-3xl rounded-4xl shadow-sm shadow transition-colors animate-in ring outline-hidden flex-shrink-0';
+
 const compiled = new Map<string, Promise<postcss.Root>>();
 
 const compileStyles = (withoutHeroUI = false) => {
@@ -23,7 +25,7 @@ const compileStyles = (withoutHeroUI = false) => {
         '../../tailwind.config.js',
         '../../test/fixtures/tailwind.without-heroui.js',
       );
-    source += '\n@source inline("' + probeClasses + '");';
+    source += `\n@source inline("${probeClasses}");`;
     result = postcss([tailwind({ base: projectDirectory, optimize: false })])
       .process(source, {
         from: path.join(projectDirectory, 'app/styles/index.css'),
@@ -44,163 +46,6 @@ const utilityDeclarations = (root: postcss.Root, selector: string) => {
   });
   return declarations;
 };
-
-describe('HeroUI Tailwind bridge', () => {
-  it('is installed and scans the resolved HeroUI theme', () => {
-    expect(baseConfig.plugins).toContain(heroUIPlugin);
-    expect(baseConfig.content).toContain(heroUIContentGlob);
-  });
-
-  it('does not repaint or resize existing utilities when the plugin is added', async () => {
-    const before = await compileStyles(true);
-    const after = await compileStyles();
-    const selectors = new Set<string>();
-    before.walkRules((rule) => {
-      if (
-        rule.parent?.type === 'atrule' &&
-        rule.parent.name === 'layer' &&
-        rule.parent.params === 'utilities' &&
-        /^\.[\w\\-]+$/.test(rule.selector)
-      )
-        selectors.add(rule.selector);
-    });
-    expect(selectors.size).toBeGreaterThan(500);
-    const altered = [...selectors].filter(
-      (selector) =>
-        JSON.stringify(utilityDeclarations(before, selector)) !==
-        JSON.stringify(utilityDeclarations(after, selector)),
-    );
-    expect(altered).toEqual([]);
-  });
-
-  it('keeps transition and entry animation timing at 150ms', async () => {
-    const root = await compileStyles();
-    expect(utilityDeclarations(root, '.transition-colors')['transition-duration']).toBe(
-      'var(--tw-duration, var(--default-transition-duration))',
-    );
-    expect(utilityDeclarations(root, ':root, :host')['--default-transition-duration']).toBe(
-      '150ms',
-    );
-    expect(utilityDeclarations(root, '.animate-in')['animation-duration']).toBe('150ms');
-  });
-
-  it.each(['primary', 'secondary', 'background', 'foreground', 'success', 'warning'])(
-    'keeps %s bound to the application token',
-    async (name) => {
-      const root = await compileStyles();
-      expect(utilityDeclarations(root, '.bg-' + name)['background-color']).toBe(
-        'hsl(var(--' + name + '))',
-      );
-    },
-  );
-});
-
-describe('application design tokens', () => {
-  it('keeps scoped component overrides in the same layer before generated utilities', async () => {
-    const root = await compileStyles();
-    const selectors = ['.app-content-shell .bg-primary', '.bg-primary'];
-    const layers: string[] = [];
-    const order: string[] = [];
-    root.walkRules((rule) => {
-      if (!selectors.includes(rule.selector)) return;
-      order.push(rule.selector);
-      if (rule.parent?.type === 'atrule' && rule.parent.name === 'layer') {
-        layers.push(rule.parent.params);
-      }
-    });
-    expect(order).toEqual(selectors);
-    expect(layers).toEqual(['utilities', 'utilities']);
-  });
-
-  it('preserves distinct application radius steps in compiled CSS', async () => {
-    const root = await compileStyles();
-    expect(
-      ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'].map(
-        (step) => utilityDeclarations(root, '.rounded-' + step)['border-radius'],
-      ),
-    ).toEqual([
-      '0.375rem',
-      'var(--radius-sm)',
-      'var(--radius-md)',
-      'var(--radius-lg)',
-      'var(--radius-xl)',
-      'var(--radius-2xl)',
-      '2rem',
-    ]);
-  });
-
-  it('preserves the small shadow, focus outline and legacy flex sizing', async () => {
-    const root = await compileStyles();
-    expect(utilityDeclarations(root, '.shadow-sm')['--tw-shadow']).toContain('1px 2px');
-    let forcedColorOutline: string | undefined;
-    root.walkAtRules('media', (rule) => {
-      if (
-        rule.params !== '(forced-colors: active)' ||
-        rule.parent?.type !== 'rule' ||
-        rule.parent.selector !== '.outline-hidden'
-      )
-        return;
-      rule.walkDecls('outline', (declaration) => {
-        forcedColorOutline = declaration.value;
-      });
-    });
-    expect(forcedColorOutline).toBe('2px solid transparent');
-    expect(utilityDeclarations(root, '.flex-shrink-0')['flex-shrink']).toBe('0');
-  });
-});
-
-describe('HeroUI emitted CSS variables', () => {
-  it('paints danger with Wasla error red, not HeroUI magenta', async () => {
-    const { light: variables } = await heroUiThemeVariables();
-    const light = Object.entries(variables)
-      .map(([key, value]) => key + ': ' + value)
-      .join(';');
-
-    // --destructive: 0 72% 41% (#ba1a1a). HeroUI's stock danger is 339°.
-    expect(light).toContain('--heroui-danger: 0 72% 41%');
-    expect(light).not.toMatch(/--heroui-danger:\s*339/);
-  });
-
-  it('derives the primary ramp from the app blue (218°), not HeroUI blue (212°)', async () => {
-    const { light: variables } = await heroUiThemeVariables();
-    const light = Object.entries(variables)
-      .map(([key, value]) => key + ': ' + value)
-      .join(';');
-
-    expect(light).toContain('--heroui-primary: 218 70% 40%');
-    expect(light).toMatch(/--heroui-primary-100:\s*218 70%/);
-    expect(light).not.toMatch(/--heroui-primary-500:\s*212/);
-  });
-
-  it('uses pure black copy and pure white surfaces in the light theme', async () => {
-    const { light } = await heroUiThemeVariables();
-    for (const shade of FOREGROUND_SHADES) {
-      expect(parseHsl(light[`--heroui-foreground-${shade}`])).toEqual([0, 0, 0]);
-    }
-    for (const name of [
-      'background',
-      'content1',
-      'content2',
-      'content3',
-      'content4',
-      'default-100',
-    ]) {
-      expect(parseHsl(light[`--heroui-${name}`])).toEqual([0, 0, 100]);
-    }
-  });
-
-  it('inverts the dark ramp so tinted fills stay subtle on a dark canvas', async () => {
-    const { dark: variables } = await heroUiThemeVariables();
-    const dark = Object.entries(variables)
-      .map(([key, value]) => key + ': ' + value)
-      .join(';');
-
-    const lightnessOf = (name: string) =>
-      Number(dark.match(new RegExp(`--heroui-${name}:\\s*[\\d.]+ [\\d.]+% ([\\d.]+)%`))?.[1]);
-
-    expect(lightnessOf('primary-100')).toBeLessThan(lightnessOf('primary-900'));
-  });
-});
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
@@ -292,18 +137,22 @@ const heroUiThemeVariables = () => {
     const light: Record<string, string> = {};
     const dark: Record<string, string> = {};
 
+    const themeRoots: Record<string, Record<string, string>> = {
+      ':root': light,
+      '.light': light,
+      '[data-theme="light"]': light,
+      '.dark': dark,
+      '[data-theme="dark"]': dark,
+    };
     result.walkRules((rule) => {
-      let target: Record<string, string> | null = null;
-      if (rule.selector === '.dark' || rule.selector.includes('[data-theme="dark"]')) target = dark;
-      else if (rule.selector === '.light' || rule.selector.includes('[data-theme="light"]'))
-        target = light;
-      if (!target) return;
-
-      rule.walkDecls((declaration) => {
-        if (declaration.prop.startsWith('--heroui-')) {
-          target[declaration.prop] = declaration.value.trim();
-        }
-      });
+      for (const selector of rule.selectors) {
+        const target = themeRoots[selector];
+        if (!target) continue;
+        rule.walkDecls((declaration) => {
+          if (declaration.prop.startsWith('--heroui-'))
+            target[declaration.prop] = declaration.value.trim();
+        });
+      }
     });
 
     return { light, dark };
@@ -320,63 +169,6 @@ const parseHsl = (value: string | undefined) => {
   // 39.999999% still compares equal to the 40% written in index.css.
   return [match[1], match[2], match[3]].map((part) => Math.round(Number(part) * 100) / 100);
 };
-
-describe('HeroUI palette is in sync with index.css', () => {
-  const themes = [
-    { name: 'light', selector: ':root', side: 'light' as const },
-    { name: 'dark', selector: '.dark', side: 'dark' as const },
-  ];
-
-  it('reads a populated palette out of index.css', () => {
-    // If the structure of index.css ever changes so this parse comes back empty,
-    // every comparison below would pass vacuously. Fail loudly instead.
-    for (const { selector } of themes) {
-      const properties = cssCustomProperties(selector);
-      expect(Object.keys(properties).length).toBeGreaterThan(20);
-      for (const { cssVar } of SYNCED_TOKENS) {
-        expect(properties[cssVar], `${selector} is missing ${cssVar}`).toBeDefined();
-      }
-    }
-  });
-
-  it('locks exactly the tokens the review listed', () => {
-    expect(SYNCED_TOKENS.map((token) => token.cssVar)).toEqual([
-      '--background',
-      '--foreground',
-      '--primary',
-      '--secondary',
-      '--destructive',
-      '--success',
-      '--warning',
-      '--ring',
-    ]);
-  });
-
-  const cases = themes.flatMap(({ name, selector, side }) =>
-    SYNCED_TOKENS.map((token) => ({ theme: name, selector, side, ...token })),
-  );
-
-  it.each(cases)(
-    '$theme: $cssVar in index.css equals $heroUiVar from the bridge',
-    async ({ selector, side, cssVar, heroUiVar }) => {
-      const fromCss = parseHsl(cssCustomProperties(selector)[cssVar]);
-      const fromBridge = parseHsl((await heroUiThemeVariables())[side][heroUiVar]);
-
-      // Both must be present AND parse — a missing variable on either side is a
-      // failure, not a pass. That is what makes this a real drift guard.
-      expect(fromCss, `${cssVar} not found or unparsable in index.css ${selector}`).not.toBeNull();
-      expect(fromBridge, `${heroUiVar} not emitted by the HeroUI bridge (${side})`).not.toBeNull();
-      expect(fromBridge).toEqual(fromCss);
-    },
-  );
-
-  it('emits a full HeroUI variable block, so a silent no-op compile cannot pass', async () => {
-    const { light, dark } = await heroUiThemeVariables();
-
-    expect(Object.keys(light).length).toBeGreaterThan(50);
-    expect(Object.keys(dark).length).toBeGreaterThan(50);
-  });
-});
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
@@ -444,6 +236,220 @@ const heroUIThemeSources = () => {
   walk(distDirectory);
   return sources.join('\n');
 };
+
+describe('HeroUI Tailwind bridge', () => {
+  it('is installed and scans the resolved HeroUI theme', () => {
+    expect(baseConfig.plugins).toContain(heroUIPlugin);
+    expect(baseConfig.content).toContain(heroUIContentGlob);
+  });
+
+  it('does not repaint or resize existing utilities when the plugin is added', async () => {
+    const before = await compileStyles(true);
+    const after = await compileStyles();
+    const selectors = new Set<string>();
+    before.walkRules((rule) => {
+      if (
+        rule.parent?.type === 'atrule' &&
+        rule.parent.name === 'layer' &&
+        rule.parent.params === 'utilities' &&
+        /^\.[\w\\-]+$/.test(rule.selector)
+      )
+        selectors.add(rule.selector);
+    });
+    expect(selectors.size).toBeGreaterThan(500);
+    const altered = [...selectors].filter(
+      (selector) =>
+        JSON.stringify(utilityDeclarations(before, selector)) !==
+        JSON.stringify(utilityDeclarations(after, selector)),
+    );
+    expect(altered).toEqual([]);
+  });
+
+  it('keeps transition and entry animation timing at 150ms', async () => {
+    const root = await compileStyles();
+    expect(utilityDeclarations(root, '.transition-colors')['transition-duration']).toBe(
+      'var(--tw-duration, var(--default-transition-duration))',
+    );
+    expect(utilityDeclarations(root, ':root, :host')['--default-transition-duration']).toBe(
+      '150ms',
+    );
+    expect(utilityDeclarations(root, '.animate-in')['animation-duration']).toBe('150ms');
+  });
+
+  it.each(['primary', 'secondary', 'background', 'foreground', 'success', 'warning'])(
+    'keeps %s bound to the application token',
+    async (name) => {
+      const root = await compileStyles();
+      expect(utilityDeclarations(root, `.bg-${name}`)['background-color']).toBe(
+        `hsl(var(--${name}))`,
+      );
+    },
+  );
+});
+
+describe('application design tokens', () => {
+  it('keeps scoped component overrides in the same layer before generated utilities', async () => {
+    const root = await compileStyles();
+    const selectors = ['.app-content-shell .bg-primary', '.bg-primary'];
+    const layers: string[] = [];
+    const order: string[] = [];
+    root.walkRules((rule) => {
+      if (!selectors.includes(rule.selector)) return;
+      order.push(rule.selector);
+      if (rule.parent?.type === 'atrule' && rule.parent.name === 'layer') {
+        layers.push(rule.parent.params);
+      }
+    });
+    expect(order).toEqual(selectors);
+    expect(layers).toEqual(['utilities', 'utilities']);
+  });
+
+  it('preserves distinct application radius steps in compiled CSS', async () => {
+    const root = await compileStyles();
+    expect(
+      ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'].map(
+        (step) => utilityDeclarations(root, `.rounded-${step}`)['border-radius'],
+      ),
+    ).toEqual([
+      '0.375rem',
+      'var(--radius-sm)',
+      'var(--radius-md)',
+      'var(--radius-lg)',
+      'var(--radius-xl)',
+      'var(--radius-2xl)',
+      '2rem',
+    ]);
+  });
+
+  it('preserves the small shadow, focus outline and legacy flex sizing', async () => {
+    const root = await compileStyles();
+    expect(utilityDeclarations(root, '.shadow-sm')['--tw-shadow']).toContain('1px 2px');
+    let forcedColorOutline: string | undefined;
+    root.walkAtRules('media', (rule) => {
+      if (
+        rule.params !== '(forced-colors: active)' ||
+        rule.parent?.type !== 'rule' ||
+        rule.parent.selector !== '.outline-hidden'
+      )
+        return;
+      rule.walkDecls('outline', (declaration) => {
+        forcedColorOutline = declaration.value;
+      });
+    });
+    expect(forcedColorOutline).toBe('2px solid transparent');
+    expect(utilityDeclarations(root, '.flex-shrink-0')['flex-shrink']).toBe('0');
+  });
+});
+
+describe('HeroUI emitted CSS variables', () => {
+  it('paints danger with Wasla error red, not HeroUI magenta', async () => {
+    const { light: variables } = await heroUiThemeVariables();
+    const light = Object.entries(variables)
+      .map(([key, value]) => `${key}: ${value}`)
+      .join(';');
+
+    // --destructive: 0 72% 41% (#ba1a1a). HeroUI's stock danger is 339°.
+    expect(light).toContain('--heroui-danger: 0 72% 41%');
+    expect(light).not.toMatch(/--heroui-danger:\s*339/);
+  });
+
+  it('derives the primary ramp from the app blue (218°), not HeroUI blue (212°)', async () => {
+    const { light: variables } = await heroUiThemeVariables();
+    const light = Object.entries(variables)
+      .map(([key, value]) => `${key}: ${value}`)
+      .join(';');
+
+    expect(light).toContain('--heroui-primary: 218 70% 40%');
+    expect(light).toMatch(/--heroui-primary-100:\s*218 70%/);
+    expect(light).not.toMatch(/--heroui-primary-500:\s*212/);
+  });
+
+  it('uses pure black copy and pure white surfaces in the light theme', async () => {
+    const { light } = await heroUiThemeVariables();
+    for (const shade of FOREGROUND_SHADES) {
+      expect(parseHsl(light[`--heroui-foreground-${shade}`])).toEqual([0, 0, 0]);
+    }
+    for (const name of [
+      'background',
+      'content1',
+      'content2',
+      'content3',
+      'content4',
+      'default-100',
+    ]) {
+      expect(parseHsl(light[`--heroui-${name}`])).toEqual([0, 0, 100]);
+    }
+  });
+
+  it('inverts the dark ramp so tinted fills stay subtle on a dark canvas', async () => {
+    const { dark: variables } = await heroUiThemeVariables();
+    const dark = Object.entries(variables)
+      .map(([key, value]) => `${key}: ${value}`)
+      .join(';');
+
+    const lightnessOf = (name: string) =>
+      Number(dark.match(new RegExp(`--heroui-${name}:\\s*[\\d.]+ [\\d.]+% ([\\d.]+)%`))?.[1]);
+
+    expect(lightnessOf('primary-100')).toBeLessThan(lightnessOf('primary-900'));
+  });
+});
+
+describe('HeroUI palette is in sync with index.css', () => {
+  const themes = [
+    { name: 'light', selector: ':root', side: 'light' as const },
+    { name: 'dark', selector: '.dark', side: 'dark' as const },
+  ];
+
+  it('reads a populated palette out of index.css', () => {
+    // If the structure of index.css ever changes so this parse comes back empty,
+    // every comparison below would pass vacuously. Fail loudly instead.
+    for (const { selector } of themes) {
+      const properties = cssCustomProperties(selector);
+      expect(Object.keys(properties).length).toBeGreaterThan(20);
+      for (const { cssVar } of SYNCED_TOKENS) {
+        expect(properties[cssVar], `${selector} is missing ${cssVar}`).toBeDefined();
+      }
+    }
+  });
+
+  it('locks exactly the tokens the review listed', () => {
+    expect(SYNCED_TOKENS.map((token) => token.cssVar)).toEqual([
+      '--background',
+      '--foreground',
+      '--primary',
+      '--secondary',
+      '--destructive',
+      '--success',
+      '--warning',
+      '--ring',
+    ]);
+  });
+
+  const cases = themes.flatMap(({ name, selector, side }) =>
+    SYNCED_TOKENS.map((token) => ({ theme: name, selector, side, ...token })),
+  );
+
+  it.each(cases)(
+    '$theme: $cssVar in index.css equals $heroUiVar from the bridge',
+    async ({ selector, side, cssVar, heroUiVar }) => {
+      const fromCss = parseHsl(cssCustomProperties(selector)[cssVar]);
+      const fromBridge = parseHsl((await heroUiThemeVariables())[side][heroUiVar]);
+
+      // Both must be present AND parse — a missing variable on either side is a
+      // failure, not a pass. That is what makes this a real drift guard.
+      expect(fromCss, `${cssVar} not found or unparsable in index.css ${selector}`).not.toBeNull();
+      expect(fromBridge, `${heroUiVar} not emitted by the HeroUI bridge (${side})`).not.toBeNull();
+      expect(fromBridge).toEqual(fromCss);
+    },
+  );
+
+  it('emits a full HeroUI variable block, so a silent no-op compile cannot pass', async () => {
+    const { light, dark } = await heroUiThemeVariables();
+
+    expect(Object.keys(light).length).toBeGreaterThan(50);
+    expect(Object.keys(dark).length).toBeGreaterThan(50);
+  });
+});
 
 describe('HeroUI foreground ramp', () => {
   it.each(['light', 'dark'] as const)(
