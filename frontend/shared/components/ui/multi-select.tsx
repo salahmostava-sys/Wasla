@@ -100,7 +100,7 @@ function MultiSelectTokens({ selectedOptions, summaryText, placeholder, disabled
               aria-label={`Remove ${opt.label}`}
               disabled={disabled}
               onClick={(e) => removeToken(opt.value, e)}
-              className="pointer-events-auto rounded hover:bg-primary/20 p-0.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none"
+              className="pointer-events-auto rounded hover:bg-primary/20 p-0.5 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none"
             >
               <X className="h-3 w-3" />
             </button>
@@ -115,7 +115,7 @@ function MultiSelectTokens({ selectedOptions, summaryText, placeholder, disabled
 
 function MultiSelectTriggerButton({ controlId, fieldName, label, listboxId, isOpen, disabled, triggerRef, onToggle }: Readonly<Pick<MultiSelectTriggerProps, 'controlId' | 'fieldName' | 'label' | 'listboxId' | 'isOpen' | 'disabled' | 'triggerRef' | 'onToggle'>>) {
   const accessibleName = label ? { 'aria-labelledby': `${controlId}-label` } : { 'aria-label': fieldName };
-  return <button ref={triggerRef} id={controlId} type="button" disabled={disabled} {...accessibleName} aria-haspopup="listbox" aria-controls={isOpen ? listboxId : undefined} aria-expanded={isOpen && !disabled} onClick={onToggle} className="absolute inset-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed" />;
+  return <button ref={triggerRef} id={controlId} type="button" disabled={disabled} {...accessibleName} aria-haspopup="listbox" aria-controls={isOpen ? listboxId : undefined} aria-expanded={isOpen && !disabled} onClick={onToggle} className="absolute inset-0 rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed" />;
 }
 
 function MultiSelectTrigger(props: Readonly<MultiSelectTriggerProps>) {
@@ -184,7 +184,7 @@ function MultiSelectOption({ option, index, isSelected, isFocused, monoLabels, c
 
 function MultiSelectListbox({ searchable, monoLabels, emptyText, listboxRef, listboxId, fieldName, activeDescendant, filteredOptions, selectedValueSet, focusedIndex, controlId, toggleOption, setFocusedIndex }: Readonly<Pick<MultiSelectPopupProps, 'searchable' | 'monoLabels' | 'emptyText' | 'listboxRef' | 'listboxId' | 'fieldName' | 'activeDescendant' | 'filteredOptions' | 'selectedValueSet' | 'focusedIndex' | 'controlId' | 'toggleOption' | 'setFocusedIndex'>>) {
   return (
-    <div ref={listboxRef} id={listboxId} role="listbox" aria-label={fieldName} aria-multiselectable="true" tabIndex={searchable ? -1 : 0} aria-activedescendant={searchable ? undefined : activeDescendant} className="max-h-48 overflow-y-auto p-1 space-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+    <div ref={listboxRef} id={listboxId} role="listbox" aria-label={fieldName} aria-multiselectable="true" tabIndex={searchable ? -1 : 0} aria-activedescendant={searchable ? undefined : activeDescendant} className="max-h-48 overflow-y-auto p-1 space-y-0.5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary">
       {filteredOptions.length > 0 ? (
         filteredOptions.map((option, index) => <MultiSelectOption key={option.value} option={option} index={index} isSelected={selectedValueSet.has(option.value)} isFocused={index === focusedIndex} monoLabels={monoLabels} controlId={controlId} toggleOption={toggleOption} setFocusedIndex={setFocusedIndex} />)
       ) : (
@@ -217,7 +217,7 @@ function MultiSelectPopup(props: Readonly<MultiSelectPopupProps>) {
               value={searchQuery}
               onChange={(e) => onQueryChange(e.target.value)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full rounded-lg border border-input bg-background pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-lg border border-input bg-background pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>
@@ -523,7 +523,7 @@ export function TransferList({
           disabled={isMoveRightDisabled}
           onClick={moveRight}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-[background-color,border-color,color,box-shadow] focus:outline-none focus:ring-2 focus:ring-primary/30",
+            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-[background-color,border-color,color,box-shadow] focus:outline-hidden focus:ring-2 focus:ring-primary/30",
             isMoveRightDisabled ? "opacity-40 cursor-not-allowed bg-muted/20" : "hover:bg-primary hover:text-primary-foreground hover:border-primary"
           )}
         >
@@ -535,7 +535,7 @@ export function TransferList({
           disabled={isMoveLeftDisabled}
           onClick={moveLeft}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-[background-color,border-color,color,box-shadow] focus:outline-none focus:ring-2 focus:ring-primary/30",
+            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-[background-color,border-color,color,box-shadow] focus:outline-hidden focus:ring-2 focus:ring-primary/30",
             isMoveLeftDisabled ? "opacity-40 cursor-not-allowed bg-muted/20" : "hover:bg-primary hover:text-primary-foreground hover:border-primary"
           )}
         >

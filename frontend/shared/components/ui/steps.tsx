@@ -159,7 +159,7 @@ export const StepsItem = React.forwardRef<HTMLLIElement, StepsItemProps>(
           }
         }}
         className={cn(
-          "group relative flex flex-1 items-center gap-3 sm:gap-4 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg p-1",
+          "group relative flex flex-1 items-center gap-3 sm:gap-4 transition-all duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg p-1",
           isClickable ? "cursor-pointer select-none" : "cursor-default",
           isUpcoming && !allowJumpAhead && "opacity-75",
           className

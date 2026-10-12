@@ -1,5 +1,6 @@
 import tailwindcssAnimate from "tailwindcss-animate";
 import { heroUIContentGlob, heroUIPlugin } from "./tailwind.heroui.js";
+import { compatibleTheme } from "./tailwind.compat.js";
 
 // Neutral copy follows the theme foreground, including legacy gray utilities.
 const neutralText = Object.fromEntries(
@@ -25,6 +26,7 @@ const config = {
   ],
   prefix: "",
   theme: {
+    ...compatibleTheme,
     container: {
       center: true,
       padding: "2rem",
@@ -242,8 +244,8 @@ const config = {
   // focus, primary-50..900, rounded-small/medium/large, text-tiny/small/…).
   // Every name the two systems share stays bound to the `hsl(var(--…))` tokens
   // in `theme.extend` above, because Tailwind resolves the project's own theme
-  // ahead of a plugin's. tailwind.heroui.test.ts guards that across all ~129
-  // theme groups, not just colours.
+  // ahead of a plugin's. tailwind.heroui.test.ts compares emitted application
+  // utilities and verifies both themes, focus, radii and animation timing.
   plugins: [tailwindcssAnimate, heroUIPlugin],
 };
 

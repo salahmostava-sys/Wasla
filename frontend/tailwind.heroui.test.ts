@@ -1,174 +1,124 @@
-/**
- * Guards the contract that makes HeroUI safe to have in this app:
- *
- *  1. Adding the HeroUI plugin must not change what ANY class the app already
- *     ships resolves to. Both systems declare `primary`, `secondary`,
- *     `background`, `foreground`, `success` and `warning`; the app's own
- *     `theme.extend` has to keep winning, or ~1,600 existing utilities silently
- *     repaint themselves in HeroUI's palette.
- *  2. The tokens HeroUI *does* own must carry Wasla's colours, not HeroUI's
- *     stock 212° blue / 339° magenta / 270° purple.
- *
- * Both are cheap to assert and impossible to eyeball, which is exactly why they
- * live in a test rather than in a comment. The full-theme comparison below is
- * what caught the plugin resetting `transitionDuration.DEFAULT` 150ms → 250ms,
- * a change no colour-focused test would have seen.
- */
+/** Verifies the application's emitted CSS rather than Tailwind's removed resolveConfig API. */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import postcss from 'postcss';
-import tailwind from 'tailwindcss';
-import resolveConfig from 'tailwindcss/resolveConfig';
+import tailwind from '@tailwindcss/postcss';
 import baseConfig from './tailwind.config.js';
 import { heroUIContentGlob, heroUIPlugin } from './tailwind.heroui.js';
 
-type Nested = { [key: string]: unknown };
+const projectDirectory = path.dirname(fileURLToPath(import.meta.url));
+const probeClasses =
+  'bg-danger bg-default-100 bg-primary bg-secondary bg-background bg-foreground bg-success bg-warning text-foreground-400 text-foreground-500 rounded-sm rounded-md rounded-lg rounded-xl rounded-2xl rounded-3xl rounded-4xl shadow-sm shadow transition-colors animate-in ring outline-hidden flex-shrink-0';
+const compiled = new Map<string, Promise<postcss.Root>>();
 
-// The HeroUI plugin registers its colours as opacity-aware functions rather than
-// strings (`danger` resolves to `hsl(var(--heroui-danger) / <alpha>)`), so a leaf
-// has to be invoked before it can be compared to the app's plain-string tokens.
-const renderLeaf = (entry: unknown): string => {
-  if (typeof entry !== 'function') return JSON.stringify(entry);
-  try {
-    return String((entry as (options: Record<string, string>) => string)({
-      opacityValue: '1',
-      opacityVariable: '--tw-probe',
-    }));
-  } catch {
-    // Not a colour function. Fall back to the source text rather than a generic
-    // marker, so a changed implementation still shows up as a difference.
-    return String(entry);
+const compileStyles = (withoutHeroUI = false) => {
+  const key = withoutHeroUI ? 'without' : 'with';
+  let result = compiled.get(key);
+  if (!result) {
+    let source = readFileSync(path.join(projectDirectory, 'app/styles/index.css'), 'utf8');
+    if (withoutHeroUI)
+      source = source.replace(
+        '../../tailwind.config.js',
+        '../../test/fixtures/tailwind.without-heroui.js',
+      );
+    source += '\n@source inline("' + probeClasses + '");';
+    result = postcss([tailwind({ base: projectDirectory, optimize: false })])
+      .process(source, {
+        from: path.join(projectDirectory, 'app/styles/index.css'),
+      })
+      .then((result) => postcss.parse(result.css));
+    compiled.set(key, result);
   }
+  return result;
 };
 
-const flatten = (value: Nested, prefix = ''): Record<string, string> => {
-  const out: Record<string, string> = {};
-  for (const [key, entry] of Object.entries(value ?? {})) {
-    const name = prefix ? `${prefix}-${key}` : key;
-    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
-      Object.assign(out, flatten(entry as Nested, name));
-    } else {
-      out[name.replace(/-DEFAULT$/, '')] = renderLeaf(entry);
+const utilityDeclarations = (root: postcss.Root, selector: string) => {
+  const declarations: Record<string, string> = {};
+  root.walkRules((rule) => {
+    if (rule.selector !== selector) return;
+    for (const node of rule.nodes) {
+      if (node.type === 'decl') declarations[node.prop] = node.value;
     }
-  }
-  return out;
-};
-
-const configWithoutHeroUI = {
-  ...baseConfig,
-  content: (baseConfig.content as string[]).filter((glob) => glob !== heroUIContentGlob),
-  plugins: (baseConfig.plugins as unknown[]).filter((plugin) => plugin !== heroUIPlugin),
-};
-
-/**
- * Flattens EVERY group in the resolved theme, not a hand-picked subset. A
- * curated list is the wrong shape for this test: the risk being guarded against
- * is a plugin quietly redefining something, and the groups nobody thought to
- * list are exactly where that would hide — `transitionDuration` was precisely
- * that case. This covers boxShadow, lineHeight, borderWidth, opacity, keyframes,
- * animation, screens, zIndex and the rest by enumerating whatever Tailwind
- * resolved (~129 groups, ~7,900 tokens).
- */
-const themeSlice = (config: unknown) => {
-  const theme = (resolveConfig(config as any) as any).theme as Record<string, unknown>;
-  const groups: Record<string, Record<string, string>> = {};
-
-  for (const [group, value] of Object.entries(theme)) {
-    groups[group] =
-      value && typeof value === 'object' && !Array.isArray(value)
-        ? flatten(value as Nested)
-        : { [group]: renderLeaf(value) };
-  }
-
-  return groups;
+  });
+  return declarations;
 };
 
 describe('HeroUI Tailwind bridge', () => {
-  const before = themeSlice(configWithoutHeroUI);
-  const after = themeSlice(baseConfig);
-
-  it('is actually installed in the project config', () => {
-    expect((baseConfig.plugins as unknown[])).toContain(heroUIPlugin);
-    expect(baseConfig.content as string[]).toContain(heroUIContentGlob);
+  it('is installed and scans the resolved HeroUI theme', () => {
+    expect(baseConfig.plugins).toContain(heroUIPlugin);
+    expect(baseConfig.content).toContain(heroUIContentGlob);
   });
 
-  it('compares a real theme, not an empty one', () => {
-    // Without this the suite could pass by measuring nothing at all.
-    const groups = Object.keys(before);
-    const tokenCount = groups.reduce((sum, group) => sum + Object.keys(before[group]).length, 0);
-
-    expect(groups.length).toBeGreaterThan(50);
-    expect(tokenCount).toBeGreaterThan(1000);
-
-    // The groups the review called out explicitly, plus the ones HeroUI's
-    // `layout` option writes into — if any of these ever stopped being covered
-    // the diff below would go quiet about them.
-    for (const group of [
-      'colors', 'boxShadow', 'lineHeight', 'fontSize', 'fontFamily', 'fontWeight',
-      'borderRadius', 'borderWidth', 'spacing', 'opacity', 'keyframes', 'animation',
-      'screens', 'zIndex', 'transitionProperty', 'transitionDuration', 'letterSpacing',
-      'width', 'height', 'padding', 'margin', 'gap', 'ringWidth', 'ringColor',
-      'backgroundColor', 'textColor', 'borderColor', 'divideColor', 'outlineColor',
-    ]) {
-      expect(groups).toContain(group);
-    }
-  });
-
-  it('leaves every existing token in every theme group untouched', () => {
-    const altered: string[] = [];
-
-    for (const group of Object.keys(before)) {
-      for (const [name, value] of Object.entries(before[group])) {
-        const now = after[group]?.[name];
-        if (now !== value) altered.push(`${group}.${name}: ${value} -> ${now ?? 'REMOVED'}`);
-      }
-    }
-
+  it('does not repaint or resize existing utilities when the plugin is added', async () => {
+    const before = await compileStyles(true);
+    const after = await compileStyles();
+    const selectors = new Set<string>();
+    before.walkRules((rule) => {
+      if (
+        rule.parent?.type === 'atrule' &&
+        rule.parent.name === 'layer' &&
+        rule.parent.params === 'utilities' &&
+        /^\.[\w\\-]+$/.test(rule.selector)
+      )
+        selectors.add(rule.selector);
+    });
+    expect(selectors.size).toBeGreaterThan(500);
+    const altered = [...selectors].filter(
+      (selector) =>
+        JSON.stringify(utilityDeclarations(before, selector)) !==
+        JSON.stringify(utilityDeclarations(after, selector)),
+    );
     expect(altered).toEqual([]);
   });
 
-  it('keeps the app animation timing, which the plugin tries to slow to 250ms', () => {
-    // Regression lock for the one real collision found: without the pin in
-    // tailwind.config.js every `transition-*`/`animate-*` utility with no
-    // explicit duration would run 100ms slower across the whole app.
-    expect(after.transitionDuration.DEFAULT).toBe(JSON.stringify('150ms'));
-    expect(after.animationDuration.DEFAULT).toBe(JSON.stringify('150ms'));
+  it('keeps transition and entry animation timing at 150ms', async () => {
+    const root = await compileStyles();
+    expect(utilityDeclarations(root, '.transition-colors')['transition-duration']).toBe(
+      'var(--tw-duration, var(--default-transition-duration))',
+    );
+    expect(utilityDeclarations(root, ':root, :host')['--default-transition-duration']).toBe(
+      '150ms',
+    );
+    expect(utilityDeclarations(root, '.animate-in')['animation-duration']).toBe('150ms');
   });
 
-  it.each(['boxShadow', 'lineHeight', 'borderWidth', 'opacity', 'keyframes', 'animation'])(
-    'adds to %s without redefining an existing entry',
-    (group) => {
-      const existing = Object.keys(before[group]);
-      const overwritten = existing.filter((name) => after[group][name] !== before[group][name]);
-
-      expect(overwritten).toEqual([]);
-      // Sanity: the group really does hold entries, so "nothing overwritten" means something.
-      expect(existing.length).toBeGreaterThan(0);
+  it.each(['primary', 'secondary', 'background', 'foreground', 'success', 'warning'])(
+    'keeps %s bound to the application token',
+    async (name) => {
+      const root = await compileStyles();
+      expect(utilityDeclarations(root, '.bg-' + name)['background-color']).toBe(
+        'hsl(var(--' + name + '))',
+      );
     },
   );
-
-  it('keeps the six shared colour names bound to the app CSS variables', () => {
-    for (const name of ['primary', 'secondary', 'background', 'foreground', 'success', 'warning']) {
-      expect(after.colors[name]).toBe(JSON.stringify(`hsl(var(--${name}))`));
-    }
-  });
-
-  it('adds the tokens HeroUI components need and the app did not have', () => {
-    for (const name of ['danger', 'default-100', 'content1', 'divider', 'focus', 'primary-100']) {
-      expect(before.colors[name]).toBeUndefined();
-      expect(after.colors[name]).toBeDefined();
-    }
-  });
 });
 
 describe('application design tokens', () => {
-  it('maps each named radius to a distinct scale step', () => {
-    const radius = (resolveConfig(baseConfig as any) as any).theme.borderRadius as Record<string, string>;
-    const applicationScale = ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'].map((step) => radius[step]);
+  it('keeps scoped component overrides in the same layer before generated utilities', async () => {
+    const root = await compileStyles();
+    const selectors = ['.app-content-shell .bg-primary', '.bg-primary'];
+    const layers: string[] = [];
+    const order: string[] = [];
+    root.walkRules((rule) => {
+      if (!selectors.includes(rule.selector)) return;
+      order.push(rule.selector);
+      if (rule.parent?.type === 'atrule' && rule.parent.name === 'layer') {
+        layers.push(rule.parent.params);
+      }
+    });
+    expect(order).toEqual(selectors);
+    expect(layers).toEqual(['utilities', 'utilities']);
+  });
 
-    expect(applicationScale).toEqual([
+  it('preserves distinct application radius steps in compiled CSS', async () => {
+    const root = await compileStyles();
+    expect(
+      ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'].map(
+        (step) => utilityDeclarations(root, '.rounded-' + step)['border-radius'],
+      ),
+    ).toEqual([
       '0.375rem',
       'var(--radius-sm)',
       'var(--radius-md)',
@@ -177,25 +127,34 @@ describe('application design tokens', () => {
       'var(--radius-2xl)',
       '2rem',
     ]);
-    expect(new Set(applicationScale).size).toBe(applicationScale.length);
+  });
+
+  it('preserves the small shadow, focus outline and legacy flex sizing', async () => {
+    const root = await compileStyles();
+    expect(utilityDeclarations(root, '.shadow-sm')['--tw-shadow']).toContain('1px 2px');
+    let forcedColorOutline: string | undefined;
+    root.walkAtRules('media', (rule) => {
+      if (
+        rule.params !== '(forced-colors: active)' ||
+        rule.parent?.type !== 'rule' ||
+        rule.parent.selector !== '.outline-hidden'
+      )
+        return;
+      rule.walkDecls('outline', (declaration) => {
+        forcedColorOutline = declaration.value;
+      });
+    });
+    expect(forcedColorOutline).toBe('2px solid transparent');
+    expect(utilityDeclarations(root, '.flex-shrink-0')['flex-shrink']).toBe('0');
   });
 });
 
 describe('HeroUI emitted CSS variables', () => {
-  const compile = async () =>
-    (
-      await postcss([
-        tailwind({
-          ...baseConfig,
-          content: [{ raw: 'bg-danger bg-default-100 bg-primary', extension: 'html' }],
-          corePlugins: { preflight: false },
-        } as any),
-      ]).process('@tailwind base;@tailwind utilities;', { from: undefined })
-    ).css;
-
   it('paints danger with Wasla error red, not HeroUI magenta', async () => {
-    const css = await compile();
-    const light = css.slice(0, css.indexOf('.dark'));
+    const { light: variables } = await heroUiThemeVariables();
+    const light = Object.entries(variables)
+      .map(([key, value]) => key + ': ' + value)
+      .join(';');
 
     // --destructive: 0 72% 41% (#ba1a1a). HeroUI's stock danger is 339°.
     expect(light).toContain('--heroui-danger: 0 72% 41%');
@@ -203,8 +162,10 @@ describe('HeroUI emitted CSS variables', () => {
   });
 
   it('derives the primary ramp from the app blue (218°), not HeroUI blue (212°)', async () => {
-    const css = await compile();
-    const light = css.slice(0, css.indexOf('.dark'));
+    const { light: variables } = await heroUiThemeVariables();
+    const light = Object.entries(variables)
+      .map(([key, value]) => key + ': ' + value)
+      .join(';');
 
     expect(light).toContain('--heroui-primary: 218 70% 40%');
     expect(light).toMatch(/--heroui-primary-100:\s*218 70%/);
@@ -216,14 +177,23 @@ describe('HeroUI emitted CSS variables', () => {
     for (const shade of FOREGROUND_SHADES) {
       expect(parseHsl(light[`--heroui-foreground-${shade}`])).toEqual([0, 0, 0]);
     }
-    for (const name of ['background', 'content1', 'content2', 'content3', 'content4', 'default-100']) {
+    for (const name of [
+      'background',
+      'content1',
+      'content2',
+      'content3',
+      'content4',
+      'default-100',
+    ]) {
       expect(parseHsl(light[`--heroui-${name}`])).toEqual([0, 0, 100]);
     }
   });
 
   it('inverts the dark ramp so tinted fills stay subtle on a dark canvas', async () => {
-    const css = await compile();
-    const dark = css.slice(css.indexOf('.dark'));
+    const { dark: variables } = await heroUiThemeVariables();
+    const dark = Object.entries(variables)
+      .map(([key, value]) => key + ': ' + value)
+      .join(';');
 
     const lightnessOf = (name: string) =>
       Number(dark.match(new RegExp(`--heroui-${name}:\\s*[\\d.]+ [\\d.]+% ([\\d.]+)%`))?.[1]);
@@ -317,21 +287,16 @@ let heroUiVariablesCache: Promise<{ light: Record<string, string>; dark: Record<
 
 const heroUiThemeVariables = () => {
   heroUiVariablesCache ??= (async () => {
-    const result = await postcss([
-      tailwind({
-        ...baseConfig,
-        content: [{ raw: 'bg-primary', extension: 'html' }],
-        corePlugins: { preflight: false },
-      } as any),
-    ]).process('@tailwind base;@tailwind utilities;', { from: undefined });
+    const result = await compileStyles();
 
     const light: Record<string, string> = {};
     const dark: Record<string, string> = {};
 
-    result.root.walkRules((rule) => {
+    result.walkRules((rule) => {
       let target: Record<string, string> | null = null;
-      if (rule.selector.includes('[data-theme="dark"]')) target = dark;
-      else if (rule.selector.includes('[data-theme="light"]')) target = light;
+      if (rule.selector === '.dark' || rule.selector.includes('[data-theme="dark"]')) target = dark;
+      else if (rule.selector === '.light' || rule.selector.includes('[data-theme="light"]'))
+        target = light;
       if (!target) return;
 
       rule.walkDecls((declaration) => {
@@ -376,8 +341,14 @@ describe('HeroUI palette is in sync with index.css', () => {
 
   it('locks exactly the tokens the review listed', () => {
     expect(SYNCED_TOKENS.map((token) => token.cssVar)).toEqual([
-      '--background', '--foreground', '--primary', '--secondary',
-      '--destructive', '--success', '--warning', '--ring',
+      '--background',
+      '--foreground',
+      '--primary',
+      '--secondary',
+      '--destructive',
+      '--success',
+      '--warning',
+      '--ring',
     ]);
   });
 
@@ -425,18 +396,6 @@ describe('HeroUI palette is in sync with index.css', () => {
  */
 const FOREGROUND_SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
 
-/** Compiles the project config against an explicit list of class names. */
-const compileUtilities = async (classNames: string) =>
-  (
-    await postcss([
-      tailwind({
-        ...baseConfig,
-        content: [{ raw: classNames, extension: 'html' }],
-        corePlugins: { preflight: false },
-      } as any),
-    ]).process('@tailwind base;@tailwind utilities;', { from: undefined })
-  ).root;
-
 /**
  * The `--heroui-*` variables a generated utility points `var()` at, split by
  * whether they must exist. HeroUI emits colours as
@@ -447,7 +406,7 @@ const compileUtilities = async (classNames: string) =>
  * a comma has a fallback — rather than guessed from the variable's name.
  */
 const variablesReferencedBy = async (className: string) => {
-  const root = await compileUtilities(className);
+  const root = await compileStyles();
   const mandatory: string[] = [];
   const optional: string[] = [];
 
@@ -487,14 +446,17 @@ const heroUIThemeSources = () => {
 };
 
 describe('HeroUI foreground ramp', () => {
-  it.each(['light', 'dark'] as const)('emits every foreground shade in the %s theme', async (side) => {
-    const variables = (await heroUiThemeVariables())[side];
-    const missing = FOREGROUND_SHADES.filter(
-      (shade) => !(`--heroui-foreground-${shade}` in variables),
-    );
+  it.each(['light', 'dark'] as const)(
+    'emits every foreground shade in the %s theme',
+    async (side) => {
+      const variables = (await heroUiThemeVariables())[side];
+      const missing = FOREGROUND_SHADES.filter(
+        (shade) => !(`--heroui-foreground-${shade}` in variables),
+      );
 
-    expect(missing).toEqual([]);
-  });
+      expect(missing).toEqual([]);
+    },
+  );
 
   it.each(['light', 'dark'] as const)('keeps every %s shade a parsable colour', async (side) => {
     const variables = (await heroUiThemeVariables())[side];
@@ -572,26 +534,31 @@ describe('HeroUI foreground ramp', () => {
   it.each([
     { className: 'text-foreground-400', variable: '--heroui-foreground-400' },
     { className: 'text-foreground-500', variable: '--heroui-foreground-500' },
-  ])('$className resolves to a variable that is actually defined', async ({ className, variable }) => {
-    const { mandatory } = await variablesReferencedBy(className);
-    const { light, dark } = await heroUiThemeVariables();
+  ])(
+    '$className resolves to a variable that is actually defined',
+    async ({ className, variable }) => {
+      const { mandatory } = await variablesReferencedBy(className);
+      const { light, dark } = await heroUiThemeVariables();
 
-    // The utility must exist, and must get its colour from the shade variable.
-    expect(mandatory).toContain(variable);
+      // The utility must exist, and must get its colour from the shade variable.
+      expect(mandatory).toContain(variable);
 
-    // Every variable it depends on without a fallback must be declared in BOTH
-    // themes. Before the fix this resolved to --heroui-foreground-400/500,
-    // declared in neither, so the browser discarded the whole `color` line.
-    for (const name of mandatory) {
-      expect(light, `${className} → ${name} undefined in light`).toHaveProperty(name);
-      expect(dark, `${className} → ${name} undefined in dark`).toHaveProperty(name);
-    }
-  });
+      // Every variable it depends on without a fallback must be declared in BOTH
+      // themes. Before the fix this resolved to --heroui-foreground-400/500,
+      // declared in neither, so the browser discarded the whole `color` line.
+      for (const name of mandatory) {
+        expect(light, `${className} → ${name} undefined in light`).toHaveProperty(name);
+        expect(dark, `${className} → ${name} undefined in dark`).toHaveProperty(name);
+      }
+    },
+  );
 
   it('defines every foreground shade @heroui/theme references anywhere', async () => {
     const referencedShades = [
       ...new Set(
-        [...heroUIThemeSources().matchAll(/foreground-(\d{2,3})/g)].map((match) => Number(match[1])),
+        [...heroUIThemeSources().matchAll(/foreground-(\d{2,3})/g)].map((match) =>
+          Number(match[1]),
+        ),
       ),
     ].sort((first, second) => first - second);
 

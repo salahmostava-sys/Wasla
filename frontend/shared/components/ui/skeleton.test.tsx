@@ -11,7 +11,7 @@ describe('Skeleton component', () => {
     // HeroUI drives the shimmer off the absence of `data-loaded`; it replaced the
     // `animate-pulse` class the previous implementation used.
     expect(base(container)).not.toHaveAttribute('data-loaded');
-    expect(base(container)).toHaveClass('before:animate-[shimmer_2s_infinite]');
+    expect(base(container)).toHaveClass('before:animate-shimmer');
     expect(base(container)).toHaveClass('bg-muted');
     expect(base(container)).toHaveClass('h-10');
   });

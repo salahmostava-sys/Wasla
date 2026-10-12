@@ -1,11 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readApplicationStyles } from './testHelpers';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postcss, { type Rule } from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 const stylesPath = path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.css');
-const styles = readFileSync(stylesPath, 'utf8');
+const styles = readApplicationStyles(path.dirname(stylesPath));
 const stylesheet = postcss.parse(styles, { from: stylesPath });
 
 const rulesFor = (selector: string) => {
@@ -36,9 +36,15 @@ describe('table density contract', () => {
     expect(styles).toContain('--table-header-height: 2.25rem');
     expect(styles).toContain('--table-row-height: 2.25rem');
     expect(declarationValues('.ta-td', 'height')).toContain('var(--table-row-height)');
-    expect(declarationValues('.data-table tbody td', 'height')).toContain('var(--table-row-height)');
-    expect(declarationValues('.dense-grid-table tbody td', 'height')).toContain('var(--table-row-height)');
+    expect(declarationValues('.data-table tbody td', 'height')).toContain(
+      'var(--table-row-height)',
+    );
+    expect(declarationValues('.dense-grid-table tbody td', 'height')).toContain(
+      'var(--table-row-height)',
+    );
     expect(declarationValues('.employees-table .ta-td', 'height')).toContain('1.75rem');
-    expect(declarationValues('.app-content-shell .salary-table td', 'height')).toContain('2.625rem');
+    expect(declarationValues('.app-content-shell .salary-table td', 'height')).toContain(
+      '2.625rem',
+    );
   });
 });

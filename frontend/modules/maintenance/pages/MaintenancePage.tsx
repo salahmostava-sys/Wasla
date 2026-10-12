@@ -58,16 +58,16 @@ const MaintenancePage = () => {
                 { value: 'vehicle-reports', label: <span className="flex items-center gap-1.5"><BarChart3 size={14} aria-hidden />{t('vehicleReports')}</span>, selectLabel: t('vehicleReports') },
               ]}
             />
-            <TabsContent value="logs" className="mt-4 sm:mt-5 outline-none">
+            <TabsContent value="logs" className="mt-4 sm:mt-5 outline-hidden">
               <MaintenanceLogsTab />
             </TabsContent>
-            <TabsContent value="inventory" className="mt-4 sm:mt-5 outline-none">
+            <TabsContent value="inventory" className="mt-4 sm:mt-5 outline-hidden">
               <SparePartsTab />
             </TabsContent>
-            <TabsContent value="invoices" className="mt-4 sm:mt-5 outline-none">
+            <TabsContent value="invoices" className="mt-4 sm:mt-5 outline-hidden">
               <InvoicesWorkspaceTab />
             </TabsContent>
-            <TabsContent value="vehicle-reports" className="mt-4 sm:mt-5 outline-none">
+            <TabsContent value="vehicle-reports" className="mt-4 sm:mt-5 outline-hidden">
               <VehicleReportsTab />
             </TabsContent>
           </Tabs>

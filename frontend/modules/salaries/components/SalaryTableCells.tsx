@@ -41,7 +41,7 @@ export const EditableCell = ({
           else if (e.key === 'Escape') setEditing(false);
         }}
         style={{ borderColor: accentColor }}
-        className={`h-7 w-16 box-border text-center border rounded px-1 text-xs font-medium bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
+        className={`h-7 w-16 box-border text-center border rounded px-1 text-xs font-medium bg-transparent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary ${className}`}
       />
     );
   }
@@ -58,7 +58,7 @@ export const EditableCell = ({
         }
       }}
       style={accentColor && value > 0 ? { color: accentColor } : undefined}
-      className={`inline-flex h-7 w-16 box-border items-center justify-center cursor-pointer hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1 text-xs font-medium text-center ${className}`}
+      className={`inline-flex h-7 w-16 box-border items-center justify-center cursor-pointer hover:bg-primary/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary rounded px-1 text-xs font-medium text-center ${className}`}
       title={t('salaryDoubleClickToEdit')}
     >
       {value === 0 ? <span className="text-muted-foreground/40">0</span> : value.toLocaleString('en-US')}

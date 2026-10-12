@@ -35,7 +35,7 @@ export function AppSidebarTrigger({ className }: Readonly<{ className?: string }
         // target. `rounded-xl` and the border match the theme/language buttons it sits
         // beside, so the header's icon buttons read as one set.
         'h-11 w-11 flex items-center justify-center rounded-xl border border-border/60 bg-card/80 flex-shrink-0',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+        'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         className,
       )}
       style={{ color: 'var(--ds-on-surface-variant)' }}

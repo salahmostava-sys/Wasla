@@ -39,7 +39,7 @@ const SHARED = [
  * application CSS with higher specificity.
  */
 export const NESTED_FIELD_CONTROL =
-  "!min-h-0 !rounded-none !border-0 !bg-transparent !p-0 !outline-none";
+  "!min-h-0 !rounded-none !border-0 !bg-transparent !p-0 !outline-hidden";
 
 /**
  * For fields whose box wraps a focusable element — Input, Textarea, Autocomplete.

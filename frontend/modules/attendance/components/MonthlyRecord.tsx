@@ -454,7 +454,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
                             onClick={() => setEditingCell({ empId: row.id, empName: row.name, day: d, record: record || null })}
                             disabled={!canEdit}
                             className={cn(
-                              "w-full h-[40px] flex items-center justify-center transition-colors relative hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
+                              "w-full h-[40px] flex items-center justify-center transition-colors relative hover:bg-muted/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
                               config.color
                             )}
                             title={cellLabel}

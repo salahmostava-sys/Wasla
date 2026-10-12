@@ -217,16 +217,16 @@ const SalaryRowCells = memo(function SalaryRowCells({
       </td>}
       {isVisible(SALARY_COLUMN_IDS.jobTitle) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} truncate`} title={r.jobTitle} style={{ ...fixedWidth(FROZEN_WIDTH.jobTitle), position: 'sticky', insetInlineStart: stickyOffsets.jobTitle, zIndex: 10, background: 'hsl(var(--card))' }}>{getSalaryJobTitleDisplay(r.jobTitle, isRTL)}</td>}
       {isVisible(SALARY_COLUMN_IDS.nationalId) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-l border-border/40 font-mono`} style={{ ...fixedWidth(FROZEN_WIDTH.nationalId), position: 'sticky', insetInlineStart: stickyOffsets.nationalId, zIndex: 10, background: 'hsl(var(--card))' }}>{r.nationalId}</td>}
-      {isVisible(SALARY_COLUMN_IDS.platformIncome) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset" title={isRTL ? 'محسوبة من سجلات الحضور والانصراف لهذا الشهر' : 'Calculated from this month attendance records'}>
+      {isVisible(SALARY_COLUMN_IDS.platformIncome) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-hidden focus:ring-2 focus:ring-primary focus:ring-inset" title={isRTL ? 'محسوبة من سجلات الحضور والانصراف لهذا الشهر' : 'Calculated from this month attendance records'}>
         <EditableCell value={r.platformIncome} onChange={v => updateRow(r.id, { platformIncome: v })} className="text-foreground" />
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.workDays) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset">
+      {isVisible(SALARY_COLUMN_IDS.workDays) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-hidden focus:ring-2 focus:ring-primary focus:ring-inset">
         {r.workDays > 0 ? <span className="font-semibold text-foreground">{r.workDays}</span> : <span className="text-muted-foreground/30">—</span>}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.fuelCost) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset">
+      {isVisible(SALARY_COLUMN_IDS.fuelCost) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-hidden focus:ring-2 focus:ring-primary focus:ring-inset">
         {r.fuelCost > 0 ? <span className="font-semibold text-foreground">{r.fuelCost.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/30">—</span>}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.kilometers) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset">
+      {isVisible(SALARY_COLUMN_IDS.kilometers) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-hidden focus:ring-2 focus:ring-primary focus:ring-inset">
         {r.kilometers > 0 ? <span className="font-semibold text-foreground">{r.kilometers.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/30">—</span>}
       </td>}
       {platforms.map(p => {
