@@ -9,6 +9,25 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isAnalyze = process.env.ANALYZE === 'true';
 const isBundleAudit = process.env.BUNDLE_AUDIT === 'true';
 
+const salarySlipModules = [
+  '/services/salarySlipTemplateService',
+  '/modules/salaries/lib/buildBatchSlipHTML',
+  '/modules/salaries/lib/generateSalarySlipBlob',
+  '/modules/salaries/lib/salarySlipActions',
+];
+
+const vendorChunkRules = [
+  // Navigation progress and the preload helper share a small runtime chunk.
+  { chunk: 'vendor-runtime', patterns: ['/node_modules/nprogress/'] },
+  { chunk: 'vendor-monitoring', patterns: ['@sentry'] },
+  { chunk: 'vendor-pdf-runtime', patterns: ['jspdf', 'html2canvas'] },
+  { chunk: 'vendor-excel', patterns: ['exceljs'] },
+  { chunk: 'vendor-zip', patterns: ['jszip'] },
+  { chunk: 'vendor-icons', patterns: ['lucide-react'] },
+  { chunk: 'vendor-supabase', patterns: ['@supabase'] },
+  { chunk: 'vendor-query', patterns: ['@tanstack', 'react-query'] },
+];
+
 /**
  * Maps node_modules paths to explicit vendor chunk names.
  * Keep application-module exceptions ahead of dependency chunk rules.
@@ -26,27 +45,13 @@ function resolveVendorChunk(id: string): string | undefined {
   // entire jsPDF runtime into the initial modulepreload graph. Isolating it here
   // keeps jsPDF strictly on-demand without changing any behavior.
   const normalizedId = id.replaceAll('\\', '/');
-  const salarySlipModules = [
-    '/services/salarySlipTemplateService',
-    '/modules/salaries/lib/buildBatchSlipHTML',
-    '/modules/salaries/lib/generateSalarySlipBlob',
-    '/modules/salaries/lib/salarySlipActions',
-  ];
   if (salarySlipModules.some((modulePath) => normalizedId.includes(modulePath))) {
     return 'salary-slip';
   }
   if (!id.includes('node_modules')) return undefined;
-  // Navigation progress and the preload helper are both small, self-contained
-  // runtime utilities. Sharing their existing chunk keeps per-chunk overhead low.
-  if (normalizedId.includes('/node_modules/nprogress/')) return 'vendor-runtime';
-  if (id.includes('@sentry')) return 'vendor-monitoring';
-  if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf-runtime';
-  if (id.includes('exceljs')) return 'vendor-excel';
-  if (id.includes('jszip')) return 'vendor-zip';
-  if (id.includes('lucide-react')) return 'vendor-icons';
-  if (id.includes('@supabase')) return 'vendor-supabase';
-  if (id.includes('@tanstack') || id.includes('react-query')) return 'vendor-query';
-  return undefined;
+  return vendorChunkRules.find(({ patterns }) =>
+    patterns.some((pattern) => normalizedId.includes(pattern)),
+  )?.chunk;
 }
 
 export default defineConfig({
