@@ -11,8 +11,7 @@ const isBundleAudit = process.env.BUNDLE_AUDIT === 'true';
 
 /**
  * Maps node_modules paths to explicit vendor chunk names.
- * Extracted to keep cognitive complexity below the sonarjs/cognitive-complexity
- * limit of 15 (the inline version with all branches reached 17).
+ * Keep application-module exceptions ahead of dependency chunk rules.
  */
 function resolveVendorChunk(id: string): string | undefined {
   // Vite's dynamic-import preloader is shared by every lazy route. If Rollup
@@ -27,12 +26,13 @@ function resolveVendorChunk(id: string): string | undefined {
   // entire jsPDF runtime into the initial modulepreload graph. Isolating it here
   // keeps jsPDF strictly on-demand without changing any behavior.
   const normalizedId = id.replaceAll('\\', '/');
-  if (
-    normalizedId.includes('/services/salarySlipTemplateService')
-    || normalizedId.includes('/modules/salaries/lib/buildBatchSlipHTML')
-    || normalizedId.includes('/modules/salaries/lib/generateSalarySlipBlob')
-    || normalizedId.includes('/modules/salaries/lib/salarySlipActions')
-  ) {
+  const salarySlipModules = [
+    '/services/salarySlipTemplateService',
+    '/modules/salaries/lib/buildBatchSlipHTML',
+    '/modules/salaries/lib/generateSalarySlipBlob',
+    '/modules/salaries/lib/salarySlipActions',
+  ];
+  if (salarySlipModules.some((modulePath) => normalizedId.includes(modulePath))) {
     return 'salary-slip';
   }
   if (!id.includes('node_modules')) return undefined;
