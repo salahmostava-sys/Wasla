@@ -35,6 +35,41 @@ const press = (element: HTMLElement) => {
 const openMenu = (name: string | RegExp) => press(screen.getByRole('button', { name }));
 
 describe('DropdownMenu', () => {
+  it.each(['pointer', 'keyboard', 'virtual'] as const)(
+    'activates a normal action once in a checkbox menu using %s input',
+    async (input) => {
+      // HeroUI 2.8 migration regression: selection and item press handling both
+      // invoked actions in mixed menus, including the salary column controls.
+      const onAction = vi.fn();
+      const onCheckedChange = vi.fn();
+      render(
+        <DropdownMenu>
+          <DropdownMenuTrigger>
+            <Button>خيارات</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuCheckboxItem checked onCheckedChange={onCheckedChange}>
+              الاسم
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onAction}>إعادة الضبط</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      );
+      openMenu('خيارات');
+      const item = await screen.findByRole('menuitemcheckbox', { name: 'إعادة الضبط' });
+      if (input === 'pointer') press(item);
+      else if (input === 'keyboard') {
+        item.focus();
+        fireEvent.keyDown(item, { key: 'Enter', code: 'Enter' });
+        fireEvent.keyUp(item, { key: 'Enter', code: 'Enter' });
+      } else fireEvent.click(item);
+      await waitFor(() => expect(onAction).toHaveBeenCalledOnce());
+      expect(onCheckedChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+    },
+  );
+
   it('opens from its trigger and runs an item’s onClick', async () => {
     const onExport = vi.fn();
 

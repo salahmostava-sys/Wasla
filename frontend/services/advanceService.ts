@@ -1,7 +1,14 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
-import type { TablesInsert } from '@services/supabase/types';
+import type { Json, TablesInsert } from '@services/supabase/types';
+
+export type AdvanceEditFields = Pick<AdvancePayload, 'amount' | 'monthly_amount' | 'disbursement_date' | 'first_deduction_month'> & {
+  status: string;
+  note: string | null;
+  attachment_url: string | null;
+};
+export type AdvanceEditSnapshot = AdvanceEditFields & { total_installments: number };
 
 export interface AdvancePayload {
   employee_id: string;
@@ -22,6 +29,28 @@ export interface InstallmentUpdate {
 }
 
 export const advanceService = {
+  createWithInstallments: async (requestId: string, payload: AdvancePayload) => {
+    const { data, error } = await supabase.rpc('create_advance_with_installments', {
+      p_request_id: requestId, p_payload: payload as unknown as Json,
+    });
+    if (error) handleSupabaseError(error, 'advanceService.createWithInstallments');
+    if (data !== 0 && data !== 1) throw new Error('Invalid advance creation response');
+  },
+  editWithInstallments: async (id: string, payload: AdvanceEditFields, expected: AdvanceEditSnapshot) => {
+    const { error } = await supabase.rpc('edit_advance_with_installments', {
+      p_advance_id: id, p_payload: payload as Json, p_expected: expected as Json,
+    });
+    if (error) handleSupabaseError(error, 'advanceService.editWithInstallments');
+  },
+
+  importWithInstallments: async (fingerprint: string, rows: AdvancePayload[]) => {
+    const { data, error } = await supabase.rpc('import_advances_with_installments', {
+      p_fingerprint: fingerprint, p_rows: rows as unknown as Json,
+    });
+    if (error) handleSupabaseError(error, 'advanceService.importWithInstallments');
+    if (data !== 0 && data !== rows.length) throw new Error('Invalid advance import response');
+    return data;
+  },
   getAll: async () => {
     const { data, error } = await supabase
       .from('advances')

@@ -85,6 +85,7 @@ describe('settingsHubService', () => {
       const selectMock = vi.fn();
       const rangeMock = vi.fn();
       const gteMock = vi.fn();
+      const orMock = vi.fn();
       fromMock.mockImplementation(() => {
         const p: any = Promise.resolve({ data: [{ id: 1 }], count: 1, error: null });
                 p.select = selectMock.mockReturnValue(p);
@@ -92,7 +93,7 @@ describe('settingsHubService', () => {
                 p.range = rangeMock.mockReturnValue(p);
                 p.eq = vi.fn().mockReturnValue(p);
                 p.gte = gteMock.mockReturnValue(p);
-                p.or = vi.fn().mockReturnValue(p);
+                p.or = orMock.mockReturnValue(p);
                 return p;
       });
       const res = await settingsHubService.getAuditLogs(0, 10, 'INSERT', 'employees', 'test', 'user-1');
@@ -100,6 +101,8 @@ describe('settingsHubService', () => {
       expect(selectMock).toHaveBeenCalledWith('*', { count: 'exact' });
       expect(gteMock).toHaveBeenCalledWith('created_at', expect.any(String));
       expect(rangeMock).toHaveBeenCalledWith(0, 10);
+      expect(orMock).toHaveBeenCalledWith(expect.stringContaining('new_value->>name.ilike.%test%'));
+      expect(orMock.mock.calls[0][0]).not.toContain('record_id.ilike');
     });
   });
 

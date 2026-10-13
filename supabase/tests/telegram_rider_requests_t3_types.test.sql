@@ -22,7 +22,7 @@ select case when exists (
 
 \if :t3_types_applied
 
-select plan(28);
+select plan(27);
 
 -- ── Fixtures ────────────────────────────────────────────────────────────────
 insert into auth.users (id, email) values

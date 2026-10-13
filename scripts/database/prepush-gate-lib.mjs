@@ -241,6 +241,7 @@ export const REQUIRED_SQL_TESTS = [
 // below silently selected nothing. Substring matching is also the safe
 // direction for a pre-push gate — a false positive only runs an extra test.
 const SENSITIVE_DOMAIN_PATTERNS = [
+  { pattern: /(audit|activity)/iu, tests: ['business_activity_audit.test.sql', 'reconciliation_baseline.test.sql'] },
   { pattern: /(profiles|permissions|roles|super_admin|rls|policy|policies)/iu, tests: REQUIRED_SQL_TESTS },
   {
     pattern: /(finance|salary|payroll|transaction|bonus|scheme)/iu,

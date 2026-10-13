@@ -1,4 +1,4 @@
-﻿import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { formatCurrency } from '@shared/lib/formatters';
 import { isCustomColumnAddition, isCustomColumnDeduction } from '@shared/lib/customColumns';
 
@@ -167,7 +167,7 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
                     <span className="text-xs text-foreground flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: platformColors[col.appName ?? '']?.header || 'hsl(var(--muted-foreground))' }} />
                       {col.label}
-                      <span className="text-[9px] text-muted-foreground">({col.appName})</span>
+                      <span className="text-xs text-muted-foreground">({col.appName})</span>
                     </span>
                     <span className={`text-xs font-semibold ${v > 0 ? 'text-destructive' : 'text-muted-foreground/40'}`}>
                       {v > 0 ? `-${formatCurrency(v)}` : '—'}

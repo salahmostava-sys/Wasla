@@ -32,7 +32,7 @@ type DynamicRpc = (
   params: Record<string, unknown>,
 ) => Promise<{ data: unknown; error: unknown }>;
 
-const rpc = supabase.rpc as unknown as DynamicRpc;
+const rpc = supabase.rpc.bind(supabase) as unknown as DynamicRpc;
 
 /**
  * PostgREST يُرجع أعمدة numeric كأرقام JSON، لكن سلسلة نصية تمر دون خطأ نوعي

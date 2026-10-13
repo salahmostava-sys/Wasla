@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import {
   AlertDialog,
@@ -28,9 +29,10 @@ export function DestructiveConfirmDialog({
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }>) {
+  const { t, i18n } = useTranslation();
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-sm" dir="rtl" role="alertdialog">
+      <AlertDialogContent className="max-w-sm" dir={i18n.dir()} role="alertdialog">
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle size={18} aria-hidden="true" /> {title}
@@ -38,9 +40,9 @@ export function DestructiveConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2">
-          <AlertDialogCancel disabled={pending}>إلغاء</AlertDialogCancel>
-          <Button variant="destructive" onClick={onConfirm} disabled={pending}>
-            {pending ? 'جاري الحذف...' : confirmLabel}
+          <AlertDialogCancel className="min-h-11 sm:min-h-0" disabled={pending}>{t('cancel')}</AlertDialogCancel>
+          <Button className="min-h-11 sm:min-h-0" variant="destructive" onClick={onConfirm} disabled={pending}>
+            {pending ? t('deleting') : confirmLabel}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -11,16 +11,16 @@ import i18n from '@app/i18n';
  * and `t()` answers an unknown key with the key itself, so the screen renders
  * "rowsPerPage" as literal text. Two `aria-label`s were shipping exactly that.
  *
- * This test walks the source instead: every `t('someKey')` in the app must resolve.
+ * This test walks literal `t('someKey')` and its `tr` alias in the app.
  */
 
 const FRONTEND_ROOT = join(__dirname, '..', '..');
 const SEARCH_ROOTS = ['app', 'modules', 'shared'];
 
-/** `t('key')` / `t("key")` — single-argument literal calls only. */
-const SINGLE_ARG_CALL = /\bt\(\s*(['"])([A-Za-z0-9_]+)\1\s*\)/g;
+/** Single-argument literal calls, including the `tr` alias. */
+const SINGLE_ARG_CALL = /\b(?:t|tr)\(\s*(['"])([A-Za-z0-9_]+)\1\s*\)/g;
 /** `t('key', { … })` — interpolation options, still a lookup that must resolve. */
-const OPTIONS_CALL = /\bt\(\s*(['"])([A-Za-z0-9_]+)\1\s*,\s*\{/g;
+const OPTIONS_CALL = /\b(?:t|tr)\(\s*(['"])([A-Za-z0-9_]+)\1\s*,\s*\{/g;
 
 function collectSourceFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {

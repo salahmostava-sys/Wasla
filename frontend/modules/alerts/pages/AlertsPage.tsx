@@ -612,7 +612,7 @@ const Alerts = () => {
 
       {resolved.length > 0 && (
         <details className="rounded-lg border border-border/50 bg-card">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/50">
             <CheckCircle size={16} className="text-success" />
             {t('alertsResolvedSection')}
             <span className="tabular-nums text-muted-foreground">({resolved.length.toLocaleString('en-US')})</span>

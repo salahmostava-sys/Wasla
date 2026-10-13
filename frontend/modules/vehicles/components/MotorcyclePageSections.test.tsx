@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@app/i18n';
 import {
   MotorcycleFileFeedback,
   MotorcycleFiltersToolbar,
@@ -7,6 +8,7 @@ import {
 } from './MotorcyclePageSections';
 
 describe('motorcycle page sections', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar'); });
   it('forwards search changes and exposes the active filter reset', () => {
     const onSearchChange = vi.fn();
     const onReset = vi.fn();
@@ -40,5 +42,23 @@ describe('motorcycle page sections', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     rerender(<VehicleQueryLimitNotice count={1000} limit={1000} />);
     expect(screen.getByRole('status')).toHaveTextContent('1,000');
+  });
+
+  it.each([
+    ['ar', 'تصفية حسب حالة المركبة', 'إيجار', 'تصفية حسب نوع المركبة', 'سيارة'],
+    ['en', 'Filter by vehicle status', 'Rental', 'Filter by vehicle type', 'Car'],
+  ] as const)('keeps filter identifiers unchanged in %s', async (language, statusLabel, rentalLabel, typeLabel, carLabel) => {
+    await i18n.changeLanguage(language);
+    const onStatusChange = vi.fn();
+    const onTypeChange = vi.fn();
+    render(<MotorcycleFiltersToolbar search="" onSearchChange={vi.fn()} status="all"
+      onStatusChange={onStatusChange} type="all" onTypeChange={onTypeChange}
+      hasActiveFilters={false} onReset={vi.fn()} visibleCount={3} totalCount={12} />);
+    fireEvent.click(screen.getByLabelText(statusLabel));
+    fireEvent.click(await screen.findByRole('option', { name: rentalLabel }));
+    expect(onStatusChange).toHaveBeenCalledWith('rental');
+    fireEvent.click(screen.getByLabelText(typeLabel));
+    fireEvent.click(await screen.findByRole('option', { name: carLabel }));
+    expect(onTypeChange).toHaveBeenCalledWith('car');
   });
 });

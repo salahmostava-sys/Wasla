@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { DashboardFleetCommitmentCard } from './DashboardFleetCommitmentCard';
 import type { RiderPerformanceProfile } from '@modules/dashboard/lib/performanceEngine';
 
@@ -55,6 +55,15 @@ const mockRiders: RiderPerformanceProfile[] = [
 ];
 
 describe('DashboardFleetCommitmentCard', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 8, 14, 12));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renders all 4 commitment KPIs and commitment tiers breakdown', () => {
     render(
       <DashboardFleetCommitmentCard
@@ -62,7 +71,6 @@ describe('DashboardFleetCommitmentCard', () => {
         riders={mockRiders}
         totalRegisteredEmployees={10}
         activeRidersCount={3}
-        currentActiveDays={14}
       />,
     );
 
@@ -87,6 +95,7 @@ describe('DashboardFleetCommitmentCard', () => {
 
     // Utilization: 1.6 / 3 = 53%
     expect(screen.getByText('53%')).toBeInTheDocument();
+    expect(screen.getByText('14 من 30 يوماً منقضياً')).toBeInTheDocument();
   });
 
   it('allows expanding a tier and clicking a rider profile', () => {
@@ -98,7 +107,6 @@ describe('DashboardFleetCommitmentCard', () => {
         riders={mockRiders}
         totalRegisteredEmployees={10}
         activeRidersCount={3}
-        currentActiveDays={14}
         onRiderClick={handleRiderClick}
       />,
     );
@@ -115,5 +123,44 @@ describe('DashboardFleetCommitmentCard', () => {
     // Click rider name
     fireEvent.click(screen.getByText('أحمد محمود (ملتزم)'));
     expect(handleRiderClick).toHaveBeenCalledWith('r1');
+  });
+
+  it('uses the full calendar month when viewing a completed month', () => {
+    render(
+      <DashboardFleetCommitmentCard
+        monthYear="2026-08"
+        riders={mockRiders}
+        totalRegisteredEmployees={10}
+        activeRidersCount={3}
+      />,
+    );
+
+    expect(screen.getByText('31 من 31 يوماً منقضياً')).toBeInTheDocument();
+    expect(screen.getByText('0.7')).toBeInTheDocument();
+  });
+
+  it('shows integer attendance thresholds that match the rider classifications', () => {
+    vi.setSystemTime(new Date(2026, 8, 11, 12));
+    const riders = mockRiders.map((rider, index) => ({ ...rider, activeDays: [9, 8, 4][index] }));
+    render(
+      <DashboardFleetCommitmentCard monthYear="2026-09" riders={riders} totalRegisteredEmployees={3} activeRidersCount={3} />,
+    );
+
+    const highTier = screen.getByRole('button', { name: /ملتزمون بدوام كامل/ });
+    expect(highTier).toHaveTextContent('9 يوم فأكثر');
+    expect(screen.getByRole('button', { name: /دوام متوسط/ })).toHaveTextContent('5 - 8 يوم');
+    expect(screen.getByRole('button', { name: /حضور متقطع/ })).toHaveTextContent('أقل من 5 يوم');
+    fireEvent.click(highTier);
+    expect(screen.getByText('أحمد محمود (ملتزم)')).toBeInTheDocument();
+    expect(screen.queryByText('سعيد العلي (متوسط)')).not.toBeInTheDocument();
+  });
+
+  it('does not show an inverted moderate attendance range on the first day', () => {
+    vi.setSystemTime(new Date(2026, 8, 1, 12));
+    render(<DashboardFleetCommitmentCard monthYear="2026-09" riders={[]} totalRegisteredEmployees={0} activeRidersCount={0} />);
+
+    expect(screen.getByRole('button', { name: /دوام متوسط/ })).toHaveTextContent('حضور 40% إلى أقل من 75%');
+    expect(screen.getByRole('button', { name: /دوام متوسط/ })).not.toHaveTextContent('1 - 0');
+    expect(screen.getByText('1 من 30 يوماً منقضياً')).toBeInTheDocument();
   });
 });

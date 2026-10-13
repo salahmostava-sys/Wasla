@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@app/i18n';
 
 import { advanceService } from '@services/advanceService';
 import type { AdvanceTransactionRow } from '@modules/advances/lib/advanceTransactions';
@@ -16,6 +17,27 @@ const row: AdvanceTransactionRow = {
 };
 
 describe('AdvanceTransactionsTable', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar'); });
+
+  it('keeps notes readable without exposing edit or delete actions to a read-only user', () => {
+    render(<AdvanceTransactionsTable rows={[row]} totalDebt={4250} totalPaid={500} canEdit={false} onRefresh={vi.fn()} onRequestDelete={vi.fn()} />);
+    expect(screen.getByText('ملاحظة قديمة')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /ملاحظة|حذف/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('localizes English transaction actions and selects the requested installment', async () => {
+    await i18n.changeLanguage('en');
+    const onRequestDelete = vi.fn();
+    render(<AdvanceTransactionsTable rows={[row, { ...row, id: 'installment-2', month_year: '2026-10', status: 'pending', notes: null }]} totalDebt={4250} totalPaid={500} canEdit onRefresh={vi.fn()} onRequestDelete={onRequestDelete} />);
+    expect(screen.getByRole('region', { name: 'Advance transactions' })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('columnheader', { name: 'Amount received' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit note for transaction 1 (2026-09)' }));
+    expect(screen.getByRole('textbox', { name: 'Note for transaction 1 (2026-09)' })).toHaveValue('ملاحظة قديمة');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete transaction 2 (2026-10)' }));
+    expect(onRequestDelete).toHaveBeenCalledWith('installment-2');
+  });
   it('returns to read mode and refreshes the table after saving a note', async () => {
     vi.mocked(advanceService.updateInstallmentNote).mockResolvedValue(undefined);
     const onRefresh = vi.fn();
@@ -30,7 +52,7 @@ describe('AdvanceTransactionsTable', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'ملاحظة قديمة' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تعديل ملاحظة العملية 1 (2026-09)' }));
     fireEvent.change(screen.getByPlaceholderText('اكتب ملاحظة...'), { target: { value: 'ملاحظة محدثة' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
 

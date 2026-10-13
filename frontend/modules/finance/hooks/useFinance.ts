@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { financeService, type CreateTransactionInput } from '@services/financeService';
@@ -7,6 +8,7 @@ import { getErrorMessage } from '@services/serviceError';
 import { financeQueryKeys } from '../lib/queryKeys';
 
 export function useFinance() {
+  const { t } = useTranslation();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { selectedMonth } = useTemporalContext();
@@ -26,10 +28,10 @@ export function useFinance() {
     mutationFn: (input: CreateTransactionInput) => financeService.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey }).catch(() => {});
-      toast({ title: 'تم إضافة العملية بنجاح' });
+      toast({ title: t('pageUiTransactionAdded') });
     },
     onError: (e) => {
-      toast({ title: 'خطأ', description: getErrorMessage(e), variant: 'destructive' });
+      toast({ title: t('pageUiError'), description: getErrorMessage(e, t('pageUiUnexpectedError')), variant: 'destructive' });
     },
   });
 
@@ -37,10 +39,10 @@ export function useFinance() {
     mutationFn: (id: string) => financeService.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey }).catch(() => {});
-      toast({ title: 'تم الحذف' });
+      toast({ title: t('pageUiTransactionDeleted') });
     },
     onError: (e) => {
-      toast({ title: 'خطأ في الحذف', description: getErrorMessage(e), variant: 'destructive' });
+      toast({ title: t('pageUiDeleteError'), description: getErrorMessage(e, t('pageUiUnexpectedError')), variant: 'destructive' });
     },
   });
 
@@ -50,7 +52,7 @@ export function useFinance() {
       queryClient.invalidateQueries({ queryKey }).catch(() => {});
     },
     onError: (e) => {
-      toast({ title: 'خطأ في التعديل', description: getErrorMessage(e), variant: 'destructive' });
+      toast({ title: t('pageUiEditError'), description: getErrorMessage(e, t('pageUiUnexpectedError')), variant: 'destructive' });
     },
   });
 
@@ -58,10 +60,10 @@ export function useFinance() {
     mutationFn: () => financeService.syncSalariesAsExpenses(selectedMonth),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey }).catch(() => {});
-      toast({ title: 'تم مزامنة الرواتب' });
+      toast({ title: t('pageUiSalariesSynced') });
     },
     onError: (e) => {
-      toast({ title: 'خطأ في المزامنة', description: getErrorMessage(e), variant: 'destructive' });
+      toast({ title: t('pageUiSyncError'), description: getErrorMessage(e, t('pageUiUnexpectedError')), variant: 'destructive' });
     },
   });
 

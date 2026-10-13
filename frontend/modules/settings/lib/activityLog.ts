@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { isProtectedAuditKey, redactAuditValue } from './activityLogPrivacy';
 
 export interface AuditLog {
   id: string;
@@ -49,77 +50,103 @@ export const getActionColor = (action: string) => {
   if (actionColors[action]) return actionColors[action];
   if (action.endsWith('.delete')) return actionColors.DELETE;
   if (action.endsWith('.create')) return actionColors.INSERT;
-  if (action.includes('update') || action.includes('change') || action.includes('reset')) return actionColors.UPDATE;
+  if (action.includes('update') || action.includes('change') || action.includes('reset'))
+    return actionColors.UPDATE;
   return 'bg-primary/10 text-primary border-primary/20';
 };
 
 export const tableLabels: Record<string, { ar: string; en: string }> = {
   // Core HR
-  employees:              { ar: 'الموظفون', en: 'Employees' },
-  employee_scheme:        { ar: 'سكيم الموظف', en: 'Employee Scheme' },
-  employee_tiers:         { ar: 'الاتصالات', en: 'Communications' },
-  employee_roles:         { ar: 'أدوار الموظفين', en: 'Employee Roles' },
-  employee_targets:       { ar: 'أهداف الموظفين', en: 'Employee Targets' },
-  attendance:             { ar: 'الحضور', en: 'Attendance' },
+  employees: { ar: 'الموظفون', en: 'Employees' },
+  employee_scheme: { ar: 'سكيم الموظف', en: 'Employee Scheme' },
+  employee_tiers: { ar: 'الاتصالات', en: 'Communications' },
+  employee_roles: { ar: 'أدوار الموظفين', en: 'Employee Roles' },
+  employee_targets: { ar: 'أهداف الموظفين', en: 'Employee Targets' },
+  attendance: { ar: 'الحضور', en: 'Attendance' },
   attendance_status_configs: { ar: 'إعدادات حالات الحضور', en: 'Attendance Status Settings' },
-  daily_shifts:           { ar: 'الدوام', en: 'Shifts' },
-  leave_requests:         { ar: 'طلبات الإجازة', en: 'Leave Requests' },
+  daily_shifts: { ar: 'الدوام', en: 'Shifts' },
+  leave_requests: { ar: 'طلبات الإجازة', en: 'Leave Requests' },
   hr_performance_reviews: { ar: 'تقييمات الأداء', en: 'Performance Reviews' },
-  departments:            { ar: 'الأقسام', en: 'Departments' },
-  positions:              { ar: 'المسميات الوظيفية', en: 'Positions' },
-  advances:               { ar: 'السلف', en: 'Advances' },
-  advance_installments:   { ar: 'أقساط السلف', en: 'Advance Installments' },
-  salary_records:         { ar: 'الرواتب', en: 'Salaries' },
-  salary_deductions:      { ar: 'خصومات الرواتب', en: 'Salary Deductions' },
-  external_deductions:    { ar: 'الخصومات الخارجية', en: 'External Deductions' },
+  departments: { ar: 'الأقسام', en: 'Departments' },
+  positions: { ar: 'المسميات الوظيفية', en: 'Positions' },
+  advances: { ar: 'السلف', en: 'Advances' },
+  advance_installments: { ar: 'أقساط السلف', en: 'Advance Installments' },
+  salary_records: { ar: 'الرواتب', en: 'Salaries' },
+  salary_deductions: { ar: 'خصومات الرواتب', en: 'Salary Deductions' },
+  external_deductions: { ar: 'الخصومات الخارجية', en: 'External Deductions' },
   // Orders
-  daily_orders:           { ar: 'الطلبات', en: 'Orders' },
-  order_import_batches:   { ar: 'دفعات استيراد الطلبات', en: 'Order Import Batches' },
-  apps:                   { ar: 'التطبيقات', en: 'Apps' },
-  app_monthly_activations:{ ar: 'تفعيل التطبيقات الشهري', en: 'Monthly App Activations' },
-  app_targets:            { ar: 'أهداف التطبيقات', en: 'App Targets' },
-  employee_apps:          { ar: 'تعيينات التطبيقات', en: 'Employee Apps' },
-  platform_accounts:      { ar: 'حسابات المنصات', en: 'Platform Accounts' },
-  account_assignments:    { ar: 'تعيين الحسابات', en: 'Account Assignments' },
+  daily_orders: { ar: 'الطلبات', en: 'Orders' },
+  order_import_batches: { ar: 'دفعات استيراد الطلبات', en: 'Order Import Batches' },
+  apps: { ar: 'التطبيقات', en: 'Apps' },
+  app_monthly_activations: { ar: 'تفعيل التطبيقات الشهري', en: 'Monthly App Activations' },
+  app_targets: { ar: 'أهداف التطبيقات', en: 'App Targets' },
+  employee_apps: { ar: 'تعيينات التطبيقات', en: 'Employee Apps' },
+  platform_accounts: { ar: 'حسابات المنصات', en: 'Platform Accounts' },
+  account_assignments: { ar: 'تعيين الحسابات', en: 'Account Assignments' },
   // Vehicles
-  vehicles:               { ar: 'المركبات', en: 'Vehicles' },
-  vehicle_assignments:    { ar: 'تسليم العهد', en: 'Vehicle Assignments' },
-  vehicle_documents:      { ar: 'مستندات المركبات', en: 'Vehicle Documents' },
-  vehicle_mileage:        { ar: 'عداد المركبات', en: 'Vehicle Mileage' },
-  vehicle_mileage_daily:  { ar: 'عداد المركبات اليومي', en: 'Daily Vehicle Mileage' },
-  fuel_records:           { ar: 'سجل الوقود', en: 'Fuel Records' },
-  maintenance_records:    { ar: 'صيانة المركبات', en: 'Maintenance' },
-  maintenance_logs:       { ar: 'سجلات الصيانة', en: 'Maintenance Logs' },
-  maintenance_parts:      { ar: 'قطع الصيانة', en: 'Maintenance Parts' },
-  spare_parts:            { ar: 'قطع الغيار', en: 'Spare Parts' },
-  vehicle_fines:          { ar: 'مخالفات المركبات', en: 'Vehicle Fines' },
+  vehicles: { ar: 'المركبات', en: 'Vehicles' },
+  vehicle_assignments: { ar: 'تسليم العهد', en: 'Vehicle Assignments' },
+  vehicle_documents: { ar: 'مستندات المركبات', en: 'Vehicle Documents' },
+  vehicle_mileage: { ar: 'عداد المركبات', en: 'Vehicle Mileage' },
+  vehicle_mileage_daily: { ar: 'عداد المركبات اليومي', en: 'Daily Vehicle Mileage' },
+  fuel_records: { ar: 'سجل الوقود', en: 'Fuel Records' },
+  maintenance_records: { ar: 'صيانة المركبات', en: 'Maintenance' },
+  maintenance_logs: { ar: 'سجلات الصيانة', en: 'Maintenance Logs' },
+  maintenance_parts: { ar: 'قطع الصيانة', en: 'Maintenance Parts' },
+  spare_parts: { ar: 'قطع الغيار', en: 'Spare Parts' },
+  vehicle_fines: { ar: 'مخالفات المركبات', en: 'Vehicle Fines' },
   // Finance
   employee_wallet_transactions: { ar: 'حركات محفظة الموظف', en: 'Employee Wallet Transactions' },
-  treasury_accounts:      { ar: 'حسابات الخزينة', en: 'Treasury Accounts' },
-  treasury_categories:    { ar: 'تصنيفات الخزينة', en: 'Treasury Categories' },
-  treasury_transactions:  { ar: 'حركات الخزينة', en: 'Treasury Transactions' },
-  finance_transactions:   { ar: 'الحركات المالية', en: 'Finance Transactions' },
+  treasury_accounts: { ar: 'حسابات الخزينة', en: 'Treasury Accounts' },
+  treasury_categories: { ar: 'تصنيفات الخزينة', en: 'Treasury Categories' },
+  treasury_transactions: { ar: 'حركات الخزينة', en: 'Treasury Transactions' },
+  finance_transactions: { ar: 'الحركات المالية', en: 'Finance Transactions' },
   // System
-  alerts:                 { ar: 'التنبيهات', en: 'Alerts' },
-  profiles:               { ar: 'الملفات الشخصية', en: 'Profiles' },
-  user_roles:             { ar: 'الأدوار', en: 'Roles' },
-  user_permissions:       { ar: 'الصلاحيات', en: 'Permissions' },
-  'auth.users':           { ar: 'المستخدمون', en: 'Users' },
-  system:                 { ar: 'النظام', en: 'System' },
-  system_settings:        { ar: 'إعدادات النظام', en: 'System Settings' },
-  trade_registers:        { ar: 'السجل التجاري', en: 'Trade Registers' },
-  commercial_records:     { ar: 'السجلات التجارية', en: 'Commercial Records' },
-  salary_slips:           { ar: 'قسائم الرواتب', en: 'Salary Slips' },
-  slip_templates:         { ar: 'قوالب القسائم', en: 'Slip Templates' },
-  salary_schemes:         { ar: 'سكيمات الرواتب', en: 'Salary Schemes' },
-  salary_scheme_tiers:    { ar: 'شرائح سكيمات الرواتب', en: 'Salary Scheme Tiers' },
-  salary_tiers:           { ar: 'شرائح الرواتب', en: 'Salary Tiers' },
-  salary_drafts:          { ar: 'مسودات الرواتب', en: 'Salary Drafts' },
+  alerts: { ar: 'التنبيهات', en: 'Alerts' },
+  profiles: { ar: 'الملفات الشخصية', en: 'Profiles' },
+  user_roles: { ar: 'الأدوار', en: 'Roles' },
+  user_permissions: { ar: 'الصلاحيات', en: 'Permissions' },
+  'auth.users': { ar: 'المستخدمون', en: 'Users' },
+  system: { ar: 'النظام', en: 'System' },
+  system_settings: { ar: 'إعدادات النظام', en: 'System Settings' },
+  trade_registers: { ar: 'السجل التجاري', en: 'Trade Registers' },
+  commercial_records: { ar: 'السجلات التجارية', en: 'Commercial Records' },
+  salary_slips: { ar: 'قسائم الرواتب', en: 'Salary Slips' },
+  slip_templates: { ar: 'قوالب القسائم', en: 'Slip Templates' },
+  salary_schemes: { ar: 'سكيمات الرواتب', en: 'Salary Schemes' },
+  salary_scheme_tiers: { ar: 'شرائح سكيمات الرواتب', en: 'Salary Scheme Tiers' },
+  salary_tiers: { ar: 'شرائح الرواتب', en: 'Salary Tiers' },
+  salary_drafts: { ar: 'مسودات الرواتب', en: 'Salary Drafts' },
   salary_month_snapshots: { ar: 'لقطات الرواتب الشهرية', en: 'Salary Month Snapshots' },
-  salary_slip_templates:  { ar: 'قوالب قسائم الرواتب', en: 'Salary Slip Templates' },
+  salary_slip_templates: { ar: 'قوالب قسائم الرواتب', en: 'Salary Slip Templates' },
   scheme_month_snapshots: { ar: 'لقطات السكيم الشهرية', en: 'Scheme Month Snapshots' },
-  pricing_rules:          { ar: 'قواعد التسعير', en: 'Pricing Rules' },
-  locked_months:          { ar: 'الشهور المقفلة', en: 'Locked Months' },
+  pricing_rules: { ar: 'قواعد التسعير', en: 'Pricing Rules' },
+  locked_months: { ar: 'الشهور المقفلة', en: 'Locked Months' },
+  app_hybrid_rules: { ar: 'قواعد الرواتب المختلطة', en: 'Hybrid Rules' },
+  leave_ledger: { ar: 'حركات رصيد الإجازات', en: 'Leave Ledger' },
+  leave_policies: { ar: 'سياسات الإجازات', en: 'Leave Policies' },
+  leave_types: { ar: 'أنواع الإجازات', en: 'Leave Types' },
+  public_holidays: { ar: 'العطلات الرسمية', en: 'Public Holidays' },
+  maintenance_invoices: { ar: 'فواتير الصيانة', en: 'Maintenance Invoices' },
+  maintenance_invoice_items: { ar: 'بنود فواتير الصيانة', en: 'Maintenance Invoice Items' },
+  vehicle_rental_assignments: { ar: 'عقود إيجار المركبات', en: 'Vehicle Rental Assignments' },
+  rental_violation_charges: { ar: 'رسوم مخالفات الإيجار', en: 'Rental Violation Charges' },
+  supervisor_employee_assignments: { ar: 'تعيينات المشرفين', en: 'Supervisor Assignments' },
+  violation_review_queue: { ar: 'مراجعات المخالفات', en: 'Violation Reviews' },
+  pl_records: { ar: 'سجل الأرباح والخسائر', en: 'Profit and Loss' },
+  roles: { ar: 'تعريف الأدوار', en: 'Roles' },
+  telegram_settings: { ar: 'إعدادات تليجرام', en: 'Telegram Settings' },
+  telegram_actor_mappings: { ar: 'ربط مستخدمي تليجرام', en: 'Telegram Users' },
+  telegram_operations_alert_config: {
+    ar: 'إعدادات تنبيهات تليجرام',
+    en: 'Telegram Alert Settings',
+  },
+  telegram_data_campaigns: { ar: 'حملات تليجرام', en: 'Telegram Campaigns' },
+  telegram_rider_requests: { ar: 'طلبات مندوبي تليجرام', en: 'Telegram Rider Requests' },
+  telegram_violation_acknowledgements: {
+    ar: 'إقرارات المخالفات',
+    en: 'Violation Acknowledgements',
+  },
 };
 
 export const isAuditActionFilter = (value: unknown): value is string =>
@@ -180,6 +207,35 @@ export const FIELD_LABELS: Record<string, string> = {
   updated_at: 'تاريخ آخر تعديل',
   created_by: 'أُنشئ بواسطة',
   updated_by: 'عُدّل بواسطة',
+  bank_account_number: 'الحساب البنكي',
+  iban: 'الآيبان',
+  sponsorship_status: 'حالة الكفالة',
+  national_id: 'رقم الهوية',
+  nationality: 'الجنسية',
+  city: 'المدينة',
+  cities: 'المدن',
+  job_title: 'المسمى الوظيفي',
+  base_salary: 'الراتب الأساسي',
+  qiwa_contract_value: 'قيمة عقد قوى',
+  license_status: 'حالة الرخصة',
+  license_expiry: 'انتهاء الرخصة',
+  residency_expiry: 'انتهاء الإقامة',
+  health_insurance_expiry: 'انتهاء التأمين الصحي',
+  probation_end_date: 'انتهاء التجربة أو تاريخ الخروج',
+  join_date: 'تاريخ الانضمام',
+  birth_date: 'تاريخ الميلاد',
+  check_in: 'وقت الحضور',
+  check_out: 'وقت الانصراف',
+  shift_id: 'الدوام',
+  vehicle_id: 'المركبة',
+  scheme_id: 'سكيم الراتب',
+  price_per_order: 'سعر الطلب',
+  net_salary: 'صافي الراتب',
+  is_approved: 'اعتماد الراتب',
+  is_paid: 'صرف الراتب',
+  bot_token: 'رمز البوت',
+  key: 'الإعداد',
+  value: 'القيمة',
 };
 
 export const TECHNICAL_FIELDS = new Set([
@@ -189,6 +245,7 @@ export const TECHNICAL_FIELDS = new Set([
   'created_by',
   'updated_by',
   'import_batch_id',
+  '__audit_changed_fields',
 ]);
 
 export const toShortText = (value: unknown) => {
@@ -200,17 +257,34 @@ export const toShortText = (value: unknown) => {
 export const isRecordValue = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-export const toReadableValue = (key: string, value: unknown, referenceLabels: ReferenceLabels = {}) => {
-  if (value === null || value === undefined || value === '') return 'غير محدد';
+/** Database JSON may contain a scalar in older application-level events. */
+export const auditSnapshot = (value: unknown): Record<string, unknown> | null =>
+  isRecordValue(value) ? value : null;
+
+export const toReadableValue = (
+  key: string,
+  value: unknown,
+  referenceLabels: ReferenceLabels = {},
+) => {
+  if (isProtectedAuditKey(key) || value === '[REDACTED]') return 'محمي';
+  if (isMissingAuditValue(value)) return 'غير محدد';
+  return readableAuditValue(key, value, referenceLabels);
+};
+
+function isMissingAuditValue(value: unknown): boolean {
+  return value === null || value === undefined || value === '';
+}
+
+function readableAuditValue(key: string, value: unknown, referenceLabels: ReferenceLabels): string {
   if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
   if (typeof value === 'number') return value.toLocaleString('en-US');
-  if (typeof value === 'string') {
-    if ((key.endsWith('_id') || key === 'id') && referenceLabels[value]) return referenceLabels[value];
-    if (/^\d{4}-\d{2}-\d{2}T/.test(value)) return format(new Date(value), 'yyyy-MM-dd HH:mm');
-    return value;
-  }
-  return JSON.stringify(value, null, 2) ?? String(value);
-};
+  if (typeof value === 'string') return readableAuditString(key, value, referenceLabels);
+  return readableAuditObject(value);
+}
+
+function readableAuditObject(value: unknown): string {
+  return JSON.stringify(redactAuditValue(value), null, 2) ?? String(value);
+}
 
 export const visibleEntries = (value: Record<string, unknown>) =>
   Object.entries(value).filter(([key]) => !TECHNICAL_FIELDS.has(key));
@@ -226,7 +300,8 @@ export const collectAuditReferenceIds = (logs: AuditLog[]) => {
       if (!payload) return;
       const employeeId = payload.employee_id;
       const appId = payload.app_id;
-      if (typeof employeeId === 'string' && UUID_PATTERN.test(employeeId)) employeeIds.add(employeeId);
+      if (typeof employeeId === 'string' && UUID_PATTERN.test(employeeId))
+        employeeIds.add(employeeId);
       if (typeof appId === 'string' && UUID_PATTERN.test(appId)) appIds.add(appId);
     });
   });
@@ -242,10 +317,10 @@ export const changedEntriesForKeys = (
   keys: string[],
   referenceLabels: ReferenceLabels,
 ) => {
-  const oldValue = log.old_value || {};
-  const newValue = log.new_value || {};
+  const oldValue = redactAuditValue(log.old_value ?? {}) as Record<string, unknown>;
+  const newValue = redactAuditValue(log.new_value ?? {}) as Record<string, unknown>;
   return keys
-    .filter((key) => JSON.stringify(oldValue[key]) !== JSON.stringify(newValue[key]))
+    .filter((key) => hasRecordedFieldChange(log, key))
     .map((key) => ({
       key,
       label: fieldLabel(key),
@@ -254,10 +329,15 @@ export const changedEntriesForKeys = (
     }));
 };
 
-export const auditPayloadKeys = (log: AuditLog) => Array.from(new Set([
-  ...Object.keys(log.old_value ?? {}),
-  ...Object.keys(log.new_value ?? {}),
-]));
+/** The trigger keeps changed field names even when both values are redacted. */
+function hasRecordedFieldChange(log: AuditLog, key: string): boolean {
+  const recorded = log.new_value?.__audit_changed_fields;
+  if (Array.isArray(recorded) && recorded.includes(key)) return true;
+  return JSON.stringify(log.old_value?.[key]) !== JSON.stringify(log.new_value?.[key]);
+}
+
+export const auditPayloadKeys = (log: AuditLog) =>
+  Array.from(new Set([...Object.keys(log.old_value ?? {}), ...Object.keys(log.new_value ?? {})]));
 
 export const changedEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) =>
   changedEntriesForKeys(
@@ -267,65 +347,84 @@ export const changedEntries = (log: AuditLog, referenceLabels: ReferenceLabels =
   );
 
 export const allChangedEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) =>
-  changedEntriesForKeys(log, auditPayloadKeys(log), referenceLabels);
+  changedEntriesForKeys(
+    log,
+    auditPayloadKeys(log).filter((key) => key !== '__audit_changed_fields'),
+    referenceLabels,
+  );
 
 export const payloadEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) => {
-  const payload = log.action === 'DELETE'
-    ? (log.old_value ?? {})
-    : (log.new_value ?? log.old_value ?? {});
+  const rawPayload =
+    log.action === 'DELETE' ? (log.old_value ?? {}) : (log.new_value ?? log.old_value ?? {});
+  const payload = redactAuditValue(rawPayload) as Record<string, unknown>;
 
-  return Object.entries(payload).flatMap(([key, value]) => {
-    // Application-level audit events are stored as { meta: {...} }. Flattening
-    // that envelope makes every recorded field visible instead of printing one
-    // clipped JSON blob (permissions.update and auth.login are common examples).
-    if (key === 'meta' && isRecordValue(value)) {
-      return Object.entries(value).map(([metaKey, metaValue]) => ({
-        key: `meta.${metaKey}`,
-        label: fieldLabel(metaKey),
-        value: toReadableValue(metaKey, metaValue, referenceLabels),
-      }));
-    }
+  return Object.entries(payload)
+    .filter(([key]) => !TECHNICAL_FIELDS.has(key))
+    .flatMap(([key, value]) => {
+      // Application-level audit events are stored as { meta: {...} }. Flattening
+      // that envelope makes every recorded field visible instead of printing one
+      // clipped JSON blob (permissions.update and auth.login are common examples).
+      if (key === 'meta' && isRecordValue(value)) {
+        return Object.entries(value).map(([metaKey, metaValue]) => ({
+          key: `meta.${metaKey}`,
+          label: fieldLabel(metaKey),
+          value: toReadableValue(metaKey, metaValue, referenceLabels),
+        }));
+      }
 
-    return [{
-      key,
-      label: fieldLabel(key),
-      value: toReadableValue(key, value, referenceLabels),
-    }];
-  });
+      return [
+        {
+          key,
+          label: fieldLabel(key),
+          value: toReadableValue(key, value, referenceLabels),
+        },
+      ];
+    });
 };
 
+/** Keep each row brief while making omitted changes explicit. */
 export const buildChangeSummary = (log: AuditLog, referenceLabels: ReferenceLabels = {}) => {
-  const oldV = log.old_value || {};
-  const newV = log.new_value || {};
-
-  if (log.action === 'INSERT') {
-    return visibleEntries(newV)
-      .slice(0, 3)
-      .map(([key, value]) => `${fieldLabel(key)}: ${toShortText(toReadableValue(key, value, referenceLabels))}`)
-      .join(' | ');
-  }
-  if (log.action === 'DELETE') {
-    return visibleEntries(oldV)
-      .slice(0, 3)
-      .map(([key, value]) => `${fieldLabel(key)}: ${toShortText(toReadableValue(key, value, referenceLabels))}`)
-      .join(' | ');
-  }
   if (log.action === 'UPDATE') {
-    return changedEntries(log, referenceLabels)
-      .slice(0, 3)
-      .map((entry) => `${entry.label}: ${entry.before} ← ${entry.after}`)
-      .join(' | ');
+    const changes = changedEntries(log, referenceLabels);
+    const summaries = changes.map(
+      (entry) => `${entry.label}: ${toShortText(entry.before)} ← ${toShortText(entry.after)}`,
+    );
+    return compactChangeSummary(summaries);
   }
-  return payloadEntries(log, referenceLabels)
-    .slice(0, 3)
-    .map((entry) => `${entry.label}: ${toShortText(entry.value)}`)
-    .join(' | ');
+  const summaries = payloadEntries(log, referenceLabels).map(
+    (entry) => `${entry.label}: ${toShortText(entry.value)}`,
+  );
+  return compactChangeSummary(summaries);
 };
+
+/** Tell readers when the expanded view contains further fields. */
+function compactChangeSummary(summaries: string[]): string {
+  const visible = summaries.slice(0, 3).join(' | ');
+  const remaining = summaries.length - 3;
+  if (remaining <= 0) return visible;
+  const suffix = remaining === 1 ? 'وتغيير آخر' : `و${remaining} تغييرات أخرى`;
+  return `${visible} | ${suffix}`;
+}
+
+/** Identify the affected record before presenting the individual changes. */
+export function auditRecordLabel(log: AuditLog, referenceLabels: ReferenceLabels = {}): string {
+  const payload = log.new_value ?? log.old_value ?? {};
+  for (const key of ['name', 'employee_id', 'license_plate', 'app_id', 'key']) {
+    const value = payload[key];
+    const label = auditRecordFieldLabel(key, value, referenceLabels);
+    if (label) return label;
+  }
+  return auditTableLabel(log.table_name);
+}
+
+function auditTableLabel(tableName: string): string {
+  return tableLabels[tableName]?.ar ?? tableName;
+}
 
 export const hasPayload = (log: AuditLog) =>
   Boolean(
     (log.old_value && Object.keys(log.old_value).length > 0) ||
-      (log.new_value && Object.keys(log.new_value).length > 0)
+      (log.new_value && Object.keys(log.new_value).length > 0),
   );
 
 /** Avatar initial letter for user display */
@@ -333,7 +432,9 @@ export const avatarChar = (profile: { name: string | null; email: string | null 
   ((profile.name || profile.email || '?')[0] ?? '?').toUpperCase();
 
 /** Resolve display name from profile */
-export const displayName = (profile: { name: string | null; email: string | null } | null | undefined) => {
+export const displayName = (
+  profile: { name: string | null; email: string | null } | null | undefined,
+) => {
   if (!profile) return null;
   return profile.name || profile.email?.split('@')[0] || 'مستخدم';
 };
@@ -345,4 +446,23 @@ export function resolveUserLabel(
   if (profile) return displayName(profile) ?? 'مستخدم';
   if (userId) return 'مستخدم محذوف';
   return 'النظام';
+}
+
+function readableAuditString(key: string, value: string, referenceLabels: ReferenceLabels): string {
+  if ((key.endsWith('_id') || key === 'id') && referenceLabels[value])
+    return referenceLabels[value];
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) return format(new Date(value), 'yyyy-MM-dd HH:mm');
+  return value;
+}
+
+function auditRecordFieldLabel(
+  key: string,
+  value: unknown,
+  referenceLabels: ReferenceLabels,
+): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  if (!value) return undefined;
+  if (referenceLabels[value]) return referenceLabels[value];
+  if (['employee_id', 'app_id'].includes(key)) return undefined;
+  return value;
 }

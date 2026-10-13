@@ -1,4 +1,5 @@
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription, AlertTitle } from '@shared/components/ui/alert';
 import { Button } from '@shared/components/ui/button';
 import { cn } from '@shared/lib/utils';
@@ -19,14 +20,15 @@ export function QueryErrorRetry({
   error,
   onRetry,
   isFetching,
-  title = 'تعذر تحميل البيانات',
+  title,
   hint,
   className,
 }: Readonly<QueryErrorRetryProps>) {
+  const { t } = useTranslation();
   return (
     <Alert variant="destructive" className={cn('max-w-2xl', className)}>
       <AlertCircle className="h-4 w-4" />
-      <AlertTitle>{title}</AlertTitle>
+      <AlertTitle>{title ?? t('dataLoadError')}</AlertTitle>
       <AlertDescription>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-2 min-w-0 flex-1">
@@ -44,7 +46,7 @@ export function QueryErrorRetry({
             disabled={isFetching}
           >
             <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} aria-hidden />
-            إعادة المحاولة
+            {t('retry')}
           </Button>
         </div>
       </AlertDescription>

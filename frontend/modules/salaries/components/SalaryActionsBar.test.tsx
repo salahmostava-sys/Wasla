@@ -3,6 +3,7 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { SalaryActionsBar } from './SalaryActionsBar';
 import { buildSalaryTableColumns } from '../lib/salaryTableColumns';
+import i18n from '@app/i18n';
 
 describe('SalaryActionsBar', () => {
   const defaultProps = {
@@ -43,6 +44,26 @@ describe('SalaryActionsBar', () => {
 
     expect(screen.getByPlaceholderText('بحث باسم المندوب أو الوظيفة...')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'الأعمدة' })).toBeVisible();
+  });
+
+  it('keeps English toolbar callbacks and permission gates unchanged', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      const setSearch = vi.fn();
+      const approveAll = vi.fn();
+      const onZoomChange = vi.fn();
+      const { rerender } = render(<SalaryActionsBar {...defaultProps} isRTL={false}
+        setSearch={setSearch} approveAll={approveAll} onZoomChange={onZoomChange} />);
+      fireEvent.change(screen.getByPlaceholderText('Search by rider name or job...'), { target: { value: 'محمد' } });
+      expect(setSearch).toHaveBeenCalledWith('محمد');
+      expect(screen.getByRole('button', { name: /Filter salary status/ })).toHaveTextContent('All statuses');
+      fireEvent.click(screen.getByRole('button', { name: 'Approve all (5)' }));
+      expect(approveAll).toHaveBeenCalledOnce();
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+      expect(onZoomChange).toHaveBeenCalledWith(75);
+      rerender(<SalaryActionsBar {...defaultProps} isRTL={false} canEdit={false} canApprove={false} />);
+      expect(screen.queryByRole('button', { name: 'Approve all (5)' })).not.toBeInTheDocument();
+    } finally { await i18n.changeLanguage('ar'); }
   });
 
   it('calls setSearch when typing in search input', () => {

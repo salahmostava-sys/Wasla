@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkSchemeCurve, toSchemeTierDrafts } from './schemeCurveCheck';
 import type { Tier } from '@modules/salaries/types/scheme.ui.types';
+import i18n from '@app/i18n';
 
 /** شرائح «هنجر و كيتا شهر 6» كما أُدخلت: عتبة كل شريحة زيادية = بدايتها. */
 const hangarKeetaAsEntered: Tier[] = [
@@ -34,6 +35,25 @@ const salaryAt = (tiers: Tier[], orders: number): number => {
 };
 
 describe('checkSchemeCurve', () => {
+  it('localizes overlap, gap and drop messages without changing any salary points or issue positions', () => {
+    const tiers: Tier[] = [
+      { from: 1, to: 300, pricePerOrder: 10, tierType: 'per_order_band' },
+      { from: 300, to: 400, pricePerOrder: 1, tierType: 'per_order_band' },
+      { from: 450, to: 9999, pricePerOrder: 2, tierType: 'per_order_band' },
+    ];
+    const arabic = checkSchemeCurve(tiers, null, null);
+    const english = checkSchemeCurve(tiers, null, null, i18n.getFixedT('en'));
+    expect(english.points).toEqual(arabic.points);
+    expect(english.issues.map(({ kind, orders }) => ({ kind, orders })))
+      .toEqual(arabic.issues.map(({ kind, orders }) => ({ kind, orders })));
+    expect(english.issues.find(issue => issue.kind === 'overlap')?.message)
+      .toBe('Overlap: tier 2 starts at 300 while the previous tier ends at 300. Start it at 301.');
+    expect(english.issues.find(issue => issue.kind === 'gap')?.message)
+      .toBe('Gap: orders from 401 to 449 fall outside all tiers; the last tier will be applied incorrectly.');
+    expect(english.issues.find(issue => issue.kind === 'drop')?.message).toMatch(/^Drop at \d+ orders: salary is/);
+    expect(arabic.issues.find(issue => issue.kind === 'overlap')?.message)
+      .toBe('تداخل: الشريحة رقم 2 تبدأ عند 300 بينما سابقتها تنتهي عند 300. اجعل بدايتها 301.');
+  });
   it('يرصد هبوط الراتب عند كل شريحة زيادية عتبتها بدايتها', () => {
     const { issues } = checkSchemeCurve(hangarKeetaAsEntered, null, null);
     const drops = issues.filter((issue) => issue.kind === 'drop');

@@ -18,7 +18,7 @@ import { cn } from "@shared/lib/utils";
  * `h-auto` in particular, since every Chip size pins a height.
  */
 const badgeVariants = cva(
-  "h-auto rounded-full border px-2.5 py-0.5 text-xs font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "h-auto rounded-full border px-2.5 py-0.5 text-xs font-bold transition-colors focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2",
   {
     variants: {
       variant: {

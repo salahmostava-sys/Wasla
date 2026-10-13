@@ -21,6 +21,21 @@ const EXPORT_TABLE_ALLOWLIST = new Set([
   'system_settings',
 ]);
 
+/** Search JSON text fields without applying ILIKE to the UUID record column. */
+function auditSearchFilter(search: string): string {
+  const term = sanitizeLikeQuery(search.trim());
+  const fields = [
+    'table_name', 'action', 'old_value->>name', 'new_value->>name',
+    'old_value->>id', 'new_value->>id', 'old_value->>notes', 'new_value->>notes',
+    'old_value->>license_plate', 'new_value->>license_plate',
+  ];
+  const filters = fields.map(field => `${field}.ilike.%${term}%`);
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(search.trim())) {
+    filters.push(`record_id.eq.${search.trim()}`);
+  }
+  return filters.join(',');
+}
+
 export interface TradeRegisterSettings {
   id: string;
   name: string | null;
@@ -121,14 +136,14 @@ export const settingsHubService = {
       .select('*', { count: 'exact' })
       .gte('created_at', retentionCutoff)
       .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
       .range(from, to);
 
     if (filterAction !== 'all') query = query.eq('action', filterAction);
     if (filterTable !== 'all') query = query.eq('table_name', filterTable);
     if (filterUserId !== 'all') query = query.eq('user_id', filterUserId);
     if (search.trim()) {
-      const sq = sanitizeLikeQuery(search.trim());
-      query = query.or(`table_name.ilike.%${sq}%,action.ilike.%${sq}%,record_id.ilike.%${sq}%`);
+      query = query.or(auditSearchFilter(search));
     }
 
     const { data, error, count } = await query;

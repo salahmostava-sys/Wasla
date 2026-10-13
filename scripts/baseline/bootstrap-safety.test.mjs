@@ -3,6 +3,7 @@ import { readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 import {
   assertBootstrapSafety,
@@ -15,6 +16,20 @@ import {
 import { buildManifest } from './generate-legacy-manifest.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+test('bootstrap help and invalid arguments exit before touching Docker or the workdir', () => {
+  for (const argument of ['--help', '-h', '--unknown-option']) {
+    const execution = spawnSync(process.execPath, ['scripts/baseline/bootstrap-fresh-db.mjs', argument], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      // A remote reference must never reach bootstrap for these CLI-only paths.
+      env: { ...process.env, SUPABASE_DB_URL: 'https://plxpehtkabmfkdlgjyin.supabase.co' },
+    });
+    assert.equal(execution.status, argument === '--unknown-option' ? 1 : 0);
+    assert.match(`${execution.stdout}${execution.stderr}`, /Usage:|Unknown argument/u);
+    assert.doesNotMatch(execution.stderr, /Baseline bootstrap safety check failed/u);
+  }
+});
 
 test('assertBootstrapSafety rejects linked and remote production references', () => {
   assert.throws(
@@ -74,6 +89,20 @@ test('pgTAP output fails closed on SQL errors even without a not-ok assertion', 
 
 test('pgTAP output fails closed on psql-aligned not-ok assertions', () => {
   assert.equal(pgTapOutputFailed(' ok 8 - prior assertion\n not ok 9 - denied'), true);
+});
+
+test('pgTAP rejects missing plans, incomplete execution, duplicate numbering and bailouts', () => {
+  for (const output of [
+    'ok 1 - missing plan',
+    '1..2\nok 1 - stopped early',
+    '1..2\nok 1 - first\nok 1 - repeated',
+    '1..1\nok 1 - first\nok 2 - exceeds plan',
+    '1..1\n1..1\nok 1 - repeated plan',
+    '1..1\nok 1 - prior success\nBail out! setup failed',
+  ]) {
+    assert.equal(pgTapOutputFailed(output), true, output);
+  }
+  assert.equal(pgTapOutputFailed(' plan\n------\n 1..2\n\n ok 1 - first\n ok 2 - second\n'), false);
 });
 
 test('baseline index reconstruction only selects definitions for indexable final relations', () => {

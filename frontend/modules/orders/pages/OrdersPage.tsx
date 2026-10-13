@@ -137,28 +137,28 @@ const OrdersPage = () => {
               className="flex w-full min-w-0 items-center justify-end md:ms-auto md:w-auto"
             />
           </div>
-          <TabsContent value="grid" className="mt-2 outline-none">
+          <TabsContent value="grid" className="mt-2 outline-hidden">
             <Suspense fallback={<TabLoader />}>
               <SpreadsheetGridTab actionsContainer={gridActionsContainer} />
             </Suspense>
           </TabsContent>
-          <TabsContent value="shifts" className="mt-2 outline-none">
+          <TabsContent value="shifts" className="mt-2 outline-hidden">
             <Suspense fallback={<TabLoader />}>
               <ShiftsTabWrapper actionsContainer={gridActionsContainer} />
             </Suspense>
           </TabsContent>
-          <TabsContent value="app-report" className="mt-2 outline-none">
+          <TabsContent value="app-report" className="mt-2 outline-hidden">
             <Suspense fallback={<TabLoader />}>
               <DailyAppReportTab actionsContainer={gridActionsContainer} />
             </Suspense>
           </TabsContent>
-          <TabsContent value="summary" className="mt-2 overflow-x-auto outline-none">
+          <TabsContent value="summary" className="mt-2 overflow-x-auto outline-hidden">
             <Suspense fallback={<TabLoader />}>
               <MonthSummaryTab actionsContainer={gridActionsContainer} />
             </Suspense>
           </TabsContent>
           {walletPermissions.can_view && (
-            <TabsContent value="wallet" className="mt-2 outline-none">
+            <TabsContent value="wallet" className="mt-2 outline-hidden">
               <Suspense fallback={<TabLoader />}>
                 <WalletTabWrapper />
               </Suspense>

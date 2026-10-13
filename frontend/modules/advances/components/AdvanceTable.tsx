@@ -1,4 +1,5 @@
 import React, { type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Edit, Trash2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import type { FilterState } from '@shared/hooks/useAdvancedFilter';
@@ -6,6 +7,7 @@ import type { Advance, AdvanceSortField, EmployeeSummary } from '@modules/advanc
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { formatCurrency } from '@shared/lib/formatters';
 import { DateRangeField } from '@shared/components/DateRangeField';
+import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 
 const SortIcon = ({ field, sortField, sortDir }: Readonly<{ field: AdvanceSortField; sortField: AdvanceSortField | null; sortDir: 'asc' | 'desc' }>) => {
   if (sortField !== field) return <span className="inline-block w-2.5 ms-0.5" aria-hidden />;
@@ -54,6 +56,7 @@ export const AdvanceTable = ({
   setTransactionsEmployee,
   setDeleteEmployeeAdvancesId,
 }: Readonly<AdvanceTableProps>) => {
+  const { t } = useTranslation();
   if (loading) {
     return (
       <div className="bg-card border border-border/50 p-8 rounded-2xl flex flex-col gap-4">
@@ -64,7 +67,7 @@ export const AdvanceTable = ({
     );
   }
   if (filtered.length === 0) {
-    return <div className="text-center py-16 text-muted-foreground bg-card border border-border/50 rounded-2xl">لا توجد سلف مطابقة</div>;
+    return <div className="text-center py-16 text-muted-foreground bg-card border border-border/50 rounded-2xl">{t('advanceNoMatches')}</div>;
   }
   const colCount = permissions.can_edit ? 7 : 6;
   const dr = filters.date_range ?? ['', ''];
@@ -74,15 +77,15 @@ export const AdvanceTable = ({
     isWrittenOff: summary.isWrittenOff, allAdvances: summary.allAdvances,
   });
   const columns: { field: AdvanceSortField; label: string; tone?: string }[] = [
-    { field: 'employeeName', label: 'اسم المندوب' },
-    { field: 'nationalId', label: 'رقم الإقامة' },
-    { field: 'totalDebt', label: 'المديونية', tone: 'text-info' },
-    { field: 'totalPaid', label: 'المسدّد', tone: 'text-success' },
-    { field: 'remaining', label: 'المتبقي', tone: 'text-destructive' },
+    { field: 'employeeName', label: t('advanceRiderName') },
+    { field: 'nationalId', label: t('advanceResidencyNumber') },
+    { field: 'totalDebt', label: t('advanceDebt'), tone: 'text-info' },
+    { field: 'totalPaid', label: t('advancePaid'), tone: 'text-success' },
+    { field: 'remaining', label: t('advanceRemaining'), tone: 'text-destructive' },
   ];
   return (
     <div className="bg-card shadow-card overflow-hidden rounded-2xl">
-      <div className="overflow-x-auto">
+      <TableScrollRegion ariaLabel={t('advanceTable')}>
         <table ref={tableRef} data-sort-managed className="data-table w-full text-sm">
           <thead>
             <tr className="ta-thead">
@@ -94,12 +97,12 @@ export const AdvanceTable = ({
                   </Button>
                 </th>
               ))}
-              {permissions.can_edit && <th className="ta-th w-20">إجراء</th>}
+              {permissions.can_edit && <th className="ta-th w-20">{t('actions')}</th>}
             </tr>
             <tr className="no-print-table-export bg-muted/25 border-b border-border/50">
               <td colSpan={colCount} className="ta-td">
                 <div className="flex flex-wrap items-center gap-3 justify-end">
-                  <span className="text-xs text-muted-foreground font-medium">فلتر تاريخ الصرف (آخر صرف للمندوب):</span>
+                  <span className="text-xs text-muted-foreground font-medium">{t('advanceDisbursementDateFilter')}</span>
                   <div className="flex flex-wrap items-center gap-2">
                     <DateRangeField
                       from={dr[0] || ''}
@@ -109,7 +112,7 @@ export const AdvanceTable = ({
                     />
                     {activeCount > 0 && (
                       <Button type="button" variant="ghost" size="sm" className="h-8 text-xs" onClick={resetFilters}>
-                        مسح الفلتر
+                        {t('advanceClearFilter')}
                       </Button>
                     )}
                   </div>
@@ -125,19 +128,19 @@ export const AdvanceTable = ({
                   <td className="ta-td text-muted-foreground font-mono">{idx + 1}</td>
                   <td className="ta-td">
                     <div className="flex items-center gap-2">
-                      <Button variant="ghost" type="button" aria-label={`عرض سلف ${s.employeeName}`} className="h-auto min-h-0 rounded bg-transparent p-0 font-semibold text-primary text-sm hover:bg-transparent hover:underline" onClick={event => { event.stopPropagation(); openTransactions(s); }}>{s.employeeName}</Button>
-                      {s.isWrittenOff && <span className="text-[10px] bg-destructive/10 text-destructive px-1.5 py-0.5 rounded-full font-semibold">معدوم</span>}
+                      <Button variant="ghost" type="button" aria-label={t('advanceViewNamed', { name: s.employeeName })} className="h-auto min-h-0 rounded bg-transparent p-0 font-semibold text-primary text-sm hover:bg-transparent hover:underline" onClick={event => { event.stopPropagation(); openTransactions(s); }}>{s.employeeName}</Button>
+                      {s.isWrittenOff && <span className="text-[10px] bg-destructive/10 text-destructive px-1.5 py-0.5 rounded-full font-semibold">{t('advanceWrittenOff')}</span>}
                     </div>
                   </td>
                   <td className="ta-td font-mono text-foreground" dir="ltr">{s.nationalId}</td>
                   <td className="ta-td">
-                    <span className="font-bold text-info text-sm">{formatCurrency(s.totalDebt)}</span>
+                    <span className="font-bold text-info text-sm">{formatCurrency(s.totalDebt, t('currencySar'))}</span>
                   </td>
                   <td className="ta-td">
-                    <span className="font-bold text-success text-sm">{formatCurrency(s.totalPaid)}</span>
+                    <span className="font-bold text-success text-sm">{formatCurrency(s.totalPaid, t('currencySar'))}</span>
                   </td>
                   <td className="ta-td">
-                    <span className={`font-bold text-sm ${s.remaining > 0 ? 'text-destructive' : 'text-success'}`}>{formatCurrency(s.remaining)}</span>
+                    <span className={`font-bold text-sm ${s.remaining > 0 ? 'text-destructive' : 'text-success'}`}>{formatCurrency(s.remaining, t('currencySar'))}</span>
                   </td>
                   {permissions.can_edit && (
                     <td className="ta-td" onClick={e => e.stopPropagation()}>
@@ -145,14 +148,16 @@ export const AdvanceTable = ({
                         <Button variant="ghost" type="button"
                           onClick={() => openTransactions(s)}
                           className="p-1.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
-                          title="عرض وتعديل السلف"
+                          title={t('advanceViewEdit')}
+                          aria-label={t('advanceViewEditNamed', { name: s.employeeName })}
                         >
                           <Edit size={13} />
                         </Button>
                         <Button variant="ghost" type="button"
                           onClick={() => setDeleteEmployeeAdvancesId(s.employeeId)}
                           className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-                          title="حذف جميع سلف هذا المندوب"
+                          title={t('advanceDeleteAll')}
+                          aria-label={t('advanceDeleteAllNamed', { name: s.employeeName })}
                         >
                           <Trash2 size={14} className="text-destructive" />
                         </Button>
@@ -166,23 +171,23 @@ export const AdvanceTable = ({
           <tfoot>
             <tr className="bg-muted/70 border-t-2 border-border/60">
               <td colSpan={2} className="ta-td font-bold text-muted-foreground">
-                الإجمالي ({grandTotals.count} مندوب)
+                {t('advanceTotalRiders', { count: grandTotals.count })}
               </td>
               <td className="ta-td text-muted-foreground">—</td>
               <td className="ta-td">
-                <span className="font-bold text-info text-sm">{formatCurrency(grandTotals.totalDebt)}</span>
+                <span className="font-bold text-info text-sm">{formatCurrency(grandTotals.totalDebt, t('currencySar'))}</span>
               </td>
               <td className="ta-td">
-                <span className="font-bold text-success text-sm">{formatCurrency(grandTotals.totalPaid)}</span>
+                <span className="font-bold text-success text-sm">{formatCurrency(grandTotals.totalPaid, t('currencySar'))}</span>
               </td>
               <td className="ta-td">
-                <span className="font-bold text-destructive text-sm">{formatCurrency(grandTotals.remaining)}</span>
+                <span className="font-bold text-destructive text-sm">{formatCurrency(grandTotals.remaining, t('currencySar'))}</span>
               </td>
               {permissions.can_edit && <td />}
             </tr>
           </tfoot>
         </table>
-      </div>
+      </TableScrollRegion>
     </div>
   );
 };

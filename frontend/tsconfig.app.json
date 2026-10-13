@@ -44,6 +44,7 @@
     "modules",
     "shared",
     "services",
+    "tests",
     // vitest.setup.ts is what registers the jest-dom matcher types via
     // `import '@testing-library/jest-dom/vitest'`. The test files that USE those
     // matchers live under modules/ and shared/, i.e. in THIS project — so the

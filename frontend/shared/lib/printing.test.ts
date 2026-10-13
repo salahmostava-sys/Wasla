@@ -136,6 +136,17 @@ describe('printInIframe', () => {
 });
 
 describe('printHtmlTable', () => {
+  it('prints an English table with LTR text and cell alignment', () => {
+    printHtmlTable(makeTable(), { title: 'Advances report', lang: 'en', dir: 'ltr' });
+    const doc = iframes()[0].contentWindow?.document;
+    if (!doc) throw new Error('Printing iframe document was not created');
+    const cell = doc.querySelector('td');
+    if (!cell) throw new Error('Printing iframe table cell was not created');
+    expect(doc.documentElement.lang).toBe('en');
+    expect(doc.documentElement.dir).toBe('ltr');
+    expect(doc.defaultView?.getComputedStyle(doc.body).direction).toBe('ltr');
+    expect(doc.defaultView?.getComputedStyle(cell).textAlign).toBe('left');
+  });
   it('rejects anything that is not a table element', () => {
     expect(() => printHtmlTable(null as never, { title: 'x' })).toThrow('Invalid table element');
     expect(() => printHtmlTable(document.createElement('div') as never, { title: 'x' }))

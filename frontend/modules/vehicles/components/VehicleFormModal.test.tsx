@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { VehicleFormModal } from './VehicleFormModal';
 import { vehicleService } from '@services/vehicleService';
 import type { Vehicle } from '../types';
+import i18n from '@app/i18n';
 
 vi.mock('@services/vehicleService', () => ({
   vehicleService: {
@@ -51,6 +52,28 @@ const mockVehicleServiceReturn = {
 };
 
 describe('VehicleFormModal', () => {
+  it('validates rental details in English and saves the original status, amount and user text', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      const onSaved = vi.fn();
+      vi.mocked(vehicleService.update).mockResolvedValueOnce(mockVehicleServiceReturn);
+      render(<VehicleFormModal open onClose={vi.fn()} onSaved={onSaved}
+        editVehicle={{ ...mockVehicle, status: 'rental', rental_lessor_name: '' }} />);
+      expect(screen.getByRole('dialog')).toHaveAttribute('dir', 'ltr');
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      expect(await screen.findByText('Enter the lessor’s name or company')).toBeVisible();
+      expect(onSaved).not.toHaveBeenCalled();
+      fireEvent.change(screen.getByLabelText('Lessor’s name or company *'), { target: { value: 'شركة الإيجار' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+      expect(vehicleService.update).toHaveBeenLastCalledWith('veh-1', expect.objectContaining({
+        status: 'rental', rental_monthly_amount: 1200, rental_start_date: '2026-01-01',
+        rental_lessor_name: 'شركة الإيجار', plate_number: 'أ ب ج 1234', notes: 'ملاحظات',
+      }));
+    } finally {
+      await i18n.changeLanguage('ar');
+    }
+  });
   it('renders modal title correctly for new vehicle creation', () => {
     render(
       <VehicleFormModal

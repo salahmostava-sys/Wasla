@@ -3655,6 +3655,18 @@ export type Database = {
       }
     }
     Functions: {
+      create_advance_with_installments: {
+        Args: { p_request_id: string; p_payload: Json }
+        Returns: number
+      }
+      edit_advance_with_installments: {
+        Args: { p_advance_id: string; p_payload: Json; p_expected: Json }
+        Returns: undefined
+      }
+      import_advances_with_installments: {
+        Args: { p_fingerprint: string; p_rows: Json }
+        Returns: number
+      }
       admin_revoke_user_sessions: {
         Args: { p_user_id: string }
         Returns: number

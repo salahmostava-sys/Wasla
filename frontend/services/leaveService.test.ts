@@ -18,7 +18,7 @@ const { tableResults, queryCalls, fromMock } = vi.hoisted(() => {
 });
 
 vi.mock('@services/supabase/client', () => ({
-  supabase: { from: fromMock },
+  supabase: { from: fromMock, rpc: vi.fn() },
 }));
 
 import { leaveService } from './leaveService';

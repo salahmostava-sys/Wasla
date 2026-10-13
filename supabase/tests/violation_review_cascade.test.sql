@@ -20,7 +20,7 @@ select case when exists (
 
 \if :cascade_applied
 
-select plan(31);
+select plan(32);
 
 -- ── Fixtures ────────────────────────────────────────────────────────────────
 insert into public.employees (id, name, status) values

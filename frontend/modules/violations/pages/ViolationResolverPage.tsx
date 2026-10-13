@@ -50,7 +50,7 @@ const ViolationResolverPage = () => {
     try {
       const rows = buildViolationExportRows(v.filteredSortedViolations);
       if (rows.length === 0) {
-        toast.error('لا توجد بيانات للتصدير');
+        toast.error(t('pageUiNoExportData'));
         return;
       }
       await downloadJsonWorkbook(rows, {
@@ -59,7 +59,7 @@ const ViolationResolverPage = () => {
       });
     } catch (error) {
       logError('[Violations] export failed', error);
-      toast.error('فشل التصدير', { description: getErrorMessage(error) });
+      toast.error(t('pageUiExportFailed'), { description: getErrorMessage(error) });
     }
   };
 
@@ -72,19 +72,19 @@ const ViolationResolverPage = () => {
       });
     } catch (error) {
       logError('[Violations] template failed', error);
-      toast.error('فشل تحميل القالب', { description: getErrorMessage(error) });
+      toast.error(t('pageUiTemplateFailed'), { description: getErrorMessage(error) });
     }
   };
 
   const handlePrintViolations = () => {
     const table = tableWrapperRef.current?.querySelector('table');
     if (!table) {
-      toast.error('لا يوجد جدول للطباعة');
+      toast.error(t('pageUiNoPrintTable'));
       return;
     }
     printHtmlTable(table, {
-      title: 'سجل المخالفات المرورية',
-      subtitle: `${v.filteredSortedViolations.length} مخالفة — ${formatStandardDateTime()}`,
+      title: t('pageUiViolationPrintTitle'),
+      subtitle: t('pageUiViolationPrintSubtitle', { count: v.filteredSortedViolations.length, date: formatStandardDateTime() }),
     });
   };
 
@@ -142,7 +142,7 @@ const ViolationResolverPage = () => {
             className="h-10"
             onClick={() => v.setActiveTab('rental')}
           >
-            مخالفات التأجير
+            {t('pageUiRentalViolations')}
           </Button>
         </div>
 
@@ -215,7 +215,7 @@ const ViolationResolverPage = () => {
                   disabled={!v.perms.can_edit || unpaidCount === 0}
                   onClick={() => setSendUnpaidOpen(true)}
                 >
-                  <Send size={13} aria-hidden /> إرسال إشعار للمناديب ({unpaidCount})
+                  <Send size={13} aria-hidden /> {t('pageUiNotifyRiders', { count: unpaidCount })}
                 </Button>
                 <FileActionsMenu
                   onExport={handleExportViolations}
@@ -223,9 +223,9 @@ const ViolationResolverPage = () => {
                   onPrint={handlePrintViolations}
                   hideImport
                   labels={{
-                    export: 'تصدير Excel',
-                    template: 'تحميل قالب الاستيراد',
-                    print: 'طباعة السجل',
+                    export: t('pageUiExportExcel'),
+                    template: t('pageUiImportTemplate'),
+                    print: t('pageUiPrintLog'),
                   }}
                   extraMenuItems={v.perms.can_edit ? (
                     <DropdownMenuItem
@@ -233,7 +233,7 @@ const ViolationResolverPage = () => {
                       className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer"
                     >
                       <UploadCloud size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
-                      <span>استيراد ملف المخالفات</span>
+                      <span>{t('pageUiImportViolations')}</span>
                     </DropdownMenuItem>
                   ) : null}
                 />
@@ -250,7 +250,7 @@ const ViolationResolverPage = () => {
               setSavedStatusFilter={v.setSavedStatusFilter}
               resultLabel={v.violationsLoading
                 ? savedViolationsCountLabel(true, v.violations.length)
-                : `${v.filteredSortedViolations.length.toLocaleString('en-US')} من ${v.violations.length.toLocaleString('en-US')} سجل`}
+                : t('pageUiRecordCount', { visible: v.filteredSortedViolations.length.toLocaleString('en-US'), total: v.violations.length.toLocaleString('en-US') })}
               onReset={() => {
                 v.setSavedSearch('');
                 v.setSavedStatusFilter('all');

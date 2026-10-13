@@ -17,6 +17,7 @@
  * - Ctrl+F browser search won't find off-screen rows (acceptable trade-off)
  */
 import type React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMemo, useRef, memo, useCallback } from 'react';
 import { isCustomColumnAddition, isCustomColumnDeduction } from '@shared/lib/customColumns';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -216,16 +217,16 @@ const SalaryRowCells = memo(function SalaryRowCells({
       </td>}
       {isVisible(SALARY_COLUMN_IDS.jobTitle) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} truncate`} title={r.jobTitle} style={{ ...fixedWidth(FROZEN_WIDTH.jobTitle), position: 'sticky', insetInlineStart: stickyOffsets.jobTitle, zIndex: 10, background: 'hsl(var(--card))' }}>{getSalaryJobTitleDisplay(r.jobTitle, isRTL)}</td>}
       {isVisible(SALARY_COLUMN_IDS.nationalId) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-l border-border/40 font-mono`} style={{ ...fixedWidth(FROZEN_WIDTH.nationalId), position: 'sticky', insetInlineStart: stickyOffsets.nationalId, zIndex: 10, background: 'hsl(var(--card))' }}>{r.nationalId}</td>}
-      {isVisible(SALARY_COLUMN_IDS.platformIncome) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset" title={isRTL ? 'محسوبة من سجلات الحضور والانصراف لهذا الشهر' : 'Calculated from this month attendance records'}>
+      {isVisible(SALARY_COLUMN_IDS.platformIncome) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-hidden focus:ring-2 focus:ring-primary focus:ring-inset" title={isRTL ? 'محسوبة من سجلات الحضور والانصراف لهذا الشهر' : 'Calculated from this month attendance records'}>
         <EditableCell value={r.platformIncome} onChange={v => updateRow(r.id, { platformIncome: v })} className="text-foreground" />
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.workDays) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset">
+      {isVisible(SALARY_COLUMN_IDS.workDays) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-hidden focus:ring-2 focus:ring-primary focus:ring-inset">
         {r.workDays > 0 ? <span className="font-semibold text-foreground">{r.workDays}</span> : <span className="text-muted-foreground/30">—</span>}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.fuelCost) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset">
+      {isVisible(SALARY_COLUMN_IDS.fuelCost) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-hidden focus:ring-2 focus:ring-primary focus:ring-inset">
         {r.fuelCost > 0 ? <span className="font-semibold text-foreground">{r.fuelCost.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/30">—</span>}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.kilometers) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-none focus:ring-2 focus:ring-primary focus:ring-inset">
+      {isVisible(SALARY_COLUMN_IDS.kilometers) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-hidden focus:ring-2 focus:ring-primary focus:ring-inset">
         {r.kilometers > 0 ? <span className="font-semibold text-foreground">{r.kilometers.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/30">—</span>}
       </td>}
       {platforms.map(p => {
@@ -377,6 +378,7 @@ function computeSalaryNavTarget({
 
 // ── Main component ────────────────────────────────────────────────────────────
 export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTableProps>) {
+  const { t } = useTranslation();
   const {
     loadingData, rows, filtered, computeRow, platforms, platformColors,
     appCustomColumns, empPlatformScheme, sortField, sortDir, handleSort,
@@ -633,9 +635,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
       <div className="shadow-card bg-card h-48 flex flex-col items-center justify-center gap-2 text-muted-foreground rounded-2xl">
         {isEmpty ? <Inbox size={28} className="opacity-60" aria-hidden /> : <Search size={28} className="opacity-60" aria-hidden />}
         <p className="text-sm">
-          {isEmpty
-            ? 'لا يوجد موظفون نشطون أو بيانات لهذا الشهر'
-            : 'لا توجد نتائج تطابق البحث أو الفلتر'}
+          {t(isEmpty ? 'salaryNoActiveEmployees' : 'salaryNoMatchingRows')}
         </p>
       </div>
     );
@@ -654,7 +654,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
       {/* contain:layout paint — isolates repaints without breaking sticky positioning */}
       <div
         ref={scrollContainerRef}
-        className="overflow-auto custom-scrollbar"
+        className="salary-table-scroll-container overflow-auto custom-scrollbar"
         style={{
           maxHeight: `calc((100vh - 130px) / ${effectiveZoom})`,
           minHeight: '520px',
@@ -696,6 +696,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
                 <tr
                   key={r.id}
                   data-index={virtualRow.index}
+                  ref={rowVirtualizer.measureElement}
                   className="border-b border-border hover:bg-muted/25 transition-colors"
                   style={{ height: `${ROW_HEIGHT}px` }}
                 >

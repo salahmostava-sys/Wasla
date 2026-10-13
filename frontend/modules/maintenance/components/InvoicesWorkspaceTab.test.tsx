@@ -49,7 +49,7 @@ vi.mock('@shared/hooks/useAuthQueryGate', () => ({
 }));
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'ar' } }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'ar', dir: () => 'rtl' } }),
 }));
 
 const maintenanceService = await import('@services/maintenanceService');

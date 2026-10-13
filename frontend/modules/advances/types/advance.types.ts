@@ -109,35 +109,3 @@ export const calcPaid = (installments: Installment[]) =>
   installments.filter(i => i.status === 'deducted').reduce((s, i) => s + i.amount, 0);
 export const calcPending = (installments: Installment[]) =>
   installments.filter(i => i.status === 'pending').reduce((s, i) => s + i.amount, 0);
-
-export const buildInstallmentsPayload = (
-  advanceId: string,
-  firstMonthYear: string,
-  totalAmount: number,
-  installmentCount: number
-) => {
-  if (!Number.isFinite(totalAmount) || totalAmount <= 0 || installmentCount <= 0) return [];
-  const list = [];
-  const baseAmount = Math.round(totalAmount / installmentCount);
-  let remaining = totalAmount;
-  let [yr, mo] = firstMonthYear.split('-').map(Number);
-
-  for (let i = 0; i < installmentCount; i++) {
-    const isLast = i === installmentCount - 1;
-    const amount = isLast ? remaining : baseAmount;
-    list.push({
-      advance_id: advanceId,
-      month_year: `${yr}-${String(mo).padStart(2, '0')}`,
-      amount,
-      status: 'pending' as const,
-    });
-    remaining -= amount;
-    mo++;
-    if (mo > 12) {
-      mo = 1;
-      yr++;
-    }
-  }
-
-  return list;
-};

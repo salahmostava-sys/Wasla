@@ -7,11 +7,30 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isAnalyze = process.env.ANALYZE === 'true';
+const isBundleAudit = process.env.BUNDLE_AUDIT === 'true';
+
+const salarySlipModules = [
+  '/services/salarySlipTemplateService',
+  '/modules/salaries/lib/buildBatchSlipHTML',
+  '/modules/salaries/lib/generateSalarySlipBlob',
+  '/modules/salaries/lib/salarySlipActions',
+];
+
+const vendorChunkRules = [
+  // Navigation progress and the preload helper share a small runtime chunk.
+  { chunk: 'vendor-runtime', patterns: ['/node_modules/nprogress/'] },
+  { chunk: 'vendor-monitoring', patterns: ['@sentry'] },
+  { chunk: 'vendor-pdf-runtime', patterns: ['jspdf', 'html2canvas'] },
+  { chunk: 'vendor-excel', patterns: ['exceljs'] },
+  { chunk: 'vendor-zip', patterns: ['jszip'] },
+  { chunk: 'vendor-icons', patterns: ['lucide-react'] },
+  { chunk: 'vendor-supabase', patterns: ['@supabase'] },
+  { chunk: 'vendor-query', patterns: ['@tanstack', 'react-query'] },
+];
 
 /**
  * Maps node_modules paths to explicit vendor chunk names.
- * Extracted to keep cognitive complexity below the sonarjs/cognitive-complexity
- * limit of 15 (the inline version with all branches reached 17).
+ * Keep application-module exceptions ahead of dependency chunk rules.
  */
 function resolveVendorChunk(id: string): string | undefined {
   // Vite's dynamic-import preloader is shared by every lazy route. If Rollup
@@ -26,23 +45,13 @@ function resolveVendorChunk(id: string): string | undefined {
   // entire jsPDF runtime into the initial modulepreload graph. Isolating it here
   // keeps jsPDF strictly on-demand without changing any behavior.
   const normalizedId = id.replaceAll('\\', '/');
-  if (
-    normalizedId.includes('/services/salarySlipTemplateService')
-    || normalizedId.includes('/modules/salaries/lib/buildBatchSlipHTML')
-    || normalizedId.includes('/modules/salaries/lib/generateSalarySlipBlob')
-    || normalizedId.includes('/modules/salaries/lib/salarySlipActions')
-  ) {
+  if (salarySlipModules.some((modulePath) => normalizedId.includes(modulePath))) {
     return 'salary-slip';
   }
   if (!id.includes('node_modules')) return undefined;
-  if (id.includes('@sentry')) return 'vendor-monitoring';
-  if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf-runtime';
-  if (id.includes('exceljs')) return 'vendor-excel';
-  if (id.includes('jszip')) return 'vendor-zip';
-  if (id.includes('lucide-react')) return 'vendor-icons';
-  if (id.includes('@supabase')) return 'vendor-supabase';
-  if (id.includes('@tanstack') || id.includes('react-query')) return 'vendor-query';
-  return undefined;
+  return vendorChunkRules.find(({ patterns }) =>
+    patterns.some((pattern) => normalizedId.includes(pattern)),
+  )?.chunk;
 }
 
 export default defineConfig({
@@ -75,13 +84,14 @@ export default defineConfig({
         ]
       : []),
     // Upload source maps to Sentry during production builds.
-    // Requires SENTRY_AUTH_TOKEN env var (set in Vercel, never committed).
-    ...(process.env.SENTRY_AUTH_TOKEN
+    // The audit keeps release/debug-ID instrumentation but never uploads maps.
+    ...(process.env.SENTRY_AUTH_TOKEN || isBundleAudit
       ? [
           sentryVitePlugin({
             org: '6d5207f52c66',
             project: 'javascript-react',
-            release: { inject: true },
+            ...(isBundleAudit ? { authToken: '', telemetry: false } : {}),
+            release: { inject: true, ...(isBundleAudit ? { create: false } : {}) },
             bundleSizeOptimizations: { excludeDebugStatements: true },
           }),
         ]
@@ -109,6 +119,9 @@ export default defineConfig({
         // Assign only matched modules; shared clients/utilities must not drag
         // salary/PDF chunks into the initial graph through hoisted dependencies.
         onlyExplicitManualChunks: true,
+        // Merge tiny automatic chunks to reduce per-file Sentry/runtime overhead.
+        // Explicit PDF/Excel chunks stay separate; Rollup preserves side effects.
+        experimentalMinChunkSize: 20_000,
       },
     },
   },

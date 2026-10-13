@@ -39,13 +39,17 @@ export type AssignmentStatusFilter = 'all' | 'active' | 'returned';
 export const isAssignmentStatusFilter = (value: string): value is AssignmentStatusFilter =>
   value === 'all' || value === 'active' || value === 'returned';
 
-export const calcDuration = (start: string | null, end: string | null) => {
+export const calcDuration = (
+  start: string | null,
+  end: string | null,
+  formatUnit = (count: number, unit: 'day' | 'hour') => `${count} ${unit === 'day' ? 'يوم' : 'ساعة'}`,
+) => {
   if (!start) return '—';
   const startDate = new Date(start);
   const endDate = end ? new Date(end) : new Date();
   const durationMs = endDate.getTime() - startDate.getTime();
   const days = Math.floor(durationMs / (1000 * 60 * 60 * 24));
   const hours = Math.floor((durationMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-  if (days > 0) return `${days} يوم ${hours} ساعة`;
-  return `${hours} ساعة`;
+  if (days > 0) return `${formatUnit(days, 'day')} ${formatUnit(hours, 'hour')}`;
+  return formatUnit(hours, 'hour');
 };

@@ -1,6 +1,7 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { CreditCard, UserPlus, AlertTriangle } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
@@ -25,22 +26,22 @@ const loadWriteOffDialogs = () => import('@modules/advances/components/AdvanceWr
 const loadEditAdvanceDialog = () => import('@modules/advances/components/AdvanceEditDialog');
 
 const EditAdvanceModal = lazy(() =>
-  loadEditAdvanceDialog().then((module) => ({ default: module.EditAdvanceModal }))
+  loadEditAdvanceDialog().then((module) => ({ default: module.EditAdvanceModal })),
 );
 const TransactionsModal = lazy(() =>
-  loadTransactionsModal().then((module) => ({ default: module.TransactionsModal }))
+  loadTransactionsModal().then((module) => ({ default: module.TransactionsModal })),
 );
 const WriteOffDialog = lazy(() =>
-  loadWriteOffDialogs().then((module) => ({ default: module.WriteOffDialog }))
+  loadWriteOffDialogs().then((module) => ({ default: module.WriteOffDialog })),
 );
 const RestoreWriteOffDialog = lazy(() =>
-  loadWriteOffDialogs().then((module) => ({ default: module.RestoreWriteOffDialog }))
+  loadWriteOffDialogs().then((module) => ({ default: module.RestoreWriteOffDialog })),
 );
 const AddEmployeeAdvanceDialog = lazy(() =>
-  loadManagementDialogs().then((module) => ({ default: module.AddEmployeeAdvanceDialog }))
+  loadManagementDialogs().then((module) => ({ default: module.AddEmployeeAdvanceDialog })),
 );
 const DeleteAllEmployeeAdvancesDialog = lazy(() =>
-  loadManagementDialogs().then((module) => ({ default: module.DeleteAllEmployeeAdvancesDialog }))
+  loadManagementDialogs().then((module) => ({ default: module.DeleteAllEmployeeAdvancesDialog })),
 );
 
 const prefetchAdvanceDialogs = () => {
@@ -49,13 +50,29 @@ const prefetchAdvanceDialogs = () => {
   loadWriteOffDialogs();
   loadEditAdvanceDialog();
 };
+type TransactionsEmployee = {
+  id: string;
+  name: string;
+  nationalId: string;
+  totalDebt: number;
+  totalPaid: number;
+  remaining: number;
+  isWrittenOff?: boolean;
+  allAdvances: Advance[];
+};
+type WriteOffEmployee = { name: string; remaining: number; advanceIds: string[] };
+type RestoreWriteOffEmployee = { name: string; advanceIds: string[] };
+
 const Advances = () => {
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { permissions } = usePermissions('advances');
   const [advances, setAdvances] = useState<Advance[]>([]);
-  const [employees, setEmployees] = useState<{ id: string; name: string; national_id?: string | null; sponsorship_status?: string | null }[]>([]);
+  const [employees, setEmployees] = useState<
+    { id: string; name: string; national_id?: string | null; sponsorship_status?: string | null }[]
+  >([]);
   const {
     data: advancesPageData,
     isLoading: loading,
@@ -70,8 +87,8 @@ const Advances = () => {
         advanceService.getEmployees(),
       ]);
       return {
-        advances: (advRows || []),
-        employees: (empRows || []),
+        advances: advRows || [],
+        employees: empRows || [],
       };
     },
     retry: defaultQueryRetry,
@@ -82,9 +99,12 @@ const Advances = () => {
   const { filters, setFilter, resetFilters, activeCount } = useAdvancedFilter(ADVANCES_FILTERS);
   const [showWrittenOff, setShowWrittenOff] = useState(false);
   const [editAdvance, setEditAdvance] = useState<Advance | null>(null);
-  const [transactionsEmployee, setTransactionsEmployee] = useState<{ id: string; name: string; nationalId: string; totalDebt: number; totalPaid: number; remaining: number; isWrittenOff?: boolean; allAdvances: Advance[] } | null>(null);
-  const [writeOffEmployee, setWriteOffEmployee] = useState<{ name: string; remaining: number; advanceIds: string[] } | null>(null);
-  const [restoreWriteOffEmployee, setRestoreWriteOffEmployee] = useState<{ name: string; advanceIds: string[] } | null>(null);
+  const [transactionsEmployee, setTransactionsEmployee] = useState<TransactionsEmployee | null>(
+    null,
+  );
+  const [writeOffEmployee, setWriteOffEmployee] = useState<WriteOffEmployee | null>(null);
+  const [restoreWriteOffEmployee, setRestoreWriteOffEmployee] =
+    useState<RestoreWriteOffEmployee | null>(null);
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [deleteEmployeeAdvancesId, setDeleteEmployeeAdvancesId] = useState<string | null>(null);
   const [deletingEmployeeAdvances, setDeletingEmployeeAdvances] = useState(false);
@@ -101,6 +121,7 @@ const Advances = () => {
     writtenOffTotals,
     fetchAll,
     handleImportAdvances,
+    isImporting,
     handleExport,
     handleTemplate,
     handlePrintTable,
@@ -115,7 +136,7 @@ const Advances = () => {
     refetchAdvancesData,
     deleteEmployeeAdvancesId,
     setDeleteEmployeeAdvancesId,
-    setDeletingEmployeeAdvances
+    setDeletingEmployeeAdvances,
   });
 
   // Local state mirrors React Query data — kept intentionally because useAdvanceTable
@@ -138,67 +159,66 @@ const Advances = () => {
     if (lastErrorToastedRef.current === advancesPageError) return;
     lastErrorToastedRef.current = advancesPageError;
     const message =
-      advancesPageError instanceof Error
-        ? advancesPageError.message
-        : 'تعذر تحميل بيانات السلف';
-    toast({ title: 'خطأ في التحميل', description: message, variant: 'destructive' });
-  }, [advancesPageError, toast]);
+      advancesPageError instanceof Error ? advancesPageError.message : t('advanceLoadFailed');
+    toast({ title: t('advanceLoadError'), description: message, variant: 'destructive' });
+  }, [advancesPageError, toast, t]);
 
   if (advancesPageError && !loading) {
     return (
-      <div className="space-y-4" dir="rtl">
+      <div className="advances-page space-y-4" dir={i18n.dir()}>
         <QueryErrorRetry
           error={advancesPageError}
           onRetry={() => refetchAdvancesData()}
-          title="تعذر تحميل بيانات السلف"
-          hint="تحقق من الاتصال وصلاحياتك ثم أعد المحاولة."
+          title={t('advanceLoadFailed')}
+          hint={t('advanceLoadHint')}
         />
       </div>
     );
   }
 
   return (
-    <div className="space-y-4" dir="rtl">
+    <div className="advances-page space-y-4" dir={i18n.dir()}>
       <PageHeader
-        breadcrumbs={['الرئيسية', 'السلف']}
-        breadcrumbLabel="مسار الصفحة"
-        title={<><CreditCard size={20} aria-hidden /> السلف</>}
-        actions={(
+        breadcrumbs={[t('home'), t('advances')]}
+        breadcrumbLabel={t('advanceBreadcrumb')}
+        title={
           <>
-          <FileActionsMenu
-            onExport={handleExport}
-            onDownloadTemplate={handleTemplate}
-            onImportFile={async (file) => {
-              const fakeEvent = { target: { files: [file], value: '' } } as unknown as React.ChangeEvent<HTMLInputElement>;
-              await handleImportAdvances(fakeEvent);
-            }}
-            onPrint={handlePrintTable}
-          />
-          {permissions.can_edit && !showWrittenOff && (
-            <Button
-              size="sm"
-              className="gap-2 h-8"
-              onClick={() => {
-                prefetchAdvanceDialogs();
-                setShowAddEmployee(true);
-              }}
-              onFocus={prefetchAdvanceDialogs}
-              onMouseEnter={prefetchAdvanceDialogs}
-            >
-              <UserPlus size={14} /> مندوب جديد
-            </Button>
-          )}
+            <CreditCard size={20} aria-hidden /> {t('advances')}
           </>
-        )}
+        }
+        actions={
+          <AdvancePageActions
+            canEdit={permissions.can_edit}
+            showWrittenOff={showWrittenOff}
+            setShowAddEmployee={setShowAddEmployee}
+            isImporting={isImporting}
+            handleExport={handleExport}
+            handleTemplate={handleTemplate}
+            handleImportAdvances={handleImportAdvances}
+            handlePrintTable={handlePrintTable}
+          />
+        }
       />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: 'عدد المندوبين', value: grandTotals.count, color: 'text-primary' },
-          { label: 'إجمالي المديونية', value: `${formatCurrency(grandTotals.totalDebt)}`, color: 'text-info' },
-          { label: 'إجمالي المسدّد', value: `${formatCurrency(grandTotals.totalPaid)}`, color: 'text-success' },
-          { label: 'إجمالي المتبقي', value: `${formatCurrency(grandTotals.remaining)}`, color: 'text-destructive' },
-        ].map(s => (
+          { label: t('advanceRiderCount'), value: grandTotals.count, color: 'text-primary' },
+          {
+            label: t('advanceTotalDebt'),
+            value: formatCurrency(grandTotals.totalDebt, t('currencySar')),
+            color: 'text-info',
+          },
+          {
+            label: t('advanceTotalPaid'),
+            value: formatCurrency(grandTotals.totalPaid, t('currencySar')),
+            color: 'text-success',
+          },
+          {
+            label: t('advanceTotalRemaining'),
+            value: formatCurrency(grandTotals.remaining, t('currencySar')),
+            color: 'text-destructive',
+          },
+        ].map((s) => (
           <div key={s.label} className="bg-card border border-border/50 p-4 rounded-2xl">
             <p className="text-xs text-muted-foreground">{s.label}</p>
             <p className={`text-xl font-bold mt-1 ${s.color}`}>{s.value}</p>
@@ -216,42 +236,12 @@ const Advances = () => {
         setStatusFilter={setStatusFilter}
       />
 
-      {!showWrittenOff && abscondedWithDebt.length > 0 && (
-        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 space-y-2">
-          <div className="flex items-center gap-2 mb-1">
-            <AlertTriangle size={16} className="text-destructive flex-shrink-0" />
-            <span className="text-sm font-semibold text-destructive">
-              تنبيه: {abscondedWithDebt.length} مندوب هارب لديه ديون غير معدومة
-            </span>
-          </div>
-          <div className="space-y-2">
-            {abscondedWithDebt.map(emp => (
-              <div key={emp.id} className="flex items-center justify-between gap-3 bg-card px-3 py-2 border border-border/50 rounded-2xl">
-                <div className="flex items-center gap-2">
-                  <span className="badge-urgent text-xs">هارب</span>
-                  <span className="text-sm font-medium text-foreground">{emp.name}</span>
-                  <span className="text-xs text-destructive font-bold">{formatCurrency(emp.remaining)}</span>
-                </div>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  className="h-7 text-xs gap-1"
-                  onClick={() => {
-                    prefetchAdvanceDialogs();
-                    setWriteOffEmployee({
-                      name: emp.name,
-                      remaining: emp.remaining,
-                      advanceIds: emp.activeIds,
-                    });
-                  }}
-                >
-                  <AlertTriangle size={12} /> إعدام الديون
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <AdvanceAbscondedDebtWarning
+        showWrittenOff={showWrittenOff}
+        abscondedWithDebt={abscondedWithDebt}
+        canEdit={permissions.can_edit}
+        setWriteOffEmployee={setWriteOffEmployee}
+      />
 
       <AdvanceTable
         loading={loading}
@@ -276,90 +266,397 @@ const Advances = () => {
         }}
       />
 
-      <Suspense fallback={null}>
-        {editAdvance && (
-          <EditAdvanceModal advance={editAdvance} onClose={() => setEditAdvance(null)} onSaved={fetchAll} />
-        )}
-
-        {transactionsEmployee && (
-          <TransactionsModal
-            employeeId={transactionsEmployee.id}
-            employeeName={transactionsEmployee.name}
-            nationalId={transactionsEmployee.nationalId}
-            totalDebt={transactionsEmployee.totalDebt}
-            totalPaid={transactionsEmployee.totalPaid}
-            remaining={transactionsEmployee.remaining}
-            advances={advances}
-            allAdvances={advances}
-            isWrittenOff={transactionsEmployee.isWrittenOff}
-            canEdit={permissions.can_edit}
-            onClose={() => setTransactionsEmployee(null)}
-            onRefresh={fetchAll}
-            onEditAdvance={(adv) => { setTransactionsEmployee(null); setEditAdvance(adv); }}
-            onWriteOff={() => {
-              const s = filtered.find(x => x.employeeId === transactionsEmployee.id);
-              if (s) setWriteOffEmployee({ name: s.employeeName, remaining: s.remaining, advanceIds: s.allAdvances.map(a => a.id) });
-              setTransactionsEmployee(null);
-            }}
-            onRestore={() => {
-              const s = filtered.find(x => x.employeeId === transactionsEmployee.id);
-              if (s) setRestoreWriteOffEmployee({ name: s.employeeName, advanceIds: s.allAdvances.map(a => a.id) });
-              setTransactionsEmployee(null);
-            }}
-          />
-        )}
-
-        {writeOffEmployee && (
-          <WriteOffDialog
-            employeeName={writeOffEmployee.name}
-            remaining={writeOffEmployee.remaining}
-            advanceIds={writeOffEmployee.advanceIds}
-            onClose={() => setWriteOffEmployee(null)}
-            onDone={fetchAll}
-          />
-        )}
-
-        {restoreWriteOffEmployee && (
-          <RestoreWriteOffDialog
-            employeeName={restoreWriteOffEmployee.name}
-            advanceIds={restoreWriteOffEmployee.advanceIds}
-            onClose={() => setRestoreWriteOffEmployee(null)}
-            onDone={fetchAll}
-          />
-        )}
-
-        {showAddEmployee && (
-          <AddEmployeeAdvanceDialog
-            open={showAddEmployee}
-            onOpenChange={(v) => { if (!v) setShowAddEmployee(false); }}
-            employees={employees}
-            employeeSummaries={employeeSummaries}
-            onPickEmployee={(e) => {
-              setTransactionsEmployee({
-                id: e.id,
-                name: e.name,
-                nationalId: '',
-                totalDebt: 0,
-                totalPaid: 0,
-                remaining: 0,
-                isWrittenOff: false,
-                allAdvances: [],
-              });
-            }}
-          />
-        )}
-
-        {!!deleteEmployeeAdvancesId && (
-          <DeleteAllEmployeeAdvancesDialog
-            open={!!deleteEmployeeAdvancesId}
-            onOpenChange={(v) => { if (!v) setDeleteEmployeeAdvancesId(null); }}
-            deleting={deletingEmployeeAdvances}
-            onConfirm={handleDeleteEmployeeAllAdvances}
-          />
-        )}
-      </Suspense>
+      <AdvancePageDialogs
+        editAdvance={editAdvance}
+        setEditAdvance={setEditAdvance}
+        transactionsEmployee={transactionsEmployee}
+        setTransactionsEmployee={setTransactionsEmployee}
+        writeOffEmployee={writeOffEmployee}
+        setWriteOffEmployee={setWriteOffEmployee}
+        restoreWriteOffEmployee={restoreWriteOffEmployee}
+        setRestoreWriteOffEmployee={setRestoreWriteOffEmployee}
+        showAddEmployee={showAddEmployee}
+        setShowAddEmployee={setShowAddEmployee}
+        deleteEmployeeAdvancesId={deleteEmployeeAdvancesId}
+        setDeleteEmployeeAdvancesId={setDeleteEmployeeAdvancesId}
+        deletingEmployeeAdvances={deletingEmployeeAdvances}
+        handleDeleteEmployeeAllAdvances={handleDeleteEmployeeAllAdvances}
+        fetchAll={fetchAll}
+        advances={advances}
+        filtered={filtered}
+        employees={employees}
+        employeeSummaries={employeeSummaries}
+        canEdit={permissions.can_edit}
+      />
     </div>
   );
 };
 
 export default Advances;
+
+type AdvanceDialogsProps = Readonly<{
+  editAdvance: Advance | null;
+  setEditAdvance: (value: Advance | null) => void;
+  transactionsEmployee: TransactionsEmployee | null;
+  setTransactionsEmployee: (value: TransactionsEmployee | null) => void;
+  writeOffEmployee: WriteOffEmployee | null;
+  setWriteOffEmployee: (value: WriteOffEmployee | null) => void;
+  restoreWriteOffEmployee: RestoreWriteOffEmployee | null;
+  setRestoreWriteOffEmployee: (value: RestoreWriteOffEmployee | null) => void;
+  showAddEmployee: boolean;
+  setShowAddEmployee: (value: boolean) => void;
+  deleteEmployeeAdvancesId: string | null;
+  setDeleteEmployeeAdvancesId: (value: string | null) => void;
+  deletingEmployeeAdvances: boolean;
+  handleDeleteEmployeeAllAdvances: ReturnType<
+    typeof useAdvanceTable
+  >['handleDeleteEmployeeAllAdvances'];
+  fetchAll: ReturnType<typeof useAdvanceTable>['fetchAll'];
+  advances: Advance[];
+  filtered: ReturnType<typeof useAdvanceTable>['filtered'];
+  employees: {
+    id: string;
+    name: string;
+    national_id?: string | null;
+    sponsorship_status?: string | null;
+  }[];
+  employeeSummaries: ReturnType<typeof useAdvanceTable>['employeeSummaries'];
+  canEdit: boolean;
+}>;
+
+function AdvancePageDialogs({
+  editAdvance,
+  setEditAdvance,
+  transactionsEmployee,
+  setTransactionsEmployee,
+  writeOffEmployee,
+  setWriteOffEmployee,
+  restoreWriteOffEmployee,
+  setRestoreWriteOffEmployee,
+  showAddEmployee,
+  setShowAddEmployee,
+  deleteEmployeeAdvancesId,
+  setDeleteEmployeeAdvancesId,
+  deletingEmployeeAdvances,
+  handleDeleteEmployeeAllAdvances,
+  fetchAll,
+  advances,
+  filtered,
+  employees,
+  employeeSummaries,
+  canEdit,
+}: AdvanceDialogsProps) {
+  return (
+    <Suspense fallback={null}>
+      {editAdvance && (
+        <EditAdvanceModal
+          advance={editAdvance}
+          onClose={() => setEditAdvance(null)}
+          onSaved={fetchAll}
+        />
+      )}
+
+      <AdvanceEmployeeTransactions
+        transactionsEmployee={transactionsEmployee}
+        advances={advances}
+        canEdit={canEdit}
+        fetchAll={fetchAll}
+        setTransactionsEmployee={setTransactionsEmployee}
+        setEditAdvance={setEditAdvance}
+        filtered={filtered}
+        setWriteOffEmployee={setWriteOffEmployee}
+        setRestoreWriteOffEmployee={setRestoreWriteOffEmployee}
+      />
+
+      <AdvanceDebtDialogs
+        writeOffEmployee={writeOffEmployee}
+        restoreWriteOffEmployee={restoreWriteOffEmployee}
+        setWriteOffEmployee={setWriteOffEmployee}
+        setRestoreWriteOffEmployee={setRestoreWriteOffEmployee}
+        fetchAll={fetchAll}
+      />
+
+      <AdvanceEmployeeManagement
+        showAddEmployee={showAddEmployee}
+        setShowAddEmployee={setShowAddEmployee}
+        employees={employees}
+        employeeSummaries={employeeSummaries}
+        setTransactionsEmployee={setTransactionsEmployee}
+        deleteEmployeeAdvancesId={deleteEmployeeAdvancesId}
+        setDeleteEmployeeAdvancesId={setDeleteEmployeeAdvancesId}
+        deletingEmployeeAdvances={deletingEmployeeAdvances}
+        handleDeleteEmployeeAllAdvances={handleDeleteEmployeeAllAdvances}
+      />
+    </Suspense>
+  );
+}
+function AdvanceEmployeeTransactions({
+  transactionsEmployee,
+  advances,
+  canEdit,
+  fetchAll,
+  setTransactionsEmployee,
+  setEditAdvance,
+  filtered,
+  setWriteOffEmployee,
+  setRestoreWriteOffEmployee,
+}: Pick<
+  AdvanceDialogsProps,
+  | 'transactionsEmployee'
+  | 'advances'
+  | 'canEdit'
+  | 'fetchAll'
+  | 'setTransactionsEmployee'
+  | 'setEditAdvance'
+  | 'filtered'
+  | 'setWriteOffEmployee'
+  | 'setRestoreWriteOffEmployee'
+>) {
+  return (
+    transactionsEmployee && (
+      <TransactionsModal
+        employeeId={transactionsEmployee.id}
+        employeeName={transactionsEmployee.name}
+        nationalId={transactionsEmployee.nationalId}
+        totalDebt={transactionsEmployee.totalDebt}
+        totalPaid={transactionsEmployee.totalPaid}
+        remaining={transactionsEmployee.remaining}
+        advances={advances}
+        allAdvances={advances}
+        isWrittenOff={transactionsEmployee.isWrittenOff}
+        canEdit={canEdit}
+        onClose={() => setTransactionsEmployee(null)}
+        onRefresh={fetchAll}
+        onEditAdvance={(adv) => {
+          setTransactionsEmployee(null);
+          setEditAdvance(adv);
+        }}
+        onWriteOff={() => {
+          const summary = filtered.find(
+            (employee) => employee.employeeId === transactionsEmployee.id,
+          );
+          if (summary)
+            setWriteOffEmployee({
+              name: summary.employeeName,
+              remaining: summary.remaining,
+              advanceIds: summary.allAdvances.map((a) => a.id),
+            });
+          setTransactionsEmployee(null);
+        }}
+        onRestore={() => {
+          const summary = filtered.find(
+            (employee) => employee.employeeId === transactionsEmployee.id,
+          );
+          if (summary)
+            setRestoreWriteOffEmployee({
+              name: summary.employeeName,
+              advanceIds: summary.allAdvances.map((a) => a.id),
+            });
+          setTransactionsEmployee(null);
+        }}
+      />
+    )
+  );
+}
+
+function AdvanceDebtDialogs({
+  writeOffEmployee,
+  restoreWriteOffEmployee,
+  setWriteOffEmployee,
+  setRestoreWriteOffEmployee,
+  fetchAll,
+}: Pick<
+  AdvanceDialogsProps,
+  | 'writeOffEmployee'
+  | 'restoreWriteOffEmployee'
+  | 'setWriteOffEmployee'
+  | 'setRestoreWriteOffEmployee'
+  | 'fetchAll'
+>) {
+  return (
+    <>
+      {writeOffEmployee && (
+        <WriteOffDialog
+          employeeName={writeOffEmployee.name}
+          remaining={writeOffEmployee.remaining}
+          advanceIds={writeOffEmployee.advanceIds}
+          onClose={() => setWriteOffEmployee(null)}
+          onDone={fetchAll}
+        />
+      )}
+      {restoreWriteOffEmployee && (
+        <RestoreWriteOffDialog
+          employeeName={restoreWriteOffEmployee.name}
+          advanceIds={restoreWriteOffEmployee.advanceIds}
+          onClose={() => setRestoreWriteOffEmployee(null)}
+          onDone={fetchAll}
+        />
+      )}
+    </>
+  );
+}
+
+function AdvanceEmployeeManagement({
+  showAddEmployee,
+  setShowAddEmployee,
+  employees,
+  employeeSummaries,
+  setTransactionsEmployee,
+  deleteEmployeeAdvancesId,
+  setDeleteEmployeeAdvancesId,
+  deletingEmployeeAdvances,
+  handleDeleteEmployeeAllAdvances,
+}: Pick<
+  AdvanceDialogsProps,
+  | 'showAddEmployee'
+  | 'setShowAddEmployee'
+  | 'employees'
+  | 'employeeSummaries'
+  | 'setTransactionsEmployee'
+  | 'deleteEmployeeAdvancesId'
+  | 'setDeleteEmployeeAdvancesId'
+  | 'deletingEmployeeAdvances'
+  | 'handleDeleteEmployeeAllAdvances'
+>) {
+  return (
+    <>
+      {showAddEmployee && (
+        <AddEmployeeAdvanceDialog
+          open={showAddEmployee}
+          onOpenChange={(v) => {
+            if (!v) setShowAddEmployee(false);
+          }}
+          employees={employees}
+          employeeSummaries={employeeSummaries}
+          onPickEmployee={(e) => {
+            setTransactionsEmployee({
+              id: e.id,
+              name: e.name,
+              nationalId: '',
+              totalDebt: 0,
+              totalPaid: 0,
+              remaining: 0,
+              isWrittenOff: false,
+              allAdvances: [],
+            });
+          }}
+        />
+      )}
+      {Boolean(deleteEmployeeAdvancesId) && (
+        <DeleteAllEmployeeAdvancesDialog
+          open={Boolean(deleteEmployeeAdvancesId)}
+          onOpenChange={(v) => {
+            if (!v) setDeleteEmployeeAdvancesId(null);
+          }}
+          deleting={deletingEmployeeAdvances}
+          onConfirm={handleDeleteEmployeeAllAdvances}
+        />
+      )}
+    </>
+  );
+}
+
+function AdvancePageActions({
+  canEdit,
+  showWrittenOff,
+  setShowAddEmployee,
+  isImporting,
+  handleExport,
+  handleTemplate,
+  handleImportAdvances,
+  handlePrintTable,
+}: Readonly<
+  Pick<
+    ReturnType<typeof useAdvanceTable>,
+    'isImporting' | 'handleExport' | 'handleTemplate' | 'handleImportAdvances' | 'handlePrintTable'
+  > & { canEdit: boolean; showWrittenOff: boolean; setShowAddEmployee: (value: boolean) => void }
+>) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <FileActionsMenu
+        loading={isImporting}
+        onExport={handleExport}
+        onDownloadTemplate={handleTemplate}
+        onImportFile={canEdit ? handleImportAdvances : undefined}
+        onPrint={handlePrintTable}
+      />
+      {canEdit && !showWrittenOff && (
+        <Button
+          size="sm"
+          className="gap-2 h-8"
+          onClick={() => {
+            prefetchAdvanceDialogs();
+            setShowAddEmployee(true);
+          }}
+          onFocus={prefetchAdvanceDialogs}
+          onMouseEnter={prefetchAdvanceDialogs}
+        >
+          <UserPlus size={14} /> {t('advanceNewRider')}
+        </Button>
+      )}
+    </>
+  );
+}
+
+function AdvanceAbscondedDebtWarning({
+  showWrittenOff,
+  abscondedWithDebt,
+  canEdit,
+  setWriteOffEmployee,
+}: Readonly<
+  Pick<ReturnType<typeof useAdvanceTable>, 'abscondedWithDebt'> & {
+    showWrittenOff: boolean;
+    canEdit: boolean;
+    setWriteOffEmployee: (value: WriteOffEmployee | null) => void;
+  }
+>) {
+  const { t } = useTranslation();
+  return (
+    !showWrittenOff &&
+    abscondedWithDebt.length > 0 && (
+      <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 space-y-2">
+        <div className="flex items-center gap-2 mb-1">
+          <AlertTriangle size={16} className="text-destructive flex-shrink-0" />
+          <span className="text-sm font-semibold text-destructive">
+            {t('advanceAbscondedDebtWarning', { count: abscondedWithDebt.length })}
+          </span>
+        </div>
+        <div className="space-y-2">
+          {abscondedWithDebt.map((emp) => (
+            <div
+              key={emp.id}
+              className="flex items-center justify-between gap-3 bg-card px-3 py-2 border border-border/50 rounded-2xl"
+            >
+              <div className="flex items-center gap-2">
+                <span className="badge-urgent text-xs">{t('advanceAbsconded')}</span>
+                <span className="text-sm font-medium text-foreground">{emp.name}</span>
+                <span className="text-xs text-destructive font-bold">
+                  {formatCurrency(emp.remaining, t('currencySar'))}
+                </span>
+              </div>
+              {canEdit && (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  aria-label={t('advanceWriteOffNamed', { name: emp.name })}
+                  className="h-7 text-xs gap-1"
+                  onClick={() => {
+                    prefetchAdvanceDialogs();
+                    setWriteOffEmployee({
+                      name: emp.name,
+                      remaining: emp.remaining,
+                      advanceIds: emp.activeIds,
+                    });
+                  }}
+                >
+                  <AlertTriangle size={12} /> {t('advanceWriteOff')}
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  );
+}

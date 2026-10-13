@@ -282,7 +282,7 @@ function KpiCard({
         variant="ghost"
         type="button"
         onClick={onClick}
-        className={`w-full h-auto min-h-[84px] text-start rounded-xl p-3.5 flex flex-col items-start justify-between gap-1.5 whitespace-normal font-normal ${c.bg} cursor-pointer hover:opacity-85 transition-opacity border border-transparent hover:border-border/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50`}
+        className={`w-full h-auto min-h-[84px] text-start rounded-xl p-3.5 flex flex-col items-start justify-between gap-1.5 whitespace-normal font-normal ${c.bg} cursor-pointer hover:opacity-85 transition-opacity border border-transparent hover:border-border/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/50`}
       >
         <div className={`${c.icon}`}>{icon}</div>
         <div className={`text-2xl font-bold tabular-nums ${c.val}`}>{value}</div>
@@ -316,7 +316,7 @@ function AlertCard({ label, value, severity, onClick }: Readonly<{ label: string
         variant="ghost"
         type="button"
         onClick={onClick}
-        className={`w-full h-auto min-h-[84px] text-start rounded-xl border p-3.5 flex flex-col items-start justify-between gap-1 whitespace-normal font-normal ${s.bg} ${s.border} cursor-pointer hover:opacity-85 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50`}
+        className={`w-full h-auto min-h-[84px] text-start rounded-xl border p-3.5 flex flex-col items-start justify-between gap-1 whitespace-normal font-normal ${s.bg} ${s.border} cursor-pointer hover:opacity-85 transition-opacity focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/50`}
       >
         <div className={`text-2xl font-bold tabular-nums ${s.val}`}>{value}</div>
         <div className={`text-xs leading-snug ${s.label}`}>{label}</div>
@@ -342,7 +342,7 @@ function BarRow({ label, value, max, total, color, onClick }: Readonly<{ label: 
         variant="ghost"
         type="button"
         onClick={onClick}
-        className="w-full h-auto flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-muted/40 transition-colors text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 font-normal whitespace-normal"
+        className="w-full h-auto flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-muted/40 transition-colors text-start focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/50 font-normal whitespace-normal"
       >
         <div className="w-28 text-xs text-muted-foreground truncate text-start shrink-0">{label}</div>
         <div className="flex-1 h-5 bg-muted rounded-full overflow-hidden">

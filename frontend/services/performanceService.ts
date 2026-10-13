@@ -452,13 +452,6 @@ function normaliseSeverity(raw: string | undefined): PerformanceSeverity {
   return 'low';
 }
 
-type GenericTableClient = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  from: (table: string) => any;
-};
-
-const sb = supabase as unknown as GenericTableClient & typeof supabase;
-
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 export const performanceService = {
@@ -497,7 +490,7 @@ export const performanceService = {
     monthlyTargetOrders: number;
     dailyTargetOrders: number;
   }) => {
-    const { data, error } = await sb
+    const { data, error } = await supabase
       .from('employee_targets')
       .upsert(
         {
@@ -519,7 +512,7 @@ export const performanceService = {
   },
 
   getEmployeeTargets: async (monthYear: string) => {
-    const { data, error } = await sb
+    const { data, error } = await supabase
       .from('employee_targets')
       .select('employee_id, monthly_target_orders')
       .eq('month_year', monthYear);
@@ -532,7 +525,7 @@ export const performanceService = {
   },
 
   getImportHistory: async (monthYear: string): Promise<OrderImportBatch[]> => {
-    const { data, error } = await sb
+    const { data, error } = await supabase
       .from('order_import_batches')
       .select(
         'id, month_year, source_type, file_name, status, total_rows, imported_rows, skipped_rows, error_count, error_summary, started_at, completed_at',
@@ -553,7 +546,7 @@ export const performanceService = {
   },
 
   deleteImportBatch: async (batchId: string) => {
-    const { error } = await sb
+    const { error } = await supabase
       .from('order_import_batches')
       .delete()
       .eq('id', batchId);

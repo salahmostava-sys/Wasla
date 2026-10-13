@@ -54,20 +54,20 @@ const MaintenancePage = () => {
               options={[
                 { value: 'logs', label: <span className="flex items-center gap-1.5"><Wrench size={14} aria-hidden />{t('maintenanceLog')}</span>, selectLabel: t('maintenanceLog') },
                 { value: 'inventory', label: <span className="flex items-center gap-1.5"><Package size={14} aria-hidden />{t('inventorySpareParts')}</span>, selectLabel: t('inventorySpareParts') },
-                { value: 'invoices', label: <span className="flex items-center gap-1.5"><ReceiptText size={14} aria-hidden />الفواتير والأسعار</span>, selectLabel: 'الفواتير والأسعار' },
+                { value: 'invoices', label: <span className="flex items-center gap-1.5"><ReceiptText size={14} aria-hidden />{t('maintenanceInvoicesAndPrices')}</span>, selectLabel: t('maintenanceInvoicesAndPrices') },
                 { value: 'vehicle-reports', label: <span className="flex items-center gap-1.5"><BarChart3 size={14} aria-hidden />{t('vehicleReports')}</span>, selectLabel: t('vehicleReports') },
               ]}
             />
-            <TabsContent value="logs" className="mt-4 sm:mt-5 outline-none">
+            <TabsContent value="logs" className="mt-4 sm:mt-5 outline-hidden">
               <MaintenanceLogsTab />
             </TabsContent>
-            <TabsContent value="inventory" className="mt-4 sm:mt-5 outline-none">
+            <TabsContent value="inventory" className="mt-4 sm:mt-5 outline-hidden">
               <SparePartsTab />
             </TabsContent>
-            <TabsContent value="invoices" className="mt-4 sm:mt-5 outline-none">
+            <TabsContent value="invoices" className="mt-4 sm:mt-5 outline-hidden">
               <InvoicesWorkspaceTab />
             </TabsContent>
-            <TabsContent value="vehicle-reports" className="mt-4 sm:mt-5 outline-none">
+            <TabsContent value="vehicle-reports" className="mt-4 sm:mt-5 outline-hidden">
               <VehicleReportsTab />
             </TabsContent>
           </Tabs>

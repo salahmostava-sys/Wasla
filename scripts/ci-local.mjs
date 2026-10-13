@@ -34,14 +34,14 @@ export const GATES = [
     command: 'npm ci --dry-run',
     workflowCommand: 'npm ci',
   },
-  { name: 'Verify quality gates are wired up', command: 'node --test scripts/gates.test.mjs scripts/npm-audit-retry.test.mjs' },
+  { name: 'Verify quality gates are wired up', command: 'node --test scripts/gates.test.mjs scripts/npm-audit-retry.test.mjs scripts/publish-frontend.test.mjs' },
   { name: 'Dependency audit (production)', command: 'node scripts/npm-audit-retry.mjs' },
   { name: 'TypeScript check', command: 'npm run typecheck -w frontend' },
   { name: 'Lint (strict – zero warnings)', command: 'npm run lint:strict -w frontend' },
   { name: 'Tests', command: 'npm run test:coverage -w frontend' },
   { name: 'Server and API tests', command: 'npm run test:server' },
-  // The workflow sets this so the build does not need a real Sentry DSN.
-  { name: 'Build', command: 'npm run build -w frontend', env: { VITE_SENTRY_DSN: 'https://public@example.invalid/1' } },
+  // Includes production monitoring instrumentation without credentials or uploads.
+  { name: 'Build', command: 'npm run build:instrumented -w frontend' },
   { name: 'Check frontend bundle budget', command: 'npm run audit:bundle' },
 ];
 

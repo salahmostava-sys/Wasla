@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { CalendarDays, CalendarPlus, Loader2, Search, UploadCloud } from 'lucide-react';
 import { Card, CardContent } from '@shared/components/ui/card';
@@ -23,13 +25,22 @@ import type { SummaryMetricTone } from '@shared/components/SummaryMetricCard';
 
 type PageTab = 'balances' | 'requests';
 
-const EXPORT_HEADERS = [
-  'المندوب', 'افتتاحي', 'مستحق', 'مرحّل', 'تصحيحات', 'مستخدم', 'مصروف نقداً', 'المستقر', 'محجوز', 'المتاح',
+const exportHeaders = (t: TFunction) => [
+  t('leaveRepresentative'),
+  t('leaveOpening'),
+  t('leaveAccrued'),
+  t('leaveCarryover'),
+  t('leaveAdjustments'),
+  t('leaveUsed'),
+  t('leaveEncashed'),
+  t('leaveSettled'),
+  t('leaveReserved'),
+  t('leaveAvailable'),
 ];
 
-function buildExportRows(balances: LeaveBalance[]): Array<Array<string | number>> {
+function buildExportRows(balances: LeaveBalance[], t: TFunction): Array<Array<string | number>> {
   return [
-    EXPORT_HEADERS,
+    exportHeaders(t),
     ...balances.map((row) => [
       row.employee_name,
       row.opening_days,
@@ -55,9 +66,7 @@ function SummaryCard({
     <Card className="summary-tone-card border-border/60" data-summary-tone={tone}>
       <CardContent className="p-4">
         <p className="text-xs text-muted-foreground font-medium">{label}</p>
-        <p className="text-2xl font-bold font-mono mt-1 text-foreground">
-          {value}
-        </p>
+        <p className="text-2xl font-bold font-mono mt-1 text-foreground">{value}</p>
         {hint ? <p className="text-[11px] text-muted-foreground mt-0.5">{hint}</p> : null}
       </CardContent>
     </Card>
@@ -65,19 +74,11 @@ function SummaryCard({
 }
 
 export default function LeavesPage() {
+  const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const { authLoading } = useAuthQueryGate();
-  const {
-    balances,
-    totals,
-    policy,
-    loading,
-    error,
-    search,
-    setSearch,
-    permissions,
-    refetch,
-  } = useLeaveBalances();
+  const { balances, totals, policy, loading, error, search, setSearch, permissions, refetch } =
+    useLeaveBalances();
   const [ledgerFor, setLedgerFor] = useState<LeaveBalance | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
@@ -86,65 +87,192 @@ export default function LeavesPage() {
 
   const handleExport = async () => {
     try {
-      await downloadAoaWorkbook(buildExportRows(balances), {
-        sheetName: 'أرصدة الإجازات',
+      await downloadAoaWorkbook(buildExportRows(balances, t), {
+        sheetName: t('leaveBalancesTitle'),
         fileName: 'leave_balances.xlsx',
       });
-      toast.success('تم تصدير ملف Excel بنجاح');
+      toast.success(t('leaveExportSuccess'));
     } catch (error) {
       logError('[Leaves] export failed', error);
-      toast.error('حدث خطأ أثناء تصدير ملف Excel');
+      toast.error(t('leaveExportFailed'));
     }
   };
 
   if (authLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 size={28} className="animate-spin text-primary" />
+      <div
+        role="status"
+        aria-label={t('loading')}
+        className="flex items-center justify-center py-20"
+      >
+        <Loader2 size={28} className="animate-spin text-primary" aria-hidden />
       </div>
     );
   }
 
   if (!permissions.can_view) {
-    return <PageAccessDeniedState message="ليس لديك صلاحية الوصول لصفحة الإجازات" />;
+    return <PageAccessDeniedState message={t('leaveAccessDenied')} />;
   }
 
-  const formatDays = (days: number) =>
-    days.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  function renderBalancesTab() {
+    return (
+      <TabsContent value="balances">
+        <Card className="border-border/60 shadow-sm overflow-hidden">
+          <CardContent className="p-0">
+            <LeaveBalanceTable
+              balances={balances}
+              loading={loading}
+              hasError={Boolean(error)}
+              onRetry={() => {
+                refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+              }}
+              onOpenLedger={setLedgerFor}
+              onSettle={permissions.can_approve ? setSettleFor : undefined}
+              policy={policy}
+            />
+          </CardContent>
+        </Card>
+      </TabsContent>
+    );
+  }
+
+  function renderRequestsTab() {
+    return (
+      <TabsContent value="requests">
+        <Card className="border-border/60 shadow-sm overflow-hidden">
+          <CardContent className="p-0">
+            <LeaveRequestsTable
+              canApprove={Boolean(permissions.can_approve)}
+              canEdit={permissions.can_edit}
+              onChanged={() => {
+                refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+              }}
+            />
+          </CardContent>
+        </Card>
+      </TabsContent>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 w-full max-w-[1400px]" dir={isRTL ? 'rtl' : 'ltr'}>
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <nav className="page-breadcrumb">
-            <span>الرئيسية</span>
-            <span className="page-breadcrumb-sep">/</span>
-            <span>الإجازات</span>
-          </nav>
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-              <CalendarDays size={20} />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-foreground">أرصدة الإجازات</h1>
-              <p className="text-sm text-muted-foreground">
-                {policy
-                  ? `${formatDays(policy.days_before_threshold)} يوماً سنوياً، وتصبح ${formatDays(policy.days_after_threshold)} بعد ${policy.seniority_threshold_years} سنوات — المادة 109`
-                  : 'رصيد الإجازة السنوية وفق نظام العمل السعودي'}
-              </p>
-            </div>
-          </div>
-        </div>
+      <LeavePageHeader
+        policy={policy}
+        search={search}
+        setSearch={setSearch}
+        permissions={permissions}
+        loading={loading}
+        error={error}
+        setRequestOpen={setRequestOpen}
+        setImportOpen={setImportOpen}
+        handleExport={handleExport}
+      />
 
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <SummaryCard
+          label={t('leaveSettledTotal')}
+          value={formatDays(totals.settled)}
+          hint={t('leaveSettledHint')}
+          tone="primary"
+        />
+        <SummaryCard
+          label={t('leavePendingTotal')}
+          value={formatDays(totals.pending)}
+          hint={t('leavePendingHint')}
+          tone="warning"
+        />
+        <SummaryCard
+          label={t('leaveAvailableRequest')}
+          value={formatDays(totals.available)}
+          hint={t('leaveAvailableHint')}
+          tone="success"
+        />
+      </div>
+
+      <Tabs value={tab} onValueChange={(next) => setTab(next as PageTab)}>
+        <TabsList>
+          <TabsTrigger value="balances">{t('leaveBalancesTab')}</TabsTrigger>
+          <TabsTrigger value="requests">{t('leaveRequestsTab')}</TabsTrigger>
+        </TabsList>
+
+        {renderRequestsTab()}
+
+        {renderBalancesTab()}
+      </Tabs>
+
+      <LeavePageLedger ledgerFor={ledgerFor} setLedgerFor={setLedgerFor} />
+
+      <LeaveSettlementDialog
+        balance={settleFor}
+        onClose={() => setSettleFor(null)}
+        onSettled={() => {
+          refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+        }}
+      />
+
+      <LeaveRequestDialog
+        open={requestOpen}
+        onOpenChange={setRequestOpen}
+        onCreated={() => {
+          refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+          setTab('requests');
+        }}
+        policy={policy}
+        balances={balances}
+        contextLoading={loading}
+        contextError={error}
+        onRetryContext={() => {
+          refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+        }}
+      />
+
+      <OpeningBalanceImport
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={() => {
+          refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+        }}
+      />
+    </div>
+  );
+}
+
+function formatDays(days: number) {
+  return days.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function LeavePageHeader({
+  policy,
+  search,
+  setSearch,
+  permissions,
+  loading,
+  error,
+  setRequestOpen,
+  setImportOpen,
+  handleExport,
+}: Readonly<
+  Pick<
+    ReturnType<typeof useLeaveBalances>,
+    'policy' | 'search' | 'setSearch' | 'permissions' | 'loading' | 'error'
+  > & {
+    setRequestOpen: (value: boolean) => void;
+    setImportOpen: (value: boolean) => void;
+    handleExport: () => Promise<void>;
+  }
+>) {
+  const { t } = useTranslation();
+  function renderLeavePageActions() {
+    return (
+      <div className="flex items-center gap-2 flex-wrap">
         <div className="relative w-[260px] min-w-[200px]">
           <Search
             size={14}
             className="absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
           />
           <Input
-            aria-label="البحث باسم المندوب"
-            placeholder="بحث باسم المندوب…"
+            aria-label={t('leaveSearchLabel')}
+            placeholder={t('leaveSearchPlaceholder')}
             className={`h-9 ps-8 text-xs ${search.trim() ? 'pe-[3.5rem]' : 'pe-3'}`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -157,123 +285,91 @@ export default function LeavesPage() {
               className="absolute inset-inline-end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-[10px] text-muted-foreground"
               onClick={() => setSearch('')}
             >
-              تصفير
+              {t('leaveClear')}
             </Button>
           ) : null}
         </div>
 
-          {permissions.can_edit && (
-            <>
-              <Button
-                type="button"
-                onClick={() => setRequestOpen(true)}
-                className="gap-2 font-bold shadow-sm h-9"
-                size="sm"
-              >
-                <CalendarPlus size={16} />
-                طلب إجازة
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setImportOpen(true)}
-                className="gap-2 h-9"
-                size="sm"
-              >
-                <UploadCloud size={16} />
-                الأرصدة الافتتاحية
-              </Button>
-            </>
-          )}
+        {permissions.can_edit && (
+          <>
+            <Button
+              type="button"
+              onClick={() => setRequestOpen(true)}
+              disabled={loading || Boolean(error)}
+              className="gap-2 font-bold shadow-sm h-9"
+              size="sm"
+            >
+              <CalendarPlus size={16} />
+              {t('leaveRequest')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setImportOpen(true)}
+              className="gap-2 h-9"
+              size="sm"
+            >
+              <UploadCloud size={16} />
+              {t('leaveOpeningBalances')}
+            </Button>
+          </>
+        )}
 
-          <FileActionsMenu
-            onExport={handleExport}
-            labels={{ export: 'تصدير الأرصدة (Excel)' }}
-          />
+        <FileActionsMenu onExport={handleExport} labels={{ export: t('leaveExportBalances') }} />
+      </div>
+    );
+  }
+
+  function renderLeavePageHeading() {
+    return (
+      <div className="flex items-center gap-3">
+        <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+          <CalendarDays size={20} />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold text-foreground">{t('leaveBalancesTitle')}</h1>
+          <p className="text-sm text-muted-foreground">
+            {policy
+              ? t('leavePolicySummary', {
+                  before: formatDays(policy.days_before_threshold),
+                  after: formatDays(policy.days_after_threshold),
+                  years: policy.seniority_threshold_years,
+                })
+              : t('leavePolicyDefault')}
+          </p>
         </div>
       </div>
+    );
+  }
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <SummaryCard
-          label="إجمالي الرصيد المستقر"
-          value={formatDays(totals.settled)}
-          hint="بعد كل الحركات المقيَّدة"
-          tone="primary"
-        />
-        <SummaryCard
-          label="محجوز بطلبات معلّقة"
-          value={formatDays(totals.pending)}
-          hint="لم تُعتمد بعد"
-          tone="warning"
-        />
-        <SummaryCard
-          label="المتاح للطلب"
-          value={formatDays(totals.available)}
-          hint="المستقر ناقص المحجوز"
-          tone="success"
-        />
+  return (
+    <div className="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <nav className="page-breadcrumb">
+          <span>{t('leaveHome')}</span>
+          <span className="page-breadcrumb-sep">/</span>
+          <span>{t('leaveTitle')}</span>
+        </nav>
+        {renderLeavePageHeading()}
       </div>
 
-      <Tabs value={tab} onValueChange={(next) => setTab(next as PageTab)}>
-        <TabsList>
-          <TabsTrigger value="balances">الأرصدة</TabsTrigger>
-          <TabsTrigger value="requests">الطلبات</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="requests">
-          <Card className="border-border/60 shadow-sm overflow-hidden">
-            <CardContent className="p-0">
-              <LeaveRequestsTable
-                canApprove={Boolean(permissions.can_approve)}
-                canEdit={permissions.can_edit}
-                onChanged={() => { refetch().catch(() => {}); }}
-              />
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="balances">
-          <Card className="border-border/60 shadow-sm overflow-hidden">
-            <CardContent className="p-0">
-              <LeaveBalanceTable
-                balances={balances}
-                loading={loading}
-                hasError={Boolean(error)}
-                onRetry={() => { refetch().catch(() => {}); }}
-                onOpenLedger={setLedgerFor}
-                onSettle={permissions.can_approve ? setSettleFor : undefined}
-                policy={policy}
-              />
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      <LeaveLedgerDrawer
-        employeeId={ledgerFor?.employee_id ?? null}
-        employeeName={ledgerFor?.employee_name ?? ''}
-        onClose={() => setLedgerFor(null)}
-      />
-
-      <LeaveSettlementDialog
-        balance={settleFor}
-        onClose={() => setSettleFor(null)}
-        onSettled={() => { refetch().catch(() => {}); }}
-      />
-
-      <LeaveRequestDialog
-        open={requestOpen}
-        onOpenChange={setRequestOpen}
-        onCreated={() => { refetch().catch(() => {}); setTab('requests'); }}
-        policy={policy}
-        balances={balances}
-      />
-
-      <OpeningBalanceImport
-        open={importOpen}
-        onOpenChange={setImportOpen}
-        onImported={() => { refetch().catch(() => {}); }}
-      />
+      {renderLeavePageActions()}
     </div>
+  );
+}
+
+function LeavePageLedger({
+  ledgerFor,
+  setLedgerFor,
+}: Readonly<{
+  ledgerFor: LeaveBalance | null;
+  setLedgerFor: (value: LeaveBalance | null) => void;
+}>) {
+  return (
+    <LeaveLedgerDrawer
+      employeeId={ledgerFor?.employee_id ?? null}
+      employeeName={ledgerFor?.employee_name ?? ''}
+      onClose={() => setLedgerFor(null)}
+    />
   );
 }

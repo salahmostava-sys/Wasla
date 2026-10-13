@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DashboardPerformanceOverviewTab } from './DashboardPerformanceOverviewTab';
 import type { PerformanceDashboardResponse } from '@services/performanceService';
 
@@ -76,6 +76,28 @@ const mockDashboardResponse: PerformanceDashboardResponse = {
 };
 
 describe('DashboardPerformanceOverviewTab', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('keeps aggregated rider-days separate from elapsed calendar days', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 11, 12));
+    const dashboard: PerformanceDashboardResponse = {
+      ...mockDashboardResponse,
+      monthYear: '2026-10',
+      comparison: {
+        ...mockDashboardResponse.comparison,
+        month: { ...mockDashboardResponse.comparison.month, currentActiveDays: 298 },
+      },
+    };
+
+    render(<DashboardPerformanceOverviewTab loading={false} dashboard={dashboard} />);
+
+    expect(screen.getByText('11 من 31 يوماً منقضياً')).toBeInTheDocument();
+    expect(screen.getByText('298 يوم عمل مجمّع للمناديب')).toBeInTheDocument();
+  });
+
   it('renders loading skeleton state when loading is true', () => {
     const { container } = render(
       <DashboardPerformanceOverviewTab

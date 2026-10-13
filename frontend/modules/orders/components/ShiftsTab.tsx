@@ -592,11 +592,11 @@ export function ShiftsTab({
                             <span className="text-emerald-600 font-bold text-[10px]">{presentTotal}</span>
                             {leaveTotal > 0 && (
                               <>
-                                <span className="text-muted-foreground/40 text-[9px]">+</span>
+                                <span className="text-muted-foreground/40 text-xs">+</span>
                                 <span className="text-sky-600 font-bold text-[10px]">{leaveTotal}ج</span>
                               </>
                             )}
-                            <span className="text-muted-foreground/50 text-[9px]">/{days}</span>
+                            <span className="text-muted-foreground/50 text-xs">/{days}</span>
                           </div>
                         </div>
                       </td>
@@ -631,7 +631,7 @@ export function ShiftsTab({
                             <span className="text-muted-foreground/30 text-[10px]">0</span>
                           )}
                           {leaveCount > 0 && (
-                            <span className="text-sky-500 text-[9px]">{leaveCount}ج</span>
+                            <span className="text-sky-500 text-xs">{leaveCount}ج</span>
                           )}
                         </div>
                       </td>

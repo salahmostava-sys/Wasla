@@ -43,7 +43,7 @@ select ok(not (select prosecdef from pg_proc where oid = 'public.dashboard_overv
 select ok((select prosecdef from pg_proc where oid = 'public.enforce_rate_limit(text,integer,integer)'::regprocedure), 'enforce_rate_limit is SECURITY DEFINER');
 select ok(not (select prosecdef from pg_proc where oid = 'public.is_salary_month_visible_employee(uuid,text,text,text,text)'::regprocedure), 'is_salary_month_visible_employee is SECURITY INVOKER');
 
-select ok(not exists (select 1 from pg_trigger where tgrelid = 'public.advances'::regclass and tgname = 'audit_advances' and not tgisinternal), 'obsolete audit_advances trigger is absent');
+select is(exists (select 1 from pg_trigger where tgrelid = 'public.advances'::regclass and tgname = 'audit_advances' and not tgisinternal), to_regprocedure('private.redact_activity_payload(jsonb)') is not null, 'advances audit hook matches the applied business-audit state');
 select ok(not exists (select 1 from pg_trigger where tgrelid = 'public.advances'::regclass and tgname = 'trg_advances_admin_log' and not tgisinternal), 'obsolete trg_advances_admin_log trigger is absent');
 select ok(exists (select 1 from pg_trigger where tgrelid = 'public.telegram_rider_requests'::regclass and tgname = 'telegram_rider_requests_updated_at' and not tgisinternal), 'telegram timestamp trigger is retained');
 
@@ -219,14 +219,15 @@ select is(
   11,
   'migration-proven business and integrity triggers are active'
 );
-select ok(
-  not exists (
+select is(
+  exists (
     select 1 from pg_trigger
     where tgrelid = 'public.maintenance_logs'::regclass
       and tgname = 'audit_maintenance_logs'
       and not tgisinternal
   ),
-  'migration-proven audit_maintenance_logs removal is retained'
+  to_regprocedure('private.redact_activity_payload(jsonb)') is not null,
+  'maintenance audit hook matches the applied business-audit state'
 );
 
 select ok(

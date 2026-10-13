@@ -7,6 +7,9 @@
  * أسوأ بكثير من بيان واضح بما يجب تصحيحه، ولذلك يُفحص الملف هنا أولاً.
  */
 
+import type { LeaveTranslator } from '@modules/leaves/types/leave.types';
+import { leaveText } from './leaveMessages';
+
 export type ParsedOpeningBalanceRow = {
   name: string;
   days: number;
@@ -28,12 +31,12 @@ export const OPENING_BALANCE_HEADERS = ['اسم الموظف', 'الرصيد ا�
 const MAX_PLAUSIBLE_DAYS = 400;
 
 const NAME_HEADERS = new Set([
-  'اسم الموظف', 'اسم المندوب', 'الموظف', 'المندوب', 'الاسم', 'اسم', 'name', 'employee',
+  'اسم الموظف', 'اسم المندوب', 'الموظف', 'المندوب', 'الاسم', 'اسم', 'name', 'employee', 'employee name',
 ]);
 
 const DAYS_HEADERS = new Set([
   'الرصيد الافتتاحي (يوم)', 'الرصيد الافتتاحي', 'الرصيد', 'رصيد الإجازات',
-  'الأيام', 'أيام', 'عدد الأيام', 'balance', 'days', 'opening balance',
+  'الأيام', 'أيام', 'عدد الأيام', 'balance', 'days', 'opening balance', 'opening balance (days)',
 ]);
 
 function cleanCell(value: unknown): string {
@@ -68,20 +71,20 @@ function locateHeaders(matrix: unknown[][]): HeaderLocation | null {
   return null;
 }
 
-function readDaysCell(raw: unknown, rowNumber: number, errors: string[]): number | null {
+function readDaysCell(raw: unknown, rowNumber: number, errors: string[], translate?: LeaveTranslator): number | null {
   const text = cleanCell(raw);
   if (text === '') {
-    errors.push(`صف ${rowNumber}: الرصيد فارغ`);
+    errors.push(leaveText(translate, 'leaveImportEmptyBalance', `صف ${rowNumber}: الرصيد فارغ`, { row: rowNumber }));
     return null;
   }
   const value = Number(text);
   if (Number.isNaN(value)) {
-    errors.push(`صف ${rowNumber}: قيمة غير رقمية "${text}"`);
+    errors.push(leaveText(translate, 'leaveImportNonNumeric', `صف ${rowNumber}: قيمة غير رقمية "${text}"`, { row: rowNumber, value: text }));
     return null;
   }
   if (Math.abs(value) > MAX_PLAUSIBLE_DAYS) {
     errors.push(
-      `صف ${rowNumber}: الرصيد ${value} يوماً يتجاوز الحد المعقول (${MAX_PLAUSIBLE_DAYS}) — راجع الخانة`,
+      leaveText(translate, 'leaveImportOutOfRange', `صف ${rowNumber}: الرصيد ${value} يوماً يتجاوز الحد المعقول (${MAX_PLAUSIBLE_DAYS}) — راجع الخانة`, { row: rowNumber, value, max: MAX_PLAUSIBLE_DAYS }),
     );
     return null;
   }
@@ -94,9 +97,9 @@ function readDaysCell(raw: unknown, rowNumber: number, errors: string[]): number
  * الرصيد السالب مقبول عمداً: موظف أخذ إجازة سلفاً قبل دخول النظام رصيده فعلاً
  * سالب، وتصفيره هنا يمحو ديناً حقيقياً على الشركة أو عليه.
  */
-export function parseOpeningBalanceMatrix(matrix: unknown[][]): ParsedOpeningBalances {
+export function parseOpeningBalanceMatrix(matrix: unknown[][], translate?: LeaveTranslator): ParsedOpeningBalances {
   if (!matrix || matrix.length < 2) {
-    return { rows: [], errors: ['الملف فارغ أو لا يحتوي على صف بيانات واحد على الأقل'] };
+    return { rows: [], errors: [leaveText(translate, 'leaveImportEmptyFile', 'الملف فارغ أو لا يحتوي على صف بيانات واحد على الأقل')] };
   }
 
   const location = locateHeaders(matrix);
@@ -104,7 +107,7 @@ export function parseOpeningBalanceMatrix(matrix: unknown[][]): ParsedOpeningBal
     return {
       rows: [],
       errors: [
-        `تعذّر التعرف على الأعمدة. يجب أن يحتوي الملف على عمودي "${OPENING_BALANCE_HEADERS[0]}" و"${OPENING_BALANCE_HEADERS[1]}"`,
+        leaveText(translate, 'leaveImportMissingColumns', `تعذّر التعرف على الأعمدة. يجب أن يحتوي الملف على عمودي "${OPENING_BALANCE_HEADERS[0]}" و"${OPENING_BALANCE_HEADERS[1]}"`),
       ],
     };
   }
@@ -125,27 +128,35 @@ export function parseOpeningBalanceMatrix(matrix: unknown[][]): ParsedOpeningBal
     // يرفض الدفعة كاملة. الإمساك به هنا يوضّح أي صف يجب حذفه.
     const firstSeenAt = seenNames.get(name);
     if (firstSeenAt !== undefined) {
-      errors.push(`صف ${rowNumber}: الاسم "${name}" مكرر — ورد سابقاً في صف ${firstSeenAt}`);
+      errors.push(leaveText(translate, 'leaveImportDuplicateName', `صف ${rowNumber}: الاسم "${name}" مكرر — ورد سابقاً في صف ${firstSeenAt}`, { row: rowNumber, name, first: firstSeenAt }));
       return;
     }
 
-    const days = readDaysCell(line[daysColIdx], rowNumber, errors);
+    const days = readDaysCell(line[daysColIdx], rowNumber, errors, translate);
     if (days === null) return;
 
     seenNames.set(name, rowNumber);
     rows.push({ name, days, row: rowNumber });
   });
 
-  if (rows.length === 0 && errors.length === 0) {
-    errors.push('لا توجد صفوف تحتوي على أسماء موظفين');
-  }
+  reportMissingOpeningRows(rows, errors, translate);
 
   return { rows, errors };
+}
+
+function reportMissingOpeningRows(rows: ParsedOpeningBalanceRow[], errors: string[], translate?: LeaveTranslator) {
+  if (rows.length === 0 && errors.length === 0) {
+    errors.push(leaveText(translate, 'leaveImportNoNames', 'لا توجد صفوف تحتوي على أسماء موظفين'));
+  }
 }
 
 /** صفوف قالب الاستيراد: العناوين ثم اسم كل موظف بخانة رصيد فارغة. */
 export function buildOpeningBalanceTemplateRows(
   employees: { name: string }[],
+  translate?: LeaveTranslator,
 ): Array<Array<string | number>> {
-  return [OPENING_BALANCE_HEADERS, ...employees.map((employee) => [employee.name, ''])];
+  const headers = translate
+    ? [translate('leaveImportEmployeeHeader'), translate('leaveImportDaysHeader')]
+    : OPENING_BALANCE_HEADERS;
+  return [headers, ...employees.map((employee) => [employee.name, ''])];
 }

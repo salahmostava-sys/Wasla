@@ -20,7 +20,6 @@ interface Props {
   readonly riders: RiderPerformanceProfile[];
   readonly totalRegisteredEmployees: number;
   readonly activeRidersCount: number;
-  readonly currentActiveDays?: number;
   readonly onRiderClick?: (riderId: string) => void;
 }
 
@@ -42,94 +41,41 @@ export function DashboardFleetCommitmentCard({
   riders,
   totalRegisteredEmployees,
   activeRidersCount,
-  currentActiveDays,
   onRiderClick,
 }: Props) {
   const [selectedTier, setSelectedTier] = useState<CommitmentTierKey | null>(null);
 
-  // Compute calendar and operational elapsed days
-  const { elapsedDays, totalDays } = useMemo(() => {
-    const parts = monthYear ? monthYear.split('-') : [];
-    const year = parts.length === 2 ? Number.parseInt(parts[0], 10) : new Date().getFullYear();
-    const month = parts.length === 2 ? Number.parseInt(parts[1], 10) : new Date().getMonth() + 1;
-    const now = new Date();
-    const isCurrentMonth = now.getFullYear() === year && now.getMonth() + 1 === month;
-
-    const daysInMonth = new Date(year, month, 0).getDate();
-    const calendarElapsed = isCurrentMonth
-      ? Math.min(daysInMonth, Math.max(1, now.getDate()))
-      : daysInMonth;
-
-    // Use currentActiveDays if provided and valid, otherwise calendar elapsed days
-    const operationalDays = currentActiveDays && currentActiveDays > 0
-      ? currentActiveDays
-      : calendarElapsed;
-
-    return {
-      elapsedDays: operationalDays,
-      totalDays: daysInMonth,
-    };
-  }, [monthYear, currentActiveDays]);
+  // Rider-days are summed across riders; only calendar days belong in this denominator.
+  const { elapsedDays, totalDays } = useMemo(() => commitmentCalendar(monthYear), [monthYear]);
 
   // Aggregate fleet commitment stats
   const metrics = useMemo(() => {
-    const workingRiders = riders.filter((r) => r.totalOrders > 0 || r.activeDays > 0);
-    const effectiveWorkingCount = activeRidersCount > 0 ? activeRidersCount : workingRiders.length;
-
-    // Total rider-days attended across all profiles
-    const totalRiderDays = workingRiders.reduce((sum, r) => sum + r.activeDays, 0);
-
-    // Average riders out on the road delivering on any given day
-    const avgDailyRidersOnRoad = elapsedDays > 0
-      ? Number((totalRiderDays / elapsedDays).toFixed(1))
-      : 0;
-
-    // Fleet utilization rate (% of working riders present on an average day)
-    const fleetUtilizationPct = effectiveWorkingCount > 0
-      ? Math.min(100, Math.round((avgDailyRidersOnRoad / effectiveWorkingCount) * 100))
-      : 0;
-
-    // Average working days per rider so far
-    const avgDaysPerRider = workingRiders.length > 0
-      ? Number((totalRiderDays / workingRiders.length).toFixed(1))
-      : 0;
-
-    // Classification into 3 commitment tiers
-    const highTier: RiderPerformanceProfile[] = [];
-    const moderateTier: RiderPerformanceProfile[] = [];
-    const lowTier: RiderPerformanceProfile[] = [];
-
-    for (const rider of workingRiders) {
-      const commitmentRatio = elapsedDays > 0 ? rider.activeDays / elapsedDays : 0;
-      if (commitmentRatio >= 0.75) {
-        highTier.push(rider);
-      } else if (commitmentRatio >= 0.40) {
-        moderateTier.push(rider);
-      } else {
-        lowTier.push(rider);
-      }
-    }
-
-    // Sort riders within each tier by activeDays descending
-    highTier.sort((a, b) => b.activeDays - a.activeDays || b.totalOrders - a.totalOrders);
-    moderateTier.sort((a, b) => b.activeDays - a.activeDays || b.totalOrders - a.totalOrders);
-    lowTier.sort((a, b) => b.activeDays - a.activeDays || b.totalOrders - a.totalOrders);
+    const aggregate = aggregateCommitment(riders, activeRidersCount, elapsedDays);
+    const { workingRiders } = aggregate;
+    const { highTier, moderateTier, lowTier, highMinDays, moderateMinDays } = classifyCommitment(
+      workingRiders,
+      elapsedDays,
+    );
 
     const tiers: Record<CommitmentTierKey, CommitmentTierInfo> = {
       high: {
         key: 'high',
         label: 'ملتزمون بدوام كامل',
-        subLabel: `حضور 75% فأكثر (${Math.round(elapsedDays * 0.75)} يوم فأكثر)`,
+        subLabel: `حضور 75% فأكثر (${highMinDays} يوم فأكثر)`,
         colorClass: 'text-emerald-600 dark:text-emerald-400',
         bgClass: 'bg-emerald-500/10 border-emerald-500/20',
-        badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+        badgeClass:
+          'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
         icon: CheckCircle2,
         riders: highTier,
       },
       moderate: {
         key: 'moderate',
         label: 'دوام متوسط / متذبذب',
-        subLabel: `حضور 40% - 74% (${Math.round(elapsedDays * 0.4)} - ${Math.round(elapsedDays * 0.74)} يوم)`,
+        subLabel:
+          highMinDays > moderateMinDays
+            ? `حضور 40% إلى أقل من 75% (${moderateMinDays} - ${highMinDays - 1} يوم)`
+            : 'حضور 40% إلى أقل من 75%',
         colorClass: 'text-amber-600 dark:text-amber-400',
         bgClass: 'bg-amber-500/10 border-amber-500/20',
         badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
@@ -139,7 +85,7 @@ export function DashboardFleetCommitmentCard({
       low: {
         key: 'low',
         label: 'حضور متقطع / ضعيف',
-        subLabel: `أقل من 40% (أقل من ${Math.round(elapsedDays * 0.4)} يوم)`,
+        subLabel: `أقل من 40% (أقل من ${moderateMinDays} يوم)`,
         colorClass: 'text-rose-600 dark:text-rose-400',
         bgClass: 'bg-rose-500/10 border-rose-500/20',
         badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
@@ -149,11 +95,7 @@ export function DashboardFleetCommitmentCard({
     };
 
     return {
-      effectiveWorkingCount,
-      totalRiderDays,
-      avgDailyRidersOnRoad,
-      fleetUtilizationPct,
-      avgDaysPerRider,
+      ...aggregate,
       tiers,
       workingRidersCount: workingRiders.length,
     };
@@ -209,13 +151,15 @@ export function DashboardFleetCommitmentCard({
             <span>معدل التزام الأسطول</span>
             <CalendarCheck size={13} className="text-primary" />
           </div>
-          <p className={`text-xl font-black font-mono ${
-            metrics.fleetUtilizationPct >= 75
-              ? 'text-emerald-600 dark:text-emerald-400'
-              : metrics.fleetUtilizationPct >= 55
-                ? 'text-amber-600 dark:text-amber-400'
-                : 'text-rose-600 dark:text-rose-400'
-          }`}>
+          <p
+            className={`text-xl font-black font-mono ${
+              metrics.fleetUtilizationPct >= 75
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : metrics.fleetUtilizationPct >= 55
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-rose-600 dark:text-rose-400'
+            }`}
+          >
             {metrics.fleetUtilizationPct}%
           </p>
           <span className="text-[10px] text-muted-foreground block mt-1">
@@ -243,9 +187,7 @@ export function DashboardFleetCommitmentCard({
             <span>متوسط أيام العمل</span>
             <Clock size={13} className="text-muted-foreground" />
           </div>
-          <p className="text-xl font-black text-foreground font-mono">
-            {metrics.avgDaysPerRider}
-          </p>
+          <p className="text-xl font-black text-foreground font-mono">{metrics.avgDaysPerRider}</p>
           <span className="text-[10px] text-muted-foreground block mt-1">
             يوماً من أصل {elapsedDays} يوماً منقضياً
           </span>
@@ -267,9 +209,10 @@ export function DashboardFleetCommitmentCard({
           {(Object.keys(metrics.tiers) as CommitmentTierKey[]).map((key) => {
             const tier = metrics.tiers[key];
             const count = tier.riders.length;
-            const pct = metrics.workingRidersCount > 0
-              ? Math.round((count / metrics.workingRidersCount) * 100)
-              : 0;
+            const pct =
+              metrics.workingRidersCount > 0
+                ? Math.round((count / metrics.workingRidersCount) * 100)
+                : 0;
             const isSelected = selectedTier === key;
             const Icon = tier.icon;
 
@@ -322,12 +265,12 @@ export function DashboardFleetCommitmentCard({
         <div className="mt-3 p-3.5 rounded-xl bg-muted/30 border border-border/50 space-y-3">
           <div className="flex items-center justify-between border-b border-border/40 pb-2">
             <div className="flex items-center gap-2">
-              <span className={`text-xs font-bold px-2.5 py-0.5 rounded-lg border font-mono ${activeTierData.badgeClass}`}>
+              <span
+                className={`text-xs font-bold px-2.5 py-0.5 rounded-lg border font-mono ${activeTierData.badgeClass}`}
+              >
                 {activeTierData.label} ({activeTierData.riders.length} مندوب)
               </span>
-              <span className="text-[11px] text-muted-foreground">
-                {activeTierData.subLabel}
-              </span>
+              <span className="text-[11px] text-muted-foreground">{activeTierData.subLabel}</span>
             </div>
             <Button
               variant="ghost"
@@ -346,9 +289,8 @@ export function DashboardFleetCommitmentCard({
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
               {activeTierData.riders.map((rider) => {
-                const ratioPct = elapsedDays > 0
-                  ? Math.round((rider.activeDays / elapsedDays) * 100)
-                  : 0;
+                const ratioPct =
+                  elapsedDays > 0 ? Math.round((rider.activeDays / elapsedDays) * 100) : 0;
 
                 return (
                   <div
@@ -364,7 +306,9 @@ export function DashboardFleetCommitmentCard({
                         {rider.employeeName}
                       </Button>
                       <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5 font-mono">
-                        <span>{rider.activeDays} يوم عمل ({ratioPct}%)</span>
+                        <span>
+                          {rider.activeDays} يوم عمل ({ratioPct}%)
+                        </span>
                         <span>•</span>
                         <span>{rider.totalOrders} طلب</span>
                       </div>
@@ -401,4 +345,95 @@ export function DashboardFleetCommitmentCard({
       </div>
     </div>
   );
+}
+
+function commitmentMonth(monthYear: string) {
+  const parts = monthYear ? monthYear.split('-') : [];
+  return {
+    year: parts.length === 2 ? Number.parseInt(parts[0], 10) : new Date().getFullYear(),
+    month: parts.length === 2 ? Number.parseInt(parts[1], 10) : new Date().getMonth() + 1,
+  };
+}
+
+function commitmentCalendar(monthYear: string) {
+  const { year, month } = commitmentMonth(monthYear);
+  const now = new Date();
+  const isCurrentMonth = now.getFullYear() === year && now.getMonth() + 1 === month;
+
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const calendarElapsed = isCurrentMonth
+    ? Math.min(daysInMonth, Math.max(1, now.getDate()))
+    : daysInMonth;
+
+  return {
+    elapsedDays: calendarElapsed,
+    totalDays: daysInMonth,
+  };
+}
+
+function riderCommitmentTier(
+  rider: RiderPerformanceProfile,
+  elapsedDays: number,
+): CommitmentTierKey {
+  const ratio = elapsedDays > 0 ? rider.activeDays / elapsedDays : 0;
+  if (ratio >= 0.75) return 'high';
+  if (ratio >= 0.4) return 'moderate';
+  return 'low';
+}
+
+function classifyCommitment(workingRiders: RiderPerformanceProfile[], elapsedDays: number) {
+  // Classification into 3 commitment tiers
+  const highTier: RiderPerformanceProfile[] = [];
+  const moderateTier: RiderPerformanceProfile[] = [];
+  const lowTier: RiderPerformanceProfile[] = [];
+  const tierRiders = { high: highTier, moderate: moderateTier, low: lowTier };
+  const highMinDays = Math.ceil(elapsedDays * 0.75);
+  const moderateMinDays = Math.ceil(elapsedDays * 0.4);
+
+  for (const rider of workingRiders) {
+    const tier = riderCommitmentTier(rider, elapsedDays);
+    tierRiders[tier].push(rider);
+  }
+
+  // Sort riders within each tier by activeDays descending
+  highTier.sort((a, b) => b.activeDays - a.activeDays || b.totalOrders - a.totalOrders);
+  moderateTier.sort((a, b) => b.activeDays - a.activeDays || b.totalOrders - a.totalOrders);
+  lowTier.sort((a, b) => b.activeDays - a.activeDays || b.totalOrders - a.totalOrders);
+
+  return { highTier, moderateTier, lowTier, highMinDays, moderateMinDays };
+}
+
+function aggregateCommitment(
+  riders: RiderPerformanceProfile[],
+  activeRidersCount: number,
+  elapsedDays: number,
+) {
+  const workingRiders = riders.filter((r) => r.totalOrders > 0 || r.activeDays > 0);
+  const effectiveWorkingCount = activeRidersCount > 0 ? activeRidersCount : workingRiders.length;
+
+  // Total rider-days attended across all profiles
+  const totalRiderDays = workingRiders.reduce((sum, r) => sum + r.activeDays, 0);
+
+  // Average riders out on the road delivering on any given day
+  const avgDailyRidersOnRoad =
+    elapsedDays > 0 ? Number((totalRiderDays / elapsedDays).toFixed(1)) : 0;
+
+  // Fleet utilization rate (% of working riders present on an average day)
+  const fleetUtilizationPct =
+    effectiveWorkingCount > 0
+      ? Math.min(100, Math.round((avgDailyRidersOnRoad / effectiveWorkingCount) * 100))
+      : 0;
+
+  // Average working days per rider so far
+  const avgDaysPerRider =
+    workingRiders.length > 0 ? Number((totalRiderDays / workingRiders.length).toFixed(1)) : 0;
+
+  return {
+    workingRiders,
+    effectiveWorkingCount,
+    totalRiderDays,
+    avgDailyRidersOnRoad,
+    fleetUtilizationPct,
+    avgDaysPerRider,
+  };
 }

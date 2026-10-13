@@ -282,7 +282,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
                 <Button
                   variant="ghost"
                   type="button"
-                  className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 p-2 text-start hover:bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  className="flex h-auto min-w-0 flex-1 items-center justify-start gap-2 p-2 text-start hover:bg-transparent focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/50"
                   onClick={() => setCurrentTemplate(t)}
                   aria-pressed={currentTemplate.id === t.id}
                 >

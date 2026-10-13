@@ -1,8 +1,30 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ArchivedSchemePreviewDialog } from './ArchivedSchemePreviewDialog';
+import i18n from '@app/i18n';
 
 describe('ArchivedSchemePreviewDialog', () => {
+  it('shows all archived tier formulas in English while preserving user names and numeric values', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      render(<ArchivedSchemePreviewDialog open onOpenChange={vi.fn()}
+        scheme={{ id: 'scheme-1', name: 'نظام محفوظ', status: 'archived', scheme_type: 'order_based', target_orders: 700, target_bonus: 400 }}
+        tiers={[
+          { from: 1, to: 300, pricePerOrder: 3, tierType: 'total_multiplier' },
+          { from: 301, to: 449, pricePerOrder: 5, tierType: 'per_order_band' },
+          { from: 450, to: 470, pricePerOrder: 2500, tierType: 'fixed_amount' },
+          { from: 471, to: 9999, pricePerOrder: 2500, tierType: 'base_plus_incremental', incrementalThreshold: 470, incrementalPrice: 5 },
+        ]} apps={[{ id: 'app-1', name: 'كيتا', scheme_id: 'scheme-1' }]} snapshotCount={3} />);
+      expect(screen.getByRole('dialog')).toHaveAttribute('dir', 'ltr');
+      expect(screen.getByRole('heading', { name: 'Preview نظام محفوظ' })).toBeVisible();
+      expect(screen.getByText('3 pinned months')).toBeVisible();
+      for (const text of ['كيتا', 'Orders × 3 SAR', 'All orders × 5 SAR', '2500 SAR fixed',
+        '2500 + (above 470) × 5 SAR', 'From 471 to ∞', 'At 700 orders: 400 SAR bonus']) {
+        expect(screen.getByText(text)).toBeVisible();
+      }
+      expect(screen.queryByRole('button', { name: /restore/i })).not.toBeInTheDocument();
+    } finally { await i18n.changeLanguage('ar'); }
+  });
   it('shows the archived scheme details without restoring it', () => {
     render(
       <ArchivedSchemePreviewDialog

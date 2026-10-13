@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import type { SchemeCurveReport } from '@modules/salaries/lib/schemeCurveCheck';
@@ -7,6 +8,7 @@ import type { SchemeCurveReport } from '@modules/salaries/lib/schemeCurveCheck';
  * ينخفض عندها الراتب رغم زيادة الطلبات — الخطأ الذي لا يظهر من قراءة الشرائح.
  */
 export function SchemeCurveReview({ report }: Readonly<{ report: SchemeCurveReport }>) {
+  const { t } = useTranslation();
   if (!report.points.length) return null;
 
   const hasIssues = report.issues.length > 0;
@@ -25,7 +27,7 @@ export function SchemeCurveReview({ report }: Readonly<{ report: SchemeCurveRepo
           <CheckCircle2 size={13} className="text-emerald-600 shrink-0" aria-hidden />
         )}
         <p className="text-xs font-medium">
-          {hasIssues ? `مراجعة المنحنى — ${report.issues.length} ملاحظة` : 'مراجعة المنحنى — سليم'}
+          {hasIssues ? t('formUiCurveIssues', { issues: report.issues.length }) : t("formUiCurveHealthy")}
         </p>
       </div>
 
@@ -43,7 +45,7 @@ export function SchemeCurveReview({ report }: Readonly<{ report: SchemeCurveRepo
         {report.points.map((point) => (
           <span
             key={point.orders}
-            title={`${point.orders} طلب = ${point.salary} ر.س`}
+            title={t('formUiCurvePoint', { orders: point.orders, salary: point.salary })}
             className={cn(
               'flex flex-col items-center rounded border px-1.5 py-0.5 leading-tight',
               point.dropped
@@ -51,14 +53,14 @@ export function SchemeCurveReview({ report }: Readonly<{ report: SchemeCurveRepo
                 : 'border-border/60 bg-background text-muted-foreground',
             )}
           >
-            <span className="text-[9px] opacity-70">{point.orders}</span>
+            <span className="text-xs opacity-70">{point.orders}</span>
             <span className="text-[10px] font-semibold">{point.salary}</span>
           </span>
         ))}
       </div>
 
       <p className="text-[10px] text-muted-foreground">
-        الصف العلوي عدد الطلبات والسفلي الراتب بالريال، عند حدود الشرائح فقط وقبل أي خصومات.
+        {t("formUiCurveLegend")}
       </p>
     </div>
   );

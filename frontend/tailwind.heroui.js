@@ -13,7 +13,7 @@
  *
  * WHAT IS AND IS NOT OVERRIDDEN — measured, not assumed
  * ----------------------------------------------------
- * Tailwind 3 gives the project's own `theme.extend` precedence over a plugin's
+ * Tailwind gives the project's own `theme.extend` precedence over a plugin's
  * theme, so the six names both systems declare — background, foreground, primary,
  * secondary, success, warning — keep resolving to `hsl(var(--…))` from
  * index.css. HeroUI components therefore follow the app's light/dark switch for
@@ -22,8 +22,8 @@
  * That precedence only protects groups the app ALSO declares. Where the app
  * declared nothing, the plugin wins outright — which is how it silently reset
  * `transitionDuration.DEFAULT` from 150ms to 250ms. tailwind.config.js now pins
- * that group; see the comment there. tailwind.heroui.test.ts compares every
- * theme group precisely so the next such collision cannot land unnoticed.
+ * that group; see the comment there. tailwind.heroui.test.ts compares emitted
+ * application utilities and verifies the palette and animation timing.
  *
  * The scales below matter for the keys HeroUI keeps to itself and reads through
  * its own `--heroui-*` variables: `danger` (Wasla has no such key, so HeroUI's
@@ -42,11 +42,9 @@
  *
  * VERSION PINS
  * ------------
- * package.json pins `@heroui/react` to an exact 2.7.11 with no caret on purpose.
- * 2.8.0 moved `@heroui/theme` to `tailwindcss >=4.0.0`, so a caret range would
- * let a routine `npm install` pull a build that cannot run against this app's
- * Tailwind 3.4. `@internationalized/date` is pinned exactly to 3.8.2 for the same
- * class of reason: HeroUI itself depends on exactly 3.8.2, and a caret here would
+ * package.json pins `@heroui/react` to 2.8.10 for Tailwind 4 compatibility.
+ * `@internationalized/date` is pinned to 3.12.0 to match HeroUI's own exact
+ * dependency. A caret here could
  * let npm install a second copy alongside HeroUI's — two calendar
  * implementations whose `DateValue` instances fail each other's instanceof
  * checks. See docs/UI_STANDARDS.md §3.
@@ -130,9 +128,9 @@ const LIGHT_TOKENS = {
   // --secondary: 215 28% 17%  (#163b7a family)
   secondary: { hue: 215, saturation: 28, lightness: 17, foreground: WHITE },
   // --success: 151 65% 36%  (#16805d)
-  success: { hue: 151, saturation: 65, lightness: 36, foreground: WHITE },
+  success: { hue: 151, saturation: 65, lightness: 36, foreground: TEXT_ON_LIGHT },
   // --warning: 38 92% 50%  (#d98b00)
-  warning: { hue: 38, saturation: 92, lightness: 50, foreground: WHITE },
+  warning: { hue: 38, saturation: 92, lightness: 50, foreground: TEXT_ON_LIGHT },
   // HeroUI calls it `danger`; Wasla calls it `destructive`: 0 72% 41% (#ba1a1a).
   // Without this entry HeroUI's stock magenta would ship as the app's error red.
   danger: { hue: 0, saturation: 72, lightness: 41, foreground: WHITE },
@@ -151,8 +149,8 @@ const LIGHT_TOKENS = {
 const DARK_TOKENS = {
   primary: { hue: 216, saturation: 60, lightness: 48, foreground: WHITE },
   secondary: { hue: 215, saturation: 28, lightness: 17, foreground: WHITE },
-  success: { hue: 151, saturation: 55, lightness: 46, foreground: WHITE },
-  warning: { hue: 38, saturation: 88, lightness: 55, foreground: WHITE },
+  success: { hue: 151, saturation: 55, lightness: 46, foreground: TEXT_ON_LIGHT },
+  warning: { hue: 38, saturation: 88, lightness: 55, foreground: TEXT_ON_LIGHT },
   danger: { hue: 0, saturation: 70, lightness: 55, foreground: WHITE },
   default: { ...DARK_NEUTRAL, lightness: 24, foreground: TEXT_ON_DARK },
   foreground: { ...DARK_NEUTRAL, defaultColor: TEXT_ON_DARK },

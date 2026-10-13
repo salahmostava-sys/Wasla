@@ -146,7 +146,7 @@ export const PaginationLink = React.forwardRef<HTMLButtonElement, PaginationLink
       type="button"
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "inline-flex items-center justify-center rounded-lg text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed select-none",
+        "inline-flex items-center justify-center rounded-lg text-xs font-semibold transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed select-none",
         isActive
           ? "bg-primary text-primary-foreground font-bold shadow-sm"
           : "hover:bg-accent hover:text-accent-foreground text-foreground border border-input bg-background",

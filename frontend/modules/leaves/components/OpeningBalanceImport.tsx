@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useRef, useState, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, TriangleAlert, UploadCloud } from 'lucide-react';
 import {
@@ -41,6 +42,7 @@ type PendingImport = {
 };
 
 export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) {
+  const { t, i18n } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [issues, setIssues] = useState<string[] | null>(null);
@@ -64,13 +66,13 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
 
   const handleDownloadTemplate = async () => {
     try {
-      await downloadAoaWorkbook(buildOpeningBalanceTemplateRows(employees), {
-        sheetName: 'الأرصدة الافتتاحية',
+      await downloadAoaWorkbook(buildOpeningBalanceTemplateRows(employees, t), {
+        sheetName: t('leaveOpeningBalances'),
         fileName: 'opening_leave_balances.xlsx',
       });
     } catch (error) {
       logError('[Leaves] template download failed', error);
-      toast.error('تعذر تحميل القالب');
+      toast.error(t('leaveTemplateFailed'));
     }
   };
 
@@ -80,14 +82,16 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
       .filter((row): row is { employee_id: string; days: number } => Boolean(row.employee_id));
 
     if (payload.length === 0) {
-      toast.error('لا توجد صفوف مطابقة لموظفين — لم يتم حفظ أي رصيد');
+      toast.error(t('leaveNoMatchedEmployees'));
       return;
     }
 
     setBusy(true);
     try {
       await leaveService.insertOpeningBalances(payload);
-      toast.success('تم حفظ الأرصدة الافتتاحية', { description: `${payload.length} موظف` });
+      toast.success(t('leaveOpeningSaved'), {
+        description: t('leaveEmployeeCount', { count: payload.length }),
+      });
       onImported();
       onOpenChange(false);
       reset();
@@ -95,7 +99,7 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
       logError('[Leaves] opening balance import failed', error);
       // الفهرس الفريد في الدفتر يرفض أي موظف له رصيد افتتاحي مسبق، ورفضه يُسقط
       // الدفعة كاملة. الرسالة تُمرَّر كما هي بدل ابتلاعها لأنها تحدد سبب الرفض.
-      toast.error('فشل حفظ الأرصدة', {
+      toast.error(t('leaveOpeningFailed'), {
         description: getErrorMessage(error),
         duration: 10_000,
       });
@@ -123,13 +127,13 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
       try {
         matrix = await readExcelMatrix(await file.arrayBuffer());
       } catch {
-        toast.error('ملف غير صالح', { description: 'تعذر قراءة ملف Excel' });
+        toast.error(t('leaveInvalidFile'), { description: t('leaveExcelReadFailed') });
         return;
       }
 
-      const parsed = parseOpeningBalanceMatrix(matrix);
+      const parsed = parseOpeningBalanceMatrix(matrix, t);
       if (parsed.rows.length === 0) {
-        toast.error('لا توجد بيانات صالحة', { description: parsed.errors[0] });
+        toast.error(t('leaveNoValidData'), { description: parsed.errors[0] });
         return;
       }
 
@@ -157,86 +161,105 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
     }
   };
 
+  function renderOpeningImportActions() {
+    return (
+      <DialogFooter className="gap-2">
+        <Button variant="outline" onClick={reset}>
+          {t('leaveCancel')}
+        </Button>
+        <Button
+          disabled={busy}
+          onClick={() => {
+            if (!pending) return;
+            const state = pending;
+            setIssues(null);
+            proceed(state).catch((error) =>
+              logError('[Leaves] opening import handler failed', error),
+            );
+          }}
+        >
+          {t('leaveContinueImport')}
+        </Button>
+      </DialogFooter>
+    );
+  }
+
+  function renderOpeningImportFooter() {
+    return (
+      <DialogFooter>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>
+          {t('leaveClose')}
+        </Button>
+      </DialogFooter>
+    );
+  }
+
+  function renderOpeningImportHeader() {
+    return (
+      <DialogHeader>
+        <DialogTitle>{t('leaveImportOpening')}</DialogTitle>
+        <DialogDescription>{t('leaveOpeningDescription')}</DialogDescription>
+      </DialogHeader>
+    );
+  }
+
+  function renderImportIssuesHeader() {
+    return (
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2 text-warning">
+          <TriangleAlert size={18} /> {t('leaveImportIssues')}{' '}
+        </DialogTitle>
+        <DialogDescription>{t('leaveImportIssuesDescription')}</DialogDescription>
+      </DialogHeader>
+    );
+  }
+
   return (
     <>
       <Dialog
         open={open && !issues && !unmatchedOpen}
-        onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}
+        onOpenChange={(next) => {
+          if (!next) reset();
+          onOpenChange(next);
+        }}
       >
-        <DialogContent className="sm:max-w-md" dir="rtl">
-          <DialogHeader>
-            <DialogTitle>استيراد الأرصدة الافتتاحية</DialogTitle>
-            <DialogDescription>
-              الرصيد الافتتاحي يُدخل <span className="font-medium text-foreground">مرة واحدة فقط</span> لكل موظف،
-              ويمثّل ما تراكم له قبل بدء استخدام النظام. بعده يتولى الاستحقاق الشهري
-              التلقائي إضافة الأيام. الرصيد السالب مقبول لمن أخذ إجازة سلفاً.
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent className="sm:max-w-md" dir={i18n.dir()}>
+          {renderOpeningImportHeader()}
 
-          <div className="flex flex-col gap-3 py-2">
-            <Button variant="outline" className="gap-2 justify-start" onClick={handleDownloadTemplate}>
-              <Download size={16} /> تحميل القالب ({employees.length} موظف)
-            </Button>
-            <Button
-              className="gap-2 justify-start"
-              disabled={busy}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <UploadCloud size={16} /> {busy ? 'جاري المعالجة...' : 'اختيار ملف ورفعه'}
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              className="hidden"
-              onClick={(e) => { (e.target as HTMLInputElement).value = ''; }}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFile(file);
-              }}
-            />
-          </div>
+          <OpeningBalanceFilePicker
+            employeeCount={employees.length}
+            busy={busy}
+            fileInputRef={fileInputRef}
+            handleFile={handleFile}
+            handleDownloadTemplate={handleDownloadTemplate}
+          />
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>إغلاق</Button>
-          </DialogFooter>
+          {renderOpeningImportFooter()}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(issues)} onOpenChange={(next) => { if (!next) reset(); }}>
-        <DialogContent className="sm:max-w-xl" dir="rtl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-warning">
-              <TriangleAlert size={18} /> بعض الأسطر بها مشكلة
-            </DialogTitle>
-            <DialogDescription>
-              الأسطر التالية لن تُستورد. راجعها ثم اختر الاستمرار لاستيراد باقي الملف،
-              أو الإلغاء لتصحيح الملف وإعادة رفعه.
-            </DialogDescription>
-          </DialogHeader>
+      <Dialog
+        open={Boolean(issues)}
+        onOpenChange={(next) => {
+          if (!next) reset();
+        }}
+      >
+        <DialogContent className="sm:max-w-xl" dir={i18n.dir()}>
+          {renderImportIssuesHeader()}
 
           <ul className="max-h-56 overflow-y-auto space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
-            {issues?.map((issue) => <li key={issue} className="text-foreground">{issue}</li>)}
+            {issues?.map((issue) => (
+              <li key={issue} className="text-foreground">
+                {issue}
+              </li>
+            ))}
           </ul>
 
           <p className="text-xs text-muted-foreground">
-            سيتم استيراد {pending?.rows.length ?? 0} صفاً سليماً.
+            {t('leaveValidRowsCount', { count: pending?.rows.length ?? 0 })}
           </p>
 
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={reset}>إلغاء</Button>
-            <Button
-              disabled={busy}
-              onClick={() => {
-                if (!pending) return;
-                const state = pending;
-                setIssues(null);
-                proceed(state).catch(() => {});
-              }}
-            >
-              الاستمرار واستيراد الباقي
-            </Button>
-          </DialogFooter>
+          {renderOpeningImportActions()}
         </DialogContent>
       </Dialog>
 
@@ -249,10 +272,55 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
           pending.matched.forEach((match, name) => nameToId.set(name, match.id));
           mapping.forEach((id, name) => nameToId.set(name, id));
           setUnmatchedOpen(false);
-          commit(pending.rows, nameToId).catch(() => {});
+          commit(pending.rows, nameToId).catch((error) =>
+            logError('[Leaves] opening import handler failed', error),
+          );
         }}
         onCancel={reset}
       />
     </>
+  );
+}
+
+function OpeningBalanceFilePicker({
+  employeeCount,
+  busy,
+  fileInputRef,
+  handleFile,
+  handleDownloadTemplate,
+}: Readonly<{
+  employeeCount: number;
+  busy: boolean;
+  fileInputRef: RefObject<HTMLInputElement>;
+  handleFile: (file: File) => Promise<void>;
+  handleDownloadTemplate: () => Promise<void>;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-3 py-2">
+      <Button variant="outline" className="gap-2 justify-start" onClick={handleDownloadTemplate}>
+        <Download size={16} /> {t('leaveTemplateCount', { count: employeeCount })}
+      </Button>
+      <Button
+        className="gap-2 justify-start"
+        disabled={busy}
+        onClick={() => fileInputRef.current?.click()}
+      >
+        <UploadCloud size={16} /> {busy ? t('leaveProcessing') : t('leaveUploadFile')}
+      </Button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".xlsx,.xls,.csv"
+        className="hidden"
+        onClick={(e) => {
+          (e.target as HTMLInputElement).value = '';
+        }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleFile(file);
+        }}
+      />
+    </div>
   );
 }

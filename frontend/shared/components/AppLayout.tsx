@@ -52,7 +52,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
       dir={isRTL ? 'rtl' : 'ltr'}
       style={{ background: 'var(--ds-canvas)', '--app-sidebar-width': sidebarWidth } as CSSProperties}
     >
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[100] focus:rounded-lg focus:bg-background focus:px-4 focus:py-2 focus:font-semibold focus:text-primary focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[100] focus:rounded-lg focus:bg-background focus:px-4 focus:py-2 focus:font-semibold focus:text-primary focus:shadow-lg focus:outline-hidden focus:ring-2 focus:ring-primary">
         {t('skipToContent')}
       </a>
       <ErrorBoundary>
@@ -163,7 +163,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
           key={pageKey}
           id="main-content"
           tabIndex={-1}
-          className="app-content-shell flex-1 overflow-auto min-h-0 flex flex-col page-enter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
+          className="app-content-shell flex-1 overflow-auto min-h-0 flex flex-col page-enter focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50"
           style={{ background: 'var(--ds-canvas)' }}
         >
           {children}

@@ -5,6 +5,7 @@ import type { AppData, AppEmployee } from '@modules/apps/types';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
+import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 
 interface AppEmployeesPanelProps {
   app: AppData;
@@ -30,11 +31,6 @@ export const AppEmployeesPanel = ({
   const { t } = useTranslation();
   const { lang } = useLanguage();
   const locale = lang === 'ar' ? ar : enUS;
-  const getStatusLabel = (status: string) => {
-    if (status === 'active') return t('active');
-    if (status === 'inactive') return t('inactive');
-    return t('ended');
-  };
 
   return (
     <div className="mt-8 space-y-4 animate-in fade-in slide-in-from-top-4">
@@ -47,13 +43,23 @@ export const AppEmployeesPanel = ({
             {app.name.charAt(0)}
           </div>
           <div>
-            <h3 className="font-bold text-foreground">{t('platformPerformanceDetails', { name: app.name })}</h3>
+            <h3 className="font-bold text-foreground">
+              {t('platformPerformanceDetails', { name: app.name })}
+            </h3>
             <p className="text-[10px] text-muted-foreground">
-              {t('forMonth', { month: format(new Date(`${monthYear}-01`), 'MMMM yyyy', { locale }) })}
+              {t('forMonth', {
+                month: format(new Date(`${monthYear}-01`), 'MMMM yyyy', { locale }),
+              })}
             </p>
           </div>
         </div>
-        <Button variant="ghost" aria-label={t('close')} onClick={onClose} className="text-muted-foreground hover:text-foreground" type="button">
+        <Button
+          variant="ghost"
+          aria-label={t('close')}
+          onClick={onClose}
+          className="text-muted-foreground hover:text-foreground"
+          type="button"
+        >
           <X size={20} />
         </Button>
       </div>
@@ -70,83 +76,121 @@ export const AppEmployeesPanel = ({
             {t('noPlatformOrdersThisMonth')}
           </div>
         )}
-        {!loading && employees.length > 0 && (
-          <table className="data-table w-full">
-            <thead className="ta-thead">
-              <tr>
-                <th className="ta-th text-start">{t('walletRider')}</th>
-                <th className="ta-th">{t('nationalId')}</th>
-                <th className="ta-th">{t('phone')}</th>
-                <th className="ta-th">{t('workStatus')}</th>
-                <th className="ta-th">{t('completedOrders')}</th>
-                <th className="ta-th">{t('targetShare')}</th>
-                <th className="ta-th">{t('projection')}</th>
-                <th className="ta-th">{t('status')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {employees.map((employee) => {
-                const statusLabel = getStatusLabel(employee.status);
-                const statusClass = getStatusClass(employee.status);
-                
-                return (
-                  <tr key={employee.id} className="ta-tr group">
-                    <td className="ta-td text-start">
-                      <div>
-                        <p className="font-bold text-foreground">{employee.name}</p>
-                        {employee.job_title && (
-                          <p className="text-[10px] text-muted-foreground">{employee.job_title}</p>
-                        )}
-                      </div>
-                    </td>
-                    <td className="ta-td">
-                      <span className="text-xs font-mono text-muted-foreground" dir="ltr">
-                        {employee.national_id || '—'}
-                      </span>
-                    </td>
-                    <td className="ta-td">
-                      <span className="text-xs font-mono text-muted-foreground" dir="ltr">
-                        {employee.phone || '—'}
-                      </span>
-                    </td>
-                    <td className="ta-td">
-                      <span className={`${statusClass} text-[10px]`}>{statusLabel}</span>
-                    </td>
-                    <td className="ta-td font-black" style={{ color: app.brand_color }}>
-                      {employee.monthOrders.toLocaleString('en-US')}
-                    </td>
-                    <td className="ta-td tabular-nums text-muted-foreground">
-                      {employee.targetShare == null ? '—' : Math.round(employee.targetShare).toLocaleString('en-US')}
-                    </td>
-                    <td className="ta-td font-semibold tabular-nums">
-                      {employee.projectedMonthEnd == null ? '—' : employee.projectedMonthEnd.toLocaleString('en-US')}
-                    </td>
-                    <td className="ta-td">
-                      {(() => {
-                        if (employee.onTrack === null) {
-                          return <span className="text-[10px] text-muted-foreground">{t('noTarget')}</span>;
-                        }
-                        if (employee.onTrack) {
-                          return (
-                            <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                              <Check size={10} /> {t('onTrackTarget')}
-                            </div>
-                          );
-                        }
-                        return (
-                          <div className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-                            <X size={10} /> {t('belowTarget')}
-                          </div>
-                        );
-                      })()}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
+        {!loading && employees.length > 0 && <AppEmployeeTable app={app} employees={employees} />}
       </div>
     </div>
   );
 };
+
+function formatTargetShare(value: number | null) {
+  return value == null ? '—' : Math.round(value).toLocaleString('en-US');
+}
+
+function EmployeeTargetStatus({ employee }: Readonly<{ employee: AppEmployee }>) {
+  const { t } = useTranslation();
+
+  if (employee.onTrack === null) {
+    return <span className="text-[10px] text-muted-foreground">{t('noTarget')}</span>;
+  }
+  if (employee.onTrack) {
+    return (
+      <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+        <Check size={10} /> {t('onTrackTarget')}
+      </div>
+    );
+  }
+  return (
+    <div className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+      <X size={10} /> {t('belowTarget')}
+    </div>
+  );
+}
+
+function AppEmployeeRow({
+  employee,
+  brandColor,
+}: Readonly<{ employee: AppEmployee; brandColor: string }>) {
+  const { t } = useTranslation();
+  const getStatusLabel = (status: string) => {
+    if (status === 'active') return t('active');
+    if (status === 'inactive') return t('inactive');
+    return t('ended');
+  };
+  const statusLabel = getStatusLabel(employee.status);
+  const statusClass = getStatusClass(employee.status);
+  return (
+    <tr className="ta-tr group">
+      <td className="ta-td !text-start">
+        <div>
+          <p className="font-bold text-foreground">{employee.name}</p>
+          {employee.job_title && (
+            <p className="text-[10px] text-muted-foreground">{employee.job_title}</p>
+          )}
+        </div>
+      </td>
+      <td className="ta-td">
+        <span className="text-xs font-mono text-muted-foreground" dir="ltr">
+          {employee.national_id || '—'}
+        </span>
+      </td>
+      <td className="ta-td">
+        <span className="text-xs font-mono text-muted-foreground" dir="ltr">
+          {employee.phone || '—'}
+        </span>
+      </td>
+      <td className="ta-td">
+        <span className={`${statusClass} text-[10px]`}>{statusLabel}</span>
+      </td>
+      <td className="ta-td font-black" style={{ color: brandColor }}>
+        {employee.monthOrders.toLocaleString('en-US')}
+      </td>
+      <td className="ta-td tabular-nums text-muted-foreground">
+        {formatTargetShare(employee.targetShare)}
+      </td>
+      <td className="ta-td font-semibold tabular-nums">
+        {employee.projectedMonthEnd == null
+          ? '—'
+          : employee.projectedMonthEnd.toLocaleString('en-US')}
+      </td>
+      <td className="ta-td">
+        <EmployeeTargetStatus employee={employee} />
+      </td>
+    </tr>
+  );
+}
+
+function AppEmployeeTable({
+  app,
+  employees,
+}: Readonly<Pick<AppEmployeesPanelProps, 'app' | 'employees'>>) {
+  const { t } = useTranslation();
+  function renderEmployeeTableHeader() {
+    return (
+      <thead className="ta-thead">
+        <tr>
+          <th className="ta-th !text-start">{t('walletRider')}</th>
+          <th className="ta-th">{t('nationalId')}</th>
+          <th className="ta-th">{t('phone')}</th>
+          <th className="ta-th">{t('workStatus')}</th>
+          <th className="ta-th">{t('completedOrders')}</th>
+          <th className="ta-th">{t('targetShare')}</th>
+          <th className="ta-th">{t('projection')}</th>
+          <th className="ta-th">{t('status')}</th>
+        </tr>
+      </thead>
+    );
+  }
+
+  return (
+    <TableScrollRegion ariaLabel={t('platformPerformanceDetails', { name: app.name })}>
+      <table className="data-table w-full">
+        {renderEmployeeTableHeader()}
+        <tbody>
+          {employees.map((employee) => (
+            <AppEmployeeRow key={employee.id} employee={employee} brandColor={app.brand_color} />
+          ))}
+        </tbody>
+      </table>
+    </TableScrollRegion>
+  );
+}

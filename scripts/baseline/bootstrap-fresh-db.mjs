@@ -365,11 +365,20 @@ export function runPgTapTests(containerId, testsDir = TESTS_DIR, filter = null) 
 }
 
 export function pgTapOutputFailed(output) {
-  return (
-    /(^|\n)\s*not ok /u.test(output) ||
-    /# Looks like you failed/u.test(output) ||
-    /(^|\n)\s*ERROR:/u.test(output)
-  );
+  const failurePatterns = [
+    /(^|\n)\s*not ok /u,
+    /# Looks like you failed/u,
+    /(^|\n)\s*ERROR:/u,
+    /^[ \t]*Bail out!/imu,
+  ];
+  if (failurePatterns.some((pattern) => pattern.test(output))) return true;
+
+  const plans = [...output.matchAll(/^[ \t]*1\.\.(\d+)(?:[ \t]+#.*)?[ \t]*$/gmu)];
+  if (plans.length !== 1) return true;
+  const expectedCount = Number(plans[0][1]);
+  const assertions = [...output.matchAll(/^[ \t]*ok[ \t]+(\d+)\b/gmu)];
+  return assertions.length !== expectedCount ||
+    assertions.some((assertion, index) => Number(assertion[1]) !== index + 1);
 }
 
 export function captureCatalog(containerId, repoRoot = REPO_ROOT) {
@@ -508,8 +517,19 @@ export async function bootstrapFreshDatabase({
 }
 
 async function main() {
-  const keepRunning = process.argv.includes('--keep');
-  const skipDocker = process.argv.includes('--skip-docker');
+  const args = process.argv.slice(2);
+  validateBootstrapArguments(args);
+  if (args.includes('--help') || args.includes('-h')) {
+    process.stdout.write(
+      'Usage: node scripts/baseline/bootstrap-fresh-db.mjs [--keep] [--skip-docker]\n' +
+      'Rebuild and validate the disposable local baseline; never connects to Production.\n' +
+      '  --keep         Leave the disposable stack running after validation.\n' +
+      '  --skip-docker  Recreate the workdir only; stops an existing disposable stack.\n',
+    );
+    return;
+  }
+  const keepRunning = args.includes('--keep');
+  const skipDocker = args.includes('--skip-docker');
   const result = await bootstrapFreshDatabase({ keepRunning, skipDocker });
   if (result.skipped) {
     process.stdout.write(`Baseline bootstrap skipped (${result.reason}).\n`);
@@ -532,4 +552,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.stderr.write(`${error.stack ?? error.message}\n`);
     process.exitCode = 1;
   });
+}
+
+function validateBootstrapArguments(args) {
+  const supported = new Set(['--help', '-h', '--keep', '--skip-docker']);
+  const unknown = args.find((argument) => !supported.has(argument));
+  if (unknown) throw new Error(`Unknown argument: ${unknown}`);
+
 }

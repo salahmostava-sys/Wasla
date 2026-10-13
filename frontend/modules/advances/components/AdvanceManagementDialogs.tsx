@@ -1,4 +1,5 @@
 import { UserPlus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { Autocomplete } from '@shared/components/ui/autocomplete';
@@ -35,20 +36,22 @@ export const AddEmployeeAdvanceDialog = ({
   employees,
   employeeSummaries,
   onPickEmployee,
-}: Readonly<AddEmployeeAdvanceDialogProps>) => (
+}: Readonly<AddEmployeeAdvanceDialogProps>) => {
+  const { t, i18n } = useTranslation();
+  return (
   <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-w-sm" dir="rtl">
+    <DialogContent className="advances-dialog max-w-sm" dir={i18n.dir()}>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          <UserPlus size={16} /> إضافة مندوب جديد للسلف
+          <UserPlus size={16} /> {t('advanceAddRiderTitle')}
         </DialogTitle>
       </DialogHeader>
       <div className="space-y-3">
-        <p className="text-xs text-muted-foreground">اختر مندوباً من القائمة لإضافة سلفة له مباشرة.</p>
+        <p className="text-xs text-muted-foreground">{t('advanceAddRiderHint')}</p>
         <Autocomplete
-          aria-label="اختر المندوب"
-          placeholder="ابحث باسم المندوب..."
-          emptyContent="لا يوجد مندوب مطابق"
+          aria-label={t('advanceSelectRider')}
+          placeholder={t('advanceSearchRider')}
+          emptyContent={t('advanceNoMatchingRider')}
           items={employeesWithoutAdvances(employees, employeeSummaries)
             .map((employee) => ({
               value: employee.id,
@@ -64,11 +67,12 @@ export const AddEmployeeAdvanceDialog = ({
         />
       </div>
       <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>{t('cancel')}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
-);
+  );
+};
 
 export interface DeleteAllEmployeeAdvancesDialogProps {
   open: boolean;
@@ -82,14 +86,17 @@ export const DeleteAllEmployeeAdvancesDialog = ({
   onOpenChange,
   deleting,
   onConfirm,
-}: Readonly<DeleteAllEmployeeAdvancesDialogProps>) => (
+}: Readonly<DeleteAllEmployeeAdvancesDialogProps>) => {
+  const { t } = useTranslation();
+  return (
   <DestructiveConfirmDialog
     open={open}
-    title="تأكيد حذف جميع السلف"
-    description="سيتم حذف جميع سلف هذا المندوب وكافة أقساطها نهائياً. هل تريد المتابعة؟"
-    confirmLabel="حذف نهائياً"
+    title={t('advanceDeleteAllTitle')}
+    description={t('advanceDeleteAllDescription')}
+    confirmLabel={t('advanceDeletePermanently')}
     pending={deleting}
     onOpenChange={onOpenChange}
     onConfirm={onConfirm}
   />
-);
+  );
+};

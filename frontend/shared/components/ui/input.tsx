@@ -92,7 +92,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         // never paint a second field on top of it again.
         input: cn(
           NESTED_FIELD_CONTROL,
-          "text-base placeholder:text-muted-foreground md:text-sm",
+          "text-base placeholder:text-[hsl(var(--placeholder-foreground))] md:text-sm",
           inputClassName,
         ),
       }}

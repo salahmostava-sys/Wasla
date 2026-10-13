@@ -95,7 +95,7 @@ export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Read
           {canOpenAlertEntity(alert) && entityHref ? (
             <Link
               to={entityHref}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-8 sm:w-8"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary sm:h-8 sm:w-8"
               title={t('alertCardOpenRecord')}
               aria-label={t('alertCardOpenRecord')}
             >

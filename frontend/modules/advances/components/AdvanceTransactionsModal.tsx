@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   Edit,
@@ -31,6 +32,7 @@ import { AdvanceTransactionSummary } from './AdvanceTransactionSummary';
 import { AdvanceTransactionsTable } from './AdvanceTransactionsTable';
 
 export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalDebt, totalPaid, remaining, advances, isWrittenOff, canEdit, onClose, onRefresh, onWriteOff, onRestore, onEditAdvance }: Readonly<TransactionsModalProps>) => {
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const empAdvances = advances.filter(a => a.employee_id === employeeId);
   const allInstallments = advanceTransactionRows(empAdvances);
@@ -47,13 +49,13 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
     setDeletingAdvance(true);
     try {
       await advanceService.delete(deleteAdvanceId);
-      toast({ title: 'تم حذف السلفة نهائياً' });
+      toast({ title: t('advanceDeleted') });
       setDeleteAdvanceId(null);
       onRefresh();
     } catch (e) {
       logError('[Advances] delete advance failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'خطأ في الحذف', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, t('advanceUnexpectedError'));
+      toast({ title: t('errorDeleting'), description: message, variant: 'destructive' });
     } finally {
       setDeletingAdvance(false);
     }
@@ -64,13 +66,13 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
     setDeletingInstallment(true);
     try {
       await advanceService.deleteInstallment(deleteInstallmentId);
-      toast({ title: 'تم حذف الصف' });
+      toast({ title: t('advanceRowDeleted') });
       setDeleteInstallmentId(null);
       onRefresh();
     } catch (e) {
       logError('[Advances] delete installment failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'خطأ في الحذف', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, t('advanceUnexpectedError'));
+      toast({ title: t('errorDeleting'), description: message, variant: 'destructive' });
     } finally {
       setDeletingInstallment(false);
     }
@@ -79,18 +81,18 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
   return (
     <>
       <Dialog open onOpenChange={v => !v && onClose()}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" dir="rtl">
+        <DialogContent className="advances-dialog max-w-4xl max-h-[90vh] overflow-y-auto" dir={i18n.dir()}>
           <DialogHeader>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <DialogTitle className="flex items-center gap-2">
                 <FileText size={18} />
-                سجل العمليات — {employeeName}
+                {t('advanceHistoryTitle', { name: employeeName })}
               </DialogTitle>
               {/* Action buttons inside modal header */}
               {canEdit && !isWrittenOff && (
-                <div className="flex items-center gap-2 me-8">
+                <div className="flex flex-wrap items-center gap-2 me-8">
                   <Button size="sm" variant="default" className="h-7 text-xs gap-1.5" onClick={() => setShowInlineAdd(true)}>
-                    <Plus size={12} /> إضافة
+                    <Plus size={12} /> {t('add')}
                   </Button>
                   {empAdvances.length > 0 && onEditAdvance && (
                     <Button
@@ -104,7 +106,7 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
                         onEditAdvance(activeAdv);
                       }}
                     >
-                      <Edit size={12} /> تعديل
+                      <Edit size={12} /> {t('edit')}
                     </Button>
                   )}
                   {empAdvances.length > 0 && (
@@ -118,19 +120,19 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
                         setDeleteAdvanceId(activeAdv.id);
                       }}
                     >
-                      <Trash2 size={12} className="text-destructive" /> حذف السلفة
+                      <Trash2 size={12} /> {t('advanceDelete')}
                     </Button>
                   )}
                   {remaining > 0 && onWriteOff && (
                     <Button size="sm" variant="destructive" className="h-7 text-xs gap-1.5" onClick={onWriteOff}>
-                      <AlertTriangle size={12} /> إعدام
+                      <AlertTriangle size={12} /> {t('advanceWriteOffShort')}
                     </Button>
                   )}
                 </div>
               )}
               {canEdit && isWrittenOff && onRestore && (
                 <Button size="sm" variant="outline" className="h-7 text-xs gap-1.5 me-8 text-warning border-warning/40 hover:bg-warning/10" onClick={onRestore}>
-                  <RotateCcw size={12} /> استرداد الديون
+                  <RotateCcw size={12} /> {t('advanceRestore')}
                 </Button>
               )}
             </div>
@@ -158,9 +160,9 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
           />
           <DialogFooter className="mt-2 gap-2">
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowPrint(true)}>
-              <Printer size={14} /> طباعة الكشف
+              <Printer size={14} /> {t('advancePrintStatement')}
             </Button>
-            <Button variant="outline" onClick={onClose}>إغلاق</Button>
+            <Button variant="outline" onClick={onClose}>{t('close')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -179,9 +181,9 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
 
       <DestructiveConfirmDialog
         open={deleteAdvanceId !== null}
-        title="تأكيد حذف السلفة"
-        description="سيتم حذف هذه السلفة وجميع أقساطها نهائياً ولا يمكن التراجع عن هذا الإجراء."
-        confirmLabel="حذف نهائياً"
+        title={t('advanceDeleteTitle')}
+        description={t('advanceDeleteDescription')}
+        confirmLabel={t('advanceDeletePermanently')}
         pending={deletingAdvance}
         onOpenChange={(open) => { if (!open) setDeleteAdvanceId(null); }}
         onConfirm={handleDeleteAdvance}
@@ -189,9 +191,9 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
 
       <DestructiveConfirmDialog
         open={deleteInstallmentId !== null}
-        title="حذف صف من السجل"
-        description="سيتم حذف هذا الصف من سجل العمليات نهائياً. هل تريد المتابعة؟"
-        confirmLabel="حذف الصف"
+        title={t('advanceDeleteRowTitle')}
+        description={t('advanceDeleteRowDescription')}
+        confirmLabel={t('advanceDeleteRowConfirm')}
         pending={deletingInstallment}
         onOpenChange={(open) => { if (!open) setDeleteInstallmentId(null); }}
         onConfirm={handleDeleteInstallment}

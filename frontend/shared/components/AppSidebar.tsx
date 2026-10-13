@@ -484,7 +484,7 @@ function ExpandedNavGroup({
         type="button"
         className={cn(
           'flex h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start transition-colors duration-150',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           hasActiveChild
             ? 'bg-sidebar-primary text-sidebar-primary-foreground'
             : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-primary',

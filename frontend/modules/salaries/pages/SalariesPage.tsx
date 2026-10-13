@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type React from 'react';
 import { Suspense, lazy, useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { AlertTriangle, Clock } from 'lucide-react';
@@ -77,6 +78,7 @@ const InlineLoader = ({ minHeightClassName = 'min-h-[220px]' }: Readonly<{ minHe
 
 // ─────────────────────────────────────────────────────────────────────────────
 const Salaries = () => {
+  const { t: tr } = useTranslation();
   const { isRTL } = useLanguage();
   const { toast } = useToast();
   const { user } = useAuth();
@@ -318,7 +320,7 @@ const Salaries = () => {
     <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Breadcrumb is rendered inside SalaryMonthSelector — no duplicate here */}
 
-      <CardErrorBoundary title="فشل تحميل محدد الشهر">
+      <CardErrorBoundary title={tr('pageUiMonthSelectorError')}>
         <SalaryMonthSelector
           loadingData={loadingData}
           previewBackendError={previewBackendError}
@@ -327,14 +329,14 @@ const Salaries = () => {
       </CardErrorBoundary>
 
       {/* Phase 1 load failure — inline error card */}
-      <CardErrorBoundary title="فشل تحميل الرواتب الأساسية">
+      <CardErrorBoundary title={tr('pageUiBaseSalaryError')}>
         {showSalaryDataError && (
           <div className="flex items-center gap-3 bg-destructive/10 border border-destructive/30 rounded-xl px-4 py-3">
             <AlertTriangle size={18} className="text-destructive flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground">تعذر تحميل بيانات الرواتب</p>
+              <p className="text-sm font-semibold text-foreground">{tr('pageUiSalaryLoadError')}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {salaryDataError?.message || 'حدث خطأ غير متوقع أثناء تحميل الرواتب'}
+                {salaryDataError?.message || tr('pageUiSalaryUnexpectedError')}
               </p>
             </div>
             <Button variant="ghost"
@@ -344,7 +346,7 @@ const Salaries = () => {
                 queryClient.invalidateQueries({ queryKey: salaryQueryKeys.context(uid, selectedMonth) });
               }}
             >
-              إعادة المحاولة
+              {tr('pageUiRetry')}
             </Button>
           </div>
         )}
@@ -356,16 +358,16 @@ const Salaries = () => {
           <Clock size={16} className="text-amber-600 dark:text-amber-400 flex-shrink-0 animate-pulse" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-              جارٍ تحميل بيانات شهر {monthLabel}…
+              {tr('pageUiLoadingSalaryMonth', { month: monthLabel })}
             </p>
             <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
-              الأرقام المعروضة حالياً من شهر سابق — لا تُجري أي إجراء حتى تكتمل البيانات
+              {tr('pageUiPreviousMonthWarning')}
             </p>
           </div>
           <div className="flex-shrink-0">
             <span className="inline-flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
               <span className="h-2 w-2 rounded-full bg-amber-400 animate-ping" />{' '}
-              جارٍ التحميل
+              {tr('pageUiLoadingNow')}
             </span>
           </div>
         </div>
@@ -379,14 +381,14 @@ const Salaries = () => {
         computeRow={computeRow}
       />
 
-      <CardErrorBoundary title="فشل تحميل معاينة الرواتب">
+      <CardErrorBoundary title={tr('pageUiPreviewBoundaryError')}>
         {previewBackendError && (
           <div className="flex items-center gap-3 bg-destructive/10 border border-destructive/30 rounded-xl px-4 py-3">
             <AlertTriangle size={18} className="text-destructive flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground">تعذّر تحميل معاينة الرواتب</p>
+              <p className="text-sm font-semibold text-foreground">{tr('pageUiSalaryPreviewError')}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                فشل كلٌّ من محرك الرواتب وقاعدة البيانات. {previewBackendError}
+                {tr('pageUiPreviewSourcesFailed')} {previewBackendError}
               </p>
             </div>
             {/* FIX #8: retry button for phase 2 preview failures */}
@@ -399,7 +401,7 @@ const Salaries = () => {
                 });
               }}
             >
-              إعادة المحاولة
+              {tr('pageUiRetry')}
             </Button>
           </div>
         )}

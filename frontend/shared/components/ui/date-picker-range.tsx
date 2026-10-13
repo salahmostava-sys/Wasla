@@ -202,7 +202,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
       data-testid="date-range-calendar"
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
-        "w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-border bg-popover p-3 font-sans text-popover-foreground shadow-lg select-none focus:outline-none",
+        "w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-border bg-popover p-3 font-sans text-popover-foreground shadow-lg select-none focus:outline-hidden",
         className
       )}
       tabIndex={0}
@@ -215,7 +215,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
           aria-label={isRTL ? 'الشهر السابق' : 'Previous month'}
           onClick={prevMonth}
           title={isRTL ? 'الشهر السابق' : 'Previous month'}
-          className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-background hover:bg-accent text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary"
+          className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-background hover:bg-accent text-primary transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary"
         >
           {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
@@ -227,7 +227,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
           aria-label={isRTL ? 'الشهر القادم' : 'Next month'}
           onClick={nextMonth}
           title={isRTL ? 'الشهر القادم' : 'Next month'}
-          className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-background hover:bg-accent text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary"
+          className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-background hover:bg-accent text-primary transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary"
         >
           {isRTL ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
@@ -365,7 +365,7 @@ function EditableDateBounds({ value, onChange, isAr }: Readonly<{
                   setErrors({});
                 }
               }}
-              className={cn("h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-mono text-xs tabular-nums text-foreground placeholder:text-foreground/60 focus:border-primary/40 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/30 sm:h-9 sm:text-sm", isAr ? "text-right" : "text-left")}
+              className={cn("h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-mono text-xs tabular-nums text-foreground placeholder:text-foreground/60 focus:border-primary/40 focus:bg-background focus:outline-hidden focus:ring-2 focus:ring-primary/30 sm:h-9 sm:text-sm", isAr ? "text-right" : "text-left")}
             />
           </div>
           {errors[bound] && <p id={`${id}-${bound}-error`} role="alert" className="mt-1 text-xs text-destructive">{errors[bound]}</p>}
@@ -453,7 +453,7 @@ export function DateRangePickerPopover({
           aria-controls={isOpen ? calendarId : undefined}
           onClick={() => setIsOpen((prev) => !prev)}
           title={triggerLabel}
-          className={cn("flex min-h-11 min-w-0 items-center gap-2 rounded-lg text-start text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-9", editable ? "h-11 w-11 shrink-0 justify-center sm:h-9 sm:w-9" : "flex-1 px-3 py-1.5")}
+          className={cn("flex min-h-11 min-w-0 items-center gap-2 rounded-lg text-start text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary sm:min-h-9", editable ? "h-11 w-11 shrink-0 justify-center sm:h-9 sm:w-9" : "flex-1 px-3 py-1.5")}
         >
           <CalendarIcon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
           {!editable && (hasDates ? (
@@ -480,7 +480,7 @@ export function DateRangePickerPopover({
               onChange?.({ start: "", end: "" });
               triggerRef.current?.focus();
             }}
-            className="me-1 flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center self-center rounded-md border border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+            className="me-1 flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center self-center rounded-md border border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
