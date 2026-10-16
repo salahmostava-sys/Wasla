@@ -11,6 +11,7 @@
 ## 📊 Business Logic
 - Salary calculation is centralized
 - Based on platform rules
+- ظهور التطبيقات في الطلبات والدوام يتبع تفعيل الشهر المختار؛ النوع «مختلط» يظهر في الاثنين، ويُستخدم التفعيل العام عند غياب إعداد خاص بالشهر.
 
 ---
 

@@ -46,12 +46,12 @@ export function useMonthSummaryTab() {
     error: summaryBaseError,
     isLoading: summaryBaseLoading,
   } = useQuery({
-    queryKey: qk.summaryBase,
+    queryKey: qk.summaryBase(year, month),
     enabled,
     queryFn: async () => {
       const [employees, apps] = await Promise.all([
         orderService.getBaseEmployees(),
-        orderService.getActiveApps(),
+        orderService.getActiveApps(monthKey),
       ]);
       return {
         employees: (employees || []),

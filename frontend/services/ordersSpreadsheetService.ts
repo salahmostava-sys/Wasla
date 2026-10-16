@@ -1,5 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
+import { orderService } from '@services/orderService';
 import type { App, Employee, EmployeeAppAssignmentRow } from '@modules/orders/types';
 
 type SpreadsheetEmployeeRow = Employee & {
@@ -52,31 +53,15 @@ async function getEmployeesWithAssignments(): Promise<{
   return { employees, employeeApps };
 }
 
-async function getActiveApps(): Promise<App[]> {
-  const { data, error } = await supabase
-    .from('apps')
-    .select('id, name, name_en, logo_url, work_type')
-    .eq('is_active', true)
-    .order('name');
-
-  if (error) {
-    throw toServiceError(error, 'ordersSpreadsheetService.getActiveApps');
-  }
-
-  return (data ?? []) as App[];
-}
-
 export const ordersSpreadsheetService = {
   /**
-   * Loads the spreadsheet reference data with two bounded Supabase read paths:
-   * employees (including employee_apps through the existing FK relation) and
-   * active apps. This preserves unassigned employees/apps while avoiding the
-   * previous third standalone employee_apps request.
+   * Keeps unassigned employees/apps while loading assignments through the FK
+   * relation. App visibility uses the same monthly overrides as the Apps page.
    */
-  getBase: async (): Promise<SpreadsheetBase> => {
+  getBase: async (monthYear: string): Promise<SpreadsheetBase> => {
     const [{ employees, employeeApps }, apps] = await Promise.all([
       getEmployeesWithAssignments(),
-      getActiveApps(),
+      orderService.getActiveApps(monthYear),
     ]);
 
     return { employees, apps, employeeApps };

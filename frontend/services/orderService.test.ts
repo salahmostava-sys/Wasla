@@ -235,14 +235,32 @@ describe('orderService', () => {
     });
 
     it('getActiveApps', async () => {
-      tableResults['apps'] = { data: [{ id: 'app1', name: 'App 1' }], error: null };
-      const res = await orderService.getActiveApps();
-      expect(res).toEqual([{ id: 'app1', name: 'App 1' }]);
+      tableResults['apps'] = { data: [{ id: 'app1', name: 'App 1', is_active: true }], error: null };
+      const res = await orderService.getActiveApps('2026-10');
+      expect(res).toMatchObject([{ id: 'app1', name: 'App 1' }]);
+    });
+
+    it('includes a hybrid app enabled for the month and excludes monthly-disabled apps', async () => {
+      tableResults.apps = { data: [
+        { id: 'hybrid', name: 'Hybrid', is_active: false, work_type: 'hybrid' },
+        { id: 'disabled', name: 'Disabled', is_active: true, work_type: 'orders' },
+        { id: 'default-active', name: 'Active', is_active: true, work_type: 'orders' },
+        { id: 'default-inactive', name: 'Inactive', is_active: false, work_type: 'orders' },
+      ], error: null };
+      tableResults.app_monthly_activations = { data: [
+        { app_id: 'hybrid', is_active: true },
+        { app_id: 'disabled', is_active: false },
+      ], error: null };
+
+      const apps = await orderService.getActiveApps('2026-10');
+
+      expect(apps.map((app) => app.id)).toEqual(['hybrid', 'default-active']);
+      expect(apps[0].work_type).toBe('hybrid');
     });
 
     it('throws when getActiveApps fails', async () => {
       tableResults['apps'] = { data: null, error: new Error('getActiveApps failed') };
-      await expect(orderService.getActiveApps()).rejects.toThrow('getActiveApps failed');
+      await expect(orderService.getActiveApps('2026-10')).rejects.toThrow('getActiveApps failed');
     });
 
     it('getEmployeeAppAssignments', async () => {

@@ -62,6 +62,7 @@ export const useAppsPage = () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: appsRootQueryKey }),
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      queryClient.invalidateQueries({ queryKey: ['orders'] }),
     ]);
   };
 
@@ -159,7 +160,7 @@ export const useAppsPage = () => {
         }),
         work_type: workType,
       });
-      await queryClient.invalidateQueries({ queryKey: ['apps'] });
+      await invalidateApps();
       toast.success(t('workTypeUpdated'));
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('workTypeUpdateError'));

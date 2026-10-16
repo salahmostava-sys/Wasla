@@ -24,9 +24,9 @@ export function useSpreadsheetQueries(
     error: spreadsheetBaseError,
     isLoading: spreadsheetBaseLoading,
   } = useQuery({
-    queryKey: qk.spreadsheetBase,
+    queryKey: qk.spreadsheetBase(year, month),
     enabled,
-    queryFn: () => ordersSpreadsheetService.getBase(),
+    queryFn: () => ordersSpreadsheetService.getBase(monthYear(year, month)),
     select: (base) => {
       const apps = base.apps.filter(isOrderCapableApp);
       const appIds = new Set(apps.map((app) => app.id));

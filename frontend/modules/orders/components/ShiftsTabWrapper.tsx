@@ -35,8 +35,8 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
   });
 
   const { data: apps = [] } = useQuery({
-    queryKey: ['apps', 'active', uid],
-    queryFn: () => orderService.getActiveApps(),
+    queryKey: ['apps', 'active', uid, globalMonth],
+    queryFn: () => orderService.getActiveApps(globalMonth),
     enabled,
   });
 

@@ -8,6 +8,7 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
 import { authService } from '@services/authService';
+import { appService } from '@services/appService';
 import { createPagedResult } from '@shared/types/pagination';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
@@ -544,14 +545,9 @@ export const orderService = {
     return allRows;
   },
 
-  getActiveApps: async () => {
-    const { data, error } = await supabase
-      .from('apps')
-      .select('id, name, name_en, logo_url, work_type')
-      .eq('is_active', true)
-      .order('name');
-    if (error) throw toServiceError(error, 'orderService.getActiveApps');
-    return (data || []) as ActiveApp[];
+  getActiveApps: async (monthYear: string): Promise<ActiveApp[]> => {
+    const apps = await appService.getMonthlyApps(monthYear);
+    return apps.filter((app) => app.is_active_this_month) as ActiveApp[];
   },
 
   getEmployeeAppAssignments: async () => {

@@ -26,7 +26,7 @@ describe('ordersSpreadsheetService', () => {
     );
   });
 
-  it('loads spreadsheet base with two Supabase read paths and preserves unassigned records', async () => {
+  it('loads monthly spreadsheet base and preserves unassigned records', async () => {
     tableResults.employees = {
       data: [
         {
@@ -58,13 +58,13 @@ describe('ordersSpreadsheetService', () => {
     };
     tableResults.apps = {
       data: [
-        { id: 'app-1', name: 'App One', name_en: null, logo_url: null, work_type: 'orders' },
-        { id: 'app-3', name: 'Unassigned App', name_en: null, logo_url: null, work_type: 'orders' },
+        { id: 'app-1', name: 'App One', name_en: null, logo_url: null, work_type: 'orders', is_active: true },
+        { id: 'app-3', name: 'Unassigned App', name_en: null, logo_url: null, work_type: 'orders', is_active: true },
       ],
       error: null,
     };
 
-    const result = await ordersSpreadsheetService.getBase();
+    const result = await ordersSpreadsheetService.getBase('2026-10');
 
     expect(result.employees.map((employee) => employee.id)).toEqual(['emp-1', 'emp-2']);
     expect(result.apps.map((app) => app.id)).toEqual(['app-1', 'app-3']);
@@ -72,7 +72,7 @@ describe('ordersSpreadsheetService', () => {
       { employee_id: 'emp-1', app_id: 'app-1' },
       { employee_id: 'emp-1', app_id: 'app-2' },
     ]);
-    expect(fromMock).toHaveBeenCalledTimes(2);
+    expect(fromMock).toHaveBeenCalledTimes(3);
     expect(fromMock).toHaveBeenCalledWith('employees');
     expect(fromMock).toHaveBeenCalledWith('apps');
     expect(fromMock).not.toHaveBeenCalledWith('employee_apps');
@@ -91,7 +91,7 @@ describe('ordersSpreadsheetService', () => {
     };
     tableResults.apps = { data: [], error: null };
 
-    const result = await ordersSpreadsheetService.getBase();
+    const result = await ordersSpreadsheetService.getBase('2026-10');
 
     expect(result.employeeApps).toEqual([
       { employee_id: 'emp-1', app_id: 'app-active' },
@@ -115,14 +115,14 @@ describe('ordersSpreadsheetService', () => {
       }
       if (table === 'apps') {
         return createQueryBuilder({
-          data: [{ id: 'app-1', name: 'App One', name_en: null, logo_url: null, work_type: 'orders' }],
+          data: [{ id: 'app-1', name: 'App One', name_en: null, logo_url: null, work_type: 'orders', is_active: true }],
           error: null,
         });
       }
       return createQueryBuilder({ data: null, error: null });
     });
 
-    const result = await ordersSpreadsheetService.getBase();
+    const result = await ordersSpreadsheetService.getBase('2026-10');
 
     expect(result.employees).toHaveLength(1001);
     expect(result.employeeApps).toEqual([{ employee_id: 'emp-0', app_id: 'app-1' }]);
@@ -135,13 +135,30 @@ describe('ordersSpreadsheetService', () => {
     tableResults.employees = { data: null, error: new Error('employees unavailable') };
     tableResults.apps = { data: [], error: null };
 
-    await expect(ordersSpreadsheetService.getBase()).rejects.toThrow('employees unavailable');
+    await expect(ordersSpreadsheetService.getBase('2026-10')).rejects.toThrow('employees unavailable');
+  });
+
+  it('uses monthly activation when loading a hybrid app for the orders grid', async () => {
+    tableResults.employees = { data: [], error: null };
+    tableResults.apps = { data: [
+      { id: 'hybrid', name: 'Hybrid', work_type: 'hybrid', is_active: false },
+      { id: 'disabled', name: 'Disabled', work_type: 'orders', is_active: true },
+    ], error: null };
+    tableResults.app_monthly_activations = { data: [
+      { app_id: 'hybrid', is_active: true },
+      { app_id: 'disabled', is_active: false },
+    ], error: null };
+
+    const result = await ordersSpreadsheetService.getBase('2026-10');
+
+    expect(result.apps.map((app) => app.id)).toEqual(['hybrid']);
+    expect(result.apps[0].work_type).toBe('hybrid');
   });
 
   it('propagates active-app read failures', async () => {
     tableResults.employees = { data: [], error: null };
     tableResults.apps = { data: null, error: new Error('apps unavailable') };
 
-    await expect(ordersSpreadsheetService.getBase()).rejects.toThrow('apps unavailable');
+    await expect(ordersSpreadsheetService.getBase('2026-10')).rejects.toThrow('apps unavailable');
   });
 });

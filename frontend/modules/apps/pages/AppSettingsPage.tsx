@@ -47,7 +47,10 @@ export function AppSettingsPage() {
         ...selectedApp,
         work_type: workType,
       });
-      await queryClient.invalidateQueries({ queryKey: ['apps'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['apps'] }),
+        queryClient.invalidateQueries({ queryKey: ['orders'] }),
+      ]);
       toast.success(t('workTypeUpdated'));
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('workTypeUpdateError'));
