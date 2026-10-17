@@ -26,7 +26,6 @@ export const useAppsPage = () => {
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [modalApp, setModalApp] = useState<AppData | null | undefined>(undefined);
   const [deleteApp, setDeleteApp] = useState<AppData | null>(null);
-  const [deleteMode, setDeleteMode] = useState<'soft' | 'hard'>('soft');
   const [appDependencies, setAppDependencies] = useState<{
     employeeAppsCount: number;
     dailyOrdersCount: number;
@@ -121,12 +120,12 @@ export const useAppsPage = () => {
         setSelectedAppId(null);
       }
       setDeleteApp(null);
-      setDeleteMode('soft');
       setAppDependencies(null);
       toast.success(t('operationCompleted'));
     },
-    onError: () => {
-      toast.error(t('genericTryAgainError'));
+    onError: (error: unknown) => {
+      const fallbackMessage = t('genericTryAgainError');
+      toast.error(fallbackMessage, { description: getErrorMessage(error, fallbackMessage) });
     },
   });
 
@@ -136,7 +135,6 @@ export const useAppsPage = () => {
 
   const handleDeleteClick = async (app: AppData) => {
     setDeleteApp(app);
-    setDeleteMode('soft');
     // Fetch dependencies
     try {
       const deps = await appService.getAppDependencies(app.id);
@@ -180,7 +178,7 @@ export const useAppsPage = () => {
     loadingEmployees: employeesQuery.isLoading || employeesQuery.isFetching,
     modalApp,
     deleteApp,
-    deleteMode,
+    deleteMode: deleteMutation.variables?.mode,
     appDependencies,
     deleting: deleteMutation.isPending,
     savingApp: saveMutation.isPending,
@@ -189,11 +187,9 @@ export const useAppsPage = () => {
     closeModal: () => setModalApp(undefined),
     closeDeleteDialog: () => {
       setDeleteApp(null);
-      setDeleteMode('soft');
       setAppDependencies(null);
     },
     setDeleteApp: handleDeleteClick,
-    setDeleteMode,
     toggleSelectApp,
     saveApp: async (values: AppFormValues) => {
       try {
@@ -209,10 +205,10 @@ export const useAppsPage = () => {
         // Mutation errors are handled centrally in the mutation callbacks.
       }
     },
-    confirmDelete: async () => {
+    confirmDelete: async (mode: 'soft' | 'hard') => {
       if (!deleteApp) return;
       try {
-        await deleteMutation.mutateAsync({ app: deleteApp, mode: deleteMode });
+        await deleteMutation.mutateAsync({ app: deleteApp, mode });
       } catch {
         // Mutation errors are handled centrally in the mutation callbacks.
       }

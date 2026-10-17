@@ -48,7 +48,6 @@ const AppsPage = () => {
     closeModal,
     closeDeleteDialog,
     setDeleteApp,
-    setDeleteMode,
     toggleSelectApp,
     saveApp,
     toggleMonthlyActive,
@@ -152,11 +151,12 @@ const AppsPage = () => {
         />
       )}
 
-      <AlertDialog open={!!deleteApp} onOpenChange={(open) => { if (!open) closeDeleteDialog(); }}>
+      <AlertDialog open={!!deleteApp} onOpenChange={(open) => { if (!open && !deleting) closeDeleteDialog(); }}>
         <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-w-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('removePlatformTitle', { name: deleteApp?.name ?? '' })}</AlertDialogTitle>
-            <AlertDialogDescription className="space-y-4">
+            <AlertDialogDescription asChild>
+              <div className="space-y-4">
               <p>{t('chooseRemovalMethod')}</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 space-y-1">
@@ -180,19 +180,20 @@ const AppsPage = () => {
                   </ul>
                 </div>
               )}
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 flex-col sm:flex-row">
             <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => { setDeleteMode('soft'); confirmDelete(); }}
+              onClick={(event) => { event.preventDefault(); void confirmDelete('soft'); }}
               disabled={deleting}
               className="bg-warning text-warning-foreground hover:bg-warning/90"
             >
               {deleting && deleteMode === 'soft' ? t('archiving') : <><Package size={14} className="inline me-1" aria-hidden />{t('archive')}</>}
             </AlertDialogAction>
             <AlertDialogAction
-              onClick={() => { setDeleteMode('hard'); confirmDelete(); }}
+              onClick={(event) => { event.preventDefault(); void confirmDelete('hard'); }}
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
