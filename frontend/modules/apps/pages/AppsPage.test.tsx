@@ -1,0 +1,106 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@app/i18n';
+import { LanguageProvider } from '@app/providers/LanguageContext';
+import { Toaster } from '@shared/components/ui/sonner';
+import type { AppData } from '@modules/apps/types';
+import AppsPage from './AppsPage';
+
+const remote = vi.hoisted(() => ({
+  getMonthlyApps: vi.fn(),
+  getActiveAssignmentsWithEmployees: vi.fn().mockResolvedValue([]),
+  getMonthOrders: vi.fn().mockResolvedValue([]),
+  getAppDependencies: vi.fn().mockResolvedValue({ hasAnyDependencies: false }),
+  delete: vi.fn(),
+  permanentDelete: vi.fn(),
+}));
+
+vi.mock('@services/appService', () => ({ appService: remote }));
+vi.mock('@services/dashboardService', () => ({ dashboardService: remote }));
+vi.mock('@shared/hooks/usePermissions', () => ({
+  usePermissions: () => ({ permissions: { can_edit: true } }),
+}));
+vi.mock('@shared/hooks/useAuthQueryGate', () => ({
+  authQueryUserId: () => 'user-1',
+  useAuthQueryGate: () => ({ enabled: true, userId: 'user-1' }),
+}));
+vi.mock('@app/providers/TemporalContext', () => ({
+  useTemporalContext: () => ({ selectedMonth: '2026-10' }),
+}));
+
+const app: AppData = {
+  id: 'app-1', name: 'Amazon', name_en: 'Amazon', brand_color: '#00ddee',
+  text_color: '#000000', is_active: true, is_active_this_month: true,
+  employeeCount: 0, ordersCount: 0, custom_columns: [], work_type: 'hybrid',
+};
+
+async function openRemovalDialog() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <LanguageProvider><AppsPage /><Toaster /></LanguageProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  await screen.findByRole('heading', { name: 'Amazon' });
+  fireEvent.click(screen.getByTitle(i18n.t('archivePermanently')));
+  await screen.findByRole('dialog');
+}
+
+describe('platform removal', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: false, media, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
+    await i18n.changeLanguage('ar');
+    remote.getMonthlyApps.mockResolvedValue([app]);
+    remote.delete.mockImplementation(() => Promise.resolve());
+    remote.permanentDelete.mockImplementation(() => Promise.resolve());
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ['deletePermanently', 'permanentDelete', 'delete', 'deleting'],
+    ['archive', 'delete', 'permanentDelete', 'archiving'],
+  ] as const)('runs %s and keeps confirmation open until the request succeeds', async (label, method, otherMethod, pendingLabel) => {
+    let finish!: () => void;
+    remote[method].mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
+    await openRemovalDialog();
+
+    fireEvent.click(screen.getByRole('button', { name: i18n.t(label) }));
+
+    await waitFor(() => expect(remote[method]).toHaveBeenCalledWith(app.id));
+    expect(remote[otherMethod]).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: i18n.t(pendingLabel) })).toBeDisabled();
+
+    remote.getMonthlyApps.mockResolvedValue([]);
+    act(() => { finish(); });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByRole('heading', { name: 'Amazon' })).not.toBeInTheDocument();
+  });
+
+  it('keeps a failed permanent deletion open, explains the error and allows retry', async () => {
+    remote.permanentDelete.mockRejectedValueOnce(new Error('Unable to delete platform'));
+    await openRemovalDialog();
+
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('deletePermanently') }));
+
+    await screen.findByText(/Unable to delete platform/);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: i18n.t('deletePermanently') })).toBeEnabled();
+    expect(remote.delete).not.toHaveBeenCalled();
+
+    remote.getMonthlyApps.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('deletePermanently') }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByRole('heading', { name: 'Amazon' })).not.toBeInTheDocument();
+  });
+});

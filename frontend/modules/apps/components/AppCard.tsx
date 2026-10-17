@@ -128,6 +128,7 @@ export const AppCard = ({
               }}
             >
             <Select
+              aria-label={t('workType')}
               value={app.work_type || 'orders'}
               onValueChange={(v) => onWorkTypeChange(app, v as WorkType)}
             >

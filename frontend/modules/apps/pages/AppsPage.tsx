@@ -24,6 +24,65 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 
+type AppRemovalDialogProps = Pick<ReturnType<typeof useAppsPage>,
+  'deleteApp' | 'deleteMode' | 'appDependencies' | 'deleting' | 'closeDeleteDialog' | 'confirmDelete'>;
+
+const AppRemovalDialog = ({
+  deleteApp, deleteMode, appDependencies, deleting, closeDeleteDialog, confirmDelete,
+}: AppRemovalDialogProps) => {
+  const { t } = useTranslation();
+  const { isRTL } = useLanguage();
+
+  return (
+    <AlertDialog open={!!deleteApp} onOpenChange={(open) => { if (!open && !deleting) closeDeleteDialog(); }}>
+      <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-w-2xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('removePlatformTitle', { name: deleteApp?.name ?? '' })}</AlertDialogTitle>
+          <AlertDialogDescription>{t('chooseRemovalMethod')}</AlertDialogDescription>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 space-y-1">
+              <p className="flex items-center gap-1.5 font-semibold text-sm"><Package size={14} aria-hidden /> {t('archive')}</p>
+              <p className="text-xs text-muted-foreground">{t('archivePlatformDescription')}</p>
+            </div>
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 space-y-1">
+              <p className="flex items-center gap-1.5 font-semibold text-sm"><Trash2 size={14} aria-hidden /> {t('deletePermanently')}</p>
+              <p className="text-xs text-muted-foreground">{t('deletePlatformPermanentlyDescription')}</p>
+            </div>
+          </div>
+          {appDependencies?.hasAnyDependencies && (
+            <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+              <p className="text-xs font-semibold text-foreground">{t('relatedData')}</p>
+              <ul className="text-xs text-muted-foreground space-y-0.5 ms-3">
+                {appDependencies.employeeAppsCount > 0 && <li>• {t('relatedEmployeesCount', { count: appDependencies.employeeAppsCount })}</li>}
+                {appDependencies.dailyOrdersCount > 0 && <li>• {t('relatedOrderRecordsCount', { count: appDependencies.dailyOrdersCount })}</li>}
+                {appDependencies.appTargetsCount > 0 && <li>• {t('relatedMonthlyTargetsCount', { count: appDependencies.appTargetsCount })}</li>}
+                {appDependencies.pricingRulesCount > 0 && <li>• {t('relatedPricingRulesCount', { count: appDependencies.pricingRulesCount })}</li>}
+              </ul>
+            </div>
+          )}
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2 flex-col sm:flex-row">
+          <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={(event) => { event.preventDefault(); confirmDelete('soft'); }}
+            disabled={deleting}
+            className="bg-warning text-warning-foreground hover:bg-warning/90"
+          >
+            {deleting && deleteMode === 'soft' ? t('archiving') : <><Package size={14} className="inline me-1" aria-hidden />{t('archive')}</>}
+          </AlertDialogAction>
+          <AlertDialogAction
+            onClick={(event) => { event.preventDefault(); confirmDelete('hard'); }}
+            disabled={deleting}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            {deleting && deleteMode === 'hard' ? t('deleting') : <><Trash2 size={14} className="inline me-1" aria-hidden />{t('deletePermanently')}</>}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
+
 const AppsPage = () => {
   const { t } = useTranslation();
   const { isRTL, lang } = useLanguage();
@@ -48,7 +107,6 @@ const AppsPage = () => {
     closeModal,
     closeDeleteDialog,
     setDeleteApp,
-    setDeleteMode,
     toggleSelectApp,
     saveApp,
     toggleMonthlyActive,
@@ -152,55 +210,14 @@ const AppsPage = () => {
         />
       )}
 
-      <AlertDialog open={!!deleteApp} onOpenChange={(open) => { if (!open) closeDeleteDialog(); }}>
-        <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-w-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('removePlatformTitle', { name: deleteApp?.name ?? '' })}</AlertDialogTitle>
-            <AlertDialogDescription className="space-y-4">
-              <p>{t('chooseRemovalMethod')}</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 space-y-1">
-                  <p className="flex items-center gap-1.5 font-semibold text-sm"><Package size={14} aria-hidden /> {t('archive')}</p>
-                  <p className="text-xs text-muted-foreground">{t('archivePlatformDescription')}</p>
-                </div>
-                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 space-y-1">
-                  <p className="flex items-center gap-1.5 font-semibold text-sm"><Trash2 size={14} aria-hidden /> {t('deletePermanently')}</p>
-                  <p className="text-xs text-muted-foreground">{t('deletePlatformPermanentlyDescription')}</p>
-                </div>
-              </div>
-
-              {appDependencies?.hasAnyDependencies && (
-                <div className="bg-muted/50 rounded-lg p-3 space-y-1">
-                  <p className="text-xs font-semibold text-foreground">{t('relatedData')}</p>
-                  <ul className="text-xs text-muted-foreground space-y-0.5 ms-3">
-                    {appDependencies.employeeAppsCount > 0 && <li>• {t('relatedEmployeesCount', { count: appDependencies.employeeAppsCount })}</li>}
-                    {appDependencies.dailyOrdersCount > 0 && <li>• {t('relatedOrderRecordsCount', { count: appDependencies.dailyOrdersCount })}</li>}
-                    {appDependencies.appTargetsCount > 0 && <li>• {t('relatedMonthlyTargetsCount', { count: appDependencies.appTargetsCount })}</li>}
-                    {appDependencies.pricingRulesCount > 0 && <li>• {t('relatedPricingRulesCount', { count: appDependencies.pricingRulesCount })}</li>}
-                  </ul>
-                </div>
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2 flex-col sm:flex-row">
-            <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => { setDeleteMode('soft'); confirmDelete(); }}
-              disabled={deleting}
-              className="bg-warning text-warning-foreground hover:bg-warning/90"
-            >
-              {deleting && deleteMode === 'soft' ? t('archiving') : <><Package size={14} className="inline me-1" aria-hidden />{t('archive')}</>}
-            </AlertDialogAction>
-            <AlertDialogAction
-              onClick={() => { setDeleteMode('hard'); confirmDelete(); }}
-              disabled={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleting && deleteMode === 'hard' ? t('deleting') : <><Trash2 size={14} className="inline me-1" aria-hidden />{t('deletePermanently')}</>}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <AppRemovalDialog
+        deleteApp={deleteApp}
+        deleteMode={deleteMode}
+        appDependencies={appDependencies}
+        deleting={deleting}
+        closeDeleteDialog={closeDeleteDialog}
+        confirmDelete={confirmDelete}
+      />
     </div>
   );
 };

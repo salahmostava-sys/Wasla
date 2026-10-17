@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fix permanent platform deletion running archive instead, and keep removal confirmation open until the operation succeeds so failures can be retried.
 - Improve the blue and white login screen, password readability, and colored summary cards.
 - Fix alert filters and editable date ranges, vehicle report printing, responsive layouts, and accessible controls.
 - Reduce duplicate requests and add bounded API ingress protection and consistent PDF upload limits.
