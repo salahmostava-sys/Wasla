@@ -26,6 +26,7 @@ const vendorChunkRules = [
   { chunk: 'vendor-icons', patterns: ['lucide-react'] },
   { chunk: 'vendor-supabase', patterns: ['@supabase'] },
   { chunk: 'vendor-query', patterns: ['@tanstack', 'react-query'] },
+  { chunk: 'vendor-validation', patterns: ['/node_modules/zod/'] },
 ];
 
 /**
@@ -121,7 +122,7 @@ export default defineConfig({
         onlyExplicitManualChunks: true,
         // Merge tiny automatic chunks to reduce per-file Sentry/runtime overhead.
         // Explicit PDF/Excel chunks stay separate; Rollup preserves side effects.
-        experimentalMinChunkSize: 20_000,
+        experimentalMinChunkSize: 30_000,
       },
     },
   },
