@@ -60,8 +60,8 @@ describe('platform removal', () => {
     }));
     await i18n.changeLanguage('ar');
     remote.getMonthlyApps.mockResolvedValue([app]);
-    remote.delete.mockResolvedValue(undefined);
-    remote.permanentDelete.mockResolvedValue(undefined);
+    remote.delete.mockImplementation(() => Promise.resolve());
+    remote.permanentDelete.mockImplementation(() => Promise.resolve());
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -82,7 +82,7 @@ describe('platform removal', () => {
     expect(screen.getByRole('button', { name: i18n.t(pendingLabel) })).toBeDisabled();
 
     remote.getMonthlyApps.mockResolvedValue([]);
-    await act(async () => { finish(); });
+    act(() => { finish(); });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.queryByRole('heading', { name: 'Amazon' })).not.toBeInTheDocument();
   });

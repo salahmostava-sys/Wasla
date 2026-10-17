@@ -186,14 +186,14 @@ const AppsPage = () => {
           <AlertDialogFooter className="gap-2 flex-col sm:flex-row">
             <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(event) => { event.preventDefault(); void confirmDelete('soft'); }}
+              onClick={(event) => { event.preventDefault(); confirmDelete('soft'); }}
               disabled={deleting}
               className="bg-warning text-warning-foreground hover:bg-warning/90"
             >
               {deleting && deleteMode === 'soft' ? t('archiving') : <><Package size={14} className="inline me-1" aria-hidden />{t('archive')}</>}
             </AlertDialogAction>
             <AlertDialogAction
-              onClick={(event) => { event.preventDefault(); void confirmDelete('hard'); }}
+              onClick={(event) => { event.preventDefault(); confirmDelete('hard'); }}
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
