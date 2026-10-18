@@ -22,8 +22,7 @@ INSERT INTO public.profiles(id, name, email, is_active) VALUES
  ('de170000-0000-4000-8000-000000000005', 'Role new A', 'role-new-a@example.test', true),
  ('de170000-0000-4000-8000-000000000006', 'Role new B', 'role-new-b@example.test', true),
  ('de170000-0000-4000-8000-000000000007', 'Role new C', 'role-new-c@example.test', true)
-ON CONFLICT(id) DO UPDATE SET is_active = true, is_super_admin = false;
-UPDATE public.profiles SET is_super_admin = false WHERE id::text LIKE 'de170000-%';
+ON CONFLICT(id) DO UPDATE SET is_active = true;
 DELETE FROM public.user_roles WHERE user_id::text LIKE 'de170000-%';
 INSERT INTO public.user_roles(user_id, role) VALUES
  ('de170000-0000-4000-8000-000000000001', 'admin'),
@@ -88,7 +87,12 @@ SELECT throws_ok($$INSERT INTO public.user_roles(user_id, role) VALUES ('de17000
   '42501', NULL, 'admin role remains assignable only by Super Admin');
 RESET ROLE;
 
+-- RESET ROLE does not clear JWT claims; the elevated fixture bypass requires auth.uid() IS NULL.
+SELECT set_config('request.jwt.claims', '', true);
+SELECT set_config('request.jwt.claim.sub', '', true);
 UPDATE public.profiles SET is_super_admin = true WHERE id = 'de170000-0000-4000-8000-000000000001';
+SELECT set_config('request.jwt.claims', '{"sub":"de170000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claim.sub', 'de170000-0000-4000-8000-000000000001', true);
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$INSERT INTO public.user_roles(user_id, role) VALUES ('de170000-0000-4000-8000-000000000007', 'admin')$$,
   'Super Admin may still grant admin');
