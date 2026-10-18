@@ -33,6 +33,8 @@ import {
 
 const VIOLATION_DATE_REQUIRED_TITLE = 'أدخل تاريخ المخالفة';
 const VIOLATION_DATE_REQUIRED_DESC = 'تاريخ المخالفة مطلوب';
+// Stable reference: a fresh `[]` default each render re-triggers the sync effect forever while data is undefined.
+const NO_VIOLATIONS: ViolationRecord[] = [];
 
 export function useViolationTable() {
   const { toast } = useToast();
@@ -60,7 +62,7 @@ export function useViolationTable() {
   // ── Violations management table ──
   const [violations, setViolations] = useState<ViolationRecord[]>([]);
   const {
-    data: violationsData = [],
+    data: violationsData = NO_VIOLATIONS,
     isLoading: violationsLoading,
     error: violationsError,
     refetch: refetchViolations,
@@ -354,7 +356,7 @@ export function useViolationTable() {
       );
     });
 
-    toast({ title: '✅ تم تسجيل المخالفة', description: `على ${row.employee_name}` });
+    toast({ title: 'تم تسجيل المخالفة', description: `على ${row.employee_name}` });
     fetchViolations();
   };
 
@@ -365,7 +367,7 @@ export function useViolationTable() {
       toast({ title: 'صلاحية غير كافية', description: 'ليس لديك صلاحية الحذف', variant: 'destructive' });
       return;
     }
-    if (!globalThis.confirm(`حذف مخالفة ${row.employee_name} من السجل؟ لا يمكن التراجع.`)) return;
+    // التأكيد يتم عبر DestructiveConfirmDialog في ViolationSearchTab قبل الاستدعاء.
     setDeletingSearchDeductionId(row.external_deduction_id);
     try {
       await violationService.deleteViolation(row.external_deduction_id);
@@ -442,9 +444,10 @@ export function useViolationTable() {
     setEditDialogOpen(false);
     setEditViolationId(null);
     fetchViolations();
-    toast({ title: 'تم الحفظ ✅' });
+    toast({ title: 'تم الحفظ' });
   };
 
+  /** يُستدعى بعد تأكيد الحوار في ViolationTable */
   const handleDeleteViolation = async (id: string) => {
     if (!perms.can_delete) {
       toast({ title: 'صلاحية غير كافية', description: 'ليس لديك صلاحية الحذف', variant: 'destructive' });
@@ -464,9 +467,9 @@ export function useViolationTable() {
     toast({ title: 'تم الحذف' });
   };
 
+  /** يُستدعى بعد تأكيد الحوار في ViolationTable */
   const handleDeleteViolations = async (ids: string[]) => {
     if (!perms.can_delete || ids.length === 0) return;
-    if (!globalThis.confirm(`حذف ${ids.length} مخالفة محددة؟ لا يمكن التراجع.`)) return;
     try {
       await violationService.deleteViolations(ids);
       await refetchViolations();
@@ -563,7 +566,7 @@ export function useViolationTable() {
     setConvertingId(null);
 
     fetchViolations();
-    toast({ title: 'تم تحويل لسلفة ✅', description: `رقم السلفة: ${advInserted.id.slice(0, 8)}…` });
+    toast({ title: 'تم تحويل لسلفة', description: `رقم السلفة: ${advInserted.id.slice(0, 8)}…` });
   };
 
   const handlePaymentStatusChange = async (id: string, paymentStatus: 'paid' | 'unpaid') => {

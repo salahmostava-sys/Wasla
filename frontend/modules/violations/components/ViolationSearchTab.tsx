@@ -1,6 +1,9 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
 import type React from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { Search, AlertTriangle, XCircle, CheckCircle, CheckCircle2, RefreshCw, ListChecks, Trash2 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -57,6 +60,21 @@ export default function ViolationSearchTab({
   setNoVehicle,
   setAssigningEmployeeId,
 }: Readonly<ViolationSearchTabProps>) {
+  const { t } = useTranslation();
+  const [deleteRow, setDeleteRow] = useState<ResultRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDeleteRow = async () => {
+    if (!deleteRow || deleting) return;
+    setDeleting(true);
+    try {
+      await handleDeleteSearchResultRow(deleteRow);
+    } finally {
+      setDeleting(false);
+      setDeleteRow(null);
+    }
+  };
+
   return (
     <>
       {/* -- Search Card -- */}
@@ -107,7 +125,7 @@ export default function ViolationSearchTab({
             )}
             {/* Selected badge */}
             {form.selected_vehicle_id && (
-              <p className="text-[11px] text-success mt-0.5 flex items-center gap-1">
+              <p className="text-xs text-success mt-0.5 flex items-center gap-1">
                 <CheckCircle size={11} /> تم اختيار المركبة
               </p>
             )}
@@ -120,7 +138,7 @@ export default function ViolationSearchTab({
               <Button variant="ghost"
                 type="button"
                 onClick={() => setForm(f => ({ ...f, use_time: !f.use_time }))}
-                className="text-[11px] h-5 px-1 text-primary hover:underline"
+                className="text-xs h-5 px-1 text-primary hover:underline"
               >
                 {form.use_time ? 'بدون وقت' : 'تحديد وقت'}
               </Button>
@@ -280,7 +298,7 @@ export default function ViolationSearchTab({
                               variant="outline"
                               className="h-7 text-xs px-2 gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
                               disabled={!perms.can_delete || deletingSearchDeductionId === row.external_deduction_id}
-                              onClick={() => { handleDeleteSearchResultRow(row); }}
+                              onClick={() => setDeleteRow(row)}
                             >
                               <Trash2 size={12} className="text-destructive" />
                               {deletingSearchDeductionId === row.external_deduction_id ? '...' : 'حذف'}
@@ -304,6 +322,16 @@ export default function ViolationSearchTab({
           </div>
         </div>
       )}
+
+      <DestructiveConfirmDialog
+        open={deleteRow !== null}
+        title={t('confirmReviewDeleteTitle')}
+        description={t('confirmSearchViolationDeleteDescription', { name: deleteRow?.employee_name ?? '' })}
+        confirmLabel={t('confirmDeleteAction')}
+        pending={deleting}
+        onOpenChange={(open) => { if (!open && !deleting) setDeleteRow(null); }}
+        onConfirm={() => void confirmDeleteRow()}
+      />
     </>
   );
 }

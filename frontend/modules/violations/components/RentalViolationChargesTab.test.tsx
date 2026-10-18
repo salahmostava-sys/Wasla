@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@app/i18n';
 import { RentalViolationChargesTab } from './RentalViolationChargesTab';
 import { violationService } from '@services/violationService';
 
@@ -87,6 +88,30 @@ describe('RentalViolationChargesTab', () => {
     await waitFor(() => {
       expect(violationService.updateRentalViolationChargeStatus).toHaveBeenCalledWith(['charge-1'], 'settled');
     });
+  });
+
+  it('U-M1 asks for confirmation in the app dialog before deleting selected charges', async () => {
+    const confirmSpy = vi.spyOn(globalThis, 'confirm');
+    vi.mocked(violationService.getRentalViolationCharges).mockResolvedValue([charge()]);
+    vi.mocked(violationService.deleteRentalViolationCharges).mockReset().mockResolvedValue(undefined);
+
+    renderTab();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'تحديد المخالفة V-101' }));
+    fireEvent.click(screen.getByRole('button', { name: /^حذف$/u }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent(i18n.t('confirmRentalDeleteDescription', { count: 1 }));
+    expect(violationService.deleteRentalViolationCharges).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: i18n.t('cancel') }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(violationService.deleteRentalViolationCharges).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /^حذف$/u }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: i18n.t('confirmDeleteAction') }));
+    await waitFor(() => expect(violationService.deleteRentalViolationCharges).toHaveBeenCalledWith(['charge-1']));
+    expect(confirmSpy).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
   });
 
   it('keeps a view-only account out of the status and delete actions', async () => {

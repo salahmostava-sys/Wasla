@@ -249,21 +249,21 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
 
         {parsed && (
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-              <p className="flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-success/10 border border-success/30">
+              <p className="flex items-center gap-2 text-sm font-bold text-success ">
                 <CheckCircle size={17} /> جاهزة للاستيراد: {parsed.rows.length.toLocaleString('en-US')} مخالفة
               </p>
               {allowDuplicates && (
-                <span className="text-[11px] font-semibold text-emerald-600 bg-emerald-100 dark:bg-emerald-950 px-2 py-0.5 rounded">
-                  إعادة استيراد مفعلة 🔄
+                <span className="text-xs font-semibold text-success bg-success/10 px-2 py-0.5 rounded">
+                  إعادة استيراد مفعلة
                 </span>
               )}
             </div>
 
             {parsed.duplicates.length > 0 && !allowDuplicates && (
-              <div className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+              <div className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="flex items-center gap-2 text-sm font-bold text-amber-700 dark:text-amber-300">
+                  <p className="flex items-center gap-2 text-sm font-bold text-foreground ">
                     <CopyCheck size={16} /> مستوردة من قبل: {parsed.duplicates.length.toLocaleString('en-US')} مخالفة
                   </p>
                   <Button
@@ -271,13 +271,13 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
                     variant="outline"
                     size="sm"
                     onClick={() => handleAllowDuplicatesToggle(true)}
-                    className="h-7 px-2.5 text-xs font-bold text-amber-800 dark:text-amber-200 border-amber-500/50 hover:bg-amber-500/20 gap-1 shadow-xs"
+                    className="h-7 px-2.5 text-xs font-bold text-foreground border-warning/50 hover:bg-warning/20 gap-1 shadow-xs"
                   >
                     <RefreshCw size={12} />
                     <span>السماح بإعادة الاستيراد</span>
                   </Button>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   تم رصد هذه الأرقام مسبقاً في النظام. إذا قمت بحذفها مسبقاً وتريد إعادتها إلى جدول المراجعة والاستعلام، اضغط على <b>السماح بإعادة الاستيراد</b>.
                 </p>
               </div>

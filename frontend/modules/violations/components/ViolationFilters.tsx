@@ -38,7 +38,7 @@ export default function ViolationFilters({
       className={cn('rounded-none border-x-0 border-t-0 shadow-none', className)}
     >
       <TableToolbarPrimary className="relative sm:max-w-md">
-        <Search size={14} className="pointer-events-none absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input
           type="search"
           aria-label="البحث في المخالفات"

@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { Button } from '@shared/components/ui/button';
 import { CheckCircle2, Edit, Trash2, FilterX, MoreVertical } from 'lucide-react';
 import { Checkbox } from '@shared/components/ui/checkbox';
@@ -24,7 +26,7 @@ type ViolationTableProps = Readonly<{
   vSortDir: 'asc' | 'desc';
   perms: { can_edit: boolean; can_delete: boolean };
   openEditViolation: (v: ViolationRecord) => void;
-  handleDeleteViolation: (id: string) => void;
+  handleDeleteViolation: (id: string) => void | Promise<void>;
   deletingId: string | null;
   handleDeleteViolations: (ids: string[]) => Promise<void>;
   handlePaymentStatusChange: (id: string, paymentStatus: 'paid' | 'unpaid') => Promise<void>;
@@ -45,6 +47,25 @@ export default function ViolationTable({
 }: Readonly<ViolationTableProps>) {
   const [columnFilters, setColumnFilters] = useState<Record<ViolationColumnKey, string>>(EMPTY_VIOLATION_COLUMN_FILTERS);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const { t } = useTranslation();
+  const [deleteTarget, setDeleteTarget] = useState<{ ids: string[]; bulk: boolean } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      if (deleteTarget.bulk) {
+        await handleDeleteViolations(deleteTarget.ids);
+        setSelectedIds(new Set());
+      } else {
+        await handleDeleteViolation(deleteTarget.ids[0]);
+      }
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
+    }
+  };
 
   const rows = useMemo(
     () => filteredSortedViolations.map((v) => {
@@ -83,10 +104,7 @@ export default function ViolationTable({
     <div className="flex flex-col">
       {perms.can_delete && (
         <div className="flex items-center justify-end border-b px-3 py-2">
-          <Button variant="destructive" size="sm" disabled={selectedIds.size === 0} onClick={async () => {
-            await handleDeleteViolations([...selectedIds]);
-            setSelectedIds(new Set());
-          }}>
+          <Button variant="destructive" size="sm" disabled={selectedIds.size === 0 || deleting} onClick={() => setDeleteTarget({ ids: [...selectedIds], bulk: true })}>
             <Trash2 size={14} /> حذف المحدد ({selectedIds.size})
           </Button>
         </div>
@@ -168,7 +186,7 @@ export default function ViolationTable({
                 <td className="border-s border-border/20 whitespace-nowrap">{cells.brand || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap font-semibold text-start">{cells.employee_name || '—'}</td>
                 <td className="border-s border-border/20">
-                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${v.payment_status === 'paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
+                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${v.payment_status === 'paid' ? 'border-success/30 bg-success/10 text-success' : 'border-warning/30 bg-warning/10 text-foreground'}`}>
                     {cells.status}
                   </span>
                 </td>
@@ -182,7 +200,7 @@ export default function ViolationTable({
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem disabled={!perms.can_edit} onClick={() => openEditViolation(v)}><Edit size={14} /> تعديل</DropdownMenuItem>
                       <DropdownMenuItem disabled={!perms.can_edit} onClick={() => handlePaymentStatusChange(v.id, v.payment_status === 'paid' ? 'unpaid' : 'paid')}><CheckCircle2 size={14} /> {v.payment_status === 'paid' ? 'تسجيل: لم يتم السداد' : 'تسجيل: تم السداد'}</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={!perms.can_delete || deletingId === v.id} onClick={() => handleDeleteViolation(v.id)}><Trash2 size={14} /> {deleteViolationButtonLabel(deletingId, v.id)}</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={!perms.can_delete || deletingId === v.id} onClick={() => setDeleteTarget({ ids: [v.id], bulk: false })}><Trash2 size={14} /> {deleteViolationButtonLabel(deletingId, v.id)}</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </td>
@@ -197,6 +215,17 @@ export default function ViolationTable({
           </div>
         )}
       </div>
+      <DestructiveConfirmDialog
+        open={deleteTarget !== null}
+        title={t('confirmReviewDeleteTitle')}
+        description={deleteTarget?.bulk
+          ? t('confirmSelectedViolationsDeleteDescription', { count: deleteTarget.ids.length })
+          : t('confirmViolationDeleteDescription')}
+        confirmLabel={t('confirmDeleteAction')}
+        pending={deleting}
+        onOpenChange={(open) => { if (!open && !deleting) setDeleteTarget(null); }}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }

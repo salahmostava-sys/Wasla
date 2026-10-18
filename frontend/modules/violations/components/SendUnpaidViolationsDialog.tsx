@@ -253,7 +253,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
 
         {unpaidByRider.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center gap-2">
-            <AlertCircle className="size-8 text-emerald-500 opacity-60" />
+            <AlertCircle className="size-8 text-success opacity-60" />
             <p className="font-semibold text-foreground">لا توجد مخالفات غير مسددة</p>
             <p className="text-xs">جميع المخالفات المرحلة تم سدادها بالكامل.</p>
           </div>
@@ -313,7 +313,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                           {serverRow && (
                             <Badge
                               variant="outline"
-                              className={cn('whitespace-nowrap text-[11px]', statusClassName(serverRow.status))}
+                              className={cn('whitespace-nowrap text-xs', statusClassName(serverRow.status))}
                             >
                               {VIOLATION_NOTICE_STATUS_LABELS[serverRow.status]}
                             </Badge>
@@ -331,7 +331,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                             onClick={() => handleCopyNotice(rider.empId, rider.employeeName, rider.items)}
                           >
                             {copiedId === rider.empId ? (
-                              <Check className="size-3.5 text-emerald-600" />
+                              <Check className="size-3.5 text-success" />
                             ) : (
                               <Copy className="size-3.5" />
                             )}
@@ -344,7 +344,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                       {/* The notice covers every unpaid fine on the account, so say when
                           the account holds more than the filtered rows on screen. */}
                       {serverRow && serverRow.unpaid_count > rider.items.length && (
-                        <p className="text-[11px] text-warning">
+                        <p className="text-xs text-warning">
                           سيشمل الإشعار {serverRow.unpaid_count.toLocaleString('en-US')} مخالفة غير مسددة
                           بإجمالي {serverRow.unpaid_total.toLocaleString('en-US')} ر.س على حساب المندوب،
                           وليس المعروض هنا فقط.
@@ -361,7 +361,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                               <span className="text-muted-foreground">{cells.incident_date}</span>
                               <span className="font-bold text-foreground">{cells.amount} ر.س</span>
                               {cells.notes && (
-                                <span className="text-primary text-[11px] bg-primary/10 px-1.5 py-0.5 rounded-sm">
+                                <span className="text-primary text-xs bg-primary/10 px-1.5 py-0.5 rounded-sm">
                                   ملاحظة: {cells.notes}
                                 </span>
                               )}

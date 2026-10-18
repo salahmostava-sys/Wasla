@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Download, FileCheck2, Trash2, Undo2, Wallet } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
@@ -32,9 +34,9 @@ const riyals = (amount: number) => `${amount.toLocaleString('en-US', {
 })} ر.س`;
 
 const statusClassName = (status: RentalChargeStatus) => {
-  if (status === 'settled') return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300';
-  if (status === 'invoiced') return 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300';
-  return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300';
+  if (status === 'settled') return 'border-success/30 bg-success/10 text-success ';
+  if (status === 'invoiced') return 'border-info/30 bg-info/10 text-info ';
+  return 'border-warning/30 bg-warning/10 text-foreground ';
 };
 
 function TotalsBar({ charges }: Readonly<{ charges: RentalViolationCharge[] }>) {
@@ -47,7 +49,7 @@ function TotalsBar({ charges }: Readonly<{ charges: RentalViolationCharge[] }>) 
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-2 border-b px-3 py-2.5 lg:grid-cols-4" aria-label="إجماليات مخالفات التأجير">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-b px-3 py-2.5 lg:grid-cols-4" aria-label="إجماليات مخالفات التأجير">
       {items.map((item) => (
         <div key={item.label} className="rounded-lg border bg-card px-3 py-2">
           <div className={`font-mono text-lg font-bold tabular-nums ${item.className}`}>{item.value}</div>
@@ -64,6 +66,8 @@ export function RentalViolationChargesTab({ canEdit, canDelete }: Props) {
   const uid = authQueryUserId(userId);
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deleteIds, setDeleteIds] = useState<string[]>([]);
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
 
   const chargesQuery = useQuery({
@@ -122,11 +126,10 @@ export function RentalViolationChargesTab({ canEdit, canDelete }: Props) {
   };
 
   const deleteSelected = async () => {
-    if (selectedIds.size === 0) return;
-    if (!globalThis.confirm(`حذف ${selectedIds.size} مخالفة من مخالفات التأجير؟ لا يمكن التراجع.`)) return;
+    if (deleteIds.length === 0) return;
     setBusy(true);
     try {
-      await violationService.deleteRentalViolationCharges([...selectedIds]);
+      await violationService.deleteRentalViolationCharges(deleteIds);
       setSelectedIds(new Set());
       await refresh();
       toast.success('تم الحذف');
@@ -134,6 +137,7 @@ export function RentalViolationChargesTab({ canEdit, canDelete }: Props) {
       toast.error('تعذّر الحذف', { description: getErrorMessage(error) });
     } finally {
       setBusy(false);
+      setDeleteIds([]);
     }
   };
 
@@ -188,7 +192,7 @@ export function RentalViolationChargesTab({ canEdit, canDelete }: Props) {
           <Button variant="outline" size="sm" onClick={() => changeStatus('due')} disabled={!canEdit || selectedIds.size === 0 || busy}>
             <Undo2 size={15} /> إرجاع لمستحقة
           </Button>
-          <Button variant="destructive" size="sm" onClick={deleteSelected} disabled={!canDelete || selectedIds.size === 0 || busy}>
+          <Button variant="destructive" size="sm" onClick={() => setDeleteIds([...selectedIds])} disabled={!canDelete || selectedIds.size === 0 || busy}>
             <Trash2 size={15} /> حذف
           </Button>
         </div>
@@ -206,7 +210,7 @@ export function RentalViolationChargesTab({ canEdit, canDelete }: Props) {
                     onCheckedChange={(checked) => toggleLessor(group, checked === true)}
                     aria-label={`تحديد كل مخالفات ${group.lessorName}`}
                   />
-                  <Building2 size={15} className="text-amber-600 dark:text-amber-400" aria-hidden />
+                  <Building2 size={15} className="text-warning " aria-hidden />
                   {group.lessorName}
                 </label>
                 <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -247,7 +251,7 @@ export function RentalViolationChargesTab({ canEdit, canDelete }: Props) {
                           {charge.violation_description ?? '—'}
                         </td>
                         <td>
-                          <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusClassName(status)}`}>
+                          <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold ${statusClassName(status)}`}>
                             {RENTAL_CHARGE_STATUS_LABELS[status]}
                           </span>
                         </td>
@@ -268,6 +272,15 @@ export function RentalViolationChargesTab({ canEdit, canDelete }: Props) {
           </div>
         )}
       </div>
+      <DestructiveConfirmDialog
+        open={deleteIds.length > 0}
+        title={t('confirmRentalDeleteTitle')}
+        description={t('confirmRentalDeleteDescription', { count: deleteIds.length })}
+        confirmLabel={t('confirmDeleteAction')}
+        pending={busy}
+        onOpenChange={(open) => { if (!open && !busy) setDeleteIds([]); }}
+        onConfirm={() => void deleteSelected()}
+      />
     </section>
   );
 }

@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Trash2, UploadCloud, Send, FilterX } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
@@ -48,6 +50,8 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
   const { userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deleteIds, setDeleteIds] = useState<string[]>([]);
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [columnFilters, setColumnFilters] = useState(EMPTY_REVIEW_FILTERS);
   const reviewsQuery = useQuery({
@@ -133,7 +137,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
   };
 
   const deleteRows = async (ids: string[]) => {
-    if (ids.length === 0 || !globalThis.confirm(`حذف ${ids.length} مخالفة من جدول المراجعة؟`)) return;
+    if (ids.length === 0) return;
     setBusy(true);
     try {
       await violationService.deleteViolationReviews(ids);
@@ -144,6 +148,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
       toast.error('تعذّر الحذف', { description: getErrorMessage(error) });
     } finally {
       setBusy(false);
+      setDeleteIds([]);
     }
   };
 
@@ -187,7 +192,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={onImport} disabled={!canEdit}><UploadCloud size={15} /> استيراد Excel</Button>
           <Button variant="outline" size="sm" onClick={exportRows} disabled={rows.length === 0}><Download size={15} /> تصدير</Button>
-          <Button variant="destructive" size="sm" onClick={() => deleteRows([...selectedIds])} disabled={!canDelete || selectedIds.size === 0 || busy}><Trash2 size={15} /> حذف المحدد ({selectedIds.size})</Button>
+          <Button variant="destructive" size="sm" onClick={() => setDeleteIds([...selectedIds])} disabled={!canDelete || selectedIds.size === 0 || busy}><Trash2 size={15} /> حذف المحدد ({selectedIds.size})</Button>
           <Button size="sm" onClick={transferAssigned} disabled={!canEdit || assignedIds.length === 0 || busy}><Send size={15} /> ترحيل المسند ({assignedIds.length})</Button>
         </div>
       </div>
@@ -251,6 +256,15 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
           {rows.length === 0 ? 'لا توجد مخالفات قيد المراجعة.' : 'لا توجد مخالفات مطابقة للفلاتر.'}
         </div>}
       </div>
+      <DestructiveConfirmDialog
+        open={deleteIds.length > 0}
+        title={t('confirmReviewDeleteTitle')}
+        description={t('confirmReviewDeleteDescription', { count: deleteIds.length })}
+        confirmLabel={t('confirmDeleteAction')}
+        pending={busy}
+        onOpenChange={(open) => { if (!open && !busy) setDeleteIds([]); }}
+        onConfirm={() => void deleteRows(deleteIds)}
+      />
     </section>
   );
 }
