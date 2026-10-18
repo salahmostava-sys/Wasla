@@ -246,7 +246,7 @@ function RequestsTableBody({
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-right text-sm border-collapse">
+      <table className="w-full text-start text-sm border-collapse">
         <thead>
           <tr className="border-b bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-semibold">
             <th className="py-3 px-4">المندوب</th>

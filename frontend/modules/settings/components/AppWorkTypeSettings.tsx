@@ -86,11 +86,9 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
           fallback_to_orders: submitted.fallback_to_orders,
         });
       } else {
-        try {
-          await hybridRuleService.delete(appId);
-        } catch {
-          // ignore
-        }
+        // A missing rule is not an error: Supabase deletes zero rows without an error,
+        // so anything thrown here is a real failure and surfaces via the catch below.
+        await hybridRuleService.delete(appId);
       }
 
       toast.success(t('settingsSavedSuccessfully'));

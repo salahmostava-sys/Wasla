@@ -12,6 +12,7 @@ const {
   auditServiceMock,
   queryRowsMock,
   languageState,
+  refreshedRows,
 } = vi.hoisted(() => ({
   toastMock: vi.fn(),
   refetchMock: vi.fn().mockResolvedValue(undefined),
@@ -33,6 +34,8 @@ const {
     { id: 'user-2', name: 'Second User', email: 'user@test.com', isActive: true, role: 'viewer' },
   ],
   languageState: { lang: 'ar' as 'ar' | 'en', isRTL: true },
+  /** Replaces the user-list data to simulate a background refresh (new array identity). */
+  refreshedRows: { current: null as null | Array<Record<string, unknown>> },
 }));
 
 vi.mock('@app/providers/LanguageContext', () => ({
@@ -42,7 +45,7 @@ vi.mock('@app/providers/LanguageContext', () => ({
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: invalidateQueriesMock }),
   useQuery: () => ({
-    data: queryRowsMock,
+    data: refreshedRows.current ?? queryRowsMock,
     isLoading: false,
     error: null,
     refetch: refetchMock,
@@ -98,6 +101,7 @@ describe('UsersAndPermissions', () => {
     vi.clearAllMocks();
     languageState.lang = 'ar';
     languageState.isRTL = true;
+    refreshedRows.current = null;
     await i18n.changeLanguage('ar');
     refetchMock.mockResolvedValue(undefined);
     authServiceMock.createManagedUser.mockResolvedValue({ user_id: 'user-3' });
@@ -248,6 +252,29 @@ describe('UsersAndPermissions', () => {
     fireEvent.click(headerCheckboxView);
 
     await waitFor(() => expect(headerCheckboxView.checked).not.toEqual(initial));
+  }, 15000);
+
+  it('P21 keeps unsaved permission edits when the user list refreshes in the background', async () => {
+    const view = render(<UsersAndPermissions />);
+
+    const permissionsTab = screen.getByRole('tab', { name: 'الصلاحيات' });
+    fireEvent.mouseDown(permissionsTab, { button: 0 });
+    fireEvent.click(permissionsTab);
+
+    const headerCheckboxView = (await screen.findAllByRole<HTMLInputElement>('checkbox', {
+      name: /تحديد الكل — عرض — الموارد البشرية/,
+    }))[0];
+    await waitFor(() => expect(userPermissionServiceMock.getUserPermissions).toHaveBeenCalledTimes(1));
+    const initial = headerCheckboxView.checked;
+    fireEvent.click(headerCheckboxView);
+    await waitFor(() => expect(headerCheckboxView.checked).toBe(!initial));
+
+    refreshedRows.current = queryRowsMock.map((row) => ({ ...row }));
+    view.rerender(<UsersAndPermissions />);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(userPermissionServiceMock.getUserPermissions).toHaveBeenCalledTimes(1);
+    expect(headerCheckboxView.checked).toBe(!initial);
   }, 15000);
 
   it('renders the users and permissions interface in English', async () => {

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { useTranslation } from 'react-i18next';
+import { toast } from '@shared/components/ui/sonner';
 import { Search, RefreshCw, X, Activity, User } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
@@ -48,6 +50,7 @@ const SKELETON_ROWS = Array.from({ length: 6 }, (_, i) => `skeleton-row-${i}`);
 
 export default function ActivityLogContent() {
   const { isRTL } = useLanguage();
+  const { t } = useTranslation();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const [page, setPage] = useState(0);
@@ -205,15 +208,18 @@ export default function ActivityLogContent() {
 
   const handleExport = async () => {
     try {
-      const data = await settingsHubService.getAuditLogsForExport();
+      // Same filters as the visible table (including the debounced search it queried with).
+      const { rows: data, truncated } = await settingsHubService.getAuditLogsForExport(filterAction, filterTable, debouncedSearch, filterUserId);
       if (!data.length) return;
       const rows = data.map(auditExportRow);
       await downloadJsonWorkbook(rows, {
         sheetName: 'سجل النشاطات',
         fileName: `سجل_النشاطات_${format(new Date(), 'yyyy-MM-dd')}.xlsx`,
       });
+      if (truncated) toast.warning(t('activityExportTruncated', { count: data.length }));
     } catch (err) {
       logError('[ActivityLog] export failed', err);
+      toast.error(t('activityExportError'));
     }
   };
 
@@ -309,7 +315,7 @@ function auditRowsWithProfiles(
 }
 
 function auditExportRow(
-  l: Awaited<ReturnType<typeof settingsHubService.getAuditLogsForExport>>[number],
+  l: Awaited<ReturnType<typeof settingsHubService.getAuditLogsForExport>>['rows'][number],
 ) {
   const entry = {
     ...l,

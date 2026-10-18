@@ -11,7 +11,7 @@ import { useLanguage } from '@app/providers/LanguageContext';
 import { cn } from '@shared/lib/utils';
 import { settingsHubService } from '@services/settingsHubService';
 import { validateUploadFile } from '@shared/lib/validation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { useTranslation } from 'react-i18next';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
@@ -81,6 +81,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
   const fileRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
 
   const { data: profileData, isLoading: profileLoading, error: profileError, refetch: refetchProfile } = useQuery({
     queryKey: settingsQueryKeys.profile(uid),
@@ -93,7 +94,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
   });
 
   const [profile, setProfile] = useState({ name: '', avatar_url: '' });
-  const [profileSynced, setProfileSynced] = useState(false);
+  const syncedProfile = useRef<{ userId: string; name: string; avatar_url: string } | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -111,13 +112,22 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
 
   const passwordsMatch = pw.next === pw.confirm;
 
-  // Sync form from query (once) — moved to useEffect to avoid setState during render
+  // Preserve local edits for this account; a different account must never inherit them.
   useEffect(() => {
-    if (profileData && !profileSynced) {
-      setProfile({ name: profileData.name ?? '', avatar_url: profileData.avatar_url ?? '' });
-      setProfileSynced(true);
+    const previous = syncedProfile.current;
+    if (previous?.userId !== uid) {
+      syncedProfile.current = { userId: uid, name: '', avatar_url: '' };
+      setProfile({ name: '', avatar_url: '' });
+      setAvatarFile(null);
+      setPreviewUrl(null);
     }
-  }, [profileData, profileSynced]);
+    if (!profileData) return;
+    const baseline = syncedProfile.current;
+    if (baseline?.userId === uid && (profile.name !== baseline.name || profile.avatar_url !== baseline.avatar_url || avatarFile) && previous?.userId === uid) return;
+    const next = { name: profileData.name ?? '', avatar_url: profileData.avatar_url ?? '' };
+    if (profile.name !== next.name || profile.avatar_url !== next.avatar_url) setProfile(next);
+    syncedProfile.current = { userId: uid, ...next };
+  }, [profileData, uid, profile.name, profile.avatar_url, avatarFile]);
 
   // Revoke preview ObjectURL on cleanup to prevent memory leak
   useEffect(() => {
@@ -153,7 +163,10 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
         avatar_url = urlData.publicUrl;
       }
       await settingsHubService.updateProfileByUserId(user.id, { name: profile.name.trim(), avatar_url });
-      setProfile(p => ({ ...p, avatar_url }));
+      const saved = { name: profile.name.trim(), avatar_url };
+      syncedProfile.current = { userId: uid, ...saved };
+      queryClient.setQueryData(settingsQueryKeys.profile(uid), saved);
+      setProfile(saved);
       setAvatarFile(null);
       toast({ title: t('profileSaved') });
     } catch (err: unknown) {

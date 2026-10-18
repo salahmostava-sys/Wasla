@@ -66,6 +66,8 @@ export default function TelegramSettingsContent() {
 
   const [stats, setStats] = useState<TelegramDashboardStats | null>(null);
   const [loadingStats, setLoadingStats] = useState(false);
+  const [statsError, setStatsError] = useState(false);
+  const [settingsError, setSettingsError] = useState(false);
 
   const [settings, setSettings] = useState<TelegramSettings>({
     bot_token: '',
@@ -84,8 +86,9 @@ export default function TelegramSettingsContent() {
     try {
       const data = await getTelegramDashboardStats();
       setStats(data);
+      setStatsError(false);
     } catch {
-      // Ignore non-critical stats error
+      setStatsError(true);
     } finally {
       setLoadingStats(false);
     }
@@ -93,20 +96,25 @@ export default function TelegramSettingsContent() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getTelegramSettings(), getTelegramDashboardStats()])
-      .then(([loadedSettings, loadedStats]) => {
-        if (active) {
-          setSettings(loadedSettings);
-          setStats(loadedStats);
-        }
-      })
-      .catch((error) => {
-        if (active) {
+    Promise.allSettled([getTelegramSettings(), getTelegramDashboardStats()])
+      .then(([settingsResult, statsResult]) => {
+        if (!active) return;
+        if (settingsResult.status === 'fulfilled') {
+          setSettings(settingsResult.value);
+          setSettingsError(false);
+        } else {
+          setSettingsError(true);
           toast({
-            title: 'تعذر تحميل إعدادات تليجرام',
-            description: getErrorMessage(error),
+            title: t('telegramSettingsLoadError'),
+            description: getErrorMessage(settingsResult.reason),
             variant: 'destructive',
           });
+        }
+        if (statsResult.status === 'fulfilled') {
+          setStats(statsResult.value);
+          setStatsError(false);
+        } else {
+          setStatsError(true);
         }
       })
       .finally(() => {
@@ -115,10 +123,24 @@ export default function TelegramSettingsContent() {
     return () => {
       active = false;
     };
-  }, [toast]);
+  }, [toast, t]);
+
+  const retrySettings = async () => {
+    setLoading(true);
+    try {
+      const loaded = await getTelegramSettings();
+      setSettings(loaded);
+      setSettingsError(false);
+    } catch (error) {
+      setSettingsError(true);
+      toast({ title: t('telegramSettingsLoadError'), description: getErrorMessage(error), variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSave = async () => {
-    if (!canEdit) return;
+    if (!canEdit || loading || settingsError) return;
     setSaving(true);
     try {
       const updated = await updateTelegramSettings(settings);
@@ -249,6 +271,18 @@ export default function TelegramSettingsContent() {
   // that left the tab reading right-to-left while the app was in English.
   return (
     <div className="mx-auto max-w-6xl space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
+      {settingsError && (
+        <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
+          <span>{t('telegramSettingsLoadError')}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void retrySettings()}>{t('retry')}</Button>
+        </div>
+      )}
+      {statsError && (
+        <div role="alert" className="flex items-center gap-2 text-sm text-warning">
+          <span>{t('telegramStatsPartialError')}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void fetchStats()}>{t('retry')}</Button>
+        </div>
+      )}
       {/* Header Banner */}
       <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5">
@@ -528,7 +562,7 @@ export default function TelegramSettingsContent() {
               <div className="pt-2">
                 <Button
                   onClick={handleSave}
-                  disabled={saving || !canEdit || templateBlocksSave || Boolean(botTokenIssue)}
+                  disabled={loading || settingsError || saving || !canEdit || templateBlocksSave || Boolean(botTokenIssue)}
                   className="w-full gap-2 font-bold h-9 text-xs"
                 >
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}

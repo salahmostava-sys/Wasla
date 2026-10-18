@@ -99,7 +99,8 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
   const [targetMode, setTargetMode] = useState<'all' | 'selected'>('all');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [employeeOptions, setEmployeeOptions] = useState<SelectOption[]>([]);
-  const [employeesLoading, setEmployeesLoading] = useState(false);
+  const [employeeLoadState, setEmployeeLoadState] = useState<'idle' | 'loading' | 'loaded' | 'failed'>('idle');
+  const employeesLoading = employeeLoadState === 'loading';
   const [creating, setCreating] = useState(false);
   const [createResult, setCreateResult] = useState<{ targeted: number; eligible: number } | null>(null);
 
@@ -131,14 +132,20 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
     else setLoading(false);
   }, [canView, loadCampaigns]);
 
+  const loadEmployees = useCallback(async () => {
+    setEmployeeLoadState('loading');
+    try {
+      const rows = await employeeService.getActiveEmployees();
+      setEmployeeOptions(rows.map((row) => ({ value: row.id, label: row.name })));
+      setEmployeeLoadState('loaded');
+    } catch {
+      setEmployeeLoadState('failed');
+    }
+  }, []);
+
   useEffect(() => {
-    if (targetMode !== 'selected' || !canEdit || employeeOptions.length > 0 || employeesLoading) return;
-    setEmployeesLoading(true);
-    employeeService.getActiveEmployees()
-      .then((rows) => setEmployeeOptions(rows.map((row) => ({ value: row.id, label: row.name }))))
-      .catch(() => setEmployeeOptions([]))
-      .finally(() => setEmployeesLoading(false));
-  }, [targetMode, canEdit, employeeOptions.length, employeesLoading]);
+    if (targetMode === 'selected' && canEdit && employeeLoadState === 'idle') void loadEmployees();
+  }, [targetMode, canEdit, employeeLoadState, loadEmployees]);
 
   const toggleField = (value: TelegramCampaignRequestedField) => {
     setFields((current) => {
@@ -339,6 +346,12 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
             {targetMode === 'selected' && (
               <div className="space-y-2">
                 <Label className="text-xs font-bold">الموظفون المستهدفون</Label>
+                {employeeLoadState === 'failed' && (
+                  <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
+                    تعذر تحميل الموظفين.
+                    <Button type="button" size="sm" variant="outline" onClick={() => void loadEmployees()}>إعادة المحاولة</Button>
+                  </div>
+                )}
                 <MultiSelect
                   options={employeeOptions}
                   value={selectedEmployeeIds}
