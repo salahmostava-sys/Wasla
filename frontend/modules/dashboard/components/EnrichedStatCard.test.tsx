@@ -61,7 +61,9 @@ describe('EnrichedStatCard', () => {
       />
     );
 
+    // The accent is the semantic token tone, not a hard-coded hex border.
     const card = container.firstChild as HTMLElement;
-    expect(card).toHaveStyle({ borderBottom: '3px solid #10b981' });
+    expect(card).toHaveAttribute('data-summary-tone', 'success');
+    expect(card.getAttribute('style') ?? '').not.toContain('#10b981');
   });
 });

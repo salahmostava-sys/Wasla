@@ -12,8 +12,10 @@ import {
   Activity,
   ArrowUpRight,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { RiderPerformanceProfile } from '@modules/dashboard/lib/performanceEngine';
 import { Button } from '@shared/components/ui/button';
+import { ProgressFill } from '@shared/components/ui/progress-indicators';
 
 interface Props {
   readonly monthYear: string;
@@ -32,8 +34,16 @@ interface CommitmentTierInfo {
   colorClass: string;
   bgClass: string;
   badgeClass: string;
+  barClass: string;
   icon: typeof CheckCircle2;
   riders: RiderPerformanceProfile[];
+}
+
+/** Commitment is a status (good / attention / weak), so it maps onto the role tokens. */
+function utilizationTextClass(pct: number) {
+  if (pct >= 75) return 'text-success';
+  if (pct >= 55) return 'text-warning';
+  return 'text-destructive';
 }
 
 export function DashboardFleetCommitmentCard({
@@ -43,6 +53,7 @@ export function DashboardFleetCommitmentCard({
   activeRidersCount,
   onRiderClick,
 }: Props) {
+  const { t } = useTranslation();
   const [selectedTier, setSelectedTier] = useState<CommitmentTierKey | null>(null);
 
   // Rider-days are summed across riders; only calendar days belong in this denominator.
@@ -60,35 +71,37 @@ export function DashboardFleetCommitmentCard({
     const tiers: Record<CommitmentTierKey, CommitmentTierInfo> = {
       high: {
         key: 'high',
-        label: 'ملتزمون بدوام كامل',
-        subLabel: `حضور 75% فأكثر (${highMinDays} يوم فأكثر)`,
-        colorClass: 'text-emerald-600 dark:text-emerald-400',
-        bgClass: 'bg-emerald-500/10 border-emerald-500/20',
-        badgeClass:
-          'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+        label: t('dashCommitHighLabel'),
+        subLabel: t('dashCommitHighSub', { days: highMinDays }),
+        colorClass: 'text-success',
+        bgClass: 'bg-success/10 border-success/20',
+        badgeClass: 'bg-success/10 text-success border-success/20',
+        barClass: 'bg-success',
         icon: CheckCircle2,
         riders: highTier,
       },
       moderate: {
         key: 'moderate',
-        label: 'دوام متوسط / متذبذب',
+        label: t('dashCommitModerateLabel'),
         subLabel:
           highMinDays > moderateMinDays
-            ? `حضور 40% إلى أقل من 75% (${moderateMinDays} - ${highMinDays - 1} يوم)`
-            : 'حضور 40% إلى أقل من 75%',
-        colorClass: 'text-amber-600 dark:text-amber-400',
-        bgClass: 'bg-amber-500/10 border-amber-500/20',
-        badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+            ? t('dashCommitModerateSubRange', { min: moderateMinDays, max: highMinDays - 1 })
+            : t('dashCommitModerateSub'),
+        colorClass: 'text-warning',
+        bgClass: 'bg-warning/10 border-warning/20',
+        badgeClass: 'bg-warning/10 text-warning border-warning/20',
+        barClass: 'bg-warning',
         icon: Activity,
         riders: moderateTier,
       },
       low: {
         key: 'low',
-        label: 'حضور متقطع / ضعيف',
-        subLabel: `أقل من 40% (أقل من ${moderateMinDays} يوم)`,
-        colorClass: 'text-rose-600 dark:text-rose-400',
-        bgClass: 'bg-rose-500/10 border-rose-500/20',
-        badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+        label: t('dashCommitLowLabel'),
+        subLabel: t('dashCommitLowSub', { days: moderateMinDays }),
+        colorClass: 'text-destructive',
+        bgClass: 'bg-destructive/10 border-destructive/20',
+        badgeClass: 'bg-destructive/10 text-destructive border-destructive/20',
+        barClass: 'bg-destructive',
         icon: AlertTriangle,
         riders: lowTier,
       },
@@ -99,12 +112,12 @@ export function DashboardFleetCommitmentCard({
       tiers,
       workingRidersCount: workingRiders.length,
     };
-  }, [riders, activeRidersCount, elapsedDays]);
+  }, [riders, activeRidersCount, elapsedDays, t]);
 
   const activeTierData = selectedTier ? metrics.tiers[selectedTier] : null;
 
   return (
-    <div className="bg-card shadow-card rounded-2xl p-5 border border-border/50 space-y-4">
+    <div className="bg-card shadow-card rounded-lg p-5 border border-border/50 space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/40">
         <div className="flex items-center gap-2.5">
@@ -113,10 +126,10 @@ export function DashboardFleetCommitmentCard({
           </div>
           <div>
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              مؤشر فاعلية والتزام المناديب في الشهر
+              {t('dashCommitTitle')}
             </h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              قياس التواجد الميداني الفعلي ونسبة استقرار الأسطول اليومي (من واقع طلبات الميدان)
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {t('dashCommitSubtitle')}
             </p>
           </div>
         </div>
@@ -124,72 +137,64 @@ export function DashboardFleetCommitmentCard({
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-xl border bg-muted/40 text-foreground font-mono">
             <CalendarCheck size={13} className="text-primary" />
-            {elapsedDays} من {totalDays} يوماً منقضياً
+            {t('dashDaysElapsedOf', { elapsed: elapsedDays, total: totalDays })}
           </span>
         </div>
       </div>
 
       {/* 4 Core Commitment Indicators */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
         {/* 1. متوسط التواجد اليومي في الشارع */}
         <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
-          <div className="flex items-center justify-between gap-1 text-[11px] mb-1">
-            <span className="font-semibold text-foreground">متوسط التواجد اليومي في الشارع</span>
+          <div className="flex items-center justify-between gap-1 text-xs mb-1">
+            <span className="font-semibold text-foreground">{t('dashAvgDailyOnRoad')}</span>
             <Activity size={13} className="text-primary" />
           </div>
           <p className="text-xl font-black text-foreground font-mono">
             {metrics.avgDailyRidersOnRoad > 0 ? metrics.avgDailyRidersOnRoad : '—'}
           </p>
-          <span className="text-[10px] text-muted-foreground block mt-1 font-mono">
-            مندوب / يوم متواجد في الميدان
+          <span className="text-xs text-muted-foreground block mt-1 font-mono">
+            {t('dashRidersPerDayInField')}
           </span>
         </div>
 
         {/* 2. معدل التزام واستقرار الأسطول */}
         <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
-          <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground mb-1">
-            <span>معدل التزام الأسطول</span>
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground mb-1">
+            <span>{t('dashFleetCommitRate')}</span>
             <CalendarCheck size={13} className="text-primary" />
           </div>
-          <p
-            className={`text-xl font-black font-mono ${
-              metrics.fleetUtilizationPct >= 75
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : metrics.fleetUtilizationPct >= 55
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-rose-600 dark:text-rose-400'
-            }`}
-          >
+          <p className={`text-xl font-black font-mono ${utilizationTextClass(metrics.fleetUtilizationPct)}`}>
             {metrics.fleetUtilizationPct}%
           </p>
-          <span className="text-[10px] text-muted-foreground block mt-1">
-            نسبة دوام الأسطول الميداني اليومي
+          <span className="text-xs text-muted-foreground block mt-1">
+            {t('dashFleetDailyAttendanceShare')}
           </span>
         </div>
 
         {/* 3. المناديب الفعليون في الشهر */}
         <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
-          <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground mb-1">
-            <span>المناديب النشطون فعلياً</span>
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground mb-1">
+            <span>{t('dashActiveRidersActual')}</span>
             <Users size={13} className="text-muted-foreground" />
           </div>
           <p className="text-xl font-black text-foreground font-mono">
             {metrics.effectiveWorkingCount}
           </p>
-          <span className="text-[10px] text-muted-foreground block mt-1">
-            من إجمالي {totalRegisteredEmployees} موظف مسجل
+          <span className="text-xs text-muted-foreground block mt-1">
+            {t('dashOfRegisteredEmployees', { count: totalRegisteredEmployees })}
           </span>
         </div>
 
         {/* 4. متوسط أيام العمل للمندوب */}
         <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
-          <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground mb-1">
-            <span>متوسط أيام العمل</span>
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground mb-1">
+            <span>{t('dashAvgWorkDays')}</span>
             <Clock size={13} className="text-muted-foreground" />
           </div>
           <p className="text-xl font-black text-foreground font-mono">{metrics.avgDaysPerRider}</p>
-          <span className="text-[10px] text-muted-foreground block mt-1">
-            يوماً من أصل {elapsedDays} يوماً منقضياً
+          <span className="text-xs text-muted-foreground block mt-1">
+            {t('dashDaysOfElapsed', { elapsed: elapsedDays })}
           </span>
         </div>
       </div>
@@ -197,11 +202,11 @@ export function DashboardFleetCommitmentCard({
       {/* Commitment Tiers Breakdown */}
       <div className="space-y-2 pt-2 border-t border-border/30">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-bold text-foreground">
-            توزيع المناديب حسب درجة الالتزام والدوام
+          <span className="text-sm font-bold text-foreground">
+            {t('dashCommitDistribution')}
           </span>
-          <span className="text-[11px] text-muted-foreground">
-            اضغط على أي شريحة لاستعراض المناديب
+          <span className="text-xs text-muted-foreground">
+            {t('dashCommitDistributionHint')}
           </span>
         </div>
 
@@ -221,7 +226,7 @@ export function DashboardFleetCommitmentCard({
                 key={key}
                 variant="ghost"
                 onClick={() => setSelectedTier(isSelected ? null : key)}
-                className={`p-3 rounded-xl border text-start flex flex-col justify-between items-stretch transition-all h-auto ${
+                className={`p-3 rounded-xl border text-start flex flex-col justify-between items-stretch transition-colors h-auto ${
                   isSelected
                     ? `${tier.bgClass} ring-2 ring-primary/40`
                     : 'bg-muted/20 border-border/40 hover:bg-muted/40'
@@ -230,7 +235,7 @@ export function DashboardFleetCommitmentCard({
                 <div className="flex items-center justify-between gap-2 mb-2 w-full">
                   <div className="flex items-center gap-1.5">
                     <Icon size={14} className={tier.colorClass} />
-                    <span className="text-xs font-bold text-foreground">{tier.label}</span>
+                    <span className="text-sm font-bold text-foreground">{tier.label}</span>
                   </div>
                   <span className="text-xs font-black font-mono text-foreground">
                     {count} ({pct}%)
@@ -238,19 +243,10 @@ export function DashboardFleetCommitmentCard({
                 </div>
 
                 <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden mb-1.5">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      key === 'high'
-                        ? 'bg-emerald-500'
-                        : key === 'moderate'
-                          ? 'bg-amber-500'
-                          : 'bg-rose-500'
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
+                  <ProgressFill value={pct} className={`rounded-full ${tier.barClass}`} />
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground w-full">
+                <div className="flex items-center justify-between text-xs font-normal text-muted-foreground w-full">
                   <span>{tier.subLabel}</span>
                   {isSelected ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                 </div>
@@ -268,26 +264,26 @@ export function DashboardFleetCommitmentCard({
               <span
                 className={`text-xs font-bold px-2.5 py-0.5 rounded-lg border font-mono ${activeTierData.badgeClass}`}
               >
-                {activeTierData.label} ({activeTierData.riders.length} مندوب)
+                {t('dashTierRiderCount', { label: activeTierData.label, count: activeTierData.riders.length })}
               </span>
-              <span className="text-[11px] text-muted-foreground">{activeTierData.subLabel}</span>
+              <span className="text-xs text-muted-foreground">{activeTierData.subLabel}</span>
             </div>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setSelectedTier(null)}
-              className="text-xs h-7 px-2 text-muted-foreground hover:text-foreground"
+              className="h-7 px-2 text-muted-foreground hover:text-foreground"
             >
-              إغلاق القائمة
+              {t('dashCloseList')}
             </Button>
           </div>
 
           {activeTierData.riders.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-2">
-              لا يوجد مناديب مسجلين في هذه الشريحة حالياً
+            <p className="text-sm text-muted-foreground text-center py-2">
+              {t('dashNoRidersInTier')}
             </p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-64 overflow-y-auto pe-1">
               {activeTierData.riders.map((rider) => {
                 const ratioPct =
                   elapsedDays > 0 ? Math.round((rider.activeDays / elapsedDays) * 100) : 0;
@@ -301,16 +297,16 @@ export function DashboardFleetCommitmentCard({
                       <Button
                         variant="ghost"
                         onClick={() => onRiderClick?.(rider.employeeId)}
-                        className="h-auto p-0 text-xs font-bold text-foreground hover:text-primary truncate block text-start justify-start w-full"
+                        className="h-auto p-0 text-sm font-bold text-foreground hover:text-primary truncate block text-start justify-start w-full"
                       >
                         {rider.employeeName}
                       </Button>
-                      <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5 font-mono">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5 font-mono">
                         <span>
-                          {rider.activeDays} يوم عمل ({ratioPct}%)
+                          {t('dashRiderWorkDays', { days: rider.activeDays, pct: ratioPct })}
                         </span>
-                        <span>•</span>
-                        <span>{rider.totalOrders} طلب</span>
+                        <span aria-hidden>•</span>
+                        <span>{t('dashOrdersCount', { count: rider.totalOrders })}</span>
                       </div>
                     </div>
 
@@ -319,9 +315,10 @@ export function DashboardFleetCommitmentCard({
                       size="sm"
                       onClick={() => onRiderClick?.(rider.employeeId)}
                       className="h-7 w-7 p-0 shrink-0 text-muted-foreground hover:text-primary"
-                      title="فتح بطاقة أداء المندوب"
+                      title={t('dashOpenRiderCard')}
+                      aria-label={t('dashOpenRiderCard')}
                     >
-                      <ArrowUpRight size={14} />
+                      <ArrowUpRight size={14} className="rtl:-scale-x-100" aria-hidden />
                     </Button>
                   </div>
                 );
@@ -332,14 +329,21 @@ export function DashboardFleetCommitmentCard({
       )}
 
       {/* Operational Analytical Note */}
-      <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-start gap-2.5 text-xs text-muted-foreground">
+      <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-start gap-2.5 text-sm text-muted-foreground">
         <Info size={16} className="text-primary shrink-0 mt-0.5" />
         <div>
-          <strong className="text-foreground block mb-0.5">رؤية تشغيلية لتحسين التغطية:</strong>
+          <strong className="text-foreground block mb-0.5">{t('dashCoverageInsightTitle')}</strong>
           <span>
             {metrics.avgDailyRidersOnRoad < metrics.effectiveWorkingCount * 0.75
-              ? `يوجد تذبذب في النزول اليومي: متوسط الحضور اليومي في الشارع (${metrics.avgDailyRidersOnRoad} مندوب) يمثل ${metrics.fleetUtilizationPct}% فقط من القوة التشغيلية النشطة (${metrics.effectiveWorkingCount} مندوب). تحفيز المناديب المتذبذبين لرفع الحضور اليومي يغطي الطلبات بدون الحاجة لتعيين مناديب جدد.`
-              : `الأسطول يتمتع بمعدل التزام يومي ممتاز بنسبة ${metrics.fleetUtilizationPct}%، حيث يتواجد ${metrics.avgDailyRidersOnRoad} مندوباً في الشارع يومياً في المتوسط.`}
+              ? t('dashCoverageInsightIrregular', {
+                  onRoad: metrics.avgDailyRidersOnRoad,
+                  pct: metrics.fleetUtilizationPct,
+                  active: metrics.effectiveWorkingCount,
+                })
+              : t('dashCoverageInsightStrong', {
+                  pct: metrics.fleetUtilizationPct,
+                  onRoad: metrics.avgDailyRidersOnRoad,
+                })}
           </span>
         </div>
       </div>

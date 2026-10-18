@@ -33,7 +33,7 @@ export function DashboardPerformanceHeader({
         <SelectedMonthBadge selectedMonth={selectedMonth} />
         {onExportReport && (
           <Button type="button" variant="outline" size="sm" className="gap-1.5 h-9 shrink-0" onClick={() => void onExportReport()}>
-            <Download size={14} /> {t('executiveReport', 'التقرير التنفيذي')}
+            <Download size={14} aria-hidden /> {t('executiveReport')}
           </Button>
         )}
       </div>

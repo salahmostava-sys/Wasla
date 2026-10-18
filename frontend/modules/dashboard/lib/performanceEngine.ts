@@ -194,14 +194,27 @@ export function tierLabel(tier: PerformanceTier): string {
 }
 
 /**
+ * Design-token tone for a performance tier: one semantic colour per grade
+ * (DESIGN.md §2), and the dark-mode pair comes from the token itself.
+ */
+export function tierTone(tier: PerformanceTier): 'success' | 'primary' | 'warning' | 'destructive' {
+  switch (tier) {
+    case 'excellent': return 'success';
+    case 'good': return 'primary';
+    case 'average': return 'warning';
+    case 'weak': return 'destructive';
+  }
+}
+
+/**
  * Tailwind color class for a performance tier.
  */
 export function tierColorClass(tier: PerformanceTier): string {
   switch (tier) {
-    case 'excellent': return 'text-emerald-600 dark:text-emerald-400';
-    case 'good': return 'text-blue-600 dark:text-blue-400';
-    case 'average': return 'text-amber-600 dark:text-amber-400';
-    case 'weak': return 'text-rose-600 dark:text-rose-400';
+    case 'excellent': return 'text-success';
+    case 'good': return 'text-primary';
+    case 'average': return 'text-warning';
+    case 'weak': return 'text-destructive';
   }
 }
 
@@ -210,10 +223,10 @@ export function tierColorClass(tier: PerformanceTier): string {
  */
 export function tierBgClass(tier: PerformanceTier): string {
   switch (tier) {
-    case 'excellent': return 'bg-emerald-50 dark:bg-emerald-950/40';
-    case 'good': return 'bg-blue-50 dark:bg-blue-950/40';
-    case 'average': return 'bg-amber-50 dark:bg-amber-950/40';
-    case 'weak': return 'bg-rose-50 dark:bg-rose-950/40';
+    case 'excellent': return 'bg-success/10';
+    case 'good': return 'bg-primary/10';
+    case 'average': return 'bg-warning/10';
+    case 'weak': return 'bg-destructive/10';
   }
 }
 
