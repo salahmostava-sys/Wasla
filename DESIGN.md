@@ -11,27 +11,37 @@ applied for visual interest alone is still banned (§8).
 
 ### Structure
 - **Pure White** (`#FFFFFF`) — Application canvas, cards, sidebar, forms and neutral surfaces.
-- **Black Ink** (`#000000`) — Primary and secondary copy, descriptions, metadata and placeholders. Use weight and spacing for hierarchy instead of gray text.
+- **Black Ink** (`#000000`) — Primary and secondary copy, descriptions and metadata (`--foreground`, `--muted-foreground`). Use weight and spacing for hierarchy instead of gray text. Black is an *ink* only: it is never a surface, background or shadow colour (§8). Placeholders use `--placeholder-foreground` (`hsl(215 16% 40%)`, 6.10:1).
 - **Blue** (`#1f54ad`) — Primary actions, active navigation and table headers. Text on solid blue is white.
-- **Whisper Border** (`#DCE2EB`) — Fine structural dividers.
+- **Whisper Border** (`#DCE2EB`) — Fine structural dividers (decorative; not a control boundary).
+- **Field Border** (`#7B89A3`, `--input` / `--ds-field-border`) — Outline of inputs, selects, outline buttons and tab lists. Must clear **3:1** against the field and the surface behind it (WCAG 1.4.11): 3.53:1 on white, 3.80:1 on the dark field.
 - Neutral Tailwind text utilities follow the foreground token; pale neutral backgrounds follow the white canvas. Dark mode retains readable light text.
 
 ### Semantic roles
 Each has a fill, a border, and a text shade. Never use one role's hue for another's meaning.
 
-| Role | Base | Meaning |
-|---|---|---|
-| **Primary** | `#1f54ad` | CTAs, active nav, focus rings, untiered metrics |
-| **Success** | `#16805d` | Approved, paid, on-target, positive delta |
-| **Warning** | `#d98b00` | Pending review, approaching limit, expiring |
-| **Error** | `#ba1a1a` | Violation, rejected, overdue, negative delta |
-| **Info** | `#1f6fd1` | Neutral notice, informational badge |
+The fill (`bg-*`, `border-*`, `ring-*`) is the mid-tone base; the text shade (`text-*`) is the
+darker member of the same family and clears AA on white and on the role's own tint. Values are
+those of `frontend/app/styles/index.css` (the source of truth; mirrored in `docs/DESIGN_TOKENS.md`).
+
+| Role | Base (fill) | Text shade | Meaning |
+|---|---|---|---|
+| **Primary** | `#1f54ad` | `#1f54ad` (7.24:1) | CTAs, active nav, focus rings, untiered metrics |
+| **Success** | `#20975e` | `#0c6a4c` (6.60:1) | Approved, paid, on-target, positive delta |
+| **Warning** | `#f59f0a` | `#7a4900` (7.55:1) | Pending review, approaching limit, expiring |
+| **Error** | `#ba1a1a` | `#ba1a1a` | Violation, rejected, overdue, negative delta |
+| **Info** | `#0da2e7` | `#1457a3` (7.19:1) | Neutral notice, informational badge |
+
+Text on a fill is black for success / warning / info and white for primary / error. In dark mode
+the text shades are light (`#7cdeb7`, `#ffd17a`, `#9cc5f7`, >= 9.6:1 on the canvas and cards).
 
 ### Categorical color
 - **Platform identity** — read from `apps.brand_color` / `apps.text_color` in the database
   and rendered via `ColorBadge`. **Never hardcode a platform's color in the frontend.**
-- **Performance tiers** — emerald / blue / amber / rose, driven by `PerformanceTier`. These
-  encode a grade; do not reuse them for non-graded metrics.
+- **Performance tiers** — success / primary / warning / destructive tokens (excellent / good /
+  average / weak), driven by `PerformanceTier` through `tierTone` / `tierColorClass` in
+  `modules/dashboard/lib/performanceEngine.ts`. These encode a grade; do not reuse them for
+  non-graded metrics. Raw palette utilities (`emerald-*`, `rose-*`, …) are not used for them.
 - **Charts** — `--chart-1` … `--chart-5` only. Do not invent series colors.
 
 ### Contrast
@@ -96,7 +106,8 @@ inline in `frontend/app/styles/index.css`.
 - **Buttons:** Flat, no outer glow. Tactile -1px translate on active/press state. Cobalt Slate fill for primary actions; muted outline/ghost for secondary.
 - **Cards & Containers:** Slightly rounded corners (0.75rem). Diffused whisper shadow only on floating elements (dropdowns, modals). For high-density data views, abandon cards entirely in favor of border-top dividers or negative space to separate rows.
 - **Inputs & Forms:** Label strictly above the input, error text below. Focus ring in Cobalt Slate. Standardized gap spacing. No floating labels.
-- **Loaders:** Skeletal shimmer matching the exact dimensions of the expected layout (e.g., table row skeletons). No circular spinners.
+- **Loaders:** Skeletal shimmer matching the exact dimensions of the expected layout (e.g., table row skeletons) — the shared `Skeleton` (HeroUI shimmer, `data-slot="skeleton"`), not `animate-pulse`. Pages, sections and tables never use circular spinners; a table whose request is pending renders skeleton rows, never its "no results" state.
+  - *Exception — in-control pending state:* a button, menu item or search field that is executing its own action may swap its icon for a 12–16px spinning icon (`Loader2` / `RefreshCw` with `animate-spin`) for the duration of that action. A skeleton cannot represent "this control is busy", and the spinner occupies the icon slot, so layout does not shift.
 - **Empty States:** Composed, balanced illustrations or wireframes indicating how to populate data (e.g., "No orders yet. Sync platforms to begin."). Not just plain "No data" text.
 - **Status Indicators / Badges:** Subtle background tints with high-contrast text. No heavy, oversaturated pills.
 
@@ -105,24 +116,25 @@ inline in `frontend/app/styles/index.css`.
 - **Spatial Zones:** No overlapping elements. Every table, chart, or list occupies its own clear spatial zone. No absolute-positioned content stacking unless for tooltips/popovers.
 - **Header / Hero Zones:** Centered headers are BANNED. Use left-aligned titles with inline data summaries or asymmetric split screens (e.g., Title on left, quick stats on right).
 - **List / Feature Rows:** The generic "3 equal cards horizontally" is BANNED. Use 2-column zig-zag, asymmetrical 60/40 splits, or dense lists.
-- **Containment:** Max-width containment for ultra-wide monitors (e.g., `1600px` centered for main dashboard views). Full-height sections must use `min-h-[100dvh]`.
+- **Containment:** Max-width containment for ultra-wide monitors: `1400px` centered (the `container` utility from the `2xl` breakpoint). Full-height sections must use `min-h-[100dvh]`.
 
 ## 6. Responsive Rules
 - **Mobile-First Collapse:** All multi-column layouts must collapse to a single column below `768px`. No exceptions.
 - **No Horizontal Scroll:** Horizontal overflow on mobile is a critical failure (except for intentionally scrollable data tables, which must have a visible scroll affordance).
-- **Touch Targets:** All interactive elements on mobile must have a minimum `44px` tap target.
-- **Typography Scaling:** Headlines scale via `clamp()`. Body text must never go below `1rem`/`14px`.
+- **Touch Targets:** All interactive elements on mobile must have a minimum `44px` tap target. Shared controls keep their compact desktop size and grow the hit area on coarse pointers (`pointer: coarse`) or below `md` (with `min-h-11`/`min-w-11` or an invisible `::after` hit area), so dense desktop tables are unaffected.
+- **Typography Scaling:** Headlines scale via `clamp()`. Body text, labels and input text must never go below `14px` (`0.875rem`, `text-sm`). Note that `1rem` is 16px here and is *not* the floor; body copy itself renders at 15px (`--text-md`).
+  - *Exception: `12px` (`text-xs`, `0.75rem`)* is allowed only for captions, badges/chips and table meta (secondary lines under a cell value, counters, timestamps). Nothing goes below 12px: arbitrary `text-[8px]` to `text-[11px]` are banned.
 
 ## 7. Motion & Interaction
 - **Spring Physics:** Default motion uses spring physics (`stiffness: 100, damping: 20`) for a premium, weighty feel. No linear easing.
 - **Staggered Orchestration:** Never mount dashboard lists instantly. Use cascade delays (waterfall reveals) for table rows and stat cards.
-- **Performance:** Animate exclusively via `transform` and `opacity`. Never animate `top`, `left`, `width`, or `height`.
+- **Performance:** Animate exclusively via `transform` and `opacity`. Never animate `top`, `left`, `width`, or `height`. Progress bars render at full width and fill with `transform: scaleX()` from the inline-start edge (`ProgressFill`). Name transitioned properties (`transition-colors`, `transition-[opacity,transform]`); `transition-all` is banned.
 - **Micro-Interactions:** Subtle hover states on table rows (slight background tint change) to aid scanning.
 
 ## 8. Anti-Patterns (Strictly Banned)
 - **NO emojis anywhere.** Use clean SVGs (e.g., Lucide icons) instead.
 - **NO `Inter` for text.** Inter is permitted for numerals only, subsetted to `U+30-39` — see §3. Using it for Arabic or Latin prose remains banned.
-- **NO pure black (`#000000`).**
+- **NO pure black (`#000000`) surfaces.** Black is allowed only as the text ink defined in §2; it is banned as a background, surface, overlay fill or shadow colour.
 - **NO neon/outer glow shadows.**
 - **NO oversaturated accents.** Fills are tints; text is the darkest shade of the same
   family. Never a saturated base color as a large background fill.

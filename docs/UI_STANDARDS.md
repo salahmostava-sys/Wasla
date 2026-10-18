@@ -11,11 +11,18 @@
 - **إجراء الإضافة (Add/Create):** استخدم دائماً أيقونة `Plus` أو `PlusCircle`.
 - **إجراء العرض/التفاصيل (View/Details):** استخدم دائماً أيقونة `Eye`.
 - **إجراء الحفظ (Save):** استخدم دائماً أيقونة `Save`.
-- **إجراء الإغلاق/الإلغاء (Close/Cancel):** استخدم دائماً أيقونة `X`.
+- **إجراء الإغلاق/الإلغاء (Close/Cancel):** استخدم دائماً أيقونة `X`. ويشمل ذلك ما ليس حذفاً للبيانات: مسح حقل البحث، مسح الفلاتر، إخفاء إشعار، وإزالة شارة من اختيار متعدد. حذف سجل من قاعدة البيانات يبقى `Trash2` دائماً.
+- **الأسهم الاتجاهية (Forward/Back):** سهم "التالي/فتح" هو `ChevronRight` (أو `ArrowRight`) مع `rtl:rotate-180` فيشير لليسار في العربية، وسهم الانطلاق القطري `ArrowUpRight` يأخذ `rtl:-scale-x-100`. لا تستعمل `ChevronLeft` ثابتاً لمعنى "التالي".
 
 ## 2. توحيد الأزرار (Button Standardization)
 - أي زر يحتوي على أيقونة يجب أن تكون الأيقونة على اليمين والنص على اليسار (أو العكس حسب دعم اللغة العربية RTL).
 - أزرار الحذف يجب أن تحتوي دائماً على خاصية التأكيد (Confirmation Modal) قبل تنفيذ الحذف في قاعدة البيانات.
+- **هدف اللمس 44px:** `Button` و`TabsTrigger` و`PaginationLink` و`OverflowMenu` وحقول `Input`/`Select` تضيف تلقائياً `pointer-coarse:min-h-11 pointer-coarse:min-w-11` (`shared/components/ui/touch-target.ts`). الشكل المضغوط يبقى على سطح المكتب بالفأرة. أي زر خام داخل `ui/` يستعمل `TOUCH_TARGET` نفسه.
+
+## 2.1 الحالات: التحميل والحقول المطلوبة
+- **التحميل:** الصفحة والقسم يستعملان `SkeletonPage` (`Loading.tsx` و`PageLoadingState` و`PageGuard` تفعل ذلك). الجدول المعلّق يرسم رأسه الحقيقي ثم `SkeletonTableRows` داخل `<tbody>` مع `aria-busy` على `<table>`، ولا يعرض حالة "لا نتائج" قبل وصول الطلب. `TableStatusPanel status="loading"` يرسم صفوف shimmer. الاستثناء الوحيد للـspinner: أيقونة 12–16px داخل زر أو حقل ينفّذ إجراءه (DESIGN.md §4).
+- **الحقل المطلوب:** `<Label required>` يرسم `*` بـ`aria-hidden`، و`Input`/`Textarea` يضعان `aria-required` تلقائياً عند `required` (أو مرّر `aria-required` صراحة إن كنت لا تريد تحقق المتصفح الأصلي). `BaseInput` يربط الاثنين.
+- **الأشرطة:** شريط التقدّم يرسم `ProgressFill` (عرض كامل + `scaleX` من بداية السطر) بدل `style={{ width }}`.
 
 ## 3. سياسة مكتبة الواجهة الواحدة (Single UI Library Policy)
 
