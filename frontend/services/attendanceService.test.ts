@@ -390,6 +390,61 @@ describe('attendanceService', () => {
     });
   });
 
+  describe('importAttendanceStatuses', () => {
+    it('preserves existing check-in, check-out and note while importing a status', async () => {
+      const upsert = vi.fn().mockResolvedValue({ error: null });
+      fromMock.mockImplementation((table: string) => table === 'attendance' ? {
+        select: vi.fn().mockReturnThis(),
+        in: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: [{ employee_id: 'emp-1', date: '2026-07-01', check_in: '09:00', check_out: '17:00', note: 'kept' }], error: null }),
+        upsert,
+      } : createQueryBuilder({ data: null, error: null }));
+      await attendanceService.importAttendanceStatuses([{ employee_id: 'emp-1', date: '2026-07-01', status: 'absent' }]);
+      expect(upsert).toHaveBeenCalledWith([{ employee_id: 'emp-1', date: '2026-07-01', status: 'absent', check_in: '09:00', check_out: '17:00', note: 'kept' }], { onConflict: 'employee_id,date' });
+    });
+
+    it('queries every employee and date in bounded lists before preserving imported statuses', async () => {
+      const queries: Array<{ employeeIds: string[]; dates: string[] }> = [];
+      const upsert = vi.fn().mockResolvedValue({ error: null });
+      fromMock.mockImplementation((table: string) => {
+        if (table !== 'attendance') return createQueryBuilder({ data: null, error: null });
+        const query = { employeeIds: [] as string[], dates: [] as string[] };
+        return {
+          select: vi.fn().mockReturnThis(),
+          in(field: string, values: string[]) {
+            if (field === 'employee_id') query.employeeIds = values;
+            else query.dates = values;
+            return this;
+          },
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn().mockImplementation(async () => {
+            queries.push(query);
+            return { data: query.employeeIds.map(id => ({ employee_id: id, date: query.dates[0], check_in: '09:00', check_out: null, note: id })), error: null };
+          }),
+          upsert,
+        };
+      });
+      const payloads = Array.from({ length: 205 }, (_, i) => ({ employee_id: `emp-${i}`, date: '2026-07-01', status: 'late' as const }));
+      await attendanceService.importAttendanceStatuses(payloads);
+      expect(queries).toHaveLength(3);
+      expect(queries.flatMap(query => query.employeeIds)).toEqual(payloads.map(row => row.employee_id));
+      expect(queries.every(query => query.employeeIds.length <= 100 && query.dates.length <= 100)).toBe(true);
+      expect(upsert.mock.calls[0][0]).toContainEqual({ ...payloads[204], check_in: '09:00', check_out: null, note: 'emp-204' });
+
+      queries.length = 0;
+      const manyDates = Array.from({ length: 205 }, (_, i) => ({
+        employee_id: 'one-employee',
+        date: new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
+        status: 'late' as const,
+      }));
+      await attendanceService.importAttendanceStatuses(manyDates);
+      expect(queries).toHaveLength(3);
+      expect(queries.flatMap(query => query.dates)).toEqual(manyDates.map(row => row.date));
+      expect(queries.every(query => query.employeeIds.length <= 100 && query.dates.length <= 100)).toBe(true);
+    });
+  });
+
   describe('deleteDailyAttendanceByKeys', () => {
     it('deletes successfully', async () => {
       tableResults.attendance = { data: null, error: null };

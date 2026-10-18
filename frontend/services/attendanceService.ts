@@ -155,6 +155,40 @@ const attendanceService = {
     if (error) handleSupabaseError(error, 'attendanceService.bulkUpsertDailyAttendance');
   },
 
+  importAttendanceStatuses: async (payloads: Array<{
+    employee_id: string;
+    date: string;
+    status: 'present' | 'absent' | 'leave' | 'sick' | 'late';
+  }>) => {
+    if (!payloads.length) return;
+    type ExistingStatus = { employee_id: string; date: string; check_in: string | null; check_out: string | null; note: string | null };
+    const existing: ExistingStatus[] = [];
+    const employeeIds = [...new Set(payloads.map(row => row.employee_id))];
+    const dates = [...new Set(payloads.map(row => row.date))];
+    const lookupChunkSize = 100;
+    for (let employeeOffset = 0; employeeOffset < employeeIds.length; employeeOffset += lookupChunkSize) {
+      for (let dateOffset = 0; dateOffset < dates.length; dateOffset += lookupChunkSize) {
+        const employees = employeeIds.slice(employeeOffset, employeeOffset + lookupChunkSize);
+        const days = dates.slice(dateOffset, dateOffset + lookupChunkSize);
+        existing.push(...await fetchAllPages<ExistingStatus>(async (offset, limit) => await supabase.from('attendance')
+          .select('employee_id, date, check_in, check_out, note')
+          .in('employee_id', employees)
+          .in('date', days)
+          .order('id')
+          .range(offset, offset + limit - 1)));
+      }
+    }
+    const byKey = new Map(existing.map(row => [`${row.employee_id}:${row.date}`, row]));
+    const rows = payloads.map(row => ({
+      ...row,
+      check_in: byKey.get(`${row.employee_id}:${row.date}`)?.check_in ?? null,
+      check_out: byKey.get(`${row.employee_id}:${row.date}`)?.check_out ?? null,
+      note: byKey.get(`${row.employee_id}:${row.date}`)?.note ?? null,
+    }));
+    const { error } = await supabase.from('attendance').upsert(rows, { onConflict: 'employee_id,date' });
+    if (error) handleSupabaseError(error, 'attendanceService.importAttendanceStatuses');
+  },
+
   deleteDailyAttendance: async (id: string) => {
     const { error } = await supabase.from('attendance').delete().eq('id', id);
     if (error) handleSupabaseError(error, 'attendanceService.deleteDailyAttendance');

@@ -199,7 +199,7 @@ export const leaveService = {
     return balances.filter((balance) => {
       const emp = empMap.get(balance.employee_id);
       if (emp && !isOperationallyVisibleEmployee(emp)) {
-        return balance.is_terminated === true && balance.settled_days !== 0;
+        return balance.is_terminated === true && balance.available_days !== 0;
       }
       return true;
     });

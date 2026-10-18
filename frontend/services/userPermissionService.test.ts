@@ -32,6 +32,19 @@ describe('userPermissionService', () => {
     });
   });
 
+  describe('upsertRole', () => {
+    it('updates an existing role for an admin and detects zero rows hidden by RLS', async () => {
+      const maybeSingle = vi.fn().mockResolvedValue({ data: { id: 'r1' }, error: null });
+      const select = vi.fn().mockResolvedValueOnce({ data: [{ id: 'r1' }], error: null })
+        .mockResolvedValueOnce({ data: [], error: null });
+      const update = vi.fn().mockReturnValue({ eq: () => ({ select }) });
+      vi.mocked(supabase.from).mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle }) }), update } as never);
+      await expect(userPermissionService.upsertRole('u1', 'finance')).resolves.toBeUndefined();
+      await expect(userPermissionService.upsertRole('u1', 'finance')).rejects.toThrow('Role change not permitted');
+      expect(update).toHaveBeenCalledWith({ role: 'finance' });
+    });
+  });
+
   describe('upsertPermission & deletePermission', () => {
     it('upserts user permission with onConflict clause', async () => {
       const mockUpsert = vi.fn().mockResolvedValue({ error: null });

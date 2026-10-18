@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 
-const { tableResults, fromMock, salaryPreviewMock } = vi.hoisted(() => {
+const { tableResults, fromMock, salaryPreviewMock, rpcMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
   return {
     tableResults: tableResultsLocal,
@@ -9,11 +9,12 @@ const { tableResults, fromMock, salaryPreviewMock } = vi.hoisted(() => {
       createQueryBuilder(tableResultsLocal[table] ?? { data: null, error: null }),
     ),
     salaryPreviewMock: vi.fn(),
+    rpcMock: vi.fn(),
   };
 });
 
 vi.mock('@services/supabase/client', () => ({
-  supabase: { from: fromMock },
+  supabase: { from: fromMock, rpc: rpcMock },
 }));
 
 vi.mock('@services/salaryService', () => ({
@@ -38,6 +39,14 @@ describe('financeService', () => {
       createQueryBuilder(tableResults[table] ?? { data: null, error: null }),
     );
     salaryPreviewMock.mockResolvedValue([]);
+  });
+
+  it('returns the database carry-over count and propagates RPC failures', async () => {
+    rpcMock.mockResolvedValueOnce({ data: 2, error: null })
+      .mockResolvedValueOnce({ data: null, error: new Error('atomic insert failed') });
+    expect(await financeService.carryOverExpenses('2026-12', 'December 2026')).toBe(2);
+    expect(rpcMock).toHaveBeenCalledWith('carry_over_finance_expenses', { p_source_month: '2026-12', p_month_label: 'December 2026' });
+    await expect(financeService.carryOverExpenses('2026-12', 'December 2026')).rejects.toThrow('atomic insert failed');
   });
 
   // ── getByMonth ────────────────────────────────────────────────────────────
