@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
+import { financeQueryKeys } from '@modules/finance/lib/queryKeys';
 import { formatCurrency, formatNumber } from '@shared/lib/formatters';
 
 import type React from 'react';
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import {
@@ -33,7 +35,9 @@ import {
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { useFinance } from '@modules/finance/hooks/useFinance';
-import type { FinanceTransaction, TransactionType } from '@services/financeService';
+import { financeService, type FinanceTransaction, type TransactionType } from '@services/financeService';
+import { useToast } from '@shared/hooks/use-toast';
+import { toast as sonnerToast } from '@shared/components/ui/sonner';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { TreasuryTab } from '../components/TreasuryTab';
@@ -350,7 +354,9 @@ function TransactionTable(props: Readonly<TransactionTableProps>) {
 export default function FinancePage() {
   const { t: tr, i18n } = useTranslation();
   const { selectedMonth } = useTemporalContext();
+  const queryClient = useQueryClient();
   const {
+    uid,
     loading,
     error,
     refetch,
@@ -368,6 +374,7 @@ export default function FinancePage() {
     isSyncing,
     platformStats,
   } = useFinance();
+  const { toast } = useToast();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editField, setEditField] = useState<'description' | 'amount'>('description');
   const [editText, setEditText] = useState('');
@@ -392,9 +399,21 @@ export default function FinancePage() {
   const saveEdit = async (id: string) => {
     if (editField === 'amount') {
       const num = Number(editText);
-      if (num > 0) await updateTransaction({ id, amount: num });
+      if (!Number.isFinite(num) || num <= 0) {
+        toast({ title: tr('pageUiPositiveAmountRequired'), variant: 'destructive' });
+        return;
+      }
+      try {
+        await updateTransaction({ id, amount: num });
+      } catch {
+        return; // useFinance reports the save error; retain the editor for a retry.
+      }
     } else {
-      await updateTransaction({ id, description: editText });
+      try {
+        await updateTransaction({ id, description: editText });
+      } catch {
+        return;
+      }
     }
     setEditingId(null);
   };
@@ -405,6 +424,7 @@ export default function FinancePage() {
   const [newRevenue, setNewRevenue] = useState({ amount: '', description: '' });
   const [newExpense, setNewExpense] = useState({ amount: '', description: '' });
   const [carryingOver, setCarryingOver] = useState(false);
+  const carryOverInFlight = useRef(false);
 
   const handleAddRow = async (type: TransactionType) => {
     const row = type === 'revenue' ? newRevenue : newExpense;
@@ -423,23 +443,32 @@ export default function FinancePage() {
   };
 
   const handleCarryOver = async () => {
-    if (expenseItems.length === 0) return;
+    if (expenseItems.length === 0 || carryOverInFlight.current) return;
+    carryOverInFlight.current = true;
     setCarryingOver(true);
     try {
       const [y, m] = selectedMonth.split('-').map(Number);
       const nextMonth = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
-      for (const item of expenseItems) {
-        if (item.is_auto) continue;
-        await createTransaction({
-          type: 'expense',
-          category: item.category,
-          description: `${item.description || item.category} (مرحّل من ${monthLabel})`,
-          amount: item.amount,
-          month_year: nextMonth,
-          date: `${nextMonth}-01`,
-        });
+      const existing = await financeService.getByMonth(nextMonth);
+      const copiedIds = new Set(existing.map((row) => row.notes).filter(Boolean));
+      // A fast no-op path only; the database owns the final decision and atomic insert.
+      const needsCopy = expenseItems.some((item) => !item.is_auto &&
+        !copiedIds.has(`carry-over:${selectedMonth}:${item.id}`) &&
+        !existing.some((row) => row.type === 'expense' && row.category === item.category &&
+          row.amount === item.amount && row.notes == null && row.reference_type == null &&
+          row.reference_id == null && row.description === `${item.description || item.category} (مرحّل من ${monthLabel})`));
+      if (needsCopy) {
+        const copied = await financeService.carryOverExpenses(selectedMonth, monthLabel);
+        if (copied > 0) {
+          await queryClient.invalidateQueries({ queryKey: financeQueryKeys.summary(uid, nextMonth) });
+          sonnerToast.success(tr('financeCarryOverSuccess', { copied }));
+        }
+        refetch();
       }
+    } catch {
+      sonnerToast.error(tr('financeCarryOverError'), { description: tr('financeCarryOverRetry') });
     } finally {
+      carryOverInFlight.current = false;
       setCarryingOver(false);
     }
   };

@@ -1,4 +1,5 @@
 import { Check, Edit, Loader2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import type { TreasuryAccount, TreasuryCategory, TreasuryTransactionType } from '../types/treasury';
@@ -20,6 +21,7 @@ export function TreasuryEditTransactionRow({
   onCancel: () => void;
   onSubmit: () => void;
 }>) {
+  const { t } = useTranslation();
   const updateForm = (updates: Partial<TreasuryTransactionForm>) => onFormChange({ ...form, ...updates });
   const categoryType = form.type === 'income' ? 'income' : 'expense';
 
@@ -71,11 +73,11 @@ export function TreasuryEditTransactionRow({
       <td className="ta-td">
         <div className="flex items-center gap-1 justify-center">
           <Button onClick={onSubmit} disabled={isSubmitting || !form.accountId || !form.amount}
-            size="icon" variant="ghost" className="h-7 w-7 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40" title="حفظ">
+            size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40" title={t('save')} aria-label={t('save')}>
             {isSubmitting ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
           </Button>
           <Button onClick={onCancel} disabled={isSubmitting}
-            size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:text-rose-300 dark:hover:bg-rose-950/40" title="إلغاء">
+            size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:text-rose-300 dark:hover:bg-rose-950/40" title={t('cancel')} aria-label={t('cancel')}>
             <X size={13} />
           </Button>
         </div>

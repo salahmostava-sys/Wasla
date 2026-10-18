@@ -2,6 +2,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
 import { TreasuryLedgerTable } from './TreasuryLedgerTable';
+import { TreasuryEditTransactionRow } from './TreasuryEditTransactionRow';
+import { createEmptyTransactionForm } from './TreasuryAddTransactionForm';
 import { EMPTY_TREASURY_LEDGER_FILTERS, TreasuryLedgerFilters } from './TreasuryLedgerFilters';
 import type { TreasuryTransaction } from '../types/treasury';
 
@@ -85,6 +87,26 @@ describe('TreasuryLedgerTable', () => {
     expect(screen.getByText('Income')).toBeInTheDocument();
     expect(screen.getByText('Transfer')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Description' })).toBeInTheDocument();
+  });
+});
+
+describe('TreasuryEditTransactionRow', () => {
+  afterAll(async () => {
+    await i18n.changeLanguage('ar');
+  });
+
+  it('names save and cancel icon buttons in the current language with mobile-sized targets', async () => {
+    await i18n.changeLanguage('en');
+    render(<table><tbody><TreasuryEditTransactionRow
+      form={createEmptyTransactionForm()} accounts={[]} categories={[]} apps={[]}
+      isSubmitting={false} onFormChange={noop} onCancel={noop} onSubmit={noop}
+    /></tbody></table>);
+
+    for (const key of ['save', 'cancel'] as const) {
+      const button = screen.getByRole('button', { name: i18n.t(key) });
+      expect(button).toHaveAttribute('title', i18n.t(key));
+      expect(button).toHaveClass('h-11', 'w-11');
+    }
   });
 });
 
