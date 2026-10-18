@@ -51,7 +51,7 @@ const WalletPage = () => {
 
   // Filter balances by search query and show employees with non-zero balances or active status
   const displayedBalances = useMemo(() => {
-    const filtered = balances.filter(b => b.balance > 0 || b.employee_status === 'active');
+    const filtered = balances.filter(b => b.balance !== 0 || b.employee_status === 'active');
     if (!searchQuery) return filtered;
     return filtered.filter(b => b.employee_name.includes(searchQuery));
   }, [balances, searchQuery]);
@@ -68,7 +68,7 @@ const WalletPage = () => {
       className: 'text-start',
       numeric: true,
       render: (item) => (
-        <span className={`font-sans font-bold tabular-nums tracking-tight ${item.balance > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-green-600 dark:text-green-400'}`}>
+        <span className={`font-sans font-bold tabular-nums tracking-tight ${item.balance > 0 ? 'text-warning ' : 'text-success '}`}>
           {t('walletBalanceCurrency', { amount: item.balance.toLocaleString('en-US') })}
         </span>
       ),
@@ -82,7 +82,7 @@ const WalletPage = () => {
           <Button 
             variant="outline" 
             size="sm" 
-            className="h-8 gap-1 border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 dark:border-orange-900/50 dark:bg-orange-900/20 dark:text-orange-400"
+            className="h-8 gap-1 border-warning/30 bg-warning/10 text-foreground hover:bg-warning/20 "
             onClick={() => handleOpenTransaction({ id: item.employee_id, name: item.employee_name }, 'collection')}
           >
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -91,7 +91,7 @@ const WalletPage = () => {
           <Button 
             variant="outline" 
             size="sm" 
-            className="h-8 gap-1 border-green-200 bg-green-50 text-green-700 hover:bg-green-100 dark:border-green-900/50 dark:bg-green-900/20 dark:text-green-400"
+            className="h-8 gap-1 border-success/30 bg-success/10 text-success hover:bg-success/20 "
             onClick={() => handleOpenTransaction({ id: item.employee_id, name: item.employee_name }, 'deposit')}
             disabled={item.balance <= 0}
           >

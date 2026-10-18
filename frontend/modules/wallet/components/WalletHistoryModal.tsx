@@ -301,15 +301,15 @@ function walletTransactionAppearance(isCollection: boolean) {
   if (isCollection)
     return {
       Icon: ArrowUpRight,
-      iconColor: 'bg-orange-100 text-orange-600 dark:bg-orange-900/30',
-      amountColor: 'text-orange-600',
+      iconColor: 'bg-warning/10 text-warning ',
+      amountColor: 'text-warning',
       label: 'walletCashCollection',
       sign: '+',
     };
   return {
     Icon: ArrowDownRight,
-    iconColor: 'bg-green-100 text-green-600 dark:bg-green-900/30',
-    amountColor: 'text-green-600',
+    iconColor: 'bg-success/10 text-success ',
+    amountColor: 'text-success',
     label: 'walletDepositPaid',
     sign: '-',
   };
