@@ -191,7 +191,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
 
         <div className="space-y-4 py-2">
           {/* Vehicle + Date */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor={`${formId}-vehicle`}>المركبة <span className="text-destructive">*</span></Label>
               <Combobox
@@ -214,7 +214,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           </div>
 
           {/* Type + Total Cost */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label id={`${formId}-type-label`}>نوع الصيانة <span className="text-destructive">*</span></Label>
               <Select value={maintType} onValueChange={setMaintType}>
@@ -275,9 +275,9 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                 <table className="data-table data-table-compact w-full text-sm">
                   <thead className="bg-muted/50">
                     <tr>
-                      <th className="text-right p-2.5 font-medium">القطعة</th>
-                      <th className="text-right p-2.5 font-medium w-24">الكمية</th>
-                      <th className="text-right p-2.5 font-medium w-32">سعر الشراء/قطعة</th>
+                      <th className="text-start p-2.5 font-medium">القطعة</th>
+                      <th className="text-start p-2.5 font-medium w-24">الكمية</th>
+                      <th className="text-start p-2.5 font-medium w-32">سعر الشراء/قطعة</th>
                       <th className="p-2.5 w-10" />
                     </tr>
                   </thead>
@@ -356,7 +356,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           {finalTotalCost > 0 && (
             <div className="bg-primary/5 border border-primary/20 rounded-lg px-4 py-3 flex items-center justify-between">
               <span className="text-sm font-medium">إجمالي تكلفة الصيانة:</span>
-              <span className="text-lg font-bold text-primary">
+              <span className="text-lg font-bold font-mono tabular-nums text-primary">
                 {formatCurrency(finalTotalCost)}
               </span>
             </div>

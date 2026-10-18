@@ -1,7 +1,7 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { useState, useMemo } from 'react';
-import { Plus, Trash2, Search, Wrench, Calendar, Car, Banknote, Edit2, X } from 'lucide-react';
+import { Plus, Trash2, Search, Wrench, Calendar, Car, Banknote, Pencil, X } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { DateRangeField } from '@shared/components/DateRangeField';
@@ -29,12 +29,12 @@ import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGat
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 
 const TYPE_COLORS: Record<string, string> = {
-  'غيار زيت':    'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-  'صيانة دورية': 'bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
-  'إطارات':      'bg-slate-100 text-foreground dark:bg-slate-800',
-  'بطارية':      'bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300',
-  'فرامل':       'bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300',
-  'أعطال':       'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
+  'غيار زيت':    'bg-warning/10 text-foreground ',
+  'صيانة دورية': 'bg-info/10 text-info ',
+  'إطارات':      'bg-muted text-foreground ',
+  'بطارية':      'bg-primary/10 text-primary ',
+  'فرامل':       'bg-warning/10 text-foreground ',
+  'أعطال':       'bg-destructive/10 text-destructive ',
   'أخرى':        'bg-muted text-muted-foreground',
 };
 
@@ -58,7 +58,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
             {log.type}
           </span>
           {log.status && log.status !== 'مكتملة' && (
-            <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-warning/10 text-foreground ">
               {log.status}
             </span>
           )}
@@ -70,7 +70,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
               className="text-muted-foreground hover:text-primary p-1 rounded"
               title="تعديل"
             >
-              <Edit2 size={15} />
+              <Pencil size={15} />
             </Button>
           )}
           {canDelete && (
@@ -236,23 +236,23 @@ export function MaintenanceLogsTab() {
       <div className="flex flex-col gap-3 items-start">
         <div className="flex gap-4">
           <div className="text-center">
-            <p className="text-2xl font-bold text-foreground">{logs.length}</p>
+            <p className="text-2xl font-bold font-mono tabular-nums text-foreground">{logs.length}</p>
             <p className="text-xs text-muted-foreground">إجمالي السجلات</p>
           </div>
           <div className="border-r border-border/50" />
           <div className="text-center">
-            <p className="text-2xl font-bold text-primary">{totalCost.toLocaleString('en-US')}</p>
+            <p className="text-2xl font-bold font-mono tabular-nums text-primary">{totalCost.toLocaleString('en-US')}</p>
             <p className="text-xs text-muted-foreground">إجمالي التكاليف (ر.س)</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full min-w-0">
           <div className="relative flex-1 min-w-[min(100%,16rem)]">
-            <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="بحث باللوحة أو نوع الصيانة..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="pr-8"
+              className="ps-8"
             />
           </div>
           <DateRangeField

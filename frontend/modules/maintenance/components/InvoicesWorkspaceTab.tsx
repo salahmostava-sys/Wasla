@@ -142,8 +142,8 @@ export function InvoicesWorkspaceTab() {
             <p className="text-xs text-muted-foreground">مرتبة من الأحدث إلى الأقدم مع البنود والإجمالي وصورة الفاتورة.</p>
           </div>
           <div className="relative w-full sm:w-80">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
-            <Input aria-label="بحث في الفواتير" value={archiveSearch} onChange={(event) => setArchiveSearch(event.target.value)} placeholder="رقم الفاتورة، المورد أو الصنف..." className="pr-9" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+            <Input aria-label="بحث في الفواتير" value={archiveSearch} onChange={(event) => setArchiveSearch(event.target.value)} placeholder="رقم الفاتورة، المورد أو الصنف..." className="ps-9" />
           </div>
         </div>
         {archiveRows.length === 0 ? (
@@ -215,7 +215,7 @@ export function InvoicesWorkspaceTab() {
         {comparisonInvoices.length < 2 ? <EmptyState text="اختر فاتورتين على الأقل لإجراء المقارنة." /> : (
           <div className="overflow-x-auto rounded-xl border border-border/60">
             <table className="data-table w-full min-w-[760px] text-sm">
-              <thead><tr><th className="p-3 text-right">الصنف</th><th className="p-3 text-right">أقل سعر</th><th className="p-3 text-right">المؤسسة الأرخص</th><th className="p-3 text-right">كل الأسعار</th><th className="p-3 text-right">التوفير</th></tr></thead>
+              <thead><tr><th className="p-3 text-start">الصنف</th><th className="p-3 text-start">أقل سعر</th><th className="p-3 text-start">المؤسسة الأرخص</th><th className="p-3 text-start">كل الأسعار</th><th className="p-3 text-start">التوفير</th></tr></thead>
               <tbody className="divide-y divide-border/50">
                 {comparison.map((row) => (
                   <tr key={row.normalizedName}>
@@ -237,19 +237,19 @@ export function InvoicesWorkspaceTab() {
           <h2 className="font-semibold text-foreground">ابحث عن الصنف قبل الشراء</h2>
           <p className="mt-1 text-xs text-muted-foreground">اكتب اسم القطعة ليظهر أرخص سعر مسجل وباقي عروض الموردين.</p>
           <div className="relative mt-4 max-w-xl">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={17} />
-            <Input aria-label="اسم الصنف المطلوب" value={quoteSearch} onChange={(event) => setQuoteSearch(event.target.value)} placeholder="مثال: بطارية 70 أمبير أو زيت..." className="h-11 pr-10" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={17} />
+            <Input aria-label="اسم الصنف المطلوب" value={quoteSearch} onChange={(event) => setQuoteSearch(event.target.value)} placeholder="مثال: بطارية 70 أمبير أو زيت..." className="h-11 ps-10" />
           </div>
         </div>
         {!quoteSearch.trim() ? <EmptyState text="ابدأ بكتابة اسم الصنف لعرض الأسعار." /> : offers.length === 0 ? <EmptyState text="لا توجد أسعار مسجلة لهذا الصنف." /> : (
           <>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-success/40 bg-success/5 p-4"><p className="text-xs text-muted-foreground">أقل سعر</p><p className="mt-2 text-2xl font-bold text-success">{formatCurrency(offers[0].unitCost)}</p></div>
+              <div className="rounded-xl border border-success/40 bg-success/5 p-4"><p className="text-xs text-muted-foreground">أقل سعر</p><p className="mt-2 text-2xl font-bold font-mono tabular-nums text-success">{formatCurrency(offers[0].unitCost)}</p></div>
               <div className="rounded-xl border border-border/60 bg-card p-4"><p className="text-xs text-muted-foreground">المؤسسة الأرخص</p><p className="mt-2 font-bold text-foreground">{offers[0].supplier}</p></div>
               <div className="rounded-xl border border-border/60 bg-card p-4"><p className="text-xs text-muted-foreground">آخر فاتورة للسعر الأرخص</p><p className="mt-2 font-bold text-foreground" dir="ltr">#{offers[0].invoiceNumber}</p><p className="text-xs text-muted-foreground">{formatDate(offers[0].invoiceDate)}</p></div>
             </div>
             <div className="overflow-x-auto rounded-xl border border-border/60">
-              <table className="data-table w-full min-w-[680px] text-sm"><thead><tr><th className="p-3 text-right">الصنف</th><th className="p-3 text-right">سعر الوحدة</th><th className="p-3 text-right">المؤسسة</th><th className="p-3 text-right">الفاتورة</th><th className="p-3 text-right">التاريخ</th></tr></thead><tbody className="divide-y divide-border/50">{offers.map((offer, index) => <tr key={offer.id} className={index === 0 ? 'bg-success/5' : ''}><td className="p-3 font-medium">{offer.name}</td><td className={`p-3 font-bold ${index === 0 ? 'text-success' : ''}`}>{formatCurrency(offer.unitCost)}</td><td className="p-3">{offer.supplier}</td><td className="p-3" dir="ltr">#{offer.invoiceNumber}</td><td className="p-3">{formatDate(offer.invoiceDate)}</td></tr>)}</tbody></table>
+              <table className="data-table w-full min-w-[680px] text-sm"><thead><tr><th className="p-3 text-start">الصنف</th><th className="p-3 text-start">سعر الوحدة</th><th className="p-3 text-start">المؤسسة</th><th className="p-3 text-start">الفاتورة</th><th className="p-3 text-start">التاريخ</th></tr></thead><tbody className="divide-y divide-border/50">{offers.map((offer, index) => <tr key={offer.id} className={index === 0 ? 'bg-success/5' : ''}><td className="p-3 font-medium">{offer.name}</td><td className={`p-3 font-bold ${index === 0 ? 'text-success' : ''}`}>{formatCurrency(offer.unitCost)}</td><td className="p-3">{offer.supplier}</td><td className="p-3" dir="ltr">#{offer.invoiceNumber}</td><td className="p-3">{formatDate(offer.invoiceDate)}</td></tr>)}</tbody></table>
             </div>
           </>
         )}

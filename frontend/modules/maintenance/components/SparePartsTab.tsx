@@ -64,9 +64,9 @@ const emptyPurchase = (): PurchaseForm => ({
 function StockBadge({ qty, minAlert }: Readonly<{ qty: number; minAlert: number }>) {
   const isLow = qty < minAlert;
   const isEmpty = qty <= 0;
-  if (isEmpty) return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400">نفد المخزون</span>;
-  if (isLow)   return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">مخزون منخفض</span>;
-  return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">متوفر</span>;
+  if (isEmpty) return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-destructive/10 text-destructive ">نفد المخزون</span>;
+  if (isLow) return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-warning/10 text-foreground ">مخزون منخفض</span>;
+  return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-success/10 text-success ">متوفر</span>;
 }
 
 // ── Add/Edit Purchase Modal ───────────────────────────────────────────────────
@@ -175,7 +175,7 @@ function PurchaseModal({
           </div>
 
           {/* Quantity + Unit */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>{isEdit ? 'الكمية في المخزون' : 'الكمية المشتراة'} <span className="text-destructive">*</span></Label>
               <Input
@@ -203,7 +203,7 @@ function PurchaseModal({
           </div>
 
           {/* Price + Part Number */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>
                 {isEdit ? 'سعر الوحدة (ر.س)' : 'سعر الشراء للوحدة (ر.س)'}
@@ -361,21 +361,21 @@ export function SparePartsTab() {
   return (
     <div className="space-y-4">
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-card border border-border/60 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-foreground">{summary.total}</p>
+          <p className="text-xl font-bold font-mono tabular-nums text-foreground">{summary.total}</p>
           <p className="text-xs text-muted-foreground mt-0.5">إجمالي الأصناف</p>
         </div>
         <div className="bg-card border border-border/60 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-primary">{summary.value.toLocaleString('en-US')}</p>
+          <p className="text-xl font-bold font-mono tabular-nums text-primary">{summary.value.toLocaleString('en-US')}</p>
           <p className="text-xs text-muted-foreground mt-0.5">قيمة المخزون (ر.س)</p>
         </div>
-        <div className="bg-card border border-orange-200 dark:border-orange-900/50 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-orange-600">{summary.low}</p>
+        <div className="bg-card border border-warning/30 rounded-xl p-3 text-center">
+          <p className="text-xl font-bold font-mono tabular-nums text-warning">{summary.low}</p>
           <p className="text-xs text-muted-foreground mt-0.5">مخزون منخفض</p>
         </div>
-        <div className="bg-card border border-rose-200 dark:border-rose-900/50 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-rose-600">{summary.empty}</p>
+        <div className="bg-card border border-destructive/30 rounded-xl p-3 text-center">
+          <p className="text-xl font-bold font-mono tabular-nums text-destructive">{summary.empty}</p>
           <p className="text-xs text-muted-foreground mt-0.5">نفد المخزون</p>
         </div>
       </div>
@@ -384,12 +384,12 @@ export function SparePartsTab() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex-1">
           <div className="relative w-full sm:w-72">
-            <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="بحث بالقطعة أو المورد أو رقم الفاتورة..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-            className="pr-8"
+            className="ps-8"
             />
           </div>
           {/* الحقلان كانا مفصولين بزر المسح والعدّاد بينهما، فيقرأ الشريط كحقلين
@@ -436,7 +436,7 @@ export function SparePartsTab() {
         <div className="border border-border/60 rounded-xl overflow-x-auto">
           <table className="data-table w-full min-w-[640px] text-sm">
             <thead className="bg-muted/50">
-              <tr className="text-right">
+              <tr className="text-start">
                 <th className="p-3 font-semibold text-muted-foreground">اسم القطعة</th>
                 <th className="p-3 font-semibold text-muted-foreground text-center">الكمية</th>
                 <th className="p-3 font-semibold text-muted-foreground text-center">سعر الوحدة</th>
@@ -451,17 +451,17 @@ export function SparePartsTab() {
               {filtered.map(part => {
                 const isLow = Number(part.stock_quantity) < Number(part.min_stock_alert ?? 5);
                 return (
-                  <tr key={part.id} className={`hover:bg-muted/20 transition-colors ${isLow ? 'bg-orange-50/30 dark:bg-orange-950/10' : ''}`}>
+                  <tr key={part.id} className={`hover:bg-muted/20 transition-colors ${isLow ? 'bg-warning/30 ' : ''}`}>
                     <td className="p-3">
                       <div className="flex items-center gap-2">
-                        {isLow && <AlertTriangle size={14} className="text-orange-500 shrink-0" />}
+                        {isLow && <AlertTriangle size={14} className="text-warning shrink-0" />}
                         <div>
                           <p className="font-medium text-foreground">{part.name_ar}</p>
                           {part.part_number && (
                             <p className="text-xs text-muted-foreground font-mono">{part.part_number}</p>
                           )}
                           {part.invoice_number && (
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                            <p className="text-xs text-muted-foreground mt-0.5">
                               فاتورة #{part.invoice_number}
                               {part.invoice_date && ` · ${formatStandardDateTime(part.invoice_date)}`}
                               {part.invoice_attachment_url && (

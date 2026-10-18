@@ -23,12 +23,12 @@ import { buildInvoiceReportOptions } from '@modules/maintenance/lib/invoiceRepor
 
 
 const TYPE_COLORS: Record<string, string> = {
-  'غيار زيت':    'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-  'صيانة دورية': 'bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
-  'إطارات':      'bg-slate-100 text-foreground dark:bg-slate-800',
-  'بطارية':      'bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300',
-  'فرامل':       'bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300',
-  'أعطال':       'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
+  'غيار زيت':    'bg-warning/10 text-foreground ',
+  'صيانة دورية': 'bg-info/10 text-info ',
+  'إطارات':      'bg-muted text-foreground ',
+  'بطارية':      'bg-primary/10 text-primary ',
+  'فرامل':       'bg-warning/10 text-foreground ',
+  'أعطال':       'bg-destructive/10 text-destructive ',
   'أخرى':        'bg-muted text-muted-foreground',
 };
 
@@ -72,7 +72,7 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
           
           {/* Right side: Vehicle plate number & icon */}
           <div className="flex items-center gap-3 min-w-[180px] shrink-0">
-            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-full bg-info/10 text-info flex items-center justify-center shrink-0">
               <Car size={20} />
             </div>
             <div className="flex flex-col items-start text-right min-w-0">
@@ -95,7 +95,7 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
 
           {/* Left side: Cost & Expand Indicator */}
           <div className="flex items-center justify-between md:justify-end gap-4 shrink-0 border-t md:border-t-0 pt-2 md:pt-0 border-border/30">
-            <div className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
+            <div className="flex items-center gap-1.5 text-destructive ">
               <Banknote size={16} className="shrink-0" />
               <span className="font-bold text-lg">{formatCurrency(group.total_cost)}</span>
             </div>
@@ -116,7 +116,7 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
               <div key={log.id} className="bg-background border border-border/60 rounded-lg p-3 shadow-sm">
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${colorClass}`}>
+                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${colorClass}`}>
                       {log.type}
                     </span>
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -523,12 +523,12 @@ export function VehicleReportsTab() {
         />
 
         <div className="relative min-w-0 w-full">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
           <Input
             placeholder="بحث برقم اللوحة..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pr-9 h-10 rounded-xl bg-card border-border/60"
+            className="ps-9 h-10 rounded-xl bg-card border-border/60"
           />
         </div>
 
