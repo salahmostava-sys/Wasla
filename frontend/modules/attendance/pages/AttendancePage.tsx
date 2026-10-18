@@ -93,9 +93,10 @@ const Attendance = () => {
       }
 
       const daysInMonth = new Date(Number(selectedYear), Number(selectedMonth) + 1, 0).getDate();
-      const parsedRecords = parseAttendanceImportMatrix(json as (string | number | null | undefined)[][], selectedYear, monthNumberStr, daysInMonth);
+      const invalidRows: Array<{ row: number; column: number; value: string }> = [];
+      const parsedRecords = parseAttendanceImportMatrix(json as (string | number | null | undefined)[][], selectedYear, monthNumberStr, daysInMonth, invalidRows);
 
-      if (parsedRecords.length === 0) {
+      if (parsedRecords.length === 0 && invalidRows.length === 0) {
         toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });
         return;
       }
@@ -115,9 +116,6 @@ const Attendance = () => {
         employee_id: string;
         date: string;
         status: 'present' | 'absent' | 'leave' | 'sick' | 'late';
-        check_in: null;
-        check_out: null;
-        note: string;
       }> = [];
 
       const deletePayloads: Array<{ employee_id: string; date: string }> = [];
@@ -137,9 +135,6 @@ const Attendance = () => {
             employee_id: empId,
             date: rec.date,
             status: rec.status,
-            check_in: null,
-            check_out: null,
-            note: '',
           });
         }
       }
@@ -148,7 +143,7 @@ const Attendance = () => {
       const BATCH_SIZE = 500;
       for (let i = 0; i < validPayloads.length; i += BATCH_SIZE) {
         const batch = validPayloads.slice(i, i + BATCH_SIZE);
-        await attendanceService.bulkUpsertDailyAttendance(batch);
+        await attendanceService.importAttendanceStatuses(batch);
       }
 
       for (const del of deletePayloads) {
@@ -156,7 +151,7 @@ const Attendance = () => {
       }
 
       const imported = validPayloads.length;
-      const failed = unmatchedNames.size;
+      const failed = unmatchedNames.size + invalidRows.length;
       const uniqueUnmatched = [...unmatchedNames];
 
       await queryClient.invalidateQueries({ queryKey: ['attendance', 'monthly', uid, selectedYear, selectedMonth] });
@@ -171,6 +166,12 @@ const Attendance = () => {
           names: uniqueUnmatched.slice(0, 5).join(', '),
           more,
         });
+      }
+
+      if (invalidRows.length > 0) {
+        const locations = invalidRows.slice(0, 5).map(({ row, column, value }) => `${row}:${column} (${value})`).join(', ');
+        const moreInvalid = invalidRows.length > 5 ? ` (+${invalidRows.length - 5})` : '';
+        description += ` — ${t('invalidRows')}: ${locations}${moreInvalid}`;
       }
 
       toast({
@@ -204,7 +205,7 @@ const Attendance = () => {
         description={t('attendancePageDescription')}
         actions={(
           <>
-          <div className="inline-flex items-center rounded-xl bg-muted/40 p-1 px-3 border border-border/50 text-[11px] font-bold text-muted-foreground ms-1">
+          <div className="inline-flex items-center rounded-xl bg-muted/40 p-1 px-3 border border-border/50 text-xs font-bold text-muted-foreground ms-1">
             <CalendarDays size={13} className="me-1.5 text-primary/70" />
             <span>{t('periodLabel', { month: monthLabel, year: selectedYear })}</span>
           </div>

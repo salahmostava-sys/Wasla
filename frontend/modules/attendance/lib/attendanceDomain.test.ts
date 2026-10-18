@@ -135,6 +135,30 @@ describe('attendanceDomain utility', () => {
       expect(records).toContainEqual({ employeeName: 'أحمد جميل', date: '2026-07-03', status: 'sick' });
     });
 
+    it('skips unknown codes and reports their spreadsheet coordinates without treating them as deletions', () => {
+      const invalid: Array<{ row: number; column: number; value: string }> = [];
+      const records = parseAttendanceImportMatrix(
+        [['اسم الموظف', '1', '2'], ['أحمد', 'خطأ', 'ح']], '2026', '07', 31, invalid,
+      );
+      expect(records).toEqual([{ employeeName: 'أحمد', date: '2026-07-02', status: 'present' }]);
+      expect(invalid).toEqual([{ row: 2, column: 2, value: 'خطأ' }]);
+    });
+
+    it('P03 rejects invalid and out-of-month legacy dates without changing attendance', () => {
+      const invalid: Array<{ row: number; column: number; value: string }> = [];
+      const records = parseAttendanceImportMatrix([
+        ['الاسم', 'التاريخ', 'الحالة'],
+        ['أحمد', '2026-08-01', 'ح'],
+        ['أحمد', '2026-07-32', '-'],
+        ['أحمد', '2026-07-02', 'ح'],
+      ], '2026', '07', 31, invalid);
+      expect(records).toEqual([{ employeeName: 'أحمد', date: '2026-07-02', status: 'present' }]);
+      expect(invalid).toEqual([
+        { row: 2, column: 2, value: '2026-08-01' },
+        { row: 3, column: 2, value: '2026-07-32' },
+      ]);
+    });
+
     it('parses legacy row-based sheets while skipping incomplete rows', () => {
       const jsonRows = [
         ['اسم الموظف', 'التاريخ', 'الحالة'],

@@ -137,7 +137,8 @@ export function parseAttendanceImportMatrix(
   jsonRows: Array<Array<string | number | undefined | null>>,
   yearStr: string,
   monthStr: string,
-  daysInMonth: number
+  daysInMonth: number,
+  invalidRows: Array<{ row: number; column: number; value: string }> = [],
 ): ParsedAttendanceImportRow[] {
   if (!jsonRows || jsonRows.length === 0) return [];
 
@@ -174,6 +175,10 @@ export function parseAttendanceImportMatrix(
       colToDayMap.forEach((dayNum, colIdx) => {
         const rawVal = row[colIdx];
         const status = mapCharToAttendanceStatus(rawVal);
+        if (status === 'none' && String(rawVal ?? '').trim() !== '' && String(rawVal).trim() !== '-') {
+          invalidRows.push({ row: r + 1, column: colIdx + 1, value: String(rawVal) });
+          return;
+        }
         const dayPadded = String(dayNum).padStart(2, '0');
         const dateIso = `${yearStr}-${monthPadded}-${dayPadded}`;
         parsedRecords.push({
@@ -191,7 +196,18 @@ export function parseAttendanceImportMatrix(
       const date = String(row[1] ?? '').trim();
       const statusRaw = String(row[2] ?? '').trim();
       if (!employeeName || !date) continue;
+      const day = Number(date.slice(8));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+          !Number.isInteger(day) || day < 1 || day > daysInMonth ||
+          date.slice(0, 7) !== `${yearStr}-${monthStr.padStart(2, '0')}`) {
+        invalidRows.push({ row: r + 1, column: 2, value: date });
+        continue;
+      }
       const status = mapCharToAttendanceStatus(statusRaw);
+      if (status === 'none' && statusRaw !== '' && statusRaw !== '-') {
+        invalidRows.push({ row: r + 1, column: 3, value: statusRaw });
+        continue;
+      }
       parsedRecords.push({
         employeeName,
         date,
