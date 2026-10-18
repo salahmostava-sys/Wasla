@@ -159,7 +159,7 @@ export function PayslipModal({
             </span>
             {analysisLoading && <Loader2 className="animate-spin text-muted-foreground me-2" size={14} />}
             {analysis?.risk === 'underpaid' && (
-              <span className="text-[10px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full animate-pulse">
+              <span className="text-xs bg-destructive/10 text-destructive px-2 py-0.5 rounded-full animate-pulse">
                 تحليل AI: مخاوف من انخفاض الراتب
               </span>
             )}

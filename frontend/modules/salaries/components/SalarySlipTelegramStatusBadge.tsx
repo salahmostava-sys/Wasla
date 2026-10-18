@@ -29,7 +29,7 @@ export function SalarySlipTelegramStatusBadge({
   return (
     <Badge
       variant="outline"
-      className={cn('h-6 whitespace-nowrap px-1.5 text-[10px]', STATUS_CLASS[status], className)}
+      className={cn('h-6 whitespace-nowrap px-1.5 text-xs', STATUS_CLASS[status], className)}
       aria-label={t('salarySlipTelegramStatusLabel', { status: label })}
     >
       {label}

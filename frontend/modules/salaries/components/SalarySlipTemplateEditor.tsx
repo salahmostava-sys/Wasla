@@ -150,7 +150,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
           name: templateName,
           is_default: shouldBeDefault,
         });
-        toast.success('تم تحديث القالب بنجاح ✅');
+        toast.success('تم تحديث القالب بنجاح');
       } else {
         savedTemplate = await salarySlipTemplateService.create({
           name: templateName,
@@ -159,7 +159,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
           selected_columns: currentTemplate.selected_columns ?? [],
           is_default: shouldBeDefault,
         });
-        toast.success('تم إنشاء القالب وتعيينه افتراضياً ✅');
+        toast.success('تم إنشاء القالب وتعيينه افتراضياً');
       }
       setCurrentTemplate(savedTemplate);
       await loadTemplates(savedTemplate.id);
@@ -287,7 +287,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
                   aria-pressed={currentTemplate.id === t.id}
                 >
                 <div className="flex items-center gap-2 truncate">
-                  {t.is_default && <CheckCircle2 size={12} className="text-green-500 shrink-0" />}
+                  {t.is_default && <CheckCircle2 size={12} className="text-success shrink-0" />}
                   <span className="truncate text-sm">{t.name}</span>
                 </div>
                 </Button>

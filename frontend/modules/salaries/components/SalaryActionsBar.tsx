@@ -15,7 +15,7 @@ import {
   Search,
   LayoutGrid,
   Table2,
-  Archive,
+  Download,
   CheckCircle,
   Building2,
   Send,
@@ -146,7 +146,7 @@ export function SalaryActionsBar({
   }
 
   return (
-    <div className="relative flex items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/50 shadow-card overflow-x-auto">
+    <div className="relative flex items-center justify-between gap-3 bg-card p-3 rounded-lg border border-border/50 shadow-card overflow-x-auto">
       <input
         ref={salaryToolbarImportRef}
         type="file"
@@ -235,7 +235,7 @@ export function BatchProgressBar(props: Readonly<BatchProgressBarProps>) {
 
   return (
     <div className="bg-primary/5 border border-primary/20 rounded-xl px-4 py-2.5 flex items-center gap-3">
-      <Archive size={14} className="text-primary flex-shrink-0 animate-pulse" />
+      <Download size={14} className="text-primary flex-shrink-0 motion-safe:animate-pulse" />
       <div className="flex-1">
         <div className="flex justify-between text-xs mb-1">
           <span className="text-primary font-medium">
@@ -247,8 +247,8 @@ export function BatchProgressBar(props: Readonly<BatchProgressBarProps>) {
         </div>
         <div className="h-1.5 bg-muted rounded-full overflow-hidden">
           <div
-            className="h-full bg-primary rounded-full transition-all duration-300"
-            style={{ width: `${(batchIndex / batchQueue.length) * 100}%` }}
+            className="h-full w-full origin-left rtl:origin-right bg-primary rounded-full transition-transform duration-300 motion-reduce:transition-none"
+            style={{ transform: `scaleX(${batchIndex / batchQueue.length})` }}
           />
         </div>
       </div>
@@ -280,7 +280,7 @@ function SalaryApproveAll({
         variant="outline"
         onClick={approveAll}
         disabled={salaryActionLoading || approveAllPending}
-        className="gap-1.5 h-9 text-xs border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+        className="gap-1.5 h-9 text-xs border-success/30 text-success hover:bg-success/20 "
       >
         <SalaryApprovalIcon pending={approveAllPending} />
         {label}
@@ -371,7 +371,7 @@ function salaryExtraMenuItems(
         disabled={batchQueue.length > 0}
         className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer"
       >
-        <Archive size={14} className="text-muted-foreground shrink-0" />
+        <Download size={14} className="text-muted-foreground shrink-0" />
         <span>
           {batchQueue.length > 0
             ? t('formUiExportProgress', { index: batchIndex, total: batchQueue.length })

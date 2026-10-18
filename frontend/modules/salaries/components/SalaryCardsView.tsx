@@ -46,7 +46,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
       {loadingData && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {SALARY_CARD_SKELETON_KEYS.map((skeletonKey) => (
-            <Skeleton key={skeletonKey} className="bg-card border border-border/50 p-4 space-y-2 rounded-2xl">
+            <Skeleton key={skeletonKey} className="bg-card border border-border/50 p-4 space-y-2 rounded-lg">
               <Skeleton className="h-4 w-3/4 bg-muted/60" />
               <Skeleton className="h-3 w-1/2 bg-muted/60" />
               <Skeleton className="h-8 mt-3 bg-muted/60" />
@@ -68,7 +68,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
             const pendingOperation = pendingRowOperations[r.id];
             const rowPending = pendingOperation !== undefined;
             return (
-              <div key={r.id} className="bg-card border border-border/50 p-4 hover:shadow-card-hover transition-shadow flex flex-col gap-3 rounded-2xl">
+              <div key={r.id} className="bg-card border border-border/50 p-4 hover:shadow-card-hover transition-shadow flex flex-col gap-3 rounded-lg">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-bold flex-shrink-0">
                     {r.employeeName.slice(0, 1)}
@@ -80,7 +80,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                   <span className={statusStyles[r.status]}>{statusLabels[r.status]}</span>
                   {r.snapshotStale && !r.isDirty && (
                     <span
-                      className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-destructive/20 text-destructive border border-destructive/40 text-[10px] font-bold cursor-help"
+                      className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-destructive/20 text-destructive border border-destructive/40 text-xs font-bold cursor-help"
                       title="بيانات الطلبات تغيّرت منذ الاعتماد — أعد الاعتماد لتحديث الأرقام"
                     >
                       !
@@ -90,14 +90,14 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                 {r.registeredApps.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {r.registeredApps.map(app => (
-                      <span key={app} className="text-[10px] px-1.5 py-0.5 rounded-md font-medium bg-muted text-muted-foreground">
+                      <span key={app} className="text-xs px-1.5 py-0.5 rounded-md font-medium bg-muted text-muted-foreground">
                         {app}: {r.platformOrders[app] || 0}
                       </span>
                     ))}
                   </div>
                 )}
                 {approvalBlockReason && (
-                  <div className="text-[10px] bg-destructive/10 rounded px-2 py-1 text-destructive border border-destructive/30">
+                  <div className="text-xs bg-destructive/10 rounded px-2 py-1 text-destructive border border-destructive/30">
                     {approvalBlockReason}
                   </div>
                 )}
@@ -112,7 +112,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                   </div>
                 </div>
                 {r.advanceDeduction > 0 && (
-                  <div className="flex items-center gap-1 text-[10px] bg-warning/10 rounded px-2 py-1 text-warning border border-warning/30">
+                  <div className="flex items-center gap-1 text-xs bg-warning/10 rounded px-2 py-1 text-warning border border-warning/30">
                     <CreditCard size={11} aria-hidden /> قسط سلفة: <span className="font-bold">{formatCurrency(r.advanceDeduction)}</span>
                   </div>
                 )}

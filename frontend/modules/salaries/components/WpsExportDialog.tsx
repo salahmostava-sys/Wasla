@@ -61,7 +61,7 @@ export function WpsExportDialog({
         ) : (
           <div className="space-y-3">
             {/* Two eligibility counts */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="rounded-lg border border-success/30 bg-success/5 px-3 py-2 text-sm">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 size={15} className="text-success" />
@@ -91,7 +91,7 @@ export function WpsExportDialog({
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   دول موجودين في ملف مُدد، وبيدخلوا الملف البنكي بعد إضافة الآيبان من ملف الموظف.
                 </p>
               </div>

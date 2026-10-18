@@ -87,7 +87,7 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
                       <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: pc?.header || 'hsl(var(--primary))' }} />
                       <div>
                         <span className="font-medium text-xs text-foreground">{p}</span>
-                        <span className="text-[10px] text-muted-foreground ms-1.5">{activitySummary}</span>
+                        <span className="text-xs text-muted-foreground ms-1.5">{activitySummary}</span>
                       </div>
                     </div>
                     <span className="font-semibold text-xs" style={{ color: pc?.header || 'hsl(var(--primary))' }}>{formatCurrency(salary)}</span>
@@ -184,7 +184,7 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
 
           <div className="flex justify-between items-center py-3.5 bg-primary text-primary-foreground rounded-xl px-5">
             <span className="font-bold text-sm">صافي الراتب</span>
-            <span className="text-xl font-black">{formatCurrency(c.netSalary)}</span>
+            <span className="text-xl font-black font-mono tabular-nums">{formatCurrency(c.netSalary)}</span>
           </div>
 
           <div className="flex gap-2 justify-end pt-1">

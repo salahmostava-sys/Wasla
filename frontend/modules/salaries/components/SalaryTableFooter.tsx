@@ -66,8 +66,8 @@ export function SalaryTableFooter({
             <td key={`${platform}-col`} className={`${cellClass} border-l border-border/20 text-foreground`}>
               <div className="flex flex-col items-center leading-tight">
                 <span>{totalOrders.toLocaleString('en-US')} طلب</span>
-                {totalShiftDays > 0 ? <span className="text-[10px] font-normal opacity-75">{totalShiftDays.toLocaleString('en-US')} دوام</span> : null}
-                <span className="text-[10px] font-normal opacity-75">{formatCurrency(totalSalary)}</span>
+                {totalShiftDays > 0 ? <span className="text-xs font-normal opacity-75">{totalShiftDays.toLocaleString('en-US')} دوام</span> : null}
+                <span className="text-xs font-normal opacity-75">{formatCurrency(totalSalary)}</span>
               </div>
             </td>
           );
@@ -75,7 +75,7 @@ export function SalaryTableFooter({
         {isVisible(SALARY_COLUMN_IDS.totalPlatformOrders) && <td className={`${cellClass} border-l border-border/20 text-center font-bold text-foreground`}>
           <div className="flex flex-col items-center leading-tight">
             <span>{totals.totalOrders.toLocaleString('en-US')} طلب</span>
-            {totals.totalShiftDays > 0 ? <span className="text-[10px] font-normal opacity-75">{totals.totalShiftDays.toLocaleString('en-US')} دوام</span> : null}
+            {totals.totalShiftDays > 0 ? <span className="text-xs font-normal opacity-75">{totals.totalShiftDays.toLocaleString('en-US')} دوام</span> : null}
           </div>
         </td>}
         {isVisible(SALARY_COLUMN_IDS.platformSalaries) && <td className={`${cellClass} border-l border-border/30 text-foreground`}>{totals.platformSalaries.toLocaleString('en-US')}</td>}

@@ -72,13 +72,13 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
           </div>
           
           {/* Summary Cards */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="bg-primary/10 rounded-lg p-3 text-center">
               <div className="text-lg font-bold leading-tight text-primary">{activitySummary}</div>
               <div className="mt-1 text-xs text-muted-foreground">إجمالي النشاط</div>
             </div>
             <div className="bg-success/10 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-success">{formatCurrency(totalSalary)}</div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-success">{formatCurrency(totalSalary)}</div>
               <div className="text-xs text-muted-foreground">الراتب الأساسي</div>
             </div>
           </div>
@@ -105,11 +105,11 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <Badge variant="outline" className="text-xs">{platform}</Badge>
-                        <Badge variant="outline" className={`text-[10px] ${workTypeBadge.className}`}>
+                        <Badge variant="outline" className={`text-xs ${workTypeBadge.className}`}>
                           {workTypeBadge.label}
                         </Badge>
                         {scheme?.scheme_type === 'fixed_monthly' && (
-                          <span className="text-[10px] text-muted-foreground">(راتب ثابت)</span>
+                          <span className="text-xs text-muted-foreground">(راتب ثابت)</span>
                         )}
                       </div>
                       <div className="text-xs text-muted-foreground mt-1">
@@ -168,7 +168,7 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
         </div>
 
         {(activityTotals.orders > 0 || activityTotals.shiftDays > 0) && (
-          <div className="px-1 pb-2 text-[11px] text-muted-foreground">
+          <div className="px-1 pb-2 text-xs text-muted-foreground">
             {activityTotals.orders > 0 && <span>{activityTotals.orders.toLocaleString('en-US')} طلب</span>}
             {activityTotals.orders > 0 && activityTotals.shiftDays > 0 && <span> • </span>}
             {activityTotals.shiftDays > 0 && <span>{activityTotals.shiftDays.toLocaleString('en-US')} دوام</span>}

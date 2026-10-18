@@ -9,7 +9,7 @@ import { Button } from '@shared/components/ui/button';
 import { Pin, Lock, Loader2 } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import { useTranslation } from 'react-i18next';
-import { TierType, Tier } from '@modules/salaries/types/scheme.ui.types';
+import { Tier } from '@modules/salaries/types/scheme.ui.types';
 
 export const arabicMonths: Record<string, string> = {
   '01': 'يناير',
@@ -51,13 +51,6 @@ export const snapshotYearOptions = (): number[] =>
 export const clampSnapshotYear = (y: number) =>
   Math.min(SNAPSHOT_YEAR_MAX, Math.max(SNAPSHOT_YEAR_MIN, y));
 
-export const tierTypeLabels: Record<TierType, string> = {
-  total_multiplier: 'تراكمي (نطاق × سعر)',
-  per_order_band: 'شريحة واحدة (الكل × سعر)',
-  fixed_amount: 'مبلغ ثابت',
-  base_plus_incremental: 'أساس + زيادي',
-};
-
 /** مثال: 400→1600، 401→2005، 450–470→2500، 480→2500+10×5 */
 export const EXAMPLE_BAND_TIERS: Tier[] = [
   { from: 1, to: 300, pricePerOrder: 3, tierType: 'per_order_band' },
@@ -73,12 +66,6 @@ export const EXAMPLE_BAND_TIERS: Tier[] = [
     incrementalPrice: 5,
   },
 ];
-
-export function schemeSnapshotMonthTitle(pinned: boolean, selected: boolean): string {
-  if (pinned) return 'مثبت — انقر لإزالة التثبيت';
-  if (selected) return 'محدد للتثبيت — انقر لإلغاء التحديد';
-  return 'انقر لتحديده ثم اضغط «تثبيت المحدد»';
-}
 
 export type SchemeSnapshotPinPanelProps = Readonly<{
   year: number;
@@ -167,7 +154,7 @@ export function SchemeSnapshotPinPanel({
           </Button>
         )}
         {totalPinnedLabelCount > 0 && (
-          <span className="text-[10px] text-muted-foreground ms-auto">
+          <span className="text-xs text-muted-foreground ms-auto">
             {t('pageUiPinnedTotal', { months: totalPinnedLabelCount })}
           </span>
         )}
@@ -221,7 +208,7 @@ function SnapshotMonthButton({
       title={t(appearance.titleKey)}
       onClick={() => onMonthActivate(my, pinned)}
       className={cn(
-        'inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium border transition-colors min-w-[4.25rem]',
+        'inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium border transition-colors min-w-[4.25rem]',
         appearance.className,
       )}
     >

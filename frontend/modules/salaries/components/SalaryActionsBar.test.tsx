@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { SalaryActionsBar } from './SalaryActionsBar';
+import { BatchProgressBar, SalaryActionsBar } from './SalaryActionsBar';
 import { buildSalaryTableColumns } from '../lib/salaryTableColumns';
 import i18n from '@app/i18n';
 
@@ -102,5 +102,16 @@ describe('SalaryActionsBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'إجراءات الملفات والبيانات' }));
 
     expect(screen.queryByText('PDF مدمج للكل')).not.toBeInTheDocument();
+  });
+
+  it('animates batch progress with scaleX instead of width', () => {
+    const { container } = render(<BatchProgressBar batchQueue={['a', 'b', 'c', 'd'] as never} batchIndex={1} batchMonth="2025-01" />);
+    const bar = container.querySelector('[style*="scaleX"]') as HTMLElement;
+    expect(bar).not.toBeNull();
+    expect(bar.style.transform).toBe('scaleX(0.25)');
+    expect(bar.style.width).toBe('');
+    expect(bar.className).toContain('origin-left');
+    expect(bar.className).toContain('rtl:origin-right');
+    expect(bar.className).toContain('motion-reduce:transition-none');
   });
 });

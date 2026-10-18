@@ -59,7 +59,7 @@ export function SalaryColumnVisibilityMenu({
             >
               <span className="flex min-w-0 flex-1 items-center justify-between gap-3" dir={isRTL ? 'rtl' : 'ltr'}>
                 <span className="truncate">{label}</span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {column.mandatory
                     ? t('columnAlwaysVisible')
                     : visible ? t('columnVisible') : t('columnHidden')}

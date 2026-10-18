@@ -299,21 +299,21 @@ const SalaryRowCells = memo(function SalaryRowCells({
         <div className="flex items-center justify-center gap-1.5">
           <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />
           {needsApproval && canApprove && (
-            <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-success border-success/40 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-success border-success/40 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
               {pendingOperation === 'approving' ? <Loader2 size={11} className="animate-spin" /> : <><CheckCircle size={11} /> اعتماد</>}
             </Button>
           )}
           {r.status === 'approved' && !r.isDirty && canPay && (
-            <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-primary border-primary/40 hover:bg-primary/10" onClick={() => { markAsPaid(r); }} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-primary border-primary/40 hover:bg-primary/10" onClick={() => { markAsPaid(r); }} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
               {pendingOperation === 'paying' ? <Loader2 size={11} className="animate-spin" /> : <><BadgeCheck size={12} aria-hidden /> تم الصرف</>}
             </Button>
           )}
           {r.status === 'approved' && !r.isDirty && canApprove && (
-            <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-warning border-warning/40 hover:bg-warning/10 px-2" onClick={() => unapproveRow(r.id)} disabled={rowPending || approveAllPending} title="إلغاء الاعتماد">
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-warning border-warning/40 hover:bg-warning/10 px-2" onClick={() => unapproveRow(r.id)} disabled={rowPending || approveAllPending} title="إلغاء الاعتماد">
               {pendingOperation === 'unapproving' ? <Loader2 size={11} className="animate-spin" /> : <><Undo size={11} /> إلغاء الاعتماد</>}
             </Button>
           )}
-          <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1" onClick={() => setPayslipRow(r)}>
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setPayslipRow(r)}>
             <Printer size={11} /> كشف
           </Button>
         </div>
@@ -605,20 +605,20 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
   if (loadingData) {
     // Skeleton — shows column structure while loading so the page doesn't feel empty
     return (
-      <div className="shadow-card bg-card overflow-hidden rounded-2xl">
+      <div className="shadow-card bg-card overflow-hidden rounded-lg">
         <div className="flex items-center gap-3 px-6 py-4 border-b border-border/40">
-          <Skeleton  className="h-3 w-32 rounded bg-muted" />
-          <Skeleton  className="h-3 w-24 rounded bg-muted" />
-          <Skeleton  className="h-3 w-20 rounded bg-muted" />
+          <Skeleton className="h-3 w-32 rounded bg-muted" />
+          <Skeleton className="h-3 w-24 rounded bg-muted" />
+          <Skeleton className="h-3 w-20 rounded bg-muted" />
         </div>
         <div className="divide-y divide-border/30">
           {Array.from({ length: 8 }, (_, i) => (
             <div key={i} className="flex items-center gap-3 px-6 py-3">
-              <Skeleton  className="h-3 w-6 rounded bg-muted/60" />
-              <Skeleton  className="h-3 w-28 rounded bg-muted/60" />
-              <Skeleton  className="h-3 w-20 rounded bg-muted/50" />
-              <Skeleton  className="h-3 w-16 rounded bg-muted/50" />
-              <Skeleton  className="h-3 w-16 rounded bg-muted/40 flex-1" />
+              <Skeleton className="h-3 w-6 rounded bg-muted/60" />
+              <Skeleton className="h-3 w-28 rounded bg-muted/60" />
+              <Skeleton className="h-3 w-20 rounded bg-muted/50" />
+              <Skeleton className="h-3 w-16 rounded bg-muted/50" />
+              <Skeleton className="h-3 w-16 rounded bg-muted/40 flex-1" />
             </div>
           ))}
         </div>
@@ -632,7 +632,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
   if (!loadingData && filtered.length === 0) {
     const isEmpty = rows.length === 0;
     return (
-      <div className="shadow-card bg-card h-48 flex flex-col items-center justify-center gap-2 text-muted-foreground rounded-2xl">
+      <div className="shadow-card bg-card h-48 flex flex-col items-center justify-center gap-2 text-muted-foreground rounded-lg">
         {isEmpty ? <Inbox size={28} className="opacity-60" aria-hidden /> : <Search size={28} className="opacity-60" aria-hidden />}
         <p className="text-sm">
           {t(isEmpty ? 'salaryNoActiveEmployees' : 'salaryNoMatchingRows')}
@@ -645,7 +645,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
 
   return (
     <div
-      className="salary-table-surface overflow-hidden border border-border bg-card shadow-card transition-all duration-150"
+      className="salary-table-surface overflow-hidden border border-border bg-card shadow-card transition-shadow duration-150"
       style={{
         zoom: effectiveZoom,
       }}

@@ -76,7 +76,7 @@ export function useSalaryIO(params: UseSalaryIOParams) {
       visibleColumnIds,
       projectName,
     });
-    toast.success('📊 تم تصدير جدول الرواتب بنجاح');
+    toast.success('تم تصدير جدول الرواتب بنجاح');
   }, [
     filtered,
     computeRow,

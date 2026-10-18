@@ -276,7 +276,7 @@ function SlipPreviewSection({
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
         <StatBox label={t('salarySlipEligibleRiders')} value={preview.eligible_riders} />
         <StatBox label={t('salarySlipLinkedRiders')} value={preview.linked_riders} />
         <StatBox label={t('salarySlipMissingLink')} value={preview.missing_telegram_link} />
@@ -302,8 +302,8 @@ function SlipPreviewSection({
             {preview.rows.map((row) => (
               <tr key={row.employee_id}>
                 <td className="px-3 py-2 font-medium">{row.employee_name}</td>
-                <td className="px-3 py-2 text-center">{row.telegram_linked ? '✅' : '—'}</td>
-                <td className="px-3 py-2 text-center">{row.slip_available ? '✅' : '—'}</td>
+                <td className="px-3 py-2 text-center">{row.telegram_linked ? <CheckCircle2 size={16} className="mx-auto text-success" aria-hidden="true" /> : '—'}</td>
+                <td className="px-3 py-2 text-center">{row.slip_available ? <CheckCircle2 size={16} className="mx-auto text-success" aria-hidden="true" /> : '—'}</td>
                 <td className="px-3 py-2">
                   <Badge variant="outline" className={cn('whitespace-nowrap', PREVIEW_STATUS_CLASS[row.status])}>
                     {t(PREVIEW_STATUS_KEY[row.status])}
@@ -315,7 +315,7 @@ function SlipPreviewSection({
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="h-7 px-2 text-[11px]"
+                      className="h-7 px-2 text-xs"
                       onClick={() => onResendRequested({ employeeId: row.employee_id, employeeName: row.employee_name })}
                     >
                       {t('salarySlipResend')}

@@ -33,6 +33,7 @@ interface UseSalaryDraftParams {
   rows: SalaryRow[];
   loadingData: boolean;
   selectedMonth: string;
+  rowsMonth: string | null;
   salariesDraftKey: string;
   userId: string | undefined;
 }
@@ -41,6 +42,7 @@ export function useSalaryDraft({
   rows,
   loadingData,
   selectedMonth,
+  rowsMonth,
   salariesDraftKey,
   userId,
 }: UseSalaryDraftParams): void {
@@ -62,7 +64,7 @@ export function useSalaryDraft({
   // 3. On first data load (skipNextDraftSaveRef), capture signature but don't sync to server.
   // 4. On subsequent changes, compare signature. If changed, debounce 2s then sync to server.
   useEffect(() => {
-    if (loadingData) return;
+    if (loadingData || rowsMonth !== selectedMonth) return;
 
     const draft = buildSalaryDraftMap(rows);
     const serializedDraft = JSON.stringify(draft);
@@ -125,5 +127,5 @@ export function useSalaryDraft({
     }, DRAFT_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [rows, loadingData, salariesDraftKey, selectedMonth, userId, draftOperationKey]);
+  }, [rows, loadingData, rowsMonth, salariesDraftKey, selectedMonth, userId, draftOperationKey]);
 }

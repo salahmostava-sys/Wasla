@@ -158,7 +158,7 @@ function platformOrdersSalaryMeta(
   if (noScheme) {
     return (
       <span
-        className="text-[10px] text-warning/90 font-medium"
+        className="text-xs text-warning/90 font-medium"
         title="بدون سكيمة رواتب لهذه المنصة — راجع شريط التنبيه أعلى الصفحة"
       >
         —
@@ -166,7 +166,7 @@ function platformOrdersSalaryMeta(
     );
   }
   return (
-    <span className="text-[11px] text-foreground font-medium">
+    <span className="text-xs text-foreground font-medium">
       {formatCurrency(salary)}
     </span>
   );

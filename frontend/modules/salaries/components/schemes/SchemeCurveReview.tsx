@@ -24,7 +24,7 @@ export function SchemeCurveReview({ report }: Readonly<{ report: SchemeCurveRepo
         {hasIssues ? (
           <AlertTriangle size={13} className="text-destructive shrink-0" aria-hidden />
         ) : (
-          <CheckCircle2 size={13} className="text-emerald-600 shrink-0" aria-hidden />
+          <CheckCircle2 size={13} className="text-success shrink-0" aria-hidden />
         )}
         <p className="text-xs font-medium">
           {hasIssues ? t('formUiCurveIssues', { issues: report.issues.length }) : t("formUiCurveHealthy")}
@@ -34,7 +34,7 @@ export function SchemeCurveReview({ report }: Readonly<{ report: SchemeCurveRepo
       {hasIssues && (
         <ul className="space-y-1 ps-1">
           {report.issues.map((issue) => (
-            <li key={`${issue.kind}-${issue.orders}`} className="text-[11px] leading-relaxed text-destructive">
+            <li key={`${issue.kind}-${issue.orders}`} className="text-xs leading-relaxed text-destructive">
               {issue.message}
             </li>
           ))}
@@ -54,12 +54,12 @@ export function SchemeCurveReview({ report }: Readonly<{ report: SchemeCurveRepo
             )}
           >
             <span className="text-xs opacity-70">{point.orders}</span>
-            <span className="text-[10px] font-semibold">{point.salary}</span>
+            <span className="text-xs font-semibold">{point.salary}</span>
           </span>
         ))}
       </div>
 
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         {t("formUiCurveLegend")}
       </p>
     </div>

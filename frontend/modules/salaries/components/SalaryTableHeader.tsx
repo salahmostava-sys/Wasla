@@ -100,7 +100,7 @@ export function SalaryTableHeader({
             >
               <div className="flex flex-col items-center gap-0">
                 <span>{platform}</span>
-                <span className="text-[10px] font-medium opacity-90">نشاط / راتب <SalarySortIcon field={platform} sortField={sortField} sortDir={sortDir} /></span>
+                <span className="text-xs font-medium opacity-90">نشاط / راتب <SalarySortIcon field={platform} sortField={sortField} sortDir={sortDir} /></span>
               </div>
             </th>
           );

@@ -40,6 +40,7 @@ interface UseSalaryDataParams {
 export interface SalaryDataResult extends PreparedSalaryState {
   /** True while Phase 1 is loading (table not ready) */
   isLoading: boolean;
+  hasHydratedData: boolean;
   /**
    * True when switching months and Phase 1 is in-flight,
    * but only after the very first load has completed.
@@ -227,6 +228,7 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
     ...(fullDataQuery.data ?? EMPTY_STATE),
     previewBackendError: phase2.data?.previewBackendError ?? null,
     isLoading,
+    hasHydratedData: fullDataQuery.data !== undefined,
     isShowingPlaceholder,
     isRefreshingPreview,
     error: phase1.error ? (phase1.error as Error) : null,
