@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, X, Ban, Plane } from 'lucide-react';
+import { Check, X, Plane } from 'lucide-react';
 import { BaseTable, type TableColumn } from '@shared/components/ui/base-table';
 import { Button } from '@shared/components/ui/button';
 import { Badge } from '@shared/components/ui/badge';
@@ -31,8 +31,8 @@ const STATUS_VARIANT: Record<LeaveRequestStatus, string> = {
 
 const TICKET_STATUS_STYLE: Record<FlightTicketRequestStatus, string> = {
   none: 'bg-muted text-muted-foreground border-border',
-  requested: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30',
-  issued: 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30',
+  requested: 'bg-warning/15 text-foreground border-warning/30',
+  issued: 'bg-info/15 text-info border-info/30',
   rejected: 'bg-destructive/15 text-destructive border-destructive/30',
   cancelled: 'bg-muted text-muted-foreground border-border',
 };
@@ -176,7 +176,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
                   size="sm"
                   variant="outline"
                   disabled={busy}
-                  className="h-11 sm:h-8 gap-1 text-xs text-sky-600 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/10"
+                  className="h-11 sm:h-8 gap-1 text-xs text-info border-info/30 hover:bg-info/10"
                   onClick={() =>
                     runAction(
                       row.id,
@@ -203,7 +203,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
                     )
                   }
                 >
-                  <Ban size={14} /> {t('leaveCancel')}{' '}
+                  <X size={14} /> {t('leaveCancel')}{' '}
                 </Button>
               )}
               {!canIssueTicket && !canEdit && (
@@ -254,7 +254,7 @@ function LeaveFlightTicketCell({ row }: Readonly<{ row: LeaveRequestRow }>) {
   return (
     <div className="flex flex-col gap-0.5">
       <span
-        className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border font-mono ${style}`}
+        className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-lg border font-mono ${style}`}
       >
         <Plane size={12} className="shrink-0" />
         {label}
@@ -262,7 +262,7 @@ function LeaveFlightTicketCell({ row }: Readonly<{ row: LeaveRequestRow }>) {
       <LeaveTicketIssuedDate status={status} issuedAt={row.flight_ticket_issued_at} />
       {row.flight_ticket_notes && (
         <span
-          className="text-[10px] text-muted-foreground/80 truncate max-w-[140px]"
+          className="text-xs text-muted-foreground/80 truncate max-w-[140px]"
           title={row.flight_ticket_notes}
         >
           {row.flight_ticket_notes}
@@ -279,7 +279,7 @@ function LeaveTicketIssuedDate({
   const { t } = useTranslation();
   if (status !== 'issued' || !issuedAt) return null;
   return (
-    <span className="text-[10px] text-muted-foreground font-mono">
+    <span className="text-xs text-muted-foreground font-mono">
       {t('leaveTicketIssuedDate')} {issuedAt.slice(0, 10)}
     </span>
   );
