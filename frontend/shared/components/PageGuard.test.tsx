@@ -57,4 +57,13 @@ describe('PageGuard', () => {
     expect(screen.queryByText('secret content')).not.toBeInTheDocument();
     expect(screen.queryByTestId('pageguard-required-permission')).not.toBeInTheDocument();
   });
+
+  it('shows a skeleton, not a spinner, while permissions are loading', () => {
+    usePermissionsMock.mockReturnValue({ permissions: DENY_ALL, loading: true });
+    const { container } = render(<PageGuard pageKey="salaries"><p>secret content</p></PageGuard>);
+
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
+    expect(container.querySelector('.animate-spin')).toBeNull();
+  });
 });

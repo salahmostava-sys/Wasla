@@ -51,7 +51,7 @@ export interface SafeActionResult {
  *
  * const handleSave = () => run(async () => {
  *   await someService.save(data);
- *   toast({ title: 'تم الحفظ ✅' });
+ *   toast({ title: 'تم الحفظ' });
  * });
  * ```
  */

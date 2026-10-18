@@ -52,8 +52,15 @@ const WRAPPING = [
   "group-data-[focus=true]:border-primary",
 ].join(" ");
 
+/**
+ * DESIGN.md §6 44px tap floor on touch screens (`@media (pointer: coarse)`). With a
+ * mouse the compact 38px — and the `h-7`/`h-8` table and toolbar fields — are
+ * unchanged. Single-line controls only: the textarea's 80px floor is already taller.
+ */
+const TOUCH_FLOOR = "pointer-coarse:min-h-11";
+
 /** Single-line text field: `Input`, and the input inside `Autocomplete`. */
-export const FIELD_CHROME = `h-[38px] min-h-0 rounded-lg ${WRAPPING}`;
+export const FIELD_CHROME = `h-[38px] min-h-0 ${TOUCH_FLOOR} rounded-lg ${WRAPPING}`;
 
 /** Multi-line field: `Textarea`. Grows from a floor rather than sitting at a fixed height. */
 export const TEXTAREA_CHROME = `min-h-[80px] rounded-md ${WRAPPING}`;
@@ -63,7 +70,7 @@ export const TEXTAREA_CHROME = `min-h-[80px] rounded-md ${WRAPPING}`;
  * reports focus and hover on it directly rather than through a wrapper.
  */
 export const TRIGGER_CHROME = [
-  "h-[38px] min-h-0 rounded-lg text-sm",
+  `h-[38px] min-h-0 ${TOUCH_FLOOR} rounded-lg text-sm`,
   SHARED,
   "data-[hover=true]:bg-[var(--ds-field-bg)] data-[hover=true]:border-[var(--ds-field-border)]",
   "data-[focus=true]:ring-2 data-[focus=true]:ring-primary/20 data-[focus=true]:border-primary",

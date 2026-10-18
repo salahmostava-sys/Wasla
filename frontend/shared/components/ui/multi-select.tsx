@@ -133,7 +133,7 @@ function MultiSelectTrigger(props: Readonly<MultiSelectTriggerProps>) {
 
       <div className="pointer-events-none relative flex items-center gap-2 shrink-0 text-muted-foreground" aria-hidden="true">
         {selectedOptions.length > 0 && (
-          <span className="rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-[11px] font-bold">
+          <span className="rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-xs font-bold">
             {selectedOptions.length}
           </span>
         )}
@@ -152,7 +152,7 @@ function MultiSelectOptionLabel({ option, monoLabels }: Readonly<{ option: Selec
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
       <span className={cn('truncate', monoLabels && 'font-mono')}>{option.label}</span>
-      {option.description && <span className="shrink-0 text-[11px] font-normal text-muted-foreground">{option.description}</span>}
+      {option.description && <span className="shrink-0 text-xs font-normal text-muted-foreground">{option.description}</span>}
     </span>
   );
 }
@@ -203,7 +203,7 @@ function MultiSelectPopup(props: Readonly<MultiSelectPopupProps>) {
       {searchable && (
         <div className="p-2 border-b border-border/60 bg-muted/20">
           <div className="relative flex items-center">
-            <Search className="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <input
               ref={searchInputRef}
               type="text"
@@ -217,7 +217,7 @@ function MultiSelectPopup(props: Readonly<MultiSelectPopupProps>) {
               value={searchQuery}
               onChange={(e) => onQueryChange(e.target.value)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full rounded-lg border border-input bg-background pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+              className="w-full rounded-lg border border-input bg-background ps-8 pe-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>
@@ -523,11 +523,11 @@ export function TransferList({
           disabled={isMoveRightDisabled}
           onClick={moveRight}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-[background-color,border-color,color,box-shadow] focus:outline-hidden focus:ring-2 focus:ring-primary/30",
+            "flex h-8 w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-[background-color,border-color,color,box-shadow] focus:outline-hidden focus:ring-2 focus:ring-primary/30",
             isMoveRightDisabled ? "opacity-40 cursor-not-allowed bg-muted/20" : "hover:bg-primary hover:text-primary-foreground hover:border-primary"
           )}
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -535,11 +535,11 @@ export function TransferList({
           disabled={isMoveLeftDisabled}
           onClick={moveLeft}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-[background-color,border-color,color,box-shadow] focus:outline-hidden focus:ring-2 focus:ring-primary/30",
+            "flex h-8 w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center rounded-lg border border-input bg-background text-foreground shadow-sm transition-[background-color,border-color,color,box-shadow] focus:outline-hidden focus:ring-2 focus:ring-primary/30",
             isMoveLeftDisabled ? "opacity-40 cursor-not-allowed bg-muted/20" : "hover:bg-primary hover:text-primary-foreground hover:border-primary"
           )}
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
         </button>
       </div>
 

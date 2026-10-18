@@ -45,6 +45,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, inputClassName, disabled, ...props }, ref) => (
     <HeroTextarea
       ref={ref}
+      // Same rule as Input: `required` is announced, a caller's `aria-required` wins.
+      aria-required={props.required ? true : undefined}
       variant="bordered"
       disableAutosize
       isDisabled={disabled}

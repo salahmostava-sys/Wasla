@@ -1,6 +1,7 @@
 import * as React from "react";
 import { MoreHorizontal, MoreVertical, Menu as HamburgerIcon } from "lucide-react";
 import { cn } from "@shared/lib/utils";
+import { TOUCH_TARGET, TOUCH_TARGET_HEIGHT } from "@shared/components/ui/touch-target";
 
 // ─── Types & Interfaces ────────────────(──────────────────────────────────────
 
@@ -19,6 +20,7 @@ export interface OverflowMenuProps extends React.HTMLAttributes<HTMLDivElement> 
   items: MenuItem[];
   variant?: "meatballs" | "kebab"; // horizontal vs vertical dots
   label?: string;
+  /** Edge the popup lines up with. Resolved logically: "left" = inline-start, "right" = inline-end, so it mirrors in RTL. */
   align?: "left" | "right";
   className?: string;
 }
@@ -48,7 +50,7 @@ export function OverflowMenu({
   const IconComponent = variant === "meatballs" ? MoreHorizontal : MoreVertical;
 
   return (
-    <div ref={containerRef} className={cn("relative inline-block text-left font-sans", className)} {...props}>
+    <div ref={containerRef} className={cn("relative inline-block text-start font-sans", className)} {...props}>
       {/* Trigger Button with aria-haspopup="menu" */}
       <button
         type="button"
@@ -57,7 +59,7 @@ export function OverflowMenu({
         aria-controls={isOpen ? menuId : undefined}
         aria-label={label}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary shadow-xs"
+        className={cn(TOUCH_TARGET, "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary shadow-xs")}
       >
         <IconComponent className="h-4 w-4" />
       </button>
@@ -70,7 +72,7 @@ export function OverflowMenu({
           aria-label={label}
           className={cn(
             "absolute z-50 mt-1.5 w-48 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg animate-in fade-in-50 zoom-in-95 p-1 space-y-0.5",
-            align === "right" ? "right-0" : "left-0"
+            align === "right" ? "end-0" : "start-0"
           )}
         >
           {items.map((item) => (
@@ -83,7 +85,8 @@ export function OverflowMenu({
                 setIsOpen(false);
               }}
               className={cn(
-                "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors select-none text-left focus:outline-hidden focus:bg-accent",
+                TOUCH_TARGET_HEIGHT,
+                "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors select-none text-start focus:outline-hidden focus:bg-accent",
                 item.destructive
                   ? "text-destructive hover:bg-destructive/10 focus:bg-destructive/10"
                   : "hover:bg-accent hover:text-accent-foreground text-foreground",
@@ -118,6 +121,7 @@ export const HamburgerButton = React.forwardRef<HTMLButtonElement, HamburgerButt
       aria-expanded={isOpen}
       onClick={onToggle}
       className={cn(
+        TOUCH_TARGET,
         "flex h-9 w-9 items-center justify-center rounded-xl border border-input bg-background text-foreground hover:bg-accent transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary shadow-xs",
         className
       )}
@@ -146,7 +150,8 @@ export const CommandButton = React.forwardRef<HTMLButtonElement, CommandButtonPr
         ref={ref}
         type="button"
         className={cn(
-          "inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors",
+          TOUCH_TARGET,
+          "inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors",
           className
         )}
         {...props}

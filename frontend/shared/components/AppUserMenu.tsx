@@ -20,11 +20,14 @@ const roleTranslationKeys: Record<string, string> = {
   viewer: 'viewer',
 };
 
+// A role is not a status, so it must not borrow success/warning hues (DESIGN.md §2).
+// Admin keeps the primary accent; the other staff roles share the informational
+// badge, and the label itself carries the distinction. Dark pairs come from tokens.
 const roleBadgeClass: Record<string, string> = {
   admin: 'text-primary bg-primary/12',
-  hr: 'text-blue-700 dark:text-blue-300 bg-blue-500/12',
-  finance: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/12',
-  operations: 'text-orange-700 dark:text-orange-300 bg-orange-500/12',
+  hr: 'text-info bg-info/12',
+  finance: 'text-info bg-info/12',
+  operations: 'text-info bg-info/12',
   viewer: 'text-muted-foreground bg-muted',
 };
 

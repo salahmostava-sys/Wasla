@@ -20,7 +20,7 @@ export function ColorBadge(props: Readonly<{
   return (
     <span
       className={cn(
-        'text-[11px] px-2 py-0.5 rounded-full border font-semibold inline-flex items-center justify-center',
+        'text-xs px-2 py-0.5 rounded-full border font-semibold inline-flex items-center justify-center',
         bg ? 'bg-[var(--cbg)] border-[var(--cbd)]' : 'bg-muted border-border',
         fg ? 'text-[var(--cfg)]' : 'text-muted-foreground',
         className

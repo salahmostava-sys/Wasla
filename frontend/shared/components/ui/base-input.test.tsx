@@ -18,6 +18,22 @@ describe('BaseInput component', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('announces a required field and hides the visual asterisk from assistive tech', () => {
+    const { container } = render(<BaseInput label="الاسم" required />);
+
+    expect(screen.getByRole('textbox', { name: 'الاسم' })).toHaveAttribute('aria-required', 'true');
+    const marker = container.querySelector('[data-slot="required-marker"]');
+    expect(marker).toHaveTextContent('*');
+    expect(marker).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('does not mark an optional field as required', () => {
+    const { container } = render(<BaseInput label="ملاحظات" />);
+
+    expect(screen.getByRole('textbox', { name: 'ملاحظات' })).not.toHaveAttribute('aria-required');
+    expect(container.querySelector('[data-slot="required-marker"]')).toBeNull();
+  });
+
   it('uses the visible label instead of the example placeholder', () => {
     render(<BaseInput label="البريد الإلكتروني" placeholder="name@company.com" />);
     expect(screen.getByRole('textbox', { name: 'البريد الإلكتروني' })).toBeInTheDocument();

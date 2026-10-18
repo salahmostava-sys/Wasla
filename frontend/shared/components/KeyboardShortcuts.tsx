@@ -35,7 +35,7 @@ function ShortcutRow({ shortcut }: Readonly<{ shortcut: Shortcut }>) {
         <span className="font-medium">{shortcut.label}</span>
         <span className="text-xs text-muted-foreground">— {shortcut.action}</span>
       </div>
-      <kbd className="inline-flex items-center gap-0.5 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground shadow-sm">
+      <kbd className="inline-flex items-center gap-0.5 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground shadow-sm">
         {shortcut.keys.map((k, i) => (
           <span key={k}>
             {i > 0 && <span className="mx-0.5 opacity-40">+</span>}
@@ -200,7 +200,7 @@ export function KeyboardShortcuts() {
           </div>
         </div>
 
-        <p className="mt-3 text-center text-[11px] text-muted-foreground/60">
+        <p className="mt-3 text-center text-xs text-muted-foreground/60">
           اضغط Shift + ? في أي وقت لعرض هذه النافذة
         </p>
       </DialogContent>

@@ -74,7 +74,7 @@ function toastWithAction(
     (t) => (
       <div
         dir="rtl"
-        className="border border-border bg-card px-4 py-3 shadow-card text-sm text-foreground max-w-md rounded-2xl"
+        className="border border-border bg-card px-4 py-3 shadow-card text-sm text-foreground max-w-md rounded-lg"
       >
         <p className="font-medium">{message}</p>
         {description ? <p className="mt-1 text-muted-foreground text-xs leading-relaxed">{description}</p> : null}

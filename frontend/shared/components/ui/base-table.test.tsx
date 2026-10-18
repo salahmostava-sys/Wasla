@@ -13,7 +13,11 @@ describe('BaseTable component', () => {
     expect(screen.getByText('الاسم')).toBeDefined();
     expect(screen.getByText('الوظيفة')).toBeDefined();
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('tr[data-slot="skeleton-row"]')).toHaveLength(5);
     expect(screen.getByRole('table', { name: 'الموظفون' })).toHaveAttribute('aria-busy', 'true');
+    // Pending is never presented as "no records".
+    expect(screen.queryByText('لا توجد سجلات للعرض')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('renders empty message when data is empty', () => {

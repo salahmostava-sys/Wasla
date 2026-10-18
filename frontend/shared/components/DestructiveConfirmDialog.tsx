@@ -17,6 +17,7 @@ export function DestructiveConfirmDialog({
   title,
   description,
   confirmLabel,
+  pendingLabel,
   pending,
   onOpenChange,
   onConfirm,
@@ -25,6 +26,7 @@ export function DestructiveConfirmDialog({
   title: string;
   description: string;
   confirmLabel: string;
+  pendingLabel?: string;
   pending: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
@@ -42,7 +44,7 @@ export function DestructiveConfirmDialog({
         <AlertDialogFooter className="gap-2">
           <AlertDialogCancel className="min-h-11 sm:min-h-0" disabled={pending}>{t('cancel')}</AlertDialogCancel>
           <Button className="min-h-11 sm:min-h-0" variant="destructive" onClick={onConfirm} disabled={pending}>
-            {pending ? t('deleting') : confirmLabel}
+            {pending ? (pendingLabel ?? t('deleting')) : confirmLabel}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

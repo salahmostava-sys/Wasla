@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
-import { Loader2, ShieldX } from 'lucide-react';
+import { ShieldX } from 'lucide-react';
 import { usePermissions } from '@shared/hooks/usePermissions';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { useTranslation } from 'react-i18next';
 
 interface PageGuardProps {
@@ -15,8 +16,8 @@ const PageGuard = ({ pageKey, children }: Readonly<PageGuardProps>) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <Loader2 className="animate-spin text-primary" size={28} />
+      <div className="min-h-[40vh]">
+        <SkeletonPage label={isRtl ? 'جاري التحميل...' : 'Loading...'} />
       </div>
     );
   }

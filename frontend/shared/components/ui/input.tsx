@@ -72,6 +72,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     <HeroInput
       ref={ref}
       type={type}
+      // A required field announces itself even when the caller only drew a `*`
+      // (audit M-7). An explicit `aria-required` from the caller still wins below.
+      aria-required={props.required ? true : undefined}
       variant="bordered"
       radius="md"
       isDisabled={disabled}

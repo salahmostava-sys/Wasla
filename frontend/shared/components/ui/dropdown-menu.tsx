@@ -216,11 +216,11 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
           key={entry.key}
           isDisabled={entry.props.disabled}
           textValue={entry.props.textValue}
-          className={cn("flex flex-row items-center gap-2 text-right justify-start", entry.props.className)}
+          className={cn("flex flex-row items-center gap-2 text-start justify-start", entry.props.className)}
           classNames={{
-            base: "flex flex-row items-center gap-2 text-right justify-start",
-            wrapper: "flex flex-row items-center gap-2 text-right justify-start",
-            title: "flex flex-row items-center gap-2 text-right justify-start",
+            base: "flex flex-row items-center gap-2 text-start justify-start",
+            wrapper: "flex flex-row items-center gap-2 text-start justify-start",
+            title: "flex flex-row items-center gap-2 text-start justify-start",
           }}
         >
           {entry.props.children}
@@ -234,11 +234,11 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
           href={entry.props.href}
           isDisabled={entry.props.disabled}
           textValue={entry.props.textValue}
-          className={cn("flex flex-row items-center gap-2 text-right justify-start", entry.props.className)}
+          className={cn("flex flex-row items-center gap-2 text-start justify-start", entry.props.className)}
           classNames={{
-            base: "flex flex-row items-center gap-2 text-right justify-start",
-            wrapper: "flex flex-row items-center gap-2 text-right justify-start",
-            title: "flex flex-row items-center gap-2 text-right justify-start",
+            base: "flex flex-row items-center gap-2 text-start justify-start",
+            wrapper: "flex flex-row items-center gap-2 text-start justify-start",
+            title: "flex flex-row items-center gap-2 text-start justify-start",
           }}
         >
           {entry.props.children}
@@ -280,9 +280,9 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
           });
         }}
         itemClasses={{
-          base: "rounded-sm px-2 py-1.5 text-sm data-[hover=true]:bg-accent data-[hover=true]:text-accent-foreground flex flex-row items-center gap-2 text-right justify-start",
-          wrapper: "flex flex-row items-center gap-2 text-right justify-start",
-          title: "flex flex-row items-center gap-2 text-right justify-start",
+          base: "rounded-sm px-2 py-1.5 text-sm data-[hover=true]:bg-accent data-[hover=true]:text-accent-foreground flex flex-row items-center gap-2 text-start justify-start",
+          wrapper: "flex flex-row items-center gap-2 text-start justify-start",
+          title: "flex flex-row items-center gap-2 text-start justify-start",
         }}
       >
         {groups.length === 1 && groups[0].title === undefined && !groups[0].showDivider

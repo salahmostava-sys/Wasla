@@ -3,6 +3,9 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@shared/lib/utils";
 
 // ─── Component 1: Indeterminate Spinner ───────────────────────────────────────
+// In-control pending state only (a busy button or field), per the DESIGN.md §4
+// exception. Pages, sections and tables load with `SkeletonPage` /
+// `SkeletonTableRows` from `ui/skeleton` instead.
 
 export interface SpinnerProps extends React.HTMLAttributes<HTMLDivElement> {
   size?: "sm" | "md" | "lg" | "xl";
@@ -111,7 +114,50 @@ export const ProgressRing = React.forwardRef<HTMLDivElement, ProgressRingProps>(
 );
 ProgressRing.displayName = "ProgressRing";
 
-// ─── Component 3: Determinate Linear Progress Bar (<progress>) ────────────────
+// ─── Component 3: Linear fill (transform-only) ────────────────────────────────
+
+export interface ProgressFillProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Filled share of the track, 0–100. Out-of-range and non-finite values are clamped. */
+  value: number;
+}
+
+/** `scaleX` factor for a 0–100 value. Exported for tests and for SVG-free callers. */
+export const progressScale = (value: number): number => {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(100, value)) / 100;
+};
+
+/**
+ * The coloured fill of a linear progress track.
+ *
+ * DESIGN.md §7: animate `transform`/`opacity` only. A fill that changes `width`
+ * re-runs layout on every frame; this one is always laid out at full width and
+ * shrinks with `transform: scaleX()`, which the compositor animates without layout.
+ * The scale grows from the inline-start edge — the left in LTR, the right in RTL —
+ * so a bar reads the same way the text around it does. `prefers-reduced-motion`
+ * drops the transition (and index.css already collapses durations globally).
+ *
+ * Decorative: the surrounding element owns the accessible value (a `<progress>`,
+ * `role="progressbar"`, or adjacent text), so the fill is `aria-hidden`.
+ */
+export const ProgressFill = React.forwardRef<HTMLDivElement, ProgressFillProps>(
+  ({ value, className, style, ...props }, ref) => (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      data-slot="progress-fill"
+      className={cn(
+        "h-full w-full origin-left rtl:origin-right transition-transform duration-500 ease-out motion-reduce:transition-none",
+        className,
+      )}
+      style={{ ...style, transform: `scaleX(${progressScale(value)})` }}
+      {...props}
+    />
+  ),
+);
+ProgressFill.displayName = "ProgressFill";
+
+// ─── Component 4: Determinate Linear Progress Bar (<progress>) ────────────────
 
 export interface ProgressBarProps
   extends React.ProgressHTMLAttributes<HTMLProgressElement> {
@@ -160,10 +206,7 @@ export const ProgressBar = React.forwardRef<HTMLProgressElement, ProgressBarProp
             {...props}
           />
           {/* Custom Track Fill */}
-          <div
-            className="h-full bg-primary rounded-full transition-all duration-500 ease-in-out"
-            style={{ width: `${percentage}%` }}
-          />
+          <ProgressFill value={percentage} className="bg-primary rounded-full ease-in-out" />
         </div>
       </div>
     );

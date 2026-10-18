@@ -44,7 +44,7 @@ export function PresenceAvatars({ users, maxVisible = 5, isAdmin = false }: Read
         );
       })}
       {overflow > 0 && (
-        <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-muted text-[10px] font-semibold text-muted-foreground">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-muted text-xs font-semibold text-muted-foreground">
           +{overflow}
         </div>
       )}
