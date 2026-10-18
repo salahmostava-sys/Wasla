@@ -200,7 +200,7 @@ const Advances = () => {
         }
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: t('advanceRiderCount'), value: grandTotals.count, color: 'text-primary' },
           {
@@ -219,9 +219,9 @@ const Advances = () => {
             color: 'text-destructive',
           },
         ].map((s) => (
-          <div key={s.label} className="bg-card border border-border/50 p-4 rounded-2xl">
+          <div key={s.label} className="bg-card border border-border/50 p-4 rounded-lg">
             <p className="text-xs text-muted-foreground">{s.label}</p>
-            <p className={`text-xl font-bold mt-1 ${s.color}`}>{s.value}</p>
+            <p className={`text-xl font-bold font-mono tabular-nums mt-1 ${s.color}`}>{s.value}</p>
           </div>
         ))}
       </div>
@@ -626,7 +626,7 @@ function AdvanceAbscondedDebtWarning({
           {abscondedWithDebt.map((emp) => (
             <div
               key={emp.id}
-              className="flex items-center justify-between gap-3 bg-card px-3 py-2 border border-border/50 rounded-2xl"
+              className="flex items-center justify-between gap-3 bg-card px-3 py-2 border border-border/50 rounded-lg"
             >
               <div className="flex items-center gap-2">
                 <span className="badge-urgent text-xs">{t('advanceAbsconded')}</span>

@@ -17,9 +17,9 @@ import { downloadAoaWorkbook } from '@shared/lib/xlsx';
 import { getErrorMessage } from '@services/serviceError';
 import { useAdvanceImport } from './useAdvanceImport';
 
-function buildAdvanceIoRows(advances: Advance[], employeeIds: Set<string>) {
+function buildAdvanceIoRows(advances: Advance[], employeeIds: Set<string>, showWrittenOff: boolean) {
   return advances
-    .filter((advance) => employeeIds.has(advance.employee_id))
+    .filter((advance) => employeeIds.has(advance.employee_id) && Boolean(advance.is_written_off) === showWrittenOff)
     .map((advance) => [
       advance.employees?.name ?? '',
       advance.employees?.national_id ?? '',
@@ -87,16 +87,17 @@ export function useAdvanceTable({
     const map = new Map<string, EmployeeSummary>();
     advances.forEach(adv => {
       const empId = adv.employee_id;
+      const summaryKey = `${empId}:${Boolean(adv.is_written_off)}`;
       const empName = adv.employees?.name || '—';
       const nationalId = adv.employees?.national_id || '—';
       const installments = adv.advance_installments || [];
       const paid = calcPaid(installments);
       const pending = calcPending(installments);
       const remaining = installments.length > 0 ? pending : Math.max(adv.amount - paid, 0);
-      if (!map.has(empId)) {
-        map.set(empId, { employeeId: empId, employeeName: empName, nationalId, totalDebt: 0, totalPaid: 0, remaining: 0, activeAdvances: [], allAdvances: [], isWrittenOff: false, latestDisbursementDate: '' });
+      if (!map.has(summaryKey)) {
+        map.set(summaryKey, { employeeId: empId, employeeName: empName, nationalId, totalDebt: 0, totalPaid: 0, remaining: 0, activeAdvances: [], allAdvances: [], isWrittenOff: Boolean(adv.is_written_off), latestDisbursementDate: '' });
       }
-      const entry = map.get(empId);
+      const entry = map.get(summaryKey);
       if (!entry) return;
       const disb = adv.disbursement_date ?? '';
       if (disb && disb > entry.latestDisbursementDate) entry.latestDisbursementDate = disb;
@@ -153,15 +154,15 @@ export function useAdvanceTable({
   const handleExport = useCallback(async () => {
     const filteredEmployeeIds = new Set(filtered.map((s) => s.employeeId));
     const headerRow = ADVANCE_IO_COLUMNS.map((c) => c.label);
-    const rows = buildAdvanceIoRows(advances, filteredEmployeeIds);
+    const rows = buildAdvanceIoRows(advances, filteredEmployeeIds, showWrittenOff);
     await downloadAoaWorkbook([headerRow, ...rows], { sheetName: t('advances'), fileName: `${t('advances')}_${format(new Date(), 'yyyy-MM-dd')}.xlsx` });
-  }, [filtered, advances, t]);
+  }, [filtered, advances, t, showWrittenOff]);
 
   const handleTemplate = useCallback(async () => {
     const filteredEmployeeIds = new Set(filtered.map((summary) => summary.employeeId));
-    const rows = buildAdvanceIoRows(advances, filteredEmployeeIds);
+    const rows = buildAdvanceIoRows(advances, filteredEmployeeIds, showWrittenOff);
     await downloadAoaWorkbook([ADVANCE_IO_COLUMNS.map((c) => c.label), ...rows], { sheetName: t('advanceTemplateSheet'), fileName: 'template_advances.xlsx' });
-  }, [filtered, advances, t]);
+  }, [filtered, advances, t, showWrittenOff]);
 
   const handlePrintTable = useCallback(() => {
     const table = tableRef.current;

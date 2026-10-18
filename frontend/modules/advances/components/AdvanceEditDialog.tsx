@@ -85,7 +85,7 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="advances-dialog max-w-lg" dir={i18n.dir()}>
         <AdvanceEditHeading advance={advance} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="col-span-2">
             <label htmlFor="edit-advance-amount" className="mb-1 block text-sm font-medium">{t('advanceTotalAmount', { currency: t('currencySar') })}</label>
             <Input id="edit-advance-amount" type="number" value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} />

@@ -83,7 +83,7 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
   return (
     <div className="border-b border-border/50 bg-primary/5 rounded-lg animate-in fade-in duration-150 px-3 py-3">
       <p className="text-xs font-medium text-foreground mb-3">{t('advanceAdd')}</p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div>
           <label
             htmlFor="quick-advance-amount"
