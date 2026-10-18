@@ -14,8 +14,12 @@ type SummaryCardProps = Readonly<{
   value: string;
   hint: string;
   icon: ReactNode;
-  /** يغذّي شريط اللون العلوي الذي يرسمه `.high-end-kpi-card::before`. */
-  accentColor: string;
+  /**
+   * Semantic tone of the card's accent bar (`.summary-tone-card` in components.css):
+   * one token per meaning — overdue = destructive, due soon = warning, unassigned = info,
+   * neutral counts = primary. Replaces per-card hex accents (DESIGN.md §2/§8).
+   */
+  tone: 'primary' | 'destructive' | 'warning' | 'info';
   valueClassName: string;
   iconClassName: string;
   selectedClassName: string;
@@ -26,26 +30,25 @@ type SummaryCardProps = Readonly<{
 }>;
 
 function SummaryCard({
-  title, value, hint, icon, accentColor, valueClassName, iconClassName,
+  title, value, hint, icon, tone, valueClassName, iconClassName,
   selectedClassName, idleClassName, selected, onClick, className = '',
 }: SummaryCardProps) {
   return (
     <Button
       variant="ghost"
       type="button"
-      style={{ '--card-accent-color': accentColor } as React.CSSProperties}
-      data-summary-tone="brand"
-      className={`summary-tone-card high-end-kpi-card before:hidden h-auto min-h-[112px] min-w-0 p-4 text-start w-full cursor-pointer flex flex-col items-stretch justify-between gap-3 whitespace-normal bg-white dark:bg-card ${className} ${selected ? selectedClassName : idleClassName}`}
+      data-summary-tone={tone}
+      className={`summary-tone-card high-end-kpi-card before:hidden h-auto min-h-[112px] min-w-0 p-4 text-start w-full cursor-pointer flex flex-col items-stretch justify-between gap-3 whitespace-normal bg-card ${className} ${selected ? selectedClassName : idleClassName}`}
       onClick={onClick}
       aria-pressed={selected}
     >
       <div className="flex items-center justify-between gap-2 w-full">
-        <span className="min-w-0 text-xs font-bold leading-relaxed text-foreground">{title}</span>
+        <span className="min-w-0 text-sm font-bold leading-relaxed text-foreground">{title}</span>
         <div className={`shrink-0 p-1.5 rounded-xl ${iconClassName}`}>{icon}</div>
       </div>
       <div>
         <p className={cn('text-2xl font-extrabold font-mono tabular-nums break-words leading-tight', valueClassName)}>{value}</p>
-        <p className="mt-1 text-[11px] font-medium leading-relaxed text-muted-foreground">{hint}</p>
+        <p className="mt-1 text-xs font-medium leading-relaxed text-muted-foreground">{hint}</p>
       </div>
     </Button>
   );
@@ -58,7 +61,7 @@ type AttentionCardConfig = {
   titleKey: string;
   hintKey: string;
   icon: ReactNode;
-  accentColor: string;
+  tone: SummaryCardProps['tone'];
   valueClassName: string;
   iconClassName: string;
   selectedClassName: string;
@@ -71,44 +74,44 @@ const ATTENTION_CARDS: readonly AttentionCardConfig[] = [
     titleKey: 'alertsCardActive',
     hintKey: 'alertsCardActiveHint',
     icon: <Bell size={16} />,
-    accentColor: '#3b82f6',
+    tone: 'primary',
     valueClassName: 'text-foreground',
     iconClassName: 'bg-primary/10 text-primary border border-primary/20',
-    selectedClassName: 'border-primary ring-2 ring-primary/20 bg-white dark:bg-card shadow-md',
-    idleClassName: 'border-border/80 hover:border-primary/50 bg-white dark:bg-card',
+    selectedClassName: 'border-primary ring-2 ring-primary/20 bg-card shadow-md',
+    idleClassName: 'border-border/80 hover:border-primary/50 bg-card',
   },
   {
     filter: 'overdue',
     titleKey: 'alertAttentionOverdue',
     hintKey: 'alertsCardOverdueHint',
     icon: <CalendarClock size={16} />,
-    accentColor: '#ef4444',
+    tone: 'destructive',
     valueClassName: 'text-foreground',
-    iconClassName: 'bg-rose-500/10 text-rose-500 border border-rose-500/20',
-    selectedClassName: 'border-rose-500 ring-2 ring-rose-500/20 bg-white dark:bg-card shadow-md',
-    idleClassName: 'border-border/80 hover:border-rose-500/50 bg-white dark:bg-card',
+    iconClassName: 'bg-destructive/10 text-destructive border border-destructive/20',
+    selectedClassName: 'border-destructive ring-2 ring-destructive/20 bg-card shadow-md',
+    idleClassName: 'border-border/80 hover:border-destructive/50 bg-card',
   },
   {
     filter: 'due_7_days',
     titleKey: 'alertAttentionDue7Days',
     hintKey: 'alertsCardDue7Hint',
     icon: <Clock size={16} />,
-    accentColor: '#f59e0b',
+    tone: 'warning',
     valueClassName: 'text-foreground',
-    iconClassName: 'bg-amber-500/10 text-amber-500 border border-amber-500/20',
-    selectedClassName: 'border-amber-500 ring-2 ring-amber-500/20 bg-white dark:bg-card shadow-md',
-    idleClassName: 'border-border/80 hover:border-amber-500/50 bg-white dark:bg-card',
+    iconClassName: 'bg-warning/10 text-warning border border-warning/20',
+    selectedClassName: 'border-warning ring-2 ring-warning/20 bg-card shadow-md',
+    idleClassName: 'border-border/80 hover:border-warning/50 bg-card',
   },
   {
     filter: 'unassigned',
     titleKey: 'alertAttentionUnassigned',
     hintKey: 'alertsCardUnassignedHint',
     icon: <UserRoundX size={16} />,
-    accentColor: '#0ea5e9',
+    tone: 'info',
     valueClassName: 'text-foreground',
     iconClassName: 'bg-info/10 text-info border border-info/20',
-    selectedClassName: 'border-info ring-2 ring-info/20 bg-white dark:bg-card shadow-md',
-    idleClassName: 'border-border/80 hover:border-info/50 bg-white dark:bg-card',
+    selectedClassName: 'border-info ring-2 ring-info/20 bg-card shadow-md',
+    idleClassName: 'border-border/80 hover:border-info/50 bg-card',
   },
 ];
 
@@ -140,7 +143,7 @@ export function AlertsSummaryCards({
   const costCardSelected = typeFilter === residencyCostCard.filterType;
 
   return (
-    <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label={t('alertsSummaryLabel')}>
+    <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5" aria-label={t('alertsSummaryLabel')}>
       {ATTENTION_CARDS.map((card) => (
         <SummaryCard
           key={card.filter}
@@ -150,7 +153,7 @@ export function AlertsSummaryCards({
           // «كل الاستحقاقات المفتوحة» الذي كان يتغيّر أثناء الكتابة في البحث.
           hint={card.filter === 'all' && hasActiveFilters ? t('alertsCardWithinFilters') : t(card.hintKey)}
           icon={card.icon}
-          accentColor={card.accentColor}
+          tone={card.tone}
           valueClassName={card.valueClassName}
           iconClassName={card.iconClassName}
           selectedClassName={card.selectedClassName}
@@ -168,12 +171,13 @@ export function AlertsSummaryCards({
         // عدد مُنسَّق كنص لا رقماً: i18next يُدخل الأرقام كما هي فيضيع فاصل الآلاف.
         hint={t('alertsCardCostHint', { count: count(residencyCostCard.missingCostCount) })}
         icon={<CircleDollarSign size={16} />}
-        accentColor="#10b981"
+        // A cost total is neither good nor bad news, so it takes the neutral primary tone.
+        tone="primary"
         valueClassName="text-foreground text-xl"
-        iconClassName="bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
-        selectedClassName="border-emerald-500 ring-2 ring-emerald-500/20 bg-white dark:bg-card shadow-md"
-        idleClassName="border-border/80 hover:border-emerald-500/50 bg-white dark:bg-card"
-        className="col-span-2 xl:col-span-1"
+        iconClassName="bg-primary/10 text-primary border border-primary/20"
+        selectedClassName="border-primary ring-2 ring-primary/20 bg-card shadow-md"
+        idleClassName="border-border/80 hover:border-primary/50 bg-card"
+        className="sm:col-span-2 xl:col-span-1"
         selected={costCardSelected}
         onClick={() => onTypeFilterToggle(residencyCostCard.filterType)}
       />

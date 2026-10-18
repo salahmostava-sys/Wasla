@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
+import { Skeleton } from '@shared/components/ui/skeleton';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
@@ -389,7 +390,7 @@ const Alerts = () => {
     alertsContent = (
       <div className="space-y-2" role="status" aria-busy="true" aria-label={t('alertsLoadingLabel')}>
         {[1, 2, 3].map((row) => (
-          <div key={row} className="h-28 animate-pulse rounded-lg border border-border/50 bg-muted/40" />
+          <Skeleton key={row} className="h-28 rounded-lg border border-border/50 bg-muted/40" />
         ))}
       </div>
     );
@@ -466,7 +467,7 @@ const Alerts = () => {
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
             {alertsQuery.isFetching && !alertsQuery.isLoading && (
-              <span className="text-xs text-muted-foreground animate-pulse">{t('alertsRefreshing')}</span>
+              <span className="text-xs text-muted-foreground" role="status">{t('alertsRefreshing')}</span>
             )}
             <div className="w-full min-w-0 sm:w-auto" title={t('alertsDateRangeHint')}>
               <DateRangeField

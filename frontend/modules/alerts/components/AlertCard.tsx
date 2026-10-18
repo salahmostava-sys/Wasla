@@ -80,7 +80,7 @@ export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Read
         </div>
       </div>
       <div className="mt-4 flex flex-col gap-3 border-t border-border/50 pt-3 xl:flex-row xl:items-center xl:gap-4">
-        <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-3 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none [&>div]:min-w-0 [&_dd]:break-words">
+        <dl className="grid min-w-0 flex-1 grid-cols-1 gap-x-4 gap-y-3 text-xs sm:grid-cols-2 md:grid-cols-3 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none [&>div]:min-w-0 [&_dd]:break-words">
           <div><dt className="text-muted-foreground">{t('alertColDueDate')}</dt><dd className={`mt-0.5 font-semibold tabular-nums ${alertTextClass}`}>{formatAlertDate(alert.dueDate)}</dd></div>
           <div><dt className="text-muted-foreground">{t('alertCardTiming')}</dt><dd className={`mt-0.5 font-bold tabular-nums ${alertTextClass}`}>{getAlertDueLabel(alert.daysLeft)}</dd></div>
           {alert.commercialRecordName ? <div><dt className="text-muted-foreground">{t('alertCommercialRecordLabel')}</dt><dd className="mt-0.5 font-semibold text-foreground">{alert.commercialRecordName}</dd></div> : null}
