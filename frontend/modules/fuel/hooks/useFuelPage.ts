@@ -215,6 +215,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   const {
     data: mileageRowsRaw = [],
     isLoading: mileageLoading,
+    isFetching: mileageFetching,
     error: mileageError,
     refetch: refetchMileage,
   } = useQuery({
@@ -339,6 +340,9 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     permissions,
     bulkUpsertDailyMileage: fuelApi.bulkUpsertDailyMileage,
     error: fuelBaseError || mileageError,
+    /** Mileage failed to load: the month's totals are unknown, not zero. */
+    mileageError,
+    mileageFetching,
     refetch: async () => { await refetchMileage(); },
   };
 }

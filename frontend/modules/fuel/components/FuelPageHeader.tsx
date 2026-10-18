@@ -43,7 +43,7 @@ export function FuelPageHeader({
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="inline-flex items-center rounded-xl bg-muted/40 p-1 px-3 border border-border/50 text-[11px] font-bold text-muted-foreground ms-1">
+        <div className="inline-flex items-center rounded-xl bg-muted/40 p-1 px-3 border border-border/50 text-xs font-bold text-muted-foreground ms-1">
           <Calendar size={13} className="me-1.5 text-primary/70" />
           <span>{t('fuelPeriod', { month: monthLabel, year: selectedYear })}</span>
         </div>

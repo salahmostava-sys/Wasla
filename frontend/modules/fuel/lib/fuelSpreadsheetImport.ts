@@ -186,7 +186,7 @@ export async function runFuelImportUpload(params: {
     const { saved, failed } = await bulkUpsertDailyMileage(rows);
     if (failed.length > 0) {
       toast.warning('تم الاستيراد مع تحذيرات', {
-        description: `✅ نجح: ${saved} | ⚠️ فشل: ${failed.length}`,
+        description: `نجح: ${saved} | فشل: ${failed.length}`,
         duration: 8000,
       });
       // فشل الكل رغم عدم وقوع استثناء: أول خطأ صف هو أدق ما يمكن عرضه للسبب.

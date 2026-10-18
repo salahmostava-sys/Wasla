@@ -22,7 +22,7 @@ export function FuelSearchBox({ search, setSearch }: Readonly<{ search: string; 
           type="button"
           variant="ghost"
           size="sm"
-          className="absolute end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-[10px] text-muted-foreground"
+          className="absolute end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-xs text-muted-foreground"
           onClick={() => setSearch('')}
         >
           {t('clear')}

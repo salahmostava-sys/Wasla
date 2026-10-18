@@ -34,7 +34,7 @@ export function FuelMonthlyStats(props: Readonly<{ totalKm: number; totalFuel: n
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <SummaryMetricCard icon={TrendingUp} label={t('fuelTotalKm')} value={totalKm.toLocaleString('en-US')} description={t('fuelTotalKmDesc')} />
       <SummaryMetricCard tone="warning" icon={Fuel} label={t('fuelTotalCost')} value={formatCurrency(totalFuel)} description={t('fuelThisMonth')} />
       <SummaryMetricCard tone="info" icon={DollarSign} label={t('fuelAvgCostPerKm')} value={avgCostPerKm > 0 ? formatCurrency(avgCostPerKm) : '—'} description={t('fuelPerKmUnit')} />

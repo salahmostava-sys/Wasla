@@ -93,7 +93,7 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
           <tr className="bg-muted border-b-2 border-border/60">
             {days.map((d) => (
               <React.Fragment key={`sub-${d}`}>
-                <th className={`${HEAD_CELL} text-orange-600 dark:text-orange-400`}>{t('gasoline')}</th>
+                <th className={`${HEAD_CELL} text-warning `}>{t('gasoline')}</th>
                 <th className={`${HEAD_CELL} text-info`}>{t('orders')}</th>
                 <th className={`${HEAD_CELL} border-e-2 border-border/40 text-foreground`}>{t('kmShort')}</th>
               </React.Fragment>
@@ -126,7 +126,7 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
                   return (
                     <React.Fragment key={d}>
                       <td className={`${DATA_CELL} border-e border-border/20 ${bgClass}`}>
-                        {fuel > 0 ? <span className="font-medium text-orange-600 dark:text-orange-400">{formatFuelNumber(fuel)}</span> : <span className="text-muted-foreground/30">·</span>}
+                        {fuel > 0 ? <span className="font-medium text-warning ">{formatFuelNumber(fuel)}</span> : <span className="text-muted-foreground/30">·</span>}
                       </td>
                       <td className={`${DATA_CELL} border-e border-border/20 ${bgClass}`}>
                         {orders > 0 ? <span className="font-medium text-info">{orders}</span> : <span className="text-muted-foreground/30">·</span>}
@@ -158,7 +158,7 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
               return (
                 <React.Fragment key={`tot-${d}`}>
                   <td className={`${DATA_CELL} border-e border-primary/20 ${bgClass}`}>
-                    {totals.fuel > 0 ? <span className="font-bold text-orange-600 dark:text-orange-400">{formatFuelNumber(totals.fuel)}</span> : <span className="text-muted-foreground/40">·</span>}
+                    {totals.fuel > 0 ? <span className="font-bold text-warning ">{formatFuelNumber(totals.fuel)}</span> : <span className="text-muted-foreground/40">·</span>}
                   </td>
                   <td className={`${DATA_CELL} border-e border-primary/20 ${bgClass}`}>
                     {totals.orders > 0 ? <span className="font-bold text-info">{totals.orders.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/40">·</span>}
