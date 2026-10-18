@@ -10,8 +10,15 @@ import { LanguageProvider } from '@app/providers/LanguageContext';
 import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
 import { APP_LANGUAGE_STORAGE_KEY } from '@app/i18n/language';
 import type { VehicleReportRow } from '@services/vehicleReportService';
+import { printHtmlDocument } from '@shared/lib/printing';
+import { formatCurrency } from '@shared/lib/formatters';
 import { server } from './mocks/server';
 import VehicleReportPage from '@modules/maintenance/pages/VehicleReportPage';
+
+vi.mock('@shared/lib/printing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@shared/lib/printing')>()),
+  printHtmlDocument: vi.fn(),
+}));
 
 const session: Session = {
   access_token: 'fixture',
@@ -82,6 +89,7 @@ const vehicle: VehicleReportRow = {
 };
 let client: QueryClient;
 let vehicleRequests: URL[];
+let vehicleRows: VehicleReportRow[];
 function showPage(lang: 'ar' | 'en') {
   localStorage.setItem(APP_LANGUAGE_STORAGE_KEY, lang);
   return render(
@@ -95,6 +103,7 @@ describe('vehicle report page localization', () => {
     vi.clearAllMocks();
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     vehicleRequests = [];
+    vehicleRows = [vehicle];
     server.use(
       http.get('*/api/data', ({ request }) => {
         const path = new URL(
@@ -103,7 +112,7 @@ describe('vehicle report page localization', () => {
         );
         if (path.pathname === '/rest/v1/vehicles') {
           vehicleRequests.push(path);
-          return HttpResponse.json([vehicle]);
+          return HttpResponse.json(vehicleRows);
         }
         return reportFixtureRead(path.pathname);
       }),
@@ -162,6 +171,28 @@ describe('vehicle report page localization', () => {
     expect(vehicle.total_maintenance_cost).toBe(125.5);
     expect(vehicle.status).toBe('active');
   });
+
+  it('P15/B-L6 prints totals of the searched rows only and escapes document dates and status fallback', async () => {
+    vehicleRows = [vehicle, {
+      ...vehicle, id: 'v-2', plate_number: '9999 XYZ', current_rider: null, maintenance_logs: [],
+      status: '<b>raw-status</b>' as VehicleReportRow['status'], insurance_expiry: '<img src=x onerror=alert(1)>',
+    }];
+    showPage('ar');
+    await screen.findByRole('button', { name: /9999 XYZ/ });
+    fireEvent.change(screen.getByPlaceholderText('بحث بالمركبة أو السائق...'), { target: { value: '9999' } });
+    fireEvent.click(screen.getByRole('button', { name: /طباعة \/ PDF/ }));
+
+    expect(printHtmlDocument).toHaveBeenCalledTimes(1);
+    const { bodyHtml } = vi.mocked(printHtmlDocument).mock.calls[0][0];
+    expect(bodyHtml).toContain(`إجمالي تكاليف الصيانة: <strong>${formatCurrency(0)}</strong>`);
+    expect(bodyHtml).toContain(`إجمالي تكاليف الوقود: <strong>${formatCurrency(0)}</strong>`);
+    expect(bodyHtml).toContain('إجمالي الكيلومترات: <strong>0 كم</strong>');
+    expect(bodyHtml).not.toContain('1234 ABC');
+    expect(bodyHtml).not.toContain('<img');
+    expect(bodyHtml).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(bodyHtml).not.toContain('<b>raw-status</b>');
+    expect(bodyHtml).toContain('&lt;b&gt;raw-status&lt;/b&gt;');
+  });
 });
 
 function ReportTestProviders({ children }: Readonly<{ children: ReactNode }>) {
@@ -201,6 +232,10 @@ function reportFixtureRead(pathname: string) {
           vehicle_mileage_daily: [{ date: '2026-10-02', km_total: 100, fuel_cost: 30.25 }],
         },
       },
+    ]);
+  if (pathname === '/rest/v1/vehicle_mileage_daily')
+    return HttpResponse.json([
+      { id: 'mileage-1', employee_id: 'rider-1', date: '2026-10-02', km_total: 100, fuel_cost: 30.25 },
     ]);
   if (['/rest/v1/vehicle_documents', '/rest/v1/system_settings'].includes(pathname))
     return HttpResponse.json([]);
