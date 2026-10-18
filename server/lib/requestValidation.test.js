@@ -107,6 +107,13 @@ test('analytics validation allows known paths and rejects invalid payloads', () 
   }).ok, false);
 });
 
+test('telegram alert settings accept numeric thresholds but reject unsupported values', () => {
+  const payload = { action: 'alert_config_update', is_enabled: true, thresholds: [60, 30, 15, 7, 0, -1] };
+  assert.deepEqual(validateTelegramRequest(payload), { ok: true, value: payload });
+  assert.equal(validateTelegramRequest({ ...payload, thresholds: [22] }).ok, false);
+  assert.equal(validateTelegramRequest({ ...payload, thresholds: ['30'] }).ok, false);
+});
+
 test('telegram validation preserves a valid rider batch request', () => {
   const valid = validateTelegramRequest({
     action: 'rider_daily_batch',
@@ -348,6 +355,14 @@ test('ai-chat strips unknown message fields instead of forwarding them upstream'
     messages: [{ role: 'user', content: 'hi', tool_calls: [{ id: 'x' }], name: 'spoof' }],
   });
   assert.equal(result.ok, false, 'unknown keys must be rejected, not silently forwarded');
+});
+
+test('groq-chat rejects arbitrary models but accepts the configured default', () => {
+  const messages = [{ role: 'user', content: 'hello' }];
+  assert.equal(validateGroqRequest({ messages, model: 'arbitrary-expensive-model' }).ok, false);
+  assert.equal(validateGroqRequest({ messages, model: 'llama-3.1-8b-instant' }).ok, true);
+  assert.equal(validateGroqRequest({ messages, model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant' }).ok, true);
+  assert.equal(validateGroqRequest({ messages }).ok, true);
 });
 
 test('groq-chat applies the same message restrictions', () => {

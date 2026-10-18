@@ -2,11 +2,16 @@ const { isIP } = require('node:net');
 const { createHash } = require('node:crypto');
 const { ipKeyGenerator } = require('express-rate-limit');
 
-function getClientIp(req, onVercel = process.env.VERCEL === '1') {
-  // Vercel overwrites X-Forwarded-For. Other deployments must use the socket;
-  // trusting arbitrary forwarding headers lets clients rotate their limiter key.
-  const candidate = onVercel
-    ? String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim()
+function getClientIp(req, onVercel = process.env.VERCEL === '1', hops = process.env.TRUSTED_PROXY_HOPS) {
+  // Vercel replaces X-Forwarded-For; other hosts trust only configured hops
+  // counting from the socket, never an attacker-controlled leftmost prefix.
+  if (hops !== undefined && hops !== '' && (!/^(0|[1-9]\d*)$/.test(hops) || !Number.isSafeInteger(Number(hops)))) {
+    throw new Error('TRUSTED_PROXY_HOPS must be a non-negative integer');
+  }
+  const forwarded = String(req.headers?.['x-forwarded-for'] || '').split(',').map(ip => ip.trim());
+  const count = Number(hops || 0);
+  const candidate = onVercel ? forwarded[0] : count && forwarded[0]
+    ? forwarded[Math.max(0, forwarded.length - count)]
     : String(req.socket?.remoteAddress || '');
   const normalized = candidate.startsWith('::ffff:') ? candidate.slice(7) : candidate;
   return isIP(normalized) ? normalized : 'unknown';

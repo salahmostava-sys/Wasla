@@ -490,8 +490,8 @@ export async function processTelegramUpdate(options) {
     return { handled: true };
   }
 
-  // Allow /inspect command to inspect any bot or chat info
-  if (textCommand === '/inspect') {
+  // Restrict /inspect to the same admin chats as other privileged commands.
+  if (isAdmin && textCommand === '/inspect') {
     const parts = message.text.trim().split(/\s+/u);
     const target = parts[1]?.replace(/^@/u, '') || 'BotFather';
     try {

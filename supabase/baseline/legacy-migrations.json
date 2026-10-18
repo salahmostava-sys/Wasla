@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-10T13:01:21.371Z",
+  "generatedAt": "2026-10-18T16:27:14.896Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261010095904",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 32,
-  "totalMigrationCount": 316,
+  "forwardAfterCutoffCount": 34,
+  "totalMigrationCount": 318,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261010095904",
+  "latestVersion": "20261018160000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1916,6 +1916,18 @@
       "filename": "20261010095904_advance_atomic_workflows.sql",
       "relativePath": "supabase/migrations/20261010095904_advance_atomic_workflows.sql",
       "sha256": "0e50e6df9a3448c2f8d8c4874cddeb22072db2c0dfe3df6921f9dfd519a48bb3"
+    },
+    {
+      "version": "20261011000000",
+      "filename": "20261011000000_finance_carry_over_atomic.sql",
+      "relativePath": "supabase/migrations/20261011000000_finance_carry_over_atomic.sql",
+      "sha256": "e58cf88b07a33ff066c45c614e951e68d77ef3f09b490fee1fce6a4e507d2c1c"
+    },
+    {
+      "version": "20261018160000",
+      "filename": "20261018160000_restrict_delegate_role_management.sql",
+      "relativePath": "supabase/migrations/20261018160000_restrict_delegate_role_management.sql",
+      "sha256": "f477626fe82e0d54f2be4b17881458e73fc95069e4436380fab590dc28593ba5"
     }
   ]
 }

@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import compression from 'compression';
+import { trustedProxyHops } from './lib/trustedProxy.js';
 import { createRequire } from 'node:module';
 import {
   salaryEngineHandler,
@@ -19,6 +20,7 @@ import {
 } from './lib/handlers.js';
 
 const app = express();
+app.set('trust proxy', trustedProxyHops(process.env.TRUSTED_PROXY_HOPS));
 const require = createRequire(import.meta.url);
 const { enforceEarlyRequest } = require('../api/_lib.js');
 const { getRequestBodyLimit } = require('../api/_requestBodyLimits.js');

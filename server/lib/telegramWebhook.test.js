@@ -122,6 +122,22 @@ const privateUpdate = (text) => ({
   },
 });
 
+test('only authorized admin chats may inspect Telegram usernames', async () => {
+  const telegram = createTelegramFetch();
+  await processTelegramUpdate({
+    adminClient: createAdminClient(), settings,
+    update: privateUpdate('/inspect @BotFather'), fetchImpl: telegram.fetchImpl,
+  });
+  assert.equal(telegram.calls.some(({ url }) => url.includes('/getChat')), false);
+
+  const authorized = await processTelegramUpdate({
+    adminClient: createAdminClient(), settings: { ...settings, admin_personal_chat_id: '123456789' },
+    update: privateUpdate('/inspect @BotFather'), fetchImpl: telegram.fetchImpl,
+  });
+  assert.equal(authorized.handled, true);
+  assert.equal(telegram.calls.filter(({ url }) => url.includes('/getChat')).length, 1);
+});
+
 test('rider asks for orders and receives the latest recorded business day, not today', async () => {
   const adminClient = createAdminClient();
   const telegram = createTelegramFetch();
