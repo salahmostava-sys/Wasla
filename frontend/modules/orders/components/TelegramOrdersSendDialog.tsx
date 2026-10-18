@@ -389,13 +389,13 @@ export function TelegramOrdersSendDialog({
             <div className="rounded-lg border bg-muted/20 p-3">
               <div className="flex flex-col gap-2 sm:flex-row">
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     value={employeeSearch}
                     onChange={(event) => setEmployeeSearch(event.target.value)}
                     placeholder="ابحث باسم المندوب"
                     aria-label="البحث في المناديب"
-                    className="h-10 pr-9"
+                    className="h-10 ps-9"
                   />
                 </div>
                 <div className="flex gap-2">

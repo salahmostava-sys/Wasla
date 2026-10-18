@@ -152,7 +152,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                   {r.previewData.length > 0 ? (
                     r.previewData.map((row) => (
                       <tr key={row.empId} className="hover:bg-muted/30 transition-colors">
-                        <td className="p-3 font-medium text-foreground sticky right-0 bg-card z-10 shadow-[1px_0_0_0_hsl(var(--border)/0.4)]">
+                        <td className="p-3 font-medium text-foreground sticky start-0 bg-card z-10 shadow-[1px_0_0_0_hsl(var(--border)/0.4)]">
                           {row.empName}
                         </td>
                         {row.dailyVals.map((val, i) => (

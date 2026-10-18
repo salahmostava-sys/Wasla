@@ -37,6 +37,7 @@ export function useSpreadsheetGrid() {
 
   const [data, setData] = useState<DailyData>({});
   const [isDirty, setIsDirty] = useState(false);
+  const [pendingMonthShift, setPendingMonthShift] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [expandedEmp, setExpandedEmp] = useState<Set<string>>(new Set());
   const [cellPopover, setCellPopover] = useState<OrdersPopoverState | null>(null);
@@ -193,19 +194,23 @@ export function useSpreadsheetGrid() {
 
   const monthDailyAvg = days > 0 ? Math.round(monthGrandTotal / days) : 0;
 
-  const confirmDiscardUnsavedEdits = () =>
-    !isDirty || window.confirm('لديك تعديلات غير محفوظة في هذا الشهر. هل تريد تجاهلها والمتابعة؟');
-
-  const prevMonth = () => {
-    if (!confirmDiscardUnsavedEdits()) return;
-    const n = shiftMonth(year, month, -1);
-    setGlobalMonth(`${n.y}-${String(n.m).padStart(2, '0')}`);
+  const navigateMonth = (direction: number) => {
+    if (isDirty) {
+      setPendingMonthShift(direction);
+      return;
+    }
+    const next = shiftMonth(year, month, direction);
+    setGlobalMonth(`${next.y}-${String(next.m).padStart(2, '0')}`);
   };
-  const nextMonth = () => {
-    if (!confirmDiscardUnsavedEdits()) return;
-    const n = shiftMonth(year, month, 1);
-    setGlobalMonth(`${n.y}-${String(n.m).padStart(2, '0')}`);
+  const confirmDiscardMonthEdits = () => {
+    if (pendingMonthShift === null) return;
+    const direction = pendingMonthShift;
+    setPendingMonthShift(null);
+    const next = shiftMonth(year, month, direction);
+    setGlobalMonth(`${next.y}-${String(next.m).padStart(2, '0')}`);
   };
+  const prevMonth = () => navigateMonth(-1);
+  const nextMonth = () => navigateMonth(1);
 
   const toggleExpand = (empId: string) => {
     setExpandedEmp((prev) => {
@@ -462,6 +467,9 @@ export function useSpreadsheetGrid() {
     platformOrderTotals,
     prevMonth,
     nextMonth,
+    pendingMonthShift,
+    setPendingMonthShift,
+    confirmDiscardMonthEdits,
     toggleExpand,
     handleCellClick,
     handlePopoverApply,

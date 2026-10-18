@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { OrdersGridTable } from '@modules/orders/components/OrdersGridTable';
 import { OrdersCellPopover } from '@modules/orders/components/OrdersCellPopover';
 import { useAppColors } from '@shared/hooks/useAppColors';
@@ -17,6 +19,7 @@ export const SpreadsheetGridTab = React.memo(({
   actionsContainer,
 }: Readonly<{ actionsContainer?: HTMLElement | null }>) => {
   const g = useSpreadsheetGrid();
+  const { t } = useTranslation();
   const { apps: appColorsList } = useAppColors();
   const [showTelegramSendDialog, setShowTelegramSendDialog] = useState(false);
 
@@ -92,6 +95,16 @@ export const SpreadsheetGridTab = React.memo(({
           onClose={() => g.setCellPopover(null)}
         />
       )}
+
+      <DestructiveConfirmDialog
+        open={g.pendingMonthShift !== null}
+        title={t('spreadsheetDiscardTitle')}
+        description={t('spreadsheetDiscardDescription')}
+        confirmLabel={t('discardChanges')}
+        pending={false}
+        onOpenChange={(open) => { if (!open) g.setPendingMonthShift(null); }}
+        onConfirm={g.confirmDiscardMonthEdits}
+      />
 
       <ImportPlatformDialog
         open={g.showImportDialog}

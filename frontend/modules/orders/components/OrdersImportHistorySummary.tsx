@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Trash2, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import type { OrderImportBatch } from '@services/performanceService';
 
 function sourceLabel(sourceType: OrderImportBatch['source_type']) {
@@ -27,7 +29,7 @@ function statusLabel(status: OrderImportBatch['status']) {
 
 interface OrdersImportHistorySummaryProps {
   batches: OrderImportBatch[];
-  onDelete?: (batchId: string) => void;
+  onDelete?: (batchId: string) => void | Promise<void>;
   canDelete?: boolean;
 }
 
@@ -35,6 +37,20 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
   const { batches, onDelete, canDelete = true } = props;
   const [isSectionOpen, setIsSectionOpen] = useState(false);
   const [expandedBatch, setExpandedBatch] = useState<string | null>(null);
+  const [deleteBatch, setDeleteBatch] = useState<OrderImportBatch | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const { t } = useTranslation();
+
+  const confirmDeleteBatch = async () => {
+    if (!deleteBatch || !onDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await onDelete(deleteBatch.id);
+    } finally {
+      setDeleting(false);
+      setDeleteBatch(null);
+    }
+  };
 
   if (batches.length === 0) {
     return null;
@@ -129,7 +145,8 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
                       variant="ghost"
                       size="sm"
                       className="h-7 w-7 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-100 dark:hover:text-rose-300 dark:hover:bg-rose-950/45"
-                      onClick={() => onDelete(batch.id)}
+                      onClick={() => setDeleteBatch(batch)}
+                      disabled={deleting}
                       title="حذف السجل"
                     >
                       <Trash2 size={16} className="text-destructive" />
@@ -159,6 +176,15 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
           })}
         </div>
       )}
+      <DestructiveConfirmDialog
+        open={deleteBatch !== null}
+        title={t('confirmImportBatchDeleteTitle')}
+        description={t('confirmImportBatchDeleteDescription', { name: deleteBatch?.file_name || t('importBatchUnnamedFile') })}
+        confirmLabel={t('confirmDeleteAction')}
+        pending={deleting}
+        onOpenChange={(open) => { if (!open && !deleting) setDeleteBatch(null); }}
+        onConfirm={() => void confirmDeleteBatch()}
+      />
     </div>
   );
 }
