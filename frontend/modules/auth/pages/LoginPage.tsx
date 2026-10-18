@@ -119,7 +119,7 @@ function PasswordField({
         </Button>
       </div>
       {capsLock && (
-        <p className="flex items-center gap-2 px-1 text-xs text-warning" dir="auto">
+        <p className="flex items-center gap-2 px-1 text-sm text-warning" dir="auto">
           <TriangleAlert size={14} aria-hidden />
           {t('capsLockWarning')}
         </p>
