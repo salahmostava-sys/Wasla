@@ -22,9 +22,11 @@ import {
   AlertDialogTitle,
 } from '@shared/components/ui/alert-dialog';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
+import { SkeletonTableRows } from '@shared/components/ui/skeleton';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { ThSort } from '@modules/employees/components/tiers/TierComponents';
 import { TierFormDialog } from '@modules/employees/components/tiers/TierFormDialog';
-import { TierEmptyState, TierLoadingState } from '@modules/employees/components/tiers/TierPageSections';
+import { TierEmptyState } from '@modules/employees/components/tiers/TierPageSections';
 import type { TierRowEditor } from '@modules/employees/hooks/useTierRowEditor';
 import {
   STATUS_DELIVERED,
@@ -103,11 +105,8 @@ export function TierEditableTable({
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col rounded-2xl border border-border/50 bg-card shadow-sm">
-      {loading ? (
-        <TierLoadingState />
-      ) : (
         <TableScrollRegion ariaLabel={t('communicationsTable')} className="min-h-0 w-full flex-1">
-          <table data-sort-managed className="data-table w-full min-w-[1040px] table-fixed text-sm">
+          <table data-sort-managed aria-busy={loading} className="data-table w-full min-w-[1040px] table-fixed text-sm">
             <colgroup>
               <col className="w-[5%]" />
               <col className="w-[15%]" />
@@ -131,7 +130,9 @@ export function TierEditableTable({
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 ? (
+              {loading ? (
+                <SkeletonTableRows columns={8} />
+              ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="p-0 align-middle">
                     <TierEmptyState hasActiveFilters={hasActiveFilters} onResetFilters={onResetFilters} />
@@ -216,7 +217,6 @@ export function TierEditableTable({
             </tbody>
           </table>
         </TableScrollRegion>
-      )}
 
       <TierFormDialog
         mode="add"
@@ -265,6 +265,16 @@ export function TierEditableTable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <DestructiveConfirmDialog
+        open={editor.bulkDeleteConfirmOpen}
+        title={t('confirmTiersBulkDeleteTitle')}
+        description={t('confirmTiersBulkDeleteDescription', { count: editor.selectedIds.size })}
+        confirmLabel={t('confirmDeleteAction')}
+        pending={editor.bulkDeleting}
+        onOpenChange={(open) => { if (!open) editor.cancelBulkDelete(); }}
+        onConfirm={() => void editor.bulkDelete()}
+      />
     </div>
   );
 }

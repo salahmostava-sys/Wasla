@@ -4,11 +4,13 @@ import { useTierRowEditor } from '@modules/employees/hooks/useTierRowEditor';
 import type { AppRow, TierRow } from '@modules/employees/types/tier.types';
 import { TierEditableTable } from './TierEditableTable';
 import i18n from '@app/i18n';
+import { Button } from '@shared/components/ui/button';
 
 const mocks = vi.hoisted(() => ({
   updateTier: vi.fn(),
   createTier: vi.fn(),
   deleteTier: vi.fn(),
+  deleteTiers: vi.fn(),
   toast: vi.fn(),
 }));
 
@@ -17,6 +19,7 @@ vi.mock('@services/employeeTierService', () => ({
     updateTier: mocks.updateTier,
     createTier: mocks.createTier,
     deleteTier: mocks.deleteTier,
+    deleteTiers: mocks.deleteTiers,
   },
 }));
 
@@ -44,7 +47,8 @@ const defaultApps: AppRow[] = [
 function TierTableHarness({
   rows = [tier],
   apps = defaultApps,
-}: Readonly<{ rows?: TierRow[]; apps?: AppRow[] }> = {}) {
+  loading = false,
+}: Readonly<{ rows?: TierRow[]; apps?: AppRow[]; loading?: boolean }> = {}) {
   const editor = useTierRowEditor({
     canEdit: true,
     canDelete: true,
@@ -52,7 +56,7 @@ function TierTableHarness({
   });
   return (
     <TierEditableTable
-      loading={false}
+      loading={loading}
       rows={rows}
       employees={[{ id: 'employee-1', name: 'أحمد علي', sponsorship_status: 'active' }]}
       apps={apps}
@@ -68,7 +72,44 @@ function TierTableHarness({
   );
 }
 
+function BulkDeleteHarness() {
+  const editor = useTierRowEditor({
+    canEdit: true,
+    canDelete: true,
+    refetch: async () => undefined,
+  });
+  return (
+    <>
+      <Button type="button" onClick={() => editor.setSelectedIds(new Set(['tier-1']))}>select-test</Button>
+      <Button type="button" onClick={() => editor.requestBulkDelete()}>bulk-delete-test</Button>
+      <TierEditableTable
+        loading={false}
+        rows={[tier]}
+        employees={[]}
+        apps={defaultApps}
+        sortField={null}
+        sortDir={null}
+        onSort={() => undefined}
+        hasActiveFilters={false}
+        onResetFilters={() => undefined}
+        canEdit
+        canDelete
+        editor={editor}
+      />
+    </>
+  );
+}
+
 describe('TierEditableTable', () => {
+  it('keeps eight table headers and shows skeleton rows instead of an empty state while loading', () => {
+    render(<TierTableHarness loading rows={[]} />);
+
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getAllByRole('columnheader')).toHaveLength(8);
+    expect(document.querySelectorAll('[data-slot="skeleton-row"]')).toHaveLength(5);
+    expect(screen.queryByText(i18n.t('communicationsEmpty'))).not.toBeInTheDocument();
+  });
+
   beforeEach(async () => {
     vi.clearAllMocks();
     await i18n.changeLanguage('ar');
@@ -131,6 +172,29 @@ describe('TierEditableTable', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'تأكيد الحذف' }));
     await waitFor(() => expect(mocks.deleteTier).toHaveBeenCalledWith('tier-1'));
+  });
+
+  it('bulk delete asks in the app dialog: cancel deletes nothing, confirm deletes once', async () => {
+    const confirmSpy = vi.spyOn(globalThis, 'confirm');
+    mocks.deleteTiers.mockResolvedValue(undefined);
+    render(<BulkDeleteHarness />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'select-test' }));
+    fireEvent.click(screen.getByRole('button', { name: 'bulk-delete-test' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent(i18n.t('confirmTiersBulkDeleteDescription', { count: 1 }));
+
+    fireEvent.click(within(dialog).getByRole('button', { name: i18n.t('cancel') }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(mocks.deleteTiers).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'bulk-delete-test' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: i18n.t('confirmDeleteAction') }));
+    await waitFor(() => expect(mocks.deleteTiers).toHaveBeenCalledTimes(1));
+    expect(mocks.deleteTiers).toHaveBeenCalledWith(['tier-1']);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(confirmSpy).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
   });
 
   it('renders the required table terminology in English LTR', async () => {

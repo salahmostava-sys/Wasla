@@ -104,6 +104,20 @@ const press = (element: HTMLElement) => {
 };
 
 describe('Employee table inline editing allowlist', () => {
+  it('shows row skeletons rather than no results or pagination while loading', () => {
+    render(<EmployeeDetailedTable {...createTableProps('name', false, {
+      loading: true,
+      paginated: [],
+      filteredCount: 0,
+      hasNoPaginatedRows: true,
+    })} />);
+
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+    expect(document.querySelectorAll('[data-slot="skeleton-row"]')).toHaveLength(6);
+    expect(screen.queryByText(i18n.t('noResults'))).not.toBeInTheDocument();
+    expect(screen.queryByText('0 results')).not.toBeInTheDocument();
+  });
+
   beforeEach(async () => {
     vi.stubGlobal('ResizeObserver', class {
       observe = vi.fn();

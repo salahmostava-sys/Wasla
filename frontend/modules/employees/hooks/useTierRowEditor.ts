@@ -26,6 +26,11 @@ interface UseTierRowEditorOptions {
   canEdit: boolean;
   canDelete: boolean;
   refetch: () => Promise<unknown>;
+  /**
+   * Optional extra programmatic gate for `bulkDelete`. The UI confirmation is the
+   * DestructiveConfirmDialog driven by `requestBulkDelete` / `bulkDeleteConfirmOpen`;
+   * there is deliberately no native `confirm()` fallback.
+   */
   confirmDelete?: (message: string) => boolean;
 }
 
@@ -53,7 +58,7 @@ export function useTierRowEditor({
   canEdit,
   canDelete,
   refetch,
-  confirmDelete = globalThis.confirm,
+  confirmDelete,
 }: UseTierRowEditorOptions) {
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -64,6 +69,7 @@ export function useTierRowEditor({
   const [savingNew, setSavingNew] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false);
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [newRowError, setNewRowError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -199,9 +205,26 @@ export function useTierRowEditor({
     }
   };
 
-  const bulkDelete = async () => {
+  /** Opens the bulk-delete confirmation dialog; nothing is deleted until `bulkDelete` runs. */
+  const requestBulkDelete = () => {
     if (!canDelete || selectedIds.size === 0) return;
-    if (!confirmDelete(`هل أنت متأكد من مسح ${selectedIds.size} شريحة؟`)) return;
+    setBulkDeleteConfirmOpen(true);
+  };
+
+  const cancelBulkDelete = () => {
+    if (!bulkDeleting) setBulkDeleteConfirmOpen(false);
+  };
+
+  /** The confirmed action — called by the confirmation dialog. */
+  const bulkDelete = async () => {
+    if (!canDelete || selectedIds.size === 0) {
+      setBulkDeleteConfirmOpen(false);
+      return;
+    }
+    if (confirmDelete && !confirmDelete(t('confirmTiersBulkDeleteDescription', { count: selectedIds.size }))) {
+      setBulkDeleteConfirmOpen(false);
+      return;
+    }
     setBulkDeleting(true);
     try {
       await employeeTierService.deleteTiers([...selectedIds]);
@@ -213,6 +236,7 @@ export function useTierRowEditor({
       toast({ title: 'خطأ', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setBulkDeleting(false);
+      setBulkDeleteConfirmOpen(false);
     }
   };
 
@@ -226,6 +250,9 @@ export function useTierRowEditor({
     selectedIds,
     setSelectedIds,
     bulkDeleting,
+    bulkDeleteConfirmOpen,
+    requestBulkDelete,
+    cancelBulkDelete,
     savingId,
     deletingId,
     getRow,

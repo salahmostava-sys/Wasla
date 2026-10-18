@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { useForm, useWatch, type FieldPath, type FieldPathValue } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Building2, Loader2, Edit, Plus, Save, Trash2, X } from 'lucide-react';
@@ -83,6 +85,8 @@ export function CommercialRecordsManager({
   const { records, isLoading, tableAvailable, refetch } = useCommercialRecords();
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const { t } = useTranslation();
 
   const createForm = useForm<CommercialRecordFormValues>({
     resolver: zodResolver(commercialRecordFormSchema),
@@ -197,7 +201,17 @@ export function CommercialRecordsManager({
     }
   };
 
+  const confirmDelete = async () => {
+    if (!deleteTarget || busyAction !== null) return;
+    try {
+      await handleDelete(deleteTarget.id, deleteTarget.name);
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
+
   const canMutate = tableAvailable && busyAction === null;
+  const deletePending = deleteTarget !== null && busyAction === `delete:${deleteTarget.id}`;
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
@@ -387,7 +401,7 @@ export function CommercialRecordsManager({
                                   >
                                     <Edit size={14} />
                                   </Button>
-                                  <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => { if (record.id) handleDelete(record.id, record.name).catch(() => {}); }} disabled={!canMutate || !record.id} title="حذف" aria-label={`حذف ${record.name}`}>
+                                  <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => { if (record.id) setDeleteTarget({ id: record.id, name: record.name }); }} disabled={!canMutate || !record.id} title="حذف" aria-label={`حذف ${record.name}`}>
                                     {rowBusy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} className="text-destructive" />}
                                   </Button>
                                 </>
@@ -425,6 +439,15 @@ export function CommercialRecordsManager({
             </Button>
           </div>
         </div>
+        <DestructiveConfirmDialog
+          open={deleteTarget !== null}
+          title={t('confirmCommercialRecordDeleteTitle')}
+          description={t('confirmCommercialRecordDeleteDescription', { name: deleteTarget?.name ?? '' })}
+          confirmLabel={t('confirmDeleteAction')}
+          pending={deletePending}
+          onOpenChange={(nextOpen) => { if (!nextOpen && !deletePending) setDeleteTarget(null); }}
+          onConfirm={() => { confirmDelete().catch(() => {}); }}
+        />
       </DialogContent>
     </Dialog>
   );

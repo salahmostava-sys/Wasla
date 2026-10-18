@@ -1,6 +1,5 @@
 import type React from 'react';
 import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
-import { Skeleton } from '@shared/components/ui/skeleton';
 import { getInitials } from '@shared/components/ui/avatar-group';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
@@ -104,15 +103,4 @@ export const SortIcon = ({
   if (sortDir === 'asc') return <ChevronUp size={11} className="inline ms-1 text-current" />;
   return <ChevronDown size={11} className="inline ms-1 text-current" />;
 };
-
-export const SkeletonRow = ({ cols }: { cols: number }) => (
-  <tr className="border-b border-border/30">
-    {Array.from({ length: cols }, (_, i) => (
-      <td key={i} className="ta-td">
-        <Skeleton className="h-4 w-full" />
-      </td>
-    ))}
-  </tr>
-);
-
 
