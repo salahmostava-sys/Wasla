@@ -39,7 +39,7 @@ const AppRemovalDialog = ({
         <AlertDialogHeader>
           <AlertDialogTitle>{t('removePlatformTitle', { name: deleteApp?.name ?? '' })}</AlertDialogTitle>
           <AlertDialogDescription>{t('chooseRemovalMethod')}</AlertDialogDescription>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 space-y-1">
               <p className="flex items-center gap-1.5 font-semibold text-sm"><Package size={14} aria-hidden /> {t('archive')}</p>
               <p className="text-xs text-muted-foreground">{t('archivePlatformDescription')}</p>
@@ -140,9 +140,9 @@ const AppsPage = () => {
 
       <PageSection title={pageTitle}>
         {appsLoading && (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5" role="status" aria-busy="true">
             {[1, 2, 3, 4, 5].map((item) => (
-              <Skeleton key={item}  className="h-40 rounded-2xl bg-muted/40" />
+              <Skeleton key={item}  className="h-40 rounded-lg bg-muted/40" />
             ))}
           </div>
         )}
@@ -160,7 +160,7 @@ const AppsPage = () => {
           </Card>
         )}
         {!appsLoading && apps.length > 0 && (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
             {apps.map((app) => {
               const isAppSelected = selectedApp?.id === app.id;
               return (

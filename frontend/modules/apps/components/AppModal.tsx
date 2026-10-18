@@ -60,10 +60,10 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-0 rounded-2xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-0 rounded-xl"
         dir={isRTL ? 'rtl' : 'ltr'}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-6 py-4 pe-14 rounded-t-2xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-6 py-4 pe-14 rounded-t-xl">
           <DialogTitle className="text-lg font-bold text-foreground">
             {isEdit ? t('editApplication') : t('addApplication')}
           </DialogTitle>
@@ -71,11 +71,13 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
 
         <div className="space-y-4 px-6 py-5">
           <div>
-            <Label htmlFor="app-name-ar" className="mb-1.5 block text-sm">
-              {t('applicationNameArabic')} <span className="text-destructive">*</span>
+            {/* `required` draws the aria-hidden `*`; the field itself carries aria-required. */}
+            <Label htmlFor="app-name-ar" className="mb-1.5 block text-sm" required>
+              {t('applicationNameArabic')}
             </Label>
             <Input
               id="app-name-ar"
+              aria-required
               value={form.name}
               onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
               placeholder={t('applicationArabicPlaceholder')}
@@ -93,7 +95,7 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label className="mb-1.5 block text-sm">{t('applicationBrandColor')}</Label>
               <div className="flex items-center gap-3">
@@ -157,7 +159,7 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
               <Columns size={14} />
               {t('customDeductionColumns')}
             </Label>
-            <p className="mb-3 text-[11px] text-muted-foreground">
+            <p className="mb-3 text-xs text-muted-foreground">
               {t('customDeductionColumnsDescription')}
             </p>
 
@@ -180,7 +182,7 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
               ))}
 
               {form.custom_columns.length === 0 && (
-                <p className="text-[11px] italic text-muted-foreground/60">{t('noCustomColumns')}</p>
+                <p className="text-xs italic text-muted-foreground/60">{t('noCustomColumns')}</p>
               )}
             </div>
 
