@@ -96,15 +96,15 @@ const LazyVehicleDetailsModal = lazy(() =>
 
 const VEHICLE_STATUS_BADGE_CLASSES: Record<VehicleStatus, string> = {
   active:
-    'border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200',
+    'border-success/30 bg-success/10 text-success ',
   maintenance:
-    'border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200',
+    'border-warning/30 bg-warning/10 text-foreground ',
   breakdown:
-    'border-rose-200 bg-rose-100 text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200',
+    'border-destructive/30 bg-destructive/10 text-destructive ',
   rental:
-    'border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200',
-  inactive: 'border-slate-300 bg-slate-100 text-foreground dark:border-slate-700 dark:bg-slate-800',
-  ended: 'border-zinc-300 bg-zinc-200 text-foreground dark:border-zinc-700 dark:bg-zinc-800',
+    'border-info/30 bg-info/10 text-info ',
+  inactive: 'border-border bg-muted text-foreground ',
+  ended: 'border-border bg-muted text-foreground ',
 };
 
 const vehicleStatusLabel = (status: VehicleStatus) =>
@@ -483,7 +483,7 @@ function MotorcycleInventoryRow({
       <td className="ta-td whitespace-nowrap">{formatDateCell(v.insurance_expiry)}</td>
       <td className="ta-td whitespace-nowrap">{formatDateCell(v.registration_expiry)}</td>
       <td className="ta-td whitespace-nowrap">{formatDateCell(v.authorization_expiry)}</td>
-      <td className="ta-td font-bold text-rose-600 dark:text-rose-400">
+      <td className="ta-td font-bold text-destructive ">
         {formatCurrency(totalCost, tr('pageUiSar'))}
       </td>
       <MotorcycleRentalCell v={v} />
@@ -504,15 +504,15 @@ function MotorcycleIdentityCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
         <div
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
             v.type === 'motorcycle'
-              ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-              : 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400'
+              ? 'bg-info/10 text-info '
+              : 'bg-primary/10 text-primary '
           }`}
         >
           {v.type === 'motorcycle' ? <Bike size={18} /> : <Car size={18} />}
         </div>
         <div>
           <p className="font-bold text-foreground">{v.plate_number}</p>
-          <p className="text-[11px] text-muted-foreground" dir="ltr">
+          <p className="text-xs text-muted-foreground" dir="ltr">
             {displayCell(v.plate_number_en)}
           </p>
         </div>
@@ -570,7 +570,7 @@ function MotorcycleRiderCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
           {v.current_rider}
         </Link>
       ) : v.status === 'rental' && v.rental_lessor_name ? (
-        <span className="font-semibold text-blue-700 dark:text-blue-300">
+        <span className="font-semibold text-info ">
           {v.rental_lessor_name}
         </span>
       ) : (
@@ -611,7 +611,7 @@ function MotorcycleStatusCell({
         disabled={!permissions.can_edit || updatingVehicleId !== null}
       >
         <SelectTrigger
-          className={`relative mx-auto h-10 w-32 min-w-32 justify-center rounded-lg px-8 text-center text-xs font-bold shadow-none disabled:opacity-100 [&>svg]:absolute [&>svg]:left-2 [&>svg]:h-3 [&>svg]:w-3 ${VEHICLE_STATUS_BADGE_CLASSES[v.status]}`}
+          className={`relative mx-auto h-10 w-32 min-w-32 justify-center rounded-lg px-8 text-center text-xs font-bold shadow-none disabled:opacity-100 [&>svg]:absolute [&>svg]:start-2 [&>svg]:h-3 [&>svg]:w-3 ${VEHICLE_STATUS_BADGE_CLASSES[v.status]}`}
           aria-label={tr('pageUiChangeStatus', { plate: v.plate_number })}
         >
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -639,12 +639,12 @@ function MotorcycleRentalCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
       {hasRentalDetails(v) ? (
         <div className="text-xs">
           {v.rental_start_date && (
-            <p className="flex items-center gap-1 text-blue-700 dark:text-blue-400 font-medium">
+            <p className="flex items-center gap-1 text-info font-medium">
               <Calendar size={11} aria-hidden /> {formatDateCell(v.rental_start_date)}
             </p>
           )}
           {v.rental_monthly_amount != null && (
-            <p className="flex items-center gap-1 text-blue-600 dark:text-blue-300">
+            <p className="flex items-center gap-1 text-info ">
               <Wallet size={11} aria-hidden />{' '}
               {formatCurrency(v.rental_monthly_amount, tr('pageUiSar'))}
               {tr('pageUiPerMonth')}

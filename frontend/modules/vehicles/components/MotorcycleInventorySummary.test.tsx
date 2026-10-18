@@ -18,4 +18,11 @@ describe('MotorcycleInventorySummary', () => {
     expect(screen.getByText('في الصيانة').nextElementSibling).toHaveTextContent('3');
     expect(screen.getAllByText(/^\d+$/).every((number) => number.classList.contains('font-mono'))).toBe(true);
   });
+
+  it('collapses to a single column on small screens', () => {
+    const { container } = render(<MotorcycleInventorySummary summary={{ total: 1, active: 1, maintenance: 0, breakdown: 0, rental: 0, ended: 0 }} />);
+    const grid = container.querySelector('.grid') as HTMLElement;
+    expect(grid.className).toContain('grid-cols-1');
+    expect(grid.className.split(' ')).not.toContain('grid-cols-2');
+  });
 });

@@ -114,7 +114,7 @@ export function MotorcycleFiltersToolbar({
       <TableToolbarPrimary className="relative w-full sm:w-72 md:w-80">
         <Search
           size={15}
-          className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
         />
         <Input

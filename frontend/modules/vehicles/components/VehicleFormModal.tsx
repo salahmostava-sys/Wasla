@@ -144,7 +144,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
         <DialogHeader>
           <DialogTitle>{editVehicle ? t("formUiEditVehicle") : t("formUiNewVehicle")}</DialogTitle>
         </DialogHeader>
-        <div className="grid max-h-[70vh] grid-cols-2 gap-3 overflow-y-auto pe-1">
+        <div className="grid max-h-[70vh] grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pe-1">
           <div>
             <label htmlFor="vehicle-plate-ar" className="mb-1 block text-sm font-medium">{t("formUiPlateAr")}</label>
             <Input
@@ -189,11 +189,11 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
 
           {/* حقول الإيجار — تظهر فقط عند اختيار حالة إيجار */}
           {isRental && (
-            <div className="col-span-2 rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-800/50 dark:bg-blue-950/30">
-              <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-blue-400">
+            <div className="col-span-2 rounded-xl border border-info/30 bg-info/60 p-3 ">
+              <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-info ">
                 <Car size={15} aria-hidden /> {t("formUiRentalDetails")}
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="col-span-2">
                   <label htmlFor="vehicle-rental-lessor" className="mb-1 block text-sm font-medium">
                     {t("formUiLessor")}
@@ -237,7 +237,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                 </div>
               </div>
               {nextRentalDueDate && (
-                <p className="mt-2 text-xs font-medium text-blue-700 dark:text-blue-300">
+                <p className="mt-2 text-xs font-medium text-info ">
                   {t('formUiNextRentalDue', { date: format(nextRentalDueDate, 'yyyy/MM/dd') })}
                 </p>
               )}
