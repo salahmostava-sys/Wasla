@@ -5,8 +5,10 @@ import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGat
 import { performanceService } from '@services/performanceService';
 import { RiderProfilePerformanceCard } from '@modules/dashboard/components/RiderProfilePerformanceCard';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { useTl } from '@app/i18n/literals';
 
 export function EmployeePerformanceTab(props: Readonly<{ employeeId: string }>) {
+  const tl = useTl();
   const { employeeId } = props;
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
@@ -26,7 +28,7 @@ export function EmployeePerformanceTab(props: Readonly<{ employeeId: string }>) 
   if (performanceQuery.isError || !performanceQuery.data) {
     return (
       <div className="bg-card border border-border/60 p-6 text-sm text-muted-foreground rounded-2xl">
-        تعذر تحميل تحليل الأداء.
+        {tl('تعذر تحميل تحليل الأداء.')}
       </div>
     );
   }

@@ -1,3 +1,4 @@
+import { tl } from '@app/i18n/literals';
 export type VehicleStatus = 'active' | 'maintenance' | 'breakdown' | 'rental' | 'ended' | 'inactive';
 
 export type Vehicle = {
@@ -23,17 +24,17 @@ export type Vehicle = {
 };
 
 export const statusLabels: Record<VehicleStatus, string> = {
-  active: 'متاح',
-  breakdown: 'عاطل',
-  maintenance: 'صيانة',
-  ended: 'تشليح',
-  rental: 'إيجار',
-  inactive: 'غير نشط',
+  get active() { return tl('متاح'); },
+  get breakdown() { return tl('عاطل'); },
+  get maintenance() { return tl('صيانة'); },
+  get ended() { return tl('تشليح'); },
+  get rental() { return tl('إيجار'); },
+  get inactive() { return tl('غير نشط'); },
 };
 
 export const typeLabels: Record<Vehicle['type'], string> = {
-  motorcycle: 'دباب',
-  car: 'سيارة',
+  get motorcycle() { return tl('دباب'); },
+  get car() { return tl('سيارة'); },
 };
 
 export const ALL_STATUSES: VehicleStatus[] = ['active', 'breakdown', 'maintenance', 'ended', 'rental'];

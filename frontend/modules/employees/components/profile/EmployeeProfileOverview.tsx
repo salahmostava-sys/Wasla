@@ -22,6 +22,7 @@ import type {
   SalaryRecord,
 } from './employeeProfile.types';
 import { groupOrdersByMonth, monthLabel } from './employeeProfile.utils';
+import { useTl } from '@app/i18n/literals';
 
 type EmployeeProfileOverviewProps = Readonly<{
   employee: Employee;
@@ -117,6 +118,7 @@ export function EmployeeProfileOverview({
   dailyOrders,
   loading,
 }: EmployeeProfileOverviewProps) {
+  const tl = useTl();
   const { t } = useTranslation();
   const { lang } = useLanguage();
   const formatCount = (value: number) => new Intl.NumberFormat(lang === 'ar' ? ARABIC_LOCALE : 'en-US').format(value);
@@ -152,7 +154,7 @@ export function EmployeeProfileOverview({
         />
         <SummaryMetric
           icon={Banknote}
-          label="آخر راتب صافي"
+          label={tl('آخر راتب صافي')}
           value={(() => {
             if (loading) return '…';
             if (latestSalary) return formatCurrency(latestSalary.net_salary);

@@ -24,6 +24,7 @@ import {
   type ParsedViolationImport,
   type ViolationImportIssue,
 } from '@modules/violations/lib/violationImport';
+import { tl, useTl } from '@app/i18n/literals';
 
 type Props = Readonly<{
   open: boolean;
@@ -32,11 +33,11 @@ type Props = Readonly<{
 }>;
 
 const ISSUE_LABEL: Record<ViolationImportIssue['reason'], string> = {
-  missing_number: 'رقم المخالفة فارغ — وهو المفتاح المستخدم لمنع التكرار',
-  missing_date: 'تاريخ المخالفة غير صالح أو فارغ',
-  missing_amount: 'مبلغ المخالفة غير صالح أو صفر',
-  no_identifier: 'الصف لا يحتوي على رقم لوحة ولا اسم مندوب',
-  unresolved: 'تعذّر تحديد المندوب من رقم اللوحة في هذا التاريخ ولا من الاسم',
+  get missing_number() { return tl('رقم المخالفة فارغ — وهو المفتاح المستخدم لمنع التكرار'); },
+  get missing_date() { return tl('تاريخ المخالفة غير صالح أو فارغ'); },
+  get missing_amount() { return tl('مبلغ المخالفة غير صالح أو صفر'); },
+  get no_identifier() { return tl('الصف لا يحتوي على رقم لوحة ولا اسم مندوب'); },
+  get unresolved() { return tl('تعذّر تحديد المندوب من رقم اللوحة في هذا التاريخ ولا من الاسم'); },
 };
 
 /** One line per (reason, row-count) so a report with hundreds of bad rows stays readable. */
@@ -69,6 +70,7 @@ type RawAssignmentHistoryRow = {
 type RawImportEmployee = { id: string; name: string };
 
 export function ViolationImportDialog({ open, onOpenChange, onImported }: Props) {
+  const tl = useTl();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [parsed, setParsed] = useState<ParsedViolationImport | null>(null);
@@ -141,11 +143,11 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
 
       if ('error' in result) {
         toast.error(
-          result.error === 'empty_file' ? 'الملف فارغ' : 'أعمدة الملف غير مكتملة',
+          result.error === 'empty_file' ? tl('الملف فارغ') : tl('أعمدة الملف غير مكتملة'),
           {
             description: result.error === 'empty_file'
-              ? 'الملف لا يحتوي على أي صف بيانات بعد صف العناوين'
-              : 'الملف يجب أن يحتوي على رقم المخالفة والتاريخ والمبلغ، وعلى رقم اللوحة أو اسم المندوب',
+              ? tl('الملف لا يحتوي على أي صف بيانات بعد صف العناوين')
+              : tl('الملف يجب أن يحتوي على رقم المخالفة والتاريخ والمبلغ، وعلى رقم اللوحة أو اسم المندوب'),
           },
         );
         return;
@@ -153,7 +155,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
       setParsed(result);
     } catch (error) {
       logError('[Violations] import parse failed', error);
-      toast.error('تعذّر قراءة الملف', { description: getErrorMessage(error) });
+      toast.error(tl('تعذّر قراءة الملف'), { description: getErrorMessage(error) });
     } finally {
       setBusy(false);
     }
@@ -172,8 +174,8 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
     if (!('error' in result)) {
       setParsed(result);
       if (enabled) {
-        toast.message('تم تضمين جميع المخالفات', {
-          description: 'تم تجهيز كافة المخالفات لإعادة الاستيراد إلى جدول المراجعة.',
+        toast.message(tl('تم تضمين جميع المخالفات'), {
+          description: tl('تم تجهيز كافة المخالفات لإعادة الاستيراد إلى جدول المراجعة.'),
         });
       }
     }
@@ -190,23 +192,23 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
       if (result.inserted === 0) {
         // Every row was already in the queue. Announcing success here is what
         // made a completely skipped re-import look like a completed one.
-        toast.error('لم تتم إضافة أي مخالفة', {
-          description: `جميع المخالفات (${result.skipped}) مسجلة مسبقاً في جدول المراجعة أو محوّلة بالفعل.`,
+        toast.error(tl('لم تتم إضافة أي مخالفة'), {
+          description: tl('جميع المخالفات ({{skipped}}) مسجلة مسبقاً في جدول المراجعة أو محوّلة بالفعل.', { skipped: result.skipped }),
         });
         return;
       }
 
-      toast.success('تم الاستيراد للمراجعة', {
+      toast.success(tl('تم الاستيراد للمراجعة'), {
         description: result.skipped > 0
-          ? `تمت إضافة ${result.inserted} من ${result.attempted} مخالفة. تم تجاهل ${result.skipped} مخالفة مسجلة مسبقاً.`
-          : `تمت إضافة ${result.inserted} مخالفة في جدول المراجعة.`,
+          ? tl('تمت إضافة {{inserted}} من {{attempted}} مخالفة. تم تجاهل {{skipped}} مخالفة مسجلة مسبقاً.', { inserted: result.inserted, attempted: result.attempted, skipped: result.skipped })
+          : tl('تمت إضافة {{inserted}} مخالفة في جدول المراجعة.', { inserted: result.inserted }),
       });
       onImported();
       onOpenChange(false);
       reset();
     } catch (error) {
       logError('[Violations] import save failed', error);
-      toast.error('فشل الاستيراد', { description: getErrorMessage(error) });
+      toast.error(tl('فشل الاستيراد'), { description: getErrorMessage(error) });
     } finally {
       setBusy(false);
     }
@@ -221,18 +223,16 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
     >
       <DialogContent className="sm:max-w-xl" dir="rtl">
         <DialogHeader>
-          <DialogTitle>استيراد ملف المخالفات</DialogTitle>
+          <DialogTitle>{tl('استيراد ملف المخالفات')}</DialogTitle>
           <DialogDescription>
-            ارفع ملف المخالفات كما تُصدّره الجهة المرورية. يتعرّف النظام على الأعمدة تلقائياً
-            (رقم المخالفة، التاريخ، الوقت، المدينة، المبلغ، الوصف، رقم اللوحة، ماركة المركبة)، ويربط كل
-            مخالفة بالمندوب الذي كان مستلماً لهذه المركبة في تاريخ المخالفة.
+            {tl('ارفع ملف المخالفات كما تُصدّره الجهة المرورية. يتعرّف النظام على الأعمدة تلقائياً (رقم المخالفة، التاريخ، الوقت، المدينة، المبلغ، الوصف، رقم اللوحة، ماركة المركبة)، ويربط كل مخالفة بالمندوب الذي كان مستلماً لهذه المركبة في تاريخ المخالفة.')}
           </DialogDescription>
         </DialogHeader>
 
         {!parsed && (
           <div className="flex flex-col gap-3 py-2">
             <Button className="gap-2 justify-start" disabled={busy} onClick={() => fileInputRef.current?.click()}>
-              <UploadCloud size={16} /> {busy ? 'جاري القراءة...' : 'اختيار ملف Excel'}
+              <UploadCloud size={16} /> {busy ? tl('جاري القراءة...') : tl('اختيار ملف Excel')}
             </Button>
             <input
               ref={fileInputRef}
@@ -251,11 +251,11 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-success/10 border border-success/30">
               <p className="flex items-center gap-2 text-sm font-bold text-success ">
-                <CheckCircle size={17} /> جاهزة للاستيراد: {parsed.rows.length.toLocaleString('en-US')} مخالفة
+                <CheckCircle size={17} />{' '}{tl('جاهزة للاستيراد: {{value}} مخالفة', { value: parsed.rows.length.toLocaleString('en-US') })}
               </p>
               {allowDuplicates && (
                 <span className="text-xs font-semibold text-success bg-success/10 px-2 py-0.5 rounded">
-                  إعادة استيراد مفعلة
+                  {tl('إعادة استيراد مفعلة')}
                 </span>
               )}
             </div>
@@ -264,7 +264,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
               <div className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="flex items-center gap-2 text-sm font-bold text-foreground ">
-                    <CopyCheck size={16} /> مستوردة من قبل: {parsed.duplicates.length.toLocaleString('en-US')} مخالفة
+                    <CopyCheck size={16} />{' '}{tl('مستوردة من قبل: {{value}} مخالفة', { value: parsed.duplicates.length.toLocaleString('en-US') })}
                   </p>
                   <Button
                     type="button"
@@ -274,11 +274,11 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
                     className="h-7 px-2.5 text-xs font-bold text-foreground border-warning/50 hover:bg-warning/20 gap-1 shadow-xs"
                   >
                     <RefreshCw size={12} />
-                    <span>السماح بإعادة الاستيراد</span>
+                    <span>{tl('السماح بإعادة الاستيراد')}</span>
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  تم رصد هذه الأرقام مسبقاً في النظام. إذا قمت بحذفها مسبقاً وتريد إعادتها إلى جدول المراجعة والاستعلام، اضغط على <b>السماح بإعادة الاستيراد</b>.
+                  {tl('تم رصد هذه الأرقام مسبقاً في النظام. إذا قمت بحذفها مسبقاً وتريد إعادتها إلى جدول المراجعة والاستعلام، اضغط على')}{' '}<b>{tl('السماح بإعادة الاستيراد')}</b>.
                 </p>
               </div>
             )}
@@ -286,7 +286,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
             {issueMessages.length > 0 && (
               <div className="flex flex-col gap-1.5">
                 <p className="flex items-center gap-2 text-sm font-medium text-warning">
-                  <TriangleAlert size={16} /> صفوف لن تُستورد ({parsed.issues.length.toLocaleString('en-US')})
+                  <TriangleAlert size={16} />{' '}{tl('صفوف لن تُستورد ({{value}})', { value: parsed.issues.length.toLocaleString('en-US') })}
                 </p>
                 <ul className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-border bg-muted/40 p-3 text-sm">
                   {issueMessages.map((message) => (
@@ -299,10 +299,10 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
         )}
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => { reset(); onOpenChange(false); }}>إغلاق</Button>
+          <Button variant="outline" onClick={() => { reset(); onOpenChange(false); }}>{tl('إغلاق')}</Button>
           {parsed && (
             <Button onClick={confirmImport} disabled={busy || parsed.rows.length === 0} className="font-bold">
-              {busy ? 'جاري الحفظ...' : `استيراد ${parsed.rows.length.toLocaleString('en-US')} مخالفة`}
+              {busy ? tl('جاري الحفظ...') : tl('استيراد {{value}} مخالفة', { value: parsed.rows.length.toLocaleString('en-US') })}
             </Button>
           )}
         </DialogFooter>

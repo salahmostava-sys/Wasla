@@ -37,6 +37,7 @@ import {
 import { getErrorMessage } from '@services/serviceError';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
 import { Skeleton, SkeletonPage } from '@shared/components/ui/skeleton';
+import { tl, useTl } from '@app/i18n/literals';
 
 /** The four T3 request types that carry a document (photo or PDF) instead of plain text. */
 const DOCUMENT_REQUEST_TYPES = new Set([
@@ -52,18 +53,18 @@ const DOCUMENT_REQUEST_TYPES = new Set([
  * pushing the render function's cognitive complexity over the project's limit.
  */
 const REQUEST_TYPE_BADGE_CONFIG: Record<string, { className: string; icon: typeof CheckCircle2; label: string }> = {
-  check_in: { className: 'bg-success/10 text-success', icon: CheckCircle2, label: 'تسجيل حضور' },
-  check_out: { className: 'bg-destructive/10 text-destructive', icon: Clock, label: 'تسجيل انصراف' },
-  iban_update: { className: 'bg-success/10 text-success', icon: CreditCard, label: 'تحديث آيبان' },
-  attendance_correction: { className: 'bg-primary/10 text-primary', icon: Calendar, label: 'تصحيح حضور' },
-  vehicle_fault: { className: 'bg-warning/10 text-warning', icon: Wrench, label: 'بلاغ عطل مركبة' },
-  name_change: { className: 'bg-info/10 text-info', icon: UserCog, label: 'تغيير اسم' },
-  phone_change: { className: 'bg-primary/10 text-primary', icon: Phone, label: 'تغيير جوال' },
-  language_change: { className: 'bg-primary/10 text-primary', icon: Languages, label: 'تغيير لغة' },
-  document_update_id: { className: 'bg-success/10 text-success', icon: IdCard, label: 'تحديث هوية' },
-  document_update_iqama: { className: 'bg-info/10 text-info', icon: BadgeCheck, label: 'تحديث إقامة' },
-  document_update_license: { className: 'bg-warning/10 text-warning', icon: CarFront, label: 'تحديث رخصة' },
-  document_update_personal: { className: 'bg-destructive/10 text-destructive', icon: UserSquare2, label: 'تحديث صورة شخصية' },
+  check_in: { className: 'bg-success/10 text-success', icon: CheckCircle2, get label() { return tl('تسجيل حضور'); } },
+  check_out: { className: 'bg-destructive/10 text-destructive', icon: Clock, get label() { return tl('تسجيل انصراف'); } },
+  iban_update: { className: 'bg-success/10 text-success', icon: CreditCard, get label() { return tl('تحديث آيبان'); } },
+  attendance_correction: { className: 'bg-primary/10 text-primary', icon: Calendar, get label() { return tl('تصحيح حضور'); } },
+  vehicle_fault: { className: 'bg-warning/10 text-warning', icon: Wrench, get label() { return tl('بلاغ عطل مركبة'); } },
+  name_change: { className: 'bg-info/10 text-info', icon: UserCog, get label() { return tl('تغيير اسم'); } },
+  phone_change: { className: 'bg-primary/10 text-primary', icon: Phone, get label() { return tl('تغيير جوال'); } },
+  language_change: { className: 'bg-primary/10 text-primary', icon: Languages, get label() { return tl('تغيير لغة'); } },
+  document_update_id: { className: 'bg-success/10 text-success', icon: IdCard, get label() { return tl('تحديث هوية'); } },
+  document_update_iqama: { className: 'bg-info/10 text-info', icon: BadgeCheck, get label() { return tl('تحديث إقامة'); } },
+  document_update_license: { className: 'bg-warning/10 text-warning', icon: CarFront, get label() { return tl('تحديث رخصة'); } },
+  document_update_personal: { className: 'bg-destructive/10 text-destructive', icon: UserSquare2, get label() { return tl('تحديث صورة شخصية'); } },
 };
 
 /** Renders a request-type badge from the config table above, or a plain fallback for an unknown type. */
@@ -79,9 +80,9 @@ function renderRequestBadge(type: string) {
 }
 
 const STATUS_BADGE_CONFIG: Record<string, { className: string; icon: typeof Clock; label: string }> = {
-  pending: { className: 'border-warning text-warning bg-warning/10', icon: Clock, label: 'بانتظار الاعتماد' },
-  resolved: { className: 'border-success text-success bg-success/10', icon: CheckCircle2, label: 'تم القبول' },
-  rejected: { className: 'border-destructive text-destructive bg-destructive/10', icon: XCircle, label: 'تم الرفض' },
+  pending: { className: 'border-warning text-warning bg-warning/10', icon: Clock, get label() { return tl('بانتظار الاعتماد'); } },
+  resolved: { className: 'border-success text-success bg-success/10', icon: CheckCircle2, get label() { return tl('تم القبول'); } },
+  rejected: { className: 'border-destructive text-destructive bg-destructive/10', icon: XCircle, get label() { return tl('تم الرفض'); } },
 };
 
 function renderStatusBadge(status: string) {
@@ -102,6 +103,7 @@ function renderStatusBadge(status: string) {
  * component's cognitive-complexity budget.
  */
 function RequestDetailsCell({ req, onPreview }: Readonly<{ req: TelegramRiderRequestItem; onPreview: (requestId: string) => void }>) {
+  const tl = useTl();
   return (
     <div className="space-y-1">
       <p className="font-semibold text-slate-900 dark:text-slate-100">{req.description}</p>
@@ -122,7 +124,7 @@ function RequestDetailsCell({ req, onPreview }: Readonly<{ req: TelegramRiderReq
       )}
       {req.proposed_language && (
         <div className="text-xs font-mono bg-slate-100 dark:bg-slate-800 p-1.5 rounded text-primary font-semibold text-start">
-          {req.proposed_language === 'ar' ? 'العربية' : 'الإنجليزية'}
+          {req.proposed_language === 'ar' ? tl('العربية') : tl('الإنجليزية')}
         </div>
       )}
       {DOCUMENT_REQUEST_TYPES.has(req.request_type) && req.telegram_photo_file_id && (
@@ -133,22 +135,22 @@ function RequestDetailsCell({ req, onPreview }: Readonly<{ req: TelegramRiderReq
           className="h-7 gap-1 px-2 text-xs"
           onClick={() => onPreview(req.id)}
         >
-          <Eye className="h-3 w-3" /> معاينة
+          <Eye className="h-3 w-3" />{' '}{tl('معاينة')}
         </Button>
       )}
       {req.campaign_id && (
         <Badge variant="outline" className="text-xs font-normal">
-          <Megaphone className="h-3 w-3" aria-hidden /> من حملة
+          <Megaphone className="h-3 w-3" aria-hidden />{' '}{tl('من حملة')}
         </Badge>
       )}
       {req.requested_date && (
         <div className="text-xs text-slate-500">
-          تاريخ المطلوب: {req.requested_date}
+          {tl('تاريخ المطلوب: {{requested_date}}', { requested_date: req.requested_date })}
         </div>
       )}
       {req.vehicles && (
         <div className="text-xs text-slate-500">
-          المركبة: {req.vehicles.plate_number}
+          {tl('المركبة: {{plate_number}}', { plate_number: req.vehicles.plate_number })}
         </div>
       )}
     </div>
@@ -170,10 +172,11 @@ interface RequestActionsCellProps {
 
 /** Approve/reject buttons for a pending request, or the resolution note once it's decided. */
 function RequestActionsCell({ req, canEdit, resolvingId, onResolve }: Readonly<RequestActionsCellProps>) {
+  const tl = useTl();
   if (req.status !== 'pending') {
     return (
       <span className="text-xs text-slate-400 font-medium">
-        تم الحسم بواسطة {req.resolution_note || 'الإدارة'}
+        {tl('تم الحسم بواسطة')}{' '}{req.resolution_note || tl('الإدارة')}
       </span>
     );
   }
@@ -187,7 +190,7 @@ function RequestActionsCell({ req, canEdit, resolvingId, onResolve }: Readonly<R
         onClick={() => onResolve(req.id, 'approve')}
       >
         {isResolving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-4 w-4" />}
-        قبول
+        {tl('قبول')}
       </Button>
       <Button
         size="sm"
@@ -197,7 +200,7 @@ function RequestActionsCell({ req, canEdit, resolvingId, onResolve }: Readonly<R
         onClick={() => onResolve(req.id, 'reject')}
       >
         {isResolving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-4 w-4" />}
-        رفض
+        {tl('رفض')}
       </Button>
     </div>
   );
@@ -218,19 +221,20 @@ interface RequestsTableBodyProps {
 function RequestsTableBody({
   loading, loadError, filteredRequests, canEdit, resolvingId, onRetry, onResolve, onPreview,
 }: Readonly<RequestsTableBodyProps>) {
+  const tl = useTl();
   if (loading) {
     return (
-      <SkeletonPage label="جارِ تحميل طلبات المندوبين..." variant="section" />
+      <SkeletonPage label={tl('جارِ تحميل طلبات المندوبين...')} variant="section" />
     );
   }
   if (loadError) {
     return (
       <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 py-10 text-center">
         <XCircle className="mx-auto mb-2 size-9 text-destructive" />
-        <p className="font-semibold text-foreground">تعذر تحميل طلبات المناديب</p>
+        <p className="font-semibold text-foreground">{tl('تعذر تحميل طلبات المناديب')}</p>
         <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
         <Button type="button" variant="outline" size="sm" className="mt-4 gap-2" onClick={onRetry}>
-          <RefreshCw className="size-4" /> إعادة المحاولة
+          <RefreshCw className="size-4" />{' '}{tl('إعادة المحاولة')}
         </Button>
       </div>
     );
@@ -239,8 +243,8 @@ function RequestsTableBody({
     return (
       <div className="py-12 text-center text-muted-foreground border-2 border-dashed rounded-xl bg-slate-50/50 dark:bg-slate-900/50">
         <CheckCircle2 className="h-10 w-10 text-success mx-auto mb-2" />
-        <p className="font-semibold text-base">لا توجد طلبات في هذه القائمة حالياً</p>
-        <p className="text-sm">أي طلب جديد من المندوبين سيظهر هنا فوراً لإدارته.</p>
+        <p className="font-semibold text-base">{tl('لا توجد طلبات في هذه القائمة حالياً')}</p>
+        <p className="text-sm">{tl('أي طلب جديد من المندوبين سيظهر هنا فوراً لإدارته.')}</p>
       </div>
     );
   }
@@ -249,12 +253,12 @@ function RequestsTableBody({
       <table className="w-full text-start text-sm border-collapse">
         <thead>
           <tr className="border-b bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-semibold">
-            <th className="py-3 px-4">المندوب</th>
-            <th className="py-3 px-4">نوع الطلب</th>
-            <th className="py-3 px-4">تفاصيل الطلب</th>
-            <th className="py-3 px-4">تاريخ الطلب</th>
-            <th className="py-3 px-4">الحالة</th>
-            <th className="py-3 px-4 text-center">القرارات والتنفيذ</th>
+            <th className="py-3 px-4">{tl('المندوب')}</th>
+            <th className="py-3 px-4">{tl('نوع الطلب')}</th>
+            <th className="py-3 px-4">{tl('تفاصيل الطلب')}</th>
+            <th className="py-3 px-4">{tl('تاريخ الطلب')}</th>
+            <th className="py-3 px-4">{tl('الحالة')}</th>
+            <th className="py-3 px-4 text-center">{tl('القرارات والتنفيذ')}</th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -266,9 +270,9 @@ function RequestsTableBody({
                     <User className="h-4 w-4" />
                   </div>
                   <div>
-                    <div className="font-bold">{req.employees?.name || 'مندوب غير مسمّى'}</div>
+                    <div className="font-bold">{req.employees?.name || tl('مندوب غير مسمّى')}</div>
                     <div className="text-xs text-muted-foreground dir-ltr text-right">
-                      {req.employees?.phone_number || (req.employees?.telegram_username ? `@${req.employees.telegram_username}` : 'تليجرام')}
+                      {req.employees?.phone_number || (req.employees?.telegram_username ? `@${req.employees.telegram_username}` : tl('تليجرام'))}
                     </div>
                   </div>
                 </div>
@@ -293,6 +297,7 @@ function RequestsTableBody({
 }
 
 export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPendingCountChange }: Props) {
+  const tl = useTl();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
@@ -315,14 +320,14 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
     } catch (err) {
       setLoadError(getErrorMessage(err));
       toast({
-        title: 'خطأ في تحميل الطلبات',
+        title: tl('خطأ في تحميل الطلبات'),
         description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
       setLoading(false);
     }
-  }, [onPendingCountChange, statusFilter, toast]);
+  }, [onPendingCountChange, statusFilter, toast, tl]);
 
   useEffect(() => {
     fetchRequests();
@@ -334,14 +339,14 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
     try {
       await resolveTelegramRiderRequest(id, decision);
       toast({
-        title: decision === 'approve' ? 'تمت الموافقة على الطلب' : 'تم رفض الطلب',
-        description: 'تم تحديث حالة الطلب وإرسال إشعار للمندوب بنجاح.',
+        title: decision === 'approve' ? tl('تمت الموافقة على الطلب') : tl('تم رفض الطلب'),
+        description: tl('تم تحديث حالة الطلب وإرسال إشعار للمندوب بنجاح.'),
       });
       fetchRequests();
       if (onRequestResolved) onRequestResolved();
     } catch (err) {
       toast({
-        title: 'تعذر تنفيذ القرار',
+        title: tl('تعذر تنفيذ القرار'),
         description: getErrorMessage(err),
         variant: 'destructive',
       });
@@ -359,7 +364,7 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
       const result = await getTelegramRequestPhoto(requestId);
       setPreviewData(result);
     } catch (err) {
-      setPreviewError(getErrorMessage(err, 'تعذر تحميل مرفق الطلب.'));
+      setPreviewError(getErrorMessage(err, tl('تعذر تحميل مرفق الطلب.')));
     } finally {
       setPreviewLoading(false);
     }
@@ -375,10 +380,10 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
       <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4">
         <div>
           <CardTitle className="text-xl font-bold flex items-center gap-2">
-            طلبات المندوبين عبر التليجرام
+            {tl('طلبات المندوبين عبر التليجرام')}
           </CardTitle>
           <CardDescription>
-            إدارة واعتماد طلبات تصحيح الحضور، الأعطال، والآيبان مع التحديث الفوري المتبادل.
+            {tl('إدارة واعتماد طلبات تصحيح الحضور، الأعطال، والآيبان مع التحديث الفوري المتبادل.')}
           </CardDescription>
         </div>
 
@@ -386,38 +391,38 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
         <div className="flex items-center gap-2 flex-wrap">
           <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val as 'all' | 'pending' | 'resolved' | 'rejected')}>
             <SelectTrigger className="w-[140px] text-sm">
-              <SelectValue placeholder="الحالة" />
+              <SelectValue placeholder={tl('الحالة')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="pending">المعلقة فقط</SelectItem>
-              <SelectItem value="resolved">المقبولة</SelectItem>
-              <SelectItem value="rejected">المرفوضة</SelectItem>
-              <SelectItem value="all">جميع الحالات</SelectItem>
+              <SelectItem value="pending">{tl('المعلقة فقط')}</SelectItem>
+              <SelectItem value="resolved">{tl('المقبولة')}</SelectItem>
+              <SelectItem value="rejected">{tl('المرفوضة')}</SelectItem>
+              <SelectItem value="all">{tl('جميع الحالات')}</SelectItem>
             </SelectContent>
           </Select>
 
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="w-[150px] text-sm">
-              <SelectValue placeholder="نوع الطلب" />
+              <SelectValue placeholder={tl('نوع الطلب')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">جميع الأنواع</SelectItem>
-              <SelectItem value="check_in">تسجيل حضور</SelectItem>
-              <SelectItem value="check_out">تسجيل انصراف</SelectItem>
-              <SelectItem value="iban_update">تحديث آيبان</SelectItem>
-              <SelectItem value="attendance_correction">تصحيح حضور</SelectItem>
-              <SelectItem value="vehicle_fault">بلاغ عطل</SelectItem>
-              <SelectItem value="name_change">تغيير اسم</SelectItem>
-              <SelectItem value="phone_change">تغيير جوال</SelectItem>
-              <SelectItem value="language_change">تغيير لغة</SelectItem>
-              <SelectItem value="document_update_id">تحديث هوية</SelectItem>
-              <SelectItem value="document_update_iqama">تحديث إقامة</SelectItem>
-              <SelectItem value="document_update_license">تحديث رخصة</SelectItem>
-              <SelectItem value="document_update_personal">تحديث صورة شخصية</SelectItem>
+              <SelectItem value="all">{tl('جميع الأنواع')}</SelectItem>
+              <SelectItem value="check_in">{tl('تسجيل حضور')}</SelectItem>
+              <SelectItem value="check_out">{tl('تسجيل انصراف')}</SelectItem>
+              <SelectItem value="iban_update">{tl('تحديث آيبان')}</SelectItem>
+              <SelectItem value="attendance_correction">{tl('تصحيح حضور')}</SelectItem>
+              <SelectItem value="vehicle_fault">{tl('بلاغ عطل')}</SelectItem>
+              <SelectItem value="name_change">{tl('تغيير اسم')}</SelectItem>
+              <SelectItem value="phone_change">{tl('تغيير جوال')}</SelectItem>
+              <SelectItem value="language_change">{tl('تغيير لغة')}</SelectItem>
+              <SelectItem value="document_update_id">{tl('تحديث هوية')}</SelectItem>
+              <SelectItem value="document_update_iqama">{tl('تحديث إقامة')}</SelectItem>
+              <SelectItem value="document_update_license">{tl('تحديث رخصة')}</SelectItem>
+              <SelectItem value="document_update_personal">{tl('تحديث صورة شخصية')}</SelectItem>
             </SelectContent>
           </Select>
 
-          <Button variant="outline" size="icon" aria-label="تحديث طلبات المندوبين" onClick={fetchRequests} disabled={loading}>
+          <Button variant="outline" size="icon" aria-label={tl('تحديث طلبات المندوبين')} onClick={fetchRequests} disabled={loading}>
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
         </div>
@@ -439,11 +444,11 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="max-w-lg" dir="rtl">
           <DialogHeader>
-            <DialogTitle>معاينة مرفق الطلب</DialogTitle>
+            <DialogTitle>{tl('معاينة مرفق الطلب')}</DialogTitle>
           </DialogHeader>
           {previewLoading ? (
             <div role="status" aria-busy="true" className="py-2">
-              <span className="sr-only">جارِ تحميل المرفق...</span>
+              <span className="sr-only">{tl('جارِ تحميل المرفق...')}</span>
               <Skeleton className="h-64 w-full rounded-lg" />
             </div>
           ) : previewError ? (
@@ -459,13 +464,13 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-bold text-primary hover:bg-primary/20"
                 >
-                  <FileText className="h-4 w-4" /> فتح PDF
+                  <FileText className="h-4 w-4" />{' '}{tl('فتح PDF')}
                 </a>
               </div>
             ) : (
               <img
                 src={previewData.data_url}
-                alt="مرفق الطلب"
+                alt={tl('مرفق الطلب')}
                 className="max-h-[70vh] w-full rounded-lg border border-border object-contain"
               />
             )

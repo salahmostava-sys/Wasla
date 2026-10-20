@@ -5,6 +5,7 @@ import { Input } from '@shared/components/ui/input';
 import type { TreasuryAccount, TreasuryCategory, TreasuryTransactionType } from '../types/treasury';
 import { changeTransactionType, type TreasuryTransactionForm } from './TreasuryAddTransactionForm';
 import { TreasurySelect } from './TreasurySelect';
+import { useTl } from '@app/i18n/literals';
 
 type TreasuryApp = Readonly<{ id: string; name: string }>;
 
@@ -21,6 +22,7 @@ export function TreasuryEditTransactionRow({
   onCancel: () => void;
   onSubmit: () => void;
 }>) {
+  const tl = useTl();
   const { t } = useTranslation();
   const updateForm = (updates: Partial<TreasuryTransactionForm>) => onFormChange({ ...form, ...updates });
   const categoryType = form.type === 'income' ? 'income' : 'expense';
@@ -29,31 +31,31 @@ export function TreasuryEditTransactionRow({
     <tr className="border-b-2 border-primary/20 bg-primary/5">
       <td className="ta-td text-center text-muted-foreground"><Edit size={11} className="inline" /></td>
       <td className="ta-td"><Input type="date" value={form.date} onChange={event => updateForm({ date: event.target.value })} className="h-8 text-xs px-1.5 w-28" /></td>
-      <td className="ta-td"><Input value={form.description} onChange={event => updateForm({ description: event.target.value })} placeholder="وصف..." className="h-8 text-xs px-1.5" /></td>
+      <td className="ta-td"><Input value={form.description} onChange={event => updateForm({ description: event.target.value })} placeholder={tl('وصف...')} className="h-8 text-xs px-1.5" /></td>
       <td className="ta-td">
         <TreasurySelect value={form.accountId} onValueChange={accountId => updateForm({ accountId })}
-          placeholder="الحساب..." emptyLabel="الحساب..."
+          placeholder={tl('الحساب...')} emptyLabel={tl('الحساب...')}
           options={accounts.map(account => ({ value: account.id, label: account.name }))} className="h-8 w-full text-xs" />
       </td>
       <td className="ta-td">
         <TreasurySelect value={form.type} onValueChange={type => onFormChange(changeTransactionType(form, type as TreasuryTransactionType))}
-          placeholder="نوع العملية" className="h-8 w-full text-xs" options={[
-            { value: 'expense', label: 'مصروف' }, { value: 'income', label: 'إيراد' }, { value: 'transfer', label: 'تحويل' },
+          placeholder={tl('نوع العملية')} className="h-8 w-full text-xs" options={[
+            { value: 'expense', label: tl('مصروف') }, { value: 'income', label: tl('إيراد') }, { value: 'transfer', label: tl('تحويل') },
           ]} />
       </td>
       <td className="ta-td">
         {form.type === 'transfer' ? (
           <TreasurySelect value={form.transferToId} onValueChange={transferToId => updateForm({ transferToId })}
-            placeholder="إلى حساب..." emptyLabel="إلى حساب..."
+            placeholder={tl('إلى حساب...')} emptyLabel={tl('إلى حساب...')}
             options={accounts.map(account => ({ value: account.id, label: account.name }))} className="h-8 w-full text-xs" />
         ) : (
           <div className="space-y-1">
             <TreasurySelect value={form.categoryId} onValueChange={categoryId => updateForm({ categoryId })}
-              placeholder="البند..." emptyLabel="البند..."
+              placeholder={tl('البند...')} emptyLabel={tl('البند...')}
               options={categories.filter(category => category.type === categoryType).map(category => ({ value: category.id, label: category.name }))} className="h-8 w-full text-xs" />
             {form.type === 'income' ? (
               <TreasurySelect value={form.appId} onValueChange={appId => updateForm({ appId })}
-                placeholder="بدون منصة" emptyLabel="بدون منصة"
+                placeholder={tl('بدون منصة')} emptyLabel={tl('بدون منصة')}
                 options={apps.map(app => ({ value: app.id, label: app.name }))} className="h-7 w-full text-xs" />
             ) : null}
           </div>

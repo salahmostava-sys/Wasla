@@ -36,6 +36,7 @@ import {
   getSalaryPaymentEligibility,
   resolveSalaryPaymentMethod,
 } from '@modules/salaries/lib/salaryPaymentEligibility';
+import { tl } from '@app/i18n/literals';
 
 // NOTE: calculatePlatformSalary and wasFixedSchemeAlreadyCalculated were removed.
 // All salary calculation now lives exclusively in the Supabase RPC (preview_salary_for_month).
@@ -71,7 +72,7 @@ const getFallbackSavedCustomDeductions = (manualDeduction: number): Record<strin
 
 export const getSalaryApprovalBlockReason = (row: SalaryRow): string | null => {
   if (row.advanceDataUnavailable) {
-    return 'تعذّر تحميل بيانات أقساط السلف كاملة. أعد تحميل الصفحة قبل الاعتماد أو الصرف.';
+    return tl('تعذّر تحميل بيانات أقساط السلف كاملة. أعد تحميل الصفحة قبل الاعتماد أو الصرف.');
   }
   const missingPlatforms = new Set(row.missingCalculationPlatforms ?? []);
   for (const [platformName, metric] of Object.entries(row.platformMetrics ?? {})) {
@@ -83,7 +84,7 @@ export const getSalaryApprovalBlockReason = (row: SalaryRow): string | null => {
     }
   }
   if (missingPlatforms.size > 0) {
-    return `لم يُرجع محرك الرواتب نتيجة للمنصات التالية رغم وجود نشاط: ${[...missingPlatforms].join('، ')}`;
+    return tl('لم يُرجع محرك الرواتب نتيجة للمنصات التالية رغم وجود نشاط: {{value}}', { value: [...missingPlatforms].join('، ') });
   }
   return null;
 };

@@ -1,4 +1,5 @@
 import { logError } from '@shared/lib/logger';
+import { tl } from '@app/i18n/literals';
 
 export class ServiceError extends Error {
   readonly cause?: unknown;
@@ -22,22 +23,22 @@ function sanitizePostgresMessage(rawMessage: string): string {
   const lowerMsg = rawMessage.toLowerCase();
   
   if (lowerMsg.includes('operator does not exist')) {
-    return 'تعذر معالجة البيانات بسبب عدم توافق في أنواع الحقول.';
+    return tl('تعذر معالجة البيانات بسبب عدم توافق في أنواع الحقول.');
   }
   if (lowerMsg.includes('permission denied')) {
-    return 'عذراً، لا تملك الصلاحيات الكافية لتنفيذ هذه العملية.';
+    return tl('عذراً، لا تملك الصلاحيات الكافية لتنفيذ هذه العملية.');
   }
   if (lowerMsg.includes('violates foreign key constraint') || lowerMsg.includes('foreign key constraint')) {
-    return 'لا يمكن إتمام العملية لارتباط هذا السجل ببيانات أخرى في النظام.';
+    return tl('لا يمكن إتمام العملية لارتباط هذا السجل ببيانات أخرى في النظام.');
   }
   if (lowerMsg.includes('violates unique constraint') || lowerMsg.includes('duplicate key')) {
-    return 'هذا السجل موجود مسبقاً.';
+    return tl('هذا السجل موجود مسبقاً.');
   }
   if (lowerMsg.includes('vehicle already has a custodian during this period')) {
-    return 'لا يمكن تسليم المركبة لأنها مسلّمة حالياً لمندوب أو لجهة إيجار. سجّل الإعادة أولاً ثم حاول مرة أخرى.';
+    return tl('لا يمكن تسليم المركبة لأنها مسلّمة حالياً لمندوب أو لجهة إيجار. سجّل الإعادة أولاً ثم حاول مرة أخرى.');
   }
   if (lowerMsg.includes('timeout') || lowerMsg.includes('statement timeout')) {
-    return 'انتهى وقت الاتصال بالخادم، يرجى المحاولة لاحقاً.';
+    return tl('انتهى وقت الاتصال بالخادم، يرجى المحاولة لاحقاً.');
   }
   
   return rawMessage;

@@ -1,6 +1,7 @@
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
+import { tl } from '@app/i18n/literals';
 
-export const statusLabels: Record<string, string> = { pending: 'معلّق', approved: 'معتمد', paid: 'مصروف' };
+export const statusLabels: Record<string, string> = { get pending() { return tl('معلّق'); }, get approved() { return tl('معتمد'); }, get paid() { return tl('مصروف'); } };
 export const statusStyles: Record<string, string> = { pending: 'badge-warning', approved: 'badge-info', paid: 'badge-success' };
 
 export const SALARY_CARD_SKELETON_KEYS = [

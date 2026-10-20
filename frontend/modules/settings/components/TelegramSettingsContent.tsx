@@ -44,10 +44,12 @@ import {
   TelegramRiderSimulatorPanel,
   TelegramSentHistoryPanel,
 } from './TelegramControlCenterPanels';
+import { useTl } from '@app/i18n/literals';
 
 const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 
 export default function TelegramSettingsContent() {
+  const tl = useTl();
   const { toast } = useToast();
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
@@ -146,14 +148,14 @@ export default function TelegramSettingsContent() {
       const updated = await updateTelegramSettings(settings);
       setSettings(updated);
       toast({
-        title: 'تم حفظ الإعدادات',
-        description: 'تم تحديث إعدادات وقالب التليجرام بنجاح.',
+        title: tl('تم حفظ الإعدادات'),
+        description: tl('تم تحديث إعدادات وقالب التليجرام بنجاح.'),
       });
       fetchStats();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'تعذر حفظ الإعدادات، يرجى المحاولة مرة أخرى.';
+      const message = err instanceof Error ? err.message : tl('تعذر حفظ الإعدادات، يرجى المحاولة مرة أخرى.');
       toast({
-        title: 'خطأ في الحفظ',
+        title: tl('خطأ في الحفظ'),
         description: message,
         variant: 'destructive',
       });
@@ -165,16 +167,16 @@ export default function TelegramSettingsContent() {
   const handleSendTest = async () => {
     if (settings.bot_token.trim()) {
       toast({
-        title: 'تنبيه',
-        description: 'احفظ التوكن الجديد أولاً قبل تجربة الإرسال.',
+        title: tl('تنبيه'),
+        description: tl('احفظ التوكن الجديد أولاً قبل تجربة الإرسال.'),
         variant: 'destructive',
       });
       return;
     }
     if (!settings.bot_token_configured) {
       toast({
-        title: 'تنبيه',
-        description: 'يرجى إعداد وحفظ توكن البوت أولاً.',
+        title: tl('تنبيه'),
+        description: tl('يرجى إعداد وحفظ توكن البوت أولاً.'),
         variant: 'destructive',
       });
       return;
@@ -201,16 +203,16 @@ export default function TelegramSettingsContent() {
   const handleConfigureRiderMenu = async () => {
     if (settings.bot_token.trim()) {
       toast({
-        title: 'احفظ التوكن أولاً',
-        description: 'يوجد توكن جديد غير محفوظ. احفظه قبل تفعيل قائمة المندوبين.',
+        title: tl('احفظ التوكن أولاً'),
+        description: tl('يوجد توكن جديد غير محفوظ. احفظه قبل تفعيل قائمة المندوبين.'),
         variant: 'destructive',
       });
       return;
     }
     if (!settings.bot_token_configured) {
       toast({
-        title: 'أضف توكن البوت أولاً',
-        description: 'لا يمكن تفعيل القائمة قبل حفظ توكن البوت.',
+        title: tl('أضف توكن البوت أولاً'),
+        description: tl('لا يمكن تفعيل القائمة قبل حفظ توكن البوت.'),
         variant: 'destructive',
       });
       return;
@@ -220,13 +222,13 @@ export default function TelegramSettingsContent() {
     try {
       await configureTelegramRiderMenu();
       toast({
-        title: 'تم تفعيل قائمة المندوبين',
-        description: 'يمكن للمندوب الآن معرفة طلباته وإجمالي الشهر والتارجت من داخل تيليجرام.',
+        title: tl('تم تفعيل قائمة المندوبين'),
+        description: tl('يمكن للمندوب الآن معرفة طلباته وإجمالي الشهر والتارجت من داخل تيليجرام.'),
       });
     } catch (error) {
       toast({
-        title: 'تعذر تفعيل القائمة',
-        description: getErrorMessage(error, 'تأكد أن النظام منشور على رابط HTTPS وأن توكن البوت صحيح.'),
+        title: tl('تعذر تفعيل القائمة'),
+        description: getErrorMessage(error, tl('تأكد أن النظام منشور على رابط HTTPS وأن توكن البوت صحيح.')),
         variant: 'destructive',
       });
     } finally {
@@ -261,7 +263,7 @@ export default function TelegramSettingsContent() {
     return (
       <div className="flex items-center justify-center py-12 text-sm text-muted-foreground gap-2">
         <Loader2 className="animate-spin size-5 text-primary" />
-        <span>جارٍ تحميل داشبورد التليجرام...</span>
+        <span>{tl('جارٍ تحميل داشبورد التليجرام...')}</span>
       </div>
     );
   }
@@ -307,7 +309,7 @@ export default function TelegramSettingsContent() {
             className="gap-1.5 text-xs font-bold bg-card shadow-sm"
           >
             <Search className="h-4 w-4 text-primary" />
-            فحص واستعلام بوت
+            {tl('فحص واستعلام بوت')}
           </Button>
 
           <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
@@ -318,7 +320,7 @@ export default function TelegramSettingsContent() {
               disabled={!canEdit}
             />
             <Label htmlFor="telegram-enabled" className="text-xs font-bold cursor-pointer">
-              {settings.enabled ? 'خدمة الإشعارات مفعّلة' : 'الخدمة معطلة'}
+              {settings.enabled ? tl('خدمة الإشعارات مفعّلة') : tl('الخدمة معطلة')}
             </Label>
           </div>
         </div>
@@ -336,7 +338,7 @@ export default function TelegramSettingsContent() {
 
           <TabsTrigger value="overview" className="gap-2 font-bold px-4 py-2 text-xs">
             <LayoutDashboard className="h-4 w-4" />
-            <span>ملخص العمليات</span>
+            <span>{tl('ملخص العمليات')}</span>
           </TabsTrigger>
 
           <TabsTrigger value="history" className="gap-2 font-bold px-4 py-2 text-xs">
@@ -354,7 +356,7 @@ export default function TelegramSettingsContent() {
 
           <TabsTrigger value="requests" className="gap-2 font-bold px-4 py-2 text-xs relative">
             <ClipboardList className="h-4 w-4" />
-            <span>طلبات المندوبين</span>
+            <span>{tl('طلبات المندوبين')}</span>
             {(stats?.pending_rider_requests ?? 0) > 0 && (
               <Badge className="bg-warning text-warning-foreground text-xs px-1.5 py-0 h-5 min-w-5 justify-center rounded-full">
                 {stats?.pending_rider_requests}
@@ -364,17 +366,17 @@ export default function TelegramSettingsContent() {
 
           <TabsTrigger value="campaigns" className="gap-2 font-bold px-4 py-2 text-xs">
             <Megaphone className="h-4 w-4" />
-            <span>حملات تحديث البيانات</span>
+            <span>{tl('حملات تحديث البيانات')}</span>
           </TabsTrigger>
 
           <TabsTrigger value="broadcast" className="gap-2 font-bold px-4 py-2 text-xs">
             <Radio className="h-4 w-4" />
-            <span>البث الجماعي والجمهور</span>
+            <span>{tl('البث الجماعي والجمهور')}</span>
           </TabsTrigger>
 
           <TabsTrigger value="settings" className="gap-2 font-bold px-4 py-2 text-xs">
             <Settings2 className="h-4 w-4" />
-            <span>إعدادات البوت والقوالب</span>
+            <span>{tl('إعدادات البوت والقوالب')}</span>
           </TabsTrigger>
         </TabsList>
 
@@ -426,18 +428,18 @@ export default function TelegramSettingsContent() {
             <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-4">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
                 <Bot size={16} className="text-primary" />
-                <span>بيانات تليجرام وبوت النظام</span>
+                <span>{tl('بيانات تليجرام وبوت النظام')}</span>
               </h3>
 
               <div className="space-y-2">
-                <Label className="text-xs font-bold">توكن البوت (Bot Token)</Label>
+                <Label className="text-xs font-bold">{tl('توكن البوت (Bot Token)')}</Label>
                 <Input
                   type="password"
                   autoComplete="new-password"
                   name="telegram-bot-token"
                   value={settings.bot_token}
                   onChange={(e) => setSettings((prev) => ({ ...prev, bot_token: e.target.value }))}
-                  placeholder={settings.bot_token_configured ? 'التوكن محفوظ بأمان — أدخل قيمة فقط لاستبداله' : 'مثال: 123456789:ABCdefGHIjklMNOpqrsTUVwxyZ'}
+                  placeholder={settings.bot_token_configured ? tl('التوكن محفوظ بأمان — أدخل قيمة فقط لاستبداله') : tl('مثال: 123456789:ABCdefGHIjklMNOpqrsTUVwxyZ')}
                   className={cn(
                     'text-xs font-mono bg-muted/20',
                     botTokenIssue && 'border-destructive focus-visible:ring-destructive',
@@ -452,38 +454,38 @@ export default function TelegramSettingsContent() {
                   </p>
                 )}
                 {settings.bot_token_configured && !botTokenIssue && (
-                  <p className="text-xs text-success font-semibold">تم إعداد التوكن ولن يُعرض مرة أخرى في المتصفح.</p>
+                  <p className="text-xs text-success font-semibold">{tl('تم إعداد التوكن ولن يُعرض مرة أخرى في المتصفح.')}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs font-bold">معرّف جروب الإدارة (Admin Group Chat ID)</Label>
+                <Label className="text-xs font-bold">{tl('معرّف جروب الإدارة (Admin Group Chat ID)')}</Label>
                 <Input
                   value={settings.admin_group_id || ''}
                   onChange={(e) => setSettings((prev) => ({ ...prev, admin_group_id: e.target.value }))}
-                  placeholder="مثال: -100123456789"
+                  placeholder={tl('مثال: -100123456789')}
                   className="text-xs font-mono bg-muted/20"
                   disabled={!canEdit}
                 />
                 <p className="text-xs text-muted-foreground">
-                  معرّف الجروب الخاص بالمشرفين والإدارة لتلقي الإشعارات الفورية وحسم الطلبات.
+                  {tl('معرّف الجروب الخاص بالمشرفين والإدارة لتلقي الإشعارات الفورية وحسم الطلبات.')}
                 </p>
               </div>
 
               <div className="space-y-2">
                 <Label className="text-xs font-bold flex items-center gap-1">
                   <UserCheck className="h-3.5 w-3.5 text-primary" />
-                  المعرف الشخصي للمدير التنفيذي (Super-Admin Personal Chat ID)
+                  {tl('المعرف الشخصي للمدير التنفيذي (Super-Admin Personal Chat ID)')}
                 </Label>
                 <Input
                   value={settings.admin_personal_chat_id || ''}
                   onChange={(e) => setSettings((prev) => ({ ...prev, admin_personal_chat_id: e.target.value }))}
-                  placeholder="مثال: 987654321"
+                  placeholder={tl('مثال: 987654321')}
                   className="text-xs font-mono bg-muted/20"
                   disabled={!canEdit}
                 />
                 <p className="text-xs text-muted-foreground">
-                  معرّف محادثتك الشخصية الخاصة مع البوت لتلقي الإشعارات الفردية والسرية الفورية لك بصفتك المدير.
+                  {tl('معرّف محادثتك الشخصية الخاصة مع البوت لتلقي الإشعارات الفردية والسرية الفورية لك بصفتك المدير.')}
                 </p>
               </div>
 
@@ -492,7 +494,7 @@ export default function TelegramSettingsContent() {
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-bold flex items-center gap-1.5">
                     <MessageSquare size={14} className="text-primary" />
-                    <span>قالب رسالة الطلبات الموجهة للمندوب</span>
+                    <span>{tl('قالب رسالة الطلبات الموجهة للمندوب')}</span>
                   </Label>
                   <Button
                     type="button"
@@ -502,7 +504,7 @@ export default function TelegramSettingsContent() {
                     onClick={() => setSettings((prev) => ({ ...prev, rider_message_template: DEFAULT_RIDER_TEMPLATE }))}
                     disabled={!canEdit}
                   >
-                    استعادة القالب الافتراضي
+                    {tl('استعادة القالب الافتراضي')}
                   </Button>
                 </div>
 
@@ -528,7 +530,7 @@ export default function TelegramSettingsContent() {
                   >
                     <p className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
                       <AlertTriangle size={12} />
-                      في القالب {templateIssues.length === 1 ? 'مشكلة' : `${templateIssues.length} مشاكل`}
+                      {tl('في القالب')}{' '}{templateIssues.length === 1 ? tl('مشكلة') : tl('{{templateIssuesCount}} مشاكل', { templateIssuesCount: templateIssues.length })}
                     </p>
                     <ul className="space-y-0.5 ps-4 list-disc">
                       {templateIssues.map((issue) => (
@@ -542,7 +544,7 @@ export default function TelegramSettingsContent() {
 
                 {/* Placeholder Quick Insert Chips */}
                 <div className="space-y-1.5 pt-1">
-                  <p className="text-xs font-semibold text-muted-foreground">إدراج المتغيرات التلقائية:</p>
+                  <p className="text-xs font-semibold text-muted-foreground">{tl('إدراج المتغيرات التلقائية:')}</p>
                   <div className="flex flex-wrap gap-1">
                     {RIDER_TEMPLATE_PLACEHOLDERS.map(({ tag, label }) => (
                       <Button variant="ghost"
@@ -566,7 +568,7 @@ export default function TelegramSettingsContent() {
                   className="w-full gap-2 font-bold h-9 text-xs"
                 >
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                  <span>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات والقالب'}</span>
+                  <span>{saving ? tl('جارٍ الحفظ...') : tl('حفظ التغييرات والقالب')}</span>
                 </Button>
               </div>
             </div>
@@ -576,7 +578,7 @@ export default function TelegramSettingsContent() {
               <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
                 <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
                   <Sparkles size={16} className="text-warning" />
-                  <span>معاينة حية للرسالة (Live Telegram Preview)</span>
+                  <span>{tl('معاينة حية للرسالة (Live Telegram Preview)')}</span>
                 </h3>
 
                 <div className="bg-[#17212b] text-white p-4 rounded-xl shadow-inner font-sans text-xs whitespace-pre-wrap leading-relaxed border border-info/40 min-h-[160px]">
@@ -584,7 +586,7 @@ export default function TelegramSettingsContent() {
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  هكذا ستظهر الرسالة تماماً في حساب التليجرام الخاص بالمندوب عند الضغط على زر الإرسال.
+                  {tl('هكذا ستظهر الرسالة تماماً في حساب التليجرام الخاص بالمندوب عند الضغط على زر الإرسال.')}
                 </p>
               </div>
 
@@ -616,10 +618,10 @@ export default function TelegramSettingsContent() {
               <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
                 <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
                   <ListChecks size={16} className="text-primary" />
-                  <span>قائمة خدمات المندوب</span>
+                  <span>{tl('قائمة خدمات المندوب')}</span>
                 </h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  تضيف داخل البوت قائمة لمعرفة طلبات آخر يوم مسجّل، وطلبات تاريخ محدد، وإجمالي الشهر، والتارجت والمتبقي.
+                  {tl('تضيف داخل البوت قائمة لمعرفة طلبات آخر يوم مسجّل، وطلبات تاريخ محدد، وإجمالي الشهر، والتارجت والمتبقي.')}
                 </p>
                 <Button
                   onClick={handleConfigureRiderMenu}
@@ -630,7 +632,7 @@ export default function TelegramSettingsContent() {
                   {configuringMenu
                     ? <Loader2 size={14} className="animate-spin" />
                     : <ListChecks size={14} />}
-                  <span>{configuringMenu ? 'جارٍ التفعيل...' : 'تفعيل أو تحديث قائمة المندوبين'}</span>
+                  <span>{configuringMenu ? tl('جارٍ التفعيل...') : tl('تفعيل أو تحديث قائمة المندوبين')}</span>
                 </Button>
               </div>
             </div>

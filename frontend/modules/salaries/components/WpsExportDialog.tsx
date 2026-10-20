@@ -10,6 +10,7 @@ import {
 } from '@shared/components/ui/dialog';
 import { bankRows, mudadRows, type WpsBuildResult } from '@modules/salaries/lib/wpsExport';
 import type { WpsFormat } from '@modules/salaries/hooks/useWpsExport';
+import { tl, useTl } from '@app/i18n/literals';
 
 interface WpsExportDialogProps {
   open: boolean;
@@ -21,8 +22,8 @@ interface WpsExportDialogProps {
 }
 
 const EXCLUDE_REASON_LABELS: Record<string, string> = {
-  payment_method_cash: 'طريقة الدفع نقدي',
-  invalid_iban: 'بدون آيبان صالح',
+  get payment_method_cash() { return tl('طريقة الدفع نقدي'); },
+  get invalid_iban() { return tl('بدون آيبان صالح'); },
 };
 
 function countByReason(items: { reason: string }[]): { reason: string; count: number }[] {
@@ -39,6 +40,7 @@ export function WpsExportDialog({
   preview,
   onDownload,
 }: Readonly<WpsExportDialogProps>) {
+  const tl = useTl();
   const mudadCount = preview ? mudadRows(preview).length : 0;
   const bankCount = preview ? bankRows(preview).length : 0;
   const bankExcluded = preview?.bankExcluded ?? [];
@@ -48,15 +50,15 @@ export function WpsExportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg" dir="rtl">
         <DialogHeader>
-          <DialogTitle>تصدير حماية الأجور (WPS)</DialogTitle>
+          <DialogTitle>{tl('تصدير حماية الأجور (WPS)')}</DialogTitle>
           <DialogDescription>
-            مُدد يشمل الجميع (بنك ونقدي)؛ الملف البنكي للموظفين اللي عندهم آيبان فقط.
+            {tl('مُدد يشمل الجميع (بنك ونقدي)؛ الملف البنكي للموظفين اللي عندهم آيبان فقط.')}
           </DialogDescription>
         </DialogHeader>
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-10 text-muted-foreground">
-            <Loader2 size={18} className="animate-spin" /> جارٍ تجهيز المعاينة…
+            <Loader2 size={18} className="animate-spin" />{' '}{tl('جارٍ تجهيز المعاينة…')}
           </div>
         ) : (
           <div className="space-y-3">
@@ -67,14 +69,14 @@ export function WpsExportDialog({
                   <CheckCircle2 size={15} className="text-success" />
                   <span className="font-bold text-success">{mudadCount}</span>
                 </div>
-                <span className="text-xs text-muted-foreground">مؤهل لمُدد (بنك + نقدي)</span>
+                <span className="text-xs text-muted-foreground">{tl('مؤهل لمُدد (بنك + نقدي)')}</span>
               </div>
               <div className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 size={15} className="text-primary" />
                   <span className="font-bold text-primary">{bankCount}</span>
                 </div>
-                <span className="text-xs text-muted-foreground">مؤهل للملف البنكي (بآيبان)</span>
+                <span className="text-xs text-muted-foreground">{tl('مؤهل للملف البنكي (بآيبان)')}</span>
               </div>
             </div>
 
@@ -82,7 +84,7 @@ export function WpsExportDialog({
               <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-sm">
                 <div className="flex items-center gap-2 font-medium">
                   <Ban size={15} className="text-muted-foreground" />
-                  خارج الملف البنكي ({bankExcluded.length})
+                  {tl('خارج الملف البنكي ({{bankExcludedCount}})', { bankExcludedCount: bankExcluded.length })}
                 </div>
                 <ul className="mt-1 ps-6 text-xs text-muted-foreground list-disc">
                   {countByReason(bankExcluded).map((r) => (
@@ -92,7 +94,7 @@ export function WpsExportDialog({
                   ))}
                 </ul>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  دول موجودين في ملف مُدد، وبيدخلوا الملف البنكي بعد إضافة الآيبان من ملف الموظف.
+                  {tl('دول موجودين في ملف مُدد، وبيدخلوا الملف البنكي بعد إضافة الآيبان من ملف الموظف.')}
                 </p>
               </div>
             )}
@@ -101,14 +103,14 @@ export function WpsExportDialog({
               <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-xs text-warning">
                 <AlertTriangle size={15} className="mt-0.5 flex-shrink-0" />
                 <span>
-                  {warnings.length} موظف صافي راتبهم أقل من 50% من الإجمالي — قد ترفضهم مُدد حسب نظام العمل.
+                  {tl('{{warningsCount}} موظف صافي راتبهم أقل من 50% من الإجمالي — قد ترفضهم مُدد حسب نظام العمل.', { warningsCount: warnings.length })}
                 </span>
               </div>
             )}
 
             {mudadCount === 0 && (
               <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-3 text-xs text-destructive">
-                لا يوجد موظفون في القائمة الحالية لتصديرهم.
+                {tl('لا يوجد موظفون في القائمة الحالية لتصديرهم.')}
               </div>
             )}
           </div>
@@ -121,7 +123,7 @@ export function WpsExportDialog({
             disabled={mudadCount === 0 || downloading || loading}
             className="gap-2"
           >
-            <FileText size={15} /> مُدد (CSV)
+            <FileText size={15} />{' '}{tl('مُدد (CSV)')}
           </Button>
           <Button
             type="button"
@@ -130,10 +132,10 @@ export function WpsExportDialog({
             disabled={bankCount === 0 || downloading || loading}
             className="gap-2"
           >
-            <FileSpreadsheet size={15} /> ملف بنكي (Excel)
+            <FileSpreadsheet size={15} />{' '}{tl('ملف بنكي (Excel)')}
           </Button>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={downloading}>
-            إغلاق
+            {tl('إغلاق')}
           </Button>
         </DialogFooter>
       </DialogContent>

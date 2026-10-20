@@ -5,6 +5,7 @@ import { Label } from '@shared/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import { useTl } from '@app/i18n/literals';
 type ResolveViolationModalProps = Readonly<{
   editDialogOpen: boolean;
   setEditDialogOpen: (open: boolean) => void;
@@ -36,45 +37,46 @@ export default function ResolveViolationModal({
   handleSaveEdit,
   perms,
 }: Readonly<ResolveViolationModalProps>) {
+  const tl = useTl();
   return (
     <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
       <DialogContent className="max-w-lg" dir="rtl">
         <DialogHeader>
-          <DialogTitle>تعديل المخالفة</DialogTitle>
+          <DialogTitle>{tl('تعديل المخالفة')}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <BaseInput label="المبلغ (ر.س)" type="number"
+          <BaseInput label={tl('المبلغ (ر.س)')} type="number"
               min={0}
               value={editForm.amount}
               onChange={e => setEditForm(p => ({ ...p, amount: e.target.value }))}
               className="h-10" />
 
-          <BaseInput label="تاريخ المخالفة" type="date"
+          <BaseInput label={tl('تاريخ المخالفة')} type="date"
               value={editForm.incident_date}
               onChange={e => setEditForm(p => ({ ...p, incident_date: e.target.value }))}
               className="h-10" />
 
           <div className="space-y-1.5">
-            <Label>الحالة</Label>
+            <Label>{tl('الحالة')}</Label>
             <Select value={editForm.payment_status} onValueChange={(val) => setEditForm(p => ({ ...p, payment_status: val === 'paid' ? 'paid' : 'unpaid' }))}>
               <SelectTrigger>
-                <SelectValue placeholder="اختر الحالة" />
+                <SelectValue placeholder={tl('اختر الحالة')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="unpaid">لم يتم السداد</SelectItem>
-                <SelectItem value="paid">تم السداد</SelectItem>
+                <SelectItem value="unpaid">{tl('لم يتم السداد')}</SelectItem>
+                <SelectItem value="paid">{tl('تم السداد')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
-          <BaseInput label="شهر الخصم في الراتب" type="month"
+          <BaseInput label={tl('شهر الخصم في الراتب')} type="month"
               value={editForm.apply_month}
               onChange={e => setEditForm(p => ({ ...p, apply_month: e.target.value }))}
               className="h-10" />
 
           <ResizableTextarea
-            label="ملاحظات / تفاصيل"
+            label={tl('ملاحظات / تفاصيل')}
             value={editForm.note}
             onChange={e => setEditForm(p => ({ ...p, note: e.target.value }))}
             resizeMode="vertical"
@@ -84,10 +86,10 @@ export default function ResolveViolationModal({
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => setEditDialogOpen(false)} disabled={editSaving}>
-            إلغاء
+            {tl('إلغاء')}
           </Button>
           <Button onClick={handleSaveEdit} disabled={editSaving || !perms.can_edit}>
-            {editSaving ? '...' : 'حفظ'}
+            {editSaving ? '...' : tl('حفظ')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -17,6 +17,7 @@ import { createPagedResult } from '@shared/types/pagination';
 import { logError } from '@shared/lib/logger';
 import type { WorkType } from '@shared/types/shifts';
 import type { Json } from '@services/supabase/types';
+import { tl } from '@app/i18n/literals';
 
 export { MAX_SALARY_APPROVAL_BATCH_SIZE } from './salaryApprovalContract';
 
@@ -219,11 +220,11 @@ export function getTierSalaryExplanationLines(
     const bandTotal = orders * matched.price_per_order;
     const bandExpr = `${formatExplanationNumber(orders)} × ${formatExplanationNumber(matched.price_per_order)} = ${formatExplanationNumber(bandTotal)}`;
     lines.push(
-      `المعادلة: ${isolateLtr(bandExpr)} ر.س (شريحة ${formatExplanationRange(matched.from_orders, matched.to_orders ?? null)})`,
+      tl('المعادلة: {{bandExpr}} ر.س (شريحة {{from_orders}})', { bandExpr: isolateLtr(bandExpr), from_orders: formatExplanationRange(matched.from_orders, matched.to_orders ?? null) }),
     );
   } else if (tierType === 'fixed_amount') {
     lines.push(
-      `مبلغ ثابت ${isolateLtr(formatExplanationNumber(Math.round(matched.price_per_order)))} ر.س للنطاق ${formatExplanationRange(matched.from_orders, matched.to_orders ?? null)}`,
+      tl('مبلغ ثابت {{value}} ر.س للنطاق {{from_orders}}', { value: isolateLtr(formatExplanationNumber(Math.round(matched.price_per_order))), from_orders: formatExplanationRange(matched.from_orders, matched.to_orders ?? null) }),
     );
   } else if (tierType === 'base_plus_incremental') {
     const thr = matched.incremental_threshold ?? matched.from_orders;
@@ -232,18 +233,18 @@ export function getTierSalaryExplanationLines(
     const tierTotal = matched.price_per_order + extraOrders * incrementalPrice;
     const incExpr = `${formatExplanationNumber(Math.round(matched.price_per_order))} + (${formatExplanationNumber(orders)} - ${formatExplanationNumber(thr)}) × ${formatExplanationNumber(incrementalPrice)} = ${formatExplanationNumber(tierTotal)}`;
     lines.push(
-      `المعادلة: ${isolateLtr(incExpr)} ر.س`,
+      tl('المعادلة: {{incExpr}} ر.س', { incExpr: isolateLtr(incExpr) }),
     );
   } else {
     const { parts, total } = buildTotalMultiplierBreakdown(orders, sorted);
     const totalExpr = `${parts.join(' + ')} = ${formatExplanationNumber(total)}`;
     lines.push(
-      `المعادلة: ${isolateLtr(totalExpr)} ر.س`,
+      tl('المعادلة: {{totalExpr}} ر.س', { totalExpr: isolateLtr(totalExpr) }),
     );
   }
 
   if (targetOrders && targetBonus && orders >= targetOrders) {
-    lines.push(`مكافأة الهدف (≥${targetOrders} طلب): +${formatCurrency(targetBonus)}`);
+    lines.push(tl('مكافأة الهدف (≥{{targetOrders}} طلب): +{{targetBonus}}', { targetOrders, targetBonus: formatCurrency(targetBonus) }));
   }
   return lines;
 }

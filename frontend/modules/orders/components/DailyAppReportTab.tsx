@@ -10,8 +10,10 @@ import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { ALL_APPS_REPORT_ID } from '@modules/orders/lib/dailyAppReportModel';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { useTranslation } from 'react-i18next';
+import { useTl } from '@app/i18n/literals';
 
 export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?: HTMLElement | null }>) => {
+  const tl = useTl();
   const { actionsContainer } = props;
   const r = useDailyAppReportTab();
   const { t } = useTranslation();
@@ -32,14 +34,14 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
         className="gap-1.5 h-9 text-xs rounded-lg shadow-2xs"
         disabled={!r.selectedApp}
       >
-        <Printer size={14} /> طباعة / PDF
+        <Printer size={14} />{' '}{tl('طباعة / PDF')}
       </Button>
       <Button
         onClick={r.exportExcel}
         className="gap-1.5 bg-success hover:bg-success/90 text-success-foreground h-9 text-xs rounded-lg shadow-2xs"
         disabled={!r.selectedApp}
       >
-        <FileSpreadsheet size={14} /> تنزيل Excel
+        <FileSpreadsheet size={14} />{' '}{tl('تنزيل Excel')}
       </Button>
     </div>
   );
@@ -54,7 +56,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
         <div className="flex flex-wrap items-center gap-4">
           {/* Apps Selection */}
           <div className="flex items-center gap-3">
-            <Label className="text-xs font-semibold text-muted-foreground whitespace-nowrap">اختر المنصة / التطبيق:</Label>
+            <Label className="text-xs font-semibold text-muted-foreground whitespace-nowrap">{tl('اختر المنصة / التطبيق:')}</Label>
             <div className="flex flex-wrap gap-1.5">
               <Button variant="ghost"
                 type="button"
@@ -66,7 +68,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                     : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
-                الكل
+                {tl('الكل')}
               </Button>
               {r.apps.map((app) => {
                 const isSelected = r.selectedApp === app.id;
@@ -91,7 +93,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
           {/* Date Filters */}
           <div className="flex items-center gap-4 border-e border-border/60 pe-6">
             <div className="flex items-center gap-2">
-              <Label className="text-xs text-muted-foreground whitespace-nowrap">من يوم:</Label>
+              <Label className="text-xs text-muted-foreground whitespace-nowrap">{tl('من يوم:')}</Label>
               <Select value={String(r.startDay)} onValueChange={(v) => r.setStartDay(Number(v))}>
                 <SelectTrigger className="w-[74px] h-8 text-xs">
                   <SelectValue />
@@ -106,7 +108,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
               </Select>
             </div>
             <div className="flex items-center gap-2">
-              <Label className="text-xs text-muted-foreground whitespace-nowrap">إلى يوم:</Label>
+              <Label className="text-xs text-muted-foreground whitespace-nowrap">{tl('إلى يوم:')}</Label>
               <Select value={String(r.endDay)} onValueChange={(v) => r.setEndDay(Number(v))}>
                 <SelectTrigger className="w-[74px] h-8 text-xs">
                   <SelectValue />
@@ -134,19 +136,19 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                 <thead>
                   <tr className="border-b border-border/60 bg-muted/30">
                     <th className="p-3 font-semibold text-muted-foreground sticky start-0 bg-muted/95 z-10 w-48 shadow-[1px_0_0_0_hsl(var(--border))]">
-                      اسم المندوب
+                      {tl('اسم المندوب')}
                     </th>
                     {dayArr.map((d) => (
                       <th key={d} className="p-3 font-semibold text-muted-foreground text-center min-w-[36px]">
                         {d}
                       </th>
                     ))}
-                    <th className="p-3 font-semibold text-primary text-center">الإجمالي</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-center">تارجت المندوب</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-center">نسبة الإنجاز</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-center">المتبقي</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-center">متوقع تحقيق التارجت</th>
-                    <th className="p-3 font-semibold text-muted-foreground min-w-[200px]">الملاحظات (التوصيات)</th>
+                    <th className="p-3 font-semibold text-primary text-center">{tl('الإجمالي')}</th>
+                    <th className="p-3 font-semibold text-muted-foreground text-center">{tl('تارجت المندوب')}</th>
+                    <th className="p-3 font-semibold text-muted-foreground text-center">{tl('نسبة الإنجاز')}</th>
+                    <th className="p-3 font-semibold text-muted-foreground text-center">{tl('المتبقي')}</th>
+                    <th className="p-3 font-semibold text-muted-foreground text-center">{tl('متوقع تحقيق التارجت')}</th>
+                    <th className="p-3 font-semibold text-muted-foreground min-w-[200px]">{tl('الملاحظات (التوصيات)')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
@@ -177,7 +179,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                         <td className="p-3 text-center">
                           {row.employeeTarget != null && row.remaining != null ? (
                             <span className={row.remaining <= 0 ? 'flex items-center justify-center gap-1 text-success font-bold' : 'text-warning font-medium'}>
-                              {row.remaining <= 0 ? <><Check size={12} aria-hidden /> مكتمل</> : row.remaining}
+                              {row.remaining <= 0 ? <><Check size={12} aria-hidden />{' '}{tl('مكتمل')}</> : row.remaining}
                             </span>
                           ) : (
                             <span className="text-muted-foreground/30">-</span>
@@ -193,7 +195,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                                 ? 'bg-success/10 text-success'
                                 : 'bg-destructive/10 text-destructive',
                             )}>
-                              {row.expectedToReachTarget ? 'متوقع' : 'غير متوقع'}
+                              {row.expectedToReachTarget ? tl('متوقع') : tl('غير متوقع')}
                               {row.projectedTotal !== null ? ` (${row.projectedTotal})` : ''}
                             </span>
                           )}
@@ -206,7 +208,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                   ) : (
                     <tr>
                       <td colSpan={dayArr.length + 7} className="p-8 text-center text-muted-foreground">
-                        لا توجد طلبات مسجلة لهذه المنصة في النطاق الزمني المحدد.
+                        {tl('لا توجد طلبات مسجلة لهذه المنصة في النطاق الزمني المحدد.')}
                       </td>
                     </tr>
                   )}
@@ -218,7 +220,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
       ) : (
         <div className="flex flex-col items-center justify-center p-12 bg-card rounded-2xl border border-dashed border-border/60 text-muted-foreground">
           <FileText size={32} className="mb-3 opacity-20" />
-          <p>يرجى اختيار المنصة لاستعراض التقرير</p>
+          <p>{tl('يرجى اختيار المنصة لاستعراض التقرير')}</p>
         </div>
       )}
     </div>

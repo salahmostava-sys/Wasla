@@ -17,6 +17,7 @@ import type { CustomColumn } from '@shared/lib/customColumns';
 import { runSafe } from '@shared/lib/logger';
 import { useSafeAction } from '@shared/hooks/useSafeAction';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
+import { useTl } from '@app/i18n/literals';
 
 // ─── Params ──────────────────────────────────────────────────────────────────
 
@@ -40,6 +41,7 @@ export interface UseSalaryIOParams {
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
 export function useSalaryIO(params: UseSalaryIOParams) {
+  const tl = useTl();
   const {
     filtered,
     computeRow,
@@ -57,13 +59,13 @@ export function useSalaryIO(params: UseSalaryIOParams) {
     projectName,
   } = params;
 
-  const { run } = useSafeAction({ toast, errorTitle: 'فشل الاستيراد' });
+  const { run } = useSafeAction({ toast, errorTitle: tl('فشل الاستيراد') });
 
   // ── Export Excel ──────────────────────────────────────────────────────────
 
   const exportExcel = useCallback(async () => {
     if (filtered.length === 0) {
-      toast.error('لا توجد بيانات للتصدير');
+      toast.error(tl('لا توجد بيانات للتصدير'));
       return;
     }
     await exportSalaryTableToExcel({
@@ -76,7 +78,7 @@ export function useSalaryIO(params: UseSalaryIOParams) {
       visibleColumnIds,
       projectName,
     });
-    toast.success('تم تصدير جدول الرواتب بنجاح');
+    toast.success(tl('تم تصدير جدول الرواتب بنجاح'));
   }, [
     filtered,
     computeRow,
@@ -87,7 +89,7 @@ export function useSalaryIO(params: UseSalaryIOParams) {
     visibleColumnIds,
     projectName,
     toast,
-  ]);
+   tl,]);
 
   // ── Download template ─────────────────────────────────────────────────────
   // Headers only — a blank scaffold to fill in and re-import, not a data export.
@@ -110,8 +112,8 @@ export function useSalaryIO(params: UseSalaryIOParams) {
             defaultMonthYear: selectedMonth,
           });
           if (parsed.length === 0) {
-            toast.error('بيانات ناقصة في ملف الإكسيل', {
-              description: parseErrors.slice(0, 5).join(' · ') || 'لا توجد صفوف صالحة',
+            toast.error(tl('بيانات ناقصة في ملف الإكسيل'), {
+              description: parseErrors.slice(0, 5).join(' · ') || tl('لا توجد صفوف صالحة'),
             });
             return;
           }
@@ -127,13 +129,13 @@ export function useSalaryIO(params: UseSalaryIOParams) {
           await queryClient.invalidateQueries({
             queryKey: salaryQueryKeys.context(uid, selectedMonth),
           });
-          toast.success(`تم استيراد ${parsed.length} سجل بنجاح`);
+          toast.success(tl('تم استيراد {{parsedCount}} سجل بنجاح', { parsedCount: parsed.length }));
         });
       } finally {
         setSalaryActionLoading(false);
       }
     },
-    [run, selectedMonth, toast, uid, queryClient, setSalaryActionLoading],
+    [run, selectedMonth, toast, uid, queryClient, setSalaryActionLoading, tl],
   );
 
   // ── Toolbar wiring ────────────────────────────────────────────────────────
@@ -158,17 +160,17 @@ export function useSalaryIO(params: UseSalaryIOParams) {
       e.target.value = '';
       if (!file) return;
       if (file.size > TABLE_ACTIONS_IMPORT_MAX_BYTES) {
-        toast.error('خطأ', { description: 'حجم الملف يتجاوز 5 ميجابايت' });
+        toast.error(tl('خطأ'), { description: tl('حجم الملف يتجاوز 5 ميجابايت') });
         return;
       }
       const isValidFormat = /\.xlsx?$/i.test(file.name);
       if (!isValidFormat) {
-        toast.error('خطأ', { description: 'صيغة الملف غير مدعومة — استخدم xlsx أو xls' });
+        toast.error(tl('خطأ'), { description: tl('صيغة الملف غير مدعومة — استخدم xlsx أو xls') });
         return;
       }
       runSafe(handleSalaryImportFile(file), '[SalaryIO] import file failed');
     },
-    [handleSalaryImportFile, toast],
+    [handleSalaryImportFile, toast, tl],
   );
 
   return {

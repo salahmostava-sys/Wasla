@@ -14,6 +14,7 @@ import type { App, Employee } from '@modules/orders/types';
 import { getErrorMessage } from '@services/serviceError';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
+import { tl, useTl } from '@app/i18n/literals';
 
 function getShiftDayHeaderClass(isToday: boolean, isWeekend: boolean): string {
   if (isToday) return 'bg-primary/20 text-primary font-bold';
@@ -45,8 +46,8 @@ type ShiftGrid = Record<string, number>;
 
 /** Human label for a grid value */
 const ATTENDANCE_LABELS: Record<number, string> = {
-  1: 'حاضر',
-  0: 'غائب',
+  get 1() { return tl('حاضر'); },
+  get 0() { return tl('غائب'); },
   [-1]: 'إجازة براتب',
   [-2]: 'إجازة مرضى',
 };
@@ -107,7 +108,7 @@ function processImportRows(
     const empId = resolveEmployeeId(empName, nameMap);
     if (!empId) {
       skipped++;
-      errors.push(`صف ${rowIdx + 1}: "${empName}" غير موجود`);
+      errors.push(tl('صف {{value}}: "{{empName}}" غير موجود', { value: rowIdx + 1, empName }));
       continue;
     }
     for (let idx = 0; idx < dayArr.length; idx++) {
@@ -135,10 +136,10 @@ function getSelectValue(val: number, isAbsent: boolean): string {
 type CellDisplay = { label: string; colorClass: string } | null;
 
 function getShiftCellDisplay(val: number, isAbsent: boolean): CellDisplay {
-  if (val === -1) return { label: 'إجازة', colorClass: 'text-info' };
-  if (val === -2) return { label: 'مرضى', colorClass: 'text-warning' };
-  if (val > 0) return { label: 'حاضر', colorClass: 'text-success' };
-  if (isAbsent) return { label: 'غائب', colorClass: 'text-destructive' };
+  if (val === -1) return { label: tl('إجازة'), colorClass: 'text-info' };
+  if (val === -2) return { label: tl('مرضى'), colorClass: 'text-warning' };
+  if (val > 0) return { label: tl('حاضر'), colorClass: 'text-success' };
+  if (isAbsent) return { label: tl('غائب'), colorClass: 'text-destructive' };
   return null;
 }
 
@@ -161,10 +162,10 @@ function getShiftCellClassName(isToday: boolean, isWeekend: boolean, isEditing: 
   
   return [...base, ...bg, ...interactive].join(' ');
 }function getAttendanceExportLabel(value: number, hasExplicitValue: boolean): string {
-  if (value > 0) return 'حاضر';
-  if (value === -1) return 'إجازة براتب';
-  if (value === -2) return 'إجازة مرضى';
-  if (hasExplicitValue) return 'غائب';
+  if (value > 0) return tl('حاضر');
+  if (value === -1) return tl('إجازة براتب');
+  if (value === -2) return tl('إجازة مرضى');
+  if (hasExplicitValue) return tl('غائب');
   return '';
 }
 
@@ -221,6 +222,7 @@ export function ShiftsTab({
   canEdit,
   actionsContainer,
 }: Readonly<Props>) {
+  const tl = useTl();
   const shiftApps = useMemo(() => apps.filter(isShiftCapableApp), [apps]);
   const shiftAppId = shiftApps[0]?.id ?? '';
 
@@ -335,7 +337,7 @@ export function ShiftsTab({
       const matrix = await readExcelMatrix(await file.arrayBuffer());
 
       if (matrix.length < 2) {
-        toast.error('الملف فارغ', { description: 'يجب أن يحتوي على صف عناوين + بيانات' });
+        toast.error(tl('الملف فارغ'), { description: tl('يجب أن يحتوي على صف عناوين + بيانات') });
         return;
       }
 
@@ -345,15 +347,15 @@ export function ShiftsTab({
       const totalRows = matrix.length - 1;
 
       if (errors.length > 0) {
-        toast.warning('تم الاستيراد مع تحذيرات', {
-          description: `نجح: ${imported} خلية | تخطي: ${skipped} صف\n${errors.slice(0, 5).join('\n')}`,
+        toast.warning(tl('تم الاستيراد مع تحذيرات'), {
+          description: tl('نجح: {{imported}} خلية | تخطي: {{skipped}} صف\n{{value}}', { imported, skipped, value: errors.slice(0, 5).join('\n') }),
           duration: 10000,
         });
       } else {
-        toast.success('تم الاستيراد', { description: `${imported} خلية من ${totalRows} صف` });
+        toast.success(tl('تم الاستيراد'), { description: tl('{{imported}} خلية من {{totalRows}} صف', { imported, totalRows }) });
       }
     } catch (err) {
-      toast.error('فشل الاستيراد', { description: getErrorMessage(err, 'خطأ في قراءة الملف') });
+      toast.error(tl('فشل الاستيراد'), { description: getErrorMessage(err, tl('خطأ في قراءة الملف')) });
     }
   };
 
@@ -367,8 +369,8 @@ export function ShiftsTab({
       }),
     ]);
     await downloadAoaWorkbook([headers, ...rows], { sheetName: 'قالب الدوام', fileName: `قالب_دوام_${month}_${year}.xlsx` });
-    toast.success('تم تنزيل القالب', {
-      description: 'القيم المقبولة: حاضر / غائب / إجازة براتب / إجازة مرضى',
+    toast.success(tl('تم تنزيل القالب'), {
+      description: tl('القيم المقبولة: حاضر / غائب / إجازة براتب / إجازة مرضى'),
     });
   };
 
@@ -376,7 +378,7 @@ export function ShiftsTab({
     const table = tableRef.current;
     if (!table) return;
     printInIframe({
-      title: `دوام ${month}/${year}`,
+      title: tl('دوام {{month}}/{{year}}', { month, year }),
       css: buildPrintCss({ dense: true, extra: 'th,td{text-align:center;border:1px solid #cbd5e1}' }),
       render: (doc) => {
         const h2 = doc.createElement('h2');
@@ -399,8 +401,8 @@ export function ShiftsTab({
     return (
       <div className="text-center py-16 text-muted-foreground">
         <Clock size={36} className="mx-auto mb-3 text-muted-foreground/30" />
-        <p className="font-medium">لا توجد منصات دوام</p>
-        <p className="text-xs mt-1">أضف منصة بنوع "دوام" أو "مختلط" من إعدادات التطبيقات</p>
+        <p className="font-medium">{tl('لا توجد منصات دوام')}</p>
+        <p className="text-xs mt-1">{tl('أضف منصة بنوع "دوام" أو "مختلط" من إعدادات التطبيقات')}</p>
       </div>
     );
   }
@@ -417,7 +419,7 @@ export function ShiftsTab({
       {canEdit && (
         <Button size="sm" onClick={handleSave} disabled={saving} className="h-9 gap-1.5 px-3.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs transition-colors">
           {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
-          حفظ
+          {tl('حفظ')}
         </Button>
       )}
     </div>
@@ -433,16 +435,16 @@ export function ShiftsTab({
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2">
             <Input
-              placeholder="بحث عن موظف..."
+              placeholder={tl('بحث عن موظف...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-9 w-48 sm:w-56 text-xs rounded-lg border-border/80 bg-card shadow-2xs"
             />
             <span className="h-9 inline-flex items-center px-2.5 rounded-lg border border-border/80 bg-card text-xs text-muted-foreground shadow-2xs shrink-0 tabular-nums">
-              {filteredEmployees.length.toLocaleString('en-US')} من {allShiftEmployees.length.toLocaleString('en-US')} موظف
+              {tl('{{value}} من {{value2}} موظف', { value: filteredEmployees.length.toLocaleString('en-US'), value2: allShiftEmployees.length.toLocaleString('en-US') })}
             </span>
             {search && (
-              <Button type="button" variant="ghost" size="sm" className="h-9 w-9 p-0" onClick={() => setSearch('')} aria-label="مسح البحث">
+              <Button type="button" variant="ghost" size="sm" className="h-9 w-9 p-0" onClick={() => setSearch('')} aria-label={tl('مسح البحث')}>
                 <X size={14} />
               </Button>
             )}
@@ -455,7 +457,7 @@ export function ShiftsTab({
       {/* Grid */}
       <div className="bg-card shadow-card overflow-x-auto w-full rounded-2xl">
         {loading ? (
-          <SkeletonPage label="جاري التحميل..." variant="section" />
+          <SkeletonPage label={tl('جاري التحميل...')} variant="section" />
         ) : (
           <table ref={tableRef} className="dense-grid-table w-full leading-tight" style={{ minWidth: `${36 + 132 + days * 44 + 80}px` }}>
             <thead className="sticky top-0 z-20">
@@ -464,7 +466,7 @@ export function ShiftsTab({
                   #
                 </th>
                 <th className="ta-th sticky z-30 bg-muted text-start px-1.5 text-foreground border-e-2 border-border shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]" style={{ insetInlineStart: 36, minWidth: 132 }}>
-                  الموظف
+                  {tl('الموظف')}
                 </th>
                 {dayArr.map((d) => {
                   const dow = new Date(year, month - 1, d).getDay();
@@ -482,7 +484,7 @@ export function ShiftsTab({
                   );
                 })}
                 <th className="ta-th sticky end-0 z-30 font-bold text-primary bg-muted border-s-2 border-border" style={{ minWidth: 80 }}>
-                  الملخص
+                  {tl('الملخص')}
                 </th>
               </tr>
             </thead>
@@ -492,10 +494,10 @@ export function ShiftsTab({
                 <tr>
                   <td colSpan={days + 3} className="ta-td text-muted-foreground">
                     <div className="flex flex-col items-center gap-2 py-6">
-                      <span>{search ? 'لا توجد نتائج مطابقة' : 'لا يوجد موظفين دوام'}</span>
+                      <span>{search ? tl('لا توجد نتائج مطابقة') : tl('لا يوجد موظفين دوام')}</span>
                       {search && (
                         <Button type="button" variant="outline" size="sm" onClick={() => setSearch('')}>
-                          مسح البحث
+                          {tl('مسح البحث')}
                         </Button>
                       )}
                     </div>
@@ -556,11 +558,11 @@ export function ShiftsTab({
                                     <SelectValue placeholder={display ? display.label : '—'} />
                                   </SelectTrigger>
                                 <SelectContent dir="rtl">
-                                  <SelectItem value="1">حاضر (1)</SelectItem>
-                                  <SelectItem value="0">غائب (0)</SelectItem>
-                                  <SelectItem value="-1">إجازة براتب</SelectItem>
-                                  <SelectItem value="-2">إجازة مرضى</SelectItem>
-                                  <SelectItem value="__empty_shift__">فاضي (مسح)</SelectItem>
+                                  <SelectItem value="1">{tl('حاضر (1)')}</SelectItem>
+                                  <SelectItem value="0">{tl('غائب (0)')}</SelectItem>
+                                  <SelectItem value="-1">{tl('إجازة براتب')}</SelectItem>
+                                  <SelectItem value="-2">{tl('إجازة مرضى')}</SelectItem>
+                                  <SelectItem value="__empty_shift__">{tl('فاضي (مسح)')}</SelectItem>
                                 </SelectContent>
                               </Select>
                             ) : (
@@ -592,7 +594,7 @@ export function ShiftsTab({
                             {leaveTotal > 0 && (
                               <>
                                 <span className="text-muted-foreground/40 text-xs">+</span>
-                                <span className="text-info font-bold text-xs">{leaveTotal}ج</span>
+                                <span className="text-info font-bold text-xs">{tl('{{leaveTotal}}ج', { leaveTotal })}</span>
                               </>
                             )}
                             <span className="text-muted-foreground/50 text-xs">/{days}</span>
@@ -611,7 +613,7 @@ export function ShiftsTab({
                     —
                   </td>
                   <td className="ta-td sticky z-10 px-1.5 font-bold border-e-2 border-border text-foreground bg-muted shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]" style={{ insetInlineStart: 36, minWidth: 132 }}>
-                    الإجمالي
+                    {tl('الإجمالي')}
                   </td>
                   {dayArr.map((d) => {
                     const presentCount = filteredEmployees.reduce((s, e) => s + (getVal(e.id, d) > 0 ? 1 : 0), 0);
@@ -630,7 +632,7 @@ export function ShiftsTab({
                             <span className="text-muted-foreground/30 text-xs">0</span>
                           )}
                           {leaveCount > 0 && (
-                            <span className="text-info text-xs">{leaveCount}ج</span>
+                            <span className="text-info text-xs">{tl('{{leaveCount}}ج', { leaveCount })}</span>
                           )}
                         </div>
                       </td>
@@ -649,22 +651,22 @@ export function ShiftsTab({
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground px-1">
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-success inline-block" /> حاضر
+          <span className="w-2.5 h-2.5 rounded-full bg-success inline-block" />{' '}{tl('حاضر')}
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-destructive inline-block" /> غائب
+          <span className="w-2.5 h-2.5 rounded-full bg-destructive inline-block" />{' '}{tl('غائب')}
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-info inline-block" /> إجازة براتب
+          <span className="w-2.5 h-2.5 rounded-full bg-info inline-block" />{' '}{tl('إجازة براتب')}
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-warning inline-block" /> إجازة مرضى
+          <span className="w-2.5 h-2.5 rounded-full bg-warning inline-block" />{' '}{tl('إجازة مرضى')}
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-muted-foreground/20 inline-block" /> لم يُحدد
+          <span className="w-2.5 h-2.5 rounded-full bg-muted-foreground/20 inline-block" />{' '}{tl('لم يُحدد')}
         </span>
-        <span className="text-muted-foreground/60">• ج = أيام إجازة (لا تُحسب في الحاضر)</span>
-        <span className="text-muted-foreground/60">• اضغط على الخلية لتغيير الحالة</span>
+        <span className="text-muted-foreground/60">{tl('• ج = أيام إجازة (لا تُحسب في الحاضر)')}</span>
+        <span className="text-muted-foreground/60">{tl('• اضغط على الخلية لتغيير الحالة')}</span>
       </div>
     </div>
   );

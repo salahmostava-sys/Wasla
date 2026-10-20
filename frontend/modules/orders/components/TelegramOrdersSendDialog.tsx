@@ -30,6 +30,7 @@ import {
   type RiderDailyPreviewResult,
   type RiderDailyPreviewRow,
 } from '@services/telegramService';
+import { tl, useTl } from '@app/i18n/literals';
 
 type RecipientMode = 'all' | 'filtered' | 'selected';
 
@@ -76,8 +77,8 @@ export const previousBusinessDate = (now = new Date()) => {
 };
 
 const STATUS_LABELS: Record<RiderDailyPreviewRow['status'], string> = {
-  ready: 'جاهز للإرسال',
-  already_sent: 'سبق الإرسال أو جارٍ تنفيذه',
+  get ready() { return tl('جاهز للإرسال'); },
+  get already_sent() { return tl('سبق الإرسال أو جارٍ تنفيذه'); },
   ...RIDER_SKIP_LABELS,
 };
 
@@ -88,8 +89,8 @@ const statusClassName = (status: RiderDailyPreviewRow['status']) => {
 };
 
 const configurationMessage = (issue: RiderDailyPreviewResult['configuration_issue']) => {
-  if (issue === 'bot_not_configured') return 'رمز بوت تيليجرام غير مُعدّ. راجع الإعدادات قبل الإرسال.';
-  if (issue === 'notifications_disabled') return 'إشعارات تيليجرام موقوفة من الإعدادات.';
+  if (issue === 'bot_not_configured') return tl('رمز بوت تيليجرام غير مُعدّ. راجع الإعدادات قبل الإرسال.');
+  if (issue === 'notifications_disabled') return tl('إشعارات تيليجرام موقوفة من الإعدادات.');
   return null;
 };
 
@@ -123,14 +124,15 @@ function RecipientModeOption(props: Readonly<{
 }
 
 function PreviewSummary({ preview }: Readonly<{ preview: RiderDailyPreviewResult }>) {
+  const tl = useTl();
   const items = [
-    { label: 'جاهز الآن', value: preview.ready, className: 'text-success' },
-    { label: 'سبق الإرسال', value: preview.already_sent, className: 'text-warning' },
-    { label: 'طلبات اليوم = صفر', value: preview.zero_orders, className: 'text-destructive' },
+    { label: tl('جاهز الآن'), value: preview.ready, className: 'text-success' },
+    { label: tl('سبق الإرسال'), value: preview.already_sent, className: 'text-warning' },
+    { label: tl('طلبات اليوم = صفر'), value: preview.zero_orders, className: 'text-destructive' },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-2" aria-label="ملخص المعاينة">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-2" aria-label={tl('ملخص المعاينة')}>
       {items.map((item) => (
         <div key={item.label} className="rounded-lg border bg-card px-3 py-2.5">
           <div className={cn('font-mono text-xl font-bold tabular-nums', item.className)}>{item.value}</div>
@@ -142,18 +144,19 @@ function PreviewSummary({ preview }: Readonly<{ preview: RiderDailyPreviewResult
 }
 
 function PreviewTable({ rows }: Readonly<{ rows: RiderDailyPreviewRow[] }>) {
+  const tl = useTl();
   return (
     <div className="overflow-hidden rounded-lg border">
       <ScrollArea className="h-[250px]">
         <table className="w-full min-w-[760px] text-sm">
           <thead className="sticky top-0 z-10 bg-muted/95 text-xs text-muted-foreground backdrop-blur-sm">
             <tr>
-              <th scope="col" className="px-3 py-2 text-start font-medium">المندوب</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">طلبات اليوم</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">إجمالي الشهر</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">التارجت</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">المتبقي</th>
-              <th scope="col" className="px-3 py-2 text-start font-medium">الحالة</th>
+              <th scope="col" className="px-3 py-2 text-start font-medium">{tl('المندوب')}</th>
+              <th scope="col" className="px-3 py-2 text-center font-medium">{tl('طلبات اليوم')}</th>
+              <th scope="col" className="px-3 py-2 text-center font-medium">{tl('إجمالي الشهر')}</th>
+              <th scope="col" className="px-3 py-2 text-center font-medium">{tl('التارجت')}</th>
+              <th scope="col" className="px-3 py-2 text-center font-medium">{tl('المتبقي')}</th>
+              <th scope="col" className="px-3 py-2 text-start font-medium">{tl('الحالة')}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -186,6 +189,7 @@ export function TelegramOrdersSendDialog({
   onPreview,
   onSend,
 }: Props) {
+  const tl = useTl();
   const [notificationDate, setNotificationDate] = useState('');
   const [recipientMode, setRecipientMode] = useState<RecipientMode>('filtered');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<Set<string>>(new Set());
@@ -281,7 +285,7 @@ export function TelegramOrdersSendDialog({
       if (requestVersion !== requestVersionRef.current) return;
       logError('[TelegramOrdersSendDialog] preview failed', error);
       toast.error(TOAST_ERROR_GENERIC, {
-        description: getErrorMessage(error, 'تعذر تحميل معاينة إشعارات الطلبات'),
+        description: getErrorMessage(error, tl('تعذر تحميل معاينة إشعارات الطلبات')),
       });
     } finally {
       if (requestVersion === requestVersionRef.current) setLoadingPreview(false);
@@ -294,7 +298,7 @@ export function TelegramOrdersSendDialog({
         ? {
           description: notice.description,
           action: {
-            label: 'إعادة الإرسال',
+            label: tl('إعادة الإرسال'),
             onClick: () => { void executeSend({ ...request, force: true }); },
           },
         }
@@ -314,7 +318,7 @@ export function TelegramOrdersSendDialog({
     } catch (error) {
       logError('[TelegramOrdersSendDialog] send failed', error);
       toast.error(TOAST_ERROR_GENERIC, {
-        description: getErrorMessage(error, 'فشل إرسال إشعارات الطلبات عبر تيليجرام'),
+        description: getErrorMessage(error, tl('فشل إرسال إشعارات الطلبات عبر تيليجرام')),
       });
     } finally {
       sendInFlightRef.current = false;
@@ -340,45 +344,45 @@ export function TelegramOrdersSendDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Send className="h-5 w-5 text-primary" />
-            إرسال ملخص الطلبات عبر تيليجرام
+            {tl('إرسال ملخص الطلبات عبر تيليجرام')}
           </DialogTitle>
           <DialogDescription>
-            الإرسال يدوي. اختر يوم الطلبات والمستلمين، ثم راجع الأرقام الفعلية قبل التأكيد.
+            {tl('الإرسال يدوي. اختر يوم الطلبات والمستلمين، ثم راجع الأرقام الفعلية قبل التأكيد.')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4">
           <DateField
-            label="تاريخ الطلبات داخل الرسالة"
+            label={tl('تاريخ الطلبات داخل الرسالة')}
             value={notificationDate}
             onChange={updateNotificationDate}
             maxValue={latestBusinessDate}
             isRequired
             isInvalid={!hasValidNotificationDate}
-            errorMessage={notificationDate > latestBusinessDate ? 'لا يمكن إرسال طلبات بتاريخ مستقبلي' : 'اختر تاريخ الطلبات'}
+            errorMessage={notificationDate > latestBusinessDate ? tl('لا يمكن إرسال طلبات بتاريخ مستقبلي') : tl('اختر تاريخ الطلبات')}
           />
 
           <fieldset className="grid gap-2">
-            <legend className="mb-1 text-sm font-bold">المستلمون</legend>
+            <legend className="mb-1 text-sm font-bold">{tl('المستلمون')}</legend>
             <RadioGroup value={recipientMode} onValueChange={updateRecipientMode} className="grid gap-2 md:grid-cols-3">
               <RecipientModeOption
                 id="filtered"
-                title="نتائج الفلتر الحالية"
-                description="نفس المناديب الظاهرين الآن في جدول الطلبات."
+                title={tl('نتائج الفلتر الحالية')}
+                description={tl('نفس المناديب الظاهرين الآن في جدول الطلبات.')}
                 count={filteredEmployees.length}
                 selected={recipientMode === 'filtered'}
               />
               <RecipientModeOption
                 id="all"
-                title="جميع مناديب الشهر"
-                description="كل من يظهر في بيانات شهر الطلبات قبل البحث والفلاتر."
+                title={tl('جميع مناديب الشهر')}
+                description={tl('كل من يظهر في بيانات شهر الطلبات قبل البحث والفلاتر.')}
                 count={employees.length}
                 selected={recipientMode === 'all'}
               />
               <RecipientModeOption
                 id="selected"
-                title="اختيار يدوي"
-                description="حدد أسماء بعينها قبل تحميل المعاينة."
+                title={tl('اختيار يدوي')}
+                description={tl('حدد أسماء بعينها قبل تحميل المعاينة.')}
                 count={selectedEmployeeIds.size}
                 selected={recipientMode === 'selected'}
               />
@@ -393,17 +397,17 @@ export function TelegramOrdersSendDialog({
                   <Input
                     value={employeeSearch}
                     onChange={(event) => setEmployeeSearch(event.target.value)}
-                    placeholder="ابحث باسم المندوب"
-                    aria-label="البحث في المناديب"
+                    placeholder={tl('ابحث باسم المندوب')}
+                    aria-label={tl('البحث في المناديب')}
                     className="h-10 ps-9"
                   />
                 </div>
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={() => setVisibleManualSelection(true)}>
-                    اختيار المعروض
+                    {tl('اختيار المعروض')}
                   </Button>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setVisibleManualSelection(false)}>
-                    إلغاء المعروض
+                    {tl('إلغاء المعروض')}
                   </Button>
                 </div>
               </div>
@@ -421,7 +425,7 @@ export function TelegramOrdersSendDialog({
                     </Checkbox>
                   ))}
                   {visibleManualEmployees.length === 0 && (
-                    <p className="col-span-full py-6 text-center text-sm text-muted-foreground">لا توجد نتائج.</p>
+                    <p className="col-span-full py-6 text-center text-sm text-muted-foreground">{tl('لا توجد نتائج.')}</p>
                   )}
                 </div>
               </ScrollArea>
@@ -431,15 +435,15 @@ export function TelegramOrdersSendDialog({
           {recipientIds.length === 0 && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>لا يوجد مستلمون</AlertTitle>
-              <AlertDescription>غيّر نطاق المستلمين أو اختر مندوبًا واحدًا على الأقل.</AlertDescription>
+              <AlertTitle>{tl('لا يوجد مستلمون')}</AlertTitle>
+              <AlertDescription>{tl('غيّر نطاق المستلمين أو اختر مندوبًا واحدًا على الأقل.')}</AlertDescription>
             </Alert>
           )}
           {recipientIds.length > RIDER_BATCH_MAX && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>عدد المستلمين أكبر من الحد</AlertTitle>
-              <AlertDescription>الحد الأقصى للدفعة الواحدة هو {RIDER_BATCH_MAX} مندوب.</AlertDescription>
+              <AlertTitle>{tl('عدد المستلمين أكبر من الحد')}</AlertTitle>
+              <AlertDescription>{tl('الحد الأقصى للدفعة الواحدة هو {{RIDER_BATCH_MAX}} مندوب.', { RIDER_BATCH_MAX })}</AlertDescription>
             </Alert>
           )}
 
@@ -447,35 +451,35 @@ export function TelegramOrdersSendDialog({
             <section className="grid gap-3" aria-labelledby="telegram-preview-title">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 id="telegram-preview-title" className="font-bold">معاينة يوم {preview.date}</h3>
+                  <h3 id="telegram-preview-title" className="font-bold">{tl('معاينة يوم {{date}}', { date: preview.date })}</h3>
                   <p className="text-xs text-muted-foreground">
-                    الأرقام من قاعدة البيانات لحظة تحميل المعاينة، وليست من الخلايا الظاهرة فقط.
+                    {tl('الأرقام من قاعدة البيانات لحظة تحميل المعاينة، وليست من الخلايا الظاهرة فقط.')}
                   </p>
                 </div>
                 <Badge variant="secondary" className="gap-1.5 font-mono tabular-nums">
-                  <Users className="h-3.5 w-3.5" /> {preview.requested} مستلم
+                  <Users className="h-3.5 w-3.5" />{' '}{tl('{{requested}} مستلم', { requested: preview.requested })}
                 </Badge>
               </div>
               <PreviewSummary preview={preview} />
               {preview.zero_orders > 0 && (
                 <Alert>
                   <AlertCircle className="h-4 w-4 text-warning" />
-                  <AlertTitle>راجع الحالات ذات الصفر</AlertTitle>
+                  <AlertTitle>{tl('راجع الحالات ذات الصفر')}</AlertTitle>
                   <AlertDescription>
-                    سيصل إلى {preview.zero_orders} مندوب أن طلبات يوم {preview.date} تساوي صفر. تأكد أن هذا هو يوم العمل المقصود.
+                    {tl('سيصل إلى {{zero_orders}} مندوب أن طلبات يوم {{date}} تساوي صفر. تأكد أن هذا هو يوم العمل المقصود.', { zero_orders: preview.zero_orders, date: preview.date })}
                   </AlertDescription>
                 </Alert>
               )}
               {configurationError && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>الإرسال غير متاح</AlertTitle>
+                  <AlertTitle>{tl('الإرسال غير متاح')}</AlertTitle>
                   <AlertDescription>{configurationError}</AlertDescription>
                 </Alert>
               )}
               {skippedCount > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  لن يُرسل إلى {skippedCount} مستلم لعدم الأهلية أو لعدم وجود السجل.
+                  {tl('لن يُرسل إلى {{skippedCount}} مستلم لعدم الأهلية أو لعدم وجود السجل.', { skippedCount })}
                 </p>
               )}
               <PreviewTable rows={preview.rows} />
@@ -484,7 +488,7 @@ export function TelegramOrdersSendDialog({
         </div>
 
         <DialogFooter className="gap-2 border-t pt-4">
-          <Button variant="outline" onClick={onCancel} disabled={sending}>إلغاء</Button>
+          <Button variant="outline" onClick={onCancel} disabled={sending}>{tl('إلغاء')}</Button>
           {!preview && (
             <Button
               onClick={() => { void handlePreview(); }}
@@ -492,19 +496,19 @@ export function TelegramOrdersSendDialog({
               className="gap-2"
             >
               {loadingPreview ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-              {loadingPreview ? 'جاري تحميل المعاينة...' : `معاينة ${recipientIds.length} مستلم`}
+              {loadingPreview ? tl('جاري تحميل المعاينة...') : tl('معاينة {{recipientIdsCount}} مستلم', { recipientIdsCount: recipientIds.length })}
             </Button>
           )}
           {preview && (
             <>
-              <Button variant="outline" onClick={invalidatePreview} disabled={sending}>تعديل الاختيارات</Button>
+              <Button variant="outline" onClick={invalidatePreview} disabled={sending}>{tl('تعديل الاختيارات')}</Button>
               <Button
                 onClick={() => previewRequest && void executeSend(previewRequest)}
                 disabled={!canExecute || sending}
                 className="gap-2"
               >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                {sending ? 'جاري الإرسال...' : `تأكيد الإرسال (${preview.ready} جديد)`}
+                {sending ? tl('جاري الإرسال...') : tl('تأكيد الإرسال ({{ready}} جديد)', { ready: preview.ready })}
               </Button>
             </>
           )}

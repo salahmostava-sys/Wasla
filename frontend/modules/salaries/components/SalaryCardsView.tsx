@@ -10,6 +10,7 @@ import { getSalaryApprovalBlockReason } from '@modules/salaries/lib/salaryDomain
 import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService';
 import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
 import type { SalaryRowOperation } from '../hooks/useSalaryPersistence';
+import { useTl } from '@app/i18n/literals';
 
 interface SalaryCardsViewProps {
   loadingData: boolean;
@@ -27,6 +28,7 @@ interface SalaryCardsViewProps {
 }
 
 export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
+  const tl = useTl();
   const {
     loadingData,
     filtered,
@@ -56,7 +58,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
       )}
       {!loadingData && filtered.length === 0 && (
         <div className="h-48 flex items-center justify-center text-muted-foreground rounded-xl border border-border/50">
-          لا يوجد موظفون لهذا الشهر
+          {tl('لا يوجد موظفون لهذا الشهر')}
         </div>
       )}
       {!loadingData && filtered.length > 0 && (
@@ -81,7 +83,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                   {r.snapshotStale && !r.isDirty && (
                     <span
                       className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-destructive/20 text-destructive border border-destructive/40 text-xs font-bold cursor-help"
-                      title="بيانات الطلبات تغيّرت منذ الاعتماد — أعد الاعتماد لتحديث الأرقام"
+                      title={tl('بيانات الطلبات تغيّرت منذ الاعتماد — أعد الاعتماد لتحديث الأرقام')}
                     >
                       !
                     </span>
@@ -103,38 +105,38 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                   <div className="bg-muted/40 rounded-lg p-2">
-                    <p className="text-muted-foreground">الراتب الأساسي</p>
+                    <p className="text-muted-foreground">{tl('الراتب الأساسي')}</p>
                     <p className="font-bold text-primary">{formatCurrency(c.totalPlatformSalary)}</p>
                   </div>
                   <div className="bg-muted/40 rounded-lg p-2">
-                    <p className="text-muted-foreground">المستقطعات</p>
-                    <p className="font-bold text-destructive">{c.totalDeductions > 0 ? `-${c.totalDeductions.toLocaleString('en-US')}` : '—'} {c.totalDeductions > 0 ? 'ر.س' : ''}</p>
+                    <p className="text-muted-foreground">{tl('المستقطعات')}</p>
+                    <p className="font-bold text-destructive">{c.totalDeductions > 0 ? `-${c.totalDeductions.toLocaleString('en-US')}` : '—'} {c.totalDeductions > 0 ? tl('ر.س') : ''}</p>
                   </div>
                 </div>
                 {r.advanceDeduction > 0 && (
                   <div className="flex items-center gap-1 text-xs bg-warning/10 rounded px-2 py-1 text-warning border border-warning/30">
-                    <CreditCard size={11} aria-hidden /> قسط سلفة: <span className="font-bold">{formatCurrency(r.advanceDeduction)}</span>
+                    <CreditCard size={11} aria-hidden />{' '}{tl('قسط سلفة:')}{' '}<span className="font-bold">{formatCurrency(r.advanceDeduction)}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between bg-success/10 rounded-lg px-3 py-2 mt-auto">
-                  <span className="text-xs text-muted-foreground">الصافي</span>
+                  <span className="text-xs text-muted-foreground">{tl('الصافي')}</span>
                   <span className="text-base font-black text-success">{formatCurrency(c.netSalary)}</span>
                 </div>
                 <div className="flex gap-2">
                   <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />
                   {needsApproval && canApprove && (
                     <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-success border-success/30 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
-                      {pendingOperation === 'approving' ? '...' : <><CheckCircle size={11} /> اعتماد</>}
+                      {pendingOperation === 'approving' ? '...' : <><CheckCircle size={11} />{' '}{tl('اعتماد')}</>}
                     </Button>
                   )}
                   {r.status === 'approved' && !r.isDirty && canPay && (
                     <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-primary border-primary/30 hover:bg-primary/10"
                       onClick={() => markAsPaid(r)} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
-                      {pendingOperation === 'paying' ? '...' : <><BadgeCheck size={11} aria-hidden /> تم الصرف</>}
+                      {pendingOperation === 'paying' ? '...' : <><BadgeCheck size={11} aria-hidden />{' '}{tl('تم الصرف')}</>}
                     </Button>
                   )}
                   <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1" onClick={() => setPayslipRow(r)}>
-                    <Printer size={11} /> كشف راتب
+                    <Printer size={11} />{' '}{tl('كشف راتب')}
                   </Button>
                 </div>
               </div>

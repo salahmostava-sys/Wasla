@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { STATUS_DELIVERED, STATUS_NOT_DELIVERED, type TierRow } from '@modules/employees/types/tier.types';
+import { tl } from '@app/i18n/literals';
 
 interface TierValidationMessages {
   packageRequired: string;
@@ -7,8 +8,8 @@ interface TierValidationMessages {
 }
 
 const DEFAULT_MESSAGES: TierValidationMessages = {
-  packageRequired: 'نوع الباقة مطلوب',
-  invalidData: 'بيانات غير صحيحة',
+  get packageRequired() { return tl('نوع الباقة مطلوب'); },
+  get invalidData() { return tl('بيانات غير صحيحة'); },
 };
 
 export function validateTierRow(

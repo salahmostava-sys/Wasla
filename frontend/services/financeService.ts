@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { salaryService, type SalaryPreviewRow } from '@services/salaryService';
+import { tl } from '@app/i18n/literals';
 
 export type TransactionType = 'revenue' | 'expense';
 
@@ -236,7 +237,7 @@ export const financeService = {
       .upsert({
         type: 'expense' as const,
         category: 'رواتب',
-        description: `إجمالي رواتب شهر ${monthYear}`,
+        description: tl('إجمالي رواتب شهر {{monthYear}}', { monthYear }),
         amount: totalSalaries,
         month_year: monthYear,
         date: `${monthYear}-28`,
@@ -262,7 +263,7 @@ export const financeService = {
         .insert({
           type: 'expense',
           category: 'رواتب',
-          description: `إجمالي رواتب شهر ${monthYear}`,
+          description: tl('إجمالي رواتب شهر {{monthYear}}', { monthYear }),
           amount: totalSalaries,
           month_year: monthYear,
           date: `${monthYear}-28`,

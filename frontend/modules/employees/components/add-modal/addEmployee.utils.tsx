@@ -11,6 +11,7 @@ import { EmployeeData, ResidencyStatus, STEPS, EMPLOYEE_DOCUMENT_ALLOWED_TYPES, 
 import { EmployeeFormValues } from './addEmployee.schema';
 import React, { Dispatch, SetStateAction } from 'react';
 import { Check } from 'lucide-react';
+import { tl } from '@app/i18n/literals';
 
 export function getResidencyStatus(expiry: string, onParseError: (error: unknown) => void): ResidencyStatus | null {
   if (!expiry) return null;
@@ -108,13 +109,13 @@ function validateEmployeeDocument(file: File): DocumentValidation {
     allowedTypes: EMPLOYEE_DOCUMENT_ALLOWED_TYPES,
   });
   if (!validation.valid) {
-    return { error: 'error' in validation ? validation.error : 'ملف غير صالح' };
+    return { error: 'error' in validation ? validation.error : tl('ملف غير صالح') };
   }
 
   const extension = (file.name.split('.').pop() || '').toLowerCase();
   return extension
     ? { extension }
-    : { error: 'امتداد الملف غير واضح، الرجاء اختيار ملف بصيغة JPG/PNG/PDF' };
+    : { error: tl('امتداد الملف غير واضح، الرجاء اختيار ملف بصيغة JPG/PNG/PDF') };
 }
 
 async function uploadEmployeeDocumentFile(
@@ -197,8 +198,8 @@ export async function rollbackNewEmployeeAfterSaveFailure(
       meta: { employeeId: createdEmployeeId },
     });
     showToast({
-      title: 'خطأ في الحفظ',
-      description: 'فشل حفظ الموظف وتعذر التراجع التلقائي بالكامل. يرجى مراجعة الدعم الفني.',
+      title: tl('خطأ في الحفظ'),
+      description: tl('فشل حفظ الموظف وتعذر التراجع التلقائي بالكامل. يرجى مراجعة الدعم الفني.'),
       variant: 'destructive',
     });
     return true;
@@ -247,11 +248,11 @@ export function buildEmployeeDefaultValues(editEmployee?: EmployeeData | null): 
 }
 
 export function getFooterActionContent(step: number, saving: boolean, isEdit: boolean): React.ReactNode {
-  if (saving) return 'جاري الحفظ...';
+  if (saving) return tl('جاري الحفظ...');
   const isLastStep = step === STEPS.length - 1;
   if (isLastStep) {
-    const submitLabel = isEdit ? 'حفظ التعديلات' : 'حفظ المندوب';
+    const submitLabel = isEdit ? tl('حفظ التعديلات') : tl('حفظ المندوب');
     return <><Check size={15} /> {submitLabel}</>;
   }
-  return 'التالي';
+  return tl('التالي');
 }

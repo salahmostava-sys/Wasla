@@ -12,6 +12,7 @@ import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import { vehicleService } from '@services/vehicleService';
 import type { Employee, Vehicle } from '@modules/vehicles/types/vehicleAssignment';
+import { useTl } from '@app/i18n/literals';
 
 export const AssignmentFormModal = ({
   open, onClose, onSaved, freeVehicles, employees,
@@ -19,6 +20,7 @@ export const AssignmentFormModal = ({
   open: boolean; onClose: () => void; onSaved: () => void;
   freeVehicles: Vehicle[]; employees: Employee[];
 }) => {
+  const tl = useTl();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const nowStr = () => {
@@ -36,7 +38,7 @@ export const AssignmentFormModal = ({
 
   const handleSave = async () => {
     if (!form.vehicle_id || !form.employee_id)
-      return toast({ title: 'يرجى اختيار المركبة والمندوب', variant: 'destructive' });
+      return toast({ title: tl('يرجى اختيار المركبة والمندوب'), variant: 'destructive' });
     setSaving(true);
     try {
       const startAt = new Date(form.start_at);
@@ -48,12 +50,12 @@ export const AssignmentFormModal = ({
         notes: form.notes || undefined,
         reason: form.reason || null,
       });
-      toast({ title: 'تم تسجيل التسليم بنجاح' });
+      toast({ title: tl('تم تسجيل التسليم بنجاح') });
       onSaved(); onClose();
     } catch (e) {
       logError('[VehicleAssignment] load failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, tl('حدث خطأ غير متوقع'));
+      toast({ title: tl('حدث خطأ'), description: message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -65,7 +67,7 @@ export const AssignmentFormModal = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ClipboardList size={18} className="text-primary" />
-            تسجيل تسليم مركبة
+            {tl('تسجيل تسليم مركبة')}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
@@ -73,26 +75,26 @@ export const AssignmentFormModal = ({
             {freeVehicles.length === 0 ? (
               <>
                 <div className="text-sm font-medium mb-1 block">
-                  المركبة *{' '}
+                  {tl('المركبة *{{value}}', { value: ' ' })}
                   <span className="text-xs text-muted-foreground font-normal ms-2">
-                    (المركبات الفاضية فقط — 0 متاحة)
+                    {tl('(المركبات الفاضية فقط — 0 متاحة)')}
                   </span>
                 </div>
                 <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive flex items-center gap-2">
                   <AlertCircle size={16} />
-                  لا توجد مركبات متاحة — كل المركبات النشطة مرتبطة بمناديب أو في صيانة/إيجار
+                  {tl('لا توجد مركبات متاحة — كل المركبات النشطة مرتبطة بمناديب أو في صيانة/إيجار')}
                 </div>
               </>
             ) : (
               <>
                 <label id="vehicle-select-label" htmlFor="vehicle-select" className="text-sm font-medium mb-1 block">
-                  المركبة *{' '}
+                  {tl('المركبة *{{value}}', { value: ' ' })}
                   <span className="text-xs text-muted-foreground font-normal ms-2">
-                    (المركبات الفاضية فقط — {freeVehicles.length} متاحة)
+                    {tl('(المركبات الفاضية فقط — {{freeVehiclesCount}} متاحة)', { freeVehiclesCount: freeVehicles.length })}
                   </span>
                 </label>
                 <Select value={form.vehicle_id} onValueChange={v => setForm(p => ({ ...p, vehicle_id: v }))}>
-                  <SelectTrigger id="vehicle-select"><SelectValue placeholder="اختر المركبة الفاضية" /></SelectTrigger>
+                  <SelectTrigger id="vehicle-select"><SelectValue placeholder={tl('اختر المركبة الفاضية')} /></SelectTrigger>
                   <SelectContent>
                     {freeVehicles.map(v => (
                       <SelectItem key={v.id} value={v.id}>
@@ -112,39 +114,39 @@ export const AssignmentFormModal = ({
           </div>
 
           <div>
-            <label className="text-sm font-medium mb-1 block">المندوب *</label>
+            <label className="text-sm font-medium mb-1 block">{tl('المندوب *')}</label>
             <Combobox
               options={employeeOptions}
               value={form.employee_id}
               onChange={v => setForm(p => ({ ...p, employee_id: v }))}
-              placeholder="ابحث عن اسم المندوب..."
+              placeholder={tl('ابحث عن اسم المندوب...')}
             />
           </div>
 
           <div>
-            <label id="assign-date-label" htmlFor="assign-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الاستلام</label>
+            <label id="assign-date-label" htmlFor="assign-date" className="text-sm font-medium mb-1 block">{tl('تاريخ ووقت الاستلام')}</label>
             <Input id="assign-date" type="datetime-local" value={form.start_at} onChange={e => setForm(p => ({ ...p, start_at: e.target.value }))} />
           </div>
 
           <div>
-            <label id="assign-reason-label" htmlFor="assign-reason" className="text-sm font-medium mb-1 block">سبب التسليم</label>
-            <Input id="assign-reason" value={form.reason} onChange={e => setForm(p => ({ ...p, reason: e.target.value }))} placeholder="مثال: توصيل شيفت صباحي..." />
+            <label id="assign-reason-label" htmlFor="assign-reason" className="text-sm font-medium mb-1 block">{tl('سبب التسليم')}</label>
+            <Input id="assign-reason" value={form.reason} onChange={e => setForm(p => ({ ...p, reason: e.target.value }))} placeholder={tl('مثال: توصيل شيفت صباحي...')} />
           </div>
 
           <ResizableTextarea
-            label="ملاحظات"
+            label={tl('ملاحظات')}
             id="assign-notes"
             value={form.notes}
             onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-            placeholder="أي ملاحظات إضافية..."
+            placeholder={tl('أي ملاحظات إضافية...')}
             resizeMode="vertical"
             minHeight={70}
           />
         </div>
         <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
+          <Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button>
           <Button onClick={handleSave} disabled={saving || freeVehicles.length === 0}>
-            {saving ? 'جاري الحفظ...' : 'تسجيل التسليم'}
+            {saving ? tl('جاري الحفظ...') : tl('تسجيل التسليم')}
           </Button>
         </DialogFooter>
       </DialogContent>

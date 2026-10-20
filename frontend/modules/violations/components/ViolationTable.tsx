@@ -17,6 +17,7 @@ import {
 import {
   deleteViolationButtonLabel,
 } from '@modules/violations/lib/violationUtils';
+import { useTl } from '@app/i18n/literals';
 
 type ViolationTableProps = Readonly<{
   violationsLoading: boolean;
@@ -45,6 +46,7 @@ export default function ViolationTable({
   handleDeleteViolations,
   handlePaymentStatusChange,
 }: Readonly<ViolationTableProps>) {
+  const tl = useTl();
   const [columnFilters, setColumnFilters] = useState<Record<ViolationColumnKey, string>>(EMPTY_VIOLATION_COLUMN_FILTERS);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const { t } = useTranslation();
@@ -88,14 +90,14 @@ export default function ViolationTable({
     setColumnFilters((current) => ({ ...current, [key]: value }));
 
   if (violationsLoading) {
-    return <div className="p-10 text-center text-muted-foreground text-sm">جارٍ التحميل...</div>;
+    return <div className="p-10 text-center text-muted-foreground text-sm">{tl('جارٍ التحميل...')}</div>;
   }
   if (filteredSortedViolations.length === 0) {
     return (
       <div className="p-12 text-center text-muted-foreground">
         <CheckCircle2 className="mx-auto mb-3 text-success opacity-30" size={48} />
-        <p className="font-medium">لا توجد نتائج مطابقة</p>
-        <p className="text-sm mt-1">غيّر الفلاتر أو قم بتسجيل مخالفات جديدة.</p>
+        <p className="font-medium">{tl('لا توجد نتائج مطابقة')}</p>
+        <p className="text-sm mt-1">{tl('غيّر الفلاتر أو قم بتسجيل مخالفات جديدة.')}</p>
       </div>
     );
   }
@@ -105,14 +107,14 @@ export default function ViolationTable({
       {perms.can_delete && (
         <div className="flex items-center justify-end border-b px-3 py-2">
           <Button variant="destructive" size="sm" disabled={selectedIds.size === 0 || deleting} onClick={() => setDeleteTarget({ ids: [...selectedIds], bulk: true })}>
-            <Trash2 size={14} /> حذف المحدد ({selectedIds.size})
+            <Trash2 size={14} />{' '}{tl('حذف المحدد ({{size}})', { size: selectedIds.size })}
           </Button>
         </div>
       )}
       {hasActiveFilters && (
         <div className="flex items-center justify-between gap-3 border-b border-border/50 px-3 py-1.5 text-xs">
           <span className="font-medium text-foreground">
-            {visibleRows.length.toLocaleString('en-US')} من {rows.length.toLocaleString('en-US')} سجل
+            {tl('{{value}} من {{value2}} سجل', { value: visibleRows.length.toLocaleString('en-US'), value2: rows.length.toLocaleString('en-US') })}
           </span>
           <Button
             type="button"
@@ -121,7 +123,7 @@ export default function ViolationTable({
             className="h-7 gap-1.5 text-xs"
             onClick={() => setColumnFilters(EMPTY_VIOLATION_COLUMN_FILTERS)}
           >
-            <FilterX size={13} /> مسح فلاتر الأعمدة
+            <FilterX size={13} />{' '}{tl('مسح فلاتر الأعمدة')}
           </Button>
         </div>
       )}
@@ -132,7 +134,7 @@ export default function ViolationTable({
             <tr>
               <th className="w-10"><Checkbox checked={allVisibleSelected} onCheckedChange={(value) => {
                 setSelectedIds(value === true ? new Set(visibleRows.map((row) => row.violation.id)) : new Set());
-              }} aria-label="تحديد كل المخالفات الظاهرة" /></th>
+              }} aria-label={tl('تحديد كل المخالفات الظاهرة')} /></th>
               {VIOLATION_COLUMNS.map((col) => (
                 <th key={col.key} className={`${col.className ?? ''} border-s border-border/30`}>
                   <div className="flex items-center justify-center gap-0.5">
@@ -161,7 +163,7 @@ export default function ViolationTable({
                   </div>
                 </th>
               ))}
-              <th className="w-12 min-w-12 max-w-12 border-s border-border/30 px-1">إجراءات</th>
+              <th className="w-12 min-w-12 max-w-12 border-s border-border/30 px-1">{tl('إجراءات')}</th>
             </tr>
           </thead>
           <tbody>
@@ -171,13 +173,13 @@ export default function ViolationTable({
                   const next = new Set(current);
                   if (value === true) next.add(v.id); else next.delete(v.id);
                   return next;
-                })} aria-label={`تحديد المخالفة ${cells.number || v.id}`} /></td>
+                })} aria-label={tl('تحديد المخالفة {{value}}', { value: cells.number || v.id })} /></td>
                 <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight text-xs">{cells.number || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight">{cells.incident_date || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight">{cells.time || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap">{cells.city || '—'}</td>
                 <td className="border-s border-border/20 whitespace-nowrap font-mono font-sans font-bold tabular-nums tracking-tight">
-                  {cells.amount ? `${cells.amount} ر.س` : '—'}
+                  {cells.amount ? tl('{{amount}} ر.س', { amount: cells.amount }) : '—'}
                 </td>
                 <td className="border-s border-border/20 text-start">
                   <span className="block max-w-[320px] truncate" title={cells.description}>{cells.description || '—'}</span>
@@ -196,10 +198,10 @@ export default function ViolationTable({
                 </td>
                 <td className="w-12 min-w-12 max-w-12 border-s border-border/20 px-1 text-center">
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8" aria-label="إجراءات المخالفة"><MoreVertical size={17} /></Button></DropdownMenuTrigger>
+                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8" aria-label={tl('إجراءات المخالفة')}><MoreVertical size={17} /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem disabled={!perms.can_edit} onClick={() => openEditViolation(v)}><Edit size={14} /> تعديل</DropdownMenuItem>
-                      <DropdownMenuItem disabled={!perms.can_edit} onClick={() => handlePaymentStatusChange(v.id, v.payment_status === 'paid' ? 'unpaid' : 'paid')}><CheckCircle2 size={14} /> {v.payment_status === 'paid' ? 'تسجيل: لم يتم السداد' : 'تسجيل: تم السداد'}</DropdownMenuItem>
+                      <DropdownMenuItem disabled={!perms.can_edit} onClick={() => openEditViolation(v)}><Edit size={14} />{' '}{tl('تعديل')}</DropdownMenuItem>
+                      <DropdownMenuItem disabled={!perms.can_edit} onClick={() => handlePaymentStatusChange(v.id, v.payment_status === 'paid' ? 'unpaid' : 'paid')}><CheckCircle2 size={14} /> {v.payment_status === 'paid' ? tl('تسجيل: لم يتم السداد') : tl('تسجيل: تم السداد')}</DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={!perms.can_delete || deletingId === v.id} onClick={() => setDeleteTarget({ ids: [v.id], bulk: false })}><Trash2 size={14} /> {deleteViolationButtonLabel(deletingId, v.id)}</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -211,7 +213,7 @@ export default function ViolationTable({
 
         {visibleRows.length === 0 && (
           <div className="p-8 text-center text-sm text-muted-foreground">
-            لا توجد صفوف مطابقة لفلاتر الأعمدة.
+            {tl('لا توجد صفوف مطابقة لفلاتر الأعمدة.')}
           </div>
         )}
       </div>

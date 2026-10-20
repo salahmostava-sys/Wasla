@@ -10,6 +10,7 @@ import {
   type TierRow,
 } from '@modules/employees/types/tier.types';
 import { todayISO } from '@shared/lib/formatters';
+import { useTl } from '@app/i18n/literals';
 
 function emptyTierRow(): Partial<TierRow> {
   return {
@@ -61,6 +62,7 @@ export function useTierRowEditor({
   refetch,
   confirmDelete,
 }: UseTierRowEditorOptions) {
+  const tl = useTl();
   const { toast } = useToast();
   const { t } = useTranslation();
   const [editRows, setEditRows] = useState<Record<string, Partial<TierRow>>>({});
@@ -229,12 +231,12 @@ export function useTierRowEditor({
     setBulkDeleting(true);
     try {
       await employeeTierService.deleteTiers([...selectedIds]);
-      toast({ title: 'تم مسح الشرائح المحددة' });
+      toast({ title: tl('تم مسح الشرائح المحددة') });
       setSelectedIds(new Set());
       refreshData();
     } catch (error: unknown) {
       logError('EmployeeTiers: Bulk delete error', error);
-      toast({ title: 'خطأ', description: getErrorMessage(error), variant: 'destructive' });
+      toast({ title: tl('خطأ'), description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setBulkDeleting(false);
       setBulkDeleteConfirmOpen(false);

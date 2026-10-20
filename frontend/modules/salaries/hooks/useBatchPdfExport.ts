@@ -6,6 +6,7 @@ import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 import { generateSalarySlipBlob } from '@modules/salaries/lib/generateSalarySlipBlob';
 import { logError } from '@shared/lib/logger';
+import { useTl } from '@app/i18n/literals';
 
 /**
  * Manages sequential batch PDF generation for salary slips.
@@ -23,6 +24,7 @@ export function useBatchPdfExport(params: {
   setBatchZip: React.Dispatch<React.SetStateAction<JSZip | null>>;
   toast: (opts: { title: string; variant?: 'default' | 'destructive' | 'warning' }) => unknown;
 }) {
+  const tl = useTl();
   const {
     batchQueue, batchIndex, batchZip, selectedMonth, projectName, template,
     setBatchQueue, setBatchIndex, setBatchZip, toast,
@@ -44,7 +46,7 @@ export function useBatchPdfExport(params: {
     if (batchIndex >= batchQueue.length) {
       const generatedSlipCount = Object.keys(batchZip.files).length;
       if (generatedSlipCount === 0) {
-        toast({ title: 'تعذر إنشاء كشوف الرواتب. لم يتم تنزيل ملف ZIP فارغ.', variant: 'destructive' });
+        toast({ title: tl('تعذر إنشاء كشوف الرواتب. لم يتم تنزيل ملف ZIP فارغ.'), variant: 'destructive' });
         setBatchQueue([]);
         setBatchIndex(0);
         setBatchZip(null);
@@ -61,8 +63,8 @@ export function useBatchPdfExport(params: {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         const failedCount = failedSlipCountRef.current;
         const message = failedCount > 0
-          ? `تم تحميل ${generatedSlipCount} كشف وتعذر إنشاء ${failedCount}`
-          : `تم تحميل ${generatedSlipCount} كشف راتب في ملف ZIP`;
+          ? tl('تم تحميل {{generatedSlipCount}} كشف وتعذر إنشاء {{failedCount}}', { generatedSlipCount, failedCount })
+          : tl('تم تحميل {{generatedSlipCount}} كشف راتب في ملف ZIP', { generatedSlipCount });
         // Some slips failed: still a download, but not an all-clear.
         toast(failedCount > 0 ? { title: message, variant: 'warning' } : { title: message });
         setBatchQueue([]);
@@ -99,5 +101,5 @@ export function useBatchPdfExport(params: {
       batchAbortRef.current = true;
       clearTimeout(timer);
     };
-  }, [batchIndex, batchQueue, batchZip, selectedMonth, toast, projectName, branding, template, setBatchQueue, setBatchIndex, setBatchZip]);
+  }, [batchIndex, batchQueue, batchZip, selectedMonth, toast, projectName, branding, template, setBatchQueue, setBatchIndex, setBatchZip, tl]);
 }

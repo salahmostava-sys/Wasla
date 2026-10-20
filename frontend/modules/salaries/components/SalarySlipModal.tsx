@@ -10,6 +10,7 @@ import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type React from 'react';
 import { getPlatformActivitySummary, hasPlatformActivity } from '@modules/salaries/lib/salaryUtils';
 import type { SalaryCustomColumn } from './salaryTableLayout';
+import { useTl } from '@app/i18n/literals';
 
 interface SalaryDetailDialogProps {
   detailRow: SalaryRow;
@@ -24,6 +25,7 @@ interface SalaryDetailDialogProps {
 }
 
 export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
+  const tl = useTl();
   const {
     detailRow,
     computeRow,
@@ -57,22 +59,22 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
         </DialogHeader>
         <div className="space-y-4 text-sm">
           <div className="bg-muted/40 rounded-xl p-3 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 text-xs">
-            <div><span className="text-muted-foreground">المسمى الوظيفي: </span><span className="font-semibold">{detailRow.jobTitle || '—'}</span></div>
-            <div><span className="text-muted-foreground">رقم الهوية: </span><span className="font-semibold" dir="ltr">{detailRow.nationalId || '—'}</span></div>
-            <div><span className="text-muted-foreground">المدينة: </span><span className="font-semibold">{detailRow.city || '—'}</span></div>
-            <div><span className="text-muted-foreground">الشهر: </span><span className="font-semibold">{monthLabel}</span></div>
-            <div><span className="text-muted-foreground">طريقة الصرف: </span><span className="inline-flex items-center gap-1 font-semibold">{detailRow.paymentMethod === 'bank' ? <><Landmark size={12} aria-hidden /> بنكي</> : <><Banknote size={12} aria-hidden /> كاش</>}</span></div>
-            {detailRow.phone && <div><span className="text-muted-foreground">الهاتف: </span><span className="font-semibold" dir="ltr">{detailRow.phone}</span></div>}
-            <div><span className="text-muted-foreground">أيام العمل: </span><span className="font-semibold">{detailRow.workDays ?? 0} يوم</span></div>
-            {detailRow.bankAccount && <div><span className="text-muted-foreground">الحساب البنكي: </span><span className="font-semibold" dir="ltr">{detailRow.bankAccount}</span></div>}
-            {(detailRow.fuelCost ?? 0) > 0 && <div><span className="text-muted-foreground">تكلفة البنزين: </span><span className="font-semibold">{detailRow.fuelCost?.toLocaleString('en-US')} ر.س</span></div>}
-            {(detailRow.kilometers ?? 0) > 0 && <div><span className="text-muted-foreground">الكيلومترات: </span><span className="font-semibold">{detailRow.kilometers.toLocaleString('en-US')} كم</span></div>}
-            {c.totalPlatformSalary > 0 && <div><span className="text-muted-foreground">الراتب الأساسي: </span><span className="font-semibold">{c.totalPlatformSalary.toLocaleString('en-US')} ر.س</span></div>}
+            <div><span className="text-muted-foreground">{tl('المسمى الوظيفي:')}{' '}</span><span className="font-semibold">{detailRow.jobTitle || '—'}</span></div>
+            <div><span className="text-muted-foreground">{tl('رقم الهوية:')}{' '}</span><span className="font-semibold" dir="ltr">{detailRow.nationalId || '—'}</span></div>
+            <div><span className="text-muted-foreground">{tl('المدينة:')}{' '}</span><span className="font-semibold">{detailRow.city || '—'}</span></div>
+            <div><span className="text-muted-foreground">{tl('الشهر:')}{' '}</span><span className="font-semibold">{monthLabel}</span></div>
+            <div><span className="text-muted-foreground">{tl('طريقة الصرف:')}{' '}</span><span className="inline-flex items-center gap-1 font-semibold">{detailRow.paymentMethod === 'bank' ? <><Landmark size={12} aria-hidden />{' '}{tl('بنكي')}</> : <><Banknote size={12} aria-hidden />{' '}{tl('كاش')}</>}</span></div>
+            {detailRow.phone && <div><span className="text-muted-foreground">{tl('الهاتف:')}{' '}</span><span className="font-semibold" dir="ltr">{detailRow.phone}</span></div>}
+            <div><span className="text-muted-foreground">{tl('أيام العمل:')}{' '}</span><span className="font-semibold">{tl('{{value}} يوم', { value: detailRow.workDays ?? 0 })}</span></div>
+            {detailRow.bankAccount && <div><span className="text-muted-foreground">{tl('الحساب البنكي:')}{' '}</span><span className="font-semibold" dir="ltr">{detailRow.bankAccount}</span></div>}
+            {(detailRow.fuelCost ?? 0) > 0 && <div><span className="text-muted-foreground">{tl('تكلفة البنزين:')}{' '}</span><span className="font-semibold">{tl('{{value}} ر.س', { value: detailRow.fuelCost?.toLocaleString('en-US') })}</span></div>}
+            {(detailRow.kilometers ?? 0) > 0 && <div><span className="text-muted-foreground">{tl('الكيلومترات:')}{' '}</span><span className="font-semibold">{tl('{{value}} كم', { value: detailRow.kilometers.toLocaleString('en-US') })}</span></div>}
+            {c.totalPlatformSalary > 0 && <div><span className="text-muted-foreground">{tl('الراتب الأساسي:')}{' '}</span><span className="font-semibold">{tl('{{value}} ر.س', { value: c.totalPlatformSalary.toLocaleString('en-US') })}</span></div>}
           </div>
 
           <div className="rounded-xl border border-success/20 bg-success/5 overflow-hidden">
             <div className="px-3 py-2 bg-success/10 border-b border-success/20">
-              <p className="flex items-center gap-1.5 font-bold text-xs text-success uppercase tracking-wide"><BadgeCheck size={13} aria-hidden /> النشاط والاستحقاقات</p>
+              <p className="flex items-center gap-1.5 font-bold text-xs text-success uppercase tracking-wide"><BadgeCheck size={13} aria-hidden />{' '}{tl('النشاط والاستحقاقات')}</p>
             </div>
             <div className="divide-y divide-border/30">
               {platforms.map(p => {
@@ -98,17 +100,17 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
                 const metric = detailRow.platformMetrics[platform];
                 return hasPlatformActivity(metric) || (detailRow.platformSalaries[platform] || 0) > 0;
               }) && (
-                <div className="px-3 py-4 text-center text-xs text-muted-foreground">لا يوجد نشاط مسجّل لهذا الشهر</div>
+                <div className="px-3 py-4 text-center text-xs text-muted-foreground">{tl('لا يوجد نشاط مسجّل لهذا الشهر')}</div>
               )}
               {detailRow.incentives > 0 && (
                 <div className="flex justify-between items-center px-3 py-2.5">
-                  <span className="text-xs text-foreground">حوافز</span>
+                  <span className="text-xs text-foreground">{tl('حوافز')}</span>
                   <span className="text-xs font-semibold text-success">+{formatCurrency(detailRow.incentives)}</span>
                 </div>
               )}
               {detailRow.sickAllowance > 0 && (
                 <div className="flex justify-between items-center px-3 py-2.5">
-                  <span className="text-xs text-foreground">بدل مرضي</span>
+                  <span className="text-xs text-foreground">{tl('بدل مرضي')}</span>
                   <span className="text-xs font-semibold text-success">+{formatCurrency(detailRow.sickAllowance)}</span>
                 </div>
               )}
@@ -126,36 +128,36 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
                 })}
             </div>
             <div className="flex justify-between items-center px-3 py-2.5 bg-success/15 font-bold">
-              <span className="text-xs text-success">إجمالي الاستحقاقات</span>
+              <span className="text-xs text-success">{tl('إجمالي الاستحقاقات')}</span>
               <span className="text-sm text-success">{formatCurrency(c.totalWithSalary)}</span>
             </div>
           </div>
 
           <div className="rounded-xl border border-destructive/20 bg-destructive/5 overflow-hidden">
             <div className="px-3 py-2 bg-destructive/10 border-b border-destructive/20">
-              <p className="flex items-center gap-1.5 font-bold text-xs text-destructive uppercase tracking-wide"><TrendingDown size={13} aria-hidden /> الاستقطاعات</p>
+              <p className="flex items-center gap-1.5 font-bold text-xs text-destructive uppercase tracking-wide"><TrendingDown size={13} aria-hidden />{' '}{tl('الاستقطاعات')}</p>
             </div>
             <div className="divide-y divide-border/30">
               <div className="flex justify-between items-center px-3 py-2.5">
-                <span className="text-xs text-foreground">قسط سلفة</span>
+                <span className="text-xs text-foreground">{tl('قسط سلفة')}</span>
                 <span className={`text-xs font-semibold ${detailRow.advanceDeduction > 0 ? 'text-destructive' : 'text-muted-foreground/40'}`}>
                   {detailRow.advanceDeduction > 0 ? `-${formatCurrency(detailRow.advanceDeduction)}` : '—'}
                 </span>
               </div>
               {detailRow.advanceRemaining > 0 && (
                 <div className="flex justify-between items-center px-3 py-2.5">
-                  <span className="text-xs text-muted-foreground">رصيد السلفة المتبقي</span>
+                  <span className="text-xs text-muted-foreground">{tl('رصيد السلفة المتبقي')}</span>
                   <span className="text-xs font-semibold text-warning">{formatCurrency(detailRow.advanceRemaining)}</span>
                 </div>
               )}
               <div className="flex justify-between items-center px-3 py-2.5">
-                <span className="text-xs text-foreground">خصومات خارجية</span>
+                <span className="text-xs text-foreground">{tl('خصومات خارجية')}</span>
                 <span className={`text-xs font-semibold ${detailRow.externalDeduction > 0 ? 'text-destructive' : 'text-muted-foreground/40'}`}>
                   {detailRow.externalDeduction > 0 ? `-${formatCurrency(detailRow.externalDeduction)}` : '—'}
                 </span>
               </div>
               <div className="flex justify-between items-center px-3 py-2.5">
-                <span className="text-xs text-foreground">مخالفات</span>
+                <span className="text-xs text-foreground">{tl('مخالفات')}</span>
                 <span className={`text-xs font-semibold ${detailRow.violations > 0 ? 'text-destructive' : 'text-muted-foreground/40'}`}>
                   {detailRow.violations > 0 ? `-${formatCurrency(detailRow.violations)}` : '—'}
                 </span>
@@ -177,20 +179,20 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
               })}
             </div>
             <div className="flex justify-between items-center px-3 py-2.5 bg-destructive/15 font-bold">
-              <span className="text-xs text-destructive">إجمالي الاستقطاعات</span>
+              <span className="text-xs text-destructive">{tl('إجمالي الاستقطاعات')}</span>
               <span className="text-sm text-destructive">-{formatCurrency(c.totalDeductions)}</span>
             </div>
           </div>
 
           <div className="flex justify-between items-center py-3.5 bg-primary text-primary-foreground rounded-xl px-5">
-            <span className="font-bold text-sm">صافي الراتب</span>
+            <span className="font-bold text-sm">{tl('صافي الراتب')}</span>
             <span className="text-xl font-black font-mono tabular-nums">{formatCurrency(c.netSalary)}</span>
           </div>
 
           <div className="flex gap-2 justify-end pt-1">
-            <Button variant="outline" size="sm" onClick={() => setDetailRow(null)}>إغلاق</Button>
+            <Button variant="outline" size="sm" onClick={() => setDetailRow(null)}>{tl('إغلاق')}</Button>
             <Button size="sm" className="gap-1.5" onClick={() => { setPayslipRow(detailRow); setDetailRow(null); }}>
-              <Printer size={13} /> كشف الراتب
+              <Printer size={13} />{' '}{tl('كشف الراتب')}
             </Button>
           </div>
         </div>

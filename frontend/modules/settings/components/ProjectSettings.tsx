@@ -23,6 +23,7 @@ import { brandLogoSrc } from '@shared/lib/brandLogo';
 import { getErrorMessage } from '@shared/lib/query';
 import { logError } from '@shared/lib/logger';
 import { createWorkbook, downloadWorkbook } from '@shared/lib/xlsx';
+import { useTl } from '@app/i18n/literals';
 
 async function uploadNewLogo(logoFile: File, userId: string | undefined, isRTL: boolean): Promise<string> {
   const sessionUserId = await settingsHubService.getCurrentUserId();
@@ -199,6 +200,7 @@ function renderThemeButtons(
 }
 
 export default function ProjectSettings() {
+  const tl = useTl();
   const { isRTL } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
   const { user } = useAuth();
@@ -381,7 +383,7 @@ export default function ProjectSettings() {
         <ProjectSettingsSectionHeader icon={<Building2 size={14} />} title={t(isRTL, 'هوية الشركة في النظام', 'Company Identity')} />
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <BaseInput label={t(isRTL, 'اسم الشركة (عربي)', 'Company Name (Arabic)')} value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder="شركة التوصيل" dir="rtl" />
+            <BaseInput label={t(isRTL, 'اسم الشركة (عربي)', 'Company Name (Arabic)')} value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder={tl('شركة التوصيل')} dir="rtl" />
             <BaseInput label={t(isRTL, 'اسم الشركة (إنجليزي)', 'Company Name (English)')} value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="Delivery Company" dir="ltr" />
           </div>
         </div>

@@ -1,5 +1,6 @@
 import type { ViolationRecord, ViolationSortFieldKey } from '@modules/violations/types/violation.types';
 import { parseViolationNote } from '@modules/violations/lib/violationNote';
+import { tl } from '@app/i18n/literals';
 
 /**
  * One definition of the violations table's columns, shared by the on-screen table, the
@@ -20,18 +21,18 @@ export type ViolationColumnDef = {
 
 /** Ordered to match the official violations report. */
 export const VIOLATION_COLUMNS: ViolationColumnDef[] = [
-  { key: 'number', label: 'رقم المخالفة', className: 'min-w-[130px]' },
-  { key: 'incident_date', label: 'التاريخ', sortField: 'incident_date', className: 'min-w-[105px]' },
-  { key: 'time', label: 'الوقت', className: 'min-w-[70px]' },
-  { key: 'city', label: 'المدينة', className: 'min-w-[85px]' },
-  { key: 'amount', label: 'المبلغ', sortField: 'amount', className: 'min-w-[95px]' },
-  { key: 'description', label: 'الوصف', sortField: 'violation_details', className: 'min-w-[240px]' },
-  { key: 'plate', label: 'رقم اللوحة', className: 'min-w-[110px]' },
-  { key: 'brand', label: 'ماركة المركبة', className: 'min-w-[110px]' },
-  { key: 'employee_name', label: 'اسم المندوب', sortField: 'employee_name', className: 'min-w-[140px]' },
-  { key: 'status', label: 'حالة السداد', sortField: 'status', className: 'min-w-[115px]' },
-  { key: 'month', label: 'الشهر', sortField: 'apply_month', className: 'min-w-[105px]' },
-  { key: 'notes', label: 'ملاحظات', className: 'min-w-[130px]' },
+  { key: 'number', get label() { return tl('رقم المخالفة'); }, className: 'min-w-[130px]' },
+  { key: 'incident_date', get label() { return tl('التاريخ'); }, sortField: 'incident_date', className: 'min-w-[105px]' },
+  { key: 'time', get label() { return tl('الوقت'); }, className: 'min-w-[70px]' },
+  { key: 'city', get label() { return tl('المدينة'); }, className: 'min-w-[85px]' },
+  { key: 'amount', get label() { return tl('المبلغ'); }, sortField: 'amount', className: 'min-w-[95px]' },
+  { key: 'description', get label() { return tl('الوصف'); }, sortField: 'violation_details', className: 'min-w-[240px]' },
+  { key: 'plate', get label() { return tl('رقم اللوحة'); }, className: 'min-w-[110px]' },
+  { key: 'brand', get label() { return tl('ماركة المركبة'); }, className: 'min-w-[110px]' },
+  { key: 'employee_name', get label() { return tl('اسم المندوب'); }, sortField: 'employee_name', className: 'min-w-[140px]' },
+  { key: 'status', get label() { return tl('حالة السداد'); }, sortField: 'status', className: 'min-w-[115px]' },
+  { key: 'month', get label() { return tl('الشهر'); }, sortField: 'apply_month', className: 'min-w-[105px]' },
+  { key: 'notes', get label() { return tl('ملاحظات'); }, className: 'min-w-[130px]' },
 ];
 
 export const EMPTY_VIOLATION_COLUMN_FILTERS: Record<ViolationColumnKey, string> = {

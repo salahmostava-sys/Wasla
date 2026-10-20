@@ -58,6 +58,7 @@ import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService'
 import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
 import { SalaryPaymentMethodCell } from './SalaryPaymentMethodCell';
 import type { SalaryRowOperation } from '../hooks/useSalaryPersistence';
+import { useTl } from '@app/i18n/literals';
 
 // ── Style constants ───────────────────────────────────────────────────────────
 /** Compact height of each row in pixels (40px) allowing 20-30 rows visible at once */
@@ -160,6 +161,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
   visibleColumnIds: ReadonlySet<string>;
   stickyOffsets: ReturnType<typeof getSalaryStickyOffsets>;
 }) {
+  const tl = useTl();
   const canEditManualBaseSalary = !Object.values(r.platformMetrics || {}).some((metric) => hasPlatformActivity(metric));
   const needsApproval = r.status === 'pending' || !!r.isDirty;
   const approvalBlockReason = getSalaryApprovalBlockReason(r);
@@ -197,7 +199,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
                     <AlertTriangle size={11} />
                   </span>
                 </TooltipTrigger>
-                <TooltipContent side="top">يحتاج إعادة الاعتماد</TooltipContent>
+                <TooltipContent side="top">{tl('يحتاج إعادة الاعتماد')}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
           )}
@@ -209,7 +211,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
                     <AlertTriangle size={11} />
                   </span>
                 </TooltipTrigger>
-                <TooltipContent side="top">بيانات الطلبات تغيّرت منذ الاعتماد — أعد الاعتماد لتحديث الأرقام</TooltipContent>
+                <TooltipContent side="top">{tl('بيانات الطلبات تغيّرت منذ الاعتماد — أعد الاعتماد لتحديث الأرقام')}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
           )}
@@ -300,21 +302,21 @@ const SalaryRowCells = memo(function SalaryRowCells({
           <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />
           {needsApproval && canApprove && (
             <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-success border-success/40 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
-              {pendingOperation === 'approving' ? <Loader2 size={11} className="animate-spin" /> : <><CheckCircle size={11} /> اعتماد</>}
+              {pendingOperation === 'approving' ? <Loader2 size={11} className="animate-spin" /> : <><CheckCircle size={11} />{' '}{tl('اعتماد')}</>}
             </Button>
           )}
           {r.status === 'approved' && !r.isDirty && canPay && (
             <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-primary border-primary/40 hover:bg-primary/10" onClick={() => { markAsPaid(r); }} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
-              {pendingOperation === 'paying' ? <Loader2 size={11} className="animate-spin" /> : <><BadgeCheck size={12} aria-hidden /> تم الصرف</>}
+              {pendingOperation === 'paying' ? <Loader2 size={11} className="animate-spin" /> : <><BadgeCheck size={12} aria-hidden />{' '}{tl('تم الصرف')}</>}
             </Button>
           )}
           {r.status === 'approved' && !r.isDirty && canApprove && (
-            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-warning border-warning/40 hover:bg-warning/10 px-2" onClick={() => unapproveRow(r.id)} disabled={rowPending || approveAllPending} title="إلغاء الاعتماد">
-              {pendingOperation === 'unapproving' ? <Loader2 size={11} className="animate-spin" /> : <><Undo size={11} /> إلغاء الاعتماد</>}
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-warning border-warning/40 hover:bg-warning/10 px-2" onClick={() => unapproveRow(r.id)} disabled={rowPending || approveAllPending} title={tl('إلغاء الاعتماد')}>
+              {pendingOperation === 'unapproving' ? <Loader2 size={11} className="animate-spin" /> : <><Undo size={11} />{' '}{tl('إلغاء الاعتماد')}</>}
             </Button>
           )}
           <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setPayslipRow(r)}>
-            <Printer size={11} /> كشف
+            <Printer size={11} />{' '}{tl('كشف')}
           </Button>
         </div>
       </td>}

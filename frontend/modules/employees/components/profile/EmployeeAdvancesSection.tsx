@@ -13,6 +13,7 @@ import {
   installmentStatusStyle,
 } from './employeeProfile.utils';
 import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
+import { useTl } from '@app/i18n/literals';
 
 interface EmployeeAdvancesSectionProps {
   advances: Advance[];
@@ -26,6 +27,7 @@ function paidAdvanceAmount(advance: Advance) {
 }
 
 export function EmployeeAdvancesSection({ advances, loading }: Readonly<EmployeeAdvancesSectionProps>) {
+  const tl = useTl();
   const { t } = useTranslation();
   const [expandedAdvanceId, setExpandedAdvanceId] = useState<string | null>(null);
 
@@ -36,7 +38,7 @@ export function EmployeeAdvancesSection({ advances, loading }: Readonly<Employee
     >
       <h3 id="employee-advances-heading" className="mb-5 font-semibold text-foreground">{t('advances')}</h3>
       {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
-      {!loading && advances.length === 0 && <TableStatusPanel status="empty" title="لا توجد سلف مسجلة" description="السلف التي تُسجَّل لهذا الموظف من صفحة السلف تظهر هنا مع أقساطها." className="min-h-32 py-6" />}
+      {!loading && advances.length === 0 && <TableStatusPanel status="empty" title={tl('لا توجد سلف مسجلة')} description={tl('السلف التي تُسجَّل لهذا الموظف من صفحة السلف تظهر هنا مع أقساطها.')} className="min-h-32 py-6" />}
       {!loading && advances.length > 0 && (
         <div className="space-y-3">
           {advances.map((advance) => {
@@ -60,7 +62,7 @@ export function EmployeeAdvancesSection({ advances, loading }: Readonly<Employee
                       <div>
                         <p className="font-medium text-foreground">{formatCurrency(advance.amount)}</p>
                         <p className="text-sm text-muted-foreground">
-                          قسط شهري: {formatCurrency(advance.monthly_amount)} · تاريخ الصرف: {advance.disbursement_date}
+                          {tl('قسط شهري: {{monthly_amount}} · تاريخ الصرف: {{disbursement_date}}', { monthly_amount: formatCurrency(advance.monthly_amount), disbursement_date: advance.disbursement_date })}
                         </p>
                       </div>
                       <span className={advanceStatusStyle[advance.status] || 'badge-info'}>
@@ -68,7 +70,7 @@ export function EmployeeAdvancesSection({ advances, loading }: Readonly<Employee
                       </span>
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      مدفوع: {formatCurrency(paid)} — متبقي: {formatCurrency(remaining)}
+                      {tl('مدفوع: {{paid}} — متبقي: {{remaining}}', { paid: formatCurrency(paid), remaining: formatCurrency(remaining) })}
                     </p>
                     {advance.note && (
                       <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
@@ -80,16 +82,16 @@ export function EmployeeAdvancesSection({ advances, loading }: Readonly<Employee
                 {isExpanded && installments.length > 0 && (
                   <TableScrollRegion
                     id={`advance-installments-${advance.id}`}
-                    ariaLabel={`أقساط سلفة ${formatCurrency(advance.amount)}`}
+                    ariaLabel={tl('أقساط سلفة {{amount}}', { amount: formatCurrency(advance.amount) })}
                     className="rounded-none border-x-0 border-b-0 shadow-none"
                   >
                     <table className="data-table data-table-compact w-full text-xs">
                       <thead>
                         <tr>
-                          <th scope="col">الشهر</th>
-                          <th scope="col">المبلغ</th>
-                          <th scope="col">الحالة</th>
-                          <th scope="col">تاريخ الخصم</th>
+                          <th scope="col">{tl('الشهر')}</th>
+                          <th scope="col">{tl('المبلغ')}</th>
+                          <th scope="col">{tl('الحالة')}</th>
+                          <th scope="col">{tl('تاريخ الخصم')}</th>
                         </tr>
                       </thead>
                       <tbody>

@@ -3,6 +3,7 @@ import { handleSupabaseError } from '@services/serviceError';
 import { createPagedResult } from '@shared/types/pagination';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
+import { tl } from '@app/i18n/literals';
 export interface MileageDailyPayload {
   employee_id: string;
   date: string;
@@ -244,7 +245,7 @@ export const fuelService = {
           await fuelService.upsertDailyMileage(row);
           saved += 1;
         } catch (error) {
-          failed.push({ row, error: error instanceof Error ? error.message : 'خطأ غير معروف' });
+          failed.push({ row, error: error instanceof Error ? error.message : tl('خطأ غير معروف') });
         }
       }
     };

@@ -19,6 +19,9 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
 
   const isRTL = language === 'ar';
   const setLang = useCallback((nextLanguage: AppLanguage) => {
+    // Switch i18next before the state update, so the render it triggers already
+    // reads the new language — plain helpers that call `tl()` read it directly.
+    void i18n.changeLanguage(nextLanguage);
     setLanguage(nextLanguage);
     persistLanguage(nextLanguage);
   }, []);

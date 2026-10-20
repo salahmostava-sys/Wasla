@@ -1,16 +1,17 @@
 import type { ViolationReviewDisplayRow } from '@modules/violations/types/violation.types';
+import { tl } from '@app/i18n/literals';
 
 export type ViolationReviewFilterKey =
   | 'number' | 'date' | 'time' | 'city' | 'amount'
   | 'description' | 'plate' | 'brand' | 'lessor' | 'employee';
 
 export const REVIEW_FILTER_COLUMNS: ReadonlyArray<{ key: ViolationReviewFilterKey; label: string }> = [
-  { key: 'number', label: 'رقم المخالفة' }, { key: 'date', label: 'التاريخ' },
-  { key: 'time', label: 'الوقت' }, { key: 'city', label: 'المدينة' },
-  { key: 'amount', label: 'المبلغ' }, { key: 'description', label: 'الوصف' },
-  { key: 'plate', label: 'رقم اللوحة' }, { key: 'brand', label: 'ماركة المركبة' },
-  { key: 'lessor', label: 'الشركة المأجرة' },
-  { key: 'employee', label: 'المتسبب' },
+  { key: 'number', get label() { return tl('رقم المخالفة'); } }, { key: 'date', get label() { return tl('التاريخ'); } },
+  { key: 'time', get label() { return tl('الوقت'); } }, { key: 'city', get label() { return tl('المدينة'); } },
+  { key: 'amount', get label() { return tl('المبلغ'); } }, { key: 'description', get label() { return tl('الوصف'); } },
+  { key: 'plate', get label() { return tl('رقم اللوحة'); } }, { key: 'brand', get label() { return tl('ماركة المركبة'); } },
+  { key: 'lessor', get label() { return tl('الشركة المأجرة'); } },
+  { key: 'employee', get label() { return tl('المتسبب'); } },
 ];
 
 export const EMPTY_REVIEW_FILTERS: Record<ViolationReviewFilterKey, string> = {

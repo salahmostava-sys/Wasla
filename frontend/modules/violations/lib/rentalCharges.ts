@@ -1,3 +1,4 @@
+import { tl } from '@app/i18n/literals';
 export type RentalChargeStatus = 'due' | 'invoiced' | 'settled';
 
 export type RentalViolationCharge = {
@@ -17,9 +18,9 @@ export type RentalViolationCharge = {
 };
 
 export const RENTAL_CHARGE_STATUS_LABELS: Record<RentalChargeStatus, string> = {
-  due: 'مستحقة على التأجير',
-  invoiced: 'مُطالَب بها',
-  settled: 'محصّلة',
+  get due() { return tl('مستحقة على التأجير'); },
+  get invoiced() { return tl('مُطالَب بها'); },
+  get settled() { return tl('محصّلة'); },
 };
 
 /** Anything unrecognised is treated as outstanding — never as already collected. */

@@ -3,6 +3,7 @@ import {
   isValidEmployeeNationalId,
   isValidEmployeePhone,
 } from '@modules/employees/lib/employeeFieldValidation';
+import { tl } from '@app/i18n/literals';
 
 const isValidImportPhone = (value: string) => isValidEmployeePhone(value);
 
@@ -12,11 +13,11 @@ export const validateImportRow = (row: EmployeeArabicRow, rowIndex: number) => {
   const phone = String(row.phone ?? '').trim();
   const nationalId = String(row.national_id ?? '').trim();
 
-  if (!name) issues.push({ rowIndex, issue: 'الاسم مفقود' });
-  if (!phone) issues.push({ rowIndex, issue: 'رقم الهاتف مفقود' });
-  else if (!isValidImportPhone(phone)) issues.push({ rowIndex, issue: 'رقم الهاتف غير صالح' });
-  if (!nationalId) issues.push({ rowIndex, issue: 'رقم الهوية مفقود' });
-  else if (!isValidEmployeeNationalId(nationalId)) issues.push({ rowIndex, issue: 'رقم الهوية غير صالح' });
+  if (!name) issues.push({ rowIndex, issue: tl('الاسم مفقود') });
+  if (!phone) issues.push({ rowIndex, issue: tl('رقم الهاتف مفقود') });
+  else if (!isValidImportPhone(phone)) issues.push({ rowIndex, issue: tl('رقم الهاتف غير صالح') });
+  if (!nationalId) issues.push({ rowIndex, issue: tl('رقم الهوية مفقود') });
+  else if (!isValidEmployeeNationalId(nationalId)) issues.push({ rowIndex, issue: tl('رقم الهوية غير صالح') });
 
   return issues;
 };

@@ -6,6 +6,7 @@ import { months } from '@modules/salaries/lib/salaryMonths';
 import { loadJsZip } from '@modules/salaries/lib/salaryPdfLoaders';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { computeSalaryRow } from '@modules/salaries/hooks/useSalaryTable';
+import { useTl } from '@app/i18n/literals';
 
 // ─── Params ──────────────────────────────────────────────────────────────────
 
@@ -27,6 +28,7 @@ export interface UseSalaryPrintParams {
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
 export function useSalaryPrint(params: UseSalaryPrintParams) {
+  const tl = useTl();
   const {
     filtered,
     computeRow,
@@ -61,7 +63,7 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
   const handlePrintTable = useCallback(() => {
     const monthLabel = months.find((m) => m.v === selectedMonth)?.l || selectedMonth;
     if (filtered.length === 0) {
-      toast.success('لا يوجد بيانات للطباعة');
+      toast.success(tl('لا يوجد بيانات للطباعة'));
       return;
     }
 
@@ -85,13 +87,13 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
       };
       setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
     }
-  }, [filtered, selectedMonth, platforms, platformColors, projectName, computeRow, toast, getComputedRowsMap]);
+  }, [filtered, selectedMonth, platforms, platformColors, projectName, computeRow, toast, getComputedRowsMap, tl]);
 
   // ── Batch ZIP export ──────────────────────────────────────────────────────
 
   const startBatchZipExport = useCallback(async () => {
     if (filtered.length === 0) {
-      toast.success('لا توجد بيانات للتصدير');
+      toast.success(tl('لا توجد بيانات للتصدير'));
       return;
     }
     const JSZipCtor = await loadJsZip();
@@ -101,10 +103,10 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
     setBatchZip(zip);
     setBatchIndex(0);
     setBatchQueue([...filtered]);
-    toast.success(`جارٍ تجهيز ${filtered.length} كشف راتب...`, {
-      description: 'يرجى الانتظار حتى يكتمل التحميل',
+    toast.success(tl('جارٍ تجهيز {{filteredCount}} كشف راتب...', { filteredCount: filtered.length }), {
+      description: tl('يرجى الانتظار حتى يكتمل التحميل'),
     });
-  }, [filtered, selectedMonth, toast, setBatchMonth, setBatchZip, setBatchIndex, setBatchQueue]);
+  }, [filtered, selectedMonth, toast, setBatchMonth, setBatchZip, setBatchIndex, setBatchQueue, tl]);
 
   // ── Toolbar wrapper ───────────────────────────────────────────────────────
 

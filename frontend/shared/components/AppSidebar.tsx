@@ -98,6 +98,7 @@ function ensureSectionOpenForActiveRoute(
   return next;
 }
 import { usePermissionMap } from '@shared/hooks/usePermissions';
+import { useTl } from '@app/i18n/literals';
 
 const iconByRouteId: Record<string, ComponentType<{ size?: string | number; className?: string }>> = {
   dashboard: LayoutDashboard,
@@ -520,6 +521,7 @@ function ExpandedNavGroup({
 }
 
 const AppSidebar = () => {
+  const tl = useTl();
   const location = useLocation();
   const { isRTL, lang } = useLanguage();
   const { t } = useTranslation();
@@ -683,10 +685,10 @@ const AppSidebar = () => {
                 <span
                   className="text-sm font-bold leading-tight block truncate text-sidebar-foreground"
                 >
-                  {projectName || 'شركة مهمة التوصيل'}
+                  {projectName || tl('شركة مهمة التوصيل')}
                 </span>
                 <span className="text-xs block truncate leading-tight mt-0.5 text-sidebar-muted">
-                  {projectSubtitle || 'إدارة المناديب'}
+                  {projectSubtitle || tl('إدارة المناديب')}
                 </span>
               </div>
             )}

@@ -21,13 +21,14 @@ import { logError } from '@shared/lib/logger';
 import { employeeQueryKeys } from '@shared/lib/queryKeys/employees';
 import type { Employee } from './employeeProfile.types';
 import { ProfileInfoField, SecureDocThumb } from './EmployeeProfileComponents';
+import { tl, useTl } from '@app/i18n/literals';
 
 type EmployeeDocumentField = 'personal_photo_url' | 'id_photo_url' | 'iqama_photo_url' | 'license_photo_url';
 
 const licenseStatusLabels: Record<string, string> = {
-  has_license: 'لديه رخصة',
-  no_license: 'ليس لديه رخصة',
-  applied: 'تم التقديم',
+  get has_license() { return tl('لديه رخصة'); },
+  get no_license() { return tl('ليس لديه رخصة'); },
+  get applied() { return tl('تم التقديم'); },
 };
 
 type DocumentDeleteDialogProps = Readonly<{
@@ -65,6 +66,7 @@ function DocumentDeleteDialog({ deletingField, deleting, isRTL, onClose, onDelet
 }
 
 function ExpiryDateField({ label, date }: Readonly<{ label: string; date: string | null | undefined }>) {
+  const tl = useTl();
   if (!date) return null;
   const days = differenceInDays(parseISO(date), new Date());
   const urgent = days < 60;
@@ -76,7 +78,7 @@ function ExpiryDateField({ label, date }: Readonly<{ label: string; date: string
         <span className="rounded border border-border/60 bg-muted/60 px-2 py-0.5 font-mono text-sm font-bold text-foreground" dir="ltr">{date}</span>
         {urgent && (
           <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${expired ? 'border-destructive/30 bg-destructive/15 text-destructive' : 'border-warning/30 bg-warning/15 text-warning'}`}>
-            {expired ? `منتهي منذ ${Math.abs(days)} يوم` : `متبقي ${days} يوم`}
+            {expired ? tl('منتهي منذ {{days}} يوم', { days: Math.abs(days) }) : tl('متبقي {{days}} يوم', { days })}
           </span>
         )}
       </div>
@@ -85,6 +87,7 @@ function ExpiryDateField({ label, date }: Readonly<{ label: string; date: string
 }
 
 export function EmployeeDocuments({ employee }: Readonly<{ employee: Employee }>) {
+  const tl = useTl();
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const queryClient = useQueryClient();
@@ -109,16 +112,16 @@ export function EmployeeDocuments({ employee }: Readonly<{ employee: Employee }>
 
   return (
     <section className="rounded-2xl border border-border/50 bg-card p-4 shadow-sm sm:p-6" aria-labelledby="employee-documents-heading">
-      <h3 id="employee-documents-heading" className="mb-5 font-semibold text-foreground">الوثائق والملفات</h3>
+      <h3 id="employee-documents-heading" className="mb-5 font-semibold text-foreground">{tl('الوثائق والملفات')}</h3>
       {employee.license_status && (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <ProfileInfoField label="حالة الرخصة" value={licenseStatusLabels[employee.license_status] || employee.license_status} />
+          <ProfileInfoField label={tl('حالة الرخصة')} value={licenseStatusLabels[employee.license_status] || employee.license_status} />
         </div>
       )}
       <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <ExpiryDateField label="انتهاء الإقامة" date={employee.residency_expiry} />
-        <ExpiryDateField label="انتهاء التأمين الصحي" date={employee.health_insurance_expiry} />
-        <ExpiryDateField label="انتهاء رخصة القيادة" date={employee.license_expiry} />
+        <ExpiryDateField label={tl('انتهاء الإقامة')} date={employee.residency_expiry} />
+        <ExpiryDateField label={tl('انتهاء التأمين الصحي')} date={employee.health_insurance_expiry} />
+        <ExpiryDateField label={tl('انتهاء رخصة القيادة')} date={employee.license_expiry} />
       </div>
       <div className="mt-5 flex flex-wrap gap-4">
         <SecureDocThumb storagePath={employee.personal_photo_url} label={t('employeeDocumentPersonalPhoto')} onDelete={employee.personal_photo_url ? () => setDeletingField('personal_photo_url') : undefined} />
@@ -127,7 +130,7 @@ export function EmployeeDocuments({ employee }: Readonly<{ employee: Employee }>
         <SecureDocThumb storagePath={employee.license_photo_url} label={t('employeeDocumentLicense')} onDelete={employee.license_photo_url ? () => setDeletingField('license_photo_url') : undefined} />
       </div>
       <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
-        <Lock size={12} aria-hidden /> الوثائق محمية بروابط مؤقتة (5 دقائق)
+        <Lock size={12} aria-hidden />{' '}{tl('الوثائق محمية بروابط مؤقتة (5 دقائق)')}
       </p>
       <DocumentDeleteDialog
         deletingField={deletingField}

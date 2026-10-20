@@ -9,6 +9,7 @@ import { getTierSalaryExplanationLines } from '@services/salaryService';
 import { Input } from '@shared/components/ui/input';
 import { useTranslation } from 'react-i18next';
 import { getPayrollColumnTone, type PayrollColumnType } from './salaryTableLayout';
+import { tl, useTl } from '@app/i18n/literals';
 
 export const EditableCell = ({
   value, onChange, className = '', min = 0, accentColor,
@@ -74,6 +75,7 @@ interface SalaryBreakdownProps {
 }
 
 const SalaryBreakdown = ({ orders, scheme, salary, children }: Readonly<SalaryBreakdownProps>) => {
+  const tl = useTl();
   const [show, setShow] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -118,14 +120,14 @@ const SalaryBreakdown = ({ orders, scheme, salary, children }: Readonly<SalaryBr
           onMouseLeave={() => setShow(false)}
         >
           <p className="font-bold text-foreground mb-2 border-b border-border/50 pb-1">{scheme.name}</p>
-          <p className="text-muted-foreground mb-1">الطلبات: <span className="font-semibold text-foreground">{orders}</span></p>
+          <p className="text-muted-foreground mb-1">{tl('الطلبات:')}{' '}<span className="font-semibold text-foreground">{orders}</span></p>
           <div className="space-y-0.5 mb-2">
             {explanationLines.map((line) => (
               <p key={line} className="text-muted-foreground">{line}</p>
             ))}
           </div>
           <div className="border-t border-border/50 mt-2 pt-1 flex justify-between font-bold text-primary">
-            <span>الإجمالي</span>
+            <span>{tl('الإجمالي')}</span>
             <span>{formatCurrency(salary)}</span>
           </div>
         </div>
@@ -159,7 +161,7 @@ function platformOrdersSalaryMeta(
     return (
       <span
         className="text-xs text-warning/90 font-medium"
-        title="بدون سكيمة رواتب لهذه المنصة — راجع شريط التنبيه أعلى الصفحة"
+        title={tl('بدون سكيمة رواتب لهذه المنصة — راجع شريط التنبيه أعلى الصفحة')}
       >
         —
       </span>
@@ -186,6 +188,7 @@ export const PlatformOrderCell = ({
   rowIdx,
   colIdx,
 }: Readonly<PlatformOrderCellProps>) => {
+  const tl = useTl();
   const primaryCount = getPrimaryPlatformActivityCount(metric);
   const ordersForScheme = metric?.ordersCount || 0;
   const target = scheme?.target_orders;
@@ -251,7 +254,7 @@ export const PlatformOrderCell = ({
               className={`font-semibold text-xs ${
                 primaryCount === 0 && salary === 0 ? 'text-muted-foreground/30' : 'text-foreground'
               }`}
-              title={isEditable ? 'نقر مزدوج للتعديل' : undefined}
+              title={isEditable ? tl('نقر مزدوج للتعديل') : undefined}
             >
               {orders === 0 ? '—' : orders}
             </span>

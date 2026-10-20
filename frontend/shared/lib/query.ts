@@ -2,6 +2,7 @@ import { toast } from '@shared/components/ui/sonner';
 import { TOAST_ERROR_GENERIC } from '@shared/lib/toastMessages';
 import { getErrorMessage } from '@services/serviceError';
 import { safeRetry } from '@shared/lib/reactQuerySafety';
+import { tl } from '@app/i18n/literals';
 // Re-export so existing consumers don't break
 export { getErrorMessage } from '@services/serviceError';
 
@@ -29,7 +30,7 @@ export function toastQueryError(
     description,
     ...(onRetry && {
       action: {
-        label: 'إعادة المحاولة',
+        label: tl('إعادة المحاولة'),
         onClick: () => {
           onRetry();
         },

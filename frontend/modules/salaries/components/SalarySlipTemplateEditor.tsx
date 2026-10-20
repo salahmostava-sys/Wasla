@@ -17,6 +17,7 @@ import { salarySlipTemplateService, SalarySlipTemplate } from '@services/salaryS
 import { buildSalarySlipHTML } from '../lib/buildSalarySlipHTML';
 import { previewSlipInIframe } from '../lib/salarySlipActions';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
+import { tl, useTl } from '@app/i18n/literals';
 
 const MOCK_PREVIEW_DATA = {
   employee: {
@@ -29,20 +30,20 @@ const MOCK_PREVIEW_DATA = {
     paymentMethod: 'تحويل بنكي',
   },
   fields: [
-    { key: 'name', label: 'الاسم', value: 'أحمد محمد', type: 'info' as const },
-    { key: 'nationalId', label: 'رقم الهوية', value: '1234567890', type: 'info' as const },
-    { key: 'city', label: 'المدينة', value: 'الرياض', type: 'info' as const },
-    { key: 'month', label: 'الشهر', value: 'مارس 2026', type: 'info' as const },
-    { key: 'status', label: 'الحالة', value: 'معتمد', type: 'info' as const },
-    { key: 'paymentMethod', label: 'طريقة الصرف', value: 'تحويل بنكي', type: 'info' as const },
-    { key: 'orders', label: 'الطلبات', value: 150, type: 'earning' as const },
-    { key: 'platformTotal', label: 'إجمالي المنصات', value: 2250, type: 'total' as const },
-    { key: 'incentives', label: 'الحوافز', value: 500, type: 'earning' as const },
-    { key: 'sickAllowance', label: 'بدل مرضي', value: 0, type: 'earning' as const },
-    { key: 'advanceInstallment', label: 'قسط سلفة', value: 200, type: 'deduction' as const },
-    { key: 'violations', label: 'المخالفات', value: 50, type: 'deduction' as const },
-    { key: 'netSalary', label: 'الصافي', value: 3500, type: 'net' as const },
-    { key: 'transfer', label: 'التحويل', value: 3500, type: 'total' as const },
+    { key: 'name', get label() { return tl('الاسم'); }, value: 'أحمد محمد', type: 'info' as const },
+    { key: 'nationalId', get label() { return tl('رقم الهوية'); }, value: '1234567890', type: 'info' as const },
+    { key: 'city', get label() { return tl('المدينة'); }, value: 'الرياض', type: 'info' as const },
+    { key: 'month', get label() { return tl('الشهر'); }, value: 'مارس 2026', type: 'info' as const },
+    { key: 'status', get label() { return tl('الحالة'); }, value: 'معتمد', type: 'info' as const },
+    { key: 'paymentMethod', get label() { return tl('طريقة الصرف'); }, value: 'تحويل بنكي', type: 'info' as const },
+    { key: 'orders', get label() { return tl('الطلبات'); }, value: 150, type: 'earning' as const },
+    { key: 'platformTotal', get label() { return tl('إجمالي المنصات'); }, value: 2250, type: 'total' as const },
+    { key: 'incentives', get label() { return tl('الحوافز'); }, value: 500, type: 'earning' as const },
+    { key: 'sickAllowance', get label() { return tl('بدل مرضي'); }, value: 0, type: 'earning' as const },
+    { key: 'advanceInstallment', get label() { return tl('قسط سلفة'); }, value: 200, type: 'deduction' as const },
+    { key: 'violations', get label() { return tl('المخالفات'); }, value: 50, type: 'deduction' as const },
+    { key: 'netSalary', get label() { return tl('الصافي'); }, value: 3500, type: 'net' as const },
+    { key: 'transfer', get label() { return tl('التحويل'); }, value: 3500, type: 'total' as const },
   ],
   platforms: [
     { name: 'HungerStation', orders: 100, salary: 1500 },
@@ -51,31 +52,32 @@ const MOCK_PREVIEW_DATA = {
 };
 
 const AVAILABLE_COLUMNS = [
-  { key: 'name', label: 'الاسم' },
-  { key: 'nationalId', label: 'رقم الهوية' },
-  { key: 'jobTitle', label: 'المسمى الوظيفي' },
-  { key: 'city', label: 'المدينة' },
-  { key: 'month', label: 'الشهر' },
-  { key: 'status', label: 'الحالة' },
-  { key: 'paymentMethod', label: 'طريقة الصرف' },
-  { key: 'phone', label: 'الجوال' },
-  { key: 'bankAccount', label: 'الآيبان / الحساب' },
-  { key: 'workDays', label: 'أيام العمل' },
-  { key: 'fuelCost', label: 'تكلفة البنزين' },
-  { key: 'kilometers', label: 'الكيلومترات' },
-  { key: 'platformIncome', label: 'دخل المنصات' },
-  { key: 'orders', label: 'الطلبات' },
-  { key: 'platformTotal', label: 'إجمالي المنصات' },
-  { key: 'incentives', label: 'الحوافز' },
-  { key: 'sickAllowance', label: 'بدل مرضي' },
-  { key: 'advanceInstallment', label: 'قسط سلفة' },
-  { key: 'externalDeduction', label: 'خصومات خارجية' },
-  { key: 'violations', label: 'المخالفات' },
-  { key: 'netSalary', label: 'الصافي' },
-  { key: 'transfer', label: 'التحويل' },
+  { key: 'name', get label() { return tl('الاسم'); } },
+  { key: 'nationalId', get label() { return tl('رقم الهوية'); } },
+  { key: 'jobTitle', get label() { return tl('المسمى الوظيفي'); } },
+  { key: 'city', get label() { return tl('المدينة'); } },
+  { key: 'month', get label() { return tl('الشهر'); } },
+  { key: 'status', get label() { return tl('الحالة'); } },
+  { key: 'paymentMethod', get label() { return tl('طريقة الصرف'); } },
+  { key: 'phone', get label() { return tl('الجوال'); } },
+  { key: 'bankAccount', get label() { return tl('الآيبان / الحساب'); } },
+  { key: 'workDays', get label() { return tl('أيام العمل'); } },
+  { key: 'fuelCost', get label() { return tl('تكلفة البنزين'); } },
+  { key: 'kilometers', get label() { return tl('الكيلومترات'); } },
+  { key: 'platformIncome', get label() { return tl('دخل المنصات'); } },
+  { key: 'orders', get label() { return tl('الطلبات'); } },
+  { key: 'platformTotal', get label() { return tl('إجمالي المنصات'); } },
+  { key: 'incentives', get label() { return tl('الحوافز'); } },
+  { key: 'sickAllowance', get label() { return tl('بدل مرضي'); } },
+  { key: 'advanceInstallment', get label() { return tl('قسط سلفة'); } },
+  { key: 'externalDeduction', get label() { return tl('خصومات خارجية'); } },
+  { key: 'violations', get label() { return tl('المخالفات'); } },
+  { key: 'netSalary', get label() { return tl('الصافي'); } },
+  { key: 'transfer', get label() { return tl('التحويل'); } },
 ];
 
 export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?: boolean }>) {
+  const tl = useTl();
   const [activeTab, setActiveTab] = useState('editor');
   const [templates, setTemplates] = useState<SalarySlipTemplate[]>([]);
   const [currentTemplate, setCurrentTemplate] = useState<Partial<SalarySlipTemplate>>({
@@ -107,13 +109,13 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
           setCurrentTemplate(def);
         }
       } catch {
-        if (!cancelled) toast.error('فشل تحميل القوالب');
+        if (!cancelled) toast.error(tl('فشل تحميل القوالب'));
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [tl]);
 
   const loadTemplates = async (preferredTemplateId?: string) => {
     try {
@@ -125,7 +127,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
         setCurrentTemplate(preferred || data.find(t => t.is_default) || data[0]);
       }
     } catch {
-      toast.error('فشل تحميل القوالب');
+      toast.error(tl('فشل تحميل القوالب'));
     } finally {
       setLoading(false);
     }
@@ -134,7 +136,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
   const handleSave = async () => {
     const templateName = currentTemplate.name?.trim();
     if (!templateName) {
-      toast.error('يرجى إدخال اسم القالب');
+      toast.error(tl('يرجى إدخال اسم القالب'));
       return;
     }
     setSaving(true);
@@ -150,7 +152,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
           name: templateName,
           is_default: shouldBeDefault,
         });
-        toast.success('تم تحديث القالب بنجاح');
+        toast.success(tl('تم تحديث القالب بنجاح'));
       } else {
         savedTemplate = await salarySlipTemplateService.create({
           name: templateName,
@@ -159,7 +161,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
           selected_columns: currentTemplate.selected_columns ?? [],
           is_default: shouldBeDefault,
         });
-        toast.success('تم إنشاء القالب وتعيينه افتراضياً');
+        toast.success(tl('تم إنشاء القالب وتعيينه افتراضياً'));
       }
       setCurrentTemplate(savedTemplate);
       await loadTemplates(savedTemplate.id);
@@ -167,7 +169,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
       // so the payslip picks up the new header/footer without a page reload.
       await queryClient.invalidateQueries({ queryKey: ['salary-slip-template'] });
     } catch {
-      toast.error('فشل حفظ القالب');
+      toast.error(tl('فشل حفظ القالب'));
     } finally {
       setSaving(false);
     }
@@ -181,10 +183,10 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
     if (!deleteTemplateId) return;
     try {
       await salarySlipTemplateService.delete(deleteTemplateId);
-      toast.success('تم حذف القالب');
+      toast.success(tl('تم حذف القالب'));
       await loadTemplates();
     } catch {
-      toast.error('فشل حذف القالب');
+      toast.error(tl('فشل حذف القالب'));
     } finally {
       setDeleteTemplateId(null);
     }
@@ -245,18 +247,18 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
       <AlertDialog open={Boolean(deleteTemplateId)} onOpenChange={(v) => { if (!v) setDeleteTemplateId(null); }}>
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
-            <AlertDialogTitle>حذف القالب</AlertDialogTitle>
+            <AlertDialogTitle>{tl('حذف القالب')}</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف هذا القالب؟ لا يمكن التراجع عن هذا الإجراء.
+              {tl('هل أنت متأكد من حذف هذا القالب؟ لا يمكن التراجع عن هذا الإجراء.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogCancel>{tl('إلغاء')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={handleConfirmDelete}
             >
-              حذف
+              {tl('حذف')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -268,7 +270,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
         <Card className="overflow-hidden border-primary/20 bg-card/80 shadow-sm backdrop-blur-sm">
           <CardHeader className="pb-3 bg-primary/5">
             <CardTitle className="text-sm font-bold flex items-center gap-2">
-              <Layout size={16} /> القوالب المتاحة
+              <Layout size={16} />{' '}{tl('القوالب المتاحة')}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-2 space-y-1">
@@ -297,8 +299,8 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
                   className="h-7 w-7 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
                   onClick={() => { if (t.id) handleDelete(t.id); }}
                   disabled={t.is_default}
-                  title={t.is_default ? 'عيّن قالباً افتراضياً آخر قبل الحذف' : undefined}
-                  aria-label={`حذف قالب ${t.name}`}
+                  title={t.is_default ? tl('عيّن قالباً افتراضياً آخر قبل الحذف') : undefined}
+                  aria-label={tl('حذف قالب {{name}}', { name: t.name })}
                 >
                   <Trash2 size={14} className="text-destructive" />
                 </Button>
@@ -316,7 +318,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
                 is_default: false,
               })}
             >
-              <Plus size={14} /> إضافة قالب
+              <Plus size={14} />{' '}{tl('إضافة قالب')}
             </Button>
           </CardContent>
         </Card>
@@ -324,7 +326,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
         <Card className="border-border shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              <Columns size={14} /> الأعمدة المختارة
+              <Columns size={14} />{' '}{tl('الأعمدة المختارة')}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-3">
@@ -351,8 +353,8 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="flex flex-col gap-2 rounded-t-lg border border-b-0 bg-card p-2 sm:flex-row sm:items-center sm:justify-between">
             <TabsList className="grid w-full grid-cols-2 sm:max-w-[400px]">
-              <TabsTrigger value="editor" className="gap-2"><Settings2 size={16} /> المحرر</TabsTrigger>
-              <TabsTrigger value="preview" className="gap-2"><Eye size={16} /> المعاينة</TabsTrigger>
+              <TabsTrigger value="editor" className="gap-2"><Settings2 size={16} />{' '}{tl('المحرر')}</TabsTrigger>
+              <TabsTrigger value="preview" className="gap-2"><Eye size={16} />{' '}{tl('المعاينة')}</TabsTrigger>
             </TabsList>
             <div className="flex flex-wrap gap-2 sm:justify-end">
               <Button
@@ -362,11 +364,11 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
                 onClick={() => setCurrentTemplate({ ...currentTemplate, is_default: true })}
                 disabled={Boolean(currentTemplate.is_default)}
               >
-                {currentTemplate.is_default ? 'قالب افتراضي' : 'تعيين كافتراضي'}
+                {currentTemplate.is_default ? tl('قالب افتراضي') : tl('تعيين كافتراضي')}
               </Button>
               <Button size="sm" className="min-h-10 flex-1 gap-2 shadow-card sm:flex-none" onClick={handleSave} disabled={saving}>
                 {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
-                حفظ التغييرات
+                {tl('حفظ التغييرات')}
               </Button>
             </div>
           </div>
@@ -374,12 +376,12 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
           <Card className="rounded-t-none border-t-0 shadow-xl min-h-[600px]">
             <TabsContent value="editor" className="m-0 space-y-6 p-4 sm:p-6">
               <div className="space-y-2">
-                <label id="template_name-label" htmlFor="template_name" className="text-sm font-bold flex items-center gap-2"><Type size={14} /> اسم القالب</label>
+                <label id="template_name-label" htmlFor="template_name" className="text-sm font-bold flex items-center gap-2"><Type size={14} />{' '}{tl('اسم القالب')}</label>
                 <Input
                   id="template_name"
                   value={currentTemplate.name}
                   onChange={e => setCurrentTemplate({ ...currentTemplate, name: e.target.value })}
-                  placeholder="مثال: قالب الشركات، قالب المناديب المقيمين..."
+                  placeholder={tl('مثال: قالب الشركات، قالب المناديب المقيمين...')}
                   className="bg-primary/5 border-primary/10"
                 />
               </div>
@@ -387,10 +389,10 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label id="header_html-label" htmlFor="header_html" className="text-sm font-bold flex items-center gap-2">
-                    <Layout size={14} /> نص الترويسة (الهيدر)
+                    <Layout size={14} />{' '}{tl('نص الترويسة (الهيدر)')}
                   </label>
                   <CardDescription className="text-xs mb-1">
-                    أدخل بيانات الشركة بالعربي والإنجليزي (تظهر بالعربي يمين والإنجليزي يسار والشعار في الوسط)
+                    {tl('أدخل بيانات الشركة بالعربي والإنجليزي (تظهر بالعربي يمين والإنجليزي يسار والشعار في الوسط)')}
                   </CardDescription>
                   <ResizableTextarea
                     id="header_html"
@@ -405,10 +407,10 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
                 </div>
                 <div className="space-y-2">
                   <label id="footer_html-label" htmlFor="footer_html" className="text-sm font-bold flex items-center gap-2">
-                    <Layout size={14} /> نص التذييل (الفوتر)
+                    <Layout size={14} />{' '}{tl('نص التذييل (الفوتر)')}
                   </label>
                   <CardDescription className="text-xs mb-1">
-                    أدخل العنوان المطبوع بأسفل كشف الراتب (يظهر موسطاً بأسفل الصفحة دون شيء بعده)
+                    {tl('أدخل العنوان المطبوع بأسفل كشف الراتب (يظهر موسطاً بأسفل الصفحة دون شيء بعده)')}
                   </CardDescription>
                   <ResizableTextarea
                     id="footer_html"

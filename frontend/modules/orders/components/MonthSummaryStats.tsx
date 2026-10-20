@@ -5,6 +5,7 @@ import type { App } from '@modules/orders/types';
 import { Input } from '@shared/components/ui/input';
 import { cn } from '@shared/lib/utils';
 import { ProgressFill } from '@shared/components/ui/progress-indicators';
+import { useTl } from '@app/i18n/literals';
 
 type Props = Readonly<{
   loading: boolean;
@@ -24,6 +25,7 @@ type Props = Readonly<{
 }>;
 
 export function MonthSummaryStats(props: Readonly<Props>) {
+  const tl = useTl();
   const {
     loading,
     apps,
@@ -48,7 +50,7 @@ export function MonthSummaryStats(props: Readonly<Props>) {
       {/* Grand Total Card */}
       <div data-summary-tone="primary" className="summary-tone-card bg-card border border-primary/30 p-2.5 flex flex-col justify-between rounded-xl shadow-2xs min-w-[130px]">
         <div className="flex items-center justify-between gap-1.5">
-          <span className="text-xs text-muted-foreground font-medium">إجمالي الشهر</span>
+          <span className="text-xs text-muted-foreground font-medium">{tl('إجمالي الشهر')}</span>
           <div className="w-6 h-6 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
             <TrendingUp size={13} className="text-primary" />
           </div>
@@ -56,10 +58,10 @@ export function MonthSummaryStats(props: Readonly<Props>) {
         <div className="mt-1">
           <p className="text-base font-bold text-foreground leading-tight tabular-nums">
             {grandTotal.toLocaleString('en-US')}{' '}
-            <span className="text-xs font-normal text-muted-foreground">طلب</span>
+            <span className="text-xs font-normal text-muted-foreground">{tl('طلب')}</span>
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {employeesCount} مندوب
+            {tl('{{employeesCount}} مندوب', { employeesCount })}
           </p>
         </div>
       </div>
@@ -92,7 +94,7 @@ export function MonthSummaryStats(props: Readonly<Props>) {
                 </span>
                 <span className="text-sm font-bold tabular-nums text-foreground">
                   {total.toLocaleString('en-US')}
-                  <span className="text-xs font-normal text-muted-foreground ms-1">طلب</span>
+                  <span className="text-xs font-normal text-muted-foreground ms-1">{tl('طلب')}</span>
                 </span>
               </div>
               {rawPercent !== null && (
@@ -125,12 +127,12 @@ export function MonthSummaryStats(props: Readonly<Props>) {
             <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50 text-xs">
               {/* Platform Target */}
               <div className="flex items-center gap-1">
-                <span className="text-muted-foreground text-xs whitespace-nowrap">المنصة:</span>
+                <span className="text-muted-foreground text-xs whitespace-nowrap">{tl('المنصة:')}</span>
                 <Input
                   type="text"
                   inputMode="numeric"
-                  placeholder="هدف المنصة"
-                  title="هدف المنصة الإجمالي"
+                  placeholder={tl('هدف المنصة')}
+                  title={tl('هدف المنصة الإجمالي')}
                   value={targets[app.id] ?? ''}
                   onChange={(e) => {
                     const val = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d).toString()).replace(/\D/g, '');
@@ -145,12 +147,12 @@ export function MonthSummaryStats(props: Readonly<Props>) {
 
               {/* Rider Target */}
               <div className="flex items-center gap-1">
-                <span className="text-muted-foreground text-xs whitespace-nowrap">المندوب:</span>
+                <span className="text-muted-foreground text-xs whitespace-nowrap">{tl('المندوب:')}</span>
                 <Input
                   type="text"
                   inputMode="numeric"
-                  placeholder="هدف المندوب"
-                  title="هدف المندوب الواحد"
+                  placeholder={tl('هدف المندوب')}
+                  title={tl('هدف المندوب الواحد')}
                   value={employeeTargets[app.id] ?? ''}
                   onChange={(e) => {
                     const val = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d).toString()).replace(/\D/g, '');

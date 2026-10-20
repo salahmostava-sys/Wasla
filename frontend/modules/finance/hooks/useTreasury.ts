@@ -6,14 +6,16 @@ import { treasuryService } from '@services/treasuryService';
 import type { TreasuryTransaction } from '../types/treasury';
 import type { TablesInsert } from '@services/supabase/types';
 import { useUndo } from '@shared/context/UndoContext';
+import { tl, useTl } from '@app/i18n/literals';
 
 function describeTreasuryTxType(type: TreasuryTransaction['type']): string {
-  if (type === 'income') return 'إيراد';
-  if (type === 'expense') return 'مصروف';
-  return 'تحويل';
+  if (type === 'income') return tl('إيراد');
+  if (type === 'expense') return tl('مصروف');
+  return tl('تحويل');
 }
 
 export function useTreasury(from: string, to: string) {
+  const tl = useTl();
   const { enabled, userId } = useAuthQueryGate();
   const queryClient = useQueryClient();
   const userKey = authQueryUserId(userId);
@@ -62,7 +64,7 @@ export function useTreasury(from: string, to: string) {
       queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
       queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
       registerAction({
-        description: `إضافة قيد — ${describeTreasuryTxType(newTx.type)} ${formatCurrency(Number(newTx.amount))}`,
+        description: tl('إضافة قيد — {{type}} {{value}}', { type: describeTreasuryTxType(newTx.type), value: formatCurrency(Number(newTx.amount)) }),
         undoCommand: async () => {
           await treasuryService.deleteTransaction(newTx.id);
           queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
@@ -82,7 +84,7 @@ export function useTreasury(from: string, to: string) {
       const prevTx = currentTxs?.find(t => t.id === variables.id);
       if (prevTx) {
         registerAction({
-          description: `تعديل قيد — ${describeTreasuryTxType(prevTx.type)} ${formatCurrency(Number(prevTx.amount))}`,
+          description: tl('تعديل قيد — {{type}} {{value}}', { type: describeTreasuryTxType(prevTx.type), value: formatCurrency(Number(prevTx.amount)) }),
           undoCommand: async () => {
             await treasuryService.updateTransaction(variables.id, {
               type: prevTx.type,
@@ -111,7 +113,7 @@ export function useTreasury(from: string, to: string) {
       queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
       queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
       registerAction({
-        description: `حذف قيد — ${describeTreasuryTxType(deletedTx.type)} ${formatCurrency(Number(deletedTx.amount))}`,
+        description: tl('حذف قيد — {{type}} {{value}}', { type: describeTreasuryTxType(deletedTx.type), value: formatCurrency(Number(deletedTx.amount)) }),
         undoCommand: async () => {
           await treasuryService.createTransaction({
             type: deletedTx.type,

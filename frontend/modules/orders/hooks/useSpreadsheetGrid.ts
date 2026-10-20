@@ -20,8 +20,10 @@ import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/ord
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
+import { useTl } from '@app/i18n/literals';
 
 export function useSpreadsheetGrid() {
+  const tl = useTl();
   const queryClient = useQueryClient();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
@@ -85,14 +87,14 @@ export function useSpreadsheetGrid() {
 
   useEffect(() => {
     if (isDirty) {
-      toast.error('تم تجاهل تعديلات غير محفوظة', { description: 'تم التنقل قبل حفظ تعديلات الشهر السابق.' });
+      toast.error(tl('تم تجاهل تعديلات غير محفوظة'), { description: tl('تم التنقل قبل حفظ تعديلات الشهر السابق.') });
     }
     setData(sq.spreadsheetMonthData);
     setIsDirty(false);
     // Only the server data identity should re-run this sync; isDirty is read, not depended on,
     // so a local edit doesn't itself re-trigger (and immediately clear) this effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sq.spreadsheetMonthData]);
+  }, [sq.spreadsheetMonthData, tl]);
 
   useEffect(() => {
     setIsMonthLocked(sq.spreadsheetMonthLock);
@@ -101,9 +103,9 @@ export function useSpreadsheetGrid() {
   useEffect(() => {
     const error = sq.spreadsheetBaseError || sq.spreadsheetMonthError || sq.spreadsheetLockError;
     if (!error) return;
-    const message = getErrorMessage(error, 'فشل تحميل بيانات الطلبات');
+    const message = getErrorMessage(error, tl('فشل تحميل بيانات الطلبات'));
     toast.error(TOAST_ERROR_GENERIC, { description: message });
-  }, [sq.spreadsheetBaseError, sq.spreadsheetMonthError, sq.spreadsheetLockError]);
+  }, [sq.spreadsheetBaseError, sq.spreadsheetMonthError, sq.spreadsheetLockError, tl]);
 
   const employeeIdsWithOrdersOnFilteredPlatform = useMemo(() => {
     if (platformFilter === 'all') return new Set<string>();
@@ -365,10 +367,10 @@ export function useSpreadsheetGrid() {
         await orderService.unlockMonth(my);
         setIsMonthLocked(false);
         queryClient.invalidateQueries({ queryKey: sq.qk.spreadsheetMonthLock(year, month) });
-        toast.success('تم فتح الشهر بنجاح');
+        toast.success(tl('تم فتح الشهر بنجاح'));
       } else {
         if (!isPastMonth(year, month)) {
-          toast.error('لا يمكن قفل الشهر الحالي أو المستقبلي');
+          toast.error(tl('لا يمكن قفل الشهر الحالي أو المستقبلي'));
           setLockingMonth(false);
           return;
         }
@@ -376,10 +378,10 @@ export function useSpreadsheetGrid() {
         setIsMonthLocked(true);
         setCellPopover(null);
         queryClient.invalidateQueries({ queryKey: sq.qk.spreadsheetMonthLock(year, month) });
-        toast.success('تم قفل الشهر بنجاح');
+        toast.success(tl('تم قفل الشهر بنجاح'));
       }
     } catch (e: unknown) {
-      const message = getErrorMessage(e, 'فشل العملية');
+      const message = getErrorMessage(e, tl('فشل العملية'));
       toast.error(TOAST_ERROR_GENERIC, { description: message });
     } finally {
       setLockingMonth(false);
@@ -405,10 +407,10 @@ export function useSpreadsheetGrid() {
         count = await bulkDeleteService.deleteDay(date);
       }
 
-      toast.success(`تم حذف ${count} طلب بنجاح`);
+      toast.success(tl('تم حذف {{count}} طلب بنجاح', { count }));
       await invalidateMonthDependencies();
     } catch (e: unknown) {
-      const message = getErrorMessage(e, 'فشل الحذف');
+      const message = getErrorMessage(e, tl('فشل الحذف'));
       toast.error(TOAST_ERROR_GENERIC, { description: message });
       throw e;
     }
@@ -417,13 +419,13 @@ export function useSpreadsheetGrid() {
   const handleDeleteImportBatch = useCallback(async (batchId: string) => {
     try {
       await performanceService.deleteImportBatch(batchId);
-      toast.success('تم حذف سجل الاستيراد');
+      toast.success(tl('تم حذف سجل الاستيراد'));
       await queryClient.invalidateQueries({ queryKey: importHistoryQueryKey });
     } catch (e: unknown) {
-      const message = getErrorMessage(e, 'فشل حذف السجل');
+      const message = getErrorMessage(e, tl('فشل حذف السجل'));
       toast.error(TOAST_ERROR_GENERIC, { description: message });
     }
-  }, [importHistoryQueryKey, queryClient]);
+  }, [importHistoryQueryKey, queryClient, tl]);
 
   const seqColMin = 36;
   const repColMin = 132;

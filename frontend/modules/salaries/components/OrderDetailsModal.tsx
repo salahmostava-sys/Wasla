@@ -18,6 +18,7 @@ import {
   hasPlatformActivity,
 } from '@modules/salaries/lib/salaryUtils';
 import type { SalaryRow, SchemeData } from '@modules/salaries/types/salary.types';
+import { tl, useTl } from '@app/i18n/literals';
 
 interface OrderDetailsModalProps {
   row: SalaryRow;
@@ -25,12 +26,13 @@ interface OrderDetailsModalProps {
 }
 
 function getWorkTypeBadge(workType?: string | null) {
-  if (workType === 'shift') return { label: 'دوام', className: 'bg-info/10 text-info border-info/20' };
-  if (workType === 'hybrid') return { label: 'مختلط', className: 'bg-warning/10 text-warning border-warning/20' };
-  return { label: 'طلبات', className: 'bg-primary/10 text-primary border-primary/20' };
+  if (workType === 'shift') return { label: tl('دوام'), className: 'bg-info/10 text-info border-info/20' };
+  if (workType === 'hybrid') return { label: tl('مختلط'), className: 'bg-warning/10 text-warning border-warning/20' };
+  return { label: tl('طلبات'), className: 'bg-primary/10 text-primary border-primary/20' };
 }
 
 export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDetailsModalProps>) {
+  const tl = useTl();
   const [open, setOpen] = useState(false);
   
   const totalActivity = Object.values(row.platformOrders).reduce((sum, count) => sum + count, 0);
@@ -53,14 +55,14 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
         >
           <Package className="h-3.5 w-3.5" />
           <span>{totalActivity.toLocaleString('en-US')}</span>
-          <span className="text-muted-foreground">نشاط</span>
+          <span className="text-muted-foreground">{tl('نشاط')}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-lg" dir="rtl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Package className="h-5 w-5 text-primary" />
-            تفاصيل النشاط والراتب
+            {tl('تفاصيل النشاط والراتب')}
           </DialogTitle>
         </DialogHeader>
         
@@ -75,18 +77,18 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="bg-primary/10 rounded-lg p-3 text-center">
               <div className="text-lg font-bold leading-tight text-primary">{activitySummary}</div>
-              <div className="mt-1 text-xs text-muted-foreground">إجمالي النشاط</div>
+              <div className="mt-1 text-xs text-muted-foreground">{tl('إجمالي النشاط')}</div>
             </div>
             <div className="bg-success/10 rounded-lg p-3 text-center">
               <div className="text-2xl font-bold font-mono tabular-nums text-success">{formatCurrency(totalSalary)}</div>
-              <div className="text-xs text-muted-foreground">الراتب الأساسي</div>
+              <div className="text-xs text-muted-foreground">{tl('الراتب الأساسي')}</div>
             </div>
           </div>
           
           {/* Platform Breakdown */}
           <div className="border rounded-lg overflow-hidden">
             <div className="bg-muted/50 px-3 py-2 text-xs font-semibold border-b">
-              تفصيل النشاط حسب المنصة
+              {tl('تفصيل النشاط حسب المنصة')}
             </div>
             <div className="divide-y">
               {platforms.map(platform => {
@@ -109,16 +111,16 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
                           {workTypeBadge.label}
                         </Badge>
                         {scheme?.scheme_type === 'fixed_monthly' && (
-                          <span className="text-xs text-muted-foreground">(راتب ثابت)</span>
+                          <span className="text-xs text-muted-foreground">{tl('(راتب ثابت)')}</span>
                         )}
                       </div>
                       <div className="text-xs text-muted-foreground mt-1">
                         <span>{activityLabel}</span>
                         {metric?.workType === 'orders' && orders > 0 && (
-                          <span> • متوسط: {avgPerOrder.toFixed(2)} ر.س / طلب</span>
+                          <span>{' '}{tl('• متوسط: {{value}} ر.س / طلب', { value: avgPerOrder.toFixed(2) })}</span>
                         )}
                         {metric?.workType === 'shift' && shiftDays > 0 && (
-                          <span> • متوسط: {avgPerShift.toFixed(2)} ر.س / دوام</span>
+                          <span>{' '}{tl('• متوسط: {{value}} ر.س / دوام', { value: avgPerShift.toFixed(2) })}</span>
                         )}
                       </div>
                     </div>
@@ -134,7 +136,7 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
               
               {platforms.length === 0 && (
                 <div className="px-3 py-4 text-center text-muted-foreground text-sm">
-                  لا يوجد نشاط مسجل لهذا الشهر
+                  {tl('لا يوجد نشاط مسجل لهذا الشهر')}
                 </div>
               )}
             </div>
@@ -144,12 +146,12 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
           <div className="bg-info/10 rounded-lg p-3">
             <div className="flex items-center gap-2 text-xs font-medium text-info mb-2">
               <Calculator className="h-4 w-4" />
-              طريقة حساب الراتب
+              {tl('طريقة حساب الراتب')}
             </div>
             <div className="text-xs space-y-1 text-muted-foreground">
-              <p>• المنصات حسب الطلب تُحسب بالطلبات × الشريحة أو قاعدة التسعير.</p>
-              <p>• منصات الدوام لا تدخل ضمن الطلبات اليومية، وتُحسب بعدد أيام الدوام المؤهلة.</p>
-              <p>• المنصات المختلطة قد تجمع بين الدوام والطلبات حسب إعداد المنصة.</p>
+              <p>{tl('• المنصات حسب الطلب تُحسب بالطلبات × الشريحة أو قاعدة التسعير.')}</p>
+              <p>{tl('• منصات الدوام لا تدخل ضمن الطلبات اليومية، وتُحسب بعدد أيام الدوام المؤهلة.')}</p>
+              <p>{tl('• المنصات المختلطة قد تجمع بين الدوام والطلبات حسب إعداد المنصة.')}</p>
             </div>
           </div>
           
@@ -161,7 +163,7 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
             <div className="bg-success/10 rounded-lg p-3 flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-success" />
               <span className="text-xs text-success">
-                تم تحقيق هدف الطلبات في إحدى المنصات - مكافأة إضافية مضافة!
+                {tl('تم تحقيق هدف الطلبات في إحدى المنصات - مكافأة إضافية مضافة!')}
               </span>
             </div>
           )}
@@ -169,15 +171,15 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
 
         {(activityTotals.orders > 0 || activityTotals.shiftDays > 0) && (
           <div className="px-1 pb-2 text-xs text-muted-foreground">
-            {activityTotals.orders > 0 && <span>{activityTotals.orders.toLocaleString('en-US')} طلب</span>}
+            {activityTotals.orders > 0 && <span>{tl('{{value}} طلب', { value: activityTotals.orders.toLocaleString('en-US') })}</span>}
             {activityTotals.orders > 0 && activityTotals.shiftDays > 0 && <span> • </span>}
-            {activityTotals.shiftDays > 0 && <span>{activityTotals.shiftDays.toLocaleString('en-US')} دوام</span>}
+            {activityTotals.shiftDays > 0 && <span>{tl('{{value}} دوام', { value: activityTotals.shiftDays.toLocaleString('en-US') })}</span>}
           </div>
         )}
 
         <div className="flex justify-end">
           <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
-            إغلاق
+            {tl('إغلاق')}
           </Button>
         </div>
       </DialogContent>

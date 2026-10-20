@@ -25,11 +25,12 @@ import {
 } from './TreasuryLedgerFilters';
 import { TreasuryLedgerTable } from './TreasuryLedgerTable';
 import { DateRangeField } from '@shared/components/DateRangeField';
+import { tl, useTl } from '@app/i18n/literals';
 
 function treasuryTxTypeLabel(type: TreasuryTransactionType): string {
-  if (type === 'income') return 'إيراد';
-  if (type === 'expense') return 'مصروف';
-  return 'تحويل';
+  if (type === 'income') return tl('إيراد');
+  if (type === 'expense') return tl('مصروف');
+  return tl('تحويل');
 }
 
 function treasuryTxTypeColorClass(type: TreasuryTransactionType): string {
@@ -39,6 +40,7 @@ function treasuryTxTypeColorClass(type: TreasuryTransactionType): string {
 }
 
 export function TreasuryTab() {
+  const tl = useTl();
   const [from, setFrom] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'));
   const [to, setTo] = useState(format(new Date(), 'yyyy-MM-dd'));
 
@@ -110,10 +112,10 @@ export function TreasuryTab() {
           transaction_date: editForm.date,
         }
       });
-      toast.success('تم تعديل القيد بنجاح');
+      toast.success(tl('تم تعديل القيد بنجاح'));
       setEditTarget(null);
     } catch {
-      toast.error('فشل في تعديل القيد');
+      toast.error(tl('فشل في تعديل القيد'));
     }
   };
 
@@ -142,9 +144,9 @@ export function TreasuryTab() {
       setAddForm(createEmptyTransactionForm());
       setFile(null);
       setIsAddingRow(false);
-      toast.success('تم تسجيل العملية بنجاح');
+      toast.success(tl('تم تسجيل العملية بنجاح'));
     } catch {
-      toast.error('فشل في تسجيل العملية');
+      toast.error(tl('فشل في تسجيل العملية'));
     }
   };
 
@@ -152,9 +154,9 @@ export function TreasuryTab() {
     if (!deleteTarget) return;
     try {
       await deleteTransaction(deleteTarget);
-      toast.success('تم حذف القيد بنجاح');
+      toast.success(tl('تم حذف القيد بنجاح'));
     } catch {
-      toast.error('فشل في حذف القيد');
+      toast.error(tl('فشل في حذف القيد'));
     } finally {
       setDeleteTarget(null);
     }
@@ -201,7 +203,7 @@ export function TreasuryTab() {
       const url = await storageService.createSignedUrl('advance-attachments', transaction.attachment_url);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch {
-      toast.error('فشل فتح المرفق');
+      toast.error(tl('فشل فتح المرفق'));
     }
   };
 
@@ -216,7 +218,7 @@ export function TreasuryTab() {
       anchor.click();
       anchor.remove();
     } catch {
-      toast.error('فشل تحميل المرفق');
+      toast.error(tl('فشل تحميل المرفق'));
     }
   };
 
@@ -246,7 +248,7 @@ export function TreasuryTab() {
       {appRevenues.length > 0 && (
         <div className="bg-success/5 border border-success/20 rounded-xl p-4">
           <h3 className="text-sm font-bold text-success flex items-center gap-2 mb-3">
-            <TrendingUp size={16} /> المبالغ المحصلة من المنصات (خلال الفترة)
+            <TrendingUp size={16} />{' '}{tl('المبالغ المحصلة من المنصات (خلال الفترة)')}
           </h3>
           <div className="flex flex-wrap gap-3">
             {appRevenues.map(ar => (
@@ -282,11 +284,11 @@ export function TreasuryTab() {
       {/* ── Ledger Table ─────────────────────────────── */}
       <div className="bg-card shadow-sm border border-border rounded-xl flex flex-col">
         <div className="p-4 border-b border-border/50 flex flex-wrap items-center justify-between gap-3 bg-muted/20">
-          <h3 className="font-bold flex items-center gap-2">سجل الحركة (دفتر الأستاذ)</h3>
+          <h3 className="font-bold flex items-center gap-2">{tl('سجل الحركة (دفتر الأستاذ)')}</h3>
           <div className="flex items-center gap-2 flex-wrap">
             {!isAddingRow && (
               <Button onClick={() => setIsAddingRow(true)} size="sm" className="h-8 gap-1">
-                <span className="text-lg leading-none">+</span> تسجيل عملية
+                <span className="text-lg leading-none">+</span>{' '}{tl('تسجيل عملية')}
               </Button>
             )}
             <Button
@@ -296,7 +298,7 @@ export function TreasuryTab() {
               onClick={() => setShowFilters(v => !v)}
             >
               <SlidersHorizontal size={13} />
-              فلتر
+              {tl('فلتر')}
               {activeFilterCount > 0 && (
                 <span className="absolute -top-1.5 -start-1.5 bg-primary text-primary-foreground text-xs w-4 h-4 rounded-full flex items-center justify-center font-bold">
                   {activeFilterCount}
@@ -341,30 +343,30 @@ export function TreasuryTab() {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <Trash2 size={16} className="text-destructive" />
-              تأكيد حذف القيد
+              {tl('تأكيد حذف القيد')}
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
-                <p>هل أنت متأكد من حذف هذا القيد؟ <strong>لا يمكن التراجع عن هذا الإجراء.</strong></p>
+                <p>{tl('هل أنت متأكد من حذف هذا القيد؟')}{' '}<strong>{tl('لا يمكن التراجع عن هذا الإجراء.')}</strong></p>
                 {deleteTarget && (
                   <div className="bg-muted/50 rounded-lg p-3 border border-border/50 space-y-1 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">النوع:</span>
+                      <span className="text-muted-foreground">{tl('النوع:')}</span>
                       <span className={`font-semibold ${treasuryTxTypeColorClass(deleteTarget.type)}`}>
                         {treasuryTxTypeLabel(deleteTarget.type)}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">المبلغ:</span>
+                      <span className="text-muted-foreground">{tl('المبلغ:')}</span>
                       <span className="font-bold">{formatCurrency(Number(deleteTarget.amount))}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">التاريخ:</span>
+                      <span className="text-muted-foreground">{tl('التاريخ:')}</span>
                       <span dir="ltr">{deleteTarget.transaction_date}</span>
                     </div>
                     {deleteTarget.description && (
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">البيان:</span>
+                        <span className="text-muted-foreground">{tl('البيان:')}</span>
                         <span className="truncate max-w-[180px]">{deleteTarget.description}</span>
                       </div>
                     )}
@@ -374,14 +376,14 @@ export function TreasuryTab() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogCancel>{tl('إلغاء')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDelete}
               disabled={isDeletingTransaction}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {isDeletingTransaction ? <Loader2 size={14} className="animate-spin me-1" /> : null}
-              حذف القيد
+              {tl('حذف القيد')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

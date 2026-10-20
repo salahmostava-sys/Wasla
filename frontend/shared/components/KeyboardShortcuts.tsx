@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@shared/components/ui/dialog';
+import { useTl } from '@app/i18n/literals';
 
 type Shortcut = {
   keys: string[];
@@ -52,21 +53,22 @@ function ShortcutRow({ shortcut }: Readonly<{ shortcut: Shortcut }>) {
  * تظهر قائمة بكل الاختصارات المتاحة للمستخدمين المتقدمين.
  */
 export function KeyboardShortcuts() {
+  const tl = useTl();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
   const shortcuts: Shortcut[] = [
     {
       keys: ['Shift', '?'],
-      label: 'فتح الاختصارات',
-      action: 'نافذة المساعدة',
+      label: tl('فتح الاختصارات'),
+      action: tl('نافذة المساعدة'),
       icon: <Search size={14} />,
       handler: () => setOpen(true),
     },
     {
       keys: ['Ctrl', 'K'],
-      label: 'بحث سريع',
-      action: 'فتح شريط البحث',
+      label: tl('بحث سريع'),
+      action: tl('فتح شريط البحث'),
       icon: <Search size={14} />,
       handler: () => {
         setOpen(false);
@@ -77,50 +79,50 @@ export function KeyboardShortcuts() {
     },
     {
       keys: ['Ctrl', 'D'],
-      label: 'الرئيسية',
-      action: 'لوحة التحكم',
+      label: tl('الرئيسية'),
+      action: tl('لوحة التحكم'),
       icon: <LayoutDashboard size={14} />,
       handler: () => { setOpen(false); navigate('/'); },
     },
     {
       keys: ['Ctrl', 'E'],
-      label: 'الموظفون',
-      action: 'قائمة الموظفين',
+      label: tl('الموظفون'),
+      action: tl('قائمة الموظفين'),
       icon: <Users size={14} />,
       handler: () => { setOpen(false); navigate('/employees'); },
     },
     {
       keys: ['Ctrl', 'O'],
-      label: 'الطلبات',
-      action: 'إدارة الطلبات',
+      label: tl('الطلبات'),
+      action: tl('إدارة الطلبات'),
       icon: <ClipboardList size={14} />,
       handler: () => { setOpen(false); navigate('/orders'); },
     },
     {
       keys: ['Ctrl', 'S'],
-      label: 'الرواتب',
-      action: 'كشف الرواتب',
+      label: tl('الرواتب'),
+      action: tl('كشف الرواتب'),
       icon: <Banknote size={14} />,
       handler: () => { setOpen(false); navigate('/salaries'); },
     },
     {
       keys: ['Ctrl', 'M'],
-      label: 'الصيانة',
-      action: 'الصيانة والمخزون',
+      label: tl('الصيانة'),
+      action: tl('الصيانة والمخزون'),
       icon: <Wrench size={14} />,
       handler: () => { setOpen(false); navigate('/maintenance'); },
     },
     {
       keys: ['Ctrl', ','],
-      label: 'الإعدادات',
-      action: 'إعدادات النظام',
+      label: tl('الإعدادات'),
+      action: tl('إعدادات النظام'),
       icon: <Settings size={14} />,
       handler: () => { setOpen(false); navigate('/settings'); },
     },
     {
       keys: ['Esc'],
-      label: 'رجوع / إغلاق',
-      action: 'إلغاء العملية الحالية',
+      label: tl('رجوع / إغلاق'),
+      action: tl('إلغاء العملية الحالية'),
       handler: () => setOpen(false),
     },
   ];
@@ -174,14 +176,14 @@ export function KeyboardShortcuts() {
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-            <Keyboard size={18} aria-hidden /> اختصارات لوحة المفاتيح
+            <Keyboard size={18} aria-hidden />{' '}{tl('اختصارات لوحة المفاتيح')}
           </DialogTitle>
         </DialogHeader>
 
         <div className="mt-2 max-h-[50vh] overflow-y-auto">
           {/* Navigation section */}
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            التنقل
+            {tl('التنقل')}
           </h4>
           <div className="mb-4 space-y-1">
             {shortcuts.slice(2, 8).map((s) => (
@@ -191,7 +193,7 @@ export function KeyboardShortcuts() {
 
           {/* Utility section */}
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            أدوات
+            {tl('أدوات')}
           </h4>
           <div className="space-y-1">
             {shortcuts.filter(s => s.keys.includes('K') || s.keys.includes('?') || s.keys.includes('Esc')).map((s) => (
@@ -201,7 +203,7 @@ export function KeyboardShortcuts() {
         </div>
 
         <p className="mt-3 text-center text-xs text-muted-foreground/60">
-          اضغط Shift + ? في أي وقت لعرض هذه النافذة
+          {tl('اضغط Shift + ? في أي وقت لعرض هذه النافذة')}
         </p>
       </DialogContent>
     </Dialog>

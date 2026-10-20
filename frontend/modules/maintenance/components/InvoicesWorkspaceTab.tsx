@@ -23,12 +23,14 @@ import {
   findCheapestOffers,
   type InvoiceSnapshot,
 } from '@modules/maintenance/lib/invoiceComparison';
+import { useTl } from '@app/i18n/literals';
 
 const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString(ARABIC_LOCALE, {
   year: 'numeric', month: 'short', day: 'numeric',
 });
 
 export function InvoicesWorkspaceTab() {
+  const tl = useTl();
   const invoicesQuery = useMaintenanceInvoices();
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -79,7 +81,7 @@ export function InvoicesWorkspaceTab() {
       const url = await storageService.createSignedUrl('invoice-attachments', invoice.attachmentUrl);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (error) {
-      toast({ title: 'تعذر فتح الفاتورة', description: getErrorMessage(error), variant: 'destructive' });
+      toast({ title: tl('تعذر فتح الفاتورة'), description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 
@@ -124,30 +126,30 @@ export function InvoicesWorkspaceTab() {
     return <div className="space-y-3" aria-busy="true">{[1, 2, 3].map((row) => <Skeleton key={row} className="h-24 rounded-xl" />)}</div>;
   }
   if (invoicesQuery.isError) {
-    return <QueryErrorRetry error={invoicesQuery.error} onRetry={() => invoicesQuery.refetch().catch(() => {})} title="تعذر تحميل الفواتير" hint="تحقق من تطبيق تحديثات قاعدة البيانات ثم أعد المحاولة." />;
+    return <QueryErrorRetry error={invoicesQuery.error} onRetry={() => invoicesQuery.refetch().catch(() => {})} title={tl('تعذر تحميل الفواتير')} hint={tl('تحقق من تطبيق تحديثات قاعدة البيانات ثم أعد المحاولة.')} />;
   }
 
   return (
     <Tabs defaultValue="archive" className="space-y-4">
       <TabsList className="grid h-auto w-full grid-cols-1 gap-1 rounded-xl border border-border bg-muted/40 p-1 sm:grid-cols-3">
-        <TabsTrigger value="archive" className="gap-2"><FileText size={15} /> أرشيف الفواتير</TabsTrigger>
-        <TabsTrigger value="compare" className="gap-2"><FileSearch size={15} /> مقارنة الفواتير</TabsTrigger>
-        <TabsTrigger value="quote" className="gap-2"><ShoppingBasket size={15} /> باحث أفضل سعر</TabsTrigger>
+        <TabsTrigger value="archive" className="gap-2"><FileText size={15} />{' '}{tl('أرشيف الفواتير')}</TabsTrigger>
+        <TabsTrigger value="compare" className="gap-2"><FileSearch size={15} />{' '}{tl('مقارنة الفواتير')}</TabsTrigger>
+        <TabsTrigger value="quote" className="gap-2"><ShoppingBasket size={15} />{' '}{tl('باحث أفضل سعر')}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="archive" className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-semibold text-foreground">الفواتير المسجلة</h2>
-            <p className="text-xs text-muted-foreground">مرتبة من الأحدث إلى الأقدم مع البنود والإجمالي وصورة الفاتورة.</p>
+            <h2 className="font-semibold text-foreground">{tl('الفواتير المسجلة')}</h2>
+            <p className="text-xs text-muted-foreground">{tl('مرتبة من الأحدث إلى الأقدم مع البنود والإجمالي وصورة الفاتورة.')}</p>
           </div>
           <div className="relative w-full sm:w-80">
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
-            <Input aria-label="بحث في الفواتير" value={archiveSearch} onChange={(event) => setArchiveSearch(event.target.value)} placeholder="رقم الفاتورة، المورد أو الصنف..." className="ps-9" />
+            <Input aria-label={tl('بحث في الفواتير')} value={archiveSearch} onChange={(event) => setArchiveSearch(event.target.value)} placeholder={tl('رقم الفاتورة، المورد أو الصنف...')} className="ps-9" />
           </div>
         </div>
         {archiveRows.length === 0 ? (
-          <EmptyState text="لا توجد فواتير مطابقة للبحث." />
+          <EmptyState text={tl('لا توجد فواتير مطابقة للبحث.')} />
         ) : (
           <div className="grid gap-3 lg:grid-cols-2">
             {archiveRows.map((invoice) => {
@@ -161,7 +163,7 @@ export function InvoicesWorkspaceTab() {
                     </div>
                     <div className="shrink-0 text-end">
                       <p className="font-bold text-primary">{formatCurrency(total)}</p>
-                      <p className="text-xs text-muted-foreground">{invoice.items.length} بنود</p>
+                      <p className="text-xs text-muted-foreground">{tl('{{count}} بنود', { count: invoice.items.length })}</p>
                     </div>
                   </div>
                   <div className="mt-3 space-y-2">
@@ -173,7 +175,7 @@ export function InvoicesWorkspaceTab() {
                     ))}
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-2">
-                    {invoice.attachmentUrl && <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => void openAttachment(invoice)}><Paperclip size={14} /> عرض الفاتورة</Button>}
+                    {invoice.attachmentUrl && <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => void openAttachment(invoice)}><Paperclip size={14} />{' '}{tl('عرض الفاتورة')}</Button>}
                     {permissions.can_delete && (
                       <Button
                         type="button"
@@ -197,8 +199,8 @@ export function InvoicesWorkspaceTab() {
 
       <TabsContent value="compare" className="space-y-4">
         <div>
-          <h2 className="font-semibold text-foreground">حدد الفواتير المراد مقارنتها</h2>
-          <p className="text-xs text-muted-foreground">يعرض كل صنف وأسعاره لدى الموردين، مع تمييز أقل سعر وفرق التوفير.</p>
+          <h2 className="font-semibold text-foreground">{tl('حدد الفواتير المراد مقارنتها')}</h2>
+          <p className="text-xs text-muted-foreground">{tl('يعرض كل صنف وأسعاره لدى الموردين، مع تمييز أقل سعر وفرق التوفير.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {invoices.map((invoice) => {
@@ -212,10 +214,10 @@ export function InvoicesWorkspaceTab() {
             );
           })}
         </div>
-        {comparisonInvoices.length < 2 ? <EmptyState text="اختر فاتورتين على الأقل لإجراء المقارنة." /> : (
+        {comparisonInvoices.length < 2 ? <EmptyState text={tl('اختر فاتورتين على الأقل لإجراء المقارنة.')} /> : (
           <div className="overflow-x-auto rounded-xl border border-border/60">
             <table className="data-table w-full min-w-[760px] text-sm">
-              <thead><tr><th className="p-3 text-start">الصنف</th><th className="p-3 text-start">أقل سعر</th><th className="p-3 text-start">المؤسسة الأرخص</th><th className="p-3 text-start">كل الأسعار</th><th className="p-3 text-start">التوفير</th></tr></thead>
+              <thead><tr><th className="p-3 text-start">{tl('الصنف')}</th><th className="p-3 text-start">{tl('أقل سعر')}</th><th className="p-3 text-start">{tl('المؤسسة الأرخص')}</th><th className="p-3 text-start">{tl('كل الأسعار')}</th><th className="p-3 text-start">{tl('التوفير')}</th></tr></thead>
               <tbody className="divide-y divide-border/50">
                 {comparison.map((row) => (
                   <tr key={row.normalizedName}>
@@ -234,22 +236,22 @@ export function InvoicesWorkspaceTab() {
 
       <TabsContent value="quote" className="space-y-4">
         <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
-          <h2 className="font-semibold text-foreground">ابحث عن الصنف قبل الشراء</h2>
-          <p className="mt-1 text-xs text-muted-foreground">اكتب اسم القطعة ليظهر أرخص سعر مسجل وباقي عروض الموردين.</p>
+          <h2 className="font-semibold text-foreground">{tl('ابحث عن الصنف قبل الشراء')}</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{tl('اكتب اسم القطعة ليظهر أرخص سعر مسجل وباقي عروض الموردين.')}</p>
           <div className="relative mt-4 max-w-xl">
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={17} />
-            <Input aria-label="اسم الصنف المطلوب" value={quoteSearch} onChange={(event) => setQuoteSearch(event.target.value)} placeholder="مثال: بطارية 70 أمبير أو زيت..." className="h-11 ps-10" />
+            <Input aria-label={tl('اسم الصنف المطلوب')} value={quoteSearch} onChange={(event) => setQuoteSearch(event.target.value)} placeholder={tl('مثال: بطارية 70 أمبير أو زيت...')} className="h-11 ps-10" />
           </div>
         </div>
-        {!quoteSearch.trim() ? <EmptyState text="ابدأ بكتابة اسم الصنف لعرض الأسعار." /> : offers.length === 0 ? <EmptyState text="لا توجد أسعار مسجلة لهذا الصنف." /> : (
+        {!quoteSearch.trim() ? <EmptyState text={tl('ابدأ بكتابة اسم الصنف لعرض الأسعار.')} /> : offers.length === 0 ? <EmptyState text={tl('لا توجد أسعار مسجلة لهذا الصنف.')} /> : (
           <>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-success/40 bg-success/5 p-4"><p className="text-xs text-muted-foreground">أقل سعر</p><p className="mt-2 text-2xl font-bold font-mono tabular-nums text-success">{formatCurrency(offers[0].unitCost)}</p></div>
-              <div className="rounded-xl border border-border/60 bg-card p-4"><p className="text-xs text-muted-foreground">المؤسسة الأرخص</p><p className="mt-2 font-bold text-foreground">{offers[0].supplier}</p></div>
-              <div className="rounded-xl border border-border/60 bg-card p-4"><p className="text-xs text-muted-foreground">آخر فاتورة للسعر الأرخص</p><p className="mt-2 font-bold text-foreground" dir="ltr">#{offers[0].invoiceNumber}</p><p className="text-xs text-muted-foreground">{formatDate(offers[0].invoiceDate)}</p></div>
+              <div className="rounded-xl border border-success/40 bg-success/5 p-4"><p className="text-xs text-muted-foreground">{tl('أقل سعر')}</p><p className="mt-2 text-2xl font-bold font-mono tabular-nums text-success">{formatCurrency(offers[0].unitCost)}</p></div>
+              <div className="rounded-xl border border-border/60 bg-card p-4"><p className="text-xs text-muted-foreground">{tl('المؤسسة الأرخص')}</p><p className="mt-2 font-bold text-foreground">{offers[0].supplier}</p></div>
+              <div className="rounded-xl border border-border/60 bg-card p-4"><p className="text-xs text-muted-foreground">{tl('آخر فاتورة للسعر الأرخص')}</p><p className="mt-2 font-bold text-foreground" dir="ltr">#{offers[0].invoiceNumber}</p><p className="text-xs text-muted-foreground">{formatDate(offers[0].invoiceDate)}</p></div>
             </div>
             <div className="overflow-x-auto rounded-xl border border-border/60">
-              <table className="data-table w-full min-w-[680px] text-sm"><thead><tr><th className="p-3 text-start">الصنف</th><th className="p-3 text-start">سعر الوحدة</th><th className="p-3 text-start">المؤسسة</th><th className="p-3 text-start">الفاتورة</th><th className="p-3 text-start">التاريخ</th></tr></thead><tbody className="divide-y divide-border/50">{offers.map((offer, index) => <tr key={offer.id} className={index === 0 ? 'bg-success/5' : ''}><td className="p-3 font-medium">{offer.name}</td><td className={`p-3 font-bold ${index === 0 ? 'text-success' : ''}`}>{formatCurrency(offer.unitCost)}</td><td className="p-3">{offer.supplier}</td><td className="p-3" dir="ltr">#{offer.invoiceNumber}</td><td className="p-3">{formatDate(offer.invoiceDate)}</td></tr>)}</tbody></table>
+              <table className="data-table w-full min-w-[680px] text-sm"><thead><tr><th className="p-3 text-start">{tl('الصنف')}</th><th className="p-3 text-start">{tl('سعر الوحدة')}</th><th className="p-3 text-start">{tl('المؤسسة')}</th><th className="p-3 text-start">{tl('الفاتورة')}</th><th className="p-3 text-start">{tl('التاريخ')}</th></tr></thead><tbody className="divide-y divide-border/50">{offers.map((offer, index) => <tr key={offer.id} className={index === 0 ? 'bg-success/5' : ''}><td className="p-3 font-medium">{offer.name}</td><td className={`p-3 font-bold ${index === 0 ? 'text-success' : ''}`}>{formatCurrency(offer.unitCost)}</td><td className="p-3">{offer.supplier}</td><td className="p-3" dir="ltr">#{offer.invoiceNumber}</td><td className="p-3">{formatDate(offer.invoiceDate)}</td></tr>)}</tbody></table>
             </div>
           </>
         )}

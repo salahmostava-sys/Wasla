@@ -32,6 +32,7 @@ import {
 } from '@shared/lib/inFlightOperations';
 
 import { toast as sonnerToast } from '@shared/components/ui/sonner';
+import { useTl } from '@app/i18n/literals';
 
 export type SalaryRowOperation = 'approving' | 'unapproving' | 'paying';
 
@@ -117,6 +118,7 @@ export interface UseSalaryPersistenceParams {
 
 
 export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
+  const tl = useTl();
   const {
     rows: _rows,
     setRows,
@@ -130,7 +132,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
     setEmployeeFieldSaving,
   } = params;
 
-  const { run } = useSafeAction({ toast, errorTitle: 'حدث خطأ' });
+  const { run } = useSafeAction({ toast, errorTitle: tl('حدث خطأ') });
   const { t } = useTranslation();
 
   const [pendingRowOperations, setPendingRowOperations] = useState<Record<string, SalaryRowOperation>>({});
@@ -261,21 +263,21 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
         if (!row) return;
         const approvalBlockReason = getSalaryApprovalBlockReason(row);
         if (approvalBlockReason) {
-          toast.error('تعذّر اعتماد الراتب', {
+          toast.error(tl('تعذّر اعتماد الراتب'), {
             description: approvalBlockReason,
           });
           return;
         }
         if (!isEmployeeIdUuid(row.employeeId) || !isValidSalaryMonthYear(selectedMonth)) {
-          toast.error('تعذّر الاعتماد', {
-            description: 'معرف الموظف أو الشهر غير صالح',
+          toast.error(tl('تعذّر الاعتماد'), {
+            description: tl('معرف الموظف أو الشهر غير صالح'),
           });
           return;
         }
 
         const calcResult = await run(
           () => computeServerSalaryForPayment(row, selectedMonth),
-          { errorTitle: 'تعذّر حساب الراتب من الخادم' },
+          { errorTitle: tl('تعذّر حساب الراتب من الخادم') },
         );
         if (!calcResult) return;
 
@@ -308,7 +310,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
                 (records) => salaryDataService.approveSalaryRecords(records),
               ),
             ),
-          { errorTitle: 'تعذّر حفظ الاعتماد' },
+          { errorTitle: tl('تعذّر حفظ الاعتماد') },
         );
         const approvedRecord = approvedRecords?.[0];
         if (!approvedRecord) return;
@@ -327,10 +329,10 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
           dbId: approvedRecord.id,
           dbVersion: approvedRecord.version,
         });
-        toast.success('تم اعتماد الراتب');
+        toast.success(tl('تم اعتماد الراتب'));
       });
     },
-    [selectedMonth, toast, run, computeServerSalaryForPayment, updateRow, refreshMonthSnapshot, getLatestRow, runSalaryRowOperation],
+    [selectedMonth, toast, run, computeServerSalaryForPayment, updateRow, refreshMonthSnapshot, getLatestRow, runSalaryRowOperation, tl],
   );
 
   const unapproveRow = useCallback(
@@ -340,8 +342,8 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
         if (!row) return;
         const expectedVersion = row.dbVersion;
         if (expectedVersion === null) {
-          toast.error('تعذّر إلغاء الاعتماد', {
-            description: 'نسخة سجل الراتب غير متاحة؛ حدّث الصفحة ثم حاول مجددًا.',
+          toast.error(tl('تعذّر إلغاء الاعتماد'), {
+            description: tl('نسخة سجل الراتب غير متاحة؛ حدّث الصفحة ثم حاول مجددًا.'),
           });
           return;
         }
@@ -352,7 +354,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
             selectedMonth,
             expectedVersion,
           ),
-          { errorTitle: 'تعذّر إلغاء الاعتماد' },
+          { errorTitle: tl('تعذّر إلغاء الاعتماد') },
         );
         if (!unapprovedRecord) return;
 
@@ -364,17 +366,17 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
           dbId: unapprovedRecord.id,
           dbVersion: unapprovedRecord.version,
         });
-        toast.success('تم إلغاء الاعتماد');
+        toast.success(tl('تم إلغاء الاعتماد'));
       });
     },
-    [toast, run, updateRow, refreshMonthSnapshot, getLatestRow, selectedMonth, runSalaryRowOperation],
+    [toast, run, updateRow, refreshMonthSnapshot, getLatestRow, selectedMonth, runSalaryRowOperation, tl],
   );
 
 
   const markAsPaid = useCallback(
     async (row: SalaryRow) => {
       await runSalaryRowOperation(row.id, 'paying', async () => {
-        const paymentErrorTitle = 'تعذّر صرف الراتب';
+        const paymentErrorTitle = tl('تعذّر صرف الراتب');
         const approvalBlockReason = getSalaryApprovalBlockReason(row);
         if (approvalBlockReason) {
           toast.error(paymentErrorTitle, {
@@ -384,7 +386,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
         }
         if (row.status !== 'approved' || row.isDirty || !row.dbId) {
           toast.error(paymentErrorTitle, {
-            description: 'يجب أن يكون الراتب معتمدًا وغير معدّل قبل الصرف. حدّث الصفحة ثم حاول مجددًا.',
+            description: tl('يجب أن يكون الراتب معتمدًا وغير معدّل قبل الصرف. حدّث الصفحة ثم حاول مجددًا.'),
           });
           return;
         }
@@ -406,7 +408,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
           isDirty: false,
         });
         toast.success(
-          payment.already_paid ? 'الراتب مصروف مسبقًا وتمت مزامنة حالته' : 'تم الصرف وحفظ سجل الراتب',
+          payment.already_paid ? tl('الراتب مصروف مسبقًا وتمت مزامنة حالته') : tl('تم الصرف وحفظ سجل الراتب'),
         );
       });
     },
@@ -417,7 +419,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       refetchPayrollState,
       updateRow,
       runSalaryRowOperation,
-    ],
+     tl,],
   );
 
 
@@ -432,19 +434,19 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
     const blockedRows = candidateRows.filter((row) => getSalaryApprovalBlockReason(row));
     const approvalRows = candidateRows.filter((row) => !getSalaryApprovalBlockReason(row));
     if (blockedRows.length > 0) {
-      toast.error(`تم منع اعتماد ${blockedRows.length} راتب لعدم اكتمال بيانات الحساب`, {
+      toast.error(tl('تم منع اعتماد {{blockedRowsCount}} راتب لعدم اكتمال بيانات الحساب', { blockedRowsCount: blockedRows.length }), {
         description: blockedRows.map((row) => row.employeeName).join('، '),
       });
     }
     if (approvalRows.length === 0) return;
     if (!isValidSalaryMonthYear(selectedMonth)) {
-      toast.error('خطأ', { description: 'الشهر المحدد غير صالح' });
+      toast.error(tl('خطأ'), { description: tl('الشهر المحدد غير صالح') });
       return;
     }
 
     const monthCalcData = await run(
       () => salaryDataService.calculateSalaryForMonth(selectedMonth),
-      { errorTitle: 'خطأ أثناء الحساب من الخادم' },
+      { errorTitle: tl('خطأ أثناء الحساب من الخادم') },
     );
     // FIX M7: undefined means run() caught an error and showed a toast; abort.
     if (monthCalcData === undefined) return;
@@ -577,14 +579,14 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
 
     refreshMonthSnapshot();
     if (skippedRows.length > 0) {
-      toast.warning(`تم تخطي ${skippedRows.length} موظف (لا يوجد حساب من الخادم)`, {
+      toast.warning(tl('تم تخطي {{skippedRowsCount}} موظف (لا يوجد حساب من الخادم)', { skippedRowsCount: skippedRows.length }), {
         description: skippedRows.join('، '),
       });
     }
     if (approvedRecords.length > 0) {
-      toast.success(`تم اعتماد ${approvedRecords.length} راتب وحفظها`);
+      toast.success(tl('تم اعتماد {{approvedRecordsCount}} راتب وحفظها', { approvedRecordsCount: approvedRecords.length }));
     }
-  }, [filtered, selectedMonth, toast, t, run, setRows, refreshMonthSnapshot, refetchPayrollState, getLatestRows]);
+  }, [filtered, selectedMonth, toast, t, run, setRows, refreshMonthSnapshot, refetchPayrollState, getLatestRows, tl]);
 
   const approveAll = useCallback(async () => {
     if (hasInFlightOperationWithPrefix(SALARY_ROW_OPERATION_PREFIX)) return;
@@ -611,13 +613,13 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
           await queryClient.invalidateQueries({
             queryKey: salaryQueryKeys.context(uid, selectedMonth),
           });
-          toast.success('تم تحديث الفرع');
+          toast.success(tl('تم تحديث الفرع'));
         },
-        { errorTitle: 'فشل تحديث الفرع' },
+        { errorTitle: tl('فشل تحديث الفرع') },
       );
       setEmployeeFieldSaving(null);
     },
-    [toast, queryClient, uid, selectedMonth, setEmployeeFieldSaving, run],
+    [toast, queryClient, uid, selectedMonth, setEmployeeFieldSaving, run, tl],
   );
 
   const persistEmployeePaymentMethod = useCallback(
@@ -632,23 +634,23 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
         && row.paymentEligibility
         && !isSalaryPaymentMethodAllowed(row.paymentEligibility, next)
       ) {
-        toast.error('التحويل البنكي غير متاح', {
-          description: 'مرّ شهران تقويميان أو أكثر على انتهاء الإقامة؛ طريقة الصرف المتاحة هي الكاش.',
+        toast.error(tl('التحويل البنكي غير متاح'), {
+          description: tl('مرّ شهران تقويميان أو أكثر على انتهاء الإقامة؛ طريقة الصرف المتاحة هي الكاش.'),
         });
         return;
       }
       if (next === 'bank' && !row.hasIban) {
-        toast.error('لا يوجد رقم آيبان', {
-          description: 'أضف رقم الآيبان من ملف الموظف قبل اختيار التحويل البنكي.',
+        toast.error(tl('لا يوجد رقم آيبان'), {
+          description: tl('أضف رقم الآيبان من ملف الموظف قبل اختيار التحويل البنكي.'),
         });
         return;
       }
       setEmployeeFieldSaving(`${row.employeeId}:payment`);
       updateRow(row.id, { paymentMethod: next });
-      toast.success('تم تحديث طريقة الصرف; اعتمد الراتب لحفظ التغيير نهائيا');
+      toast.success(tl('تم تحديث طريقة الصرف; اعتمد الراتب لحفظ التغيير نهائيا'));
       setEmployeeFieldSaving(null);
     },
-    [selectedMonth, toast, setEmployeeFieldSaving, updateRow],
+    [selectedMonth, toast, setEmployeeFieldSaving, updateRow, tl],
   );
 
   return {

@@ -4,6 +4,7 @@ import { Trash2, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import type { OrderImportBatch } from '@services/performanceService';
+import { tl, useTl } from '@app/i18n/literals';
 
 function sourceLabel(sourceType: OrderImportBatch['source_type']) {
   switch (sourceType) {
@@ -19,11 +20,11 @@ function sourceLabel(sourceType: OrderImportBatch['source_type']) {
 function statusLabel(status: OrderImportBatch['status']) {
   switch (status) {
     case 'completed':
-      return 'مكتمل';
+      return tl('مكتمل');
     case 'failed':
-      return 'فشل';
+      return tl('فشل');
     default:
-      return 'قيد التنفيذ';
+      return tl('قيد التنفيذ');
   }
 }
 
@@ -34,6 +35,7 @@ interface OrdersImportHistorySummaryProps {
 }
 
 export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySummaryProps>) {
+  const tl = useTl();
   const { batches, onDelete, canDelete = true } = props;
   const [isSectionOpen, setIsSectionOpen] = useState(false);
   const [expandedBatch, setExpandedBatch] = useState<string | null>(null);
@@ -79,13 +81,13 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
           <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-muted-foreground shrink-0" tabIndex={-1} aria-hidden>
             {isSectionOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </Button>
-          <span className="text-xs font-bold text-foreground">سجل عمليات الاستيراد الأخيرة</span>
+          <span className="text-xs font-bold text-foreground">{tl('سجل عمليات الاستيراد الأخيرة')}</span>
           <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold tabular-nums">
-            {batches.length} {batches.length === 1 ? 'دفعة' : 'دفعات'}
+            {batches.length} {batches.length === 1 ? tl('دفعة') : tl('دفعات')}
           </span>
         </div>
         <span className="text-xs text-primary font-medium hover:underline">
-          {isSectionOpen ? 'طي السجل' : 'عرض السجل'}
+          {isSectionOpen ? tl('طي السجل') : tl('عرض السجل')}
         </span>
       </div>
 
@@ -103,17 +105,17 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
               <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 bg-card rounded-2xl">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-bold text-foreground">{batch.file_name || 'بدون اسم ملف'}</span>
+                    <span className="text-sm font-bold text-foreground">{batch.file_name || tl('بدون اسم ملف')}</span>
                     <span className="text-xs text-muted-foreground">{sourceLabel(batch.source_type)}</span>
                     {hasErrors && (
                       <span className="text-xs px-1.5 py-0.5 rounded bg-destructive/10 text-destructive font-medium  ">
-                        {batch.error_count} أخطاء
+                        {tl('{{error_count}} أخطاء', { error_count: batch.error_count })}
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {batch.imported_rows.toLocaleString('en-US')} / {batch.total_rows.toLocaleString('en-US')} صف
-                    {batch.skipped_rows > 0 ? ` • ${batch.skipped_rows} تخطي` : ''}
+                    {tl('{{value}} / {{value2}} صف', { value: batch.imported_rows.toLocaleString('en-US'), value2: batch.total_rows.toLocaleString('en-US') })}
+                    {batch.skipped_rows > 0 ? tl(' • {{skipped_rows}} تخطي', { skipped_rows: batch.skipped_rows }) : ''}
                   </p>
                 </div>
 
@@ -134,7 +136,7 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
                       size="sm"
                       className="h-7 w-7 p-0"
                       onClick={() => toggleExpand(batch.id)}
-                      title={isExpanded ? 'إخفاء التفاصيل' : 'عرض التفاصيل'}
+                      title={isExpanded ? tl('إخفاء التفاصيل') : tl('عرض التفاصيل')}
                     >
                       {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </Button>
@@ -147,7 +149,7 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
                       className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10  "
                       onClick={() => setDeleteBatch(batch)}
                       disabled={deleting}
-                      title="حذف السجل"
+                      title={tl('حذف السجل')}
                     >
                       <Trash2 size={16} className="text-destructive" />
                     </Button>
@@ -159,12 +161,12 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
                 <div className="px-3 py-2 bg-destructive/5 border-t border-destructive/20  ">
                   <div className="flex items-center gap-2 mb-2">
                     <AlertCircle size={14} className="text-destructive" />
-                    <span className="text-xs font-semibold text-destructive ">تفاصيل الأخطاء:</span>
+                    <span className="text-xs font-semibold text-destructive ">{tl('تفاصيل الأخطاء:')}</span>
                   </div>
                   <ul className="space-y-1">
                     {batch.error_summary.map((err) => (
                       <li key={`${err.row}-${err.reason}-${err.details ?? ''}`} className="text-xs text-destructive ">
-                        {err.row ? `الصف ${err.row}: ` : ''}{err.reason}
+                        {err.row ? tl('الصف {{row}}: ', { row: err.row }) : ''}{err.reason}
                         {err.details ? ` (${err.details})` : ''}
                       </li>
                     ))}

@@ -10,6 +10,7 @@ import {
 import { Button } from '@shared/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@shared/components/ui/radio-group';
 import type { App } from '@modules/orders/types';
+import { useTl } from '@app/i18n/literals';
 
 type Props = Readonly<{
   open: boolean;
@@ -19,6 +20,7 @@ type Props = Readonly<{
 }>;
 
 export function ImportPlatformDialog({ open, apps, onConfirm, onCancel }: Readonly<Props>) {
+  const tl = useTl();
   const [selectedApp, setSelectedApp] = useState<string>('all');
 
   useEffect(() => {
@@ -40,16 +42,15 @@ export function ImportPlatformDialog({ open, apps, onConfirm, onCancel }: Readon
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
       <DialogContent className="sm:max-w-md" dir="rtl">
         <DialogHeader>
-          <DialogTitle>اختر المنصة المستهدفة</DialogTitle>
+          <DialogTitle>{tl('اختر المنصة المستهدفة')}</DialogTitle>
           <DialogDescription>
-            اختر المنصة التي سيتم رفع الطلبات عليها. إذا كانت المنصة هجينة فسيتم استكمال جزء الدوام من صفحة الشفتات،
-            أما هنا فهذه النافذة مخصصة لرفع الطلبات فقط.
+            {tl('اختر المنصة التي سيتم رفع الطلبات عليها. إذا كانت المنصة هجينة فسيتم استكمال جزء الدوام من صفحة الشفتات، أما هنا فهذه النافذة مخصصة لرفع الطلبات فقط.')}
           </DialogDescription>
         </DialogHeader>
         <div className="py-4">
           <RadioGroup value={selectedApp} onValueChange={setSelectedApp}>
             <RadioGroupItem value="all" className="flex min-h-11 cursor-pointer items-center gap-2 font-medium mb-3">
-              <span>جميع المنصات (السلوك القديم)</span>
+              <span>{tl('جميع المنصات (السلوك القديم)')}</span>
             </RadioGroupItem>
             {apps.map((app) => (
               <RadioGroupItem
@@ -69,10 +70,10 @@ export function ImportPlatformDialog({ open, apps, onConfirm, onCancel }: Readon
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onCancel}>
-            إلغاء
+            {tl('إلغاء')}
           </Button>
           <Button onClick={handleConfirm}>
-            متابعة الاستيراد
+            {tl('متابعة الاستيراد')}
           </Button>
         </DialogFooter>
       </DialogContent>

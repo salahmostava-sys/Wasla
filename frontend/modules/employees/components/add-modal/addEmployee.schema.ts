@@ -5,6 +5,7 @@ import {
   isValidEmployeePhone,
 } from '@modules/employees/lib/employeeFieldValidation';
 import { isValidIBAN } from '@shared/lib/banks';
+import { tl } from '@app/i18n/literals';
 
 const phoneSchema = z
   .string()
@@ -92,7 +93,7 @@ export const employeeFormSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['qiwa_contract_value'],
-        message: `إجمالي قيمة العقد في قوى (${storedTotal.toFixed(2)}) لا يساوي مجموع مكوّناته (${sum.toFixed(2)})`,
+        message: tl('إجمالي قيمة العقد في قوى ({{value}}) لا يساوي مجموع مكوّناته ({{value2}})', { value: storedTotal.toFixed(2), value2: sum.toFixed(2) }),
       });
     }
   });

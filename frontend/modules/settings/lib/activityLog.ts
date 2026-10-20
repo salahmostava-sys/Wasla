@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { isProtectedAuditKey, redactAuditValue } from './activityLogPrivacy';
+import { tl } from '@app/i18n/literals';
 
 export interface AuditLog {
   id: string;
@@ -443,9 +444,9 @@ export function resolveUserLabel(
   profile: { name: string | null; email: string | null } | null | undefined,
   userId: string | null,
 ): string {
-  if (profile) return displayName(profile) ?? 'مستخدم';
-  if (userId) return 'مستخدم محذوف';
-  return 'النظام';
+  if (profile) return displayName(profile) ?? tl('مستخدم');
+  if (userId) return tl('مستخدم محذوف');
+  return tl('النظام');
 }
 
 function readableAuditString(key: string, value: string, referenceLabels: ReferenceLabels): string {

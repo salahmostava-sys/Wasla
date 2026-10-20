@@ -20,6 +20,7 @@ import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentSt
 import { DateRangeField } from '@shared/components/DateRangeField';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { buildInvoiceReportOptions } from '@modules/maintenance/lib/invoiceReportOptions';
+import { useTl } from '@app/i18n/literals';
 
 
 const TYPE_COLORS: Record<string, string> = {
@@ -53,6 +54,7 @@ interface VehicleGroupCardProps {
 }
 
 function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
+  const tl = useTl();
   const uniqueTypes = useMemo(() => Array.from(new Set(group.logs.map(l => l.type))), [group.logs]);
   
   const uniqueParts = useMemo(() => {
@@ -63,7 +65,7 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
     return Array.from(new Set(parts));
   }, [group.logs]);
 
-  const typesText = uniqueTypes.join('، ') || 'صيانة عامة';
+  const typesText = uniqueTypes.join('، ') || tl('صيانة عامة');
 
   return (
     <details className="group bg-card border border-border/60 rounded-xl overflow-hidden">
@@ -77,7 +79,7 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
             </div>
             <div className="flex flex-col items-start text-start min-w-0">
               <span className="font-bold text-base truncate">{group.plate_number}</span>
-              <span className="text-xs text-muted-foreground">{group.type} • {group.logs.length} عمليات صيانة</span>
+              <span className="text-xs text-muted-foreground">{tl('{{type}} • {{count}} عمليات صيانة', { type: group.type, count: group.logs.length })}</span>
             </div>
           </div>
 
@@ -88,7 +90,7 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
             </span>
             {uniqueParts.length > 0 && (
               <span className="text-xs text-muted-foreground truncate block mt-0.5" title={uniqueParts.join('، ')}>
-                قطع: {uniqueParts.join('، ')}
+                {tl('قطع:')}{' '}{uniqueParts.join('، ')}
               </span>
             )}
           </div>
@@ -135,13 +137,13 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
                 )}
                 {invoiceNumbersForLog(log).length > 0 && (
                   <p className="text-xs text-muted-foreground mb-2">
-                    الفاتورة: <span className="font-medium text-foreground">{invoiceNumbersForLog(log).join('، ')}</span>
+                    {tl('الفاتورة:')}{' '}<span className="font-medium text-foreground">{invoiceNumbersForLog(log).join('، ')}</span>
                   </p>
                 )}
                 {(log.employees?.name || log.odometer_reading != null) && (
                   <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground">
-                    {log.employees?.name && <span>السائق: {log.employees.name}</span>}
-                    {log.odometer_reading != null && <span>قراءة العداد: {log.odometer_reading.toLocaleString('en-US')} كم</span>}
+                    {log.employees?.name && <span>{tl('السائق: {{name}}', { name: log.employees.name })}</span>}
+                    {log.odometer_reading != null && <span>{tl('قراءة العداد: {{value}} كم', { value: log.odometer_reading.toLocaleString('en-US') })}</span>}
                   </p>
                 )}
                 {log.maintenance_parts && log.maintenance_parts.length > 0 && (
@@ -169,6 +171,7 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
 }
 
 export function VehicleReportsTab() {
+  const tl = useTl();
   const logsQ = useMaintenanceLogs();
   const { branding } = useCompanyBranding();
   const [search, setSearch] = usePersistentState('report:vehicles:search:v1', '', isStringValue);
@@ -230,9 +233,9 @@ export function VehicleReportsTab() {
     () => vehicleGroups.map(g => ({
       value: g.vehicle_id,
       label: g.plate_number,
-      description: `${g.logs.length} عملية`,
+      description: tl('{{count}} عملية', { count: g.logs.length }),
     })),
-    [vehicleGroups],
+    [vehicleGroups, tl],
   );
 
   const selectedVehicleIds = useMemo(() => [...activeSelection], [activeSelection]);
@@ -427,7 +430,7 @@ export function VehicleReportsTab() {
     `;
 
     printHtmlDocument({
-      title: 'تقرير صيانة المركبات',
+      title: tl('تقرير صيانة المركبات'),
       css,
       bodyHtml: bodyHtml + buildCompanyFooterHtml(branding),
       printDelayMs: 500,
@@ -440,8 +443,8 @@ export function VehicleReportsTab() {
         error={logsQ.error}
         isFetching={logsQ.isFetching}
         onRetry={() => logsQ.refetch().catch(() => {})}
-        title="تعذر تحميل تقارير الصيانة"
-        hint="تحقق من الاتصال بالإنترنت أو أعد المحاولة."
+        title={tl('تعذر تحميل تقارير الصيانة')}
+        hint={tl('تحقق من الاتصال بالإنترنت أو أعد المحاولة.')}
       />
     );
   }
@@ -461,11 +464,11 @@ export function VehicleReportsTab() {
           <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
             <Car className="text-muted-foreground" size={24} />
           </div>
-          <h3 className="text-sm font-semibold mb-1">لا توجد بيانات</h3>
-          <p className="text-xs text-muted-foreground">لم يتم العثور على مركبات مطابقة.</p>
+          <h3 className="text-sm font-semibold mb-1">{tl('لا توجد بيانات')}</h3>
+          <p className="text-xs text-muted-foreground">{tl('لم يتم العثور على مركبات مطابقة.')}</p>
           {hasActiveFilters && (
             <Button type="button" variant="outline" size="sm" className="mt-3" onClick={resetFilters}>
-              مسح الفلاتر
+              {tl('مسح الفلاتر')}
             </Button>
           )}
         </div>
@@ -487,7 +490,7 @@ export function VehicleReportsTab() {
       <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-start">
         <div className="bg-card border border-border/60 rounded-xl px-4 py-2 flex flex-col justify-center h-16 min-w-[170px] shrink-0">
           <span className="text-xs text-muted-foreground mb-1 whitespace-nowrap">
-            {invoiceNumber.trim() ? 'المركبات التي خدمتها الفاتورة' : 'المركبات التي تمت صيانتها'}
+            {invoiceNumber.trim() ? tl('المركبات التي خدمتها الفاتورة') : tl('المركبات التي تمت صيانتها')}
           </span>
           <span className="text-lg font-bold text-foreground">
             {logsQ.isLoading ? <Skeleton className="h-6 w-12" /> : vehicleGroups.length}
@@ -501,9 +504,9 @@ export function VehicleReportsTab() {
               options={vehicleOptions}
               value={selectedVehicleIds}
               onChange={(ids) => setSelectedIds(new Set(ids))}
-              placeholder="اختر المركبات…"
-              searchPlaceholder="ابحث عن رقم لوحة…"
-              emptyText="لا توجد نتائج"
+              placeholder={tl('اختر المركبات…')}
+              searchPlaceholder={tl('ابحث عن رقم لوحة…')}
+              emptyText={tl('لا توجد نتائج')}
               bulkActions={{ selectAll: 'تحديد الكل', clear: 'إلغاء التحديد' }}
               monoLabels
               // The filter starts with every vehicle selected, so chips would fill the
@@ -525,7 +528,7 @@ export function VehicleReportsTab() {
         <div className="relative min-w-0 w-full">
           <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
           <Input
-            placeholder="بحث برقم اللوحة..."
+            placeholder={tl('بحث برقم اللوحة...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="ps-9 h-10 rounded-xl bg-card border-border/60"
@@ -533,11 +536,11 @@ export function VehicleReportsTab() {
         </div>
 
         <Select value={invoiceNumber || '__all__'} onValueChange={(value) => setInvoiceNumber(value === '__all__' ? '' : value)}>
-          <SelectTrigger aria-label="تقرير حسب رقم الفاتورة" className="h-10 w-full min-w-0 rounded-xl bg-card border-border/60">
-            <SelectValue placeholder="تقرير برقم الفاتورة" />
+          <SelectTrigger aria-label={tl('تقرير حسب رقم الفاتورة')} className="h-10 w-full min-w-0 rounded-xl bg-card border-border/60">
+            <SelectValue placeholder={tl('تقرير برقم الفاتورة')} />
           </SelectTrigger>
           <SelectContent dir="rtl">
-            <SelectItem value="__all__">كل الفواتير</SelectItem>
+            <SelectItem value="__all__">{tl('كل الفواتير')}</SelectItem>
             {invoiceOptions.map(({ invoiceNumber: number, invoiceDate }) => (
               <SelectItem
                 key={number}
@@ -546,7 +549,7 @@ export function VehicleReportsTab() {
               >
                 <span className="inline-flex items-center gap-2">
                   <span className="font-medium" dir="ltr">{number}</span>
-                  <span className="text-xs text-muted-foreground" dir="ltr">{invoiceDate ?? 'بدون تاريخ'}</span>
+                  <span className="text-xs text-muted-foreground" dir="ltr">{invoiceDate ?? tl('بدون تاريخ')}</span>
                 </span>
               </SelectItem>
             ))}
@@ -557,16 +560,16 @@ export function VehicleReportsTab() {
           <div className="flex flex-wrap items-center gap-2">
             {hasActiveFilters && (
               <Button type="button" variant="ghost" size="sm" className="h-10 gap-1.5 shrink-0" onClick={resetFilters}>
-                <X size={14} /> مسح
+                <X size={14} />{' '}{tl('مسح')}
               </Button>
             )}
             <span className="text-xs font-medium text-foreground whitespace-nowrap">
-              {filteredGroups.length.toLocaleString('en-US')} من {vehicleGroups.length.toLocaleString('en-US')}
+              {tl('{{value}} من {{value2}}', { value: filteredGroups.length.toLocaleString('en-US'), value2: vehicleGroups.length.toLocaleString('en-US') })}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" onClick={() => printReport('combined')} disabled={logsQ.isLoading || filteredGroups.length === 0} className="h-11 gap-1.5 sm:h-10">
-              <Printer size={16} aria-hidden /> طباعة التقارير
+              <Printer size={16} aria-hidden />{' '}{tl('طباعة التقارير')}
             </Button>
             <FileActionsMenu
               onExport={exportToExcel}
@@ -575,11 +578,11 @@ export function VehicleReportsTab() {
                 <>
                   <DropdownMenuItem onClick={() => printReport('combined')} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                     <FileText size={14} className="text-muted-foreground shrink-0" />
-                    <span>طباعة مجمعة للمركبات</span>
+                    <span>{tl('طباعة مجمعة للمركبات')}</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => printReport('separated')} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                     <Printer size={14} className="text-muted-foreground shrink-0" />
-                    <span>طباعة كل مركبة في صفحة مستقلة</span>
+                    <span>{tl('طباعة كل مركبة في صفحة مستقلة')}</span>
                   </DropdownMenuItem>
                 </>
               }

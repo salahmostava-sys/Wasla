@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, type LucideIcon
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import { useTl } from '@app/i18n/literals';
 
 export const DEFAULT_ACTIVITY_LOG_PAGE_SIZE = 25;
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
@@ -41,6 +42,7 @@ interface PageNumberInputProps {
 }
 
 function PageNumberInput({ page, totalPages, onPageChange }: Readonly<PageNumberInputProps>) {
+  const tl = useTl();
   const [pageInput, setPageInput] = useState(String(page + 1));
 
   useEffect(() => setPageInput(String(page + 1)), [page]);
@@ -58,7 +60,7 @@ function PageNumberInput({ page, totalPages, onPageChange }: Readonly<PageNumber
 
   return (
     <label className="flex items-center gap-1.5 px-1 text-xs whitespace-nowrap text-muted-foreground">
-      <span>صفحة</span>
+      <span>{tl('صفحة')}</span>
       <Input
         type="number"
         inputMode="numeric"
@@ -74,9 +76,9 @@ function PageNumberInput({ page, totalPages, onPageChange }: Readonly<PageNumber
           }
         }}
         className="h-11 w-16 px-2 text-center font-mono"
-        aria-label="رقم الصفحة"
+        aria-label={tl('رقم الصفحة')}
       />
-      <span>من {totalPages.toLocaleString('en-US')}</span>
+      <span>{tl('من {{value}}', { value: totalPages.toLocaleString('en-US') })}</span>
     </label>
   );
 }
@@ -98,6 +100,7 @@ export function ActivityLogPagination({
   onPageChange,
   onPageSizeChange,
 }: Readonly<ActivityLogPaginationProps>) {
+  const tl = useTl();
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const start = totalCount === 0 ? 0 : page * pageSize + 1;
   const end = Math.min((page + 1) * pageSize, totalCount);
@@ -108,15 +111,15 @@ export function ActivityLogPagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-y border-border bg-muted/60">
       <p className="text-xs text-muted-foreground" aria-live="polite">
-        عرض <span className="font-semibold text-foreground">{start.toLocaleString('en-US')}–{end.toLocaleString('en-US')}</span>
-        {' '}من <span className="font-semibold text-foreground">{totalCount.toLocaleString('en-US')}</span> سجل
+        {tl('عرض')}{' '}<span className="font-semibold text-foreground">{start.toLocaleString('en-US')}–{end.toLocaleString('en-US')}</span>
+        {tl('{{value}}من', { value: ' ' })}{' '}<span className="font-semibold text-foreground">{totalCount.toLocaleString('en-US')}</span>{' '}{tl('سجل')}
       </p>
 
       <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto sm:justify-start">
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>عدد الصفوف</span>
+          <span>{tl('عدد الصفوف')}</span>
           <Select value={String(pageSize)} onValueChange={(selectedSize) => onPageSizeChange(Number(selectedSize))}>
-            <SelectTrigger className="h-11 w-[76px]" aria-label="عدد السجلات في الصفحة">
+            <SelectTrigger className="h-11 w-[76px]" aria-label={tl('عدد السجلات في الصفحة')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -127,12 +130,12 @@ export function ActivityLogPagination({
           </Select>
         </label>
 
-        <div className="flex flex-nowrap items-center justify-center gap-1" aria-label="التنقل بين صفحات سجل النشاطات">
-          <span className="hidden sm:contents"><PageButton label="الصفحة الأولى" icon={directionIcons.first} disabled={page === 0} onClick={() => onPageChange(0)} /></span>
-          <PageButton label="الصفحة السابقة" icon={directionIcons.previous} disabled={page === 0} onClick={() => onPageChange(Math.max(0, page - 1))} />
+        <div className="flex flex-nowrap items-center justify-center gap-1" aria-label={tl('التنقل بين صفحات سجل النشاطات')}>
+          <span className="hidden sm:contents"><PageButton label={tl('الصفحة الأولى')} icon={directionIcons.first} disabled={page === 0} onClick={() => onPageChange(0)} /></span>
+          <PageButton label={tl('الصفحة السابقة')} icon={directionIcons.previous} disabled={page === 0} onClick={() => onPageChange(Math.max(0, page - 1))} />
           <PageNumberInput page={page} totalPages={totalPages} onPageChange={onPageChange} />
-          <PageButton label="الصفحة التالية" icon={directionIcons.next} disabled={page >= totalPages - 1} onClick={() => onPageChange(Math.min(totalPages - 1, page + 1))} />
-          <span className="hidden sm:contents"><PageButton label="الصفحة الأخيرة" icon={directionIcons.last} disabled={page >= totalPages - 1} onClick={() => onPageChange(totalPages - 1)} /></span>
+          <PageButton label={tl('الصفحة التالية')} icon={directionIcons.next} disabled={page >= totalPages - 1} onClick={() => onPageChange(Math.min(totalPages - 1, page + 1))} />
+          <span className="hidden sm:contents"><PageButton label={tl('الصفحة الأخيرة')} icon={directionIcons.last} disabled={page >= totalPages - 1} onClick={() => onPageChange(totalPages - 1)} /></span>
         </div>
       </div>
     </div>

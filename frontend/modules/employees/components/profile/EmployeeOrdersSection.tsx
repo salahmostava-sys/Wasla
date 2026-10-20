@@ -7,6 +7,7 @@ import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 import type { DailyOrder } from './employeeProfile.types';
 import { groupOrdersByMonth } from './employeeProfile.utils';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
+import { useTl } from '@app/i18n/literals';
 
 interface EmployeeOrdersSectionProps {
   dailyOrders: DailyOrder[];
@@ -14,6 +15,7 @@ interface EmployeeOrdersSectionProps {
 }
 
 export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<EmployeeOrdersSectionProps>) {
+  const tl = useTl();
   const { t } = useTranslation();
   const { lang } = useLanguage();
   const formatCount = (value: number) => new Intl.NumberFormat(lang === 'ar' ? ARABIC_LOCALE : 'en-US').format(value);
@@ -94,7 +96,7 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
-                      <div className="hidden items-center gap-2 md:flex" aria-label={`${percentage}% من إجمالي الطلبات`}>
+                      <div className="hidden items-center gap-2 md:flex" aria-label={tl('{{percentage}}% من إجمالي الطلبات', { percentage })}>
                         <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted" aria-hidden>
                           <div className="h-full rounded-full bg-primary" style={{ width: `${percentage}%` }} />
                         </div>
@@ -108,7 +110,7 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
                   {isOpen && (
                     <TableScrollRegion
                       id={detailId}
-                      ariaLabel={`تفاصيل طلبات ${month.label}`}
+                      ariaLabel={tl('تفاصيل طلبات {{label}}', { label: month.label })}
                       className="rounded-none border-x-0 border-b-0 shadow-none"
                     >
                       <table className="data-table data-table-compact w-full text-xs">

@@ -37,8 +37,10 @@ import { EmployeeAppsSection } from './profile/EmployeeAppsSection';
 import { EmployeeAdvancesSection } from './profile/EmployeeAdvancesSection';
 import { EmployeeSalaryHistorySection } from './profile/EmployeeSalaryHistorySection';
 import { EmployeeOrdersSection } from './profile/EmployeeOrdersSection';
+import { useTl } from '@app/i18n/literals';
 
 const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
+  const tl = useTl();
   const { t } = useTranslation();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
@@ -60,12 +62,12 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
     try {
       const res = await sendEmployeeTelegramTest(employee.id);
       if (res.success) {
-        toast({ title: 'تم الإرسال بنجاح', description: 'تم إرسال إشعار تجريبي إلى حساب التليجرام الخاص بالموظف.' });
+        toast({ title: tl('تم الإرسال بنجاح'), description: tl('تم إرسال إشعار تجريبي إلى حساب التليجرام الخاص بالموظف.') });
       } else {
-        toast({ title: 'فشل إرسال الإشعار', description: res.error || 'تعذر الإرسال عبر البوت', variant: 'destructive' });
+        toast({ title: tl('فشل إرسال الإشعار'), description: res.error || tl('تعذر الإرسال عبر البوت'), variant: 'destructive' });
       }
     } catch (err) {
-      toast({ title: 'خطأ في الاتصال', description: getErrorMessage(err), variant: 'destructive' });
+      toast({ title: tl('خطأ في الاتصال'), description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setTestingTelegram(false);
     }
@@ -162,7 +164,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
               {employee.telegram_chat_id ? (
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold bg-info/10 text-info border border-info/20">
                   <Send size={11} className="shrink-0" />
-                  <span>تليجرام: <span dir="ltr">{employee.telegram_chat_id}</span></span>
+                  <span>{tl('تليجرام:')}{' '}<span dir="ltr">{employee.telegram_chat_id}</span></span>
                   {employee.telegram_username && <span className="opacity-75">(@{employee.telegram_username})</span>}
                 </span>
               ) : (
@@ -170,7 +172,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
                   type="button"
                   onClick={() => onEdit?.(employee)}
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground hover:bg-info/10 hover:text-info transition-colors border border-border/50"
-                  title="انقر لربط معرّف التليجرام"
+                  title={tl('انقر لربط معرّف التليجرام')}
                 >
                   <Send size={11} className="shrink-0 opacity-60" />
                   <span>{t('linkTelegram')}</span>
@@ -186,7 +188,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
           <div className="text-end">
             {residencyDays !== null && (
               <div className={`text-sm font-medium ${residencyHeaderUrgencyClass(residencyDays)}`}>
-                الإقامة: {residencyDays < 0 ? 'منتهية' : `${residencyDays} يوم`}
+                {tl('الإقامة:')}{' '}{residencyDays < 0 ? tl('منتهية') : tl('{{residencyDays}} يوم', { residencyDays })}
               </div>
             )}
             {employee.job_title && (

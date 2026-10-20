@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { tl } from '@app/i18n/literals';
 
 const NOT_NEGATIVE_MESSAGE = 'يجب ألا يقل عن صفر';
 
@@ -12,10 +13,10 @@ export const hybridRuleFormSchema = z
   .superRefine((values, ctx) => {
     if (values.workType !== 'hybrid') return;
     if (!(values.min_hours_for_shift !== undefined && values.min_hours_for_shift > 0)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'الحد الأدنى لساعات الشيفت مطلوب', path: ['min_hours_for_shift'] });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: tl('الحد الأدنى لساعات الشيفت مطلوب'), path: ['min_hours_for_shift'] });
     }
     if (!(values.shift_rate !== undefined && values.shift_rate > 0)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'سعر الشيفت اليومي مطلوب', path: ['shift_rate'] });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: tl('سعر الشيفت اليومي مطلوب'), path: ['shift_rate'] });
     }
   });
 
