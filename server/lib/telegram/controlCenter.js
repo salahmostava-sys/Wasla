@@ -36,6 +36,23 @@ function safeErrorCode(error) {
   return raw.replace(/[^a-z0-9_]/gu, '_').slice(0, 80) || 'telegram_rejected';
 }
 
+/**
+ * The sent message's id, or a throw when Telegram refused it.
+ *
+ * callTelegramBotEnvelope does not throw on a rejection — it returns the
+ * envelope with ok:false — so a send must be checked before it is settled as
+ * sent. The id lives at envelope.result.message_id, not on the envelope.
+ */
+function sentMessageId(envelope) {
+  if (envelope?.ok !== true) {
+    const telegramCode = Number.isInteger(envelope?.error_code) ? `_${envelope.error_code}` : '';
+    throw Object.assign(new Error('Telegram rejected the message'), {
+      status: 502, code: `telegram_rejected${telegramCode}`,
+    });
+  }
+  return envelope.result?.message_id ?? null;
+}
+
 export async function readDeliveryHistory(adminClient, request, { canViewPayroll = false } = {}) {
   const start = (request.page - 1) * request.page_size;
   let query = adminClient.from('telegram_delivery_log').select(
@@ -115,10 +132,11 @@ async function sendTracked(adminClient, { registry, actorUserId, role, category,
     const sent = await callTelegramBotEnvelope(bot.token, 'sendMessage', {
       chat_id: chatId, text, ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
     });
+    const messageId = sentMessageId(sent);
     await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
-      status: 'sent', telegramMessageId: sent?.message_id,
+      status: 'sent', telegramMessageId: messageId,
     });
-    return { success: true, delivery_id: created.delivery.id, messageId: sent?.message_id };
+    return { success: true, delivery_id: created.delivery.id, messageId };
   } catch (error) {
     await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
       status: 'failed', errorCode: safeErrorCode(error),
@@ -164,8 +182,9 @@ export async function retryDelivery(adminClient, request, context) {
     const sent = await callTelegramBotEnvelope(bot.token, 'sendMessage', {
       chat_id: found.data.telegram_chat_id, text: found.data.safe_preview_text,
     });
-    await settleTelegramDeliveryAttempt(adminClient, found.data.id, attempt, { status: 'sent', telegramMessageId: sent?.message_id });
-    return { success: true, delivery_id: found.data.id, messageId: sent?.message_id };
+    const messageId = sentMessageId(sent);
+    await settleTelegramDeliveryAttempt(adminClient, found.data.id, attempt, { status: 'sent', telegramMessageId: messageId });
+    return { success: true, delivery_id: found.data.id, messageId };
   } catch (error) {
     await settleTelegramDeliveryAttempt(adminClient, found.data.id, attempt, { status: 'failed', errorCode: safeErrorCode(error) });
     throw error;

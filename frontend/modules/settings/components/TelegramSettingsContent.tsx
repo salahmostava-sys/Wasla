@@ -9,6 +9,7 @@ import { useToast } from '@shared/hooks/use-toast';
 import {
   getTelegramSettings,
   updateTelegramSettings,
+  saveTelegramBotToken,
   DEFAULT_RIDER_TEMPLATE,
   getTelegramDashboardStats,
   type TelegramSettings,
@@ -128,6 +129,14 @@ export default function TelegramSettingsContent() {
     if (!canEdit || loading || settingsError) return;
     setSaving(true);
     try {
+      // A new token is stored through the write-only `save_bot_token` action — this
+      // field is the rider bot's legacy `bot_token` column — and never rides along with
+      // `update_settings`. Clear it locally once stored so a retry does not resend it.
+      const newBotToken = settings.bot_token.trim();
+      if (newBotToken) {
+        await saveTelegramBotToken('rider', newBotToken);
+        setSettings((prev) => ({ ...prev, bot_token: '', bot_token_configured: true }));
+      }
       const updated = await updateTelegramSettings(settings);
       setSettings(updated);
       toast({

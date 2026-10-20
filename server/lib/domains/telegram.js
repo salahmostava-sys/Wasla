@@ -21,6 +21,7 @@ import {
   readTelegramResponse,
 } from '../telegram/core/client.js';
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
+import { redactTokens } from '../telegram/core/redact.js';
 import { buildTelegramBotRegistry, resolveTelegramBotToken } from '../telegram/core/botRegistry.js';
 import {
   buildTelegramManagementStatus,
@@ -1574,6 +1575,33 @@ async function executeTelegramAction(adminClient, settings, request, context = {
   return sendTelegramDelivery(adminClient, settings, request);
 }
 
+/**
+ * Gateway statuses mean Telegram itself (the upstream) failed. The error raised
+ * for them — even a TelegramRequestError — carries Telegram's own description
+ * (see postTelegramMessage), which is not ours to echo to the browser.
+ */
+const UPSTREAM_FAILURE_STATUSES = new Set([502, 504]);
+const UPSTREAM_FAILURE_MESSAGE = 'Telegram request failed';
+
+/**
+ * Maps a thrown error to the HTTP answer.
+ *
+ * 4xx messages and TelegramRequestError messages are written for the caller and
+ * are returned as-is, except at a gateway status (502/504): those carry
+ * Telegram's own description and get a fixed message. Anything else at 5xx —
+ * PostgREST text, transport failures — is answered with a fixed message too; the
+ * real text goes only to the internal (token-redacted) log.
+ */
+export function telegramErrorResponse(error) {
+  const status = (typeof error?.status === 'number' && error.status >= 400 && error.status < 600)
+    ? error.status
+    : (error instanceof TelegramRequestError || error instanceof TelegramWebhookError ? error.status : 500);
+  if (UPSTREAM_FAILURE_STATUSES.has(status)) return { status, body: { error: UPSTREAM_FAILURE_MESSAGE } };
+  const intended = error instanceof TelegramRequestError || status < 500;
+  const message = intended ? getErrorMessage(error) : '';
+  return { status, body: { error: message || 'Internal server error' } };
+}
+
 export async function telegramHandler(req, res) {
   const requestId = beginRequest(res);
   try {
@@ -1621,12 +1649,9 @@ export async function telegramHandler(req, res) {
       canViewPayroll,
     }));
   } catch (error) {
-    const message = getErrorMessage(error);
-    const status = (typeof error?.status === 'number' && error.status >= 400 && error.status < 600)
-      ? error.status
-      : (error instanceof TelegramRequestError || error instanceof TelegramWebhookError ? error.status : 500);
-    logError('Telegram request failed', { request_id: requestId, status, error: message });
-    return res.status(status).json({ error: message || 'Internal server error' });
+    const { status, body } = telegramErrorResponse(error);
+    logError('Telegram request failed', { request_id: requestId, status, error: redactTokens(getErrorMessage(error)) });
+    return res.status(status).json(body);
   }
 }
 

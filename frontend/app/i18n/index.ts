@@ -1685,6 +1685,8 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['telegramSelectWaslaUser', 'اختر مستخدم وصلة', 'Select Wasla user'],
   ['telegramWaslaUser', 'مستخدم وصلة', 'Wasla user'],
   ['telegramLinkCode', 'رمز ربط', 'Link code'],
+  ['telegramLinkOwnAccountOnly', 'يُنشأ رمز الربط لحسابك الحالي فقط. لربط مستخدم آخر، يجب أن يسجّل دخوله بحسابه وينشئ الرمز بنفسه.', 'The link code is created for your own account only. To link another user, they must sign in with their account and create the code themselves.'],
+  ['telegramLinkAlreadyActive', 'حسابك مرتبط بتيليجرام بربط نشط بالفعل. أوقف الربط الحالي أولاً ثم أنشئ رمزاً جديداً.', 'Your account already has an active Telegram link. Disable the current link first, then create a new code.'],
   ['telegramExplicitDomains', 'النطاقات الصريحة', 'Explicit domains'],
   ['telegramDomainSummary', 'الملخص التنفيذي', EXECUTIVE_SUMMARY_EN],
   ['telegramDomainWorkforce', 'القوى العاملة', 'Workforce'],

@@ -227,8 +227,10 @@ def verify_internal_key(x_internal_key: str | None = Header(default=None)) -> No
         return  # Auth disabled — dev/test mode
     if not x_internal_key:
         raise HTTPException(status_code=401, detail="Missing X-Internal-Key header.")
-    # Constant-time comparison to prevent timing attacks
-    if not hmac.compare_digest(AI_INTERNAL_KEY, x_internal_key):
+    # Constant-time comparison to prevent timing attacks. Compared as UTF-8
+    # bytes: compare_digest raises TypeError for non-ASCII str, which turned a
+    # bad key into a 500 instead of a 403.
+    if not hmac.compare_digest(AI_INTERNAL_KEY.encode("utf-8"), x_internal_key.encode("utf-8")):
         raise HTTPException(status_code=403, detail="Invalid X-Internal-Key.")
 
 

@@ -5,6 +5,7 @@ import {
   processTelegramUpdate,
   replyToUnimplementedRole,
   resolveTelegramWebhookOrigin,
+  telegramOperationsAlertsHandler,
   telegramRiderAlertsHandler,
   telegramWebhookSecret,
   webhookSecretMatches,
@@ -578,4 +579,54 @@ test('scheduled rider alerts reject non-GET and unauthenticated requests before 
     if (original === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = original;
   }
+});
+
+function cronResponse() {
+  const state = { statusCode: 200, body: null };
+  return {
+    state,
+    status(code) { state.statusCode = code; return this; },
+    json(body) { state.body = body; return this; },
+  };
+}
+
+for (const [name, handler] of [
+  ['rider', telegramRiderAlertsHandler],
+  ['operations', telegramOperationsAlertsHandler],
+]) {
+  test(`${name} alerts cron answers a 5xx with a fixed message, not the internal error text`, async () => {
+    const original = process.env.CRON_SECRET;
+    delete process.env.CRON_SECRET;
+    try {
+      const res = cronResponse();
+      await handler({ method: 'GET', headers: { authorization: 'Bearer anything' } }, res);
+      assert.equal(res.state.statusCode, 503);
+      assert.equal(res.state.body.error, 'Internal server error');
+      assert.doesNotMatch(JSON.stringify(res.state.body), /CRON_SECRET/u);
+    } finally {
+      if (original !== undefined) process.env.CRON_SECRET = original;
+    }
+  });
+
+  test(`${name} alerts cron rejects a non-ASCII authorization header with 401, not 500`, async () => {
+    const original = process.env.CRON_SECRET;
+    process.env.CRON_SECRET = 'cron-secret';
+    try {
+      // Same UTF-16 length as "Bearer cron-secret" but more UTF-8 bytes, which
+      // made timingSafeEqual throw RangeError and the handler answer 500.
+      const res = cronResponse();
+      await handler({ method: 'GET', headers: { authorization: 'Bearer cron-secreé' } }, res);
+      assert.equal(res.state.statusCode, 401);
+    } finally {
+      if (original === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = original;
+    }
+  });
+}
+
+test('webhook secret comparison rejects multi-byte input of the same length instead of throwing', () => {
+  const secret = telegramWebhookSecret('bot-token', 'service-role-key');
+  const sameLengthMultiByte = `${secret.slice(0, -1)}é`;
+  assert.equal(sameLengthMultiByte.length, secret.length);
+  assert.equal(webhookSecretMatches(sameLengthMultiByte, secret), false);
 });

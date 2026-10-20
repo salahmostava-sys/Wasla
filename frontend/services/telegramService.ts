@@ -200,8 +200,12 @@ export async function getTelegramSettings(): Promise<TelegramSettings> {
   return editableTelegramSettings(settings);
 }
 
+/**
+ * Saves the general settings. Never carries a bot token: a new token goes through
+ * {@link saveTelegramBotToken} (`save_bot_token`), the write-only action built for it.
+ */
 export async function updateTelegramSettings(
-  settings: TelegramSettings,
+  settings: Omit<TelegramSettings, 'bot_token'>,
 ): Promise<TelegramSettings> {
   const request: Record<string, unknown> = {
     action: 'update_settings',
@@ -210,8 +214,6 @@ export async function updateTelegramSettings(
     rider_message_template: settings.rider_message_template,
     enabled: settings.enabled,
   };
-  const newBotToken = settings.bot_token.trim();
-  if (newBotToken) request.bot_token = newBotToken;
 
   const savedSettings = await callServerFunction<PublicTelegramSettings>('telegram', request);
   return editableTelegramSettings(savedSettings);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { readDeliveryDetails, readDeliveryHistory, retryDelivery, executeControlCenterAction } from './controlCenter.js';
+import { readDeliveryDetails, readDeliveryHistory, retryDelivery, sendTestToMe, executeControlCenterAction } from './controlCenter.js';
 
 const salaryDelivery = {
   id: 'delivery-1', bot_role: 'rider', recipient_type: 'rider', employee_id: 'employee-1',
@@ -92,6 +92,90 @@ test('retry records the initiating Wasla actor without copying message content o
   assert.doesNotMatch(JSON.stringify(auditRows), /Safe alert preview|TEST_TOKEN|bot_token|webhook/iu);
 });
 
+// ─── delivery settlement reads the Telegram envelope ──────────────────────────
+
+function settlementClient(settleCalls) {
+  const failedDelivery = {
+    id: 'delivery-settle', bot_role: 'operations', recipient_type: 'operations_group',
+    telegram_chat_id: '-1001', message_category: 'operations_alert', delivery_source: 'operations_alert',
+    safe_preview_text: 'Safe alert preview', status: 'failed', attempt_count: 1,
+  };
+  return {
+    from(table) {
+      if (table === 'telegram_delivery_log') {
+        const builder = { select() { return builder; }, eq() { return builder; }, maybeSingle: async () => ({ data: failedDelivery, error: null }) };
+        return builder;
+      }
+      if (table === 'telegram_actor_mappings') {
+        const builder = {
+          select() { return builder; }, eq() { return builder; },
+          maybeSingle: async () => ({ data: { telegram_user_id: '700001', operations_enabled: true, is_active: true, verified_at: '2026-08-01T00:00:00.000Z' }, error: null }),
+        };
+        return builder;
+      }
+      if (table === 'admin_action_log') return { insert: async () => ({ error: null }) };
+      throw new Error(`Unexpected table ${table}`);
+    },
+    async rpc(name, args) {
+      if (name === 'begin_telegram_delivery_attempt') return { data: 2, error: null };
+      if (name === 'settle_telegram_delivery_attempt') { settleCalls.push(args); return { data: true, error: null }; }
+      throw new Error(`Unexpected RPC ${name}`);
+    },
+  };
+}
+
+async function withFetch(fetchImpl, run) {
+  const originalFetch = global.fetch;
+  global.fetch = fetchImpl;
+  try { return await run(); } finally { global.fetch = originalFetch; }
+}
+
+const retryContext = { actorUserId: 'admin-1', registry: [{ role: 'operations', token: 'TEST_TOKEN' }] };
+
+test('retry records the Telegram message id from envelope.result', async () => {
+  const settleCalls = [];
+  const result = await withFetch(
+    async () => ({ ok: true, json: async () => ({ ok: true, result: { message_id: 22 } }) }),
+    () => retryDelivery(settlementClient(settleCalls), { delivery_id: 'delivery-settle' }, retryContext),
+  );
+  assert.equal(result.messageId, 22);
+  assert.equal(settleCalls.length, 1);
+  assert.equal(settleCalls[0].p_status, 'sent');
+  assert.equal(settleCalls[0].p_telegram_message_id, 22);
+});
+
+test('a retry Telegram rejected is settled as failed, never as sent', async () => {
+  const settleCalls = [];
+  await assert.rejects(() => withFetch(
+    async () => ({ ok: false, json: async () => ({ ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' }) }),
+    () => retryDelivery(settlementClient(settleCalls), { delivery_id: 'delivery-settle' }, retryContext),
+  ));
+  assert.equal(settleCalls.length, 1);
+  assert.equal(settleCalls[0].p_status, 'failed');
+  assert.equal(settleCalls[0].p_telegram_message_id, null);
+  assert.match(settleCalls[0].p_error_code, /^telegram_rejected/u);
+});
+
+test('a test message Telegram rejected is settled as failed, never as sent', async () => {
+  const settleCalls = [];
+  const client = settlementClient(settleCalls);
+  const baseFrom = client.from.bind(client);
+  client.from = (table) => {
+    if (table !== 'telegram_delivery_log') return baseFrom(table);
+    return {
+      insert(row) {
+        return { select() { return { single: async () => ({ data: { id: 'delivery-test', ...row }, error: null }) }; } };
+      },
+    };
+  };
+  await assert.rejects(() => withFetch(
+    async () => ({ ok: true, json: async () => ({ ok: false, error_code: 400, description: 'Bad Request: chat not found' }) }),
+    () => sendTestToMe(client, { message_type: 'operations_alert', locale: 'en' }, retryContext),
+  ));
+  assert.equal(settleCalls.length, 1);
+  assert.equal(settleCalls[0].p_status, 'failed');
+});
+
 // ─── rider_simulator dispatch: snake_case → camelCase mapping ────────────────
 
 test('executeControlCenterAction passes snake_case employee_id to simulateRider correctly', async () => {
@@ -133,6 +217,18 @@ test('executeControlCenterAction passes snake_case employee_id to simulateRider 
   assert.equal(result.read_only, true);
   assert.equal(result.employee.id, VALID_UUID);
   assert.deepEqual(receivedQueries[0], ['id', VALID_UUID]);
+});
+
+test('actor_link_create refuses with 403 when the target is not the authenticated user', async () => {
+  const adminClient = { from() { throw new Error('must not reach database'); } };
+  const request = {
+    action: 'actor_link_create', user_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    roles: ['executive'], executive_domains: ['executive.finance.payroll'],
+  };
+  await assert.rejects(
+    () => executeControlCenterAction(adminClient, request, { actorUserId: 'admin-1', registry: [] }),
+    (error) => error.status === 403,
+  );
 });
 
 test('executeControlCenterAction rejects rider_simulator with undefined employee_id', async () => {

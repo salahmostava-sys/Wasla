@@ -238,7 +238,7 @@ export default function ProjectSettings() {
     const file = e.target.files?.[0];
     if (!file) return;
     const validation = validateUploadFile(file, {
-      allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'],
+      allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
     });
     if (!validation.valid) {
       toast.error(TOAST_ERROR_GENERIC, { description: validation.error ?? (t(isRTL, 'خطأ في الملف', 'Invalid file')) });
@@ -418,7 +418,7 @@ export default function ProjectSettings() {
             <input
               ref={logoInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/svg+xml"
+              accept="image/jpeg,image/png,image/webp"
               className="sr-only"
               aria-label={t(isRTL, 'اختيار ملف الشعار', 'Choose logo file')}
               onChange={handleLogoChange}

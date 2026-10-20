@@ -16,6 +16,17 @@
 import { supabase } from '@services/supabase/client';
 import { logError } from '@shared/lib/logger';
 
+/** A non-2xx answer from `/api/*`, keeping the HTTP status so callers can branch on it (e.g. 409). */
+export class ServerFunctionError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ServerFunctionError';
+    this.status = status;
+  }
+}
+
 export async function callServerFunction<T = unknown>(
   functionName: string,
   body: Record<string, unknown>
@@ -45,7 +56,7 @@ export async function callServerFunction<T = unknown>(
       // لو الـ response مش JSON، نستخدم الرسالة الافتراضية
     }
     logError(`[callServerFunction] ${errorMessage}`, { functionName, status: response.status });
-    throw new Error(errorMessage);
+    throw new ServerFunctionError(errorMessage, response.status);
   }
 
   return response.json() as Promise<T>;

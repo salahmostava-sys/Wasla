@@ -21,7 +21,7 @@ vi.mock('@shared/lib/logger', () => ({
   logError: logErrorMock,
 }));
 
-import { callServerFunction } from './serverFunction';
+import { callServerFunction, ServerFunctionError } from './serverFunction';
 
 type ResponseStub = {
   ok: boolean;
@@ -183,6 +183,16 @@ describe('callServerFunction', () => {
         functionName: 'salary-engine',
         status: 409,
       });
+    });
+
+    it('keeps the HTTP status on the thrown error so callers can branch on it', async () => {
+      fetchMock.mockResolvedValue(failJson(409, { error: 'already linked' }));
+
+      const failure = await callServerFunction('telegram', {}).catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(ServerFunctionError);
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure).toMatchObject({ status: 409, message: 'already linked' });
     });
 
     it('falls back to a status message when the error body has no error field', async () => {

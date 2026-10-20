@@ -65,6 +65,15 @@ class InternalKeyAuthTests(unittest.TestCase):
                 main.verify_internal_key("wrong")
             self.assertEqual(ctx.exception.status_code, 403)
 
+    def test_non_ascii_key_is_rejected_instead_of_crashing(self):
+        # hmac.compare_digest raises TypeError for non-ASCII str input, which
+        # surfaced as a 500 instead of an authentication failure.
+        with mock.patch.object(main, "AI_INTERNAL_KEY", "s3cret"):
+            for candidate in ("s3cré", "مفتاح", "s3cret\u00e9"):
+                with self.assertRaises(HTTPException) as ctx:
+                    main.verify_internal_key(candidate)
+                self.assertEqual(ctx.exception.status_code, 403)
+
     @staticmethod
     def test_correct_key_is_accepted():
         with mock.patch.object(main, "AI_INTERNAL_KEY", "s3cret"):

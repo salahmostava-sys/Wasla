@@ -130,16 +130,20 @@ async function dispatchAction(supabaseAdmin, normalizedAction, { user_id, passwo
 // none of the client phrases below, so creating a duplicate user surfaced as a
 // generic 500 "Internal server error".
 const DUPLICATE_EMAIL_PATTERN = /already (?:been )?registered|already exists|email_exists|user_already_exists/iu;
+// Refusals this module throws on purpose (see dispatchAction / assertDelegateAllowed).
+const INTENDED_FORBIDDEN_PATTERN = /^(?:Only admins can |Only Super Admin can |Not authenticated)/u;
+const INTENDED_CLIENT_MESSAGES = new Set(['You cannot delete your own account', 'Unsupported action']);
 
 export function classifyAdminError(message) {
   if (DUPLICATE_EMAIL_PATTERN.test(message)) {
     return { status: 409, safeMessage: 'A user with this email already exists' };
   }
-  const clientPhrases = ['Invalid', 'required', 'must be', 'cannot delete', 'email is required', 'password is required', 'name is required', 'action is required'];
-  const isClient = clientPhrases.some(p => message.toLowerCase().includes(p.toLowerCase()));
-  const isAuthError = message.includes('Only admins') || message.includes('Not authenticated');
-  if (isAuthError) return { status: 403, safeMessage: message };
-  if (isClient) return { status: 400, safeMessage: message };
+  // Only this module's own refusals are echoed. Substring matching on words such
+  // as "invalid" or "required" also matched PostgREST/Auth error text and sent
+  // it to the browser verbatim; those now get the fixed message below and the
+  // detail stays in the server log.
+  if (INTENDED_FORBIDDEN_PATTERN.test(message)) return { status: 403, safeMessage: message };
+  if (INTENDED_CLIENT_MESSAGES.has(message)) return { status: 400, safeMessage: message };
   return { status: 500, safeMessage: 'Internal server error' };
 }
 

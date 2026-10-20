@@ -5,12 +5,13 @@ import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Switch } from '@shared/components/ui/switch';
 import { Checkbox } from '@shared/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
+import { useAuth } from '@app/providers/AuthContext';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { getErrorMessage } from '@services/serviceError';
+import { ServerFunctionError } from '@services/serverFunction';
 import {
-  createTelegramActorLink, getTelegramActorCandidates, getTelegramActorMappings,
+  createTelegramActorLink, getTelegramActorMappings,
   getTelegramAlertConfig, updateTelegramActorMapping, updateTelegramAlertConfig,
   type TelegramActorMapping,
 } from '@services/telegramService';
@@ -31,30 +32,35 @@ const EXECUTIVE_DOMAINS = Object.keys(EXECUTIVE_DOMAIN_KEYS);
 function ActorMappings({ role, canEdit }: Readonly<{ role: 'operations' | 'executive'; canEdit: boolean }>) {
   const { t } = useTranslation();
   const { toast } = useToast();
+  // A link code is a bearer credential for the account it names, so the server only
+  // issues one for the signed-in user (403 otherwise). There is no target picker.
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
   const [rows, setRows] = useState<TelegramActorMapping[]>([]);
-  const [userId, setUserId] = useState('');
   const [code, setCode] = useState('');
-  const [candidates, setCandidates] = useState<Array<{ id: string; name: string }>>([]);
   const [domains, setDomains] = useState<string[]>(['executive.summary']);
   const load = useCallback(() => getTelegramActorMappings()
     .then((result) => setRows(result.rows))
     .catch((error) => toast({ title: getErrorMessage(error), variant: 'destructive' })), [toast]);
-  const loadCandidates = useCallback(() => getTelegramActorCandidates()
-    .then((response) => setCandidates(response.rows))
-    .catch((error) => toast({ title: getErrorMessage(error), variant: 'destructive' })), [toast]);
-  useEffect(() => { void load(); void loadCandidates(); }, [load, loadCandidates]);
+  useEffect(() => { void load(); }, [load]);
   const create = async () => {
     try {
       const result = await createTelegramActorLink({ userId, roles: [role], executiveDomains: role === 'executive' ? domains : [] });
       setCode(result.code);
-    } catch (error) { toast({ title: getErrorMessage(error), variant: 'destructive' }); }
+    } catch (error) {
+      // 409: this account already has an active verified link; it must be disabled first.
+      const title = error instanceof ServerFunctionError && error.status === 409
+        ? t('telegramLinkAlreadyActive')
+        : getErrorMessage(error);
+      toast({ title, variant: 'destructive' });
+    }
   };
   const toggle = async (row: TelegramActorMapping) => {
     try { await updateTelegramActorMapping({ ...row, is_active: !row.is_active }); await load(); }
     catch (error) { toast({ title: getErrorMessage(error), variant: 'destructive' }); }
   };
   return <div className="space-y-3">
-    <div className="flex gap-2"><Select value={userId} onValueChange={setUserId}><SelectTrigger aria-label={t('telegramWaslaUser')}><SelectValue placeholder={t('telegramSelectWaslaUser')} /></SelectTrigger><SelectContent>{candidates.map((candidate) => <SelectItem key={candidate.id} value={candidate.id}>{candidate.name}</SelectItem>)}</SelectContent></Select><Button onClick={() => void create()} disabled={!canEdit || !userId}><Link2 className="me-1 size-4" />{t('telegramLinkCode')}</Button></div>
+    <div className="flex flex-wrap items-center gap-2"><p className="flex-1 text-xs text-muted-foreground">{t('telegramLinkOwnAccountOnly')}</p><Button onClick={() => void create()} disabled={!canEdit || !userId}><Link2 className="me-1 size-4" />{t('telegramLinkCode')}</Button></div>
     {role === 'executive' && <fieldset className="flex flex-wrap gap-3 rounded-lg border p-3"><legend className="px-1 text-xs font-medium">{t('telegramExplicitDomains')}</legend>{EXECUTIVE_DOMAINS.map((domain) => <Checkbox key={domain} checked={domains.includes(domain)} onCheckedChange={(checked) => setDomains((current) => checked ? [...current, domain] : current.filter((entry) => entry !== domain))}>{t(EXECUTIVE_DOMAIN_KEYS[domain as keyof typeof EXECUTIVE_DOMAIN_KEYS])}</Checkbox>)}</fieldset>}
     {code && <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 font-mono text-sm text-warning" role="status">/link {code}</div>}
     <div className="space-y-2">{rows.filter((row) => role === 'operations' ? row.operations_enabled : row.executive_enabled).map((row) => <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-xs"><span>{row.user_name}</span><span className={row.is_active ? 'text-success' : 'text-muted-foreground'}>{t(row.is_active ? 'telegramMappingActive' : 'telegramMappingDisabled')}</span>{role === 'executive' && <span>{row.executive_domains.map((domain) => t(EXECUTIVE_DOMAIN_KEYS[domain as keyof typeof EXECUTIVE_DOMAIN_KEYS] ?? 'telegramDomainUnknown')).join(', ')}</span>}<Button size="sm" variant="outline" disabled={!canEdit} onClick={() => void toggle(row)}>{t(row.is_active ? 'telegramDisable' : 'telegramEnable')}</Button></div>)}</div>

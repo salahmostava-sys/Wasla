@@ -299,8 +299,9 @@ export const settingsHubService = {
     if (safePath.includes('..') || safePath.startsWith('/') || !/^[A-Za-z0-9/_\-.]+$/.test(safePath)) {
       throw toServiceError(new Error('Unsafe storage path'), 'settingsHubService.uploadCompanyLogo.path');
     }
+    // SVG is rejected: the avatars bucket is public and SVG can carry script.
     const validation = validateUploadFile(file, {
-      allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'],
+      allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
     });
     if (!validation.valid) {
       throw toServiceError(

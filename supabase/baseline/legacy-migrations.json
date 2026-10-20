@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-18T16:27:14.896Z",
+  "generatedAt": "2026-10-20T05:52:09.544Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261010095904",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 34,
-  "totalMigrationCount": 318,
+  "forwardAfterCutoffCount": 37,
+  "totalMigrationCount": 321,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261018160000",
+  "latestVersion": "20261019120200",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1928,6 +1928,24 @@
       "filename": "20261018160000_restrict_delegate_role_management.sql",
       "relativePath": "supabase/migrations/20261018160000_restrict_delegate_role_management.sql",
       "sha256": "f477626fe82e0d54f2be4b17881458e73fc95069e4436380fab590dc28593ba5"
+    },
+    {
+      "version": "20261019120000",
+      "filename": "20261019120000_restrict_delegate_user_permissions.sql",
+      "relativePath": "supabase/migrations/20261019120000_restrict_delegate_user_permissions.sql",
+      "sha256": "1489674b1cf47ddf04e3336c74b732e879feaabc9411dc3af4aa42e06a2f4195"
+    },
+    {
+      "version": "20261019120100",
+      "filename": "20261019120100_attendance_employee_projection.sql",
+      "relativePath": "supabase/migrations/20261019120100_attendance_employee_projection.sql",
+      "sha256": "a7a2e02d8c4a45b70bcd5b12e0eee93632d0e1920b6f9aa4e9be93ebd4496a7f"
+    },
+    {
+      "version": "20261019120200",
+      "filename": "20261019120200_reject_svg_image_uploads.sql",
+      "relativePath": "supabase/migrations/20261019120200_reject_svg_image_uploads.sql",
+      "sha256": "4b81df8279036286f68a7233cb0cbdbe6a38227a58dee2dc5d35885f5b719a23"
     }
   ]
 }

@@ -41,6 +41,12 @@ import { handleOperationsUpdate } from './telegram/operations.js';
 import { handleExecutiveUpdate } from './telegram/executive.js';
 import { sendOperationsAlerts } from './telegram/alerts.js';
 import { callTelegramBot, TelegramWebhookError } from './telegram/core/client.js';
+import {
+  hasEffectiveWaslaPermission,
+  permissionForTelegramCapability,
+  resolveTelegramActor,
+} from './telegram/actors.js';
+import { OPERATIONS_IBAN_REVIEW_CAPABILITY } from './telegram/core/authorization.js';
 export { callTelegramBot, callTelegramBotEnvelope, TelegramWebhookError } from './telegram/core/client.js';
 
 const require = createRequire(import.meta.url);
@@ -82,6 +88,30 @@ const ADMIN_RESOLVABLE_REQUEST_TYPES = [
   'document_update_personal',
 ];
 
+/**
+ * The Wasla user behind an approve/reject button press, or null.
+ *
+ * Being in the admin group is a Telegram fact, not a Wasla authorization, so the
+ * presser's Telegram user id must map (verified, active) to an ACTIVE Wasla user
+ * holding the request-review capability — the same capability the operations bot
+ * requires for IBAN review. That capability is settings.can_edit, which covers
+ * every type in ADMIN_RESOLVABLE_REQUEST_TYPES. It is evaluated as the EFFECTIVE
+ * permission (Super Admin, explicit row, else role template), not the explicit
+ * row alone. The shared admin group additionally requires the link to carry the
+ * operations role; the admin personal chat accepts any verified link.
+ */
+async function resolveRequestReviewer(adminClient, telegramUserId, { requireOperationsLink = true } = {}) {
+  if (telegramUserId === null || telegramUserId === undefined || String(telegramUserId).trim() === '') return null;
+  const actor = await resolveTelegramActor(adminClient, telegramUserId, requireOperationsLink ? { role: 'operations' } : {});
+  if (!actor?.userId || actor.isActive !== true) return null;
+  const permitted = await hasEffectiveWaslaPermission(
+    adminClient,
+    actor.userId,
+    permissionForTelegramCapability(OPERATIONS_IBAN_REVIEW_CAPABILITY),
+  );
+  return permitted ? actor : null;
+}
+
 const SUPER_ADMIN_KEYBOARD = {
   keyboard: [
     [{ text: '🔍 بحث عن مندوب' }, { text: '📊 ملخص اليوم' }],
@@ -122,10 +152,13 @@ export function telegramWebhookSecret(botToken, serviceRoleKey = SUPABASE_SERVIC
 }
 
 export function webhookSecretMatches(receivedSecret, expectedSecret) {
-  if (typeof receivedSecret !== 'string' || receivedSecret.length !== expectedSecret.length) {
-    return false;
-  }
-  return timingSafeEqual(Buffer.from(receivedSecret), Buffer.from(expectedSecret));
+  if (typeof receivedSecret !== 'string' || typeof expectedSecret !== 'string') return false;
+  // Compared as UTF-8 bytes: equal string lengths do not imply equal byte
+  // lengths, and timingSafeEqual throws RangeError on a byte-length mismatch.
+  const received = Buffer.from(receivedSecret, 'utf8');
+  const expected = Buffer.from(expectedSecret, 'utf8');
+  if (received.length !== expected.length) return false;
+  return timingSafeEqual(received, expected);
 }
 
 function normalizeHttpsOrigin(value) {
@@ -542,18 +575,33 @@ export async function processTelegramUpdate(options) {
       const adminName = callbackQuery.from?.first_name || callbackQuery.from?.username || 'المشرف';
 
       try {
-        // The admin group and the super-admin private chat are the operator
-        // consoles for this bot — reaching this branch already required the chat
-        // id to match settings, which is the authorization boundary here. They
-        // are therefore authorized for every request type the bot can attach an
-        // approve button to. The set is still passed explicitly so the RPC
-        // enforces it against the row's real type rather than trusting the
-        // callback payload's id.
+        // Reaching this branch required the chat id to match the configured
+        // admin group / super-admin chat, but the chat alone is not the
+        // authorization boundary: whoever pressed the button must also resolve
+        // to an active Wasla reviewer (see resolveRequestReviewer). The type set
+        // is still passed explicitly so the RPC enforces it against the row's
+        // real type rather than trusting the callback payload's id.
+        const telegramUserId = callbackQuery.from?.id;
+        const reviewer = await resolveRequestReviewer(adminClient, telegramUserId, {
+          requireOperationsLink: isAdminGroup,
+        });
+        if (!reviewer) {
+          await callTelegramBot(botToken, 'answerCallbackQuery', {
+            callback_query_id: callbackQuery.id,
+            text: '⛔ غير مصرح لك باعتماد أو رفض الطلبات. اربط حساب تيليجرام بحساب وصلة يملك صلاحية المراجعة.',
+            show_alert: true,
+          }, fetchImpl);
+          return { handled: true, denied: true };
+        }
+
         const res = await resolveRiderRequest(adminClient, {
           requestId,
           decision,
           allowedTypes: ADMIN_RESOLVABLE_REQUEST_TYPES,
-          resolvedByAdminName: adminName,
+          resolvedBy: reviewer.userId,
+          // The RPC stores this label in resolution_note, so the Telegram
+          // account that pressed the button stays traceable without a schema change.
+          resolvedByAdminName: `${adminName} (Telegram ${telegramUserId})`,
           botToken,
           fetchImpl,
         });
@@ -1001,8 +1049,9 @@ export async function telegramRiderAlertsHandler(req, res) {
     return res.json({ ok: true, ...deliverySummary });
   } catch (error) {
     const status = error instanceof TelegramWebhookError ? error.status : 500;
-    logError('Telegram rider alerts failed', { status, error: getErrorMessage(error) });
-    return res.status(status).json({ error: status === 500 ? 'Internal server error' : error.message });
+    // The detail (which may quote Telegram or PostgREST) stays in the redacted log.
+    logTelegramError('Telegram rider alerts failed', { status, error: getErrorMessage(error) });
+    return res.status(status).json({ error: status >= 500 ? 'Internal server error' : error.message });
   }
 }
 
@@ -1021,7 +1070,7 @@ export async function telegramOperationsAlertsHandler(req, res) {
     return res.json({ ok: true, ...summary });
   } catch (error) {
     const status = error instanceof TelegramWebhookError ? error.status : 500;
-    logError('Telegram operations alerts failed', { status, error: getErrorMessage(error) });
-    return res.status(status).json({ error: status === 500 ? 'Internal server error' : error.message });
+    logTelegramError('Telegram operations alerts failed', { status, error: getErrorMessage(error) });
+    return res.status(status).json({ error: status >= 500 ? 'Internal server error' : error.message });
   }
 }

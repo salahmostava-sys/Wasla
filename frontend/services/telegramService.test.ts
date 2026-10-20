@@ -2,15 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_RIDER_TEMPLATE,
   configureTelegramRiderMenu,
+  createTelegramActorLink,
   formatRiderMessage,
   getTelegramSettings,
   getSalarySlipPayrollStatus,
   previewRiderDailyBatch,
   resendSalarySlip,
+  saveTelegramBotToken,
   sendSalarySlipBatch,
   sendTelegramTestToMe,
   updateTelegramSettings,
   uploadSalarySlip,
+  type TelegramSettings,
 } from './telegramService';
 
 const { callServerFunctionMock } = vi.hoisted(() => ({
@@ -72,7 +75,6 @@ describe('telegramService', () => {
     });
 
     const settings = await updateTelegramSettings({
-      bot_token: '123456789:replacement-token-value',
       bot_token_configured: false,
       admin_group_id: '-100123456',
       rider_message_template: DEFAULT_RIDER_TEMPLATE,
@@ -81,6 +83,50 @@ describe('telegramService', () => {
 
     expect(settings.bot_token).toBe('');
     expect(settings.bot_token_configured).toBe(true);
+  });
+
+  it('never sends a bot token with update_settings, even when the form holds one', async () => {
+    callServerFunctionMock.mockResolvedValue({
+      bot_token_configured: true, admin_group_id: '-100123456', rider_message_template: DEFAULT_RIDER_TEMPLATE, enabled: true,
+    });
+
+    const formState: TelegramSettings = {
+      bot_token: '123456789:replacement-token-value-long-enough',
+      bot_token_configured: true,
+      admin_group_id: '',
+      rider_message_template: DEFAULT_RIDER_TEMPLATE,
+      enabled: false,
+    };
+    await updateTelegramSettings(formState);
+
+    expect(callServerFunctionMock).toHaveBeenCalledWith('telegram', {
+      action: 'update_settings',
+      admin_group_id: null,
+      admin_personal_chat_id: undefined,
+      rider_message_template: DEFAULT_RIDER_TEMPLATE,
+      enabled: false,
+    });
+    expect(callServerFunctionMock.mock.calls[0]?.[1]).not.toHaveProperty('bot_token');
+  });
+
+  it('stores a bot token only through the write-only save_bot_token action', async () => {
+    callServerFunctionMock.mockResolvedValue({ roles: [] });
+
+    await saveTelegramBotToken('rider', '123456789:replacement-token-value-long-enough');
+
+    expect(callServerFunctionMock).toHaveBeenCalledWith('telegram', {
+      action: 'save_bot_token', role: 'rider', bot_token: '123456789:replacement-token-value-long-enough',
+    });
+  });
+
+  it('creates an actor link code for the given account with its roles and domains', async () => {
+    callServerFunctionMock.mockResolvedValue({ code: 'ABCDEF1234', expires_at: '2026-08-21T12:10:00.000Z' });
+
+    await createTelegramActorLink({ userId: 'self-user', roles: ['executive'], executiveDomains: ['executive.summary'] });
+
+    expect(callServerFunctionMock).toHaveBeenCalledWith('telegram', {
+      action: 'actor_link_create', user_id: 'self-user', roles: ['executive'], executive_domains: ['executive.summary'],
+    });
   });
 
   it('routes Telegram delivery through the backend instead of browser fetch', async () => {

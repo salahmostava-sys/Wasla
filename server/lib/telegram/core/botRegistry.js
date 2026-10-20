@@ -118,8 +118,12 @@ export function deriveWebhookSecret(botToken, serviceRoleKey) {
  */
 function secretsMatch(received, expected) {
   if (typeof received !== 'string' || typeof expected !== 'string') return false;
-  if (received.length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(received), Buffer.from(expected));
+  // Byte length, not string length: a same-length string with multi-byte
+  // characters would otherwise reach timingSafeEqual and throw RangeError.
+  const receivedBytes = Buffer.from(received, 'utf8');
+  const expectedBytes = Buffer.from(expected, 'utf8');
+  if (receivedBytes.length !== expectedBytes.length) return false;
+  return timingSafeEqual(receivedBytes, expectedBytes);
 }
 
 /**

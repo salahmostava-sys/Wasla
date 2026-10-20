@@ -169,6 +169,197 @@ test('resolveRiderRequest fails closed when no authorized types are supplied', a
 });
 
 
+const REVIEWER_TELEGRAM_ID = 700123;
+const REVIEWER_USER_ID = '77777777-7777-4777-8777-777777777777';
+
+/**
+ * Table fixtures resolveTelegramActor reads for the person who pressed the button:
+ * an active, verified operations mapping, an active profile, and settings.can_edit
+ * (the operations.requests.iban.review capability). Each piece can be overridden
+ * to model one broken link in that chain.
+ */
+function reviewerTable(table, {
+  mapping = {
+    id: 'mapping-1', user_id: REVIEWER_USER_ID, telegram_user_id: String(REVIEWER_TELEGRAM_ID),
+    operations_enabled: true, executive_enabled: false, executive_domains: [],
+    is_active: true, verified_at: '2026-08-01T00:00:00.000Z',
+  },
+  profile = { id: REVIEWER_USER_ID, name: 'مراجع', is_active: true },
+  permission = { can_view: true, can_edit: true },
+  roles = [],
+} = {}) {
+  const data = {
+    telegram_actor_mappings: mapping, profiles: profile, user_permissions: permission, user_roles: roles,
+  }[table];
+  if (data === undefined) return null;
+  const filters = [];
+  const query = {
+    filters,
+    select() { return query; },
+    eq(column, value) { filters.push([column, value]); return query; },
+    maybeSingle() { return Promise.resolve({ data, error: null }); },
+  };
+  // user_roles is read as a list (a user may hold several roles), so the query
+  // itself is awaited rather than narrowed with maybeSingle().
+  if (table === 'user_roles') query.then = (resolve, reject) => Promise.resolve({ data, error: null }).then(resolve, reject);
+  return query;
+}
+
+function callbackApprovalClient(reviewer = {}) {
+  const rpcCalls = [];
+  const tablesRead = [];
+  const adminClient = {
+    from(table) {
+      tablesRead.push(table);
+      const fixture = reviewerTable(table, reviewer);
+      if (fixture) return fixture;
+      return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle() {
+          return Promise.resolve({
+            data: {
+              id: 'req-123', employee_id: 'emp-1', request_type: 'iban_update', status: 'pending',
+              telegram_chat_id: '555444', employees: { id: 'emp-1', name: 'أحمد', telegram_chat_id: '555444' },
+            },
+            error: null,
+          });
+        },
+      };
+    },
+    rpc(name, args) {
+      rpcCalls.push({ name, args });
+      return Promise.resolve({
+        data: [{ applied: true, outcome: 'resolved', current_status: 'resolved' }],
+        error: null,
+      });
+    },
+  };
+  return { adminClient, rpcCalls, tablesRead };
+}
+
+function approvalUpdate(from) {
+  return {
+    update_id: 101,
+    callback_query: {
+      id: 'cb-2',
+      from,
+      message: { message_id: 51, chat: { id: -100123456, type: 'supergroup' }, text: 'طلب تحديث IBAN' },
+      data: 'req:approve:req-123',
+    },
+  };
+}
+
+const groupSettings = { enabled: true, bot_token: 'TEST_BOT_TOKEN', admin_group_id: -100123456 };
+
+for (const [label, reviewer] of [
+  ['has no Telegram→Wasla mapping', { mapping: null }],
+  ['is mapped but not verified', { mapping: { user_id: REVIEWER_USER_ID, telegram_user_id: String(REVIEWER_TELEGRAM_ID), operations_enabled: true, is_active: true, verified_at: null } }],
+  ['is mapped without the operations role', { mapping: { user_id: REVIEWER_USER_ID, telegram_user_id: String(REVIEWER_TELEGRAM_ID), operations_enabled: false, is_active: true, verified_at: '2026-08-01T00:00:00.000Z' } }],
+  ['maps to an inactive Wasla user', { profile: { id: REVIEWER_USER_ID, name: 'x', is_active: false } }],
+  ['lacks the request review permission', { permission: { can_view: true, can_edit: false } }],
+  ['has no explicit grant and a role template without settings.can_edit', { permission: null, roles: [{ role: 'operations' }] }],
+  ['is flagged Super Admin but whose Wasla account is inactive', {
+    profile: { id: REVIEWER_USER_ID, name: 'x', is_active: false, is_super_admin: true }, permission: null,
+  }],
+]) {
+  test(`a group member who ${label} cannot approve a rider request`, async () => {
+    const calls = [];
+    const fakeFetch = async (url, opts) => {
+      calls.push({ url, body: JSON.parse(opts.body) });
+      return { ok: true, json: async () => ({ ok: true, result: {} }) };
+    };
+    const { adminClient, rpcCalls } = callbackApprovalClient(reviewer);
+
+    const outcome = await processTelegramUpdate({
+      adminClient, settings: groupSettings, update: approvalUpdate({ id: REVIEWER_TELEGRAM_ID, first_name: 'عضو' }), fetchImpl: fakeFetch,
+    });
+
+    assert.equal(outcome.handled, true);
+    assert.equal(rpcCalls.length, 0, 'the resolver must not run');
+    const answer = calls.find((c) => c.url.includes('answerCallbackQuery'));
+    assert.ok(answer, 'the button press is answered');
+    assert.equal(answer.body.show_alert, true);
+    assert.ok(!calls.some((c) => c.url.includes('editMessage')), 'the request message is left untouched');
+  });
+}
+
+test('a callback without a sender id is refused before any lookup', async () => {
+  const calls = [];
+  const fakeFetch = async (url, opts) => {
+    calls.push({ url, body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  const { adminClient, rpcCalls, tablesRead } = callbackApprovalClient();
+  await processTelegramUpdate({
+    adminClient, settings: groupSettings, update: approvalUpdate({ first_name: 'مجهول' }), fetchImpl: fakeFetch,
+  });
+  assert.equal(rpcCalls.length, 0);
+  assert.deepEqual(tablesRead, []);
+  assert.ok(calls.some((c) => c.url.includes('answerCallbackQuery')));
+});
+
+test('an authorized reviewer resolves as their Wasla user and the Telegram id is recorded', async () => {
+  const fakeFetch = async () => ({ ok: true, json: async () => ({ ok: true, result: {} }) });
+  const { adminClient, rpcCalls } = callbackApprovalClient();
+  await processTelegramUpdate({
+    adminClient, settings: groupSettings,
+    update: approvalUpdate({ id: REVIEWER_TELEGRAM_ID, first_name: 'مراجع', username: 'reviewer' }),
+    fetchImpl: fakeFetch,
+  });
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].args.p_resolved_by, REVIEWER_USER_ID);
+  assert.match(rpcCalls[0].args.p_resolved_by_label, new RegExp(String(REVIEWER_TELEGRAM_ID), 'u'));
+});
+
+async function pressApprove(reviewer, { settings = groupSettings, chat } = {}) {
+  const fakeFetch = async () => ({ ok: true, json: async () => ({ ok: true, result: {} }) });
+  const { adminClient, rpcCalls } = callbackApprovalClient(reviewer);
+  const update = approvalUpdate({ id: REVIEWER_TELEGRAM_ID, first_name: 'مراجع' });
+  if (chat) update.callback_query.message.chat = chat;
+  const outcome = await processTelegramUpdate({ adminClient, settings, update, fetchImpl: fakeFetch });
+  return { outcome, rpcCalls };
+}
+
+test('settings.can_edit granted by the role template (no explicit row) authorizes the reviewer', async () => {
+  const { rpcCalls } = await pressApprove({ permission: null, roles: [{ role: 'operations' }, { role: 'admin' }] });
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].args.p_resolved_by, REVIEWER_USER_ID);
+});
+
+test('an active Super Admin without an explicit settings row is authorized', async () => {
+  const { rpcCalls } = await pressApprove({
+    profile: { id: REVIEWER_USER_ID, name: 'مدير', is_active: true, is_super_admin: true }, permission: null,
+  });
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].args.p_resolved_by, REVIEWER_USER_ID);
+});
+
+test('in the admin personal chat a verified link for the executive role is enough', async () => {
+  const { outcome, rpcCalls } = await pressApprove({
+    mapping: {
+      id: 'mapping-1', user_id: REVIEWER_USER_ID, telegram_user_id: String(REVIEWER_TELEGRAM_ID),
+      operations_enabled: false, executive_enabled: true, executive_domains: ['executive.summary'],
+      is_active: true, verified_at: '2026-08-01T00:00:00.000Z',
+    },
+  }, {
+    settings: { enabled: true, bot_token: 'TEST_BOT_TOKEN', admin_personal_chat_id: String(REVIEWER_TELEGRAM_ID) },
+    chat: { id: REVIEWER_TELEGRAM_ID, type: 'private' },
+  });
+  assert.notEqual(outcome.denied, true);
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].args.p_resolved_by, REVIEWER_USER_ID);
+});
+
+test('in the admin personal chat an unlinked Telegram account is still refused', async () => {
+  const { outcome, rpcCalls } = await pressApprove({ mapping: null }, {
+    settings: { enabled: true, bot_token: 'TEST_BOT_TOKEN', admin_personal_chat_id: String(REVIEWER_TELEGRAM_ID) },
+    chat: { id: REVIEWER_TELEGRAM_ID, type: 'private' },
+  });
+  assert.equal(outcome.denied, true);
+  assert.equal(rpcCalls.length, 0);
+});
+
 test('processTelegramUpdate handles admin group callback query req:approve:', async () => {
   const calls = [];
   const fakeFetch = async (url, opts) => {
@@ -178,7 +369,9 @@ test('processTelegramUpdate handles admin group callback query req:approve:', as
 
   const rpcCalls = [];
   const adminClient = {
-    from() {
+    from(table) {
+      const reviewer = reviewerTable(table);
+      if (reviewer) return reviewer;
       return {
         select() { return this; },
         eq() { return this; },
@@ -216,7 +409,7 @@ test('processTelegramUpdate handles admin group callback query req:approve:', as
     update_id: 100,
     callback_query: {
       id: 'cb-1',
-      from: { first_name: 'أبو فهد', username: 'abufahad' },
+      from: { id: REVIEWER_TELEGRAM_ID, first_name: 'أبو فهد', username: 'abufahad' },
       message: { message_id: 50, chat: { id: -100123456, type: 'supergroup' }, text: '🚨 بلاغ عطل' },
       data: 'req:approve:req-123',
     },

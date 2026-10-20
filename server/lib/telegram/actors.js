@@ -65,10 +65,35 @@ function validateRoles(roles) {
   return [...new Set(roles)];
 }
 
+function linkChallengeError(message, status) {
+  return Object.assign(new Error(message), { status });
+}
+
 export async function createTelegramLinkChallenge(adminClient, {
   userId, roles, executiveDomains = [], createdBy, now = new Date(), randomBytesImpl = randomBytes,
 }) {
+  // The code is a bearer credential for the target account: whoever redeems it
+  // in Telegram acts as that Wasla user. It is therefore issued only to the
+  // account owner — never minted for, and returned about, somebody else.
+  if (!userId || !createdBy || String(userId) !== String(createdBy)) {
+    throw linkChallengeError('A Telegram link code can only be created for your own Wasla account', 403);
+  }
   const requestedRoles = validateRoles(roles);
+
+  // A fresh code must not re-point an already verified link to whichever
+  // Telegram account redeems it. An active verified link must be revoked
+  // explicitly first (redemption re-checks this at write time as well).
+  const existing = await adminClient
+    .from('telegram_actor_mappings')
+    .select('id, is_active, verified_at')
+    .eq('user_id', userId)
+    .eq('is_active', true)
+    .maybeSingle();
+  if (existing.error) throw new Error(existing.error.message);
+  if (existing.data?.verified_at) {
+    throw linkChallengeError('This Wasla account already has an active Telegram link. Disable it before linking again', 409);
+  }
+
   const domains = requestedRoles.includes('executive')
     ? validateExecutiveDomains(executiveDomains)
     : [];
@@ -118,9 +143,10 @@ export async function verifyTelegramLinkChallenge(adminClient, {
   const challenge = Array.isArray(claimed) ? claimed[0] : claimed;
   if (!challenge) return { verified: false, reason: 'invalid_expired_or_wrong_role' };
 
+  const telegramId = String(telegramUserId);
   const mapping = {
     user_id: challenge.user_id,
-    telegram_user_id: String(telegramUserId),
+    telegram_user_id: telegramId,
     operations_enabled: challenge.requested_roles.includes('operations'),
     executive_enabled: challenge.requested_roles.includes('executive'),
     executive_domains: validateExecutiveDomains(challenge.executive_domains),
@@ -129,15 +155,52 @@ export async function verifyTelegramLinkChallenge(adminClient, {
     created_by: challenge.created_by,
     updated_at: now.toISOString(),
   };
-  const mapped = await adminClient
+
+  // createTelegramLinkChallenge refuses while an active verified link exists, but
+  // one can be verified between issuing this code and redeeming it. Re-check here,
+  // and never upsert blindly: each write below restates its precondition in its
+  // own WHERE clause (or relies on the unique constraints), so a link that changes
+  // between this read and the write makes the write miss instead of replacing it.
+  const current = await adminClient
     .from('telegram_actor_mappings')
-    .upsert(mapping, { onConflict: 'user_id' })
-    .select('id, user_id, operations_enabled, executive_enabled, executive_domains, verified_at')
-    .single();
+    .select('id, telegram_user_id, is_active, verified_at')
+    .eq('user_id', challenge.user_id)
+    .maybeSingle();
+  if (current.error) throw new Error(current.error.message);
+  const existing = current.data;
+  if (existing?.is_active === true && existing.verified_at && String(existing.telegram_user_id) !== telegramId) {
+    return { verified: false, reason: 'wasla_account_already_linked' };
+  }
+
+  const columns = 'id, user_id, operations_enabled, executive_enabled, executive_domains, verified_at';
+  let mapped;
+  if (existing) {
+    const guarded = adminClient
+      .from('telegram_actor_mappings')
+      .update(mapping)
+      .eq('user_id', challenge.user_id);
+    mapped = await (existing.is_active === true
+      ? guarded.eq('telegram_user_id', telegramId) // refresh of the same account only
+      : guarded.eq('is_active', false)) // a revoked link, still revoked at write time
+      .select(columns)
+      .maybeSingle();
+  } else {
+    mapped = await adminClient.from('telegram_actor_mappings').insert(mapping).select(columns).single();
+  }
   if (mapped.error) {
-    if (mapped.error.code === '23505') return { verified: false, reason: 'telegram_account_already_linked' };
+    if (mapped.error.code === '23505') {
+      // Either unique key: user_id (a link for this user appeared concurrently) or
+      // telegram_user_id (this Telegram account belongs to another Wasla user).
+      return {
+        verified: false,
+        reason: /telegram_actor_mappings_user_id_key/u.test(mapped.error.message ?? '')
+          ? 'wasla_account_already_linked'
+          : 'telegram_account_already_linked',
+      };
+    }
     throw new Error(mapped.error.message);
   }
+  if (!mapped.data) return { verified: false, reason: 'wasla_account_already_linked' };
   const audit = await adminClient.from('admin_action_log').insert({
     user_id: challenge.created_by,
     action: 'telegram_actor_link_verified',
@@ -152,6 +215,58 @@ export async function verifyTelegramLinkChallenge(adminClient, {
 export function telegramLinkCodeFromText(text) {
   const match = /^\/link(?:@\w+)?\s+([A-F0-9-]{6,24})$/iu.exec(String(text ?? '').trim());
   return match?.[1]?.replaceAll('-', '').toUpperCase() ?? null;
+}
+
+/**
+ * Role-template defaults mirrored from private.role_permission_templates
+ * (supabase/migrations/20260813140000_effective_permission_precedence.sql).
+ * Only the modules checked through hasEffectiveWaslaPermission are mirrored; any
+ * other module or field falls back to deny, so a missing entry can never grant.
+ */
+const ROLE_TEMPLATE_DEFAULTS = Object.freeze({
+  settings: Object.freeze({
+    admin: Object.freeze({ can_view: true, can_edit: true }),
+  }),
+});
+
+/** private.role_default_permission takes the highest-ranked role, viewer when none. */
+const ROLE_PRECEDENCE = Object.freeze(['admin', 'finance', 'hr', 'operations', 'viewer']);
+const EFFECTIVE_PERMISSION_FIELDS = new Set(['can_view', 'can_edit']);
+
+/**
+ * Effective Wasla permission for `userId`, in the precedence private.has_permission
+ * applies: inactive profile → deny; Super Admin → allow; an explicit
+ * user_permissions row is authoritative; otherwise the role template.
+ *
+ * has_permission itself cannot be called here: it evaluates auth.uid(), and a
+ * Telegram webhook runs with the service role and no end-user JWT.
+ */
+export async function hasEffectiveWaslaPermission(adminClient, userId, { key, field } = {}) {
+  if (!userId || !key || !EFFECTIVE_PERMISSION_FIELDS.has(field)) return false;
+
+  const profile = await adminClient
+    .from('profiles')
+    .select('is_active, is_super_admin')
+    .eq('id', userId)
+    .maybeSingle();
+  if (profile.error) throw new Error(profile.error.message);
+  if (profile.data?.is_active !== true) return false;
+  if (profile.data.is_super_admin === true) return true;
+
+  const explicit = await adminClient
+    .from('user_permissions')
+    .select('can_view, can_edit')
+    .eq('user_id', userId)
+    .eq('permission_key', key)
+    .maybeSingle();
+  if (explicit.error) throw new Error(explicit.error.message);
+  if (explicit.data) return explicit.data[field] === true;
+
+  const roles = await adminClient.from('user_roles').select('role').eq('user_id', userId);
+  if (roles.error) throw new Error(roles.error.message);
+  const held = new Set((roles.data ?? []).map((row) => row?.role));
+  const role = ROLE_PRECEDENCE.find((candidate) => held.has(candidate)) ?? 'viewer';
+  return ROLE_TEMPLATE_DEFAULTS[key]?.[role]?.[field] === true;
 }
 
 export async function resolveTelegramActor(adminClient, telegramUserId, { role, capability } = {}) {

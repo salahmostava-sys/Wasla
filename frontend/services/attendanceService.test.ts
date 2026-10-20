@@ -26,12 +26,18 @@ describe('attendanceService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fromMock.mockImplementation((table: string) => createQueryBuilder(tableResults[table] ?? { data: null, error: null }));
+    rpcMock.mockImplementation((fn: string) => createQueryBuilder(tableResults[fn] ?? { data: null, error: null }));
     resetMockTableResults(tableResults);
   });
 
+  const expectNoDirectEmployeesRead = () => {
+    expect(fromMock).not.toHaveBeenCalledWith('employees');
+    expect(rpcMock).toHaveBeenCalledWith('get_attendance_employees');
+  };
+
   describe('getDailyAttendanceBase', () => {
     it('returns data successfully', async () => {
-      tableResults.employees = { data: [{ id: '1' }], error: null };
+      tableResults.get_attendance_employees = { data: [{ id: '1' }], error: null };
       tableResults.apps = { data: [{ id: 'a1' }], error: null };
       tableResults.employee_apps = { data: [{ employee_id: '1', app_id: 'a1' }], error: null };
 
@@ -39,42 +45,36 @@ describe('attendanceService', () => {
       expect(res.employees).toHaveLength(1);
       expect(res.apps).toHaveLength(1);
       expect(res.employeeApps).toHaveLength(1);
+      expectNoDirectEmployeesRead();
     });
 
-    it('falls back if primary employee query fails', async () => {
-      // First call fails, fallback succeeds
-      fromMock.mockImplementation((table: string) => {
-        if (table === 'employees') {
-          // This relies on the fact that the first call is order('name') and the second is also order('name')
-          // The mock will just return from tableResults. We can simulate it by making the first error out but the fallback work?
-          // Since the mock builder doesn't differentiate between the two calls easily without complex logic, we'll just mock it.
-        }
-        return createQueryBuilder(tableResults[table] ?? { data: null, error: null });
-      });
-
-      // A simple way to test fallback logic is to use mockResolvedValue on the query builder
-      const errorBuilder = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        order: vi.fn().mockReturnThis(),
-        range: vi.fn().mockResolvedValueOnce({ data: null, error: new Error('primary error') })
-          .mockResolvedValueOnce({ data: [{ id: 'fallback' }], error: null }),
-      };
-
-      fromMock.mockImplementation((table) => {
-        if (table === 'employees') return errorBuilder;
-        return createQueryBuilder(tableResults[table] ?? { data: null, error: null });
-      });
+    it('pages the attendance employee projection in a deterministic order', async () => {
+      const firstPage = Array.from({ length: 1000 }, (_, index) => ({ id: `employee-${index}`, name: `E${index}` }));
+      const pages = [
+        { data: firstPage, error: null },
+        { data: [{ id: 'employee-1000', name: 'E1000' }], error: null },
+      ];
+      let pageIndex = 0;
+      const orderCalls: unknown[][] = [];
+      const projectionBuilder: Record<string, unknown> = {};
+      projectionBuilder.order = vi.fn((...args: unknown[]) => { orderCalls.push(args); return projectionBuilder; });
+      projectionBuilder.range = vi.fn(() => Promise.resolve(pages[pageIndex++]));
+      rpcMock.mockImplementation(() => projectionBuilder);
 
       const res = await attendanceService.getDailyAttendanceBase();
-      expect(res.employees).toEqual([{ id: 'fallback' }]);
+
+      expect(res.employees).toHaveLength(1001);
+      expect(orderCalls.slice(0, 2)).toEqual([['name'], ['id']]);
+      expect(projectionBuilder.range).toHaveBeenNthCalledWith(1, 0, 999);
+      expect(projectionBuilder.range).toHaveBeenNthCalledWith(2, 1000, 1999);
+      expectNoDirectEmployeesRead();
     });
 
     it('orders employee_apps by a unique column before ranging over it', async () => {
       // Regression: this paginated with .range() and NO ORDER BY at all, so
       // Postgres had no stable row order between two page queries and a row
       // could be skipped by both pages instead of returned once.
-      tableResults.employees = { data: [], error: null };
+      tableResults.get_attendance_employees = { data: [], error: null };
       tableResults.apps = { data: [], error: null };
       const orderCalls: unknown[][] = [];
       const employeeAppsBuilder = {
@@ -92,24 +92,15 @@ describe('attendanceService', () => {
       expect(orderCalls).toEqual([['id']]);
     });
 
-    it('throws if fallback fails', async () => {
-      const errorBuilder = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        order: vi.fn().mockReturnThis(),
-        range: vi.fn().mockResolvedValueOnce({ data: null, error: new Error('primary error') })
-          .mockResolvedValueOnce({ data: null, error: new Error('fallback error') }),
-      };
-      fromMock.mockImplementation((table) => {
-        if (table === 'employees') return errorBuilder;
-        return createQueryBuilder(tableResults[table] ?? { data: null, error: null });
-      });
+    it('throws if the attendance employee projection fails, without falling back to the employees table', async () => {
+      tableResults.get_attendance_employees = { data: null, error: new Error('Attendance view permission is required') };
 
-      await expect(attendanceService.getDailyAttendanceBase()).rejects.toThrow('fallback error');
+      await expect(attendanceService.getDailyAttendanceBase()).rejects.toThrow('Attendance view permission is required');
+      expect(fromMock).not.toHaveBeenCalledWith('employees');
     });
 
     it('throws if apps query fails', async () => {
-      tableResults.employees = { data: [], error: null };
+      tableResults.get_attendance_employees = { data: [], error: null };
       tableResults.apps = { data: null, error: new Error('apps error') };
       tableResults.employee_apps = { data: [], error: null };
 
@@ -117,7 +108,7 @@ describe('attendanceService', () => {
     });
 
     it('throws if employeeApps query fails', async () => {
-      tableResults.employees = { data: [], error: null };
+      tableResults.get_attendance_employees = { data: [], error: null };
       tableResults.apps = { data: [], error: null };
       tableResults.employee_apps = { data: null, error: new Error('ea error') };
 
@@ -184,16 +175,19 @@ describe('attendanceService', () => {
 
   describe('getActiveEmployeesCount', () => {
     it('returns count of visible active employees', async () => {
-      tableResults.employees = {
-        data: [{ id: '1', status: 'active', sponsorship_status: 'sponsored', probation_end_date: null }],
-        error: null,
-      };
+      const calls: Array<[string, unknown[]]> = [];
+      rpcMock.mockImplementation(() => createQueryBuilder(
+        { data: [{ id: '1', status: 'active', sponsorship_status: 'sponsored', probation_end_date: null }], error: null },
+        (method, args) => calls.push([method, args]),
+      ));
       const count = await attendanceService.getActiveEmployeesCount();
       expect(count).toBe(1);
+      expect(calls).toEqual([['eq', ['status', 'active']]]);
+      expectNoDirectEmployeesRead();
     });
 
     it('throws on error', async () => {
-      tableResults.employees = { data: null, error: new Error('emp error') };
+      tableResults.get_attendance_employees = { data: null, error: new Error('emp error') };
       await expect(attendanceService.getActiveEmployeesCount()).rejects.toThrow('emp error');
     });
   });
@@ -218,16 +212,17 @@ describe('attendanceService', () => {
 
   describe('getMonthlyEmployeesAndAttendance', () => {
     it('returns formatted data', async () => {
-      tableResults.employees = { data: [{ id: 'e1', status: 'active', sponsorship_status: 'sponsored', probation_end_date: null }], error: null };
+      tableResults.get_attendance_employees = { data: [{ id: 'e1', status: 'active', sponsorship_status: 'sponsored', probation_end_date: null }], error: null };
       tableResults.attendance = { data: [{ employee_id: 'e1', status: 'present' }], error: null };
 
       const res = await attendanceService.getMonthlyEmployeesAndAttendance('2026-04-01', '2026-04-30');
       expect(res.employees).toHaveLength(1);
       expect(res.attendanceRows).toHaveLength(1);
+      expectNoDirectEmployeesRead();
     });
 
     it('loads every attendance page after the Supabase row limit', async () => {
-      tableResults.employees = { data: [], error: null };
+      tableResults.get_attendance_employees = { data: [], error: null };
       tableResults.daily_orders = { data: [], error: null };
       tableResults.apps = { data: [], error: null };
       tableResults.employee_apps = { data: [], error: null };
@@ -272,14 +267,14 @@ describe('attendanceService', () => {
     });
 
     it('throws if employees query fails', async () => {
-      tableResults.employees = { data: null, error: new Error('emp err') };
+      tableResults.get_attendance_employees = { data: null, error: new Error('emp err') };
       tableResults.attendance = { data: [], error: null };
 
       await expect(attendanceService.getMonthlyEmployeesAndAttendance('2026-04-01', '2026-04-30')).rejects.toThrow('emp err');
     });
 
     it('throws if attendance query fails', async () => {
-      tableResults.employees = { data: [], error: null };
+      tableResults.get_attendance_employees = { data: [], error: null };
       tableResults.attendance = { data: null, error: new Error('att err') };
 
       await expect(attendanceService.getMonthlyEmployeesAndAttendance('2026-04-01', '2026-04-30')).rejects.toThrow('att err');

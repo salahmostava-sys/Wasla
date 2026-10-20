@@ -304,6 +304,12 @@ describe('settingsHubService', () => {
       const res = await settingsHubService.uploadCompanyLogo('logo.png', file);
       expect(res.path).toBe('logo.png');
     });
+
+    it('rejects SVG logos before uploading', async () => {
+      const file = new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'logo.svg', { type: 'image/svg+xml' });
+      await expect(settingsHubService.uploadCompanyLogo('logo.svg', file)).rejects.toThrow();
+      expect(uploadMock).not.toHaveBeenCalled();
+    });
   });
 
   describe('getCompanyLogoPublicUrl', () => {

@@ -61,12 +61,20 @@ test('approval edit is plain text, so an admin username with "_" no longer break
     calls.push({ url, body: JSON.parse(opts.body) });
     return { ok: true, json: async () => ({ ok: true, result: {} }) };
   };
+  // The button presser must resolve to an active Wasla reviewer (verified
+  // operations mapping + settings.can_edit) before the approval runs.
+  const reviewerRows = {
+    telegram_actor_mappings: { user_id: 'user-1', telegram_user_id: '4242', operations_enabled: true, is_active: true, verified_at: '2026-08-01T00:00:00.000Z' },
+    profiles: { id: 'user-1', name: 'أبو فهد', is_active: true },
+    user_permissions: { can_view: true, can_edit: true },
+  };
   const adminClient = {
-    from() {
+    from(table) {
       return {
         select() { return this; },
         eq() { return this; },
         maybeSingle() {
+          if (reviewerRows[table]) return Promise.resolve({ data: reviewerRows[table], error: null });
           return Promise.resolve({
             data: {
               id: 'req-1', employee_id: 'emp-1', request_type: 'vehicle_fault', status: 'pending',
@@ -92,7 +100,7 @@ test('approval edit is plain text, so an admin username with "_" no longer break
       update_id: 1,
       callback_query: {
         id: 'cb',
-        from: { first_name: 'أبو فهد', username: 'abu_fahad_2' },
+        from: { id: 4242, first_name: 'أبو فهد', username: 'abu_fahad_2' },
         message: { message_id: 9, chat: { id: -100123, type: 'supergroup' }, text: 'بلاغ عطل من سائق_جديد' },
         data: 'req:approve:req-1',
       },

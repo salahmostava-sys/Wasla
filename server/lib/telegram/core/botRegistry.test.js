@@ -196,6 +196,14 @@ test('a truncated or extended secret does not resolve', () => {
   assert.equal(resolveBotByWebhookSecret(registry, valid.toUpperCase()), null);
 });
 
+test('a same-length secret with multi-byte characters is refused, not thrown on', () => {
+  const registry = registryOf(allThreeSettings);
+  const valid = secretFor(RIDER_TOKEN);
+  const multiByte = `${valid.slice(0, -2)}éé`;
+  assert.equal(multiByte.length, valid.length);
+  assert.equal(resolveBotByWebhookSecret(registry, multiByte), null);
+});
+
 // ── Derivation agrees with what setWebhook registers ─────────────────────────
 
 test('the registry derives the same secret telegramWebhookSecret registers', () => {

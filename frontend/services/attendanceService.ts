@@ -4,40 +4,53 @@ import { filterEmployeesForAttendanceMonth, filterOperationallyVisibleEmployees 
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { monthEndISO } from '@shared/lib/formatters';
 
+/** Row of the `get_attendance_employees` projection (no identity, banking or salary columns). */
+type AttendanceEmployeeRow = {
+  id: string;
+  name: string;
+  job_title: string | null;
+  sponsorship_status: string | null;
+  probation_end_date: string | null;
+  status: string | null;
+};
+
+type AttendanceEmployeesResult = {
+  data: AttendanceEmployeeRow[] | null;
+  error: { message: string } | null;
+};
+
+type AttendanceEmployeesQuery = PromiseLike<AttendanceEmployeesResult> & {
+  order: (column: string, options?: { ascending?: boolean }) => AttendanceEmployeesQuery;
+  range: (from: number, to: number) => AttendanceEmployeesQuery;
+  eq: (column: string, value: string) => AttendanceEmployeesQuery;
+};
+
+/**
+ * The attendance module reads employees only through this projection (attendance.view);
+ * direct `employees` table reads require employees.view.
+ */
+const attendanceEmployees = () =>
+  supabase.rpc('get_attendance_employees' as never) as unknown as AttendanceEmployeesQuery;
+
 const attendanceService = {
-  // eslint-disable-next-line sonarjs/cognitive-complexity
   getDailyAttendanceBase: async () => {
     const PAGE_SIZE = 1000;
-    type EmployeeRow = { id: string; name: string; salary_type?: string | null; job_title?: string | null; sponsorship_status: string | null; probation_end_date: string | null; status: string | null };
-    const allEmployees: EmployeeRow[] = [];
+    const allEmployees: AttendanceEmployeeRow[] = [];
     let offset = 0;
     let hasMore = true;
 
     while (hasMore) {
-      const { data, error } = await supabase
-        .from('employees')
-        .select('id, name, salary_type, job_title, sponsorship_status, probation_end_date, status')
+      const { data, error } = await attendanceEmployees()
         .order('name')
+        // `id` breaks name ties so paging is deterministic.
+        .order('id')
         .range(offset, offset + PAGE_SIZE - 1);
 
-      if (error) {
-        // Fallback fields on error
-        const fallbackRes = await supabase
-          .from('employees')
-          .select('id, name, sponsorship_status, probation_end_date, status')
-          .order('name')
-          .range(offset, offset + PAGE_SIZE - 1);
-        if (fallbackRes.error) handleSupabaseError(fallbackRes.error, 'attendanceService.getDailyAttendanceBase.employeesFallback');
-        const rows = fallbackRes.data ?? [];
-        allEmployees.push(...rows);
-        if (rows.length < PAGE_SIZE) hasMore = false;
-        else offset += PAGE_SIZE;
-      } else {
-        const rows = data ?? [];
-        allEmployees.push(...rows);
-        if (rows.length < PAGE_SIZE) hasMore = false;
-        else offset += PAGE_SIZE;
-      }
+      if (error) handleSupabaseError(error, 'attendanceService.getDailyAttendanceBase.employees');
+      const rows = data ?? [];
+      allEmployees.push(...rows);
+      if (rows.length < PAGE_SIZE) hasMore = false;
+      else offset += PAGE_SIZE;
     }
 
     const appsRes = await supabase
@@ -117,10 +130,7 @@ const attendanceService = {
   },
 
   getActiveEmployeesCount: async () => {
-    const { data, error } = await supabase
-      .from('employees')
-      .select('id, sponsorship_status, probation_end_date')
-      .eq('status', 'active');
+    const { data, error } = await attendanceEmployees().eq('status', 'active');
     if (error) handleSupabaseError(error, 'attendanceService.getActiveEmployeesCount');
     return filterOperationallyVisibleEmployees(data ?? []).length;
   },
@@ -206,12 +216,9 @@ const attendanceService = {
       // No `.eq('status', 'active')` here on purpose: an employee whose status
       // was flipped when their escape was recorded must still reach the client
       // so filterEmployeesForAttendanceMonth() can keep them for a month they
-      // already have attendance in. `status` and `job_title` are selected
-      // because that filter needs them to hide everyone else.
-      supabase
-        .from('employees')
-        .select('id, name, national_id, salary_type, base_salary, status, job_title, sponsorship_status, probation_end_date')
-        .order('name'),
+      // already have attendance in. The projection carries `status` and
+      // `job_title` because that filter needs them to hide everyone else.
+      attendanceEmployees().order('name'),
       fetchAllPages<{
         employee_id: string;
         status: string;
