@@ -6,8 +6,8 @@ import { translateLiteral } from '@app/i18n/literals';
 
 const FRONTEND_ROOT = join(__dirname, '..', '..');
 const SEARCH_ROOTS = ['app', 'modules', 'shared', 'services'];
-/** `tl('…')` with a literal first argument (the transformer always emits single quotes). */
-const TL_CALL = /\btl\(\s*'((?:[^'\\]|\\.)*)'/g;
+/** `tl('…')` / `tlKey('…')` with a literal first argument (always single-quoted). */
+const TL_CALL = /\btl(?:Key)?\(\s*'((?:[^'\\]|\\.)*)'/g;
 const PLACEHOLDER = /\{\{\w+\}\}/g;
 
 function collectSourceFiles(dir: string, acc: string[] = []): string[] {

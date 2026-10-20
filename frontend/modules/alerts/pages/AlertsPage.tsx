@@ -1,26 +1,14 @@
-import { formatStandardDateTime } from '@shared/lib/formatters';
 
 import { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
-  CheckCircle,
   ClipboardCopy,
-  Clock,
-  Search,
-  X,
   RefreshCw,
 } from 'lucide-react';
-import { Input } from '@shared/components/ui/input';
-import { Button } from '@shared/components/ui/button';
-import { Skeleton } from '@shared/components/ui/skeleton';
 import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
-import { escapeHtml } from '@shared/lib/security';
-import { printHtmlDocument, buildPrintCss } from '@shared/lib/printing';
 import { addDays, format } from 'date-fns';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
-import { downloadAoaWorkbook, downloadJsonWorkbook } from '@shared/lib/xlsx';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { useAlerts } from '@shared/hooks/useAlerts';
 import { alertQueryKeys, invalidateAlertData, updateCachedAlertPages } from '@shared/lib/queryKeys/alerts';
@@ -38,7 +26,6 @@ import {
   AlertWorkflowDialog,
   type AlertWorkflowForm,
 } from '@modules/alerts/components/AlertWorkflowDialog';
-import { AlertCard, AlertTypeIcon } from '@modules/alerts/components/AlertCard';
 import { AlertsSummaryCards } from '@modules/alerts/components/AlertsSummaryCards';
 import { ResolveAlertDialog } from '@modules/alerts/components/ResolveAlertDialog';
 import {
@@ -48,7 +35,6 @@ import {
   parseDeferDays,
 } from '@modules/alerts/components/DeferAlertDialog';
 import {
-  ALERT_TYPE_FILTERS,
   calculateAlertStats,
   countHiddenSnoozedAlerts,
   getResidencyCostCardForAlerts,
@@ -56,14 +42,8 @@ import {
   filterAlerts,
   formatAlertDate,
   getAlertCost,
-  getAlertTypeFilterLabel,
-  getAlertTypeLabel,
   getCommercialRecords,
-  getSeverityLabel,
-  getSeverityPrintColor,
   getStatsFilters,
-  getWorkflowLabel,
-  getWorkflowStatus,
   getWorkflowTarget,
   hasActiveAlertFilters,
   isAlertAttentionFilter,
@@ -71,20 +51,24 @@ import {
   isAlertTypeFilter,
   isAlertWorkflowFilter,
   isSnoozeHidden,
-  workflowSummaryLine,
   type AlertFilters,
 } from '@modules/alerts/lib/alertsViewModel';
 import { DateRangeField } from '@shared/components/DateRangeField';
+import {
+  buildAlertsWorkflowSummary,
+  downloadAlertsTemplate,
+  exportAlertsWorkbook,
+  printAlertsReport,
+} from '@modules/alerts/lib/alertsReports';
+import {
+  ALERTS_PAGE_SIZE,
+  AlertsFiltersBar,
+  AlertsListContent,
+  ResolvedAlertsList,
+} from '@modules/alerts/components/AlertsPageSections';
 
 /** مهلة قبل تمديد أفق الاستعلام: مدى التاريخ جزء من مفتاح الاستعلام، فكل تعديل يعيد جلب ثمانية استعلامات. */
 const HORIZON_DEBOUNCE_MS = 600;
-
-/**
- * دفعة العرض الأولى وحجم كل «عرض المزيد». الصفحة كانت ترسم كل تنبيه نشط كبطاقة كاملة في DOM؛
- * البطاقة ثقيلة (قائمة تعريف من ستة حقول وأربعة أزرار)، فمئات التنبيهات تعني آلاف العُقد عند
- * كل تغيير فلتر. التصدير والطباعة ونسخ الملخص تبقى على كل النتائج المفلترة لا على المعروض.
- */
-const ALERTS_PAGE_SIZE = 30;
 
 const Alerts = () => {
   const [typeFilter, setTypeFilter] = usePersistentState('list:alerts:type:v1', 'all', isAlertTypeFilter);
@@ -309,138 +293,18 @@ const Alerts = () => {
     }
   };
 
-  /** أعمدة التقرير والتصدير — مترجمة مرة واحدة لتبقى الطباعة وExcel والقالب على نفس الترتيب والتسمية. */
-  const reportColumns = () => [
-    t('alertColType'),
-    t('alertColEntity'),
-    t('alertCommercialRecordLabel'),
-    t('alertColDueDate'),
-    t('alertColDaysLeft'),
-    t('alertColSeverity'),
-  ];
-
-  const handlePrint = () => {
-    const rows = visibleAlerts.map(a => `<tr><td>${escapeHtml(getAlertTypeLabel(a.type))}</td><td>${escapeHtml(a.entityName)}</td><td>${escapeHtml(a.commercialRecordName || '—')}</td><td>${escapeHtml(formatAlertDate(a.dueDate))}</td><td style="text-align:center">${escapeHtml(String(a.daysLeft ?? '—'))}</td><td style="text-align:center;font-weight:700;color:${getSeverityPrintColor(a.severity)}">${escapeHtml(getSeverityLabel(a.severity))}</td></tr>`).join('');
-    const headers = reportColumns().map((label) => `<th>${escapeHtml(label)}</th>`).join('');
-    // الاتجاه يتبع لغة الواجهة — المستند المطبوع منفصل عن الصفحة ولا يرث dir منها.
-    const dir = isRTL ? 'rtl' : 'ltr';
-    printHtmlDocument({
-      title: t('alertsPrintTitle'),
-      css: buildPrintCss({ dir }),
-      bodyHtml: `<h2>${escapeHtml(t('alertsPrintHeading'))}</h2><p class="sub">${escapeHtml(t('alertsPrintSubtitle', { count: visibleAlerts.length, date: formatStandardDateTime(new Date()) }))}</p><table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`,
-      printDelayMs: 500,
-    });
-  };
-
-  const handleExport = async () => {
-    const rows = visibleAlerts.map(a => ({
-        [t('alertColSeverity')]: getSeverityLabel(a.severity),
-        [t('alertColType')]: getAlertTypeLabel(a.type),
-        [t('alertColEntity')]: a.entityName,
-        [t('alertCommercialRecordLabel')]: a.commercialRecordName ?? '',
-        [t('alertColDueDate')]: a.dueDate,
-        [t('alertColDaysLeft')]: a.daysLeft,
-        [t('alertColWorkflow')]: getWorkflowLabel(getWorkflowStatus(a)),
-        [t('assignee')]: a.assignedName || t('unassigned'),
-        [t('alertColEstimatedCost')]: getAlertCost(a) ?? '',
-        [t('followUpNote')]: a.resolutionNote ?? '',
-    }));
-    await downloadJsonWorkbook(rows, {
-      sheetName: t('alertsSheetName'),
-      fileName: t('alertsExportFileName', { date: format(new Date(), 'yyyy-MM-dd') }),
-    });
-  };
+  const handlePrint = () => printAlertsReport(visibleAlerts, t, isRTL);
+  const handleExport = () => exportAlertsWorkbook(visibleAlerts, t);
+  const handleDownloadTemplate = () => downloadAlertsTemplate(visibleAlerts, t);
 
   const copyWorkflowSummary = async () => {
     try {
-      // من القائمة المفروزة بالأولوية كالتصدير والطباعة — القصّ على 50 من ترتيب غير مفروز كان
-      // يعطي أول خمسين عشوائياً لا أعلى خمسين أولوية.
-      const summarised = visibleAlerts.slice(0, 50);
-      const lines = summarised.map(workflowSummaryLine);
-      const remaining = visibleAlerts.length - summarised.length;
-      const footer = remaining > 0 ? `\n${t('alertsSummaryMore', { count: remaining })}` : '';
-      const header = t('alertsSummaryHeader', { count: visibleAlerts.length });
-      await navigator.clipboard.writeText(`${header}\n${lines.join('\n')}${footer}`);
+      await navigator.clipboard.writeText(buildAlertsWorkflowSummary(visibleAlerts, t));
       toast({ title: t('alertsSummaryCopiedToast') });
     } catch (error) {
       toast({ title: t('alertsSummaryCopyErrorTitle'), description: getErrorMessage(error), variant: 'destructive' });
     }
   };
-
-  const handleDownloadTemplate = async () => {
-    const rows = visibleAlerts.map((alert) => [
-        getAlertTypeLabel(alert.type),
-        alert.entityName,
-        alert.commercialRecordName ?? '',
-        alert.dueDate,
-        alert.daysLeft,
-        getSeverityLabel(alert.severity),
-    ]);
-    await downloadAoaWorkbook([reportColumns(), ...rows], {
-      sheetName: t('alertsTemplateSheet'),
-      fileName: 'template_alerts.xlsx',
-    });
-  };
-
-  const typeOptions = ALERT_TYPE_FILTERS;
-
-  let alertsContent = null;
-  if (alertsQuery.isLoading) {
-    alertsContent = (
-      <div className="space-y-2" role="status" aria-busy="true" aria-label={t('alertsLoadingLabel')}>
-        {[1, 2, 3].map((row) => (
-          <Skeleton key={row} className="h-28 rounded-lg border border-border/50 bg-muted/40" />
-        ))}
-      </div>
-    );
-  } else if (alertsQuery.isError && !hasLoadedAlerts) {
-    alertsContent = null;
-  } else if (filtered.length === 0) {
-    alertsContent = (
-      <div className="bg-card border border-border/50 p-12 text-center rounded-lg">
-        <CheckCircle size={40} className="mx-auto text-success mb-3" />
-        <p className="font-semibold text-foreground">
-          {hasActiveFilters ? t('alertsNoMatches') : t('alertsNoneActive')}
-        </p>
-        <p className="text-sm text-muted-foreground mt-1">
-          {hasActiveFilters ? t('alertsNoMatchesHint') : t('alertsNoneActiveHint')}
-        </p>
-        {hasActiveFilters && (
-          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={resetFilters}>
-            {t('alertsClearFilters')}
-          </Button>
-        )}
-      </div>
-    );
-  } else {
-    alertsContent = (
-      <>
-        <ul className="space-y-3" aria-label={t('alertsListLabel')}>
-          {pagedAlerts.map((alert) => (
-            <li key={alert.id}>
-              <AlertCard
-                alert={alert}
-                canEdit={permissions.can_edit}
-                onManage={setWorkflowDialog}
-                onDefer={setDeferDialog}
-                onResolve={setResolveDialog}
-              />
-            </li>
-          ))}
-        </ul>
-        {hiddenByPagingCount > 0 && (
-          <div className="flex flex-col items-center gap-1.5 pt-1">
-            <Button type="button" variant="outline" size="sm" onClick={showMoreAlerts}>
-              {t('alertsShowMore', { count: Math.min(hiddenByPagingCount, ALERTS_PAGE_SIZE) })}
-            </Button>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {t('alertsShownOfTotal', { shown: pagedAlerts.length, total: visibleAlerts.length })}
-            </span>
-          </div>
-        )}
-      </>
-    );
-  }
 
   return (
     <div className="ds-page alerts-page space-y-4">
@@ -526,115 +390,48 @@ const Alerts = () => {
         hasActiveFilters={hasActiveFilters}
       />}
 
-      {hasLoadedAlerts && <section className="bg-card border border-border/50 p-3 rounded-lg" aria-label={t('alertsFiltersLabel')}>
-        <div className="flex flex-col gap-2">
-          <div className="grid w-full min-w-0 gap-2 sm:grid-cols-2 xl:flex xl:items-center">
-            <div className="relative min-w-0 sm:col-span-2 xl:w-44 xl:shrink-0">
-              <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" />
-              <Input aria-label={t('alertsSearchLabel')} placeholder={t('alertsSearchPlaceholder')} className="ps-8 pe-3" inputClassName="text-start" value={search} onChange={e => setSearch(e.target.value)} />
-            </div>
-            <Select value={typeFilter} onValueChange={(value) => { if (isAlertTypeFilter(value)) setTypeFilter(value); }}>
-              <SelectTrigger aria-label={t('alertTypeFilterLabel')} className="xl:min-w-0 xl:flex-1"><SelectValue placeholder={t('alertTypeFilterLabel')} /></SelectTrigger>
-              <SelectContent>
-                {typeOptions.map((type) => <SelectItem key={type} value={type}>{getAlertTypeFilterLabel(type)}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={severityFilter} onValueChange={(value) => { if (isAlertSeverityFilter(value)) setSeverityFilter(value); }}>
-              <SelectTrigger aria-label={t('alertSeverityFilterLabel')} className="xl:min-w-0 xl:flex-1"><SelectValue placeholder={t('alertSeverityFilterLabel')} /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('alertSeverityFilterAll')}</SelectItem>
-                <SelectItem value="urgent">{t('alertSeverityUrgent')}</SelectItem>
-                <SelectItem value="warning">{t('alertSeverityWarning')}</SelectItem>
-                <SelectItem value="info">{t('alertSeverityInfo')}</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={workflowFilter} onValueChange={(value) => { if (isAlertWorkflowFilter(value)) setWorkflowFilter(value); }}>
-              <SelectTrigger aria-label={t('alertWorkflowFilterLabel')} className="xl:min-w-0 xl:flex-1"><SelectValue placeholder={t('alertWorkflowFilterLabel')} /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('alertWorkflowFilterAll')}</SelectItem>
-                <SelectItem value="open">{t('openStatus')}</SelectItem>
-                <SelectItem value="in_progress">{t('inProgressStatus')}</SelectItem>
-                <SelectItem value="snoozed">{t('alertWorkflowSnoozed')}</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={attentionFilter} onValueChange={(value) => { if (isAlertAttentionFilter(value)) setAttentionFilter(value); }}>
-              <SelectTrigger aria-label={t('alertAttentionFilterLabel')} className="xl:min-w-0 xl:flex-1"><SelectValue placeholder={t('alertAttentionFilterLabel')} /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('alertAttentionFilterAll')}</SelectItem>
-                <SelectItem value="overdue">{t('alertAttentionOverdue')}</SelectItem>
-                <SelectItem value="due_7_days">{t('alertAttentionDue7Days')}</SelectItem>
-                <SelectItem value="unassigned">{t('alertAttentionUnassigned')}</SelectItem>
-              </SelectContent>
-            </Select>
-            {commercialRecords.length > 0 && (
-              <Select value={crFilter} onValueChange={setCrFilter}>
-                <SelectTrigger aria-label={t('alertCommercialRecordLabel')} className="xl:min-w-0 xl:flex-1"><SelectValue placeholder={t('alertCommercialRecordLabel')} /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('alertCommercialRecordAll')}</SelectItem>
-                  {commercialRecords.map((record) => <SelectItem key={record} value={record}>{record}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-          </div>
-          <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-1.5">
-            <span role="status" aria-live="polite" aria-atomic="true" className="text-xs font-medium leading-relaxed text-foreground">
-              {t('alertsFilteredCount', {
-                shown: filtered.length.toLocaleString('en-US'),
-                total: activeAlertsCount.toLocaleString('en-US'),
-              })}
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
-              {/* المؤجَّلات مخفية بحكم كونها مؤجَّلة — لكن الإخفاء يُعلن عن نفسه ويقدّم مدخلاً إليه. */}
-              {hiddenSnoozedCount > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-11 gap-1.5 px-2 text-xs text-muted-foreground sm:h-7"
-                  onClick={() => setWorkflowFilter('snoozed')}
-                >
-                  <Clock size={14} /> {t('alertsHiddenSnoozed', { count: hiddenSnoozedCount.toLocaleString('en-US') })}
-                </Button>
-              )}
-              {hasActiveFilters && (
-                <Button type="button" variant="ghost" size="sm" className="h-11 gap-1.5 px-2 text-xs sm:h-7" onClick={resetFilters}>
-                  <X size={14} /> {t('alertsClearFilters')}
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>}
+      {hasLoadedAlerts && (
+        <AlertsFiltersBar
+          search={search}
+          onSearchChange={setSearch}
+          typeFilter={typeFilter}
+          onTypeFilterChange={setTypeFilter}
+          severityFilter={severityFilter}
+          onSeverityFilterChange={setSeverityFilter}
+          workflowFilter={workflowFilter}
+          onWorkflowFilterChange={setWorkflowFilter}
+          attentionFilter={attentionFilter}
+          onAttentionFilterChange={setAttentionFilter}
+          commercialRecords={commercialRecords}
+          crFilter={crFilter}
+          onCrFilterChange={setCrFilter}
+          shownCount={filtered.length}
+          totalCount={activeAlertsCount}
+          hiddenSnoozedCount={hiddenSnoozedCount}
+          hasActiveFilters={hasActiveFilters}
+          onReset={resetFilters}
+        />
+      )}
 
       <div className="space-y-3">
-        {alertsContent}
+        <AlertsListContent
+          isLoading={alertsQuery.isLoading}
+          loadFailed={alertsQuery.isError && !hasLoadedAlerts}
+          isEmpty={filtered.length === 0}
+          hasActiveFilters={hasActiveFilters}
+          onReset={resetFilters}
+          pagedAlerts={pagedAlerts}
+          totalVisible={visibleAlerts.length}
+          hiddenByPagingCount={hiddenByPagingCount}
+          onShowMore={showMoreAlerts}
+          canEdit={permissions.can_edit}
+          onManage={setWorkflowDialog}
+          onDefer={setDeferDialog}
+          onResolve={setResolveDialog}
+        />
       </div>
 
-      {resolved.length > 0 && (
-        <details className="rounded-lg border border-border/50 bg-card">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/50">
-            <CheckCircle size={16} className="text-success" />
-            {t('alertsResolvedSection')}
-            <span className="tabular-nums text-muted-foreground">({resolved.length.toLocaleString('en-US')})</span>
-          </summary>
-          <div className="max-h-96 divide-y divide-border/40 overflow-y-auto border-t border-border/40">
-            {[...resolved].sort(compareAlerts).map((alert) => (
-              <div key={alert.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="text-muted-foreground" aria-hidden="true">
-                  <AlertTypeIcon type={alert.type} size={16} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{alert.entityName}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {getAlertTypeLabel(alert.type)} · {formatAlertDate(alert.dueDate)}
-                  </p>
-                </div>
-                <span className="text-xs font-semibold text-success">{t('alertWorkflowResolved')}</span>
-              </div>
-            ))}
-          </div>
-        </details>
-      )}
+      <ResolvedAlertsList resolved={resolved} />
 
       <ResolveAlertDialog
         alert={resolveDialog}

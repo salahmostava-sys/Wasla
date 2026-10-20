@@ -351,7 +351,7 @@ export function CommercialRecordsManager({
                             {isEditing ? (
                               <div>
                                 <Input value={editingForm.name ?? ''} onChange={(event) => setEditField('name', event.target.value)} disabled={rowBusy} autoFocus className="h-9" />
-                                {editErrors.name?.message && <p className="mt-1 text-xs text-destructive">{editErrors.name.message}</p>}
+                                {editErrors.name?.message && <p className="mt-1 text-xs text-destructive">{tl(editErrors.name.message)}</p>}
                               </div>
                             ) : record.name}
                           </td>
@@ -364,7 +364,7 @@ export function CommercialRecordsManager({
                             {isEditing ? (
                               <div>
                                 <Input value={editingForm.residencyRenewalMonthlyCost ?? ''} onChange={(event) => setEditField('residencyRenewalMonthlyCost', event.target.value)} disabled={rowBusy} inputMode="decimal" min="0" step="0.01" type="number" dir="ltr" className="h-9 text-center data-table-numeric" />
-                                {editErrors.residencyRenewalMonthlyCost?.message && <p className="mt-1 text-xs text-destructive">{editErrors.residencyRenewalMonthlyCost.message}</p>}
+                                {editErrors.residencyRenewalMonthlyCost?.message && <p className="mt-1 text-xs text-destructive">{tl(editErrors.residencyRenewalMonthlyCost.message)}</p>}
                               </div>
                             ) : formatOptionalMoney(record.residency_renewal_monthly_cost)}
                           </td>

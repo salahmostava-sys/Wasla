@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import { tl } from '@app/i18n/literals';
+import { tl, tlKey } from '@app/i18n/literals';
 
-const NOT_NEGATIVE_MESSAGE = 'يجب ألا يقل عن صفر';
+const NOT_NEGATIVE_MESSAGE = tlKey('يجب ألا يقل عن صفر');
 
 export const hybridRuleFormSchema = z
   .object({
     workType: z.enum(['orders', 'shift', 'hybrid']),
-    min_hours_for_shift: z.number({ invalid_type_error: 'مطلوب' }).min(0, NOT_NEGATIVE_MESSAGE).max(24, 'الحد الأقصى 24 ساعة').optional(),
-    shift_rate: z.number({ invalid_type_error: 'مطلوب' }).min(0, NOT_NEGATIVE_MESSAGE).optional(),
+    min_hours_for_shift: z.number({ invalid_type_error: tlKey('مطلوب') }).min(0, NOT_NEGATIVE_MESSAGE).max(24, tlKey('الحد الأقصى 24 ساعة')).optional(),
+    shift_rate: z.number({ invalid_type_error: tlKey('مطلوب') }).min(0, NOT_NEGATIVE_MESSAGE).optional(),
     fallback_to_orders: z.boolean(),
   })
   .superRefine((values, ctx) => {

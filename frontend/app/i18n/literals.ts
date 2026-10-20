@@ -30,6 +30,14 @@ export function translateLiteral(language: string | undefined, arabic: string, v
 
 export const tl: Tl = (arabic, vars) => translateLiteral(i18n.language, arabic, vars);
 
+/**
+ * Marks Arabic text that is created once, before any language is known — zod
+ * messages built at module load — and translated where it is displayed:
+ * `tl(error.message)`. It returns the text unchanged; it exists so the catalog test
+ * can find these strings.
+ */
+export const tlKey = (arabic: string): string => arabic;
+
 export function useTl(): Tl {
   const { i18n: instance } = useTranslation();
   const language = instance.language;

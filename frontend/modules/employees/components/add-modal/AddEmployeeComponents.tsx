@@ -6,6 +6,7 @@ import { Button } from '@shared/components/ui/button';
 import { Steps, StepsItem, StepsIndicator, StepsContent, StepsSeparator } from '@shared/components/ui/steps';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { isImageDocument, STEPS, UploadStatus } from './addEmployee.types';
+import { useTl } from '@app/i18n/literals';
 
 export const SectionTitle = ({ title, id }: { title: string; id?: string }) => (
   <div className="flex items-center gap-3 mb-4">
@@ -26,15 +27,18 @@ export const F = ({
   required?: boolean;
   error?: string;
   children: React.ReactNode;
-}) => (
+}) => {
+  const tl = useTl();
+  return (
   <div className="space-y-1.5">
     <Label htmlFor={htmlFor} className="text-xs font-semibold block text-foreground/85">
       {label} {required && <span className="text-destructive font-bold">*</span>}
     </Label>
     {children}
-    {error && <p id={htmlFor ? `${htmlFor}-error` : undefined} className="text-xs text-destructive font-medium mt-1">{error}</p>}
+    {error && <p id={htmlFor ? `${htmlFor}-error` : undefined} className="text-xs text-destructive font-medium mt-1">{tl(error)}</p>}
   </div>
-);
+  );
+};
 
 export function employeeFieldAccessibility(id: string, label: string, error?: string) {
   return {
