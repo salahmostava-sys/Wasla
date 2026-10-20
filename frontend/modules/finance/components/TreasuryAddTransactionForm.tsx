@@ -67,53 +67,53 @@ export function TreasuryAddTransactionForm({
           <X size={14} />
         </Button>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="flex flex-col gap-1">
-          <div className="text-[11px] font-semibold text-muted-foreground">التاريخ</div>
+          <div className="text-xs font-semibold text-muted-foreground">التاريخ</div>
           <Input type="date" value={form.date} onChange={event => updateForm({ date: event.target.value })} className="h-9 text-xs" />
         </div>
         <div className="flex flex-col gap-1">
-          <div className="text-[11px] font-semibold text-muted-foreground">نوع العملية</div>
+          <div className="text-xs font-semibold text-muted-foreground">نوع العملية</div>
           <TreasurySelect value={form.type} onValueChange={type => onFormChange(changeTransactionType(form, type as TreasuryTransactionType))}
             placeholder="نوع العملية" options={[
               { value: 'expense', label: 'مصروف' }, { value: 'income', label: 'إيراد' }, { value: 'transfer', label: 'تحويل داخلي' },
             ]} />
         </div>
         <div className="flex flex-col gap-1">
-          <div className="text-[11px] font-semibold text-muted-foreground">{form.type === 'transfer' ? 'من حساب' : 'الحساب'}</div>
+          <div className="text-xs font-semibold text-muted-foreground">{form.type === 'transfer' ? 'من حساب' : 'الحساب'}</div>
           <TreasurySelect value={form.accountId} onValueChange={accountId => updateForm({ accountId })} placeholder="اختر الحساب..."
             emptyLabel="اختر الحساب..." options={accounts.map(account => ({ value: account.id, label: account.name }))} />
         </div>
         {form.type === 'transfer' ? (
           <div className="flex flex-col gap-1">
-            <div className="text-[11px] font-semibold text-muted-foreground">إلى حساب</div>
+            <div className="text-xs font-semibold text-muted-foreground">إلى حساب</div>
             <TreasurySelect value={form.transferToId} onValueChange={transferToId => updateForm({ transferToId })} placeholder="اختر الحساب..."
               emptyLabel="اختر الحساب..." options={accounts.filter(account => account.id !== form.accountId).map(account => ({ value: account.id, label: account.name }))} />
           </div>
         ) : (
           <div className="flex flex-col gap-1">
-            <div className="text-[11px] font-semibold text-muted-foreground">البند</div>
+            <div className="text-xs font-semibold text-muted-foreground">البند</div>
             <TreasurySelect value={form.categoryId} onValueChange={categoryId => updateForm({ categoryId })} placeholder="اختر البند..."
               emptyLabel="اختر البند..." options={categories.filter(category => category.type === categoryType).map(category => ({ value: category.id, label: category.name }))} />
           </div>
         )}
         {form.type === 'income' ? (
           <div className="flex flex-col gap-1">
-            <div className="text-[11px] font-semibold text-muted-foreground">المنصة / الشركة <span className="text-muted-foreground/60">(اختياري)</span></div>
+            <div className="text-xs font-semibold text-muted-foreground">المنصة / الشركة <span className="text-muted-foreground/60">(اختياري)</span></div>
             <TreasurySelect value={form.appId} onValueChange={appId => updateForm({ appId })} placeholder="بدون منصة"
               emptyLabel="بدون منصة" options={apps.map(app => ({ value: app.id, label: app.name }))} />
           </div>
         ) : null}
         <div className="flex flex-col gap-1">
-          <div className="text-[11px] font-semibold text-muted-foreground">المبلغ (ر.س)</div>
+          <div className="text-xs font-semibold text-muted-foreground">المبلغ (ر.س)</div>
           <Input type="number" min="0" placeholder="0.00" value={form.amount} onChange={event => updateForm({ amount: event.target.value })} className="h-9 text-xs" />
         </div>
         <div className="flex flex-col gap-1 md:col-span-2">
-          <div className="text-[11px] font-semibold text-muted-foreground">البيان / الوصف</div>
+          <div className="text-xs font-semibold text-muted-foreground">البيان / الوصف</div>
           <Input value={form.description} onChange={event => updateForm({ description: event.target.value })} placeholder="وصف العملية..." className="h-9 text-xs" />
         </div>
         <div className="flex flex-col gap-1">
-          <div className="text-[11px] font-semibold text-muted-foreground">مرفق</div>
+          <div className="text-xs font-semibold text-muted-foreground">مرفق</div>
           <label className="flex items-center gap-2 h-9 px-3 border border-input rounded-lg cursor-pointer hover:bg-muted transition-colors text-xs text-muted-foreground">
             <Paperclip size={13} className={file ? 'text-primary' : ''} />
             <span className="truncate">{file ? file.name : 'إرفاق ملف...'}</span>

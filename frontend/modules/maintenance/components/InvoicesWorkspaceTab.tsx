@@ -8,7 +8,7 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
-import { formatCurrency } from '@shared/lib/formatters';
+import { formatCurrency, ARABIC_LOCALE } from '@shared/lib/formatters';
 import { useToast } from '@shared/hooks/use-toast';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { getErrorMessage } from '@services/serviceError';
@@ -24,7 +24,7 @@ import {
   type InvoiceSnapshot,
 } from '@modules/maintenance/lib/invoiceComparison';
 
-const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString('ar-SA', {
+const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString(ARABIC_LOCALE, {
   year: 'numeric', month: 'short', day: 'numeric',
 });
 
@@ -159,7 +159,7 @@ export function InvoicesWorkspaceTab() {
                       <h3 className="font-semibold text-foreground" dir="ltr">#{invoice.invoiceNumber}</h3>
                       <p className="mt-1 text-xs text-muted-foreground">{invoice.supplier} · {formatDate(invoice.invoiceDate)}</p>
                     </div>
-                    <div className="shrink-0 text-left">
+                    <div className="shrink-0 text-end">
                       <p className="font-bold text-primary">{formatCurrency(total)}</p>
                       <p className="text-xs text-muted-foreground">{invoice.items.length} بنود</p>
                     </div>

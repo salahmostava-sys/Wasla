@@ -162,7 +162,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
         className={cn("relative w-full font-sans text-sm", className)}
       >
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-semibold mb-1.5 text-foreground">
+          <label id={`${inputId}-label`} htmlFor={inputId} className="block text-sm font-semibold mb-1.5 text-foreground">
             {label}
           </label>
         )}

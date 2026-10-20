@@ -48,7 +48,7 @@ export function WriteOffDialog({ employeeName, remaining, advanceIds, onClose, o
             </p>
           </div>
           <div>
-            <label htmlFor="writeoff-reason" className="mb-1 block text-sm font-medium">{t('advanceWriteOffReason')}</label>
+            <label id="writeoff-reason-label" htmlFor="writeoff-reason" className="mb-1 block text-sm font-medium">{t('advanceWriteOffReason')}</label>
             <Input id="writeoff-reason" value={reason} onChange={(event) => setReason(event.target.value)} placeholder={t('advanceWriteOffPlaceholder')} />
           </div>
         </div>

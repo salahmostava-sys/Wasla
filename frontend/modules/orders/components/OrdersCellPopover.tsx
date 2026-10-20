@@ -145,7 +145,7 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
                   label={app.name}
                   bg={c.solid}
                   fg={c.solidText}
-                  className="flex-shrink-0 w-[4.5rem] justify-center text-center py-0.5 px-1 text-[10px] leading-tight"
+                  className="flex-shrink-0 w-[4.5rem] justify-center text-center py-0.5 px-1 text-xs leading-tight"
                 />
                 <Input
                   id={`order-value-${app.id}`}
@@ -167,7 +167,7 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
           })}
         </div>
         {canEdit && formState.isSubmitted && formState.isValid === false && (
-          <p id="orders-error" role="alert" className="text-[11px] text-destructive mt-2">تأكد أن القيم أرقام صحيحة.</p>
+          <p id="orders-error" role="alert" className="text-xs text-destructive mt-2">تأكد أن القيم أرقام صحيحة.</p>
         )}
       </form>
       {canEdit && (

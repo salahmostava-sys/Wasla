@@ -7,12 +7,13 @@ import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
-import { printInIframe } from '@shared/lib/printing';
+import { printInIframe, buildPrintCss } from '@shared/lib/printing';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { isShiftCapableApp } from '@shared/lib/workType';
 import type { App, Employee } from '@modules/orders/types';
 import { getErrorMessage } from '@services/serviceError';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 
 function getShiftDayHeaderClass(isToday: boolean, isWeekend: boolean): string {
   if (isToday) return 'bg-primary/20 text-primary font-bold';
@@ -134,15 +135,15 @@ function getSelectValue(val: number, isAbsent: boolean): string {
 type CellDisplay = { label: string; colorClass: string } | null;
 
 function getShiftCellDisplay(val: number, isAbsent: boolean): CellDisplay {
-  if (val === -1) return { label: 'إجازة', colorClass: 'text-sky-600 dark:text-sky-400' };
-  if (val === -2) return { label: 'مرضى', colorClass: 'text-amber-600 dark:text-amber-400' };
-  if (val > 0) return { label: 'حاضر', colorClass: 'text-emerald-600 dark:text-emerald-400' };
-  if (isAbsent) return { label: 'غائب', colorClass: 'text-rose-500 dark:text-rose-400' };
+  if (val === -1) return { label: 'إجازة', colorClass: 'text-info' };
+  if (val === -2) return { label: 'مرضى', colorClass: 'text-warning' };
+  if (val > 0) return { label: 'حاضر', colorClass: 'text-success' };
+  if (isAbsent) return { label: 'غائب', colorClass: 'text-destructive' };
   return null;
 }
 
 function getShiftCellClassName(isToday: boolean, isWeekend: boolean, isEditing: boolean, canEdit: boolean): string {
-  const base = ['text-center', 'p-0', 'border-l', 'border-border/30', 'transition-colors'];
+  const base = ['text-center', 'p-0', 'border-e', 'border-border/30', 'transition-colors'];
   
   let bg: string[] = [];
   if (isToday) {
@@ -376,7 +377,7 @@ export function ShiftsTab({
     if (!table) return;
     printInIframe({
       title: `دوام ${month}/${year}`,
-      css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:10px;direction:rtl;color:#061735}h2{text-align:center;margin:8px 0}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:4px;text-align:center;font-size:9px}td{padding:3px;border:1px solid #ddd;text-align:center}@media print{body{print-color-adjust:exact}}',
+      css: buildPrintCss({ dense: true, extra: 'th,td{text-align:center;border:1px solid #cbd5e1}' }),
       render: (doc) => {
         const h2 = doc.createElement('h2');
         h2.textContent = `دوام شهر ${month}/${year} — ${filteredEmployees.length} موظف`;
@@ -454,9 +455,7 @@ export function ShiftsTab({
       {/* Grid */}
       <div className="bg-card shadow-card overflow-x-auto w-full rounded-2xl">
         {loading ? (
-          <div className="flex items-center justify-center py-20 gap-2 text-muted-foreground">
-            <Loader2 size={20} className="animate-spin" /> جاري التحميل...
-          </div>
+          <SkeletonPage label="جاري التحميل..." variant="section" />
         ) : (
           <table ref={tableRef} className="dense-grid-table w-full leading-tight" style={{ minWidth: `${36 + 132 + days * 44 + 80}px` }}>
             <thead className="sticky top-0 z-20">
@@ -589,11 +588,11 @@ export function ShiftsTab({
                       >
                         <div className="flex flex-col items-center leading-tight">
                           <div className="flex items-center gap-0.5 tabular-nums">
-                            <span className="text-emerald-600 font-bold text-[10px]">{presentTotal}</span>
+                            <span className="text-success font-bold text-xs">{presentTotal}</span>
                             {leaveTotal > 0 && (
                               <>
                                 <span className="text-muted-foreground/40 text-xs">+</span>
-                                <span className="text-sky-600 font-bold text-[10px]">{leaveTotal}ج</span>
+                                <span className="text-info font-bold text-xs">{leaveTotal}ج</span>
                               </>
                             )}
                             <span className="text-muted-foreground/50 text-xs">/{days}</span>
@@ -626,12 +625,12 @@ export function ShiftsTab({
                       >
                         <div className="flex flex-col items-center leading-tight">
                           {presentCount > 0 ? (
-                            <span className="font-bold text-emerald-600 text-[10px]">{presentCount}</span>
+                            <span className="font-bold text-success text-xs">{presentCount}</span>
                           ) : (
-                            <span className="text-muted-foreground/30 text-[10px]">0</span>
+                            <span className="text-muted-foreground/30 text-xs">0</span>
                           )}
                           {leaveCount > 0 && (
-                            <span className="text-sky-500 text-xs">{leaveCount}ج</span>
+                            <span className="text-info text-xs">{leaveCount}ج</span>
                           )}
                         </div>
                       </td>
@@ -648,18 +647,18 @@ export function ShiftsTab({
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-muted-foreground px-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground px-1">
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> حاضر
+          <span className="w-2.5 h-2.5 rounded-full bg-success inline-block" /> حاضر
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" /> غائب
+          <span className="w-2.5 h-2.5 rounded-full bg-destructive inline-block" /> غائب
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block" /> إجازة براتب
+          <span className="w-2.5 h-2.5 rounded-full bg-info inline-block" /> إجازة براتب
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> إجازة مرضى
+          <span className="w-2.5 h-2.5 rounded-full bg-warning inline-block" /> إجازة مرضى
         </span>
         <span className="flex items-center gap-1">
           <span className="w-2.5 h-2.5 rounded-full bg-muted-foreground/20 inline-block" /> لم يُحدد

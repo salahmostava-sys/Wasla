@@ -43,7 +43,7 @@ export function LeaveContractSummary({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
           <div className="p-2 rounded-lg bg-muted/30 border border-border/30">
             <span className="text-muted-foreground block text-xs">
               {t('leaveCompanyTenure')}

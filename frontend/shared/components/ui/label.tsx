@@ -29,9 +29,12 @@ export interface LabelProps extends React.ComponentPropsWithoutRef<"label"> {
 }
 
 const Label = React.forwardRef<HTMLLabelElement, LabelProps>(
-  ({ className, onMouseDown, required, children, ...props }, ref) => (
+  ({ className, onMouseDown, required, children, id, htmlFor, ...props }, ref) => (
     <label
       ref={ref}
+      // A predictable id lets a Select trigger name itself with aria-labelledby.
+      id={id ?? (htmlFor ? `${htmlFor}-label` : undefined)}
+      htmlFor={htmlFor}
       className={cn(labelVariants(), className)}
       onMouseDown={(event) => {
         onMouseDown?.(event);

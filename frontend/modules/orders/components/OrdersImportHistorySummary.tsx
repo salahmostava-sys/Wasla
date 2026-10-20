@@ -80,7 +80,7 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
             {isSectionOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </Button>
           <span className="text-xs font-bold text-foreground">سجل عمليات الاستيراد الأخيرة</span>
-          <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold tabular-nums">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold tabular-nums">
             {batches.length} {batches.length === 1 ? 'دفعة' : 'دفعات'}
           </span>
         </div>
@@ -104,14 +104,14 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-bold text-foreground">{batch.file_name || 'بدون اسم ملف'}</span>
-                    <span className="text-[11px] text-muted-foreground">{sourceLabel(batch.source_type)}</span>
+                    <span className="text-xs text-muted-foreground">{sourceLabel(batch.source_type)}</span>
                     {hasErrors && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-medium dark:bg-rose-950/45 dark:text-rose-300">
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-destructive/10 text-destructive font-medium  ">
                         {batch.error_count} أخطاء
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     {batch.imported_rows.toLocaleString('en-US')} / {batch.total_rows.toLocaleString('en-US')} صف
                     {batch.skipped_rows > 0 ? ` • ${batch.skipped_rows} تخطي` : ''}
                   </p>
@@ -120,9 +120,9 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
                 <div className="flex items-center gap-2">
                   <span
                     className={(() => {
-                      if (batch.status === 'completed') return 'text-[11px] font-bold text-emerald-600';
-                      if (batch.status === 'failed') return 'text-[11px] font-bold text-rose-500';
-                      return 'text-[11px] font-bold text-amber-600';
+                      if (batch.status === 'completed') return 'text-xs font-bold text-success';
+                      if (batch.status === 'failed') return 'text-xs font-bold text-destructive';
+                      return 'text-xs font-bold text-warning';
                     })()}
                   >
                     {statusLabel(batch.status)}
@@ -144,7 +144,7 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 w-7 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-100 dark:hover:text-rose-300 dark:hover:bg-rose-950/45"
+                      className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10  "
                       onClick={() => setDeleteBatch(batch)}
                       disabled={deleting}
                       title="حذف السجل"
@@ -156,14 +156,14 @@ export function OrdersImportHistorySummary(props: Readonly<OrdersImportHistorySu
               </div>
 
               {isExpanded && hasErrors && batch.error_summary && (
-                <div className="px-3 py-2 bg-rose-50/50 border-t border-rose-100 dark:bg-rose-950/30 dark:border-rose-800/60">
+                <div className="px-3 py-2 bg-destructive/5 border-t border-destructive/20  ">
                   <div className="flex items-center gap-2 mb-2">
-                    <AlertCircle size={14} className="text-rose-500" />
-                    <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">تفاصيل الأخطاء:</span>
+                    <AlertCircle size={14} className="text-destructive" />
+                    <span className="text-xs font-semibold text-destructive ">تفاصيل الأخطاء:</span>
                   </div>
                   <ul className="space-y-1">
                     {batch.error_summary.map((err) => (
-                      <li key={`${err.row}-${err.reason}-${err.details ?? ''}`} className="text-[11px] text-rose-600 dark:text-rose-300">
+                      <li key={`${err.row}-${err.reason}-${err.details ?? ''}`} className="text-xs text-destructive ">
                         {err.row ? `الصف ${err.row}: ` : ''}{err.reason}
                         {err.details ? ` (${err.details})` : ''}
                       </li>

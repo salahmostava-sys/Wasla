@@ -167,7 +167,7 @@ export function InvoiceUploadModal({
 
   const itemsHeader = (
     <thead className="bg-muted/50">
-      <tr className="text-right">
+      <tr className="text-start">
         <th className="p-2 font-semibold text-muted-foreground">اسم القطعة</th>
         <th className="p-2 font-semibold text-muted-foreground w-20">الكمية</th>
         <th className="p-2 font-semibold text-muted-foreground w-24">السعر</th>
@@ -193,7 +193,7 @@ export function InvoiceUploadModal({
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-muted-foreground text-left">
+        <p className="text-xs text-muted-foreground text-end">
           إجمالي الفاتورة المدخل: <span className="font-semibold text-foreground">{totalAmount.toLocaleString('en-US')}</span> ر.س
         </p>
       </div>

@@ -64,7 +64,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!this.state.error) return this.props.children;
     const message = extractErrorMessage(this.state.error);
     return (
-      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-6" dir={i18n.dir()}>
+      <div className="min-h-dvh bg-background text-foreground flex items-center justify-center p-6" dir={i18n.dir()}>
         <div className="max-w-2xl w-full bg-card border border-border shadow-card p-6 space-y-3 rounded-lg">
           <h1 className="text-lg font-bold">{i18n.t('pageRuntimeError')}</h1>
           <p className="text-sm text-muted-foreground">

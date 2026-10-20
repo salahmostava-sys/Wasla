@@ -338,7 +338,7 @@ function EditableDateBounds({ value, onChange, isAr }: Readonly<{
       {(['start', 'end'] as const).map((bound) => (
         <div key={bound} className="min-w-0">
           <div className="flex min-w-0 items-center gap-1">
-            <label htmlFor={`${id}-${bound}`} className="shrink-0 text-xs font-medium">
+            <label id={`${id}-${bound}-label`} htmlFor={`${id}-${bound}`} className="shrink-0 text-xs font-medium">
               {bound === 'start' ? (isAr ? 'من' : 'From') : (isAr ? 'إلى' : 'To')}
             </label>
             <input

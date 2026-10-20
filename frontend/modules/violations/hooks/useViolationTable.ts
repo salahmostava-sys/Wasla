@@ -393,7 +393,7 @@ export function useViolationTable() {
   /** الانتقال لتبويب المخالفات المرحلة مع تمييز البحث لمراجعة السجل */
   const handleTransferSearchRowToSaved = (row: ResultRow) => {
     if (row.status !== 'recorded') {
-      toast({ title: 'سجّل المخالفة أولاً', description: 'اضغط «تأكيد ✓» ثم استخدم «ترحيل للمرحلة».', variant: 'destructive' });
+      toast({ title: 'سجّل المخالفة أولاً', description: 'اضغط «تأكيد» ثم استخدم «ترحيل للمرحلة».', variant: 'destructive' });
       return;
     }
     setSavedSearch(row.employee_name);
@@ -505,7 +505,7 @@ export function useViolationTable() {
     const existingAdv = await violationService.findMatchingAdvanceForFine(v.employee_id, v.apply_month, amountMin, amountMax);
 
     if (existingAdv.length > 0) {
-      toast({ title: 'تم التحويل مسبقاً', description: 'يوجد سلفة نشطة مطابقة لهذه المخالفة.' });
+      toast({ title: 'تم التحويل مسبقاً', description: 'يوجد سلفة نشطة مطابقة لهذه المخالفة.', variant: 'info' });
       return;
     }
 
@@ -561,7 +561,7 @@ export function useViolationTable() {
         linked_advance_id: advInserted.id,
       });
     } catch {
-      toast({ title: 'تم إنشاء السلفة', description: 'تعذر ربط سجل المخالفة بالسلفة في النظام — راجع السجل يدوياً.' });
+      toast({ title: 'تم إنشاء السلفة', description: 'تعذر ربط سجل المخالفة بالسلفة في النظام — راجع السجل يدوياً.', variant: 'warning' });
     }
     setConvertingId(null);
 

@@ -1,4 +1,4 @@
-import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
+import { formatCurrency, formatStandardDateTime, ARABIC_LOCALE } from '@shared/lib/formatters';
 
 import { useState, useMemo, useEffect } from 'react';
 import { Search, Car, Banknote, Wrench, Calendar, Printer, FileText, ChevronDown, X } from 'lucide-react';
@@ -23,12 +23,12 @@ import { buildInvoiceReportOptions } from '@modules/maintenance/lib/invoiceRepor
 
 
 const TYPE_COLORS: Record<string, string> = {
-  'غيار زيت':    'bg-warning/10 text-foreground ',
-  'صيانة دورية': 'bg-info/10 text-info ',
-  'إطارات':      'bg-muted text-foreground ',
-  'بطارية':      'bg-primary/10 text-primary ',
-  'فرامل':       'bg-warning/10 text-foreground ',
-  'أعطال':       'bg-destructive/10 text-destructive ',
+  'غيار زيت':    'bg-warning/10 text-foreground',
+  'صيانة دورية': 'bg-info/10 text-info',
+  'إطارات':      'bg-muted text-foreground',
+  'بطارية':      'bg-primary/10 text-primary',
+  'فرامل':       'bg-warning/10 text-foreground',
+  'أعطال':       'bg-destructive/10 text-destructive',
   'أخرى':        'bg-muted text-muted-foreground',
 };
 
@@ -68,21 +68,21 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
   return (
     <details className="group bg-card border border-border/60 rounded-xl overflow-hidden">
       <summary className="px-4 py-4 hover:bg-muted/50 transition-colors cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between w-full pr-2 gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between w-full ps-2 gap-4">
           
           {/* Right side: Vehicle plate number & icon */}
           <div className="flex items-center gap-3 min-w-[180px] shrink-0">
             <div className="w-10 h-10 rounded-full bg-info/10 text-info flex items-center justify-center shrink-0">
               <Car size={20} />
             </div>
-            <div className="flex flex-col items-start text-right min-w-0">
+            <div className="flex flex-col items-start text-start min-w-0">
               <span className="font-bold text-base truncate">{group.plate_number}</span>
               <span className="text-xs text-muted-foreground">{group.type} • {group.logs.length} عمليات صيانة</span>
             </div>
           </div>
 
           {/* Middle side: Repairs and parts summary */}
-          <div className="flex-1 min-w-0 text-right md:px-4">
+          <div className="flex-1 min-w-0 text-start md:px-4">
             <span className="text-sm font-semibold text-foreground truncate block">
               {typesText}
             </span>
@@ -109,7 +109,7 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
           {group.logs.map(log => {
             const colorClass = TYPE_COLORS[log.type] ?? TYPE_COLORS['أخرى'];
             const dateFormatted = log.maintenance_date
-              ? new Date(log.maintenance_date).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })
+              ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE, { year: 'numeric', month: 'short', day: 'numeric' })
               : '—';
             
             return (
@@ -279,7 +279,7 @@ export function VehicleReportsTab() {
             rows.push({
               'رقم اللوحة': group.plate_number,
               'نوع المركبة': group.type,
-              'التاريخ': log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : '',
+              'التاريخ': log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE) : '',
               'نوع الصيانة': log.type,
               'رقم الفاتورة': invoiceNumbersForLog(log).join('، '),
               'التكلفة': Number(log.total_cost) || 0,
@@ -309,7 +309,7 @@ export function VehicleReportsTab() {
                 <td colspan="8" style="text-align: center; color: #061735;">لا توجد صيانات مسجلة</td>
               </tr>` : g.logs.map(log => `
               <tr>
-                <td>${log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : ''}</td>
+                <td>${log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE) : ''}</td>
                 <td>${escapeHtml(log.type)}</td>
                 <td>${escapeHtml(log.employees?.name || '—')}</td>
                 <td>${log.odometer_reading != null ? log.odometer_reading.toLocaleString('en-US') : '—'}</td>
@@ -361,7 +361,7 @@ export function VehicleReportsTab() {
         return g.logs.map((log) => `
           <tr>
             <td><strong>${escapeHtml(g.type)}<br/><span style="direction: ltr; display: inline-block;">${escapeHtml(g.plate_number)}</span></strong></td>
-            <td>${log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : ''}</td>
+            <td>${log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE) : ''}</td>
             <td>${escapeHtml(log.type)}</td>
             <td>${escapeHtml(log.employees?.name || '—')}</td>
             <td>${log.odometer_reading != null ? log.odometer_reading.toLocaleString('en-US') : '—'}</td>
@@ -413,12 +413,12 @@ export function VehicleReportsTab() {
       h1 { text-align: center; margin-bottom: 5px; color: #0f172a; font-size: 18px; }
       .header-info { text-align: center; margin-bottom: 20px; font-size: 13px; color: #061735; }
       @page { size: A4 landscape; margin: 10mm; }
-      table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 10px; text-align: right; font-size: 12px; }
+      table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 10px; text-align: start; font-size: 12px; }
       th, td { border: 1px solid #cbd5e1; padding: 8px; overflow-wrap: anywhere; vertical-align: top; }
       thead { display: table-header-group; }
       th { background-color: #f8fafc; font-weight: bold; color: #334155; }
       tr:nth-child(even) { background-color: #f8fafc; }
-      .totals { text-align: left; margin-top: 12px; font-size: 13px; font-weight: bold; color: #0f172a; }
+      .totals { text-align: end; margin-top: 12px; font-size: 13px; font-weight: bold; color: #0f172a; }
       @media print {
         body { -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 0; margin: 0; }
         tr { break-inside: avoid; }
@@ -573,11 +573,11 @@ export function VehicleReportsTab() {
               disabled={logsQ.isLoading || filteredGroups.length === 0}
               extraMenuItems={
                 <>
-                  <DropdownMenuItem onClick={() => printReport('combined')} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                  <DropdownMenuItem onClick={() => printReport('combined')} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                     <FileText size={14} className="text-muted-foreground shrink-0" />
                     <span>طباعة مجمعة للمركبات</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => printReport('separated')} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                  <DropdownMenuItem onClick={() => printReport('separated')} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                     <Printer size={14} className="text-muted-foreground shrink-0" />
                     <span>طباعة كل مركبة في صفحة مستقلة</span>
                   </DropdownMenuItem>

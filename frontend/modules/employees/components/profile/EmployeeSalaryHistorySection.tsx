@@ -5,6 +5,7 @@ import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/lib/employeeColumns';
 import type { Employee, SalaryRecord } from './employeeProfile.types';
 import { ProfileInfoField } from './EmployeeProfileComponents';
 import { monthLabel } from './employeeProfile.utils';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 
 interface EmployeeSalaryHistorySectionProps {
   employee: Employee;
@@ -56,10 +57,10 @@ export function EmployeeSalaryHistorySection({
         <h3 className="mb-1 text-lg font-bold text-foreground">سجل الرواتب الشهرية</h3>
         <p className="mb-5 text-xs text-muted-foreground">تفصيل كشوفات الرواتب المدفوعة والمعتمدة لكل شهر</p>
         {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
-        {!loading && salaries.length === 0 && <p className="text-sm text-muted-foreground">لا يوجد سجل رواتب</p>}
+        {!loading && salaries.length === 0 && <TableStatusPanel status="empty" title="لا يوجد سجل رواتب" description="تظهر هنا الرواتب المعتمدة لهذا الموظف بعد اعتماد أول مسيّر." className="min-h-32 py-6" />}
         {!loading && salaries.length > 0 && (
           <div className="space-y-5">
-            <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <dl className="grid grid-cols-1 gap-3 md:grid-cols-4">
               <div className="rounded-xl bg-success/10 p-3 text-center">
                 <dt className="mb-1 text-xs text-muted-foreground">إجمالي الصافي</dt>
                 <dd className="font-mono text-lg font-bold text-success">{formatCurrency(totalNet)}</dd>

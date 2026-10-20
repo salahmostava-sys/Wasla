@@ -63,14 +63,14 @@ export function EditUserDialog({
           </div>
           <div className="flex items-center gap-2 py-2">
             <Checkbox id="edit-user-active" checked={form.isActive} onCheckedChange={(checked) => onFormChange({ ...form, isActive: Boolean(checked) })} disabled={saving || (form.isSuperAdmin && activeSuperAdminCount <= 1 && form.isActive)} />
-            <label htmlFor="edit-user-active" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{t('activeUserHint')}</label>
+            <label id="edit-user-active-label" htmlFor="edit-user-active" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{t('activeUserHint')}</label>
           </div>
           {form.isSuperAdmin ? (
             <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
               <Badge variant="default">{t('superAdminBadge')}</Badge>
               <p className="mt-2 text-sm text-muted-foreground">{t('superAdminUnrestrictedAccess')}</p>
               {canManageSuperAdmin && activeSuperAdminCount <= 1 && (
-                <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">{t('lastSuperAdminWarning')}</p>
+                <p className="mt-2 text-sm text-warning ">{t('lastSuperAdminWarning')}</p>
               )}
               {canManageSuperAdmin && activeSuperAdminCount > 1 && (
                 <div className="mt-3 flex items-center gap-2">
@@ -80,7 +80,7 @@ export function EditUserDialog({
                     onCheckedChange={(checked) => onFormChange({ ...form, isSuperAdmin: Boolean(checked) })}
                     disabled={saving}
                   />
-                  <label htmlFor="edit-user-super-admin" className="text-sm font-medium">{t('superAdminDesignation')}</label>
+                  <label id="edit-user-super-admin-label" htmlFor="edit-user-super-admin" className="text-sm font-medium">{t('superAdminDesignation')}</label>
                 </div>
               )}
             </div>
@@ -93,7 +93,7 @@ export function EditUserDialog({
                   onCheckedChange={(checked) => onFormChange({ ...form, isSuperAdmin: Boolean(checked) })}
                   disabled={saving}
                 />
-                <label htmlFor="edit-user-super-admin" className="text-sm font-medium">{t('superAdminDesignation')}</label>
+                <label id="edit-user-super-admin-label" htmlFor="edit-user-super-admin" className="text-sm font-medium">{t('superAdminDesignation')}</label>
               </div>
               <p className="text-xs text-muted-foreground">{t('superAdminGrantHint')}</p>
             </div>

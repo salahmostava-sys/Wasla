@@ -116,7 +116,7 @@ export function EmployeeBasicInfoStep() {
               key={jobTitle}
               type="button"
               onClick={() => setField('job_title', jobTitle)}
-              className={`min-h-11 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all sm:min-h-7 ${
+              className={`min-h-11 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] sm:min-h-7 ${
                 form.job_title === jobTitle
                   ? 'border-primary bg-primary/10 text-primary font-semibold shadow-2xs'
                   : 'border-border/70 bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-foreground'
@@ -185,7 +185,7 @@ export function EmployeeBasicInfoStep() {
           placeholder={t('telegramChatIdPlaceholder')}
           className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
         />
-        <span className="mt-1 flex items-start gap-1 text-[11px] text-muted-foreground">
+        <span className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
           <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
           <span>{t('telegramChatIdHint')}</span>
         </span>
@@ -228,7 +228,7 @@ export function EmployeeBasicInfoStep() {
                   key={name}
                   type="button"
                   onClick={() => setField('commercial_record', name)}
-                    className={`min-h-11 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all sm:min-h-7 ${
+                    className={`min-h-11 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] sm:min-h-7 ${
                     form.commercial_record === name
                       ? 'border-primary bg-primary/10 text-primary font-semibold shadow-2xs'
                       : 'border-border/70 bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-foreground'
@@ -430,14 +430,14 @@ export function EmployeeBasicInfoStep() {
               type="button"
               onClick={() => setField('preferred_language', language.value)}
               aria-pressed={form.preferred_language === language.value}
-              className={`flex flex-1 h-10 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-all ${
+              className={`flex flex-1 h-10 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] ${
                 form.preferred_language === language.value
                   ? 'border-primary bg-primary text-primary-foreground shadow-xs font-semibold'
                   : 'border-border/80 bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground'
               }`}
             >
               <Languages size={15} aria-hidden />
-              <span className="font-mono text-[11px] font-bold opacity-80">{language.code}</span>
+              <span className="font-mono text-xs font-bold opacity-80">{language.code}</span>
               {' '}
               <span>{language.label}</span>
             </Button>

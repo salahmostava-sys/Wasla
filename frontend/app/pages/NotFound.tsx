@@ -17,7 +17,7 @@ const NotFound = () => {
 
   return (
     <div
-      className="flex min-h-screen items-center justify-center bg-muted p-6"
+      className="flex min-h-dvh items-center justify-center bg-muted p-6"
       dir={isRTL ? 'rtl' : 'ltr'}
     >
       <div className="text-center max-w-md space-y-4">

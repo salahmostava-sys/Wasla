@@ -468,7 +468,7 @@ export function SparePartsTab() {
                                 <Button variant="ghost"
                                   type="button"
                                   onClick={() => viewInvoice(part)}
-                                  className="inline-flex items-center gap-0.5 text-primary hover:underline mr-1"
+                                  className="inline-flex items-center gap-0.5 text-primary hover:underline ms-1"
                                   title="عرض صورة الفاتورة"
                                 >
                                   <Paperclip size={11} /> عرض
@@ -481,11 +481,11 @@ export function SparePartsTab() {
                     </td>
                     <td className="p-3 text-center">
                       <span className="font-bold text-foreground">{Number(part.stock_quantity).toLocaleString('en-US')}</span>
-                      <span className="text-xs text-muted-foreground mr-1">{part.unit}</span>
+                      <span className="text-xs text-muted-foreground ms-1">{part.unit}</span>
                     </td>
                     <td className="p-3 text-center">
                       <span className="font-semibold text-foreground">{Number(part.unit_cost).toLocaleString('en-US')}</span>
-                      <span className="text-xs text-muted-foreground mr-1">ر.س</span>
+                      <span className="text-xs text-muted-foreground ms-1">ر.س</span>
                     </td>
                     <td className="p-3 text-center hidden sm:table-cell text-muted-foreground text-xs">
                       {part.supplier ?? '—'}

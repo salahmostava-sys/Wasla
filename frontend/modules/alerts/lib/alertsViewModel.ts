@@ -57,8 +57,9 @@ export const getSeverityLabel = (severity: string): string => {
  * لا يرث ورقة أنماط التطبيق، فالمتغيّر غير المعرّف يُلغي الإعلان ويُطبع العمود بلون النص العادي.
  */
 export const severityPrintColors: Record<string, string> = {
-  urgent: '#dc2626',
-  warning: '#b45309',
+  // DESIGN.md §2 role text shades (error / warning), not ad-hoc reds and ambers.
+  urgent: '#ba1a1a',
+  warning: '#7a4900',
   info: '#1f54ad',
 };
 

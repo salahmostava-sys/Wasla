@@ -230,7 +230,7 @@ const ViolationResolverPage = () => {
                   extraMenuItems={v.perms.can_edit ? (
                     <DropdownMenuItem
                       onClick={() => setImportOpen(true)}
-                      className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer"
+                      className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer"
                     >
                       <UploadCloud size={14} className="text-warning shrink-0" />
                       <span>{t('pageUiImportViolations')}</span>

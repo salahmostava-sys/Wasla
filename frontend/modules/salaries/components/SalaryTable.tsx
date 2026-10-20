@@ -216,7 +216,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
         </div>
       </td>}
       {isVisible(SALARY_COLUMN_IDS.jobTitle) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} truncate`} title={r.jobTitle} style={{ ...fixedWidth(FROZEN_WIDTH.jobTitle), position: 'sticky', insetInlineStart: stickyOffsets.jobTitle, zIndex: 10, background: 'hsl(var(--card))' }}>{getSalaryJobTitleDisplay(r.jobTitle, isRTL)}</td>}
-      {isVisible(SALARY_COLUMN_IDS.nationalId) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-l border-border/40 font-mono`} style={{ ...fixedWidth(FROZEN_WIDTH.nationalId), position: 'sticky', insetInlineStart: stickyOffsets.nationalId, zIndex: 10, background: 'hsl(var(--card))' }}>{r.nationalId}</td>}
+      {isVisible(SALARY_COLUMN_IDS.nationalId) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-e border-border/40 font-mono`} style={{ ...fixedWidth(FROZEN_WIDTH.nationalId), position: 'sticky', insetInlineStart: stickyOffsets.nationalId, zIndex: 10, background: 'hsl(var(--card))' }}>{r.nationalId}</td>}
       {isVisible(SALARY_COLUMN_IDS.platformIncome) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className="ta-td border border-border/40 bg-info/5 outline-hidden focus:ring-2 focus:ring-primary focus:ring-inset" title={isRTL ? 'محسوبة من سجلات الحضور والانصراف لهذا الشهر' : 'Calculated from this month attendance records'}>
         <EditableCell value={r.platformIncome} onChange={v => updateRow(r.id, { platformIncome: v })} className="text-foreground" />
       </td>}
@@ -251,7 +251,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
           />
         );
       })}
-      {isVisible(SALARY_COLUMN_IDS.totalPlatformOrders) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} text-center font-bold text-foreground border-l border-border/20 bg-primary/[0.04]`}>
+      {isVisible(SALARY_COLUMN_IDS.totalPlatformOrders) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} text-center font-bold text-foreground border-e border-border/20 bg-primary/[0.04]`}>
         {(() => {
           const totalOrders = Object.values(r.platformOrders).reduce((s, v) => s + v, 0);
           const totalSalary = Object.values(r.platformSalaries).reduce((s, v) => s + v, 0);
@@ -260,33 +260,33 @@ const SalaryRowCells = memo(function SalaryRowCells({
             : <span className="text-muted-foreground/30">—</span>;
         })()}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.platformSalaries) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} font-bold text-foreground border-l border-border/20 bg-primary/[0.06]`}>
+      {isVisible(SALARY_COLUMN_IDS.platformSalaries) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} font-bold text-foreground border-e border-border/20 bg-primary/[0.06]`}>
         {canEditManualBaseSalary
           ? <EditableCell value={Number(r.engineBaseSalary || 0)} onChange={(value) => updateRow(r.id, { engineBaseSalary: value })} className="text-foreground" />
           : c.totalPlatformSalary.toLocaleString('en-US')}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.incentives) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('addition').cellClass} border-l border-border/40`}><EditableCell value={r.incentives} onChange={v => updateRow(r.id, { incentives: v })} className="text-foreground" /></td>}
+      {isVisible(SALARY_COLUMN_IDS.incentives) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('addition').cellClass} border-e border-border/40`}><EditableCell value={r.incentives} onChange={v => updateRow(r.id, { incentives: v })} className="text-foreground" /></td>}
       {isVisible(SALARY_COLUMN_IDS.sickAllowance) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('allowance').cellClass}`}><EditableCell value={r.sickAllowance} onChange={v => updateRow(r.id, { sickAllowance: v })} className="text-foreground" /></td>}
       {allCustomCols.filter(col => isCustomColumnAddition(col.columnType)).map(col => (
         <CustomPayrollCell key={col.fullKey} row={r} fullKey={col.fullKey} columnType={col.columnType} tdClass={tdClass} updateRow={updateRow} rowIdx={rowIdx} colIdx={cIdx++} />
       ))}
-      {isVisible(SALARY_COLUMN_IDS.totalWithSalary) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('addition').cellClass} font-bold text-foreground border-l border-border/40`}>{c.totalWithSalary.toLocaleString('en-US')}</td>}
-      {isVisible(SALARY_COLUMN_IDS.advanceDeduction) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass} border-l border-border/40`}>
+      {isVisible(SALARY_COLUMN_IDS.totalWithSalary) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('addition').cellClass} font-bold text-foreground border-e border-border/40`}>{c.totalWithSalary.toLocaleString('en-US')}</td>}
+      {isVisible(SALARY_COLUMN_IDS.advanceDeduction) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass} border-e border-border/40`}>
         <EditableCell value={r.advanceDeduction} onChange={v => updateRow(r.id, { advanceDeduction: v })} className="text-foreground" />
       </td>}
       {isVisible(SALARY_COLUMN_IDS.violationDeduction) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass}`}>{r.violations > 0 ? r.violations.toLocaleString('en-US') : <span className="text-muted-foreground/30">—</span>}</td>}
       {allCustomCols.filter(col => isCustomColumnDeduction(col.columnType)).map(col => (
         <CustomPayrollCell key={col.fullKey} row={r} fullKey={col.fullKey} columnType={col.columnType} tdClass={tdClass} updateRow={updateRow} rowIdx={rowIdx} colIdx={cIdx++} />
       ))}
-      {isVisible(SALARY_COLUMN_IDS.totalDeductions) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass} font-bold text-foreground border-l border-border/20`}>
+      {isVisible(SALARY_COLUMN_IDS.totalDeductions) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass} font-bold text-foreground border-e border-border/20`}>
         {c.totalDeductions > 0 ? c.totalDeductions.toLocaleString('en-US') : <span className="text-muted-foreground/30">—</span>}
       </td>}
       {isVisible(SALARY_COLUMN_IDS.netSalary) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} font-black text-foreground text-base ${c.netSalary < 0 ? 'text-destructive' : ''}`}>{c.netSalary.toLocaleString('en-US')}</td>}
       {isVisible(SALARY_COLUMN_IDS.transfer) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={tdClass}>
         <EditableCell value={r.transfer} onChange={v => updateRow(r.id, { transfer: Math.max(0, Math.min(v, Math.max(0, c.netSalary))) })} />
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.remaining) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-l border-border/20`}>{c.remaining.toLocaleString('en-US')}</td>}
-      {isVisible(SALARY_COLUMN_IDS.paymentMethod) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-l border-border/40 text-center align-middle`}>
+      {isVisible(SALARY_COLUMN_IDS.remaining) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-e border-border/20`}>{c.remaining.toLocaleString('en-US')}</td>}
+      {isVisible(SALARY_COLUMN_IDS.paymentMethod) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-e border-border/40 text-center align-middle`}>
         <SalaryPaymentMethodCell
           method={r.paymentMethod}
           eligibility={r.paymentEligibility}
@@ -295,7 +295,7 @@ const SalaryRowCells = memo(function SalaryRowCells({
           onChange={(method) => persistEmployeePaymentMethod(r, method)}
         />
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.actions) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-l border-border`}>
+      {isVisible(SALARY_COLUMN_IDS.actions) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-e border-border`}>
         <div className="flex items-center justify-center gap-1.5">
           <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />
           {needsApproval && canApprove && (

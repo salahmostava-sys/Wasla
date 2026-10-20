@@ -291,7 +291,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
               </span>
             </div>
 
-            <ScrollArea className="flex-1 max-h-[50vh] pr-2">
+            <ScrollArea className="flex-1 max-h-[50vh] ps-2">
               <div className="space-y-3">
                 {unpaidByRider.map((rider) => {
                   const isChecked = selectedEmpIds.has(rider.empId);

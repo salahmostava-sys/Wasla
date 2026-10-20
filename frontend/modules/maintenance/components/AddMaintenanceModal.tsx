@@ -230,7 +230,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
               <Label htmlFor={`${formId}-cost`}>
                 التكلفة الكلية (ر.س)
                 {rows.length > 0 && partsTotalCost > 0 && (
-                  <span className="text-xs text-muted-foreground mr-1">
+                  <span className="text-xs text-muted-foreground ms-1">
                     — محسوبة تلقائياً: {partsTotalCost.toLocaleString('en-US')}
                   </span>
                 )}
@@ -338,7 +338,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                   {rows.length > 0 && partsTotalCost > 0 && (
                     <tfoot className="bg-muted/30">
                       <tr>
-                        <td colSpan={2} className="p-2.5 text-right text-sm font-semibold">
+                        <td colSpan={2} className="p-2.5 text-start text-sm font-semibold">
                           إجمالي قطع الغيار:
                         </td>
                         <td colSpan={2} className="p-2.5 text-sm font-bold text-primary">

@@ -12,6 +12,7 @@ import {
   installmentStatusLabel,
   installmentStatusStyle,
 } from './employeeProfile.utils';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 
 interface EmployeeAdvancesSectionProps {
   advances: Advance[];
@@ -35,7 +36,7 @@ export function EmployeeAdvancesSection({ advances, loading }: Readonly<Employee
     >
       <h3 id="employee-advances-heading" className="mb-5 font-semibold text-foreground">{t('advances')}</h3>
       {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
-      {!loading && advances.length === 0 && <p className="text-sm text-muted-foreground">لا توجد سلف مسجلة</p>}
+      {!loading && advances.length === 0 && <TableStatusPanel status="empty" title="لا توجد سلف مسجلة" description="السلف التي تُسجَّل لهذا الموظف من صفحة السلف تظهر هنا مع أقساطها." className="min-h-32 py-6" />}
       {!loading && advances.length > 0 && (
         <div className="space-y-3">
           {advances.map((advance) => {

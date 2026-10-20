@@ -33,9 +33,9 @@ function treasuryTxTypeLabel(type: TreasuryTransactionType): string {
 }
 
 function treasuryTxTypeColorClass(type: TreasuryTransactionType): string {
-  if (type === 'income') return 'text-emerald-600';
-  if (type === 'expense') return 'text-rose-500';
-  return 'text-blue-500';
+  if (type === 'income') return 'text-success';
+  if (type === 'expense') return 'text-destructive';
+  return 'text-primary';
 }
 
 export function TreasuryTab() {
@@ -161,9 +161,9 @@ export function TreasuryTab() {
   };
 
   const getAccountIcon = (t: string) => {
-    if (t === 'bank') return <Landmark size={20} className="text-blue-500" />;
-    if (t === 'custody') return <Wallet size={20} className="text-purple-500" />;
-    return <Banknote size={20} className="text-emerald-500" />;
+    if (t === 'bank') return <Landmark size={20} className="text-primary" />;
+    if (t === 'custody') return <Wallet size={20} className="text-primary" />;
+    return <Banknote size={20} className="text-success" />;
   };
 
   // ── App Revenues ───────────────────────────────────────────────
@@ -224,19 +224,19 @@ export function TreasuryTab() {
     <div className="space-y-6 mt-4">
 
       {/* ── Balances Cards ────────────────────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-4">
         {balances.map(b => (
           <div key={b.id} className="bg-card shadow-sm border border-border rounded-xl p-4 flex flex-col">
             <div className="flex items-center gap-2 mb-2 text-muted-foreground">
               {getAccountIcon(b.type)}
               <span className="text-sm font-semibold truncate">{b.name}</span>
             </div>
-            <span className={`text-xl font-black ${b.current_balance < 0 ? 'text-rose-500' : 'text-foreground'}`}>
+            <span className={`text-xl font-black ${b.current_balance < 0 ? 'text-destructive' : 'text-foreground'}`}>
               {formatCurrency(b.current_balance)}
             </span>
-            <div className="flex justify-between mt-2 text-[10px] text-muted-foreground border-t border-border/50 pt-2">
-              <span className="text-emerald-600 flex items-center"><ArrowDownRight size={10}/> {b.total_in.toLocaleString('en-US')}</span>
-              <span className="text-rose-500 flex items-center"><ArrowUpRight size={10}/> {b.total_out.toLocaleString('en-US')}</span>
+            <div className="flex justify-between mt-2 text-xs text-muted-foreground border-t border-border/50 pt-2">
+              <span className="text-success flex items-center"><ArrowDownRight size={10}/> {b.total_in.toLocaleString('en-US')}</span>
+              <span className="text-destructive flex items-center"><ArrowUpRight size={10}/> {b.total_out.toLocaleString('en-US')}</span>
             </div>
           </div>
         ))}
@@ -244,15 +244,15 @@ export function TreasuryTab() {
 
       {/* ── App Revenues ────────────────────────────── */}
       {appRevenues.length > 0 && (
-        <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900 rounded-xl p-4">
-          <h3 className="text-sm font-bold text-emerald-800 dark:text-emerald-400 flex items-center gap-2 mb-3">
+        <div className="bg-success/5 border border-success/20 rounded-xl p-4">
+          <h3 className="text-sm font-bold text-success flex items-center gap-2 mb-3">
             <TrendingUp size={16} /> المبالغ المحصلة من المنصات (خلال الفترة)
           </h3>
           <div className="flex flex-wrap gap-3">
             {appRevenues.map(ar => (
               <div key={ar.id} className="bg-background shadow-sm border border-border rounded-lg px-3 py-2 flex items-center gap-3">
                 <span className="text-xs font-medium text-muted-foreground">{ar.name}</span>
-                <span className="text-sm font-black text-emerald-600">{formatCurrency(ar.amount)}</span>
+                <span className="text-sm font-black text-success">{formatCurrency(ar.amount)}</span>
               </div>
             ))}
           </div>
@@ -298,7 +298,7 @@ export function TreasuryTab() {
               <SlidersHorizontal size={13} />
               فلتر
               {activeFilterCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-primary text-primary-foreground text-xs w-4 h-4 rounded-full flex items-center justify-center font-bold">
+                <span className="absolute -top-1.5 -start-1.5 bg-primary text-primary-foreground text-xs w-4 h-4 rounded-full flex items-center justify-center font-bold">
                   {activeFilterCount}
                 </span>
               )}

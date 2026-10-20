@@ -29,8 +29,8 @@ export function formatViolationFormDateDisplay(form: ViolationForm): string {
 
 export function searchResultAssignButtonLabel(row: ResultRow, assigningEmployeeId: string | null, t?: (k: string) => string): string {
   if (assigningEmployeeId === row.employee_id) return '…';
-  if (row.status === 'recorded') return t ? `${t('recorded')} ✓` : 'مسجّلة ✓';
-  return t ? `${t('confirm')} ✓` : 'تأكيد ✓';
+  if (row.status === 'recorded') return t ? `${t('recorded')}` : 'مسجّلة';
+  return t ? `${t('confirm')}` : 'تأكيد';
 }
 
 export function violationApprovalStatusLabel(status: string, t?: (k: string) => string): string {
@@ -47,7 +47,7 @@ export function convertToAdvanceTitle(convertedAdv: boolean, t?: (k: string) => 
 
 export function convertToAdvanceButtonLabel(convertingId: string | null, violationId: string, convertedAdv: boolean, t?: (k: string) => string): string {
   if (convertingId === violationId) return '…';
-  if (convertedAdv) return t ? `${t('convertedToAdvance')} ✓` : 'تم التحويل لسلفة ✓';
+  if (convertedAdv) return t ? `${t('convertedToAdvance')}` : 'تم التحويل لسلفة';
   return t ? t('convertToAdvance') : 'تحويل لسلفة';
 }
 

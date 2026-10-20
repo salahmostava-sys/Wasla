@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
@@ -21,11 +20,13 @@ import type { DailyRow, Employee, MonthlyRow } from '@modules/fuel/types/fuel.ty
 import type { OrderRowLike } from '@modules/fuel/lib/fuelAggregation';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useTranslation } from 'react-i18next';
+import i18n from '@app/i18n';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { PageAccessDeniedState } from '@shared/components/PageAccessState';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { buildFuelPrintDocument, FUEL_PRINT_CSS } from '@modules/fuel/lib/fuelPrint';
 import { printHtmlDocument } from '@shared/lib/printing';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 
 type PageTab = 'summary' | 'fuel' | 'km';
 
@@ -92,11 +93,7 @@ function FuelPageCardContent({
   saveMetricCell: (employeeId: string, date: string, metric: 'km' | 'fuel', value: number) => Promise<void>;
 }>) {
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 size={24} className="animate-spin text-primary" />
-      </div>
-    );
+    return <SkeletonPage label={i18n.t('loading')} variant="section" />;
   }
   if (pageTab === 'summary') {
     return (
@@ -252,11 +249,7 @@ export default function FuelPage() {
   }, [t]);
 
   if (authLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 size={28} className="animate-spin text-primary" />
-      </div>
-    );
+    return <SkeletonPage label={t('loading')} />;
   }
 
   if (!page.permissions.can_view) {

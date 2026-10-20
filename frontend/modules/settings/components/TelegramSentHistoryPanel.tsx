@@ -16,6 +16,7 @@ import {
   type TelegramDeliveryRow,
   type TelegramDeliveryStatus,
 } from '@services/telegramService';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 const BOX = 'rounded-xl border border-border bg-card p-4 shadow-sm';
 const PAGE_SIZE = 25;
@@ -151,7 +152,7 @@ export function TelegramSentHistoryPanel({ canEdit }: Readonly<{ canEdit: boolea
         : <div className="overflow-x-auto"><table className="w-full text-xs"><thead><tr className="border-b text-muted-foreground">
           <th className="p-2 text-start">{t('telegramHistoryTime')}</th><th className="p-2 text-start">{t('telegramHistoryBot')}</th><th className="p-2 text-start">{t('telegramHistoryRecipientSource')}</th><th className="p-2 text-start">{t('telegramHistorySafePreview')}</th><th className="p-2 text-start">{t('telegramHistoryStatus')}</th><th className="p-2" />
         </tr></thead><tbody>{history.rows.map((row) => <tr key={row.id} className="border-b last:border-0">
-          <td className="whitespace-nowrap p-2">{new Date(row.created_at).toLocaleString(lang === 'ar' ? 'ar-SA' : 'en-GB')}</td><td className="p-2">{t(ROLE_KEYS[row.bot_role])}</td>
+          <td className="whitespace-nowrap p-2">{new Date(row.created_at).toLocaleString(lang === 'ar' ? ARABIC_LOCALE : 'en-GB')}</td><td className="p-2">{t(ROLE_KEYS[row.bot_role])}</td>
           <td className="p-2">{row.employee_id ?? t(ROLE_KEYS[row.bot_role])}<br /><span className="text-muted-foreground">{localizedSource(row.delivery_source)}</span></td><td className="max-w-md p-2"><span className="line-clamp-2">{row.safe_preview_text}</span></td><td className="p-2">{localizedStatus(row.status)} · {row.attempt_count}</td>
           <td className="p-2"><Button size="sm" variant="ghost" onClick={async () => { try { setDetails(await getTelegramDeliveryDetails(row.id)); } catch (error) { toast({ title: getErrorMessage(error), variant: 'destructive' }); } }}>{t('telegramDetails')}</Button>{row.status === 'failed' && canEdit && ['test', 'operations_alert', 'executive_summary', 'generic'].includes(row.delivery_source) ? <Button size="sm" variant="outline" onClick={async () => { try { await retryTelegramDelivery(row.id); await load(history.page); } catch (error) { toast({ title: getErrorMessage(error), variant: 'destructive' }); } }}>{t('telegramRetry')}</Button> : null}</td>
         </tr>)}</tbody></table></div>}

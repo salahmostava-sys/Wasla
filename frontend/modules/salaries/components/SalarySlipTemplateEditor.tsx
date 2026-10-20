@@ -374,7 +374,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
           <Card className="rounded-t-none border-t-0 shadow-xl min-h-[600px]">
             <TabsContent value="editor" className="m-0 space-y-6 p-4 sm:p-6">
               <div className="space-y-2">
-                <label htmlFor="template_name" className="text-sm font-bold flex items-center gap-2"><Type size={14} /> اسم القالب</label>
+                <label id="template_name-label" htmlFor="template_name" className="text-sm font-bold flex items-center gap-2"><Type size={14} /> اسم القالب</label>
                 <Input
                   id="template_name"
                   value={currentTemplate.name}
@@ -386,7 +386,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label htmlFor="header_html" className="text-sm font-bold flex items-center gap-2">
+                  <label id="header_html-label" htmlFor="header_html" className="text-sm font-bold flex items-center gap-2">
                     <Layout size={14} /> نص الترويسة (الهيدر)
                   </label>
                   <CardDescription className="text-xs mb-1">
@@ -404,7 +404,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="footer_html" className="text-sm font-bold flex items-center gap-2">
+                  <label id="footer_html-label" htmlFor="footer_html" className="text-sm font-bold flex items-center gap-2">
                     <Layout size={14} /> نص التذييل (الفوتر)
                   </label>
                   <CardDescription className="text-xs mb-1">

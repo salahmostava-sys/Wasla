@@ -16,6 +16,7 @@ import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGat
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { buildAttendanceMatrixSheetData, parseAttendanceImportMatrix } from '@modules/attendance/lib/attendanceDomain';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 const Attendance = () => {
   const { userId } = useAuthQueryGate();
@@ -34,7 +35,7 @@ const Attendance = () => {
   const selectedYear = yearStr;
   const selectedMonth = String(Number(monthStr) - 1); // 0-indexed for components
   const monthNumberStr = String(Number(monthStr)).padStart(2, '0');
-  const monthLabel = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US', {
+  const monthLabel = new Intl.DateTimeFormat(lang === 'ar' ? ARABIC_LOCALE : 'en-US', {
     month: 'long',
   }).format(new Date(Number(selectedYear), Number(selectedMonth), 1));
 

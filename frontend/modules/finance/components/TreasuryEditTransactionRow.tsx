@@ -54,7 +54,7 @@ export function TreasuryEditTransactionRow({
             {form.type === 'income' ? (
               <TreasurySelect value={form.appId} onValueChange={appId => updateForm({ appId })}
                 placeholder="بدون منصة" emptyLabel="بدون منصة"
-                options={apps.map(app => ({ value: app.id, label: app.name }))} className="h-7 w-full text-[11px]" />
+                options={apps.map(app => ({ value: app.id, label: app.name }))} className="h-7 w-full text-xs" />
             ) : null}
           </div>
         )}
@@ -73,11 +73,11 @@ export function TreasuryEditTransactionRow({
       <td className="ta-td">
         <div className="flex items-center gap-1 justify-center">
           <Button onClick={onSubmit} disabled={isSubmitting || !form.accountId || !form.amount}
-            size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40" title={t('save')} aria-label={t('save')}>
+            size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-success hover:bg-success/10  " title={t('save')} aria-label={t('save')}>
             {isSubmitting ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
           </Button>
           <Button onClick={onCancel} disabled={isSubmitting}
-            size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:text-rose-300 dark:hover:bg-rose-950/40" title={t('cancel')} aria-label={t('cancel')}>
+            size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10  " title={t('cancel')} aria-label={t('cancel')}>
             <X size={13} />
           </Button>
         </div>

@@ -38,7 +38,7 @@ export function PresenceAvatars({ users, maxVisible = 5, isAdmin = false }: Read
           >
             {u.name.charAt(0)}
             {u.activeRowId && (
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-success border border-card" />
+              <span className="absolute -bottom-0.5 -start-0.5 h-2.5 w-2.5 rounded-full bg-success border border-card" />
             )}
           </div>
         );

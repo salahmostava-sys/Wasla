@@ -107,7 +107,7 @@ function RecipientModeOption(props: Readonly<{
         'flex min-h-14 w-full max-w-none cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2.5 transition-colors hover:border-primary/40',
         props.selected && 'border-primary bg-primary/5',
       )}
-      classNames={{ labelWrapper: 'ms-0 ml-0 min-w-0 flex-1' }}
+      classNames={{ labelWrapper: 'ms-0 me-0 min-w-0 flex-1' }}
     >
       <span className="flex min-w-0 flex-1 items-center gap-3">
         <span className="min-w-0 flex-1">
@@ -130,7 +130,7 @@ function PreviewSummary({ preview }: Readonly<{ preview: RiderDailyPreviewResult
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-2" aria-label="ملخص المعاينة">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-2" aria-label="ملخص المعاينة">
       {items.map((item) => (
         <div key={item.label} className="rounded-lg border bg-card px-3 py-2.5">
           <div className={cn('font-mono text-xl font-bold tabular-nums', item.className)}>{item.value}</div>
@@ -148,12 +148,12 @@ function PreviewTable({ rows }: Readonly<{ rows: RiderDailyPreviewRow[] }>) {
         <table className="w-full min-w-[760px] text-sm">
           <thead className="sticky top-0 z-10 bg-muted/95 text-xs text-muted-foreground backdrop-blur-sm">
             <tr>
-              <th scope="col" className="px-3 py-2 text-right font-medium">المندوب</th>
+              <th scope="col" className="px-3 py-2 text-start font-medium">المندوب</th>
               <th scope="col" className="px-3 py-2 text-center font-medium">طلبات اليوم</th>
               <th scope="col" className="px-3 py-2 text-center font-medium">إجمالي الشهر</th>
               <th scope="col" className="px-3 py-2 text-center font-medium">التارجت</th>
               <th scope="col" className="px-3 py-2 text-center font-medium">المتبقي</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">الحالة</th>
+              <th scope="col" className="px-3 py-2 text-start font-medium">الحالة</th>
             </tr>
           </thead>
           <tbody className="divide-y">

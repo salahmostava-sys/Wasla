@@ -16,6 +16,7 @@ import { getErrorMessage } from '@services/serviceError';
 import { logError } from '@shared/lib/logger';
 import { formatCurrency } from '@shared/lib/formatters';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 
 const DOC_TYPE_LABELS: Record<VehicleDocumentType, string> = {
   license: 'رخصة السير',
@@ -154,7 +155,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
     }
     if (documents.length === 0) {
       return (
-        <p className="py-6 text-center text-sm text-muted-foreground">لا توجد مستندات مرفوعة لهذه المركبة</p>
+        <TableStatusPanel status="empty" title="لا توجد مستندات مرفوعة لهذه المركبة" description="ارفع الاستمارة والتأمين والتفويض من نموذج تعديل المركبة." className="min-h-32 py-6" />
       );
     }
     return (
@@ -283,7 +284,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {deleting ? '⏳ جاري الحذف...' : 'حذف'}
+              {deleting ? 'جاري الحذف...' : 'حذف'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

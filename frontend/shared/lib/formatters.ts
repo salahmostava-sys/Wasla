@@ -78,6 +78,19 @@ export function formatStandardDateTime(
 }
 
 /**
+ * Arabic locale for every date/number shown in the app: Gregorian calendar and
+ * Western digits. Plain ar-SA (and ar-SA-u-nu-latn) defaults to the Hijri
+ * Umm al-Qura calendar in browsers, which rendered October 2026 as
+ * "جمادى الأولى ١٤٤٨ هـ" on the salary page and printed payslips.
+ */
+export const ARABIC_LOCALE = 'ar-SA-u-ca-gregory-nu-latn';
+
+/** Locale for Intl/toLocale* calls in the current UI language. */
+export function uiLocale(lang: string | null | undefined): string {
+    return lang?.startsWith('en') ? 'en-US' : ARABIC_LOCALE;
+}
+
+/**
  * Format a Date as YYYY-MM-DD using its LOCAL calendar fields.
  *
  * Never use `date.toISOString().slice(0, 10)` for a calendar date: toISOString

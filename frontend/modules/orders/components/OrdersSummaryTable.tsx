@@ -43,26 +43,26 @@ function getRiderTargetAbility({
     if (dailyAverage >= 20) {
       return {
         label: 'ممتاز',
-        color: 'text-emerald-700 dark:text-emerald-400',
-        bg: 'bg-emerald-50 dark:bg-emerald-950/50',
-        borderColor: 'border-emerald-200 dark:border-emerald-900',
+        color: 'text-success',
+        bg: 'bg-success/10',
+        borderColor: 'border-success/30',
         tooltip: `معدل يومي: ${Math.round(dailyAverage * 10) / 10} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)`,
       };
     }
     if (dailyAverage >= 10) {
       return {
         label: 'جيد',
-        color: 'text-sky-700 dark:text-sky-400',
-        bg: 'bg-sky-50 dark:bg-sky-950/50',
-        borderColor: 'border-sky-200 dark:border-sky-900',
+        color: 'text-info',
+        bg: 'bg-info/10',
+        borderColor: 'border-info/30',
         tooltip: `معدل يومي: ${Math.round(dailyAverage * 10) / 10} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)`,
       };
     }
     return {
       label: 'ضعيف',
-      color: 'text-rose-700 dark:text-rose-400',
-      bg: 'bg-rose-50 dark:bg-rose-950/50',
-      borderColor: 'border-rose-200 dark:border-rose-900',
+      color: 'text-destructive',
+      bg: 'bg-destructive/10',
+      borderColor: 'border-destructive/30',
       tooltip: `معدل يومي: ${Math.round(dailyAverage * 10) / 10} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)`,
     };
   }
@@ -72,10 +72,10 @@ function getRiderTargetAbility({
     const achievePct = Math.round((total / target) * 100);
     return {
       label: 'ممتاز',
-      color: 'text-emerald-700 dark:text-emerald-400',
-      bg: 'bg-emerald-50 dark:bg-emerald-950/50',
-      borderColor: 'border-emerald-200 dark:border-emerald-800',
-      tooltip: `🎯 التارجت: ${target} طلب | الإنجاز الحالي: ${total} طلب (${achievePct}%) — تم تحقيق التارجت بالكامل!`,
+      color: 'text-success',
+      bg: 'bg-success/10',
+      borderColor: 'border-success/30',
+      tooltip: `التارجت: ${target} طلب | الإنجاز الحالي: ${total} طلب (${achievePct}%) — تم تحقيق التارجت بالكامل!`,
     };
   }
 
@@ -93,10 +93,10 @@ function getRiderTargetAbility({
   if (projectedTotal >= target) {
     return {
       label: 'ممتاز',
-      color: 'text-emerald-700 dark:text-emerald-400',
-      bg: 'bg-emerald-50 dark:bg-emerald-950/50',
-      borderColor: 'border-emerald-200 dark:border-emerald-800',
-      tooltip: `🎯 التارجت: ${target} طلب | 📈 التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء ممتاز يسير نحو تحقيق التارجت`,
+      color: 'text-success',
+      bg: 'bg-success/10',
+      borderColor: 'border-success/30',
+      tooltip: `التارجت: ${target} طلب | التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء ممتاز يسير نحو تحقيق التارجت`,
     };
   }
 
@@ -104,20 +104,20 @@ function getRiderTargetAbility({
   if (projectedTotal >= Math.round(target * 0.75)) {
     return {
       label: 'جيد',
-      color: 'text-sky-700 dark:text-sky-400',
-      bg: 'bg-sky-50 dark:bg-sky-950/50',
-      borderColor: 'border-sky-200 dark:border-sky-800',
-      tooltip: `🎯 التارجت: ${target} طلب | 📊 التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء جيد (المتبقي: ${remainingOrders} | المطلوب: ${requiredDailyPace} طلب/يوم)`,
+      color: 'text-info',
+      bg: 'bg-info/10',
+      borderColor: 'border-info/30',
+      tooltip: `التارجت: ${target} طلب | التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء جيد (المتبقي: ${remainingOrders} | المطلوب: ${requiredDailyPace} طلب/يوم)`,
     };
   }
 
   // ضعيف: If rider's trajectory is far from target (< 75%)
   return {
     label: 'ضعيف',
-    color: 'text-rose-700 dark:text-rose-400',
-    bg: 'bg-rose-50 dark:bg-rose-950/50',
-    borderColor: 'border-rose-200 dark:border-rose-800',
-    tooltip: `🎯 التارجت: ${target} طلب | 📉 التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء ضعيف بعيد عن التارجت (المطلوب للوصول: ${requiredDailyPace} طلب/يوم)`,
+    color: 'text-destructive',
+    bg: 'bg-destructive/10',
+    borderColor: 'border-destructive/30',
+    tooltip: `التارجت: ${target} طلب | التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء ضعيف بعيد عن التارجت (المطلوب للوصول: ${requiredDailyPace} طلب/يوم)`,
   };
 }
 
@@ -150,7 +150,7 @@ type Props = {
 
 const SortIcon = ({ active, dir }: { active: boolean; dir: SortDir }) => {
   if (!active) return <span className="inline-block w-2.5 me-0.5" aria-hidden />;
-  return <span className="text-[10px] me-0.5">{dir === 'asc' ? '↑' : '↓'}</span>;
+  return <span className="text-xs me-0.5">{dir === 'asc' ? '↑' : '↓'}</span>;
 };
 
 function resolveEmployeeTarget(
@@ -275,9 +275,9 @@ export const OrdersSummaryTable = ({
                   <TooltipContent className="max-w-[320px] text-start leading-5 p-3" dir="rtl">
                     <p className="font-bold mb-1.5 text-foreground">التصنيف التنبؤي لقدرة المندوب على تحقيق التارجت:</p>
                     <ul className="text-xs space-y-1.5 text-muted-foreground">
-                      <li>🟢 <strong className="text-foreground">ممتاز:</strong> مساره الحالي يحقق 100% أو أكثر من التارجت بنهاية الشهر.</li>
-                      <li>🔵 <strong className="text-foreground">جيد:</strong> مساره الحالي يقترب من التارجت (بين 75% إلى 99%).</li>
-                      <li>🔴 <strong className="text-foreground">ضعيف:</strong> مساره الحالي بعيد عن التارجت (أقل من 75%).</li>
+                      <li className="flex items-start gap-1.5"><span className="mt-1.5 inline-block size-2 shrink-0 rounded-full bg-success" aria-hidden /><span><strong className="text-foreground">ممتاز:</strong> مساره الحالي يحقق 100% أو أكثر من التارجت بنهاية الشهر.</span></li>
+                      <li className="flex items-start gap-1.5"><span className="mt-1.5 inline-block size-2 shrink-0 rounded-full bg-primary" aria-hidden /><span><strong className="text-foreground">جيد:</strong> مساره الحالي يقترب من التارجت (بين 75% إلى 99%).</span></li>
+                      <li className="flex items-start gap-1.5"><span className="mt-1.5 inline-block size-2 shrink-0 rounded-full bg-destructive" aria-hidden /><span><strong className="text-foreground">ضعيف:</strong> مساره الحالي بعيد عن التارجت (أقل من 75%).</span></li>
                     </ul>
                   </TooltipContent>
                 </Tooltip>
@@ -294,7 +294,7 @@ export const OrdersSummaryTable = ({
                 {Array.from({ length: apps.length + 5 }, (_, j) => ({ id: `skeleton-cell-${row.id}-${j}` }))
                   .map((cell) => (
                     <td key={cell.id} className="p-3 text-start align-middle">
-                      <Skeleton  className="h-4 bg-muted rounded" />
+                      <Skeleton className="h-4 bg-muted rounded" />
                     </td>
                   ))}
               </tr>
@@ -344,7 +344,7 @@ export const OrdersSummaryTable = ({
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <span
-                          className={`inline-flex items-center text-[10px] font-bold px-2.5 py-0.5 rounded-full border cursor-help shadow-2xs ${ability.color} ${ability.bg} ${ability.borderColor}`}
+                          className={`inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-full border cursor-help shadow-2xs ${ability.color} ${ability.bg} ${ability.borderColor}`}
                         >
                           {ability.label}
                         </span>

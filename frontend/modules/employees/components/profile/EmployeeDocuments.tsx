@@ -75,7 +75,7 @@ function ExpiryDateField({ label, date }: Readonly<{ label: string; date: string
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded border border-border/60 bg-muted/60 px-2 py-0.5 font-mono text-sm font-bold text-foreground" dir="ltr">{date}</span>
         {urgent && (
-          <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${expired ? 'border-red-500/30 bg-red-500/15 text-red-800 dark:text-red-300' : 'border-amber-500/30 bg-amber-500/15 text-amber-900 dark:text-amber-200'}`}>
+          <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${expired ? 'border-destructive/30 bg-destructive/15 text-destructive' : 'border-warning/30 bg-warning/15 text-warning'}`}>
             {expired ? `منتهي منذ ${Math.abs(days)} يوم` : `متبقي ${days} يوم`}
           </span>
         )}

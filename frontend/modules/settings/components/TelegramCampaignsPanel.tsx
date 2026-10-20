@@ -31,6 +31,7 @@ import {
   type TelegramCampaignProgress,
 } from '@services/telegramService';
 import { cn } from '@shared/lib/utils';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 
 interface Props {
   canEdit: boolean;
@@ -402,10 +403,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="py-12 text-center text-muted-foreground">
-              <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-primary" />
-              جارِ تحميل الحملات...
-            </div>
+            <SkeletonPage label="جارِ تحميل الحملات..." variant="section" />
           ) : campaigns.length === 0 ? (
             <div className="py-12 text-center text-muted-foreground border-2 border-dashed rounded-xl bg-slate-50/50 dark:bg-slate-900/50">
               <Megaphone className="h-10 w-10 mx-auto mb-2 opacity-60" />
@@ -414,7 +412,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-right text-sm border-collapse">
+              <table className="w-full text-start text-sm border-collapse">
                 <thead>
                   <tr className="border-b bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-semibold">
                     <th className="py-3 px-4">العنوان</th>
@@ -433,7 +431,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-auto gap-1.5 p-0 text-right font-bold hover:bg-transparent hover:text-primary"
+                            className="h-auto gap-1.5 p-0 text-start font-bold hover:bg-transparent hover:text-primary"
                             onClick={() => handleToggleExpand(campaign)}
                           >
                             <ChevronDown
@@ -478,7 +476,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                             ) : progressError ? (
                               <p role="alert" className="text-sm font-semibold text-destructive">{progressError}</p>
                             ) : progress ? (
-                              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+                              <div className="grid grid-cols-1 gap-2 md:grid-cols-4 lg:grid-cols-8">
                                 <StatBox label="مستهدف" value={progress.targeted} />
                                 <StatBox label="تم التسليم" value={progress.delivery.sent ?? 0} className="text-success" />
                                 <StatBox label="فشل التسليم" value={progress.delivery.failed ?? 0} className="text-destructive" />

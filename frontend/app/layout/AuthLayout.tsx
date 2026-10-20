@@ -9,7 +9,7 @@ const AuthLayout = ({ children }: Readonly<AuthLayoutProps>) => {
   const { isRTL } = useLanguage();
 
   return (
-    <div className="min-h-screen bg-background" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="min-h-dvh bg-background" dir={isRTL ? 'rtl' : 'ltr'}>
       {children}
     </div>
   );

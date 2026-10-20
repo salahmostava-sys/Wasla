@@ -114,6 +114,7 @@ describe('useBatchPdfExport', () => {
     expect(zip.generateAsync).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({
       title: 'تعذر إنشاء كشوف الرواتب. لم يتم تنزيل ملف ZIP فارغ.',
+      variant: 'destructive',
     });
   });
 });

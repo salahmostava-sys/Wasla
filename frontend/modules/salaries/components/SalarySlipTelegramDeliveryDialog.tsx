@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useLanguage } from '@app/providers/LanguageContext';
 import { getSalarySlipDeliveryLog, type SalarySlipDeliveryLogRow } from '@services/telegramService';
 import { getErrorMessage } from '@services/serviceError';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 export function SalarySlipTelegramDeliveryDialog({
   employeeId,
@@ -34,7 +35,7 @@ export function SalarySlipTelegramDeliveryDialog({
     return () => { active = false; };
   }, [employeeId, monthYear]);
 
-  const formatDate = (value: string) => new Date(value).toLocaleString(lang === 'ar' ? 'ar-SA' : 'en-GB');
+  const formatDate = (value: string) => new Date(value).toLocaleString(lang === 'ar' ? ARABIC_LOCALE : 'en-GB');
   const statusKey = (status: SalarySlipDeliveryLogRow['status']) => ({
     pending: 'salarySlipTelegramSending', sent: 'salarySlipTelegramSent',
     failed: 'salarySlipTelegramFailed', superseded: 'telegramStatusCancelled',

@@ -85,7 +85,7 @@ export const AssignmentFormModal = ({
               </>
             ) : (
               <>
-                <label htmlFor="vehicle-select" className="text-sm font-medium mb-1 block">
+                <label id="vehicle-select-label" htmlFor="vehicle-select" className="text-sm font-medium mb-1 block">
                   المركبة *{' '}
                   <span className="text-xs text-muted-foreground font-normal ms-2">
                     (المركبات الفاضية فقط — {freeVehicles.length} متاحة)
@@ -122,12 +122,12 @@ export const AssignmentFormModal = ({
           </div>
 
           <div>
-            <label htmlFor="assign-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الاستلام</label>
+            <label id="assign-date-label" htmlFor="assign-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الاستلام</label>
             <Input id="assign-date" type="datetime-local" value={form.start_at} onChange={e => setForm(p => ({ ...p, start_at: e.target.value }))} />
           </div>
 
           <div>
-            <label htmlFor="assign-reason" className="text-sm font-medium mb-1 block">سبب التسليم</label>
+            <label id="assign-reason-label" htmlFor="assign-reason" className="text-sm font-medium mb-1 block">سبب التسليم</label>
             <Input id="assign-reason" value={form.reason} onChange={e => setForm(p => ({ ...p, reason: e.target.value }))} placeholder="مثال: توصيل شيفت صباحي..." />
           </div>
 

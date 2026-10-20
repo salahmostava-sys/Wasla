@@ -209,7 +209,7 @@ export const employeeService = {
     const PAGE_SIZE = 1000;
     type EmployeeRow = Record<string, unknown> & {
       employee_apps?: Array<{
-        apps?: { id: string; name: string; brand_color?: string | null } | null;
+        apps?: { id: string; name: string; brand_color?: string | null; text_color?: string | null } | null;
       }> | null;
     };
 
@@ -220,7 +220,7 @@ export const employeeService = {
     while (hasMore) {
       let query = supabase
         .from('employees')
-        .select('*, employee_apps(app_id, apps(id, name, brand_color))')
+        .select('*, employee_apps(app_id, apps(id, name, brand_color, text_color))')
         .order('name', { ascending: true })
         // Two employees can share a name; `id` breaks the tie so paging is
         // deterministic instead of silently dropping or duplicating an

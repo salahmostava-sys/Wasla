@@ -41,7 +41,7 @@ export type Employee = {
   nationality?: string | null;
   preferred_language?: string | null;
   commercial_record?: string | null;
-  platform_apps?: Array<{ id: string; name: string; brand_color?: string | null }> | null;
+  platform_apps?: Array<{ id: string; name: string; brand_color?: string | null; text_color?: string | null }> | null;
 };
 
 export type SortDir = 'asc' | 'desc' | null;

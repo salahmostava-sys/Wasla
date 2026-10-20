@@ -188,7 +188,7 @@ html,body{min-height:100%;direction:rtl;font-family:'Tajawal','IBM Plex Sans Ara
 .slip-body{flex:1 0 auto}
 .document-heading{margin:4px 0 18px;padding:15px 18px 16px;border:1px solid #dbe4ee;border-right:4px solid #0f766e;background:linear-gradient(90deg,#fff 0%,#f8fbfc 100%)}
 .document-heading-row{position:relative;display:block;text-align:center;padding:0 68px}
-.document-kicker{display:block;margin-bottom:3px;color:#0f766e;font-size:9px;font-weight:800;letter-spacing:1.6px}
+.document-kicker{display:block;margin-bottom:3px;color:#0f766e;font-size:10px;font-weight:800;letter-spacing:1.6px}
 .document-title{color:#0f172a;font-size:21px;font-weight:900;line-height:1.25;letter-spacing:-.25px;text-align:center}
 .employee-identity{margin-top:7px;display:flex;align-items:baseline;justify-content:center;gap:7px;color:#475569}
 .employee-identity-label{font-size:10px;font-weight:600}
@@ -201,7 +201,7 @@ html,body{min-height:100%;direction:rtl;font-family:'Tajawal','IBM Plex Sans Ara
 .info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-bottom:18px;border:1px solid #dbe4ee;border-radius:6px;overflow:hidden;background:#fff}
 .info-row{min-height:55px;padding:10px 12px;border-left:1px solid #e7edf3;border-bottom:1px solid #e7edf3;display:flex;flex-direction:column;justify-content:center}
 .info-row:nth-child(3n){border-left:0}
-.info-label{font-size:9px;color:#7b8798;margin-bottom:3px;font-weight:600}
+.info-label{font-size:10px;color:#7b8798;margin-bottom:3px;font-weight:600}
 .info-value{font-size:11px;font-weight:700;color:#172033;font-variant-numeric:tabular-nums}
 .slip-section{margin:0 0 17px}
 .section-title{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:800;color:#1e293b;margin:0 0 7px}
@@ -294,7 +294,6 @@ const buildRiskBanner = (analysis?: BuildSalarySlipOptions['analysis']): string 
   const riskLabel = analysis.risk === 'underpaid' ? 'تنبيه: ملاحظة انخفاض في المستحقات' : 'تنبيه: ملاحظة زيادة في المستحقات';
   const riskClass = analysis.risk === 'underpaid' ? 'risk-underpaid' : 'risk-overpaid';
   return `<div class="risk-banner ${riskClass}">
-    <span>⚠️</span>
     <span>${riskLabel} (${analysis.diff_percent}%) — الراتب المتوقع: ${analysis.expected_salary} ر.س</span>
   </div>`;
 };

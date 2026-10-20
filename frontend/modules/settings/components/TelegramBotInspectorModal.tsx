@@ -91,21 +91,21 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
                     <p className="text-xs text-muted-foreground font-mono">@{result.username}</p>
                   </div>
                 </div>
-                <Badge className="bg-emerald-500 text-white gap-1">
+                <Badge className="bg-success text-success-foreground gap-1">
                   <CheckCircle2 className="h-3 w-3" /> نشط وجاهز
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 <div className="bg-white dark:bg-slate-800 p-2.5 rounded-lg border">
-                  <span className="text-muted-foreground block text-[11px]">معرف البوت (ID)</span>
+                  <span className="text-muted-foreground block text-xs">معرف البوت (ID)</span>
                   <span className="font-mono font-bold text-sm text-slate-800 dark:text-slate-200">
                     {result.id}
                   </span>
                 </div>
 
                 <div className="bg-white dark:bg-slate-800 p-2.5 rounded-lg border">
-                  <span className="text-muted-foreground block text-[11px]">نوع المحادثة</span>
+                  <span className="text-muted-foreground block text-xs">نوع المحادثة</span>
                   <span className="font-bold text-sm text-slate-800 dark:text-slate-200 capitalize">
                     {result.type}
                   </span>
@@ -114,7 +114,7 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
 
               {result.description && (
                 <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border text-xs">
-                  <span className="text-muted-foreground block text-[11px] mb-1">الوصف المكتوب في البوت:</span>
+                  <span className="text-muted-foreground block text-xs mb-1">الوصف المكتوب في البوت:</span>
                   <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
                     {result.description}
                   </p>

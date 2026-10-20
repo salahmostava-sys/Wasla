@@ -21,7 +21,7 @@ export function useBatchPdfExport(params: {
   setBatchQueue: React.Dispatch<React.SetStateAction<SalaryRow[]>>;
   setBatchIndex: React.Dispatch<React.SetStateAction<number>>;
   setBatchZip: React.Dispatch<React.SetStateAction<JSZip | null>>;
-  toast: (opts: { title: string }) => unknown;
+  toast: (opts: { title: string; variant?: 'default' | 'destructive' | 'warning' }) => unknown;
 }) {
   const {
     batchQueue, batchIndex, batchZip, selectedMonth, projectName, template,
@@ -44,7 +44,7 @@ export function useBatchPdfExport(params: {
     if (batchIndex >= batchQueue.length) {
       const generatedSlipCount = Object.keys(batchZip.files).length;
       if (generatedSlipCount === 0) {
-        toast({ title: 'تعذر إنشاء كشوف الرواتب. لم يتم تنزيل ملف ZIP فارغ.' });
+        toast({ title: 'تعذر إنشاء كشوف الرواتب. لم يتم تنزيل ملف ZIP فارغ.', variant: 'destructive' });
         setBatchQueue([]);
         setBatchIndex(0);
         setBatchZip(null);
@@ -63,7 +63,8 @@ export function useBatchPdfExport(params: {
         const message = failedCount > 0
           ? `تم تحميل ${generatedSlipCount} كشف وتعذر إنشاء ${failedCount}`
           : `تم تحميل ${generatedSlipCount} كشف راتب في ملف ZIP`;
-        toast({ title: message });
+        // Some slips failed: still a download, but not an all-clear.
+        toast(failedCount > 0 ? { title: message, variant: 'warning' } : { title: message });
         setBatchQueue([]);
         setBatchIndex(0);
         setBatchZip(null);

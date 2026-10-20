@@ -17,7 +17,7 @@ import { DropdownMenuItem } from '@shared/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
 import { escapeHtml } from '@shared/lib/security';
-import { printHtmlDocument } from '@shared/lib/printing';
+import { printHtmlDocument, buildPrintCss } from '@shared/lib/printing';
 import { addDays, format } from 'date-fns';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { downloadAoaWorkbook, downloadJsonWorkbook } from '@shared/lib/xlsx';
@@ -324,10 +324,9 @@ const Alerts = () => {
     const headers = reportColumns().map((label) => `<th>${escapeHtml(label)}</th>`).join('');
     // الاتجاه يتبع لغة الواجهة — المستند المطبوع منفصل عن الصفحة ولا يرث dir منها.
     const dir = isRTL ? 'rtl' : 'ltr';
-    const align = isRTL ? 'right' : 'left';
     printHtmlDocument({
       title: t('alertsPrintTitle'),
-      css: `*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:11px;direction:${dir};color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:15px}p.sub{text-align:center;color:#061735;font-size:11px;margin-bottom:12px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:6px 8px;text-align:${align};font-size:10px}td{padding:5px 8px;border-bottom:1px solid #e0e0e0;text-align:${align}}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`,
+      css: buildPrintCss({ dir }),
       bodyHtml: `<h2>${escapeHtml(t('alertsPrintHeading'))}</h2><p class="sub">${escapeHtml(t('alertsPrintSubtitle', { count: visibleAlerts.length, date: formatStandardDateTime(new Date()) }))}</p><table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`,
       printDelayMs: 500,
     });
@@ -491,11 +490,11 @@ const Alerts = () => {
               triggerText={t('alertsDataMenu')}
               extraMenuItems={
                 <>
-                  <DropdownMenuItem onClick={() => void copyWorkflowSummary()} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                  <DropdownMenuItem onClick={() => void copyWorkflowSummary()} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                     <ClipboardCopy size={14} className="text-muted-foreground shrink-0" />
                     <span>{t('alertsCopySummary')}</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem disabled={alertsQuery.isFetching} onClick={() => alertsQuery.refetch().catch(() => {})} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                  <DropdownMenuItem disabled={alertsQuery.isFetching} onClick={() => alertsQuery.refetch().catch(() => {})} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                     <RefreshCw size={14} className="text-muted-foreground shrink-0" />
                     <span>{t('alertsRefreshNow')}</span>
                   </DropdownMenuItem>

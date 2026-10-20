@@ -24,6 +24,7 @@ import {
   emptyCommercialRecordFormValues,
   type CommercialRecordFormValues,
 } from './commercialRecord.schema';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 
 type CommercialRecordsManagerProps = {
   open: boolean;
@@ -319,7 +320,7 @@ export function CommercialRecordsManager({
               </div>
             )}
             {!isLoading && managedRecords.length === 0 && (
-              <div className="py-12 text-center text-sm text-muted-foreground">لا توجد سجلات مُدارة بعد.</div>
+              <TableStatusPanel status="empty" title="لا توجد سجلات مُدارة بعد." description="أضف سجلاً تجارياً لربطه بالموظفين وتتبع تاريخ انتهائه." />
             )}
             {!isLoading && managedRecords.length > 0 && (
               <div className="max-h-[430px] overflow-auto">
@@ -348,7 +349,7 @@ export function CommercialRecordsManager({
                             {isEditing ? (
                               <div>
                                 <Input value={editingForm.name ?? ''} onChange={(event) => setEditField('name', event.target.value)} disabled={rowBusy} autoFocus className="h-9" />
-                                {editErrors.name?.message && <p className="mt-1 text-[11px] text-destructive">{editErrors.name.message}</p>}
+                                {editErrors.name?.message && <p className="mt-1 text-xs text-destructive">{editErrors.name.message}</p>}
                               </div>
                             ) : record.name}
                           </td>
@@ -361,7 +362,7 @@ export function CommercialRecordsManager({
                             {isEditing ? (
                               <div>
                                 <Input value={editingForm.residencyRenewalMonthlyCost ?? ''} onChange={(event) => setEditField('residencyRenewalMonthlyCost', event.target.value)} disabled={rowBusy} inputMode="decimal" min="0" step="0.01" type="number" dir="ltr" className="h-9 text-center data-table-numeric" />
-                                {editErrors.residencyRenewalMonthlyCost?.message && <p className="mt-1 text-[11px] text-destructive">{editErrors.residencyRenewalMonthlyCost.message}</p>}
+                                {editErrors.residencyRenewalMonthlyCost?.message && <p className="mt-1 text-xs text-destructive">{editErrors.residencyRenewalMonthlyCost.message}</p>}
                               </div>
                             ) : formatOptionalMoney(record.residency_renewal_monthly_cost)}
                           </td>

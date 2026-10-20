@@ -55,12 +55,12 @@ function PlatformProfitCard({
   const marginPct = p.revenue > 0 ? ((profit / p.revenue) * 100).toFixed(0) : '0';
   return (
     <div
-      className={`rounded-lg border p-4 ${isProfitable ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/10' : 'border-rose-200 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/10'}`}
+      className={`rounded-lg border p-4 ${isProfitable ? 'border-success/30 bg-success/5' : 'border-destructive/30 bg-destructive/5'}`}
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className="text-base font-bold text-foreground">{p.name}</span>
         <span
-          className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold ${isProfitable ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300'}`}
+          className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold ${isProfitable ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`}
         >
           {isProfitable ? (
             <TrendingUp size={14} aria-hidden />
@@ -73,20 +73,20 @@ function PlatformProfitCard({
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div className="rounded-lg bg-background/70 px-3 py-2">
           <p className="text-sm font-medium text-muted-foreground">{tr('pageUiRevenue')}</p>
-          <p className="mt-1 text-lg font-bold text-emerald-600">
+          <p className="mt-1 text-lg font-bold text-success">
             {p.revenue > 0 ? formatCurrency(p.revenue, tr('pageUiSar')) : '—'}
           </p>
         </div>
         <div className="rounded-lg bg-background/70 px-3 py-2">
           <p className="text-sm font-medium text-muted-foreground">{tr('pageUiSalaries')}</p>
-          <p className="mt-1 text-lg font-bold text-rose-500">
+          <p className="mt-1 text-lg font-bold text-destructive">
             {p.salary > 0 ? formatCurrency(p.salary, tr('pageUiSar')) : '—'}
           </p>
         </div>
         <div className="rounded-lg bg-background/70 px-3 py-2">
           <p className="text-sm font-medium text-muted-foreground">{tr('pageUiDifference')}</p>
           <p
-            className={`mt-1 text-lg font-bold ${isProfitable ? 'text-emerald-600' : 'text-rose-500'}`}
+            className={`mt-1 text-lg font-bold ${isProfitable ? 'text-success' : 'text-destructive'}`}
           >
             {profit > 0 ? '+' : ''}
             {formatCurrency(profit, tr('pageUiSar'))}
@@ -153,10 +153,10 @@ function SmartRecommendations({
   function renderExcellentMarginAdvice() {
     const profitMargin = revenue > 0 ? ((balance / revenue) * 100).toFixed(0) : '0';
     return (
-      <div className="flex items-start gap-2 bg-emerald-50 dark:bg-emerald-950/20 rounded-lg px-3 py-2.5">
-        <TrendingUp size={18} className="text-emerald-500 flex-shrink-0 mt-0.5" aria-hidden />
+      <div className="flex items-start gap-2 bg-success/10 rounded-lg px-3 py-2.5">
+        <TrendingUp size={18} className="text-success flex-shrink-0 mt-0.5" aria-hidden />
         <div>
-          <p className="text-sm font-semibold text-emerald-600">
+          <p className="text-sm font-semibold text-success">
             {tr('pageUiExcellentMargin', { percent: profitMargin })}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">{tr('pageUiKeepPerformance')}</p>
@@ -167,10 +167,10 @@ function SmartRecommendations({
 
   function renderMonthlyLossAdvice() {
     return (
-      <div className="flex items-start gap-2 bg-rose-50 dark:bg-rose-950/20 rounded-lg px-3 py-2.5">
-        <TrendingDown size={18} className="text-rose-500 flex-shrink-0 mt-0.5" aria-hidden />
+      <div className="flex items-start gap-2 bg-destructive/10 rounded-lg px-3 py-2.5">
+        <TrendingDown size={18} className="text-destructive flex-shrink-0 mt-0.5" aria-hidden />
         <div>
-          <p className="text-sm font-semibold text-rose-600">
+          <p className="text-sm font-semibold text-destructive">
             {tr('pageUiMonthlyLoss', {
               amount: formatCurrency(Math.abs(balance), tr('pageUiSar')),
             })}
@@ -203,7 +203,7 @@ function SmartRecommendations({
     );
     return (
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground mt-3 bg-muted/30 rounded-lg px-3 py-2">
-        <Lightbulb size={13} className="mt-0.5 flex-shrink-0 text-amber-500" aria-hidden />
+        <Lightbulb size={13} className="mt-0.5 flex-shrink-0 text-warning" aria-hidden />
         <span>
           <strong>{tr('pageUiAdvice')}</strong>{' '}
           {losing.length > 0
@@ -220,7 +220,7 @@ function SmartRecommendations({
   return (
     <div className="rounded-lg border border-primary/20 bg-card p-5 shadow-card">
       <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
-        <Lightbulb size={18} className="text-amber-500" />
+        <Lightbulb size={18} className="text-warning" />
         <span>{tr('pageUiSmartRecommendations')}</span>
       </h3>
       {renderFinanceRecommendations()}
@@ -275,8 +275,8 @@ function TransactionTable(props: Readonly<TransactionTableProps>) {
     return (
       <thead>
         <tr className="bg-muted/30">
-          <th className="ta-th text-[11px] w-36">{tr('pageUiAmountSar')}</th>
-          <th className="ta-th text-start text-[11px]">{tr('pageUiDescription')}</th>
+          <th className="ta-th text-xs w-36">{tr('pageUiAmountSar')}</th>
+          <th className="ta-th text-start text-xs">{tr('pageUiDescription')}</th>
           <th className="ta-th w-10"></th>
         </tr>
       </thead>
@@ -611,15 +611,15 @@ function FinanceMonthlySummary({
         data-summary-tone="success"
         className="summary-tone-card flex items-center gap-4 rounded-lg bg-card p-5 shadow-card"
       >
-        <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center">
-          <TrendingUp size={22} className="text-emerald-600" />
+        <div className="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center">
+          <TrendingUp size={22} className="text-success" />
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">{tr('pageUiRevenue')}</p>
+          <p className="text-xs text-muted-foreground">{tr('pageUiRevenue')}</p>
           <p className="text-2xl font-black text-foreground">
             {formatCurrency(revenue, tr('pageUiSar'))}
           </p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {revenueCount} {tr('pageUiTransactions')}
           </p>
         </div>
@@ -628,15 +628,15 @@ function FinanceMonthlySummary({
         data-summary-tone="destructive"
         className="summary-tone-card flex items-center gap-4 rounded-lg bg-card p-5 shadow-card"
       >
-        <div className="w-12 h-12 rounded-xl bg-rose-100 dark:bg-rose-950/40 flex items-center justify-center">
-          <TrendingDown size={22} className="text-rose-500" />
+        <div className="w-12 h-12 rounded-xl bg-destructive/10 flex items-center justify-center">
+          <TrendingDown size={22} className="text-destructive" />
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">{tr('pageUiExpenses')}</p>
+          <p className="text-xs text-muted-foreground">{tr('pageUiExpenses')}</p>
           <p className="text-2xl font-black text-foreground">
             {formatCurrency(expenses, tr('pageUiSar'))}
           </p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {expenseCount} {tr('pageUiTransactions')}
           </p>
         </div>
@@ -650,18 +650,18 @@ function financeBalanceAppearance(balance: number) {
   if (balance >= 0)
     return {
       tone: 'success',
-      ring: 'ring-emerald-300 dark:ring-emerald-700',
-      background: 'bg-emerald-100 dark:bg-emerald-950/40',
-      icon: 'text-emerald-600',
+      ring: 'ring-success/40',
+      background: 'bg-success/10',
+      icon: 'text-success',
       prefix: '+',
       statusKey: 'pageUiProfitable',
       resultKey: 'pageUiProfit',
     };
   return {
     tone: 'destructive',
-    ring: 'ring-rose-300 dark:ring-rose-700',
-    background: 'bg-rose-100 dark:bg-rose-950/40',
-    icon: 'text-rose-500',
+    ring: 'ring-destructive/40',
+    background: 'bg-destructive/10',
+    icon: 'text-destructive',
     prefix: '',
     statusKey: 'pageUiLosing',
     resultKey: 'pageUiLoss',
@@ -682,12 +682,12 @@ function FinanceBalanceCard({ balance }: Readonly<{ balance: number }>) {
         <Wallet size={22} className={appearance.icon} />
       </div>
       <div>
-        <p className="text-[11px] text-muted-foreground">{tr('pageUiCurrentBalance')}</p>
+        <p className="text-xs text-muted-foreground">{tr('pageUiCurrentBalance')}</p>
         <p className="text-2xl font-black text-foreground">
           {appearance.prefix}
           {formatCurrency(balance, tr('pageUiSar'))}
         </p>
-        <p className="text-[10px] font-semibold">{tr(appearance.statusKey)}</p>
+        <p className="text-xs font-semibold">{tr(appearance.statusKey)}</p>
       </div>
     </div>
   );
@@ -770,7 +770,7 @@ function FinancePageActions({
   const { t: tr } = useTranslation();
   return (
     <>
-      <div className="inline-flex items-center rounded-xl bg-muted/40 px-3 py-1.5 border border-border/50 text-[11px] font-bold text-muted-foreground">
+      <div className="inline-flex items-center rounded-xl bg-muted/40 px-3 py-1.5 border border-border/50 text-xs font-bold text-muted-foreground">
         <Calendar size={13} className="me-1.5 text-primary/70" />
         {monthLabel}
       </div>
@@ -868,18 +868,18 @@ function FinanceTransactionSection({
   const isRevenue = tableProps.type === 'revenue';
   const appearance = isRevenue
     ? {
-        border: 'border-emerald-200/50 dark:border-emerald-800/30',
-        header: 'bg-emerald-50/50 dark:bg-emerald-950/20',
-        heading: 'text-emerald-700 dark:text-emerald-400',
-        amount: 'text-emerald-600',
+        border: 'border-success/30',
+        header: 'bg-success/5',
+        heading: 'text-success',
+        amount: 'text-success',
         title: 'pageUiRevenue',
         icon: Wallet,
       }
     : {
-        border: 'border-rose-200/50 dark:border-rose-800/30',
-        header: 'bg-rose-50/50 dark:bg-rose-950/20',
-        heading: 'text-rose-600 dark:text-rose-400',
-        amount: 'text-rose-500',
+        border: 'border-destructive/30',
+        header: 'bg-destructive/5',
+        heading: 'text-destructive',
+        amount: 'text-destructive',
         title: 'pageUiExpenses',
         icon: TrendingDown,
       };
@@ -908,15 +908,15 @@ function financeDeleteDescription(transaction: FinanceTransaction | null): strin
 function transactionTableAppearance(type: TransactionType) {
   if (type === 'revenue')
     return {
-      colorBg: 'bg-emerald-600 hover:bg-emerald-700',
+      colorBg: 'bg-success hover:bg-success',
       rowBorder:
-        'border-emerald-200 dark:border-emerald-900 bg-emerald-50/30 dark:bg-emerald-950/10',
+        'border-success/30 bg-success/5',
       emptyLabel: 'pageUiEmptyRevenue',
       descriptionLabel: 'pageUiRevenueDescription',
     };
   return {
-    colorBg: 'bg-rose-500 hover:bg-rose-600',
-    rowBorder: 'border-rose-200 dark:border-rose-900 bg-rose-50/30 dark:bg-rose-950/10',
+    colorBg: 'bg-destructive hover:bg-destructive',
+    rowBorder: 'border-destructive/30 bg-destructive/5',
     emptyLabel: 'pageUiEmptyExpenses',
     descriptionLabel: 'pageUiExpenseDescription',
   };
@@ -953,7 +953,7 @@ function FinanceTransactionRow(
     isDeleting,
   } = props;
   const isRev = type === 'revenue';
-  const colorText = isRev ? 'text-emerald-600' : 'text-rose-500';
+  const colorText = isRev ? 'text-success' : 'text-destructive';
   const descriptionLabel = transaction.description || transaction.category;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

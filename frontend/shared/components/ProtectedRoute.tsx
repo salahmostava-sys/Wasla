@@ -25,7 +25,7 @@ const ProtectedRoute = ({ children }: { children: ReactNode }) => {
 
   if (loading || checkingRecovery) {
     const resetKey = `${location.pathname}${location.search}`;
-    return <Loading minHeightClassName="min-h-screen" className="bg-background" resetKey={resetKey} />;
+    return <Loading minHeightClassName="min-h-dvh" className="bg-background" resetKey={resetKey} />;
   }
 
   if (!session) {

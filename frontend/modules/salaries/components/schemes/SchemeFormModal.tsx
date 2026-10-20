@@ -306,7 +306,7 @@ export function SchemeFormModal({
                       )}
 
                       {tier.tierType === 'base_plus_incremental' && (
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                           <div>
                             <p className="text-xs text-muted-foreground mb-1">{tr("formUiBaseAmount")}</p>
                             <Input type="number" value={tier.pricePerOrder} onChange={e => updateTier(i, 'pricePerOrder', +e.target.value)} className="h-8 text-sm" />

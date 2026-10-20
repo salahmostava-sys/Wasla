@@ -32,6 +32,7 @@ import {
   type TelegramAudienceRow,
 } from '@services/telegramService';
 import { cn } from '@shared/lib/utils';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 const EMPLOYEE_NAME_PLACEHOLDER = '{EMPLOYEE_NAME}';
 const DEFAULT_BROADCAST = `مرحبًا ${EMPLOYEE_NAME_PLACEHOLDER}،\n`;
@@ -52,7 +53,7 @@ const ACTION_LABELS: Record<string, string> = {
   violation_acknowledgement: 'تأكيد الاطلاع على مخالفة',
 };
 
-const usageDateFormatter = new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn', {
+const usageDateFormatter = new Intl.DateTimeFormat(ARABIC_LOCALE, {
   dateStyle: 'medium',
   timeStyle: 'short',
 });
@@ -319,7 +320,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
                     </div>
                     <div className="shrink-0 text-end">
                       <p className="font-mono text-sm font-bold text-foreground">{row.usage_count.toLocaleString('en-US')}</p>
-                      <p className="text-[11px] text-muted-foreground">تفاعل</p>
+                      <p className="text-xs text-muted-foreground">تفاعل</p>
                     </div>
                   </li>
                 ))}
@@ -384,7 +385,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
           </div>
 
           <div className="rounded-lg bg-muted/55 p-3">
-            <p className="mb-1 text-[11px] font-bold text-muted-foreground">معاينة باسم {previewEmployee}</p>
+            <p className="mb-1 text-xs font-bold text-muted-foreground">معاينة باسم {previewEmployee}</p>
             <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{previewMessage || 'اكتب الرسالة لعرض المعاينة.'}</p>
           </div>
 

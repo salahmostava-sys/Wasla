@@ -40,6 +40,8 @@ import {
   type TelegramRiderRequestItem,
 } from '@services/telegramService';
 import { getErrorMessage } from '@services/serviceError';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
+import { Skeleton } from '@shared/components/ui/skeleton';
 
 interface Props {
   canEdit: boolean;
@@ -186,7 +188,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
           title: t('attendanceApprovePartialTitle', { success: successCount, total: requests.length }),
           description: t('attendanceApprovePartialDescription', {
             count: failures.length,
-            names: new Intl.ListFormat(lang === 'ar' ? 'ar-SA' : 'en-US').format(
+            names: new Intl.ListFormat(lang === 'ar' ? ARABIC_LOCALE : 'en-US').format(
               failures.map((failure) => failure.riderName),
             ),
           }),
@@ -314,7 +316,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                 const isResolving = resolvingId === req.id;
                 const riderName = req.employees?.name ?? t('attendanceUnspecifiedRider');
                 const timeStr = req.created_at
-                  ? new Date(req.created_at).toLocaleTimeString(lang === 'ar' ? 'ar-SA' : 'en-US', { hour: '2-digit', minute: '2-digit' })
+                  ? new Date(req.created_at).toLocaleTimeString(lang === 'ar' ? ARABIC_LOCALE : 'en-US', { hour: '2-digit', minute: '2-digit' })
                   : '';
                 const dateStr = req.requested_date || (req.created_at ? req.created_at.slice(0, 10) : '');
 
@@ -387,7 +389,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                             size="sm"
                             disabled={isResolving || approvingAll}
                             onClick={() => handleResolve(req.id, 'approve')}
-                            className="h-7 px-2.5 bg-success hover:bg-success/90 text-white text-xs font-bold gap-1"
+                            className="h-7 px-2.5 bg-success hover:bg-success/90 text-success-foreground text-xs font-bold gap-1"
                           >
                             {isResolving ? <Loader2 size={11} className="animate-spin" /> : <Check size={12} />}
                             <span>{t('attendanceApproveAction')}</span>
@@ -417,7 +419,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                 type="button"
                 onClick={handleApproveAll}
                 disabled={approvingAll || loading}
-                className="w-full gap-2 bg-success text-white hover:bg-success/90"
+                className="w-full gap-2 bg-success text-success-foreground hover:bg-success/90"
               >
                 {approvingAll ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
                 {t('attendanceApproveAllCount', { count: requests.length })}
@@ -442,9 +444,9 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
 
           <div className="flex items-center justify-center min-h-[260px] max-h-[420px] rounded-xl overflow-hidden bg-muted/40 border border-border/60 relative">
             {photoLoading && (
-              <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                <Loader2 size={24} className="animate-spin text-primary" />
-                <span className="text-xs">{t('attendancePhotoLoading')}</span>
+              <div role="status" aria-busy="true" className="absolute inset-0">
+                <span className="sr-only">{t('attendancePhotoLoading')}</span>
+                <Skeleton className="h-full w-full rounded-none" />
               </div>
             )}
 

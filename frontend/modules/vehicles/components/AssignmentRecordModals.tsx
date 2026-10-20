@@ -62,7 +62,7 @@ export const ReturnModal = ({
             <div><span className="text-muted-foreground">مدة الاستخدام: </span><span className="font-bold text-primary">{calcDuration(assignment?.start_at || null, null)}</span></div>
           </div>
           <div>
-            <label htmlFor="return-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الإعادة</label>
+            <label id="return-date-label" htmlFor="return-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الإعادة</label>
             <Input id="return-date" type="datetime-local" value={returnedAt} onChange={e => setReturnedAt(e.target.value)} />
           </div>
         </div>
@@ -124,7 +124,7 @@ export const EditStartDateModal = ({
             <div><span className="text-muted-foreground">المندوب: </span><span className="font-bold">{assignment?.employees?.name}</span></div>
           </div>
           <div>
-            <label htmlFor="edit-start-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الاستلام</label>
+            <label id="edit-start-date-label" htmlFor="edit-start-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الاستلام</label>
             <Input id="edit-start-date" type="datetime-local" value={startAt} onChange={e => setStartAt(e.target.value)} />
             <p className="mt-1.5 text-xs text-muted-foreground">
               استهلاك البنزين والكيلومترات قبل هذا التاريخ لن يُحسب على هذا المندوب.
@@ -195,7 +195,7 @@ export const BulkStartDateModal = ({
             (السجلات الظاهرة حالياً حسب الفلتر والبحث).
           </p>
           <div>
-            <label htmlFor="bulk-start-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الاستلام</label>
+            <label id="bulk-start-date-label" htmlFor="bulk-start-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الاستلام</label>
             <Input id="bulk-start-date" type="datetime-local" value={startAt} onChange={e => setStartAt(e.target.value)} />
           </div>
         </div>

@@ -130,9 +130,9 @@ export function TreasurySettingsTab() {
             {accounts.map(acc => (
               <div key={acc.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border border-border/50 group">
                 <div className="flex items-center gap-2">
-                  {acc.type === 'bank' && <Landmark size={14} className="text-blue-500" />}
-                  {acc.type === 'custody' && <Wallet size={14} className="text-purple-500" />}
-                  {acc.type === 'cash' && <Banknote size={14} className="text-emerald-500" />}
+                  {acc.type === 'bank' && <Landmark size={14} className="text-primary" />}
+                  {acc.type === 'custody' && <Wallet size={14} className="text-primary" />}
+                  {acc.type === 'cash' && <Banknote size={14} className="text-success" />}
                   <span className="font-medium text-sm">{acc.name}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -188,7 +188,7 @@ export function TreasurySettingsTab() {
               <div key={cat.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border border-border/50 group">
                 <span className="font-medium text-sm">{cat.name}</span>
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${cat.type === 'income' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${cat.type === 'income' ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`}>
                     {cat.type === 'income' ? 'إيراد' : 'مصروف'}
                   </span>
                   <Button

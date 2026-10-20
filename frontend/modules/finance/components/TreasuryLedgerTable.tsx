@@ -61,13 +61,13 @@ function TreasuryLedgerRow({
         ) : transaction.account?.name}
       </td>
       <td className="ta-td">
-        <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-sm ${TYPE_STYLES[transaction.type]}`}>
+        <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-sm ${TYPE_STYLES[transaction.type]}`}>
           {typeLabel}
         </span>
       </td>
       <td className="ta-td text-xs">
         <div>{transaction.category?.name || AMOUNT_PLACEHOLDER}</div>
-        {transaction.app?.name ? <div className="text-[10px] text-muted-foreground font-semibold bg-muted px-1.5 py-0.5 rounded-sm inline-block mt-0.5">{transaction.app.name}</div> : null}
+        {transaction.app?.name ? <div className="text-xs text-muted-foreground font-semibold bg-muted px-1.5 py-0.5 rounded-sm inline-block mt-0.5">{transaction.app.name}</div> : null}
       </td>
       <td className="ta-td text-success font-bold">{transaction.type === 'income' ? amount : AMOUNT_PLACEHOLDER}</td>
       <td className="ta-td text-destructive font-bold">{transaction.type !== 'income' ? amount : AMOUNT_PLACEHOLDER}</td>

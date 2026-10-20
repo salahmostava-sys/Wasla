@@ -226,7 +226,7 @@ export const PlatformOrderCell = ({
       data-row={rowIdx}
       data-col={colIdx}
       tabIndex={0}
-      className={`${tdClass} text-center border-l border-border/20`}
+      className={`${tdClass} text-center border-e border-border/20`}
       style={{ background: noScheme ? 'rgba(234,179,8,0.1)' : rowBg }}
       title={activitySummary === '—' ? undefined : activitySummary}
       onDoubleClick={() => {

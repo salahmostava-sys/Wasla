@@ -54,7 +54,7 @@ describe('violationUtils utility', () => {
 
     it('returns advance conversion button labels', () => {
       expect(convertToAdvanceButtonLabel(null, 'v1', false)).toBe('تحويل لسلفة');
-      expect(convertToAdvanceButtonLabel(null, 'v1', true)).toBe('تم التحويل لسلفة ✓');
+      expect(convertToAdvanceButtonLabel(null, 'v1', true)).toBe('تم التحويل لسلفة');
       expect(convertToAdvanceTitle(true)).toBe('تم تحويل هذه المخالفة لسلفة');
     });
 

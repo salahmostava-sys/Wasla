@@ -12,6 +12,7 @@ type Locale = 'ar' | 'en';
 type TranslationEntry = readonly [key: string, ar: string, en: string];
 const RIDER_CONSUMPTION_AR = 'استهلاك المناديب';
 const SAVING_AR = 'جاري الحفظ...';
+const SENT_AR = 'تم الإرسال';
 const SAVING_EN = 'Saving...';
 const SAVE_ERROR_AR = 'خطأ في الحفظ';
 const DAILY_ORDERS_AR = 'الطلبات اليومية';
@@ -882,9 +883,9 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['absconded', 'هروب', 'Absconded'],
   ['terminated', 'انتهاء الخدمة', 'Terminated'],
   ['allResidencies', 'كل الإقامات', 'All Residencies'],
-  ['residencyUrgent', '🔴 عاجل <30 يوم', '🔴 Urgent <30 days'],
-  ['residencyWarning', '🟠 تحذير <60 يوم', '🟠 Warning <60 days'],
-  ['residencySafe', '🟢 آمن', '🟢 Safe'],
+  ['residencyUrgent', 'عاجل <30 يوم', 'Urgent <30 days'],
+  ['residencyWarning', 'تحذير <60 يوم', 'Warning <60 days'],
+  ['residencySafe', 'آمن', 'Safe'],
   ['residencyValid', 'صالحة', 'Valid'],
   ['residencyExpired', 'منتهية', 'Expired'],
   ['byOrders', 'طلبات', 'By Orders'],
@@ -928,8 +929,8 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['uploadLogo', 'رفع شعار', 'Upload Logo'],
   ['saveSettings', 'حفظ الإعدادات', 'Save Settings'],
   ['settingsSaved', 'تم حفظ الإعدادات', 'Settings Saved'],
-  ['lightTheme', '☀️ فاتح', '☀️ Light'],
-  ['darkTheme', '🌙 داكن', '🌙 Dark'],
+  ['lightTheme', 'فاتح', 'Light'],
+  ['darkTheme', 'داكن', 'Dark'],
   ['welcomeBack', 'مرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة', 'Welcome back, please enter your details to continue'],
   ['loginVerifying', 'جاري التحقق…', 'Verifying...'],
   ['capsLockWarning', 'تنبيه: زر Caps Lock مفعّل', 'Warning: Caps Lock is on'],
@@ -1613,7 +1614,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['telegramRoleExecutive', 'الإدارة التنفيذية', 'Executive'],
   ['telegramStatusQueued', 'في قائمة الانتظار', 'Queued'],
   ['telegramStatusSending', 'جارٍ الإرسال', 'Sending'],
-  ['telegramStatusSent', 'تم الإرسال', 'Sent'],
+  ['telegramStatusSent', SENT_AR, 'Sent'],
   ['telegramStatusFailed', 'فشل', 'Failed'],
   ['telegramStatusCancelled', 'ملغى', 'Cancelled'],
   ['telegramStatusSkipped', 'تم التخطي', 'Skipped'],
@@ -1669,7 +1670,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['salarySlipTelegramNotLinked', 'غير مرتبط', 'Not linked'],
   ['salarySlipTelegramNotSent', 'لم يُرسل', 'Not sent'],
   ['salarySlipTelegramSending', 'جارٍ الإرسال', 'Sending'],
-  ['salarySlipTelegramSent', 'تم الإرسال', 'Sent'],
+  ['salarySlipTelegramSent', SENT_AR, 'Sent'],
   ['salarySlipTelegramFailed', 'فشل', 'Failed'],
   ['salarySlipSendTelegram', 'إرسال عبر تيليجرام', 'Send via Telegram'],
   ['salarySlipViewDelivery', 'عرض الإرسال', 'View delivery'],
@@ -1760,12 +1761,12 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['salarySlipPreviewReady', 'جاهز للإرسال', 'Ready to send'],
   ['salarySlipPreviewUnavailable', 'القسيمة غير متوفرة', 'Slip unavailable'],
   ['salarySlipPreviewNotEligible', 'غير مؤهل', 'Not eligible'],
-  ['salarySlipResultSent', '✅ تم الإرسال', '✅ Sent'],
-  ['salarySlipResultAlreadySent', '⚠️ تم الإرسال مسبقًا', '⚠️ Already sent'],
-  ['salarySlipResultFailed', '❌ فشل الإرسال', '❌ Send failed'],
-  ['salarySlipResultNotLinked', '⚠️ رقم غير مرتبط بتليجرام', '⚠️ Not linked to Telegram'],
-  ['salarySlipResultUnavailable', '⚠️ القسيمة غير متوفرة', '⚠️ Slip unavailable'],
-  ['salarySlipResultSkipped', '⏭️ تم التخطي', '⏭️ Skipped'],
+  ['salarySlipResultSent', SENT_AR, 'Sent'],
+  ['salarySlipResultAlreadySent', 'تم الإرسال مسبقًا', 'Already sent'],
+  ['salarySlipResultFailed', 'فشل الإرسال', 'Send failed'],
+  ['salarySlipResultNotLinked', 'رقم غير مرتبط بتليجرام', 'Not linked to Telegram'],
+  ['salarySlipResultUnavailable', 'القسيمة غير متوفرة', 'Slip unavailable'],
+  ['salarySlipResultSkipped', 'تم التخطي', 'Skipped'],
   ['salarySlipBatchFailedCount', 'فشل إرسال {{count}} قسيمة.', '{{count}} slip(s) failed.'],
   ['salarySlipBatchSkippedCount', 'تم تخطي {{count}} بأمان.', '{{count}} safely skipped.'],
   ['salarySlipBatchAlreadyCount', '{{count}} مرسلة مسبقًا ولم تُرسل مجددًا.', '{{count}} already sent and not duplicated.'],

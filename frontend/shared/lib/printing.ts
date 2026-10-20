@@ -26,21 +26,54 @@
 export const PRINT_FONT_STYLESHEET_HREF =
   'https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap';
 
-/** Shared base stylesheet — RTL, Arabic-first, print-colour safe. */
-export const BASE_PRINT_CSS = `
+/**
+ * Print palette — the DESIGN.md §2 tokens as literal colours, because a print
+ * document is an about:blank iframe that never sees the app stylesheet.
+ */
+export const PRINT_COLORS = {
+  ink: '#061735',
+  muted: '#475569',
+  header: '#1f54ad',
+  headerInk: '#ffffff',
+  border: '#cbd5e1',
+  zebra: '#f8fafc',
+} as const;
+
+export interface PrintCssOptions {
+  /** Page direction; alignment follows it (`start`), so English prints mirror. */
+  dir?: 'rtl' | 'ltr';
+  /**
+   * Wide day-by-day grids (31 columns) use a tighter scale. Even then nothing
+   * goes below 11px — the per-report sheets used to print at 9–10px.
+   */
+  dense?: boolean;
+  /** Report-specific rules appended after the shared base. */
+  extra?: string;
+}
+
+/** The one stylesheet every tabular report starts from. */
+export function buildPrintCss({ dir = 'rtl', dense = false, extra = '' }: PrintCssOptions = {}): string {
+  const body = dense ? 11 : 12;
+  const cell = dense ? '3px 4px' : '5px 8px';
+  return `
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif; font-size: 11px; direction: rtl; color: #061735; background: white; }
-    h2 { text-align: center; margin-bottom: 8px; font-size: 15px; }
-    p.subtitle { text-align: center; color: #666; font-size: 11px; margin-bottom: 12px; }
+    body { font-family: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif; font-size: ${body}px; direction: ${dir}; color: ${PRINT_COLORS.ink}; background: white; }
+    h1, h2 { text-align: center; margin-bottom: 8px; font-size: ${dense ? 14 : 15}px; }
+    p.subtitle, p.sub { text-align: center; color: ${PRINT_COLORS.muted}; font-size: ${body}px; margin-bottom: 12px; }
     table { width: 100%; border-collapse: collapse; }
-    th { background: #1e3a5f; color: white; padding: 6px 8px; text-align: right; font-size: 10px; white-space: nowrap; }
-    td { padding: 5px 8px; border-bottom: 1px solid #e0e0e0; text-align: right; white-space: nowrap; vertical-align: middle; }
-    tr:nth-child(even) td { background: #f9f9f9; }
+    th { background: ${PRINT_COLORS.header}; color: ${PRINT_COLORS.headerInk}; padding: ${cell}; text-align: start; font-size: ${body}px; white-space: nowrap; }
+    td { padding: ${cell}; border-bottom: 1px solid ${PRINT_COLORS.border}; text-align: start; white-space: nowrap; vertical-align: middle; }
+    tr:nth-child(even) td { background: ${PRINT_COLORS.zebra}; }
     @media print {
       body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .no-print-table-export { display: none !important; }
     }
+    ${extra}
   `;
+}
+
+/** Shared base stylesheet — RTL, Arabic-first, print-colour safe. */
+export const BASE_PRINT_CSS = buildPrintCss();
 
 export interface PrintInIframeOptions {
   /** Document title — also what most browsers seed the "Save as PDF" filename with. */

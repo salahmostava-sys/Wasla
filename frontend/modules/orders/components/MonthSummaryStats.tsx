@@ -4,6 +4,7 @@ import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import type { App } from '@modules/orders/types';
 import { Input } from '@shared/components/ui/input';
 import { cn } from '@shared/lib/utils';
+import { ProgressFill } from '@shared/components/ui/progress-indicators';
 
 type Props = Readonly<{
   loading: boolean;
@@ -57,7 +58,7 @@ export function MonthSummaryStats(props: Readonly<Props>) {
             {grandTotal.toLocaleString('en-US')}{' '}
             <span className="text-xs font-normal text-muted-foreground">طلب</span>
           </p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {employeesCount} مندوب
           </p>
         </div>
@@ -78,28 +79,28 @@ export function MonthSummaryStats(props: Readonly<Props>) {
             key={app.id}
             data-summary-tone="brand"
             style={{ '--card-accent-color': c.solid } as React.CSSProperties}
-            className="summary-tone-card bg-card border border-border/70 hover:border-border/90 p-2.5 flex flex-col justify-between gap-2 rounded-xl shadow-2xs min-w-[210px] transition-all"
+            className="summary-tone-card bg-card border border-border/70 hover:border-border/90 p-2.5 flex flex-col justify-between gap-2 rounded-xl shadow-2xs min-w-[210px] transition-[color,background-color,border-color,box-shadow,opacity,transform]"
           >
             {/* Top Row: Platform Badge + Orders Count + Percentage */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
-                  className="text-[11px] px-2 py-0.5 rounded-md font-bold shrink-0 shadow-2xs"
+                  className="text-xs px-2 py-0.5 rounded-md font-bold shrink-0 shadow-2xs"
                   style={{ backgroundColor: c.solid, color: c.solidText }}
                 >
                   {app.name}
                 </span>
                 <span className="text-sm font-bold tabular-nums text-foreground">
                   {total.toLocaleString('en-US')}
-                  <span className="text-[10px] font-normal text-muted-foreground ms-1">طلب</span>
+                  <span className="text-xs font-normal text-muted-foreground ms-1">طلب</span>
                 </span>
               </div>
               {rawPercent !== null && (
                 <span
                   className={cn(
-                    'text-[10px] font-bold px-1.5 py-0.5 rounded-md tabular-nums shrink-0',
+                    'text-xs font-bold px-1.5 py-0.5 rounded-md tabular-nums shrink-0',
                     isOverTarget
-                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                      ? 'bg-success/15 text-success'
                       : 'bg-muted text-muted-foreground'
                   )}
                 >
@@ -111,12 +112,9 @@ export function MonthSummaryStats(props: Readonly<Props>) {
             {/* Progress Bar */}
             {targetVal > 0 ? (
               <div className="h-1.5 w-full bg-muted/80 rounded-full overflow-hidden">
-                <div
-                  className={cn(
-                    'h-full rounded-full transition-all duration-300',
-                    isOverTarget ? 'bg-emerald-500' : 'bg-primary'
-                  )}
-                  style={{ width: `${percent}%` }}
+                <ProgressFill
+                  value={percent}
+                  className={cn('rounded-full', isOverTarget ? 'bg-success' : 'bg-primary')}
                 />
               </div>
             ) : (
@@ -124,10 +122,10 @@ export function MonthSummaryStats(props: Readonly<Props>) {
             )}
 
             {/* Bottom Row: Target Inputs with Micro-Labels */}
-            <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50 text-[11px]">
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50 text-xs">
               {/* Platform Target */}
               <div className="flex items-center gap-1">
-                <span className="text-muted-foreground text-[10px] whitespace-nowrap">المنصة:</span>
+                <span className="text-muted-foreground text-xs whitespace-nowrap">المنصة:</span>
                 <Input
                   type="text"
                   inputMode="numeric"
@@ -147,7 +145,7 @@ export function MonthSummaryStats(props: Readonly<Props>) {
 
               {/* Rider Target */}
               <div className="flex items-center gap-1">
-                <span className="text-muted-foreground text-[10px] whitespace-nowrap">المندوب:</span>
+                <span className="text-muted-foreground text-xs whitespace-nowrap">المندوب:</span>
                 <Input
                   type="text"
                   inputMode="numeric"

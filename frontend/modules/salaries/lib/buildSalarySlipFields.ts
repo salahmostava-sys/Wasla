@@ -153,7 +153,7 @@ export function buildSlipEmployeeInfo(
     city: row.city || '—',
     month: monthLabel,
     status: row.status,
-    paymentMethod: row.paymentMethod === 'bank' ? '🏦 تحويل بنكي' : '💵 نقدي',
+    paymentMethod: row.paymentMethod === 'bank' ? 'تحويل بنكي' : 'نقدي',
     phone: row.phone,
     bankAccount: row.bankAccount,
     companyName,

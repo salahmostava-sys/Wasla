@@ -1,4 +1,4 @@
-import { formatCurrency } from '@shared/lib/formatters';
+import { formatCurrency, ARABIC_LOCALE } from '@shared/lib/formatters';
 
 import { useState, useMemo } from 'react';
 import { Plus, Trash2, Search, Wrench, Calendar, Car, Banknote, Pencil, X } from 'lucide-react';
@@ -29,12 +29,12 @@ import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGat
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 
 const TYPE_COLORS: Record<string, string> = {
-  'غيار زيت':    'bg-warning/10 text-foreground ',
-  'صيانة دورية': 'bg-info/10 text-info ',
-  'إطارات':      'bg-muted text-foreground ',
-  'بطارية':      'bg-primary/10 text-primary ',
-  'فرامل':       'bg-warning/10 text-foreground ',
-  'أعطال':       'bg-destructive/10 text-destructive ',
+  'غيار زيت':    'bg-warning/10 text-foreground',
+  'صيانة دورية': 'bg-info/10 text-info',
+  'إطارات':      'bg-muted text-foreground',
+  'بطارية':      'bg-primary/10 text-primary',
+  'فرامل':       'bg-warning/10 text-foreground',
+  'أعطال':       'bg-destructive/10 text-destructive',
   'أخرى':        'bg-muted text-muted-foreground',
 };
 
@@ -47,7 +47,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
 }>) {
   const colorClass = TYPE_COLORS[log.type] ?? TYPE_COLORS['أخرى'];
   const dateFormatted = log.maintenance_date
-    ? new Date(log.maintenance_date).toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE, { year: 'numeric', month: 'long', day: 'numeric' })
     : '—';
 
   return (
@@ -85,7 +85,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-y-2 gap-x-4 text-sm">
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <Car size={13} className="shrink-0" />
           <span className="font-semibold text-foreground">{log.vehicles?.plate_number ?? '—'}</span>
@@ -239,7 +239,7 @@ export function MaintenanceLogsTab() {
             <p className="text-2xl font-bold font-mono tabular-nums text-foreground">{logs.length}</p>
             <p className="text-xs text-muted-foreground">إجمالي السجلات</p>
           </div>
-          <div className="border-r border-border/50" />
+          <div className="border-s border-border/50" />
           <div className="text-center">
             <p className="text-2xl font-bold font-mono tabular-nums text-primary">{totalCost.toLocaleString('en-US')}</p>
             <p className="text-xs text-muted-foreground">إجمالي التكاليف (ر.س)</p>

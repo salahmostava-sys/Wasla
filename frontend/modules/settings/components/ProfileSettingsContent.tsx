@@ -277,7 +277,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
         <div>
           <Label className="text-sm mb-1.5 block text-foreground/80">{t('email')}</Label>
           <Input value={user?.email ?? ''} readOnly dir="ltr" className="bg-muted/40 text-muted-foreground cursor-default" />
-          <p className="text-[11px] text-muted-foreground mt-1.5 flex items-center gap-1">
+          <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
             <AlertCircle size={11} />
             {t('profileEmailChangeHint')}
           </p>

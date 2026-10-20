@@ -6,6 +6,7 @@ import { Button } from '@shared/components/ui/button';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 import type { DailyOrder } from './employeeProfile.types';
 import { groupOrdersByMonth } from './employeeProfile.utils';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 interface EmployeeOrdersSectionProps {
   dailyOrders: DailyOrder[];
@@ -15,7 +16,7 @@ interface EmployeeOrdersSectionProps {
 export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<EmployeeOrdersSectionProps>) {
   const { t } = useTranslation();
   const { lang } = useLanguage();
-  const formatCount = (value: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-SA' : 'en-US').format(value);
+  const formatCount = (value: number) => new Intl.NumberFormat(lang === 'ar' ? ARABIC_LOCALE : 'en-US').format(value);
   const [expandedMonth, setExpandedMonth] = useState<string | null>(null);
   const monthlyOrders = groupOrdersByMonth(dailyOrders);
   const grandTotal = dailyOrders.reduce((sum, order) => sum + order.orders_count, 0);
@@ -41,7 +42,7 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
       )}
       {!loading && dailyOrders.length > 0 && bestMonth && (
         <div className="space-y-5">
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="rounded-xl bg-primary/10 p-3 text-center">
               <dt className="mb-1 text-xs text-muted-foreground">{t('totalOrders')}</dt>
               <dd className="font-mono text-2xl font-bold text-primary">{formatCount(grandTotal)}</dd>
@@ -53,7 +54,7 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
             <div className="rounded-xl bg-success/10 p-3 text-center">
               <dt className="mb-1 text-xs text-muted-foreground">{t('bestMonth')}</dt>
               <dd className="font-mono text-lg font-bold text-success">{formatCount(bestMonth.total)}</dd>
-              <p className="text-[11px] text-muted-foreground">{bestMonth.label}</p>
+              <p className="text-xs text-muted-foreground">{bestMonth.label}</p>
             </div>
           </dl>
 
@@ -82,7 +83,7 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
                         {month.byApp.map((app) => (
                           <span
                             key={app.appName}
-                            className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                            className="rounded-full px-2 py-0.5 text-xs font-medium"
                             style={app.color
                               ? { background: `${app.color}22`, color: app.color }
                               : { background: 'var(--ds-surface-container)', color: 'var(--ds-on-surface-variant)' }}

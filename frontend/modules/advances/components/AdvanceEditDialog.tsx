@@ -87,19 +87,19 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
         <AdvanceEditHeading advance={advance} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="col-span-2">
-            <label htmlFor="edit-advance-amount" className="mb-1 block text-sm font-medium">{t('advanceTotalAmount', { currency: t('currencySar') })}</label>
+            <label id="edit-advance-amount-label" htmlFor="edit-advance-amount" className="mb-1 block text-sm font-medium">{t('advanceTotalAmount', { currency: t('currencySar') })}</label>
             <Input id="edit-advance-amount" type="number" value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} />
           </div>
           <div>
-            <label htmlFor="edit-advance-date" className="mb-1 block text-sm font-medium">{t('advanceDisbursementDate')}</label>
+            <label id="edit-advance-date-label" htmlFor="edit-advance-date" className="mb-1 block text-sm font-medium">{t('advanceDisbursementDate')}</label>
             <Input id="edit-advance-date" type="date" value={form.disbursement_date} onChange={(event) => setForm((current) => ({ ...current, disbursement_date: event.target.value }))} />
           </div>
           <div>
-            <label htmlFor="edit-advance-first-month" className="mb-1 block text-sm font-medium">{t('advanceFirstDeductionMonth')}</label>
+            <label id="edit-advance-first-month-label" htmlFor="edit-advance-first-month" className="mb-1 block text-sm font-medium">{t('advanceFirstDeductionMonth')}</label>
             <Input id="edit-advance-first-month" type="month" value={form.first_deduction_month} onChange={(event) => setForm((current) => ({ ...current, first_deduction_month: event.target.value }))} dir="ltr" />
           </div>
           <div>
-            <label htmlFor="edit-advance-status" className="mb-1 block text-sm font-medium">{t('status')}</label>
+            <label id="edit-advance-status-label" htmlFor="edit-advance-status" className="mb-1 block text-sm font-medium">{t('status')}</label>
             <Select value={form.status} onValueChange={(status) => setForm((current) => ({ ...current, status: status as AdvanceStatus }))}>
               <SelectTrigger id="edit-advance-status"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="active">{t('advanceStatusActive')}</SelectItem><SelectItem value="completed">{t('advanceStatusCompleted')}</SelectItem></SelectContent>
@@ -140,7 +140,7 @@ function AdvanceEditAttachment({ attachmentUrl, file, onFileChange, onOpen }: Re
 }>) {
   const { t } = useTranslation();
   return <div className="col-span-2">
-    <label htmlFor="edit-advance-file" className="mb-1 block text-sm font-medium">{t('advanceEditAttachment')}</label>
+    <label id="edit-advance-file-label" htmlFor="edit-advance-file" className="mb-1 block text-sm font-medium">{t('advanceEditAttachment')}</label>
     <div className="flex items-center gap-2">
       <Input id="edit-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-9 flex-1 text-xs" inputClassName="file:h-full file:border-0 file:bg-transparent file:text-xs file:font-medium file:text-foreground" onChange={(event) => onFileChange(event.target.files?.[0] || null)} />
       {attachmentUrl && !file ? <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" onClick={onOpen}><ExternalLink size={14} /> {t('view')}</Button> : null}

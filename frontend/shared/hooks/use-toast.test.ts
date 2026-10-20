@@ -7,6 +7,8 @@ vi.mock('@shared/components/ui/sonner', () => ({
   toast: {
     success: vi.fn(),
     error: vi.fn(),
+    warning: vi.fn(),
+    message: vi.fn(),
     dismiss: vi.fn(),
   },
 }));
@@ -29,5 +31,19 @@ describe('useToast hook & legacy toast adapter', () => {
     expect(result.current.toasts).toEqual([]);
     result.current.dismiss('t1');
     expect(sonnerToast.dismiss).toHaveBeenCalledWith('t1');
+  });
+});
+
+describe('legacy toast adapter keeps the real message', () => {
+  it('shows the specific error title instead of a generic one', () => {
+    toast({ title: 'تم التحويل مسبقاً', description: 'يوجد سلفة نشطة', variant: 'destructive' });
+    expect(sonnerToast.error).toHaveBeenCalledWith('تم التحويل مسبقاً', { description: 'يوجد سلفة نشطة' });
+  });
+
+  it('routes warning and info variants away from the success style', () => {
+    toast({ title: 'تم إنشاء السلفة', description: 'تعذر ربط المخالفة', variant: 'warning' });
+    expect(sonnerToast.warning).toHaveBeenCalledWith('تم إنشاء السلفة', { description: 'تعذر ربط المخالفة' });
+    toast({ title: 'تم التحويل مسبقاً', variant: 'info' });
+    expect(sonnerToast.message).toHaveBeenCalledWith('تم التحويل مسبقاً', undefined);
   });
 });

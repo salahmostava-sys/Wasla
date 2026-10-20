@@ -7,6 +7,7 @@ import type {
   EmployeeDocumentKey,
 } from './addEmployee.types';
 import { SectionTitle, UploadArea } from './AddEmployeeComponents';
+import { ProgressFill } from '@shared/components/ui/progress-indicators';
 
 interface EmployeeDocumentsStepProps {
   employee?: EmployeeData | null;
@@ -73,12 +74,9 @@ export function EmployeeDocumentsStep({
           aria-valuemax={totalUploadSlots}
           aria-valuenow={uploadedFilesCount}
         >
-          <div
-            className="h-full rounded-full bg-primary transition-all duration-300"
-            style={{ width: `${uploadProgressPercentage}%` }}
-          />
+          <ProgressFill value={uploadProgressPercentage} className="rounded-full bg-primary" />
         </div>
-        <p className="mt-1.5 text-[11px] text-muted-foreground">
+        <p className="mt-1.5 text-xs text-muted-foreground">
           {uploadedFilesCount === totalUploadSlots
             ? t('employeeDocumentsAllUploaded')
             : t('employeeDocumentsOptionalHint')}

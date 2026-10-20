@@ -15,9 +15,11 @@ export const SALARY_CARD_SKELETON_KEYS = [
 ] as const;
 
 export const getStatusStyleForPrint = (status: SalaryRow['status']) => {
-  if (status === 'paid') return 'background:#dcfce7;color:#15803d';
-  if (status === 'approved') return 'background:#dbeafe;color:#1d4ed8';
-  return 'background:#fef9c3;color:#92400e';
+  // Print runs in an iframe without the app stylesheet, so these are the literal
+  // DESIGN.md §2 role shades: success / primary / warning text on their own tints.
+  if (status === 'paid') return 'background:#e4f4ec;color:#0c6a4c';
+  if (status === 'approved') return 'background:#e6edf8;color:#1f54ad';
+  return 'background:#fef3dc;color:#7a4900';
 };
 
 export const getOrdersCellBackground = (

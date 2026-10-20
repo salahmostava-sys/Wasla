@@ -356,7 +356,7 @@ export default function TelegramSettingsContent() {
             <ClipboardList className="h-4 w-4" />
             <span>طلبات المندوبين</span>
             {(stats?.pending_rider_requests ?? 0) > 0 && (
-              <Badge className="bg-amber-500 text-white text-[10px] px-1.5 py-0 h-4 min-w-[16px] justify-center rounded-full animate-bounce">
+              <Badge className="bg-warning text-warning-foreground text-xs px-1.5 py-0 h-5 min-w-5 justify-center rounded-full">
                 {stats?.pending_rider_requests}
               </Badge>
             )}
@@ -446,13 +446,13 @@ export default function TelegramSettingsContent() {
                   aria-invalid={Boolean(botTokenIssue)}
                 />
                 {botTokenIssue && (
-                  <p role="alert" className="flex items-start gap-1.5 text-[11px] text-destructive">
+                  <p role="alert" className="flex items-start gap-1.5 text-xs text-destructive">
                     <AlertTriangle size={12} className="mt-0.5 shrink-0" />
                     <span>{botTokenIssue}</span>
                   </p>
                 )}
                 {settings.bot_token_configured && !botTokenIssue && (
-                  <p className="text-[11px] text-emerald-600 font-semibold">تم إعداد التوكن ولن يُعرض مرة أخرى في المتصفح.</p>
+                  <p className="text-xs text-success font-semibold">تم إعداد التوكن ولن يُعرض مرة أخرى في المتصفح.</p>
                 )}
               </div>
 
@@ -465,7 +465,7 @@ export default function TelegramSettingsContent() {
                   className="text-xs font-mono bg-muted/20"
                   disabled={!canEdit}
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   معرّف الجروب الخاص بالمشرفين والإدارة لتلقي الإشعارات الفورية وحسم الطلبات.
                 </p>
               </div>
@@ -482,7 +482,7 @@ export default function TelegramSettingsContent() {
                   className="text-xs font-mono bg-muted/20"
                   disabled={!canEdit}
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   معرّف محادثتك الشخصية الخاصة مع البوت لتلقي الإشعارات الفردية والسرية الفورية لك بصفتك المدير.
                 </p>
               </div>
@@ -498,7 +498,7 @@ export default function TelegramSettingsContent() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-6 text-[10px] text-muted-foreground hover:text-foreground"
+                    className="h-6 text-xs text-muted-foreground hover:text-foreground"
                     onClick={() => setSettings((prev) => ({ ...prev, rider_message_template: DEFAULT_RIDER_TEMPLATE }))}
                     disabled={!canEdit}
                   >
@@ -526,13 +526,13 @@ export default function TelegramSettingsContent() {
                     role="alert"
                     className="rounded-lg border border-destructive/40 bg-destructive/5 p-2.5 space-y-1"
                   >
-                    <p className="flex items-center gap-1.5 text-[11px] font-semibold text-destructive">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
                       <AlertTriangle size={12} />
                       في القالب {templateIssues.length === 1 ? 'مشكلة' : `${templateIssues.length} مشاكل`}
                     </p>
                     <ul className="space-y-0.5 ps-4 list-disc">
                       {templateIssues.map((issue) => (
-                        <li key={describeTemplateIssue(issue)} className="text-[11px] leading-relaxed text-destructive">
+                        <li key={describeTemplateIssue(issue)} className="text-xs leading-relaxed text-destructive">
                           {describeTemplateIssue(issue)}
                         </li>
                       ))}
@@ -542,7 +542,7 @@ export default function TelegramSettingsContent() {
 
                 {/* Placeholder Quick Insert Chips */}
                 <div className="space-y-1.5 pt-1">
-                  <p className="text-[11px] font-semibold text-muted-foreground">إدراج المتغيرات التلقائية:</p>
+                  <p className="text-xs font-semibold text-muted-foreground">إدراج المتغيرات التلقائية:</p>
                   <div className="flex flex-wrap gap-1">
                     {RIDER_TEMPLATE_PLACEHOLDERS.map(({ tag, label }) => (
                       <Button variant="ghost"
@@ -550,7 +550,7 @@ export default function TelegramSettingsContent() {
                         type="button"
                         onClick={() => insertPlaceholder(tag)}
                         disabled={!canEdit}
-                        className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                        className="px-2 py-0.5 rounded-md text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
                       >
                         + {label}
                       </Button>
@@ -575,15 +575,15 @@ export default function TelegramSettingsContent() {
             <div className="space-y-4">
               <div className="bg-card p-5 rounded-2xl border border-border/50 shadow-card space-y-3">
                 <h3 className="text-sm font-bold text-foreground flex items-center gap-2 pb-2 border-b border-border/40">
-                  <Sparkles size={16} className="text-amber-500" />
+                  <Sparkles size={16} className="text-warning" />
                   <span>معاينة حية للرسالة (Live Telegram Preview)</span>
                 </h3>
 
-                <div className="bg-[#17212b] text-white p-4 rounded-xl shadow-inner font-sans text-xs whitespace-pre-wrap leading-relaxed border border-sky-900/40 min-h-[160px]">
+                <div className="bg-[#17212b] text-white p-4 rounded-xl shadow-inner font-sans text-xs whitespace-pre-wrap leading-relaxed border border-info/40 min-h-[160px]">
                   {samplePreview}
                 </div>
 
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   هكذا ستظهر الرسالة تماماً في حساب التليجرام الخاص بالمندوب عند الضغط على زر الإرسال.
                 </p>
               </div>

@@ -143,7 +143,7 @@ export function TierStats({ tiers, referenceDate = new Date() }: Readonly<{ tier
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label={t('communicationsStatsLabel')}>
+    <dl className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label={t('communicationsStatsLabel')}>
       {stats.map(({ label, value, icon: Icon, iconClass, surface, valueClass }) => (
         <div key={label} className="flex items-center justify-between rounded-2xl border border-border/50 bg-card p-4">
           <div>

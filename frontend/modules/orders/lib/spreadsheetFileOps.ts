@@ -23,7 +23,7 @@ import {
 } from '@modules/orders/lib/spreadsheetImportModel';
 import { ImportFactory } from '@modules/orders/lib/import/importFactory';
 import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
-import { printInIframe } from '@shared/lib/printing';
+import { printInIframe, buildPrintCss } from '@shared/lib/printing';
 import { matchEmployeeNames, type UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import {
   buildDailyAppReportRows,
@@ -108,7 +108,7 @@ function applyMatrixMappingAndNotify(params: {
 
   if (errors.length > 0) {
     toast.warning(`تم الاستيراد مع تحذيرات`, {
-      description: `✅ نجح: ${imported} إدخال | ⚠️ تخطي: ${skipped} صف\n${errors.slice(0, 5).join('\n')}` + (errors.length > 5 ? `\n... و${errors.length - 5} أخطاء أخرى` : ''),
+      description: `نجح: ${imported} إدخال | تخطي: ${skipped} صف\n${errors.slice(0, 5).join('\n')}` + (errors.length > 5 ? `\n... و${errors.length - 5} أخطاء أخرى` : ''),
       duration: 10000,
     });
   } else if (isClearAll) {
@@ -215,16 +215,7 @@ export async function printDailyAppReportTable(params: {
 
   printInIframe({
     title: titleText,
-    css: `
-    body { font-family: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif; padding: 20px; }
-    h1 { text-align: center; margin-bottom: 20px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-    th, td { border: 1px solid #ccc; padding: 8px; text-align: right; }
-    th { background-color: #f1f5f9; }
-    @media print {
-      button { display: none; }
-    }
-  `,
+    css: buildPrintCss({ extra: 'body{padding:20px} th,td{border:1px solid #cbd5e1} @media print{button{display:none}}' }),
     printDelayMs: 500,
     render: (doc) => {
       const body = doc.body;
@@ -413,7 +404,7 @@ export function printSpreadsheetTable(params: {
   if (!tableEl) return;
   printInIframe({
     title: `طلبات ${month}/${year}`,
-    css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:10px;direction:rtl;color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:14px}p.sub{text-align:center;color:#061735;font-size:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:5px 6px;text-align:right;font-size:9px;white-space:nowrap}td{padding:4px 6px;border-bottom:1px solid #e0e0e0;text-align:right;white-space:nowrap}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}',
+    css: buildPrintCss({ dense: true }),
     render: (doc) => {
       const title = doc.createElement('h2');
       title.textContent = `طلبات شهر ${month}/${year}`;

@@ -127,7 +127,7 @@ export function buildSalaryTablePrintHtml(params: PrintTableParams): string {
         <div class="report-title">تقرير الرواتب الشهرية</div>
         <div class="report-meta">${monthLabel} • تاريخ الطباعة: ${formatStandardDateTime()} • عدد الموظفين: ${rows.length}</div>
       </div>
-      <div style="text-align:left">
+      <div style="text-align:end">
         <div style="font-size:11px;color:#888">إجمالي صافي الرواتب</div>
         <div style="font-size:24px;font-weight:900;color:#15803d">${formatCurrency(totalNet)}</div>
       </div>

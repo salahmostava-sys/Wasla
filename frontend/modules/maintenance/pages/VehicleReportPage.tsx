@@ -24,7 +24,7 @@ import {
   Bell,
 } from 'lucide-react';
 import { SummaryMetricCard, type SummaryMetricTone } from '@shared/components/SummaryMetricCard';
-import { formatCurrency, formatStandardDateTime, todayISO, daysFromTodayISO } from '@shared/lib/formatters';
+import { formatCurrency, formatStandardDateTime, todayISO, daysFromTodayISO, ARABIC_LOCALE } from '@shared/lib/formatters';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Skeleton } from '@shared/components/ui/skeleton';
@@ -58,20 +58,20 @@ import { DateRangeField } from '@shared/components/DateRangeField';
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   active: {
     label: 'pageUiActive',
-    color: 'bg-success/10 text-success ',
+    color: 'bg-success/10 text-success',
   },
-  inactive: { label: 'pageUiStopped', color: 'bg-muted text-foreground ' },
+  inactive: { label: 'pageUiStopped', color: 'bg-muted text-foreground' },
   maintenance: {
     label: 'pageUiMaintenance',
-    color: 'bg-warning/10 text-foreground ',
+    color: 'bg-warning/10 text-foreground',
   },
   breakdown: {
     label: 'pageUiBroken',
-    color: 'bg-destructive/10 text-destructive ',
+    color: 'bg-destructive/10 text-destructive',
   },
   rental: {
     label: 'pageUiRental',
-    color: 'bg-info/10 text-info ',
+    color: 'bg-info/10 text-info',
   },
   ended: { label: 'pageUiEnded', color: 'bg-muted text-muted-foreground' },
 };
@@ -85,12 +85,12 @@ const DOC_LABELS: Record<string, string> = {
 };
 
 const TYPE_COLORS: Record<string, string> = {
-  'غيار زيت': 'bg-warning/10 text-foreground ',
-  'صيانة دورية': 'bg-info/10 text-info ',
-  إطارات: 'bg-muted text-foreground ',
-  بطارية: 'bg-primary/10 text-primary ',
-  فرامل: 'bg-warning/10 text-foreground ',
-  أعطال: 'bg-destructive/10 text-destructive ',
+  'غيار زيت': 'bg-warning/10 text-foreground',
+  'صيانة دورية': 'bg-info/10 text-info',
+  إطارات: 'bg-muted text-foreground',
+  بطارية: 'bg-primary/10 text-primary',
+  فرامل: 'bg-warning/10 text-foreground',
+  أعطال: 'bg-destructive/10 text-destructive',
   أخرى: 'bg-muted text-muted-foreground',
 };
 
@@ -121,7 +121,7 @@ function ExpiryBadge({ date, label }: Readonly<{ date: string | null; label: str
       className={`inline-flex items-center gap-1 text-xs border px-1.5 py-0.5 rounded-full font-medium ${cls}`}
     >
       {label}:{' '}
-      {new Date(date).toLocaleDateString(i18n.resolvedLanguage === 'en' ? 'en-US' : 'ar-SA', {
+      {new Date(date).toLocaleDateString(i18n.resolvedLanguage === 'en' ? 'en-US' : ARABIC_LOCALE, {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -166,8 +166,8 @@ function VehicleCard({
         <div
           className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
             v.type === 'motorcycle'
-              ? 'bg-info/10 text-info '
-              : 'bg-primary/10 text-primary '
+              ? 'bg-info/10 text-info'
+              : 'bg-primary/10 text-primary'
           }`}
         >
           {v.type === 'motorcycle' ? <Bike size={20} /> : <Car size={20} />}
@@ -454,7 +454,7 @@ const VehicleReportPage = () => {
               الحالة: i18n.getFixedT('ar')(STATUS_LABELS[v.status]?.label ?? v.status),
               'السائق الحالي': v.current_rider ?? '',
               'تاريخ الصيانة': log.maintenance_date
-                ? new Date(log.maintenance_date).toLocaleDateString('ar-SA')
+                ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE)
                 : '',
               'نوع الصيانة': log.type,
               'تكلفة الصيانة': log.total_cost,
@@ -493,7 +493,7 @@ const VehicleReportPage = () => {
             .map(
               (l) => `
         <tr>
-          <td>${l.maintenance_date ? escapeHtml(new Date(l.maintenance_date).toLocaleDateString('ar-SA')) : ''}</td>
+          <td>${l.maintenance_date ? escapeHtml(new Date(l.maintenance_date).toLocaleDateString(ARABIC_LOCALE)) : ''}</td>
           <td>${escapeHtml(l.type)}</td>
           <td>${l.parts.map((p) => `${escapeHtml(p.name_ar)} ×${p.quantity_used}`).join('، ') || '—'}</td>
           <td>${formatCurrency(l.total_cost)}</td>
@@ -542,12 +542,12 @@ const VehicleReportPage = () => {
     .vehicle-block { margin-bottom:24px; page-break-inside:avoid; }
     .vehicle-header { font-size:14px; background:#1e293b; color:#fff; padding:8px 12px; border-radius:6px 6px 0 0; }
     .stats-row { background:#f1f5f9; padding:6px 12px; font-size:12px; color:#334155; display:flex; gap:16px; flex-wrap:wrap; border:1px solid #e2e8f0; border-top:none; }
-    .docs-row { background:#fefce8; padding:5px 12px; font-size:11px; color:#854d0e; display:flex; gap:12px; border:1px solid #fef08a; border-top:none; }
+    .docs-row { background:#fefce8; padding:5px 12px; font-size:12px; color:#7a4900; display:flex; gap:12px; border:1px solid #fef08a; border-top:none; }
     table { width:100%; border-collapse:collapse; font-size:12px; margin-top:0; }
     th,td { border:1px solid #cbd5e1; padding:6px 8px; }
     th { background:#f8fafc; font-weight:bold; color:#334155; }
     tr:nth-child(even) { background:#f8fafc; }
-    .total { text-align:left; font-size:14px; font-weight:bold; margin-top:16px; }
+    .total { text-align:end; font-size:14px; font-weight:bold; margin-top:16px; }
     @media print { body{padding:0;} .vehicle-block{page-break-inside:avoid;} }
 `;
 
@@ -828,19 +828,19 @@ const VehicleReportPage = () => {
             />
           </div>
           <div>
-            <label htmlFor="filter-type" className="text-xs text-muted-foreground mb-1 block">
+            <label id="filter-type-label" htmlFor="filter-type" className="text-xs text-muted-foreground mb-1 block">
               {tr('pageUiVehicleType')}
             </label>
             {renderReportVehicleType()}
           </div>
           <div>
-            <label htmlFor="filter-status" className="text-xs text-muted-foreground mb-1 block">
+            <label id="filter-status-label" htmlFor="filter-status" className="text-xs text-muted-foreground mb-1 block">
               {tr('pageUiStatus')}
             </label>
             {renderReportStatus()}
           </div>
           <div>
-            <label htmlFor="filter-sort" className="text-xs text-muted-foreground mb-1 block">
+            <label id="filter-sort-label" htmlFor="filter-sort" className="text-xs text-muted-foreground mb-1 block">
               {tr('pageUiSortBy')}
             </label>
             {renderReportSort()}
@@ -880,7 +880,7 @@ function documentAlertSummary(
 
 function maintenanceDateLabel(date: string | null, language: string | undefined): string {
   if (!date) return '—';
-  return new Date(date).toLocaleDateString(language === 'en' ? 'en-US' : 'ar-SA', {
+  return new Date(date).toLocaleDateString(language === 'en' ? 'en-US' : ARABIC_LOCALE, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

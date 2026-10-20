@@ -8,16 +8,17 @@ import { useDailyAppReportTab } from '@modules/orders/hooks/useDailyAppReportTab
 import { cn } from '@shared/lib/utils';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { ALL_APPS_REPORT_ID } from '@modules/orders/lib/dailyAppReportModel';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
+import { useTranslation } from 'react-i18next';
 
 export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?: HTMLElement | null }>) => {
   const { actionsContainer } = props;
   const r = useDailyAppReportTab();
+  const { t } = useTranslation();
 
   if (r.loading) {
     return (
-      <div className="flex h-40 items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary" />
-      </div>
+      <SkeletonPage label={t('loading')} variant="section" />
     );
   }
 
@@ -35,7 +36,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
       </Button>
       <Button
         onClick={r.exportExcel}
-        className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white h-9 text-xs rounded-lg shadow-2xs"
+        className="gap-1.5 bg-success hover:bg-success/90 text-success-foreground h-9 text-xs rounded-lg shadow-2xs"
         disabled={!r.selectedApp}
       >
         <FileSpreadsheet size={14} /> تنزيل Excel
@@ -75,7 +76,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                     key={app.id}
                     onClick={() => r.setSelectedApp(app.id)}
                     className={cn(
-                      'h-8 px-3 rounded-lg text-xs font-medium transition-all duration-200 border border-transparent shadow-2xs',
+                      'h-8 px-3 rounded-lg text-xs font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-200 border border-transparent shadow-2xs',
                       isSelected ? 'text-white' : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
                     )}
                     style={isSelected ? { backgroundColor: color, boxShadow: `0 3px 8px -2px ${color}` } : undefined}
@@ -175,7 +176,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                         </td>
                         <td className="p-3 text-center">
                           {row.employeeTarget != null && row.remaining != null ? (
-                            <span className={row.remaining <= 0 ? 'flex items-center justify-center gap-1 text-emerald-500 font-bold' : 'text-amber-500 font-medium'}>
+                            <span className={row.remaining <= 0 ? 'flex items-center justify-center gap-1 text-success font-bold' : 'text-warning font-medium'}>
                               {row.remaining <= 0 ? <><Check size={12} aria-hidden /> مكتمل</> : row.remaining}
                             </span>
                           ) : (

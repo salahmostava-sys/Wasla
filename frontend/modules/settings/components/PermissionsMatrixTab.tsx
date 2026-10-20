@@ -122,7 +122,7 @@ function MatrixHeader({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {isDirty && (
-          <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50 dark:bg-amber-950/30">
+          <Badge variant="outline" className="text-warning border-warning/40 bg-warning/10 ">
             {t('unsavedPermissionChanges')}
           </Badge>
         )}
@@ -162,8 +162,8 @@ function OverrideBadge({ state, t }: { state: PermissionOverrideState; t: (key: 
       className={cn(
         'text-xs font-normal',
         state === 'custom_allow'
-          ? 'border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/30'
-          : 'border-rose-300 text-rose-700 bg-rose-50 dark:bg-rose-950/30',
+          ? 'border-success/40 text-success bg-success/10'
+          : 'border-destructive/40 text-destructive bg-destructive/10',
       )}
     >
       {state === 'custom_allow' ? t('permissionCustomAllow') : t('permissionCustomDeny')}
@@ -276,7 +276,7 @@ function PermissionCardsMobile({
               return (
                 <article key={entry.key} className="rounded-lg border p-3 space-y-2 bg-muted/10">
                   <p className="font-medium text-sm">{getPermissionPageLabel(entry, lang)}</p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {PERMISSION_COLUMNS.map(({ field, labelKey }) => {
                       if (!isPermissionFieldApplicable(entry.key, field)) return null;
                       return (

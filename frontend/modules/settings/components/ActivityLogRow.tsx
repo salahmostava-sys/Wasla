@@ -38,7 +38,7 @@ export function ActivityLogRow({ log, referenceLabels, expanded, onToggle }: Act
           <p className="text-xs font-medium text-foreground" dir="ltr">
             {format(new Date(log.created_at), 'yyyy-MM-dd')}
           </p>
-          <p className="text-[10px] text-muted-foreground" dir="ltr">
+          <p className="text-xs text-muted-foreground" dir="ltr">
             {format(new Date(log.created_at), 'HH:mm:ss')}
           </p>
         </td>
@@ -51,7 +51,7 @@ export function ActivityLogRow({ log, referenceLabels, expanded, onToggle }: Act
         {/* Action badge */}
         <td className="min-w-0 md:p-3">
           <span
-            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getActionColor(log.action)}`}
+            className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${getActionColor(log.action)}`}
           >
             {getActionLabel(log.action)}
           </span>
@@ -92,7 +92,7 @@ function ActivityLogUser({ log }: Pick<ActivityLogRowProps, 'log'>) {
   return log.profile ? (
     /* Known user with profile */
     <div className="flex items-center gap-2">
-      <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-primary/10 text-primary">
+      <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 bg-primary/10 text-primary">
         {avatarChar(log.profile)}
       </div>
       <div className="min-w-0">
@@ -100,7 +100,7 @@ function ActivityLogUser({ log }: Pick<ActivityLogRowProps, 'log'>) {
           {displayName(log.profile)}
         </p>
         {log.profile.email && (
-          <p className="text-[10px] truncate max-w-[120px] text-muted-foreground" dir="ltr">
+          <p className="text-xs truncate max-w-[120px] text-muted-foreground" dir="ltr">
             {log.profile.email}
           </p>
         )}
@@ -163,7 +163,7 @@ function ActivityLogDetails({
           </span>
           <span>قام بـ</span>
           <span
-            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getActionColor(log.action)}`}
+            className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold border ${getActionColor(log.action)}`}
           >
             {getActionLabel(log.action)}
           </span>
@@ -180,7 +180,7 @@ function ActivityLogDetails({
 
         {log.record_id && (
           <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3">
-            <p className="text-[10px] text-muted-foreground">معرّف السجل الكامل</p>
+            <p className="text-xs text-muted-foreground">معرّف السجل الكامل</p>
             <p className="mt-1 text-xs font-mono text-foreground break-all" dir="ltr">
               {log.record_id}
             </p>
@@ -259,7 +259,7 @@ function ActivityLogPayload({
   return (
     log.action !== 'UPDATE' && (
       <div>
-        <p className="text-[10px] font-semibold mb-1.5 flex items-center gap-1 text-foreground">
+        <p className="text-xs font-semibold mb-1.5 flex items-center gap-1 text-foreground">
           <span className={log.action === 'DELETE' ? 'text-destructive' : 'text-primary'}>●</span>
           {log.action === 'DELETE' ? 'البيانات التي تم حذفها' : 'تفاصيل العملية كاملة'}
         </p>
@@ -269,7 +269,7 @@ function ActivityLogPayload({
               key={entry.key}
               className="min-w-0 rounded-lg border border-border bg-muted/40 p-3"
             >
-              <p className="text-[10px] text-muted-foreground">{entry.label}</p>
+              <p className="text-xs text-muted-foreground">{entry.label}</p>
               <p
                 className="mt-1 text-xs font-medium text-foreground whitespace-pre-wrap break-all"
                 dir="auto"

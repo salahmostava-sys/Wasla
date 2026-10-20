@@ -101,7 +101,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                     {approvalBlockReason}
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                   <div className="bg-muted/40 rounded-lg p-2">
                     <p className="text-muted-foreground">الراتب الأساسي</p>
                     <p className="font-bold text-primary">{formatCurrency(c.totalPlatformSalary)}</p>
