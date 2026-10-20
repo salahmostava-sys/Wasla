@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  formatAdminRiderCard,
+  formatMultipleRidersFound,
+  formatPendingRequestsList,
+  formatRidersStatusList,
+  getOperationsDailyStats,
+} from './telegramRiderSelfService.js';
+import { processTelegramUpdate } from './telegramWebhook.js';
+
+// Admin-chat messages go out WITHOUT parse_mode, so Markdown markers would be
+// shown to the admin as literal * and ` characters.
+const MARKDOWN_MARKERS = /[*`]/u;
+
+test('pending list reports the real total when it exceeds the shown page', () => {
+  const items = [{ id: 'r1', request_type: 'fault', description: 'x', employees: { name: 'أحمد' } }];
+  const text = formatPendingRequestsList({ items, total: 37 });
+  assert.match(text, /\(37\) — أحدث 1:/u);
+  assert.doesNotMatch(text, MARKDOWN_MARKERS);
+  assert.equal(formatPendingRequestsList({ items: [], total: 0 }), '✅ لا توجد طلبات معلقة حالياً.');
+});
+
+test('riders list reports the real total when it exceeds the shown page', () => {
+  const text = formatRidersStatusList({ items: [{ name: 'سعد', telegram_chat_id: '1' }], total: 120 });
+  assert.match(text, /\(120\) — أول 1:/u);
+  assert.doesNotMatch(text, MARKDOWN_MARKERS);
+});
+
+test('admin rider cards carry no literal Markdown markers', () => {
+  const card = formatAdminRiderCard({
+    employee: { name: 'أحمد', status: 'active', national_id: '2456789012', phone: '0501234567', city: 'jeddah', telegram_chat_id: '5' },
+    vehicle: { brand: 'Honda', plate_number: 'ABC 123' },
+    orderRow: { daily_orders: 3, month_total: 40, target_orders: 100 },
+    latestDate: '2026-10-19',
+    monthYear: '2026-10',
+  });
+  assert.doesNotMatch(card, MARKDOWN_MARKERS);
+  const many = formatMultipleRidersFound('أحمد', [{ id: 'e1', name: 'أحمد', status: 'active', national_id: '1', phone: '2' }]);
+  assert.doesNotMatch(many, MARKDOWN_MARKERS);
+});
+
+test('daily stats fail loudly instead of reporting a failed count as 0', async () => {
+  const query = (result) => ({
+    select() { return this; },
+    eq() { return Promise.resolve(result); },
+  });
+  const adminClient = {
+    from(table) {
+      return table === 'employees'
+        ? query({ count: null, error: { message: 'permission denied' } })
+        : query({ count: 5, error: null });
+    },
+  };
+  await assert.rejects(getOperationsDailyStats(adminClient, '2026-10-20'), /permission denied/u);
+});
+
+test('approval edit is plain text, so an admin username with "_" no longer breaks it', async () => {
+  const calls = [];
+  const fakeFetch = async (url, opts) => {
+    calls.push({ url, body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  const adminClient = {
+    from() {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle() {
+          return Promise.resolve({
+            data: {
+              id: 'req-1', employee_id: 'emp-1', request_type: 'vehicle_fault', status: 'pending',
+              telegram_chat_id: '555', employees: { id: 'emp-1', name: 'أحمد', telegram_chat_id: '555' },
+            },
+            error: null,
+          });
+        },
+        update() { return { eq() { return Promise.resolve({ error: null }); } }; },
+      };
+    },
+    rpc() {
+      return Promise.resolve({
+        data: [{ applied: true, outcome: 'resolved', request_type: 'vehicle_fault', employee_id: 'emp-1', current_status: 'resolved' }],
+        error: null,
+      });
+    },
+  };
+  await processTelegramUpdate({
+    adminClient,
+    settings: { enabled: true, bot_token: 'TEST_BOT_TOKEN', admin_group_id: -100123 },
+    update: {
+      update_id: 1,
+      callback_query: {
+        id: 'cb',
+        from: { first_name: 'أبو فهد', username: 'abu_fahad_2' },
+        message: { message_id: 9, chat: { id: -100123, type: 'supergroup' }, text: 'بلاغ عطل من سائق_جديد' },
+        data: 'req:approve:req-1',
+      },
+    },
+    fetchImpl: fakeFetch,
+  });
+  const edit = calls.find((c) => c.url.includes('editMessageText'));
+  assert.ok(edit, 'the decision is written back onto the admin message');
+  assert.equal(edit.body.parse_mode, undefined);
+  assert.match(edit.body.text, /@abu_fahad_2/u);
+  assert.doesNotMatch(edit.body.text, MARKDOWN_MARKERS);
+  assert.deepEqual(edit.body.reply_markup, { inline_keyboard: [] });
+});
+
+test('/id reply shows the chat id without literal Markdown markers', async () => {
+  const calls = [];
+  const fakeFetch = async (url, opts) => {
+    calls.push({ url, body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  await processTelegramUpdate({
+    adminClient: {},
+    settings: { enabled: true, bot_token: 'TEST_BOT_TOKEN' },
+    update: { update_id: 2, message: { message_id: 1, chat: { id: 777, type: 'private' }, text: '/id' } },
+    fetchImpl: fakeFetch,
+  });
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].body.text, /777/u);
+  assert.doesNotMatch(calls[0].body.text, MARKDOWN_MARKERS);
+});

@@ -71,7 +71,9 @@ async function handleUpdatePassword(supabaseAdmin, user_id, password) {
 async function updateAuthLayer(supabaseAdmin, user_id, { email, password }) {
   const authUpdates = {};
   if (email !== undefined) authUpdates.email = email.toLowerCase().trim();
-  if (password !== undefined && password.trim() !== '') authUpdates.password = password;
+  // '' means "leave the password unchanged"; whitespace-only passwords are
+  // rejected by the request schema rather than silently dropped here.
+  if (password !== undefined && password !== '') authUpdates.password = password;
   
   if (Object.keys(authUpdates).length === 0) return;
 
@@ -124,7 +126,15 @@ async function dispatchAction(supabaseAdmin, normalizedAction, { user_id, passwo
   throw new Error('Unsupported action');
 }
 
-function classifyAdminError(message) {
+// Supabase Auth's wording for an e-mail that already has an account. It matched
+// none of the client phrases below, so creating a duplicate user surfaced as a
+// generic 500 "Internal server error".
+const DUPLICATE_EMAIL_PATTERN = /already (?:been )?registered|already exists|email_exists|user_already_exists/iu;
+
+export function classifyAdminError(message) {
+  if (DUPLICATE_EMAIL_PATTERN.test(message)) {
+    return { status: 409, safeMessage: 'A user with this email already exists' };
+  }
   const clientPhrases = ['Invalid', 'required', 'must be', 'cannot delete', 'email is required', 'password is required', 'name is required', 'action is required'];
   const isClient = clientPhrases.some(p => message.toLowerCase().includes(p.toLowerCase()));
   const isAuthError = message.includes('Only admins') || message.includes('Not authenticated');

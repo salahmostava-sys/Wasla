@@ -1,3 +1,5 @@
+import { todayISO, toLocalISODate } from './formatters';
+
 /** أعمدة استيراد/تصدير الاتصالات (employee_tiers) مع إبقاء المعرّفات الداخلية كما هي. */
 export const EMPLOYEE_TIER_IO_COLUMNS = [
   { key: 'sim_number', labelAr: 'رقم الشريحة', labelEn: 'SIM Number' },
@@ -86,7 +88,7 @@ function toSafeText(value: unknown): string {
 /** تحويل تاريخ من Excel (رقم تسلسلي) أو نص إلى yyyy-MM-dd */
 export function parseTierRenewalDate(value: unknown): string {
   if (value === undefined || value === null || value === '') {
-    return new Date().toISOString().slice(0, 10);
+    return todayISO();
   }
   if (typeof value === 'number' && Number.isFinite(value)) {
     const utcMs = (value - 25569) * 86400 * 1000;
@@ -96,8 +98,10 @@ export function parseTierRenewalDate(value: unknown): string {
   const s = toSafeText(value).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   const parsed = Date.parse(s);
-  if (!Number.isNaN(parsed)) return new Date(parsed).toISOString().slice(0, 10);
-  return new Date().toISOString().slice(0, 10);
+  // Date.parse reads non-ISO strings (e.g. 10/15/2026) as LOCAL midnight, so
+  // format the local calendar date rather than the UTC one.
+  if (!Number.isNaN(parsed)) return toLocalISODate(new Date(parsed));
+  return todayISO();
 }
 
 function normalizeDeliveryStatus(value: unknown): string {

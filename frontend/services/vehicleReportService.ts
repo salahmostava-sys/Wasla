@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
+import { todayISO } from '@shared/lib/formatters';
 
 export interface VehicleReportRow {
   id: string;
@@ -132,7 +133,7 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
 
   const riderMap = selectCurrentRider(
     assignments ?? [],
-    new Date().toISOString().slice(0, 10),
+    todayISO(),
   );
 
   // 3. Fetch maintenance logs (with parts)

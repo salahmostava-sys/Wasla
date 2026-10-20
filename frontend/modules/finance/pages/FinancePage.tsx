@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { financeQueryKeys } from '@modules/finance/lib/queryKeys';
-import { formatCurrency, formatNumber } from '@shared/lib/formatters';
+import { formatCurrency, formatNumber, todayISO } from '@shared/lib/formatters';
 
 import type React from 'react';
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
@@ -429,7 +429,7 @@ export default function FinancePage() {
   const handleAddRow = async (type: TransactionType) => {
     const row = type === 'revenue' ? newRevenue : newExpense;
     if (!row.amount || Number(row.amount) <= 0) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayISO();
     await createTransaction({
       type,
       category: type === 'revenue' ? 'إيرادات' : 'مصاريف',

@@ -8,8 +8,10 @@ import {
   formatAdminRiderCard,
   formatMultipleRidersFound,
   getOperationsDailyStats,
-  getPendingRequestsSummary,
-  getRidersStatusOverview,
+  getPendingRequestsPage,
+  getRidersStatusPage,
+  formatPendingRequestsList,
+  formatRidersStatusList,
   parseRiderSelfServiceAction,
   replyForRiderSelfServiceAction,
   resolveRiderRequest,
@@ -486,7 +488,7 @@ export async function processTelegramUpdate(options) {
   // Allow /id or /chatid command in any group/chat to easily discover the Chat ID
   const textCommand = message.text?.trim().split(/\s+/u)[0]?.split('@')[0]?.toLowerCase();
   if (textCommand === '/id' || textCommand === '/chatid' || textCommand === '/myid') {
-    await sendTelegramMessage(botToken, chatId, `🆔 *معرف هذه المجموعة/المحادثة (Chat ID)*:\n\`${chatId}\``, { fetchImpl });
+    await sendTelegramMessage(botToken, chatId, `🆔 معرف هذه المجموعة/المحادثة (Chat ID):\n${chatId}`, { fetchImpl });
     return { handled: true };
   }
 
@@ -499,19 +501,19 @@ export async function processTelegramUpdate(options) {
       if (res?.ok && res?.result) {
         const botInfo = res.result;
         const text = [
-          `🔎 *نتيجة فحص واستعلام البوت (${botInfo.title || botInfo.first_name || target})*:`,
-          `🤖 *اسم البوت*: ${botInfo.first_name || ''} ${botInfo.last_name || ''}`.trim(),
-          `👤 *اسم المستخدم*: @${botInfo.username || target}`,
-          `🆔 *معرف البوت (ID)*: \`${botInfo.id}\``,
-          `📝 *الوصف*: ${botInfo.description || botInfo.bio || 'لا يوجد وصف عام معلن'}`,
-          `⚡ *حالة النشاط*: ✅ البوت متصل ومسجل في التليجرام`,
+          `🔎 نتيجة فحص واستعلام البوت (${botInfo.title || botInfo.first_name || target}):`,
+          `🤖 اسم البوت: ${botInfo.first_name || ''} ${botInfo.last_name || ''}`.trim(),
+          `👤 اسم المستخدم: @${botInfo.username || target}`,
+          `🆔 معرف البوت (ID): ${botInfo.id}`,
+          `📝 الوصف: ${botInfo.description || botInfo.bio || 'لا يوجد وصف عام معلن'}`,
+          `⚡ حالة النشاط: ✅ البوت متصل ومسجل في التليجرام`,
         ].join('\n');
         await sendTelegramMessage(botToken, chatId, text, { fetchImpl });
       } else {
-        await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على البوت أو المحادثة \`@${target}\`. تأكد من اسم المستخدم.`, { fetchImpl });
+        await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على البوت أو المحادثة @${target}. تأكد من اسم المستخدم.`, { fetchImpl });
       }
     } catch {
-      await sendTelegramMessage(botToken, chatId, `⚠️ تعذر استعلام بيانات البوت \`@${target}\`.`, { fetchImpl });
+      await sendTelegramMessage(botToken, chatId, `⚠️ تعذر استعلام بيانات البوت @${target}.`, { fetchImpl });
     }
     return { handled: true };
   }
@@ -572,16 +574,19 @@ export async function processTelegramUpdate(options) {
           text: decision === 'approve' ? '✅ تم التوثيق والموافقة بنجاح' : '❌ تم رفض الطلب',
         }, fetchImpl);
 
+        // Plain text, no parse_mode: the caption/text Telegram hands back has its
+        // markup already stripped and quotes rider input, and usernames such as
+        // @ahmed_ali broke legacy Markdown — Telegram rejected the edit and the
+        // approve/reject buttons stayed on the message.
         const decisionNotice = decision === 'approve'
-          ? `\n\n✅ *تمت الموافقة بواسطة @${callbackQuery.from?.username || adminName}*`
-          : `\n\n❌ *تم الرفض بواسطة @${callbackQuery.from?.username || adminName}*`;
+          ? `\n\n✅ تمت الموافقة بواسطة @${callbackQuery.from?.username || adminName}`
+          : `\n\n❌ تم الرفض بواسطة @${callbackQuery.from?.username || adminName}`;
 
         if (message.caption) {
           await callTelegramBot(botToken, 'editMessageCaption', {
             chat_id: chatId,
             message_id: message.message_id,
             caption: message.caption + decisionNotice,
-            parse_mode: 'Markdown',
             reply_markup: { inline_keyboard: [] },
           }, fetchImpl).catch(() => {});
         } else if (message.text) {
@@ -589,7 +594,6 @@ export async function processTelegramUpdate(options) {
             chat_id: chatId,
             message_id: message.message_id,
             text: message.text + decisionNotice,
-            parse_mode: 'Markdown',
             reply_markup: { inline_keyboard: [] },
           }, fetchImpl).catch(() => {});
         }
@@ -624,7 +628,7 @@ export async function processTelegramUpdate(options) {
       const trimmedText = message.text.trim();
       if (trimmedText === '🔍 بحث عن مندوب') {
         const text = [
-          '🔍 *البحث عن بيانات أي مندوب*:',
+          '🔍 البحث عن بيانات أي مندوب:',
           'أرسل اسم المندوب، أو رقم الهوية/الإقامة، أو رقم الجوال.',
           '',
           'أمثلة:',
@@ -638,64 +642,44 @@ export async function processTelegramUpdate(options) {
       if (trimmedText === '📊 ملخص اليوم') {
         const stats = await getOperationsDailyStats(adminClient);
         const text = [
-          `📊 *ملخص عمليات وصلة اليوم (${stats.date})*:`,
-          `📦 إجمالي الطلبات المسجلة: *${stats.dailyOrders}*`,
-          `👥 المندوبين النشطين: *${stats.activeRiders}*`,
-          `⏳ الطلبات المعلقة: *${stats.pendingRequests}*`,
+          `📊 ملخص عمليات وصلة اليوم (${stats.date}):`,
+          `📦 إجمالي الطلبات المسجلة: ${stats.dailyOrders}`,
+          `👥 المندوبين النشطين: ${stats.activeRiders}`,
+          `⏳ الطلبات المعلقة: ${stats.pendingRequests}`,
         ].join('\n');
         await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
       }
       if (trimmedText === '⏳ الطلبات المعلقة') {
-        const pending = await getPendingRequestsSummary(adminClient);
-        if (!pending.length) {
-          await sendTelegramMessage(botToken, chatId, '✅ لا توجد طلبات معلقة حالياً.', { replyMarkup: adminReplyMarkup, fetchImpl });
-        } else {
-          const lines = [`📋 *الطلبات المعلقة بانتظار الاعتماد (${pending.length})*:`, ''];
-          pending.forEach((reqItem, idx) => {
-            lines.push(`${idx + 1}. *${reqItem.employees?.name ?? 'مندوب'}* - ${reqItem.request_type}`);
-            lines.push(`   التفاصيل: ${reqItem.description}`);
-            if (reqItem.requested_date) lines.push(`   التاريخ: ${reqItem.requested_date}`);
-            lines.push(`   رقم الطلب: \`${reqItem.id}\``);
-            lines.push('');
-          });
-          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { replyMarkup: adminReplyMarkup, fetchImpl });
-        }
+        const pendingPage = await getPendingRequestsPage(adminClient);
+        await sendTelegramMessage(botToken, chatId, formatPendingRequestsList(pendingPage), { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
       }
       if (trimmedText === '🛵 المندوبين النشطين') {
-        const riders = await getRidersStatusOverview(adminClient);
-        if (!riders.length) {
-          await sendTelegramMessage(botToken, chatId, 'لا يوجد مندوبين نشطين مرتبطين بتليجرام حالياً.', { replyMarkup: adminReplyMarkup, fetchImpl });
-        } else {
-          const lines = [`🛵 *قائمة المندوبين النشطين المرتبطين بالتليجرام (${riders.length})*:`, ''];
-          riders.forEach((r, idx) => {
-            lines.push(`${idx + 1}. *${r.name}* (Chat ID: \`${r.telegram_chat_id}\`)`);
-          });
-          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { replyMarkup: adminReplyMarkup, fetchImpl });
-        }
+        const ridersPage = await getRidersStatusPage(adminClient);
+        await sendTelegramMessage(botToken, chatId, formatRidersStatusList(ridersPage), { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
       }
       if (trimmedText === '🟢 تسجيل حضور (Check-In)') {
         const text = [
-          '🟢 *تسجيل حضور اليوم (Check-In)*:',
+          '🟢 تسجيل حضور اليوم (Check-In):',
           '📸 يرجى إرسال صورة سيلفي أو صورة من موقع العمل مباشرة لتوثيق حضورك.',
         ].join('\n');
         await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
       }
       if (trimmedText === '🔴 تسجيل انصراف (Check-Out)') {
-        const text = '🔴 *تسجيل انصراف*: تم تسجيل طلب الانصراف بنجاح وإشعار النظام.';
+        const text = '🔴 تسجيل انصراف: تم تسجيل طلب الانصراف بنجاح وإشعار النظام.';
         await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
       }
       if (trimmedText === '📦 طلبات آخر يوم مسجّل' || trimmedText === '📈 إجمالي طلبات الشهر') {
         const stats = await getOperationsDailyStats(adminClient);
         const text = [
-          `📊 *إحصائيات العمليات والطلبات*:`,
-          `📦 إجمالي الطلبات اليومية: *${stats.dailyOrders}*`,
-          `👥 المندوبين النشطين: *${stats.activeRiders}*`,
-          `⏳ الطلبات المعلقة: *${stats.pendingRequests}*`,
+          `📊 إحصائيات العمليات والطلبات:`,
+          `📦 إجمالي الطلبات اليومية: ${stats.dailyOrders}`,
+          `👥 المندوبين النشطين: ${stats.activeRiders}`,
+          `⏳ الطلبات المعلقة: ${stats.pendingRequests}`,
           '',
           'للبحث عن طلبات مندوب محدد: اكتب اسمه أو اضغط 🔍 بحث عن مندوب.',
         ].join('\n');
@@ -716,7 +700,7 @@ export async function processTelegramUpdate(options) {
       if (command === '/find' || command === '/search' || command === '/rider') {
         if (!commandArg) {
           const helpText = [
-            '🔍 *استخدام أمر البحث عن مندوب*:',
+            '🔍 استخدام أمر البحث عن مندوب:',
             'اكتب بعد الأمر الاسم، أو رقم الهوية/الإقامة، أو رقم الهاتف.',
             '',
             'أمثلة:',
@@ -729,7 +713,7 @@ export async function processTelegramUpdate(options) {
         }
         const searchResult = await searchRiderForAdmin(adminClient, commandArg);
         if (searchResult.kind === 'not_found') {
-          await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على أي مندوب يطابق: \`${searchResult.query}\``, { replyMarkup: adminReplyMarkup, fetchImpl });
+          await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على أي مندوب يطابق: ${searchResult.query}`, { replyMarkup: adminReplyMarkup, fetchImpl });
         } else if (searchResult.kind === 'multiple') {
           const text = formatMultipleRidersFound(searchResult.query, searchResult.employees);
           await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
@@ -741,63 +725,43 @@ export async function processTelegramUpdate(options) {
       }
 
       if (command === '/pending') {
-        const pending = await getPendingRequestsSummary(adminClient);
-        if (!pending.length) {
-          await sendTelegramMessage(botToken, chatId, '✅ لا توجد طلبات معلقة حالياً.', { replyMarkup: adminReplyMarkup, fetchImpl });
-        } else {
-          const lines = [`📋 *الطلبات المعلقة بانتظار الاعتماد (${pending.length})*:`, ''];
-          pending.forEach((reqItem, idx) => {
-            lines.push(`${idx + 1}. *${reqItem.employees?.name ?? 'مندوب'}* - ${reqItem.request_type}`);
-            lines.push(`   التفاصيل: ${reqItem.description}`);
-            if (reqItem.requested_date) lines.push(`   التاريخ: ${reqItem.requested_date}`);
-            lines.push(`   رقم الطلب: \`${reqItem.id}\``);
-            lines.push('');
-          });
-          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { replyMarkup: adminReplyMarkup, fetchImpl });
-        }
+        const pendingPage = await getPendingRequestsPage(adminClient);
+        await sendTelegramMessage(botToken, chatId, formatPendingRequestsList(pendingPage), { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
       }
 
       if (command === '/stats') {
         const stats = await getOperationsDailyStats(adminClient);
         const text = [
-          `📊 *ملخص عمليات وصلة اليوم (${stats.date})*:`,
-          `📦 إجمالي الطلبات المسجلة: *${stats.dailyOrders}*`,
-          `👥 المندوبين النشطين: *${stats.activeRiders}*`,
-          `⏳ الطلبات المعلقة: *${stats.pendingRequests}*`,
+          `📊 ملخص عمليات وصلة اليوم (${stats.date}):`,
+          `📦 إجمالي الطلبات المسجلة: ${stats.dailyOrders}`,
+          `👥 المندوبين النشطين: ${stats.activeRiders}`,
+          `⏳ الطلبات المعلقة: ${stats.pendingRequests}`,
         ].join('\n');
         await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
       }
 
       if (command === '/riders') {
-        const riders = await getRidersStatusOverview(adminClient);
-        if (!riders.length) {
-          await sendTelegramMessage(botToken, chatId, 'لا يوجد مندوبين نشطين مرتبطين بتليجرام حالياً.', { replyMarkup: adminReplyMarkup, fetchImpl });
-        } else {
-          const lines = [`🛵 *قائمة المندوبين النشطين المرتبطين بالتليجرام (${riders.length})*:`, ''];
-          riders.forEach((r, idx) => {
-            lines.push(`${idx + 1}. *${r.name}* (Chat ID: \`${r.telegram_chat_id}\`)`);
-          });
-          await sendTelegramMessage(botToken, chatId, lines.join('\n'), { replyMarkup: adminReplyMarkup, fetchImpl });
-        }
+        const ridersPage = await getRidersStatusPage(adminClient);
+        await sendTelegramMessage(botToken, chatId, formatRidersStatusList(ridersPage), { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
       }
 
       if (command === '/start' || command === '/help' || command === '/menu') {
         const title = isAdminPersonal
-          ? '👑 *أهلاً بك في لوحة تحكم المدير التنفيذي (Wasla Super Admin)*'
-          : '👑 *لوحة تحكم وتوجيه جروب الإدارة (Wasla Admin Operations Hub)*';
+          ? '👑 أهلاً بك في لوحة تحكم المدير التنفيذي (Wasla Super Admin)'
+          : '👑 لوحة تحكم وتوجيه جروب الإدارة (Wasla Admin Operations Hub)';
         const text = [
           title,
           '',
-          '👇 *القائمة الرئيسية التفاعلية جاهزة بالأسفل مباشرة:*',
-          '• 🔍 *بحث عن مندوب*: للاستعلام عن أي مندوب بالاسم أو الجوال أو الإقامة',
-          '• 📊 *ملخص اليوم*: إحصائيات التشغيل والطلبات لليوم',
-          '• ⏳ *الطلبات المعلقة*: طلبات المناديب بانتظار الاعتماد',
-          '• 🛵 *المندوبين النشطين*: قائمة المناديب المربوطين بالتليجرام',
+          '👇 القائمة الرئيسية التفاعلية جاهزة بالأسفل مباشرة:',
+          '• 🔍 بحث عن مندوب: للاستعلام عن أي مندوب بالاسم أو الجوال أو الإقامة',
+          '• 📊 ملخص اليوم: إحصائيات التشغيل والطلبات لليوم',
+          '• ⏳ الطلبات المعلقة: طلبات المناديب بانتظار الاعتماد',
+          '• 🛵 المندوبين النشطين: قائمة المناديب المربوطين بالتليجرام',
           '',
-          '💡 *ملاحظة*: لا تحتاج لفتح القائمة الجانبية (Menu)، يمكنك الضغط على أي زر في الأسفل مباشرة.',
+          '💡 ملاحظة: لا تحتاج لفتح القائمة الجانبية (Menu)، يمكنك الضغط على أي زر في الأسفل مباشرة.',
         ].join('\n');
         await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
         return { handled: true };
@@ -810,7 +774,7 @@ export async function processTelegramUpdate(options) {
     if (isAdminPersonal && message.text) {
       const searchResult = await searchRiderForAdmin(adminClient, message.text);
       if (searchResult.kind === 'not_found') {
-        await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على أي مندوب يطابق: \`${searchResult.query}\`\n\nأرسل الاسم أو رقم الإقامة للبحث.`, { replyMarkup: adminReplyMarkup, fetchImpl });
+        await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على أي مندوب يطابق: ${searchResult.query}\n\nأرسل الاسم أو رقم الإقامة للبحث.`, { replyMarkup: adminReplyMarkup, fetchImpl });
       } else if (searchResult.kind === 'multiple') {
         const text = formatMultipleRidersFound(searchResult.query, searchResult.employees);
         await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
@@ -868,7 +832,7 @@ export async function processTelegramUpdate(options) {
       telegramT(locale, 'rider.welcome_title'),
       '',
       telegramT(locale, 'rider.welcome_chat_id_label'),
-      `\`${chatId}\``,
+      `${chatId}`,
       '',
       telegramT(locale, 'rider.welcome_steps_title'),
       telegramT(locale, 'rider.welcome_step_send_id'),

@@ -24,7 +24,7 @@ import {
   Bell,
 } from 'lucide-react';
 import { SummaryMetricCard, type SummaryMetricTone } from '@shared/components/SummaryMetricCard';
-import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
+import { formatCurrency, formatStandardDateTime, todayISO, daysFromTodayISO } from '@shared/lib/formatters';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Skeleton } from '@shared/components/ui/skeleton';
@@ -96,8 +96,8 @@ const TYPE_COLORS: Record<string, string> = {
 
 function docExpiryStatus(expiry: string | null): 'ok' | 'soon' | 'expired' {
   if (!expiry) return 'ok';
-  const today = new Date().toISOString().split('T')[0];
-  const soon = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const today = todayISO();
+  const soon = daysFromTodayISO(30);
   if (expiry < today) return 'expired';
   if (expiry <= soon) return 'soon';
   return 'ok';

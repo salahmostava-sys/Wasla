@@ -2,6 +2,7 @@ import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { filterEmployeesForAttendanceMonth, filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
+import { monthEndISO } from '@shared/lib/formatters';
 
 const attendanceService = {
   // eslint-disable-next-line sonarjs/cognitive-complexity
@@ -266,9 +267,8 @@ const attendanceService = {
       throw new Error('Invalid monthYear format. Expected YYYY-MM');
     }
     
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const to = new Date(Number(year), Number(month), 0).toISOString().split('T')[0];
+    const from = `${monthYear}-01`;
+    const to = monthEndISO(monthYear);
 
     try {
       return await fetchAllPages<{
@@ -299,9 +299,8 @@ const attendanceService = {
       throw new Error('Invalid monthYear format. Expected YYYY-MM');
     }
     
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const to = new Date(Number(year), Number(month), 0).toISOString().split('T')[0];
+    const from = `${monthYear}-01`;
+    const to = monthEndISO(monthYear);
 
     const { data, error } = await supabase
       .from('attendance')

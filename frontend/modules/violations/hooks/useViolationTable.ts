@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { formatCurrency } from '@shared/lib/formatters';
+import { formatCurrency, todayISO } from '@shared/lib/formatters';
 
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@shared/hooks/use-toast';
@@ -485,7 +485,7 @@ export function useViolationTable() {
       toast({ title: 'تم التحويل مسبقاً', description: 'هذه المخالفة مسجّلة كسلفة بالفعل.', variant: 'destructive' });
       return;
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayISO();
     const violationDate = v.incident_date || today;
     const fullDetails = (v.violation_details ?? '').trim() || '—';
 
@@ -573,7 +573,7 @@ export function useViolationTable() {
     try {
       await violationService.updateViolation(id, {
         payment_status: paymentStatus,
-        payment_date: paymentStatus === 'paid' ? new Date().toISOString().slice(0, 10) : null,
+        payment_date: paymentStatus === 'paid' ? todayISO() : null,
       });
       await fetchViolations();
       toast({ title: paymentStatus === 'paid' ? 'تم تسجيل السداد' : 'تم تسجيل عدم السداد' });

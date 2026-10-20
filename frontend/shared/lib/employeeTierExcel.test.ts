@@ -12,6 +12,7 @@ import {
   resolveTierImportColumns,
   splitTierPlatformNames,
 } from './employeeTierExcel';
+import { todayISO } from './formatters';
 
 describe('employeeTierExcel utility', () => {
   it('exports headers matching column labels', () => {
@@ -81,7 +82,8 @@ describe('employeeTierExcel utility', () => {
     });
 
     it('returns today date for empty or null inputs', () => {
-      const today = new Date().toISOString().slice(0, 10);
+      // Local calendar date — the UTC date is yesterday between 00:00 and 03:00 in Saudi time.
+      const today = todayISO();
       expect(parseTierRenewalDate(null)).toBe(today);
       expect(parseTierRenewalDate(undefined)).toBe(today);
     });

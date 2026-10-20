@@ -6,7 +6,7 @@
  *
  * Also handles: salary record CRUD, salary schemes, pricing rules, app targets.
  */
-import { formatCurrency } from '@shared/lib/formatters';
+import { formatCurrency, monthEndISO } from '@shared/lib/formatters';
 
 import { supabase } from '@services/supabase/client';
 import { callServerFunction } from '@services/serverFunction';
@@ -339,9 +339,8 @@ export const salaryService = {
   },
 
   getOrderCount: async (employeeId: string, appId: string, monthYear: string) => {
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const to = new Date(Number(year), Number(month), 0).toISOString().split('T')[0];
+    const from = `${monthYear}-01`;
+    const to = monthEndISO(monthYear);
 
     const { data, error } = await supabase
       .from('daily_orders')

@@ -297,6 +297,27 @@ describe('attendanceService', () => {
       expect(res).toEqual([{ employee_id: 'e1', status: 'present' }]);
     });
 
+    it('queries through the last day of the month, also in Saudi time', async () => {
+      const originalTz = process.env.TZ;
+      process.env.TZ = 'Asia/Riyadh';
+      try {
+        const lte = vi.fn();
+        const builder: Record<string, unknown> = {};
+        const chain = () => builder;
+        builder.select = vi.fn(chain);
+        builder.gte = vi.fn(chain);
+        builder.lte = vi.fn((...args: unknown[]) => { lte(...args); return builder; });
+        builder.in = vi.fn(chain);
+        builder.order = vi.fn(chain);
+        builder.range = vi.fn().mockResolvedValue({ data: [], error: null });
+        fromMock.mockImplementation(() => builder as never);
+        await attendanceService.getAttendanceByMonth('2026-10');
+        expect(lte).toHaveBeenCalledWith('date', '2026-10-31');
+      } finally {
+        process.env.TZ = originalTz;
+      }
+    });
+
     it('includes attendance after row 1000 in payroll work days', async () => {
       const firstPage = Array.from({ length: 1000 }, (_, index) => ({
         employee_id: `employee-${index}`,

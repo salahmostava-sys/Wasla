@@ -78,16 +78,42 @@ export function formatStandardDateTime(
 }
 
 /**
+ * Format a Date as YYYY-MM-DD using its LOCAL calendar fields.
+ *
+ * Never use `date.toISOString().slice(0, 10)` for a calendar date: toISOString
+ * is UTC, so in Saudi time (UTC+3) a local midnight becomes the previous day.
+ */
+export function toLocalISODate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+/**
  * Get today's date in YYYY-MM-DD format (local timezone).
  * Drop-in replacement for the common `format(new Date(), 'yyyy-MM-dd')` pattern
  * that avoids importing date-fns just for this.
  */
 export function todayISO(): string {
+    return toLocalISODate(new Date());
+}
+
+/** Local calendar date `days` days from today, as YYYY-MM-DD. */
+export function daysFromTodayISO(days: number): string {
     const d = new Date();
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    d.setDate(d.getDate() + days);
+    return toLocalISODate(d);
+}
+
+/**
+ * Last calendar day of a YYYY-MM month as YYYY-MM-DD — pure arithmetic, no
+ * time zone involved (Date.UTC day 0 of the next month).
+ */
+export function monthEndISO(monthYear: string): string {
+    const [year, month] = monthYear.split('-').map(Number);
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
 }
 
 /**

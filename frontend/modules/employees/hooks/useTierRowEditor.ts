@@ -9,6 +9,7 @@ import {
   STATUS_DELIVERED,
   type TierRow,
 } from '@modules/employees/types/tier.types';
+import { todayISO } from '@shared/lib/formatters';
 
 function emptyTierRow(): Partial<TierRow> {
   return {
@@ -160,7 +161,7 @@ export function useTierRowEditor({
     }
     setSavingNew(true);
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayISO();
       await employeeTierService.createTier({
         sim_number: newRow.sim_number || null,
         employee_id: newRow.employee_id || null,

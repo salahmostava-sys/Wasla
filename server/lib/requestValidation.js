@@ -4,7 +4,8 @@ import bodyLimits from '../../api/_requestBodyLimits.js';
 const uuidSchema = z.string().uuid();
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const roleSchema = z.enum(['admin', 'hr', 'finance', 'operations', 'viewer']);
-const passwordSchema = z.string().min(8).max(128);
+const passwordSchema = z.string().min(8).max(128)
+  .refine((value) => value.trim().length >= 8, { message: 'Password must contain at least 8 non-space characters' });
 const emailSchema = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
 const nameSchema = z.string().trim().min(1).max(150);
 const noteSchema = z.string().trim().max(500).nullable().optional();

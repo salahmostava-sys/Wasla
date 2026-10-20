@@ -1,5 +1,6 @@
 import type { LeaveTranslator } from '@modules/leaves/types/leave.types';
 import { leaveText } from './leaveMessages';
+import { todayISO } from '@shared/lib/formatters';
 
 /**
  * حسابات الإجازات وفق نظام العمل السعودي.
@@ -167,7 +168,7 @@ function calendarTenureParts(joinDateIso: string, asOfIso: string) {
  */
 export function calcDetailedTenure(
   joinDateIso: string | null | undefined,
-  asOfIso: string = new Date().toISOString().slice(0, 10),
+  asOfIso: string = todayISO(),
   translate?: LeaveTranslator,
 ): DetailedTenure {
   if (!joinDateIso) {
@@ -254,7 +255,7 @@ function normalizeLeaveEligibility(params: LeaveEligibilityParams) {
     usedDays = 0,
     encashedDays = 0,
     requestedDays = 0,
-    asOfIso = new Date().toISOString().slice(0, 10),
+    asOfIso = todayISO(),
     policy,
     translate,
   } = params;
@@ -419,7 +420,7 @@ function normalizeFlightTicket(params: FlightTicketParams) {
     lastTicketDateIso,
     cycleYears = 2,
     translate,
-    asOfIso = new Date().toISOString().slice(0, 10),
+    asOfIso = todayISO(),
   } = params;
   return { joinDateIso, lastTicketDateIso: lastTicketDateIso ?? null, cycleYears, translate, asOfIso };
 }
